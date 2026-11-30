@@ -1,10 +1,10 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
-// getSentryExpoConfig wraps expo/metro-config's getDefaultConfig and adds
-// debug-ID injection so uploaded source maps match released bundles.
-const { getSentryExpoConfig } = require("@sentry/react-native/metro");
+// AdaFin: upstream wrapped this in Sentry's getSentryExpoConfig for source-map
+// upload; crash reporting is removed (FORK.md).
+const { getDefaultConfig } = require("expo/metro-config");
 
 /** @type {import('expo/metro-config').MetroConfig} */
-const config = getSentryExpoConfig(__dirname);
+const config = getDefaultConfig(__dirname);
 
 // Add Hermes parser
 config.transformer.hermesParser = true;

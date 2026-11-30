@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import {
   MutationCache,
   onlineManager,
@@ -13,6 +12,7 @@ import { toast } from "sonner-native";
 import { MOST_AWAITED_TITLES } from "@/constants/Notifications";
 import type { AwaitedTitle } from "@/utils/awaitedTitles";
 import { reportDataError } from "@/utils/reportDataError";
+import * as Sentry from "@/utils/sentry";
 import { AWAITED_TITLES_QUERY, useAwaitedTitles } from "./useAwaitedTitles";
 
 const mockGet = jest.fn();

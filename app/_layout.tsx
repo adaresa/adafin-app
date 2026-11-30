@@ -15,6 +15,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { shippedLanguage } from "@/adafin/languages";
 import { GlobalModal } from "@/components/GlobalModal";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
@@ -302,8 +303,9 @@ function Layout() {
 
   // What the app is shown in, and what the plugin writes this device's
   // notifications in.
-  const language =
-    settings?.preferedLanguage ?? getLocales()[0].languageCode ?? "en";
+  const language = shippedLanguage(
+    settings?.preferedLanguage ?? getLocales()[0].languageCode ?? "en",
+  );
 
   useAppLanguage(language, settingsLoaded, queryClient, Notifications);
 

@@ -1,6 +1,7 @@
 import { getLocales } from "expo-localization";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { isShippedLanguage, shippedLanguage } from "./adafin/languages";
 import { readStoredAppLanguage } from "./utils/storedSettings";
 
 const _APP_LANGUAGES = [
@@ -40,7 +41,10 @@ const _APP_LANGUAGES = [
   { label: "Tiếng Việt", value: "vi" },
 ].sort((a, b) => a.label.localeCompare(b.label));
 
-export const APP_LANGUAGES = _APP_LANGUAGES;
+// AdaFin: only the languages it ships (adafin/languages.ts).
+export const APP_LANGUAGES = _APP_LANGUAGES.filter(({ value }) =>
+  isShippedLanguage(value),
+);
 
 // A static import evaluates a catalogue at launch whether or not it is shown.
 // Metro's inline requires do not help: a default JSON import stays eager. Each
@@ -111,7 +115,9 @@ i18n
 
     // The stored language rather than the device's, which the layout effect
     // would only correct after the first requests had gone out in it.
-    lng: readStoredAppLanguage() ?? (getLocales()[0].languageCode || "en"),
+    lng: shippedLanguage(
+      readStoredAppLanguage() ?? (getLocales()[0].languageCode || "en"),
+    ),
     fallbackLng: "en",
     interpolation: {
       escapeValue: false,

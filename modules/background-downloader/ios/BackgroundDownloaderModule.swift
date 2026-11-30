@@ -358,7 +358,7 @@ public class BackgroundDownloaderModule: Module {
 
   private func initializeSessionLocked() {
     let config = URLSessionConfiguration.background(
-      withIdentifier: "com.fredrikburmester.streamyfin.backgrounddownloader"
+      withIdentifier: AdaFinIdentifiers.urlSession
     )
     config.allowsCellularAccess = true
     config.sessionSendsLaunchEvents = true
@@ -587,6 +587,7 @@ public class BackgroundDownloaderModule: Module {
       }
 
       try fileManager.moveItem(at: location, to: destinationURL)
+      AdaFinBackupExclusion.exclude(destinationURL)
 
       backgroundDownloaderLog.notice("Task \(taskId) completed; file moved into place")
 

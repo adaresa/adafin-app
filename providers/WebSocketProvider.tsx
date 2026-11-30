@@ -13,6 +13,10 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, type AppStateStatus, Platform } from "react-native";
+import {
+  ADAFIN_APP_STORE_URL,
+  ADAFIN_CLIENT_ICON_URL,
+} from "@/adafin/identity";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useNetworkStatus } from "@/providers/NetworkStatusProvider";
@@ -446,10 +450,8 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       try {
         await getSessionApi(api).postFullCapabilities({
           clientCapabilitiesDto: {
-            AppStoreUrl:
-              "https://apps.apple.com/us/app/streamyfin/id6593660679",
-            IconUrl:
-              "https://raw.githubusercontent.com/streamyfin/streamyfin/refs/heads/develop/assets/images/streamyfin-client-badge.png",
+            AppStoreUrl: ADAFIN_APP_STORE_URL,
+            IconUrl: ADAFIN_CLIENT_ICON_URL,
             PlayableMediaTypes: ["Audio", "Video"],
             SupportedCommands: supportedCommands(Platform.isTV),
             SupportsMediaControl: true,

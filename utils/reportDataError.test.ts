@@ -6,7 +6,7 @@ type Captured = {
 const mockCaptured: Captured[] = [];
 // The real log is under test, not the silent double `test-utils/unitSetup.ts` installs.
 jest.unmock("@/utils/log");
-jest.mock("@sentry/react-native", () => ({
+jest.mock("@/utils/sentry", () => ({
   addBreadcrumb: () => {},
   withScope: (run: (scope: unknown) => void) => {
     const event: Captured = { exception: undefined, contexts: {} };

@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { onlineManager } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { MAX_SESSION_REPORT_KEYS } from "@/constants/Sentry";
@@ -15,6 +14,7 @@ import {
 } from "@/utils/errors";
 import { admitHttpFailure } from "@/utils/httpFailureGate";
 import { writeToLog } from "@/utils/log";
+import * as Sentry from "@/utils/sentry";
 
 // Every React Query failure funnels through here instead of needing per-call
 // handlers. Skipped: anything while offline, aborted requests, the user's

@@ -22,6 +22,7 @@
     "format": "biome format --write .",
     "doctor": "expo-doctor",
     "i18n:check": "bun scripts/check-i18n-keys.ts",
+    "fork:check": "bun adafin/scripts/check-fork.ts",
     "i18n:fix-unused": "bun scripts/check-i18n-keys.ts --fix-unused",
     "test:unit": "jest",
     "test:coverage": "jest --coverage",
@@ -31,7 +32,7 @@
     "e2e:enrich": "python3 e2e/suites/syncplay/enrich.py",
     "e2e:down": "python3 e2e/suites/syncplay/teardown.py",
     "e2e:bench:test": "python3 -m unittest discover -s e2e -t e2e",
-    "test": "bun run typecheck && bun run test:unit && bun run e2e:bench:test && bun run lint && bun run format && bun run i18n:check && bun run doctor",
+    "test": "bun run typecheck && bun run test:unit && bun run e2e:bench:test && bun run lint && bun run format && bun run i18n:check && bun run fork:check && bun run doctor",
     "seerr:types": "bun run scripts/seerr/generate-types.ts",
     "seerr:capture": "bun run scripts/seerr/capture.ts",
     "perf": "reassure -- --config jest.perf.config.js",
@@ -51,7 +52,6 @@
     "@jellyfin/sdk": "1.0.2",
     "@react-native-community/netinfo": "12.0.1",
     "@react-navigation/native": "7.5.1",
-    "@sentry/react-native": "^8.33.0",
     "@shopify/flash-list": "2.3.3",
     "@tanstack/query-sync-storage-persister": "5.107.1",
     "@tanstack/react-query": "5.107.1",
@@ -173,7 +173,6 @@
         "react-native-pager-view",
         "react-native-safe-area-context",
         "react-native-svg",
-        "@sentry/react-native",
         "react-native-gesture-handler"
       ]
     }
@@ -188,7 +187,6 @@
     ]
   },
   "trustedDependencies": [
-    "@sentry/cli",
     "unrs-resolver"
   ],
   "patchedDependencies": {

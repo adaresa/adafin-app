@@ -25,7 +25,7 @@ jest.mock(
 jest.mock("i18next", () =>
   jest.requireActual("@/test-utils/i18next").identityI18nextModule(),
 );
-jest.mock("@sentry/react-native", () =>
+jest.mock("@/utils/sentry", () =>
   jest.requireActual("@/test-utils/sentry").sentryModule(),
 );
 jest.mock(
