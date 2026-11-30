@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 
 const mockCaptureException = jest.fn();
-jest.mock("@sentry/react-native", () => ({
+jest.mock("@/utils/sentry", () => ({
   captureException: (error: unknown) => mockCaptureException(error),
 }));
 // Only the layout's stand-in renders here; these would load the providers.

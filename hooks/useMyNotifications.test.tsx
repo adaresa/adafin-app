@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import {
   onlineManager,
   QueryCache,
@@ -17,6 +16,7 @@ import {
   withFollow,
 } from "@/utils/notificationPreferences";
 import { reportDataError } from "@/utils/reportDataError";
+import * as Sentry from "@/utils/sentry";
 import { useMyNotifications } from "./useMyNotifications";
 
 const mockGet = jest.fn();

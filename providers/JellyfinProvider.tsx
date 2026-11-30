@@ -21,6 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
+import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
 import {
   PUSH_DEVICE_PATH,
   PUSH_REGISTRATION_TIMEOUT_MS,
@@ -167,7 +168,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       const id = getOrSetDeviceId();
       const deviceName = getDeviceName();
       return new Jellyfin({
-        clientInfo: { name: "Streamyfin", version: APP_VERSION },
+        clientInfo: { name: ADAFIN_CLIENT_NAME, version: APP_VERSION },
         deviceInfo: {
           name: deviceName,
           id,
@@ -337,7 +338,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   const headers = useMemo((): Record<string, string> => {
     if (!deviceId) return {};
     return {
-      authorization: `MediaBrowser Client="Streamyfin", Device=${
+      authorization: `MediaBrowser Client="${ADAFIN_CLIENT_NAME}", Device=${
         Platform.OS === "android" ? "Android" : "iOS"
       }, DeviceId="${deviceId}", Version="${APP_VERSION}"`,
     };

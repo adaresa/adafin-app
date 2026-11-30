@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useFocusEffect } from "expo-router";
@@ -12,6 +11,7 @@ import {
 } from "react";
 import { UNRENDERABLE_LOG_VALUE } from "@/constants/Logs";
 import { MAX_SESSION_REPORT_KEYS } from "@/constants/Sentry";
+import * as Sentry from "@/utils/sentry";
 import {
   describeHttpError,
   describeHttpResponse,

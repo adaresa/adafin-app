@@ -64,22 +64,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-camera",
       {
         cameraPermission:
-          "Allow Streamyfin to access the camera to scan QR codes for TV login.",
+          "Allow AdaFin to access the camera to scan QR codes for TV login.",
       },
     ]);
   }
 
-  // Sentry source-map/dSYM upload needs SENTRY_AUTH_TOKEN; without it the
-  // injected build phases fail Release builds outright. Disable upload unless
-  // the token is present (EAS secret / CI env), so it self-enables with it.
-  for (const plugin of config.plugins ?? []) {
-    if (Array.isArray(plugin) && plugin[0] === "@sentry/react-native/expo") {
-      plugin[1] = {
-        ...plugin[1],
-        disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
-      };
-    }
-  }
+  // AdaFin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
+  // `ios.appleTeamId` or `updates` yet. `eas init` creates the project; put
+  // the owner and project id it prints into app.json (this dynamic config
+  // cannot be rewritten by the CLI). See FORK.md, "First build".
 
   // Only override googleServicesFile if env var is set
   const androidConfig: { googleServicesFile?: string } = {};

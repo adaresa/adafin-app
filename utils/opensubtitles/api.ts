@@ -5,6 +5,9 @@
  * This is a fallback for when the Jellyfin server doesn't have a subtitle provider configured.
  */
 
+import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+import { APP_VERSION } from "@/utils/version";
+
 const OPENSUBTITLES_API_URL = "https://api.opensubtitles.com/api/v1";
 
 export interface OpenSubtitlesSearchParams {
@@ -146,7 +149,10 @@ export class OpenSubtitlesApi {
   private apiKey: string;
   private userAgent: string;
 
-  constructor(apiKey: string, userAgent = "streamyfin v1.0") {
+  constructor(
+    apiKey: string,
+    userAgent = `${ADAFIN_CLIENT_NAME} v${APP_VERSION}`,
+  ) {
     this.apiKey = apiKey;
     this.userAgent = userAgent;
   }

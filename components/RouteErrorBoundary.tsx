@@ -1,8 +1,8 @@
-import * as Sentry from "@sentry/react-native";
 import type { ErrorBoundaryProps } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, View } from "react-native";
+import * as Sentry from "@/utils/sentry";
 
 /**
  * Fallback UI for render-phase crashes, exported as `ErrorBoundary` from
