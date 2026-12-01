@@ -2,6 +2,8 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
+import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
+import { WatchHeaderButtons } from "@/adafin/shell/WatchHeaderButtons";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -171,29 +173,37 @@ export default function IndexLayout() {
       <Stack.Screen
         name='index'
         options={{
+          // Adafin: the Watch tab (design brief §2.2): Tide's title, and
+          // Favorites and the account avatar around the display options.
+          ...tabRootHeaderOptions,
           headerShown: !Platform.isTV,
-          headerTitle: t("tabs.library"),
+          headerTitle: t("adafin.shell.watch"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
           headerRight: () =>
-            !pluginSettings?.libraryOptions?.locked &&
             !Platform.isTV && (
-              <PlatformDropdown
-                open={dropdownOpen}
-                onOpenChange={setDropdownOpen}
-                trigger={
-                  <View
-                    style={{
-                      height: HEADER_ICON_SIZE,
-                      width: HEADER_ICON_SIZE,
-                    }}
-                  >
-                    <HeaderIcon name='more' />
-                  </View>
+              <WatchHeaderButtons
+                options={
+                  !pluginSettings?.libraryOptions?.locked && (
+                    <PlatformDropdown
+                      open={dropdownOpen}
+                      onOpenChange={setDropdownOpen}
+                      trigger={
+                        <View
+                          style={{
+                            height: HEADER_ICON_SIZE,
+                            width: HEADER_ICON_SIZE,
+                          }}
+                        >
+                          <HeaderIcon name='more' />
+                        </View>
+                      }
+                      title={t("library.options.display")}
+                      groups={dropdownGroups}
+                    />
+                  )
                 }
-                title={t("library.options.display")}
-                groups={dropdownGroups}
               />
             ),
         }}

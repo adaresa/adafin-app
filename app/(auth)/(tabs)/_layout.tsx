@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
+import { useOfflineStart } from "@/adafin/shell/offlineStart";
+import { tabBarStyle } from "@/adafin/shell/tabBar";
 import { useAdaFinSession } from "@/adafin/useAdaFinSession";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
-import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import {
   isAtTabRoot,
@@ -126,8 +127,10 @@ export default function TabLayout() {
   useTVHomeBackHandler();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  // Adafin: capabilities and the manhwa session; whether to show Manhwa.
+  // Adafin: capabilities and the manhwa session; whether to show Read.
   const manhwaVisible = useAdaFinSession();
+  // Adafin: a launch with no connection opens on Downloads.
+  useOfflineStart();
 
   // "/" lands on this group's index route, and native tabs render only their
   // tabs: the app launched on a black screen. Send it to Home from here.
@@ -139,14 +142,34 @@ export default function TabLayout() {
     return <TVTabLayout />;
   }
 
+  const searchTrigger = (
+    <NativeTabs.Trigger
+      name='(search)'
+      // On tvOS the search role turns the tab into a bare magnifier; without
+      // it the tab keeps its label, as the TV bar always had.
+      role={Platform.isTV ? undefined : "search"}
+      // A search tab that activates its field when selected is left when
+      // the field closes: iOS goes back to the previous tab. Without the
+      // activation iOS 27 folds the tab into the bar, hence prominent.
+      disableAutomaticSearchActivation
+      prominent={!Platform.isTV}
+      listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
+    >
+      <NativeTabs.Trigger.Label>{t("tabs.search")}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger.Icon
+        sf='magnifyingglass'
+        src={require("@/assets/icons/magnifyingglass.png")}
+      />
+    </NativeTabs.Trigger>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
       <NativeTabs
         sidebarAdaptable={false}
-        backgroundColor='#121212'
-        tintColor={Platform.isTV ? "#FFFFFF" : Colors.primary}
-        indicatorColor='#392c3b'
+        // Adafin: Tide's bar on phones, the old colours on TV.
+        {...tabBarStyle}
       >
         <NativeTabs.Trigger
           name='(home)'
@@ -154,30 +177,13 @@ export default function TabLayout() {
         >
           <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
-            sf='house.fill'
+            sf={{ default: "house", selected: "house.fill" }}
             src={require("@/assets/icons/house.fill.png")}
           />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(search)'
-          // On tvOS the search role turns the tab into a bare magnifier; without
-          // it the tab keeps its label, as the TV bar always had.
-          role={Platform.isTV ? undefined : "search"}
-          // A search tab that activates its field when selected is left when
-          // the field closes: iOS goes back to the previous tab. Without the
-          // activation iOS 27 folds the tab into the bar, hence prominent.
-          disableAutomaticSearchActivation
-          prominent={!Platform.isTV}
-          listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.search")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='magnifyingglass'
-            src={require("@/assets/icons/magnifyingglass.png")}
-          />
-        </NativeTabs.Trigger>
+        {/* Adafin: Search comes second on TV and last on a phone, after
+            Downloads (design brief §2.2). */}
+        {Platform.isTV ? searchTrigger : null}
         {/* The TV bar keeps every section as a tab (utils/tvTabs.ts).
             tvOS reports focus coming back to the selected tab as a repeated
             selection, which pops the tab to its root: a page with nothing to
@@ -205,28 +211,55 @@ export default function TabLayout() {
         </NativeTabs.Trigger>
         {/* tvOS can reselect Library while a row opens, popping its new page back to root.
             See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
+        {/* Adafin: Watch on a phone (design brief §2.2); TV keeps Library. */}
         <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
           <NativeTabs.Trigger.Label>
-            {t("tabs.library")}
+            {Platform.isTV ? t("tabs.library") : t("adafin.shell.watch")}
           </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='rectangle.stack.fill'
-            src={require("@/assets/icons/rectangle.stack.fill.png")}
-          />
+          {Platform.isTV ? (
+            <NativeTabs.Trigger.Icon
+              sf='rectangle.stack.fill'
+              src={require("@/assets/icons/rectangle.stack.fill.png")}
+            />
+          ) : (
+            <NativeTabs.Trigger.Icon
+              sf={{ default: "tv", selected: "tv.fill" }}
+              md='tv'
+            />
+          )}
         </NativeTabs.Trigger>
-        {/* Adafin: shown when the server offers manhwa to this profile. */}
+        {/* Adafin: Read, shown when the server offers manhwa to this profile. */}
         <NativeTabs.Trigger
           name='(manhwa)'
           hidden={Platform.isTV || !manhwaVisible}
         >
           <NativeTabs.Trigger.Label>
-            {t("tabs.manhwa")}
+            {t("adafin.shell.read")}
           </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='book.fill' md='menu_book' />
+          <NativeTabs.Trigger.Icon
+            sf={{ default: "book", selected: "book.fill" }}
+            md='menu_book'
+          />
         </NativeTabs.Trigger>
-        {/* Favorites, watchlists, downloads, custom links, sessions and
-            settings: the phone bar keeps four tabs, the rest is in this menu. */}
-        <NativeTabs.Trigger name='(more)' hidden={Platform.isTV}>
+        {/* Adafin: Downloads, video and chapters (adafin/shell/). */}
+        <NativeTabs.Trigger name='(saved)' hidden={Platform.isTV}>
+          <NativeTabs.Trigger.Label>
+            {t("adafin.shell.downloads")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{
+              default: "arrow.down.circle",
+              selected: "arrow.down.circle.fill",
+            }}
+            md='download'
+          />
+        </NativeTabs.Trigger>
+        {!Platform.isTV ? searchTrigger : null}
+        {/* Adafin: More is gone from the bar; the account sheet, a modal
+            above the tabs (app/(auth)/(account)), holds what it held. The
+            group stays for upstream merges and the TV pages that import from
+            it; a link into it opens Home. */}
+        <NativeTabs.Trigger name='(more)' hidden>
           <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             sf='ellipsis'

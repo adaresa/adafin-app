@@ -1,12 +1,14 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { AccountButton } from "@/adafin/shell/AccountButton";
+import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import {
   commonScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// Adafin's Manhwa tab. The screens live in adafin/manhwa/library; these route
+// Adafin's Read tab (the Manhwa tab until M8). The screens live in adafin/manhwa/library; these route
 // files only place them. The reader is not here: it is full screen, above the
 // tabs, at app/(auth)/manhwa-reader. The anchor seeds the library under a page
 // reached from outside the tab, so it always has a back button. `(manhwa)`
@@ -20,12 +22,13 @@ export default function ManhwaLayout() {
       <Stack.Screen
         name='index'
         options={{
+          ...tabRootHeaderOptions,
           headerShown: !Platform.isTV,
-          headerTitle: t("tabs.manhwa"),
-          headerLargeTitle: Platform.OS === "ios",
+          headerTitle: t("adafin.shell.read"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
+          headerRight: () => <AccountButton />,
         }}
       />
       <Stack.Screen

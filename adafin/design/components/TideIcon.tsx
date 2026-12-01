@@ -27,6 +27,15 @@ const ICONS = {
   sparkle: { ios: "sparkles", android: "auto_awesome" },
   offline: { ios: "wifi.slash", android: "wifi_off" },
   download: { ios: "arrow.down.circle", android: "download" },
+  /** The account sheet's rows (M8). */
+  settings: { ios: "gearshape", android: "settings" },
+  switchAccount: { ios: "person.2", android: "switch_account" },
+  sessions: { ios: "play.rectangle.on.rectangle", android: "devices" },
+  watchlist: { ios: "list.star", android: "checklist" },
+  signOut: {
+    ios: "rectangle.portrait.and.arrow.right",
+    android: "logout",
+  },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;

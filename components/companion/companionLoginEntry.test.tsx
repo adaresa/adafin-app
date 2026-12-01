@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform } from "react-native";
-import Settings from "@/app/(auth)/(tabs)/(more)/settings";
+import Settings from "@/app/(auth)/(account)/settings";
 
 const mockPush = jest.fn();
 jest.mock("@/hooks/useAppRouter", () => ({
@@ -45,8 +45,6 @@ describe("Settings, Log in on TV", () => {
     await render(<Settings />);
 
     await fireEvent.press(screen.getByText("pairing.pair_with_phone"));
-    expect(mockPush).toHaveBeenCalledWith(
-      "/(auth)/(tabs)/(more)/companion-login",
-    );
+    expect(mockPush).toHaveBeenCalledWith("/companion-login");
   });
 });

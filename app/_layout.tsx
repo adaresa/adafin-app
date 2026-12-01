@@ -383,6 +383,13 @@ function Layout() {
                                           }}
                                         />
                                         <Stack.Screen
+                                          name='(auth)/(account)'
+                                          options={{
+                                            headerShown: false,
+                                            presentation: "modal",
+                                          }}
+                                        />
+                                        <Stack.Screen
                                           name='(auth)/now-playing'
                                           options={{
                                             headerShown: false,

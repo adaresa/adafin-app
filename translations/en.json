@@ -1292,8 +1292,7 @@
     "custom_links": "Custom links",
     "favorites": "Favorites",
     "settings": "Settings",
-    "more": "More",
-    "manhwa": "Manhwa"
+    "more": "More"
   },
   "more": {
     "your_media": "Your media"
@@ -1795,6 +1794,23 @@
       "offline_title": "You're offline",
       "offline_message": "Downloaded episodes and chapters are still here.",
       "open_downloads": "Open Downloads"
+    },
+    "shell": {
+      "watch": "Watch",
+      "read": "Read",
+      "downloads": "Downloads",
+      "downloads_kind": "Downloads to show",
+      "downloads_videos": "Videos",
+      "downloads_chapters": "Chapters",
+      "account": "Account",
+      "switch_account": "Switch user or server",
+      "switch_account_hint": "Pick a saved account to switch to it. Signing in to a server with no saved account, or adding one, signs you out first.",
+      "sign_in_elsewhere_title": "Sign out?",
+      "sign_in_elsewhere_message": "To sign in to {{server}} you need to sign out of this account first.",
+      "in_watch": "In Watch",
+      "download_settings": "Downloads settings",
+      "log_out_title": "Log out?",
+      "log_out_message": "You can sign in again from the sign-in screen."
     }
   }
 }
