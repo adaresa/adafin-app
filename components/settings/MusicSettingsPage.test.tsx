@@ -5,7 +5,7 @@ import type React from "react";
 import { initReactI18next } from "react-i18next";
 // Number.prototype.bytesToReadable, which the app loads at startup.
 import "@/augmentations/number";
-import MusicSettingsPage from "@/app/(auth)/(tabs)/(more)/settings/music/page";
+import MusicSettingsPage from "@/app/(auth)/(account)/settings/music/page";
 import en from "@/translations/en.json";
 
 jest.mock("react-i18next", () =>

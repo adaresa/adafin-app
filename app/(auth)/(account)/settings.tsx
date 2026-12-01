@@ -98,9 +98,7 @@ function SettingsMobile() {
           <View className='mb-4'>
             <ListGroup title={t("pairing.pair_with_phone_title")}>
               <ListItem
-                onPress={() =>
-                  router.push("/(auth)/(tabs)/(more)/companion-login")
-                }
+                onPress={() => router.push("/companion-login")}
                 title={t("pairing.pair_with_phone")}
                 textColor='blue'
               />

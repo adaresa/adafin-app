@@ -55,6 +55,7 @@ Navigation:
 - `expo-router-top-tabs-runtime-peers` | js-top-tabs requires react-native-tab-view (+ pager-view) at runtime; no import shows it, removing them crashes on launch
 - `shared-route-from-outside-tabs-lands-in-first-group` | a shared route pushed from outside the tabs opens in the alphabetically first tab group; keep `(home)` first
 - `foreign-link-lands-on-library-route` | the library route is /[libraryId], so an unknown one-word link opens it with that word as the id; the music notification's trackplayer://notification.click did, and app/+native-intent.ts drops it
+- `hidden-tab-copy-wins-a-duplicate-url` | a page copied out of a hidden tab group still loses its URL to the hidden copy from every tab and link, and native tabs send that to Home; move it, never copy it
 
 UI and headers:
 - `macos-header-buttons-fix` | macOS Catalyst: use RNGH LegacyPressable, not RN TouchableOpacity or the new RNGH Pressable
@@ -241,19 +242,26 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 
 **Navigation**
 - File based routing under `app/`.
-- Tab groups: `(home)`, `(search)`, `(libraries)`, `(manhwa)`, `(more)`, `(tv-favorites)`,
-  `(tv-watchlists)`, `(tv-settings)`. `(manhwa)` is Adafin's: shown only when the
-  server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`),
-  its routes under `manhwa/` so they never share a URL with `series/[id]`; its reader is
-  full screen above the tabs at `app/(auth)/manhwa-reader/`, like the player. The phone
-  bar shows Home, Search, Library and More, a menu for what it has no room for:
-  favorites, watchlists, custom links,
-  sessions and settings. Downloads stay a button in Home's header. The TV bar has room
-  for every section, so favorites, watchlists and settings stay tabs there, in the
-  `(tv-*)` groups, and More is hidden (`utils/tvTabs.ts`). Routes shared by several
-  tabs live in the combined group
-  `(home,libraries,search,more,tv-favorites,tv-watchlists)`. No tab group may sort
-  before `(home)`, see `shared-route-from-outside-tabs-lands-in-first-group`.
+- Tab groups: `(home)`, `(search)`, `(libraries)`, `(manhwa)`, `(saved)`, `(more)`,
+  `(tv-favorites)`, `(tv-watchlists)`, `(tv-settings)`. The phone bar (M8, Adafin's shell,
+  `adafin/shell/`) is Home, Watch (`(libraries)`), Read (`(manhwa)`), Downloads
+  (`(saved)`) and Search last, as iOS's search tab. `(manhwa)` is shown only when the
+  server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`), its
+  routes under `manhwa/` so they never share a URL with `series/[id]`; its reader is
+  full screen above the tabs at `app/(auth)/manhwa-reader/`, like the player.
+  `(saved)` shows the video downloads and, with manhwa, the chapters; its name keeps it
+  sorting after `(home)`, which a downloads group would not. More is out of the bar: an avatar on
+  the tab roots opens the account sheet, a modal stack outside the tabs at
+  `app/(auth)/(account)/`, which holds More's Settings, Sessions and Pair with phone at
+  their old URLs; Favorites and Watchlists open in Watch. `(more)` stays as a hidden
+  group for upstream merges and the TV pages that import from it; nothing may live
+  only there (see `hidden-tab-copy-wins-a-duplicate-url`). A launch with no connection
+  opens on Downloads. The TV bar has room for every section, so favorites, watchlists
+  and settings stay tabs there, in the `(tv-*)` groups (`utils/tvTabs.ts`). Routes
+  shared by several tabs live in the combined group
+  `(home,libraries,search,more,tv-favorites,tv-watchlists)`; `(saved)` re-exports the
+  two it needs. No tab group may sort before `(home)`, see
+  `shared-route-from-outside-tabs-lands-in-first-group`.
 - **IMPORTANT**: use `useAppRouter` from `@/hooks/useAppRouter`, never `useRouter` or the
   static `router` from `expo-router`. The wrapper preserves offline mode across
   navigation.

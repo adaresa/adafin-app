@@ -66,7 +66,7 @@ describe("features Adafin turns off", () => {
   });
 
   test("Settings offers no TV sign-in by QR code, and still offers About", async () => {
-    const Settings = require("@/app/(auth)/(tabs)/(more)/settings").default;
+    const Settings = require("@/app/(auth)/(account)/settings").default;
     await render(<Settings />);
 
     expect(screen.queryByText("pairing.pair_with_phone")).toBeNull();
@@ -81,7 +81,7 @@ describe("features Adafin turns off", () => {
 
   test("Network settings show no home Wi-Fi section", async () => {
     const Network =
-      require("@/app/(auth)/(tabs)/(more)/settings/network/page").default;
+      require("@/app/(auth)/(account)/settings/network/page").default;
     await render(<Network />);
 
     expect(screen.queryByText("local-network-settings")).toBeNull();

@@ -43,7 +43,7 @@ same change as the code.
 | `.github/`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | Ours now (Repository, below) | Streamyfin's identity, bots and release flows |
 | `utils/sentry.ts` | Replaced by no-op exports with the same names (`captureException`, `withScope`, `addBreadcrumb`, `initializeSentryIfConsented`, `wrapRootIfSentryEnabled`, `applySentryConsent`, `sentryDebugInDev`), plus upstream's pure `scrubDeep` | Upstream call sites (`app/_layout.tsx` among them) stay unchanged and merge cleanly. Keep ours when upstream changes this file |
 | `components/RouteErrorBoundary.tsx`, `utils/log.tsx`, `utils/reportDataError.ts` | `import * as Sentry from "@/utils/sentry"` instead of the SDK | Same calls, now no-ops |
-| `components/settings/PluginSettings.tsx`, `components/IntroSheet.tsx`, `app/(auth)/(tabs)/(more)/settings.tv.tsx` | Removed the crash-report switch, the intro sheet's crash-report block and the dev-only "send test error" button | No crash reporting to consent to. The `sentryEnabled` setting stays in `utils/atoms/settings.ts`, unused, to keep that file merging |
+| `components/settings/PluginSettings.tsx`, `components/IntroSheet.tsx`, `app/(auth)/(account)/settings.tv.tsx` (was `(tabs)/(more)/`) | Removed the crash-report switch, the intro sheet's crash-report block and the dev-only "send test error" button | No crash reporting to consent to. The `sentryEnabled` setting stays in `utils/atoms/settings.ts`, unused, to keep that file merging |
 | `test-utils/sentry.ts`, `test-utils/unitSetup.ts`, `components/RouteErrorBoundary.test.tsx`, `utils/log.test.ts`, `utils/reportDataError.test.ts`, `hooks/useAwaitedTitles.test.tsx`, `hooks/useMyNotifications.test.tsx` | Mock `@/utils/sentry` instead of the SDK | Upstream's assertions about what would be reported still run |
 | `utils/sentry.test.ts`, `constants/Sentry.test.ts` | Deleted | They test SDK start-up and pin upstream's bundle identifier |
 | `utils/atoms/api.ts`, `providers/JellyfinProvider.tsx` (×2) | Client name from `ADAFIN_CLIENT_NAME` (`adafin/identity.ts`) | Jellyfin records sessions and devices as `Adafin`. Server-side policy matches the name exactly: the server must accept the new name before an app that sends it is used (adaresa/adafin #62 for "Adafin") |
@@ -65,8 +65,8 @@ same change as the code.
 | `CLAUDE.md` | `adafin-file-attributes` in the native modules; two learned facts (`expo-file-write-is-async`, `flashlist-estimated-layouts-mislead-position`) | `CLAUDE.test.ts` pins the module list |
 | `app.json` | M6: rewrote the microphone and local-network purpose strings; removed the camera and location strings, the Wi-Fi information entitlement, `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace` and `fetch` from `UIBackgroundModes`; `expo-audio` plugin options; `ios.privacyManifests`; Android `WRITE_SETTINGS` and `ACCESS_FINE_LOCATION` removed and blocked, with `RECORD_AUDIO`, coarse location, camera and external storage | App Store review (Compliance, below) |
 | `app.config.ts` | M6: the `expo-camera` plugin only while `tvQrSignIn` is on | Features turned off (below) |
-| `app/(auth)/(tabs)/(more)/settings.tsx`, `app/(auth)/(tabs)/(more)/_layout.tsx` | An **About** row at the end of Settings; `Stack.Screen`s for `settings/about/*`; the Pair with phone group behind `tvQrSignIn` | About and licences; features turned off (Compliance, below) |
-| `app/(auth)/(tabs)/(more)/settings/network/page.tsx`, `providers/WifiSsidProvider.tsx`, `components/companion/CompanionLoginScreen.tsx` | Behind `ADAFIN_FEATURES` flags: the home Wi-Fi section; expo-location; expo-camera | Features turned off (below) |
+| `app/(auth)/(account)/settings.tsx` (was `(tabs)/(more)/`), `app/(auth)/(tabs)/(more)/_layout.tsx` | An **About** row at the end of Settings; `Stack.Screen`s for `settings/about/*`; the Pair with phone group behind `tvQrSignIn` | About and licences; features turned off (Compliance, below) |
+| `app/(auth)/(account)/settings/network/page.tsx` (was `(tabs)/(more)/`), `providers/WifiSsidProvider.tsx`, `components/companion/CompanionLoginScreen.tsx` | Behind `ADAFIN_FEATURES` flags: the home Wi-Fi section; expo-location; expo-camera | Features turned off (below) |
 | `constants/Notifications.ts` | `EXPO_PROJECT_ID` from the app config instead of upstream's literal | Push tokens for Adafin's own Expo project (below) |
 | `test-utils/unitSetup.ts` | Mocks `@/adafin/features` with every flag on | Upstream's specs keep testing upstream's features |
 | `package.json` | `licenses` and `eas-build-post-install` scripts; `expo.autolinking.exclude` with expo-camera and expo-location | The licence list is generated (and regenerated on EAS with the pods); features turned off |
@@ -82,11 +82,24 @@ same change as the code.
 | `app/_layout.tsx` | `ThemeProvider` gets `TIDE_NAVIGATION_THEME` instead of `DarkTheme` | Page and header backgrounds left to the navigator become Tide's `bg` |
 | `translations/en.json`, `scripts/i18n-keys.config.json` | `adafin.media.*`, `adafin.design.*`; two `_one` plural forms allow-listed | The adapters' and components' text |
 | `CLAUDE.md` | The `nativewind-palette-stale-in-shared-metro-cache` learned fact | Found while checking M7's palette on the emulator |
+| `app/(auth)/(tabs)/(more)/settings*`, `sessions/`, `companion-login.tsx` | **Moved** (git renames, content unchanged but for one href) to `app/(auth)/(account)/` | M8: More left the bar; these pages keep their URLs in the account stack (The tab shell, below). On an upstream merge, changes to the old paths follow the rename; a page upstream **adds** under `(more)/settings/` must be moved there too (in the hidden group nothing reaches it), and then needs a title in `adafin/shell/accountScreens.ts` (`adafin/shell/routes.test.ts` fails until it has one) |
+| `app/(auth)/(account)/settings.tsx` | The Pair with phone push says `/companion-login` instead of the `(more)` path | Same |
+| `app/(auth)/(tabs)/_layout.tsx` | M8: phone bar Home, Watch (`(libraries)`), Read (`(manhwa)`), Downloads (`(saved)`), Search last; More's trigger always hidden; Tide's bar colours from `adafin/shell/tabBar.ts` (TV keeps its own); `useOfflineStart()`; outline/filled SF Symbols | The tab shell (below) |
+| `app/_layout.tsx` | M8: a modal `Stack.Screen` for `(auth)/(account)` | The account sheet |
+| `app/(auth)/(tabs)/(home)/_layout.tsx` | M8: Tide's title options and the account avatar after Cast and SyncPlay | Same |
+| `app/(auth)/(tabs)/(libraries)/_layout.tsx` | M8: titled Watch, Tide's title options; the header holds Favorites, the display options and the avatar (`WatchHeaderButtons`) | Same |
+| `components/common/TouchableItemRouter.tsx` | M8: `(saved)` among the tabs it renders in | A downloaded series' episodes were not drawn in the Downloads tab |
+| `components/home/Favorites.tsx` | M8: the six See all pushes say `/favorites/see-all` instead of the `(more)` path | Opens in Watch, where Favorites now lives |
+| `components/more/MoreMenu.tsx` | M8: Sessions and Settings pushed by URL | No longer shown; kept working for merges |
+| `utils/tabRoutes.test.ts` | M8: favorites and watchlists open in Watch (was: everything in More) | The new routes |
+| `app/(auth)/(tabs)/(tv-settings)/index.tsx`, the specs and perf tests importing settings pages, `docs/conventions/performance.md` | Import paths follow the move | Same |
+| `translations/en.json` | M8: `tabs.manhwa` removed; `adafin.shell.*` | The shell's text |
+| `CLAUDE.md` | M8: the tab groups paragraph; learned fact `hidden-tab-copy-wins-a-duplicate-url` | `CLAUDE.test.ts` pins the tab groups |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
-under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/manhwa-reader/` and
-`app/(auth)/(tabs)/(more)/settings/about/` (the design gallery's among them), and the draft
+under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/(tabs)/(saved)/`, `app/(auth)/(tabs)/(libraries)/favorites/` and `watchlists/`, the account stack's own files (`app/(auth)/(account)/_layout.tsx`, `account.tsx`, `switch-account.tsx`, `download-settings.tsx`), `app/(auth)/manhwa-reader/` and
+`app/(auth)/(account)/settings/about/` (the design gallery's among them), and the draft
 `docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
 adaresa/adafin-site).
 
@@ -256,6 +269,57 @@ on this.
   `tailwind.config.js`. After changing the palette, start Metro with `--clear`; a second Metro on the same machine
   (another worktree) shares the cache in the OS temp folder and can write old colours back into it, so give it its
   own `TEMP`/`TMP` or stop it.
+
+## The tab shell (M8)
+
+Design brief §2 (`adafin/.notes/native-app/design/design-brief.md`), Direction A's bar and account sheet. Code in
+`adafin/shell/`. The screens inside the tabs are not redesigned yet (M9 Home, M10 Watch and Read, M12 Downloads).
+
+- **Bar** (phone): Home · Watch · Read · Downloads, and Search as iOS's search tab, last. Watch is the
+  `(libraries)` group and Read the `(manhwa)` group, relabelled, so none of their routes moved. Read shows only when
+  the server offers manhwa to the profile, as the Manhwa tab did. Outline SF Symbols, filled when selected; the
+  selected tab in `accentText`. iOS 26 draws its own glass, earlier iOS the dark chrome material, Android Tide's
+  surface with an accent-tinted pill and every label shown. No haptic on tab change (brief §5.4). TV keeps its bar
+  as it was (labels, order, colours).
+- **Titles**: the tab roots' titles are New York large titles on iOS and larger Noto Serif titles on Android
+  (`adafin/shell/tabRootHeader.ts`).
+- **Downloads** is the `(saved)` group: `(downloads)` would sort before `(home)` (learned fact
+  `shared-route-from-outside-tabs-lands-in-first-group`). Its root shows upstream's video downloads screen as it
+  is and, with manhwa, a Videos / Chapters control that switches to the chapter downloads screen. It re-exports
+  `items/page` and `series/[id]` from the shared group, which makes them its own: a downloaded movie or series opens
+  in Downloads. Pages further in (a person, a collection) open in Home's copy, and a chapter title opens in Read
+  (its routes name the `(manhwa)` group). Its header keeps upstream's storage button (the mockup's ⋯), so it has
+  no avatar. Home's header Downloads button still opens upstream's page inside Home until M9.
+- **Account sheet**: the avatar at the top right of Home, Watch and Read opens `/account`, the root of the
+  `(auth)/(account)` stack, a modal over the tabs. It shows the user and server, Switch user or server (the saved
+  servers and accounts as the sign-in screen lists them; a saved account is signed in to directly, so the one
+  left keeps its saved sign-in; anything else signs out first, after asking), Favorites and Watchlists (opened in
+  Watch with its root under them), the custom links, Settings, Downloads settings (video storage, and the
+  chapters' cellular and delete-after-reading switches), Sessions (administrators), About and Log out (asked
+  first).
+- **Why the pages moved instead of being copied.** Native tabs send a route in a hidden group to the initial tab
+  and drop the page. A copy of Settings outside the tabs does not help: for one URL, Expo Router prefers the file
+  whose groups match where the push comes from, so the hidden `(more)` copy won every push from a tab and every
+  link (learned fact `hidden-tab-copy-wins-a-duplicate-url`). So Settings, Sessions and Pair with phone moved to
+  `app/(auth)/(account)/` with their URLs: `/settings/...`, `/sessions` and `/companion-login` reach the sheet
+  from anywhere, upstream's own pushes included. The stack has no `index`, which would answer `/`. Favorites and
+  Watchlists stayed in `(more)` and are re-exported into `(libraries)`, where a duplicate URL is safe: both copies
+  are tab groups and `(libraries)` sorts first. `(more)` is a hidden group now; TV's Favorites and Watchlists tabs
+  import from it.
+- **Offline start**: a launch with no connection (NetInfo: not connected, or nothing reachable) opens on
+  Downloads, once per launch, only from Home's root, and only after the tabs' own redirect to Home
+  (`adafin/shell/offlineStart.ts`; navigating before it lost to that redirect). Losing the connection later moves
+  nobody.
+
+| Before | After M8 |
+| --- | --- |
+| More tab (`/(auth)/(tabs)/(more)`) | Gone from the bar; the group is hidden, and no URL resolves into it any more |
+| `/settings`, `/settings/...`, `/sessions`, `/companion-login` | Same URLs, in the account stack |
+| `/(auth)/(tabs)/(more)/favorites`, `.../watchlists`, `.../favorites/see-all` | `/favorites`, `/watchlists`, `/favorites/see-all` in Watch |
+| `/(auth)/(tabs)/(more)/settings...` (spelled with the group) | Not routable; nothing in the app uses it any more |
+| Library tab, Manhwa tab | Watch, Read; same groups and URLs |
+| `/downloads` | Unchanged (upstream's page, inside Home); the Downloads tab is `/(auth)/(tabs)/(saved)` |
+| — | `/account`, `/switch-account`, `/download-settings` (new) |
 
 ## Compliance (App Store, M6)
 

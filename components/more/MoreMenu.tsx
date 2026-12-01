@@ -60,14 +60,14 @@ export const MoreMenu: React.FC = () => {
               icon='play-circle'
               title={t("home.sessions.title")}
               showArrow
-              onPress={() => router.push("/(auth)/(tabs)/(more)/sessions")}
+              onPress={() => router.push("/sessions")}
             />
           )}
           <ListItem
             icon='settings'
             title={t("tabs.settings")}
             showArrow
-            onPress={() => router.push("/(auth)/(tabs)/(more)/settings")}
+            onPress={() => router.push("/settings")}
           />
         </ListGroup>
       </View>

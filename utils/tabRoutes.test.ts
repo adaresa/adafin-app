@@ -97,20 +97,20 @@ describe("tab routes", () => {
     expect(landing("/music/album/1", []).tab).toBe("(home)");
   });
 
-  test("favorites, watchlists, sessions and settings are in the More tab", () => {
+  // Adafin (M8): More left the bar. Favorites and Watchlists are in Watch
+  // (`(libraries)`), the rest in the account stack above the tabs
+  // (adafin/shell/routes.test.ts).
+  test("favorites and watchlists open in Watch", () => {
     for (const [pathname, screen] of [
       ["/favorites", "favorites/index"],
       ["/favorites/see-all", "favorites/see-all"],
       ["/watchlists", "watchlists/index"],
-      ["/sessions", "sessions/index"],
-      ["/settings", "settings"],
-      ["/settings/logs/page", "settings/logs/page"],
-      ["/companion-login", "companion-login"],
     ]) {
-      expect(landing(pathname, IN("(home)"))).toEqual({
-        tab: "(more)",
+      expect(landing(pathname, IN("(libraries)"))).toEqual({
+        tab: "(libraries)",
         screen,
       });
+      expect(landing(pathname, IN("(home)")).tab).toBe("(libraries)");
     }
   });
 

@@ -191,6 +191,7 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
     from === "(search)" ||
     from === "(libraries)" ||
     from === "(more)" ||
+    from === "(saved)" ||
     from === "(tv-favorites)" ||
     from === "(tv-watchlists)"
   )

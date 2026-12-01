@@ -1,6 +1,8 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { AccountButton } from "@/adafin/shell/AccountButton";
+import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import {
   nestedTabPageScreenOptions,
@@ -41,18 +43,20 @@ export default function IndexLayout() {
       <Stack.Screen
         name='index'
         options={{
+          // Adafin: Tide's title; the account sheet's avatar after what is
+          // used while watching.
+          ...tabRootHeaderOptions,
           headerShown: !Platform.isTV,
           headerTitle: t("tabs.home"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
-          // Sessions and Settings are in the More tab; the header keeps what
-          // is used while watching.
           headerRight: () =>
             Platform.isTV ? null : (
               <HeaderButtonGroup>
                 <Chromecast.Chromecast />
                 <SyncPlayButton />
+                <AccountButton />
               </HeaderButtonGroup>
             ),
         }}

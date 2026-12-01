@@ -387,51 +387,63 @@ export const DownloadsScreen: React.FC = () => {
         ) : null}
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text
-            style={[manhwaStyles.sectionTitle, { marginBottom: 0 }]}
-            accessibilityRole='header'
-          >
-            {t("adafin.downloads.settings")}
+      <ManhwaDownloadSettings />
+    </ScrollView>
+  );
+};
+
+/**
+ * The chapter downloads' settings: cellular and delete after reading. Shown at
+ * the end of this screen and on the account sheet's Downloads settings page.
+ */
+export const ManhwaDownloadSettings: React.FC = () => {
+  const { t } = useTranslation();
+  const settings = useAtomValue(downloadSettingsAtom);
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text
+          style={[manhwaStyles.sectionTitle, { marginBottom: 0 }]}
+          accessibilityRole='header'
+        >
+          {t("adafin.downloads.settings")}
+        </Text>
+      </View>
+      <View style={styles.setting}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>
+            {t("adafin.downloads.cellular_setting")}
+          </Text>
+          <Text style={styles.rowDetail}>
+            {t("adafin.downloads.cellular_hint")}
           </Text>
         </View>
-        <View style={styles.setting}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rowTitle}>
-              {t("adafin.downloads.cellular_setting")}
-            </Text>
-            <Text style={styles.rowDetail}>
-              {t("adafin.downloads.cellular_hint")}
-            </Text>
-          </View>
-          <Switch
-            value={settings.allowCellular}
-            onValueChange={(value) =>
-              setDownloadSettings({ allowCellular: value })
-            }
-            accessibilityLabel={t("adafin.downloads.cellular_setting")}
-          />
-        </View>
-        <View style={styles.separator} />
-        <View style={styles.setting}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rowTitle}>
-              {t("adafin.downloads.delete_after_reading")}
-            </Text>
-            <Text style={styles.rowDetail}>
-              {t("adafin.downloads.delete_after_reading_hint")}
-            </Text>
-          </View>
-          <Switch
-            value={settings.deleteAfterReading}
-            onValueChange={(value) =>
-              setDownloadSettings({ deleteAfterReading: value })
-            }
-            accessibilityLabel={t("adafin.downloads.delete_after_reading")}
-          />
-        </View>
+        <Switch
+          value={settings.allowCellular}
+          onValueChange={(value) =>
+            setDownloadSettings({ allowCellular: value })
+          }
+          accessibilityLabel={t("adafin.downloads.cellular_setting")}
+        />
       </View>
-    </ScrollView>
+      <View style={styles.separator} />
+      <View style={styles.setting}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>
+            {t("adafin.downloads.delete_after_reading")}
+          </Text>
+          <Text style={styles.rowDetail}>
+            {t("adafin.downloads.delete_after_reading_hint")}
+          </Text>
+        </View>
+        <Switch
+          value={settings.deleteAfterReading}
+          onValueChange={(value) =>
+            setDownloadSettings({ deleteAfterReading: value })
+          }
+          accessibilityLabel={t("adafin.downloads.delete_after_reading")}
+        />
+      </View>
+    </View>
   );
 };

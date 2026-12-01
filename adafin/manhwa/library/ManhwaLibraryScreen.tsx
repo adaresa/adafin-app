@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import {
   FlatList,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -25,6 +24,12 @@ import {
   useDownloadRecords,
   useManhwaOffline,
 } from "@/adafin/manhwa/downloads/useDownloads";
+import { AccountButton } from "@/adafin/shell/AccountButton";
+import {
+  HEADER_ICON_SIZE,
+  HeaderButton,
+  HeaderButtonGroup,
+} from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import useRouter from "@/hooks/useAppRouter";
@@ -94,16 +99,22 @@ export const ManhwaLibraryScreen: React.FC = () => {
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      // The chapter downloads, then the account sheet's avatar (M8).
       headerRight: () => (
-        <Pressable
-          onPress={() => router.push(manhwaDownloadsHref)}
-          accessibilityRole='button'
-          accessibilityLabel={t("adafin.downloads.open")}
-          hitSlop={8}
-          style={{ padding: 6 }}
-        >
-          <Ionicons name='download-outline' size={24} color='white' />
-        </Pressable>
+        <HeaderButtonGroup>
+          <HeaderButton
+            onPress={() => router.push(manhwaDownloadsHref)}
+            accessibilityRole='button'
+            accessibilityLabel={t("adafin.downloads.open")}
+          >
+            <Ionicons
+              name='download-outline'
+              size={HEADER_ICON_SIZE}
+              color='white'
+            />
+          </HeaderButton>
+          <AccountButton />
+        </HeaderButtonGroup>
       ),
       headerSearchBarOptions: {
         placeholder: t("adafin.manhwa.search_placeholder"),
