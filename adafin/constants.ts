@@ -46,6 +46,37 @@ export const MANHWA_LIBRARY_REFRESH_MS = 60_000;
 /** Komga's page size for a chapter list, as the web hub asks. */
 export const MANHWA_CHAPTER_PAGE_SIZE = 500;
 
+/**
+ * The reader (app-v1-spec §2.5). Pages kept loaded around the current one,
+ * as the web reader's Classic webtoon mode keeps them: one behind, three
+ * ahead. Prefetches beyond the screen go to the disk cache, never decoded.
+ */
+export const MANHWA_READER_PAGES_BEHIND = 1;
+export const MANHWA_READER_PAGES_AHEAD = 3;
+
+/** Within this many pages of a chapter's end, the next chapter is prefetched. */
+export const MANHWA_NEXT_CHAPTER_PREFETCH_PAGES = 3;
+
+/**
+ * Height over width for a page the server gave no size for, until its image
+ * decodes and tells the real one.
+ */
+export const MANHWA_UNKNOWN_PAGE_RATIO = 1.4;
+
+/**
+ * Waits before each automatic retry of a failed page: seven retries over
+ * about two minutes, the web reader's budget. Then the page offers a tap.
+ */
+export const MANHWA_PAGE_RETRY_DELAYS_MS = [
+  1_000, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000,
+] as const;
+
+/** A reading position is written once it has held this long. */
+export const MANHWA_PROGRESS_SETTLE_MS = 2_000;
+
+/** The middle band of the screen, as a share of its height, that toggles the reader's bars. */
+export const MANHWA_READER_TOGGLE_BAND = 1 / 3;
+
 /** MMKV keys. Never the bridge session: that lives in memory only. */
 export const CAPABILITIES_STORAGE_KEY = "adafin.capabilities.v1";
 export const MANHWA_ACCESS_STORAGE_KEY = "adafin.manhwa.access.v1";

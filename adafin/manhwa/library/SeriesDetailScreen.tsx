@@ -25,7 +25,7 @@ import { Loader } from "@/components/Loader";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
 import { CoverImage } from "./CoverImage";
-import { manhwaChapterHref } from "./navigation";
+import { manhwaReaderHref } from "./navigation";
 import {
   useManhwaChapters,
   useManhwaContext,
@@ -261,7 +261,7 @@ export const SeriesDetailScreen: React.FC = () => {
   );
 
   const open = (bookId: string, page?: number) => {
-    if (seriesId) router.push(manhwaChapterHref(seriesId, bookId, page));
+    if (seriesId) router.push(manhwaReaderHref(seriesId, bookId, page));
   };
 
   if (access.state !== "ready" && access.state !== "connecting") {

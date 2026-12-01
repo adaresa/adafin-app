@@ -241,8 +241,10 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 - Tab groups: `(home)`, `(search)`, `(libraries)`, `(manhwa)`, `(more)`, `(tv-favorites)`,
   `(tv-watchlists)`, `(tv-settings)`. `(manhwa)` is AdaFin's: shown only when the
   server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`),
-  its routes under `manhwa/` so they never share a URL with `series/[id]`. The phone bar shows Home, Search, Library and
-  More, a menu for what it has no room for: favorites, watchlists, custom links,
+  its routes under `manhwa/` so they never share a URL with `series/[id]`; its reader is
+  full screen above the tabs at `app/(auth)/manhwa-reader/`, like the player. The phone
+  bar shows Home, Search, Library and More, a menu for what it has no room for:
+  favorites, watchlists, custom links,
   sessions and settings. Downloads stay a button in Home's header. The TV bar has room
   for every section, so favorites, watchlists and settings stay tabs there, in the
   `(tv-*)` groups, and More is hidden (`utils/tvTabs.ts`). Routes shared by several
