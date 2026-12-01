@@ -1,5 +1,6 @@
 import { useAtomValue } from "jotai";
 import { useEffect, useRef } from "react";
+import { capabilitySeerrUrlAtom } from "@/adafin/capabilities/atoms";
 import { SeerrApi, useSeerr } from "@/hooks/useSeerr";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -35,7 +36,9 @@ export const SeerrAutoLogin: React.FC = () => {
   // against the user's server.
   const attempted = useRef(false);
 
-  const pluginUrl = pluginSettings?.seerrServerUrl?.value;
+  // AdaFin: a URL the server advertises is admin-chosen too (FORK.md).
+  const capabilityUrl = useAtomValue(capabilitySeerrUrlAtom);
+  const pluginUrl = pluginSettings?.seerrServerUrl?.value ?? capabilityUrl;
   const serverUrl = settings?.seerrServerUrl;
   const enabled = settings?.autoLoginSeerr !== false;
   // With an API key configured, the passwordless sign-in in JellyfinProvider

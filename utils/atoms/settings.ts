@@ -13,6 +13,8 @@ import { isAxiosError } from "axios";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect } from "react";
 import { Platform } from "react-native";
+import { capabilitySeerrUrlAtom } from "@/adafin/capabilities/atoms";
+import { withCapabilitySeerrUrl } from "@/adafin/capabilities/seerr";
 import {
   BITRATE_DETECTION_TTL_MS,
   DETECTED_BITRATE_RATIO,
@@ -1022,11 +1024,15 @@ export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
  * mutation helpers and a load effect.
  */
 export const effectiveSettingsAtom = atom<Settings>((get) =>
-  resolveEffectiveSettings(
-    get(settingsAtom),
-    get(pluginSettingsAtom),
-    defaultValues,
-    normalizePluginValue,
+  // AdaFin: the server's advertised Seerr URL fills the gap last (FORK.md).
+  withCapabilitySeerrUrl(
+    resolveEffectiveSettings(
+      get(settingsAtom),
+      get(pluginSettingsAtom),
+      defaultValues,
+      normalizePluginValue,
+    ),
+    get(capabilitySeerrUrlAtom),
   ),
 );
 
