@@ -77,6 +77,31 @@ export const MANHWA_PROGRESS_SETTLE_MS = 2_000;
 /** The middle band of the screen, as a share of its height, that toggles the reader's bars. */
 export const MANHWA_READER_TOGGLE_BAND = 1 / 3;
 
+/**
+ * Offline chapters (app-v1-spec §2.6). A download is refused when its
+ * estimated size plus this margin is more than the device's free space.
+ */
+export const MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES = 500 * 1024 * 1024;
+
+/** "Download next N unread" on the series page and in the reader. */
+export const MANHWA_DOWNLOAD_NEXT_COUNT = 5;
+
+/**
+ * Background flush of the progress queue (§2.7), through expo-background-task.
+ * The system decides when it runs; this is only the shortest interval asked.
+ */
+export const MANHWA_PROGRESS_TASK = "adafin-manhwa-progress";
+export const MANHWA_PROGRESS_TASK_INTERVAL_MINUTES = 15;
+/** How long a background run waits for the bridge session before giving up. */
+export const MANHWA_BACKGROUND_SESSION_WAIT_MS = 10_000;
+
 /** MMKV keys. Never the bridge session: that lives in memory only. */
 export const CAPABILITIES_STORAGE_KEY = "adafin.capabilities.v1";
 export const MANHWA_ACCESS_STORAGE_KEY = "adafin.manhwa.access.v1";
+/** Reading progress not yet on the server, so it survives the app being killed. */
+export const MANHWA_PROGRESS_STORAGE_KEY = "adafin.manhwa.progress.v1";
+/** The offline chapter index: what is downloaded or queued, per account. */
+export const MANHWA_DOWNLOADS_STORAGE_KEY = "adafin.manhwa.downloads.v1";
+/** Download on cellular, delete after reading, paused. */
+export const MANHWA_DOWNLOAD_SETTINGS_STORAGE_KEY =
+  "adafin.manhwa.download-settings.v1";

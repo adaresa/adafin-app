@@ -21,6 +21,8 @@ export interface ReaderPage {
   mediaType: string;
   width?: number;
   height?: number;
+  /** The file's size, for the space a download needs. */
+  sizeBytes?: number;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -58,11 +60,13 @@ export const parsePages = (body: unknown): ReaderPage[] => {
     seen.add(number);
     const width = dimension(entry.width);
     const height = dimension(entry.height);
+    const sizeBytes = dimension(entry.sizeBytes);
     pages.push({
       number,
       fileName: typeof entry.fileName === "string" ? entry.fileName : "",
       mediaType: typeof entry.mediaType === "string" ? entry.mediaType : "",
       ...(width && height ? { width, height } : {}),
+      ...(sizeBytes ? { sizeBytes } : {}),
     });
   }
   return pages.sort((a, b) => a.number - b.number);
@@ -89,6 +93,8 @@ export const pageHeight = (
 export interface ItemLayout {
   y: number;
   height: number;
+  /** FlashList's flag: false while the height is only its estimate. */
+  isHeightMeasured?: boolean;
 }
 
 /**
@@ -132,11 +138,22 @@ export const readingPosition = (
 ): number => {
   if (count <= 0) return 0;
   const last = layoutOf(count - 1);
-  // One point of slack: scroll views stop on fractional pixels.
-  if (last && scrollY + viewportHeight >= last.y + last.height - 1) {
+  // Only a last page the list has measured: its estimate can sit far above
+  // the real one, and a chapter opened at page 8 from its downloaded copy
+  // showed "13 / 13" until the first scroll. One point of slack: scroll
+  // views stop on fractional pixels.
+  if (
+    last &&
+    last.isHeightMeasured !== false &&
+    scrollY + viewportHeight >= last.y + last.height - 1
+  ) {
     return count;
   }
-  return pageIndexAt(layoutOf, count, scrollY + viewportHeight / 2) + 1;
+  const index = pageIndexAt(layoutOf, count, scrollY + viewportHeight / 2);
+  // A page placed by an estimate is no position yet: 0, which the reader
+  // ignores until the list has measured where the pages really are.
+  if (layoutOf(index)?.isHeightMeasured === false) return 0;
+  return index + 1;
 };
 
 /**

@@ -1,6 +1,8 @@
 // Must stay above every other import: it runs the storage migrations.
 import "@/utils/bootstrap";
 import "@/augmentations";
+// AdaFin: the manhwa progress background task is defined at load (FORK.md).
+import "@/adafin/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import NetInfo from "@react-native-community/netinfo";

@@ -64,6 +64,8 @@
     "seerr.quota.season_limit_total_other",
     "seerr.request_card_seasons_one",
     "seerr.request_card_seasons_other",
-    "adafin.manhwa.chapters_read_one"
+    "adafin.manhwa.chapters_read_one",
+    "adafin.downloads.confirm_message_one",
+    "adafin.downloads.series_summary_one"
   ]
 }

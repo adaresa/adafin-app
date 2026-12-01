@@ -7,8 +7,14 @@
  * screen must not queue behind speculative prefetches, so a `high` task skips
  * ahead of every waiting normal one; and leaving a chapter must drop the
  * prefetches still waiting, so a wait can be aborted with a signal.
+ *
+ * Offline downloads (§2.6) ask with `low`: they wait behind every reader
+ * request, prefetches included, so a running download never slows the page
+ * being read.
  */
-export type LimiterPriority = "high" | "normal";
+export type LimiterPriority = "high" | "normal" | "low";
+
+const RANK: Record<LimiterPriority, number> = { high: 0, normal: 1, low: 2 };
 
 export interface LimiterRunOptions {
   priority?: LimiterPriority;
@@ -26,7 +32,7 @@ export class LimiterAbortError extends Error {
 
 interface Waiter {
   start: () => void;
-  high: boolean;
+  rank: number;
 }
 
 export class Limiter {
@@ -59,7 +65,7 @@ export class Limiter {
     const { signal } = options;
     if (signal?.aborted) throw new LimiterAbortError();
     if (this.#running >= this.#limit) {
-      await this.#wait(options.priority === "high", signal);
+      await this.#wait(RANK[options.priority ?? "normal"], signal);
     } else {
       this.#running += 1;
     }
@@ -71,7 +77,7 @@ export class Limiter {
     }
   }
 
-  #wait(high: boolean, signal: AbortSignal | undefined): Promise<void> {
+  #wait(rank: number, signal: AbortSignal | undefined): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const onAbort = () => {
         const index = this.#waiting.indexOf(waiter);
@@ -79,20 +85,16 @@ export class Limiter {
         reject(new LimiterAbortError());
       };
       const waiter: Waiter = {
-        high,
+        rank,
         start: () => {
           signal?.removeEventListener?.("abort", onAbort);
           resolve();
         },
       };
-      if (high) {
-        // Behind the other high ones, ahead of every normal one.
-        const firstNormal = this.#waiting.findIndex((entry) => !entry.high);
-        if (firstNormal < 0) this.#waiting.push(waiter);
-        else this.#waiting.splice(firstNormal, 0, waiter);
-      } else {
-        this.#waiting.push(waiter);
-      }
+      // Behind the waiters of its own rank, ahead of every lower one.
+      const firstLower = this.#waiting.findIndex((entry) => entry.rank > rank);
+      if (firstLower < 0) this.#waiting.push(waiter);
+      else this.#waiting.splice(firstLower, 0, waiter);
       signal?.addEventListener?.("abort", onAbort);
     });
   }

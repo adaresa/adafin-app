@@ -1,11 +1,15 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useNetInfo } from "@react-native-community/netinfo";
 import { useNavigation } from "expo-router";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -15,14 +19,38 @@ import {
   filterByTitle,
   type LibrarySeries,
 } from "@/adafin/manhwa/api/library";
+import { seriesDownloads } from "@/adafin/manhwa/downloads/downloadIndex";
+import { offlineSeries } from "@/adafin/manhwa/downloads/downloads";
+import {
+  useDownloadRecords,
+  useManhwaOffline,
+} from "@/adafin/manhwa/downloads/useDownloads";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import useRouter from "@/hooks/useAppRouter";
-import { manhwaReaderHref, manhwaSeriesHref } from "./navigation";
+import {
+  manhwaDownloadsHref,
+  manhwaReaderHref,
+  manhwaSeriesHref,
+} from "./navigation";
 import { useManhwaContext, useManhwaLibrary } from "./queries";
 import { ContinueCard, SeriesCard } from "./SeriesCards";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
-import { manhwaStyles } from "./styles";
+import { manhwaStyles, Neutral } from "./styles";
+
+const styles = StyleSheet.create({
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: Neutral.n800,
+  },
+  offlineText: { flex: 1, fontSize: 14, color: Neutral.n300 },
+});
 
 const GAP = 12;
 const SECTION_GAP = 24;
@@ -41,9 +69,42 @@ export const ManhwaLibraryScreen: React.FC = () => {
   const library = useManhwaLibrary();
   const [query, setQuery] = useState("");
   const [retrying, setRetrying] = useState(false);
+  const records = useDownloadRecords();
+  const offline = useManhwaOffline(access);
+  const network = useNetInfo();
+
+  const downloadedBySeries = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of seriesDownloads(records)) {
+      counts.set(entry.seriesId, entry.downloaded);
+    }
+    return counts;
+  }, [records]);
+  // Offline, the library is the series with chapters on this device.
+  const offlineLibrary = useMemo(
+    () =>
+      offline
+        ? seriesDownloads(records)
+            .filter((entry) => entry.downloaded > 0)
+            .map((entry) => offlineSeries(records, entry.seriesId))
+            .filter((entry): entry is LibrarySeries => entry !== undefined)
+        : [],
+    [offline, records],
+  );
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={() => router.push(manhwaDownloadsHref)}
+          accessibilityRole='button'
+          accessibilityLabel={t("adafin.downloads.open")}
+          hitSlop={8}
+          style={{ padding: 6 }}
+        >
+          <Ionicons name='download-outline' size={24} color='white' />
+        </Pressable>
+      ),
       headerSearchBarOptions: {
         placeholder: t("adafin.manhwa.search_placeholder"),
         onChangeText: (event: { nativeEvent: { text: string } }) =>
@@ -55,7 +116,7 @@ export const ManhwaLibraryScreen: React.FC = () => {
         headerIconColor: "#fff",
       },
     });
-  }, [navigation, t]);
+  }, [navigation, router, t]);
 
   const retryAccess = useCallback(async () => {
     if (!session) return;
@@ -78,9 +139,12 @@ export const ManhwaLibraryScreen: React.FC = () => {
     (contentWidth - GAP * 2) / (columns + 0.5),
   );
 
-  const all = library.data ?? [];
+  const all = offline ? offlineLibrary : (library.data ?? []);
   const visible = useMemo(() => filterByTitle(all, query), [all, query]);
-  const resumable = useMemo(() => continueReading(visible), [visible]);
+  const resumable = useMemo(
+    () => (offline ? [] : continueReading(visible)),
+    [offline, visible],
+  );
 
   const openSeries = useCallback(
     (series: LibrarySeries) => router.push(manhwaSeriesHref(series.id)),
@@ -96,14 +160,28 @@ export const ManhwaLibraryScreen: React.FC = () => {
     [router, openSeries],
   );
 
-  if (access.state === "connecting") {
+  if (access.state === "connecting" && !offline) {
     return (
       <View style={manhwaStyles.centered}>
         <Loader />
       </View>
     );
   }
-  if (access.state !== "ready") {
+  if (offline && offlineLibrary.length === 0) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior='automatic'
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        <AccessStateView
+          access={{ state: "unavailable" }}
+          onRetry={retryAccess}
+          busy={retrying}
+        />
+      </ScrollView>
+    );
+  }
+  if (access.state !== "ready" && !offline) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior='automatic'
@@ -117,14 +195,14 @@ export const ManhwaLibraryScreen: React.FC = () => {
       </ScrollView>
     );
   }
-  if (library.isPending) {
+  if (library.isPending && !offline) {
     return (
       <View style={manhwaStyles.centered}>
         <Loader />
       </View>
     );
   }
-  if (library.isError && !library.data) {
+  if (library.isError && !library.data && !offline) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior='automatic'
@@ -141,6 +219,16 @@ export const ManhwaLibraryScreen: React.FC = () => {
 
   const header = (
     <View>
+      {offline ? (
+        <View style={styles.offlineBanner}>
+          <Ionicons name='cloud-offline-outline' size={18} color='#d4d4d4' />
+          <Text style={styles.offlineText}>
+            {network.isConnected === false
+              ? t("adafin.downloads.offline_banner")
+              : t("adafin.downloads.unavailable_banner")}
+          </Text>
+        </View>
+      ) : null}
       {resumable.length > 0 ? (
         <View style={{ marginBottom: SECTION_GAP }}>
           <Text
@@ -218,7 +306,7 @@ export const ManhwaLibraryScreen: React.FC = () => {
       refreshControl={
         <RefreshControl
           refreshing={library.isRefetching && !library.isLoading}
-          onRefresh={() => void library.refetch()}
+          onRefresh={() => void (offline ? retryAccess() : library.refetch())}
           tintColor='white'
         />
       }
@@ -227,6 +315,8 @@ export const ManhwaLibraryScreen: React.FC = () => {
           series={item}
           width={cellWidth}
           onPress={() => openSeries(item)}
+          downloaded={downloadedBySeries.get(item.id) ?? 0}
+          offline={offline}
         />
       )}
     />

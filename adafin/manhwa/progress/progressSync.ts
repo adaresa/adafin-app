@@ -9,34 +9,43 @@
  * account when it runs, never when it was scheduled.
  */
 import { serverKey } from "@/adafin/capabilities/parse";
-import { MANHWA_RETRY_BASE_MS, MANHWA_RETRY_MAX_MS } from "@/adafin/constants";
+import {
+  MANHWA_BACKGROUND_SESSION_WAIT_MS,
+  MANHWA_PROGRESS_STORAGE_KEY,
+  MANHWA_RETRY_BASE_MS,
+  MANHWA_RETRY_MAX_MS,
+} from "@/adafin/constants";
 import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
 import {
   ManhwaHttpError,
   ManhwaUnavailableError,
 } from "@/adafin/manhwa/session/ManhwaSession";
 import {
+  manhwaAccessAtom,
   manhwaFeatureAtom,
   manhwaSessionAtom,
 } from "@/adafin/manhwa/session/state";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getOrSetDeviceId } from "@/utils/device";
 import { writeInfoLog } from "@/utils/log";
+import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import {
   type FlushResult,
-  memoryProgressStore,
   type OnProgressSettled,
   type ProgressEntry,
   ProgressQueue,
   type ProgressScope,
   type ProgressSendResult,
+  persistentProgressStore,
   progressionBody,
   progressionUrl,
 } from "./progressQueue";
 
-/** In memory for M3; M4 hands it a store on disk. */
-export const progressQueue = new ProgressQueue(memoryProgressStore());
+/** On disk, so a read made offline survives the app being killed (§2.7). */
+export const progressQueue = new ProgressQueue(
+  persistentProgressStore(storage, MANHWA_PROGRESS_STORAGE_KEY),
+);
 
 type Request = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -135,6 +144,51 @@ export const flushProgress = async (): Promise<FlushResult | undefined> => {
     retryAttempt = 0;
   }
   return result;
+};
+
+/**
+ * Resolves once the session is ready, or false when it does not become ready
+ * within `timeoutMs` (no session, no network, refused).
+ */
+const waitForReadySession = (timeoutMs: number): Promise<boolean> => {
+  const isReady = () =>
+    store.get(manhwaSessionAtom)?.access.state === "ready" &&
+    store.get(manhwaAccessAtom).access.state === "ready";
+  if (isReady()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const stop = store.sub(manhwaAccessAtom, () => {
+      if (!isReady()) return;
+      clearTimeout(timer);
+      stop();
+      resolve(true);
+    });
+    const timer = setTimeout(() => {
+      stop();
+      resolve(false);
+    }, timeoutMs);
+  });
+};
+
+/**
+ * The background run (expo-background-task): the app may have been woken
+ * just for this, so the session is still being opened; wait a little for it,
+ * then send what is queued. True when nothing is left for this account.
+ */
+export const flushProgressInBackground = async (
+  timeoutMs: number = MANHWA_BACKGROUND_SESSION_WAIT_MS,
+): Promise<boolean> => {
+  const scope = currentScope();
+  if (!scope) return true;
+  const queued = progressQueue
+    .pending()
+    .some(
+      (entry) =>
+        entry.serverKey === scope.serverKey && entry.userId === scope.userId,
+    );
+  if (!queued) return true;
+  if (!(await waitForReadySession(timeoutMs))) return false;
+  const result = await flushProgress();
+  return Boolean(result && !result.blocked);
 };
 
 /** Queues a read and sends it straight away when possible. */

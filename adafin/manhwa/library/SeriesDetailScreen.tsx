@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useNetInfo } from "@react-native-community/netinfo";
+import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -12,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/adafin/constants";
 import {
   type Chapter,
   type ChapterStatus,
@@ -19,10 +21,25 @@ import {
   filterChapters,
 } from "@/adafin/manhwa/api/chapters";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+import { ChapterDownloadButton } from "@/adafin/manhwa/downloads/DownloadControls";
+import { offlineChapters } from "@/adafin/manhwa/downloads/downloadIndex";
+import {
+  isChapterRead,
+  offlineSeries,
+  removeDownloads,
+} from "@/adafin/manhwa/downloads/downloads";
+import { unreadChapters } from "@/adafin/manhwa/downloads/selection";
+import { useDownloadActions } from "@/adafin/manhwa/downloads/useDownloadActions";
+import {
+  useDownloadRecords,
+  useManhwaOffline,
+} from "@/adafin/manhwa/downloads/useDownloads";
+import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { Colors } from "@/constants/Colors";
+import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { CoverImage } from "./CoverImage";
 import { manhwaReaderHref } from "./navigation";
@@ -39,7 +56,27 @@ const COVER_WIDTH = 120;
 const DESCRIPTION_LINES = 4;
 
 const styles = StyleSheet.create({
+  rowOuter: { flexDirection: "row", alignItems: "center" },
+  trailing: { paddingRight: HORIZONTAL_PADDING - 10 },
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: Neutral.n800,
+  },
+  offlineText: { flex: 1, fontSize: 14, color: Neutral.n300 },
+  headerButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   row: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -115,38 +152,46 @@ const ChapterRow: React.FC<{
   chapter: Chapter;
   status: ChapterStatus;
   onPress: () => void;
-}> = ({ chapter, status, onPress }) => {
+  onLongPress?: () => void;
+  /** The download control, beside the row rather than inside its button. */
+  trailing?: React.ReactNode;
+}> = ({ chapter, status, onPress, onLongPress, trailing }) => {
   const { t } = useTranslation();
   const label = t("adafin.manhwa.chapter_number", { number: chapter.number });
   const statusLabel = t(`adafin.manhwa.chapter_status.${status}`);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole='button'
-      accessibilityLabel={`${label}, ${statusLabel}`}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? Neutral.pressed : "transparent" },
-      ]}
-    >
-      <Text
-        style={{
-          fontSize: 16,
-          color: status === "read" ? Neutral.n400 : "white",
-        }}
+    <View style={styles.rowOuter}>
+      <Pressable
+        onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityRole='button'
+        accessibilityLabel={`${label}, ${statusLabel}`}
+        style={({ pressed }) => [
+          styles.row,
+          trailing ? { paddingRight: 8 } : null,
+          { backgroundColor: pressed ? Neutral.pressed : "transparent" },
+        ]}
       >
-        {label}
-      </Text>
-      <Text
-        style={{
-          fontSize: 14,
-          color: STATUS_COLORS[status],
-          fontWeight: status === "new" ? "600" : "400",
-        }}
-      >
-        {statusLabel}
-      </Text>
-    </Pressable>
+        <Text
+          style={{
+            fontSize: 16,
+            color: status === "read" ? Neutral.n400 : "white",
+          }}
+        >
+          {label}
+        </Text>
+        <Text
+          style={{
+            fontSize: 14,
+            color: STATUS_COLORS[status],
+            fontWeight: status === "new" ? "600" : "400",
+          }}
+        >
+          {statusLabel}
+        </Text>
+      </Pressable>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+    </View>
   );
 };
 
@@ -154,7 +199,9 @@ const Hero: React.FC<{
   series: LibrarySeries;
   firstChapter?: Chapter;
   onOpen: (bookId: string, page?: number) => void;
-}> = ({ series, firstChapter, onOpen }) => {
+  /** Built from downloads: counts what is on the device, not the server. */
+  offline?: boolean;
+}> = ({ series, firstChapter, onOpen, offline }) => {
   const { t } = useTranslation();
   const statusLabel = useStatusLabel();
   const [expanded, setExpanded] = useState(false);
@@ -192,12 +239,16 @@ const Hero: React.FC<{
             </Text>
           ) : null}
           <Text style={styles.progress}>
-            {series.progressUnavailable
-              ? t("adafin.manhwa.progress_unavailable")
-              : t("adafin.manhwa.chapters_read", {
-                  read: series.read,
+            {offline
+              ? t("adafin.downloads.downloaded_count", {
                   count: series.chapters,
-                })}
+                })
+              : series.progressUnavailable
+                ? t("adafin.manhwa.progress_unavailable")
+                : t("adafin.manhwa.chapters_read", {
+                    read: series.read,
+                    count: series.chapters,
+                  })}
           </Text>
           {released.length > 0 ? (
             <Text style={styles.release}>
@@ -248,23 +299,142 @@ export const SeriesDetailScreen: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { seriesId } = useLocalSearchParams<{ seriesId: string }>();
+  const navigation = useNavigation();
+  const { showActionSheetWithOptions } = useActionSheet();
   const { session, access } = useManhwaContext();
   const library = useManhwaLibrary();
   const chapters = useManhwaChapters(seriesId);
   const [query, setQuery] = useState("");
+  const records = useDownloadRecords();
+  const offline = useManhwaOffline(access);
+  const network = useNetInfo();
+  const actions = useDownloadActions();
 
-  const series = library.data?.find((entry) => entry.id === seriesId);
+  // Offline, the page is built from this series' downloaded chapters.
+  const offlineList = useMemo(
+    () => (offline && seriesId ? offlineChapters(records, seriesId) : []),
+    [offline, records, seriesId],
+  );
+  const series =
+    library.data?.find((entry) => entry.id === seriesId) ??
+    (offline && seriesId ? offlineSeries(records, seriesId) : undefined);
+  const chapterList = offline ? offlineList : chapters.data;
 
   const visibleChapters = useMemo(
-    () => filterChapters(chapters.data ?? [], query),
-    [chapters.data, query],
+    () => filterChapters(chapterList ?? [], query),
+    [chapterList, query],
   );
 
   const open = (bookId: string, page?: number) => {
     if (seriesId) router.push(manhwaReaderHref(seriesId, bookId, page));
   };
 
-  if (access.state !== "ready" && access.state !== "connecting") {
+  const seriesRef = series
+    ? { id: series.id, title: series.title, coverUrl: series.coverUrl }
+    : undefined;
+  const loadedChapters = !offline ? chapters.data : undefined;
+
+  // The bulk download menu (§2.4), once the chapter list is there.
+  useLayoutEffect(() => {
+    if (!seriesRef || !loadedChapters || loadedChapters.length === 0) {
+      navigation.setOptions({ headerRight: undefined });
+      return;
+    }
+    const isRead = (chapter: Chapter) => {
+      const queued = queuedProgress(chapter.id);
+      return queued
+        ? queued.position >= queued.pagesCount
+        : chapter.progress?.completed === true;
+    };
+    const menu = () => {
+      const items: { label: string; run: () => void; destructive?: boolean }[] =
+        [
+          {
+            label: t("adafin.downloads.download_next", {
+              number: MANHWA_DOWNLOAD_NEXT_COUNT,
+            }),
+            run: () =>
+              void actions.downloadMany(
+                seriesRef,
+                unreadChapters(loadedChapters, isRead, {
+                  limit: MANHWA_DOWNLOAD_NEXT_COUNT,
+                }),
+              ),
+          },
+          {
+            label: t("adafin.downloads.download_all_unread"),
+            run: () =>
+              void actions.downloadMany(
+                seriesRef,
+                unreadChapters(loadedChapters, isRead),
+              ),
+          },
+          {
+            label: t("adafin.downloads.download_all"),
+            run: () => void actions.downloadMany(seriesRef, loadedChapters),
+          },
+          {
+            label: t("adafin.downloads.remove_read"),
+            destructive: true,
+            run: () => {
+              const read = new Set(
+                loadedChapters.filter(isRead).map((chapter) => chapter.id),
+              );
+              void removeDownloads(
+                (record) =>
+                  record.seriesId === seriesRef.id &&
+                  (read.has(record.bookId) ||
+                    isChapterRead(record, queuedProgress(record.bookId))),
+              );
+            },
+          },
+        ];
+      const options = [
+        ...items.map((item) => item.label),
+        t("adafin.downloads.cancel"),
+      ];
+      showActionSheetWithOptions(
+        {
+          options,
+          cancelButtonIndex: options.length - 1,
+          destructiveButtonIndex: items.findIndex((item) => item.destructive),
+        },
+        (index) => {
+          if (index !== undefined && index < items.length) items[index].run();
+        },
+      );
+    };
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={menu}
+          accessibilityRole='button'
+          accessibilityLabel={t("adafin.reader.download_options")}
+          style={styles.headerButton}
+        >
+          {actions.estimating ? (
+            <Loader />
+          ) : (
+            <Ionicons
+              name='arrow-down-circle-outline'
+              size={26}
+              color='white'
+            />
+          )}
+        </Pressable>
+      ),
+    });
+  }, [
+    navigation,
+    seriesRef?.id,
+    seriesRef?.title,
+    seriesRef?.coverUrl,
+    loadedChapters,
+    actions.estimating,
+    t,
+  ]);
+
+  if (!offline && access.state !== "ready" && access.state !== "connecting") {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior='automatic'
@@ -278,6 +448,19 @@ export const SeriesDetailScreen: React.FC = () => {
     );
   }
   if (!series) {
+    if (offline) {
+      return (
+        <ScrollView
+          contentInsetAdjustmentBehavior='automatic'
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
+          <AccessStateView
+            access={{ state: "unavailable" }}
+            onRetry={() => void session?.exchange()}
+          />
+        </ScrollView>
+      );
+    }
     if (library.isError) {
       return (
         <ScrollView
@@ -309,7 +492,12 @@ export const SeriesDetailScreen: React.FC = () => {
 
   const listHeader = (
     <View>
-      <Hero series={series} firstChapter={chapters.data?.[0]} onOpen={open} />
+      <Hero
+        series={series}
+        firstChapter={chapterList?.[0]}
+        onOpen={open}
+        offline={offline}
+      />
       <View style={styles.chaptersHeader}>
         <Text
           style={[manhwaStyles.sectionTitle, { marginBottom: 0 }]}
@@ -317,11 +505,21 @@ export const SeriesDetailScreen: React.FC = () => {
         >
           {t("adafin.manhwa.chapters")}
         </Text>
-        {chapters.data ? (
-          <Text style={styles.count}>{chapters.data.length}</Text>
+        {chapterList ? (
+          <Text style={styles.count}>{chapterList.length}</Text>
         ) : null}
       </View>
-      {chapters.data && chapters.data.length > 0 ? (
+      {offline ? (
+        <View style={styles.offlineBanner}>
+          <Ionicons name='cloud-offline-outline' size={18} color='#d4d4d4' />
+          <Text style={styles.offlineText}>
+            {network.isConnected === false
+              ? t("adafin.downloads.offline_banner")
+              : t("adafin.downloads.unavailable_banner")}
+          </Text>
+        </View>
+      ) : null}
+      {chapterList && chapterList.length > 0 ? (
         <View style={styles.search}>
           <Ionicons name='search' size={16} color='#a3a3a3' />
           <TextInput
@@ -342,7 +540,13 @@ export const SeriesDetailScreen: React.FC = () => {
     </View>
   );
 
-  const listEmpty = chapters.isPending ? (
+  const listEmpty = offline ? (
+    <StateView
+      icon='document-text-outline'
+      title={t("adafin.downloads.offline_none_title")}
+      message={t("adafin.downloads.offline_none_message")}
+    />
+  ) : chapters.isPending ? (
     <View style={styles.loading}>
       <Loader />
     </View>
@@ -397,6 +601,18 @@ export const SeriesDetailScreen: React.FC = () => {
           chapter={item}
           status={chapterStatus(item, series.newChapters)}
           onPress={() => open(item.id)}
+          onLongPress={
+            seriesRef ? () => actions.chapterMenu(seriesRef, item) : undefined
+          }
+          trailing={
+            seriesRef ? (
+              <ChapterDownloadButton
+                series={seriesRef}
+                chapter={item}
+                onPress={actions.chapterMenu}
+              />
+            ) : null
+          }
         />
       )}
     />

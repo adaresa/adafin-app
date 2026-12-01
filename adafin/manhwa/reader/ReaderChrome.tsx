@@ -82,6 +82,10 @@ interface Props {
   /** Undefined at the series' ends, which disables the button. */
   onPrevious?: () => void;
   onNext?: () => void;
+  /** The download menu; no button without it (offline, or no chapter list). */
+  onDownload?: () => void;
+  /** The chapter is on the device: the button shows a check. */
+  downloaded?: boolean;
 }
 
 /**
@@ -99,6 +103,8 @@ export const ReaderChrome: React.FC<Props> = ({
   onBack,
   onPrevious,
   onNext,
+  onDownload,
+  downloaded,
 }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -143,6 +149,13 @@ export const ReaderChrome: React.FC<Props> = ({
             </Text>
           ) : null}
         </View>
+        {onDownload ? (
+          <BarButton
+            icon={downloaded ? "checkmark-circle" : "arrow-down-circle-outline"}
+            label={t("adafin.reader.download_options")}
+            onPress={onDownload}
+          />
+        ) : null}
       </View>
       <View
         style={[
