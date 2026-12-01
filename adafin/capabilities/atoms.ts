@@ -15,7 +15,7 @@ import {
   serverKey,
 } from "./parse";
 
-/** A definite answer: the document, or "this server has no AdaFin extras". */
+/** A definite answer: the document, or "this server has no Adafin extras". */
 export type CachedCapabilities =
   | { kind: "document"; capabilities: Capabilities }
   | { kind: "none" };

@@ -1,11 +1,13 @@
 /**
- * AdaFin fork checks, run in CI as `bun run fork:check` (FORK.md). Fails when:
+ * Adafin fork checks, run in CI as `bun run fork:check` (FORK.md). Fails when:
  * - an `@sentry` package is imported, required or mocked again, or comes back
  *   into package.json or the Expo plugins;
  * - our code (`adafin/`, the Manhwa routes) imports a `@react-navigation`
  *   package instead of expo-router's bundled copy;
  * - a component in `adafin/` uses `className`, which NativeWind drops there;
  * - an English string shown to users says "Streamyfin";
+ * - the app's name is spelled the old way (capital F) anywhere, or the
+ *   display name or Jellyfin client name is not "Adafin";
  * - an identity field in app.json or eas.json still carries upstream's
  *   name, bundle identifier, Apple team, App Store app or EAS project, or
  *   any file names upstream's Expo project (push tokens are minted for it);
@@ -17,6 +19,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ADAFIN_CLIENT_NAME } from "../identity";
 import { buildLicenseDocument, serialize } from "./licenses";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -58,7 +61,7 @@ const files = allFiles.filter((file) => SOURCE_FILE.test(file));
 
 // --- Upstream's Expo project (any file) ----------------------------------------
 // Push tokens are minted for an Expo project: with upstream's ID hard-coded, an
-// AdaFin install registered its token under Streamyfin's project. The ID now
+// Adafin install registered its token under Streamyfin's project. The ID now
 // comes from app.json (expo.extra.eas.projectId) at runtime and must not come
 // back as a literal anywhere, comments and docs included. Assembled from parts
 // so this file does not trip its own check.
@@ -69,6 +72,18 @@ const UPSTREAM_EXPO_PROJECT = [
   "9fa1",
   "cfd360690a68",
 ].join("-");
+
+// --- The app's name ------------------------------------------------------------
+// The name is written "Adafin" (decided 2026-12-01). The earlier spelling with a
+// capital F may not come back as a word anywhere, comments and docs included, so
+// it cannot reach a screen, a purpose string or the client name either. Code
+// identifiers that merely contain it (`useAdaFinSession`, the Swift
+// `AdaFinIdentifiers`, the `AdaFinFileAttributes` module) are not words and
+// stay, as does the file name `AdaFin.swift`. Assembled from parts so this file
+// does not trip its own check.
+const OLD_SPELLING = new RegExp(`\\b${"Ada"}${"Fin"}\\b(?!\\.swift)`);
+const APP_NAME = "Adafin";
+
 for (const file of allFiles) {
   let text: string;
   try {
@@ -77,12 +92,14 @@ for (const file of allFiles) {
     continue; // deleted in the working tree, or a directory entry
   }
   if (text.includes("\0")) continue; // binary
-  const line = text
-    .split("\n")
-    .findIndex((l) => l.toLowerCase().includes(UPSTREAM_EXPO_PROJECT));
-  if (line !== -1) {
-    problems.push(`${file}:${line + 1}: upstream's Expo project ID`);
-  }
+  text.split("\n").forEach((line, index) => {
+    if (line.toLowerCase().includes(UPSTREAM_EXPO_PROJECT)) {
+      problems.push(`${file}:${index + 1}: upstream's Expo project ID`);
+    }
+    if (OLD_SPELLING.test(line)) {
+      problems.push(`${file}:${index + 1}: write the app's name "${APP_NAME}"`);
+    }
+  });
 }
 
 for (const file of files) {
@@ -195,6 +212,17 @@ for (const [field, value] of Object.entries(identityFields)) {
   if (typeof value === "string" && UPSTREAM_IDENTITY.test(value)) {
     problems.push(`${field}: "${value}" is upstream's`);
   }
+}
+
+// The Jellyfin server's subtitle policy matches the client name exactly, so a
+// change here is a server change too (adafin/identity.ts).
+if (expo.name !== APP_NAME) {
+  problems.push(`app.json expo.name: "${expo.name}", expected "${APP_NAME}"`);
+}
+if (ADAFIN_CLIENT_NAME !== APP_NAME) {
+  problems.push(
+    `adafin/identity.ts ADAFIN_CLIENT_NAME: "${ADAFIN_CLIENT_NAME}", expected "${APP_NAME}"`,
+  );
 }
 
 if (expo.ios?.bundleIdentifier !== "com.kvaus.adafin") {

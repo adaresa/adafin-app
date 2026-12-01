@@ -2,9 +2,9 @@ name: 🛡️ CodeQL Analysis
 
 on:
   push:
-    branches: [master, develop]
+    branches: [main]
   pull_request:
-    branches: [master, develop]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   schedule:

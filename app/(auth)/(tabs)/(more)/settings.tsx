@@ -93,7 +93,7 @@ function SettingsMobile() {
 
         {/* On every phone: Quick Connect needs no local network access.
             Covered by components/companion/companionLoginEntry.test.tsx.
-            AdaFin: off with TV QR sign-in (adafin/features.ts). */}
+            Adafin: off with TV QR sign-in (adafin/features.ts). */}
         {ADAFIN_FEATURES.tvQrSignIn && (
           <View className='mb-4'>
             <ListGroup title={t("pairing.pair_with_phone_title")}>
@@ -167,7 +167,7 @@ function SettingsMobile() {
 
         <StorageSettings />
 
-        {/* AdaFin: version, source, licences (adafin/about/). */}
+        {/* Adafin: version, source, licences (adafin/about/). */}
         <View className='mt-4'>
           <ListGroup>
             <ListItem

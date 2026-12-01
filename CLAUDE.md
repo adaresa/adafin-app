@@ -241,7 +241,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 **Navigation**
 - File based routing under `app/`.
 - Tab groups: `(home)`, `(search)`, `(libraries)`, `(manhwa)`, `(more)`, `(tv-favorites)`,
-  `(tv-watchlists)`, `(tv-settings)`. `(manhwa)` is AdaFin's: shown only when the
+  `(tv-watchlists)`, `(tv-settings)`. `(manhwa)` is Adafin's: shown only when the
   server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`),
   its routes under `manhwa/` so they never share a URL with `series/[id]`; its reader is
   full screen above the tabs at `app/(auth)/manhwa-reader/`, like the player. The phone
@@ -297,7 +297,7 @@ PersistQueryClientProvider
 
 `JotaiProvider` and `ActionSheetProvider` wrap the tree higher up, at the root layout.
 
-**Native modules** in `modules/`: `adafin-file-attributes` (AdaFin: iOS backup exclusion of the offline
+**Native modules** in `modules/`: `adafin-file-attributes` (Adafin: iOS backup exclusion of the offline
 manhwa store), `mpv-player` (the native player and the Cast support, iOS and Android),
 `exoplayer-player`, `background-downloader`, `glass-poster`, `hero-carousel`,
 `notification-settings-link` (the iOS Settings link to the Notifications screen),
@@ -333,8 +333,8 @@ import { apiAtom } from "@/utils/atoms/api";
   auth headers are attached. Bundled assets and data URIs can use `expo-image` directly.
   See [docs/custom-headers.md](docs/custom-headers.md). Build the URL with
   `getItemImageUrl`, see [docs/conventions/images.md](docs/conventions/images.md).
-- Conventional Commits for commits and PR titles: `feat(scope):`, `fix(scope):`,
-  `chore(scope):`. CI validates the PR title.
+- Commit messages and PR titles are plain sentences in sentence case ("Offline manhwa
+  chapters"), not Conventional Commits; no CI check enforces either.
 
 ## Platform notes
 

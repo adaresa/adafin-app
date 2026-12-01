@@ -61,11 +61,6 @@ module.exports = {
       reasons: ["Native iOS and tvOS build scripts"],
     },
     {
-      type: "file",
-      filePath: ".github/workflows/build-apps.yml",
-      reasons: ["Native build options set by the CI workflow"],
-    },
-    {
       type: "dir",
       filePath: "plugins",
       reasons: ["Files config plugins copy in at prebuild"],

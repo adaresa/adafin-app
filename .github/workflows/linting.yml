@@ -3,12 +3,12 @@ name: 🚦 Security & Quality Gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [develop, master]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
   push:
-    branches: [develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: high
-          base-ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'develop' }}
+          base-ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'main' }}
           head-ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.ref }}
 
   expo-doctor:

@@ -61,7 +61,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       { receiverAppId: "F007D354" },
     ]);
 
-    // AdaFin: the camera only scans a TV's sign-in QR code, which is off
+    // Adafin: the camera only scans a TV's sign-in QR code, which is off
     // (adafin/features.ts, FORK.md "Features turned off"). Turning it back on
     // also takes expo-camera out of package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
@@ -69,14 +69,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "expo-camera",
         {
           cameraPermission:
-            "AdaFin uses the camera only to scan the sign-in QR code on your TV, so you can sign the TV in from this phone.",
+            "Adafin uses the camera only to scan the sign-in QR code on your TV, so you can sign the TV in from this phone.",
           recordAudioAndroid: false,
         },
       ]);
     }
   }
 
-  // AdaFin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
+  // Adafin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
   // `ios.appleTeamId` or `updates` yet. `eas init` creates the project; put
   // the owner and project id it prints into app.json (this dynamic config
   // cannot be rewritten by the CLI). See FORK.md, "First build".

@@ -41,7 +41,7 @@ const _APP_LANGUAGES = [
   { label: "Tiếng Việt", value: "vi" },
 ].sort((a, b) => a.label.localeCompare(b.label));
 
-// AdaFin: only the languages it ships (adafin/languages.ts).
+// Adafin: only the languages it ships (adafin/languages.ts).
 export const APP_LANGUAGES = _APP_LANGUAGES.filter(({ value }) =>
   isShippedLanguage(value),
 );

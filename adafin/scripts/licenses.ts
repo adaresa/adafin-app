@@ -38,7 +38,7 @@ export interface LicensedComponent {
 
 export interface LicenseDocument {
   schema: 1;
-  /** AdaFin's own licence (`LICENSE.txt`, MPL-2.0), a key into `texts`. */
+  /** Adafin's own licence (`LICENSE.txt`, MPL-2.0), a key into `texts`. */
   appTextId: string;
   components: LicensedComponent[];
   /** Licence texts, shared by every component with the same text. */

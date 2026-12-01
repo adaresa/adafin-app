@@ -44,7 +44,7 @@ export function AboutScreen() {
           { paddingTop: Platform.OS === "android" ? 10 : 0 },
         ]}
       >
-        <ListGroup title='AdaFin' style={styles.group}>
+        <ListGroup title='Adafin' style={styles.group}>
           <ListItem title={t("adafin.about.version")} value={version} />
           <ListItem
             title={t("adafin.about.source_code")}

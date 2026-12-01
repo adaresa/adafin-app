@@ -1,7 +1,7 @@
 // Must stay above every other import: it runs the storage migrations.
 import "@/utils/bootstrap";
 import "@/augmentations";
-// AdaFin: the manhwa progress background task is defined at load (FORK.md).
+// Adafin: the manhwa progress background task is defined at load (FORK.md).
 import "@/adafin/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
@@ -370,7 +370,7 @@ function Layout() {
                                             header: () => null,
                                           }}
                                         />
-                                        {/* AdaFin: the manhwa reader, full screen like the player. */}
+                                        {/* Adafin: the manhwa reader, full screen like the player. */}
                                         <Stack.Screen
                                           name='(auth)/manhwa-reader'
                                           options={{

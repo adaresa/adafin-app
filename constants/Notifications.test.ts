@@ -1,4 +1,4 @@
-// AdaFin: upstream hard-coded its own Expo project here, so AdaFin's push
+// Adafin: upstream hard-coded its own Expo project here, so Adafin's push
 // tokens were minted under Streamyfin's project. The ID now comes from the app
 // config, which app.json fills (fork:check keeps upstream's ID out of it).
 const loadWith = (constants: Record<string, unknown>) => {

@@ -126,7 +126,7 @@ export default function TabLayout() {
   useTVHomeBackHandler();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  // AdaFin: capabilities and the manhwa session; whether to show Manhwa.
+  // Adafin: capabilities and the manhwa session; whether to show Manhwa.
   const manhwaVisible = useAdaFinSession();
 
   // "/" lands on this group's index route, and native tabs render only their
@@ -214,7 +214,7 @@ export default function TabLayout() {
             src={require("@/assets/icons/rectangle.stack.fill.png")}
           />
         </NativeTabs.Trigger>
-        {/* AdaFin: shown when the server offers manhwa to this profile. */}
+        {/* Adafin: shown when the server offers manhwa to this profile. */}
         <NativeTabs.Trigger
           name='(manhwa)'
           hidden={Platform.isTV || !manhwaVisible}

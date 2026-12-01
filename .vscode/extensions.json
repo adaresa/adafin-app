@@ -1,9 +1,8 @@
 {
   // ==========================================
-  // Streamyfin - Recommended VS Code Extensions
+  // Adafin - Recommended VS Code Extensions
   // ==========================================
-  // Essential extensions for working with Streamyfin
-  // See .github/copilot-instructions.md for coding standards
+  // See CLAUDE.md and docs/conventions/ for coding standards
 
   "recommendations": [
     // Code Quality & Formatting

@@ -47,7 +47,7 @@ type ScreenState =
 
 type ExpoCameraModule = typeof import("expo-camera");
 
-// AdaFin: expo-camera is not linked while TV QR sign-in is off
+// Adafin: expo-camera is not linked while TV QR sign-in is off
 // (adafin/features.ts); the screen then offers only typing the code.
 const ExpoCamera: ExpoCameraModule | null =
   Platform.isTV || !ADAFIN_FEATURES.tvQrSignIn ? null : require("expo-camera");

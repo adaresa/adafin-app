@@ -1,24 +1,24 @@
 <!--
-DRAFT App Store listing text for AdaFin. Not entered anywhere yet.
+DRAFT App Store listing text for Adafin. Not entered anywhere yet.
 Limits checked by hand on 2026-12-01: name 30, subtitle 30, promotional text 170,
 keywords 100 bytes, description 4000 characters.
 
 Wording rules (App Store guidelines 5.2.2 / 5.2.3; Cinemax and Dionysus precedents):
-- AdaFin is a client for the user's own Jellyfin server. It provides no media.
+- Adafin is a client for the user's own Jellyfin server. It provides no media.
 - Downloads are "save from your own server for offline viewing/reading", never
   "download movies".
 - Never use words about content sources, torrents, extensions, scrapers or piracy,
   in this text, the screenshots, the review notes or in-app text.
 - No other app's name in the name, subtitle or keywords. Streamyfin is named once in
-  the description, only to credit it (MPL-2.0) and say AdaFin is not affiliated.
+  the description, only to credit it (MPL-2.0) and say Adafin is not affiliated.
 - Screenshots show only the demo server's Creative Commons content.
 -->
 
-# AdaFin: App Store listing (draft)
+# Adafin: App Store listing (draft)
 
 ## Name (30)
 
-AdaFin
+Adafin
 
 ## Subtitle (30)
 
@@ -35,10 +35,10 @@ jellyfin,media server,home server,comics,manhwa,webtoon,reader,offline,cast,movi
 
 ## Description (4000)
 
-AdaFin is a fast, native app for your own Jellyfin media server. Sign in once and
+Adafin is a fast, native app for your own Jellyfin media server. Sign in once and
 everything on your server is with you: movies, shows, music and comics.
 
-AdaFin does not provide any content. It needs a Jellyfin server that you run, or an
+Adafin does not provide any content. It needs a Jellyfin server that you run, or an
 account on one that someone has shared with you.
 
 WATCH
@@ -62,11 +62,11 @@ AND MORE
 • Sections appear depending on what your server offers
 
 PRIVATE BY DESIGN
-AdaFin has no ads, no analytics and no tracking. What you watch and read stays between
+Adafin has no ads, no analytics and no tracking. What you watch and read stays between
 the app and your server.
 
-AdaFin is free software published under the Mozilla Public License 2.0. It is based on
-Streamyfin and its code is public at github.com/adaresa/adafin-app. AdaFin is not
+Adafin is free software published under the Mozilla Public License 2.0. It is based on
+Streamyfin and its code is public at github.com/adaresa/adafin-app. Adafin is not
 affiliated with Streamyfin or the Jellyfin project.
 
 ## URLs

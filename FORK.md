@@ -1,8 +1,8 @@
-# AdaFin fork notes
+# Adafin fork notes
 
-AdaFin is an iPhone client for a user's own Jellyfin server. It is based on the open-source
+Adafin is an iPhone client for a user's own Jellyfin server. It is based on the open-source
 [Streamyfin](https://github.com/streamyfin/streamyfin) (MPL-2.0) and is not affiliated with it. This file lists
-every upstream file AdaFin changes and why, so each upstream merge can be checked against it. Update it in the
+every upstream file Adafin changes and why, so each upstream merge can be checked against it. Update it in the
 same change as the code.
 
 ## Rules
@@ -13,12 +13,18 @@ same change as the code.
 - **Rename only what users see and the app's identity.** Leave "Streamyfin" in comments, type names, file and
   target names, storage keys, log subsystems and other internal identifiers. Renaming those would make every
   upstream merge conflict.
-- **Our code lives in `adafin/`.** Upstream files get the smallest change that calls into it, marked `AdaFin:`
+- **The name is "Adafin"**, one capital (decided 2026-12-01): in text, on screen, as the display name and as the
+  Jellyfin client name. Code identifiers that predate that keep their spelling (`useAdaFinSession`, the Swift
+  `AdaFinIdentifiers` and `AdaFinFileAttributes`); the `adafin` slug, scheme and folder and the bundle ID
+  `com.kvaus.adafin` never change.
+- **Our code lives in `adafin/`.** Upstream files get the smallest change that calls into it, marked `Adafin:`
   where the reason is not obvious.
 - **`bun run fork:check`** (`adafin/scripts/check-fork.ts`, also in CI through `.github/workflows/linting.yml`)
   fails on a stale `adafin/about/licenses.generated.json`; on upstream's Expo project ID in any file; on any `@sentry` import, require or mock; on "Streamyfin" in `translations/en.json` values or in
   `app.json` `ios.infoPlist` strings; on upstream's identity values in `app.json` and `eas.json`; and on a
-  `@react-navigation/*` import in our code (`adafin/`, the Manhwa routes), and on `className` in `adafin/`:
+  `@react-navigation/*` import in our code (`adafin/`, the Manhwa routes); on the old spelling of the name (capital
+  F) as a word in any file, and on an `app.json` `name` or `ADAFIN_CLIENT_NAME` other than "Adafin"; and on
+  `className` in `adafin/`:
   NativeWind 2 compiles classes only under `tailwind.config.js`'s `content` (`app/`, `components/`) and drops
   them elsewhere without a warning, so our components use `style`. expo-router 58 bundles its own copy of
   React Navigation, so hooks such as `useIsFocused` must come from `expo-router`: the package's copy finds no
@@ -28,26 +34,26 @@ same change as the code.
 
 | File | Change | Why |
 | --- | --- | --- |
-| `app.json` | `name` AdaFin, `slug` and `scheme` `adafin`, `ios.bundleIdentifier` and `android.package` `com.kvaus.adafin`; location purpose string says AdaFin; removed `ios.appleTeamId`, `owner`, `extra.eas.projectId`, `updates`, the `@sentry/react-native/expo` plugin and `android.googleServicesFile` | Identity; no upstream accounts; Sentry removed. Upstream's `google-services.json` is registered for upstream's Android package, so the Google Services Gradle step would fail under ours |
+| `app.json` | `name` Adafin, `slug` and `scheme` `adafin`, `ios.bundleIdentifier` and `android.package` `com.kvaus.adafin`; location purpose string says Adafin; removed `ios.appleTeamId`, `owner`, `extra.eas.projectId`, `updates`, the `@sentry/react-native/expo` plugin and `android.googleServicesFile` | Identity; no upstream accounts; Sentry removed. Upstream's `google-services.json` is registered for upstream's Android package, so the Google Services Gradle step would fail under ours |
 | `eas.json` | Removed `submit.*.ios.appleTeamId` and `ascAppId` | Upstream's Apple team and App Store app |
-| `app.config.ts` | Camera purpose string says AdaFin; removed the Sentry upload switch; `TODO(eas init)` note | Identity; Sentry removed |
+| `app.config.ts` | Camera purpose string says Adafin; removed the Sentry upload switch; `TODO(eas init)` note | Identity; Sentry removed |
 | `package.json`, `bun.lock` | Removed `@sentry/react-native` (and `@sentry/cli` from `trustedDependencies`, the `expo.install.exclude` entry); added the `fork:check` script and put it in `bun run test` | Sentry removed |
 | `metro.config.js` | `getDefaultConfig` from `expo/metro-config` instead of Sentry's wrapper | Sentry removed |
 | `tsconfig.json` | `adafin/**/*` in `include` | Our code is type-checked |
-| `.github/workflows/linting.yml` | `fork:check` in the matrix | CI runs the fork check |
+| `.github/`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | Ours now (Repository, below) | Streamyfin's identity, bots and release flows |
 | `utils/sentry.ts` | Replaced by no-op exports with the same names (`captureException`, `withScope`, `addBreadcrumb`, `initializeSentryIfConsented`, `wrapRootIfSentryEnabled`, `applySentryConsent`, `sentryDebugInDev`), plus upstream's pure `scrubDeep` | Upstream call sites (`app/_layout.tsx` among them) stay unchanged and merge cleanly. Keep ours when upstream changes this file |
 | `components/RouteErrorBoundary.tsx`, `utils/log.tsx`, `utils/reportDataError.ts` | `import * as Sentry from "@/utils/sentry"` instead of the SDK | Same calls, now no-ops |
 | `components/settings/PluginSettings.tsx`, `components/IntroSheet.tsx`, `app/(auth)/(tabs)/(more)/settings.tv.tsx` | Removed the crash-report switch, the intro sheet's crash-report block and the dev-only "send test error" button | No crash reporting to consent to. The `sentryEnabled` setting stays in `utils/atoms/settings.ts`, unused, to keep that file merging |
 | `test-utils/sentry.ts`, `test-utils/unitSetup.ts`, `components/RouteErrorBoundary.test.tsx`, `utils/log.test.ts`, `utils/reportDataError.test.ts`, `hooks/useAwaitedTitles.test.tsx`, `hooks/useMyNotifications.test.tsx` | Mock `@/utils/sentry` instead of the SDK | Upstream's assertions about what would be reported still run |
 | `utils/sentry.test.ts`, `constants/Sentry.test.ts` | Deleted | They test SDK start-up and pin upstream's bundle identifier |
-| `utils/atoms/api.ts`, `providers/JellyfinProvider.tsx` (×2) | Client name from `ADAFIN_CLIENT_NAME` (`adafin/identity.ts`) | Jellyfin records sessions and devices as `AdaFin`. Server-side policy matches the name exactly |
+| `utils/atoms/api.ts`, `providers/JellyfinProvider.tsx` (×2) | Client name from `ADAFIN_CLIENT_NAME` (`adafin/identity.ts`) | Jellyfin records sessions and devices as `Adafin`. Server-side policy matches the name exactly: the server must accept the new name before an app that sends it is used (adaresa/adafin #62 for "Adafin") |
 | `providers/WebSocketProvider.tsx` | `AppStoreUrl` and `IconUrl` from `adafin/identity.ts` (unset for now) | Upstream's App Store listing and badge |
-| `hooks/useWikidataAwards.ts` | Wikidata `User-Agent` is `AdaFin (<source URL>)` | Wikimedia asks clients to identify themselves |
-| `translations/en.json` | Eight values say AdaFin instead of Streamyfin (one now says "companion plugin"); removed the four crash-report keys | User-visible text. Key names such as `welcome_to_streamyfin` stay |
-| `components/login/Login.tsx`, `components/login/TVServerSelectionScreen.tsx` | Heading says AdaFin | User-visible text |
+| `hooks/useWikidataAwards.ts` | Wikidata `User-Agent` is `Adafin (<source URL>)` | Wikimedia asks clients to identify themselves |
+| `translations/en.json` | Eight values say Adafin instead of Streamyfin (one now says "companion plugin"); removed the four crash-report keys | User-visible text. Key names such as `welcome_to_streamyfin` stay |
+| `components/login/Login.tsx`, `components/login/TVServerSelectionScreen.tsx` | Heading says Adafin | User-visible text |
 | `i18n.ts`, `app/_layout.tsx` | Language offered and followed goes through `adafin/languages.ts` | English only for now (below) |
 | `modules/background-downloader/ios/BackgroundDownloaderModule.swift`, `BackgroundDownloaderAppDelegate.swift`, `DownloadContinuedProcessingKeeper.swift` | URLSession and BG task identifiers from `AdaFinIdentifiers` (in the new `AdaFin.swift` next to them); each finished download is excluded from backup | Background downloads keep working under our bundle ID; backup (below) |
-| `targets/StreamyfinDownloadActivity/Info.plist` | `CFBundleDisplayName` "AdaFin Downloads" | User-visible name of the Live Activity extension |
+| `targets/StreamyfinDownloadActivity/Info.plist` | `CFBundleDisplayName` "Adafin Downloads" | User-visible name of the Live Activity extension |
 | `app/(auth)/(tabs)/_layout.tsx` | Calls `useAdaFinSession()` and adds a `(manhwa)` `NativeTabs.Trigger`, hidden on TV and unless the server offers manhwa to this profile | The Manhwa tab (below) |
 | `utils/atoms/settings.ts` | `effectiveSettingsAtom` passes its result through `withCapabilitySeerrUrl` | The server's advertised Seerr URL fills the setting when neither the plugin nor the user set one |
 | `components/seerr/SeerrAutoLogin.tsx` | Treats the advertised Seerr URL like a plugin-supplied one | So upstream's Quick Connect sign-in to Seerr runs for it |
@@ -61,11 +67,15 @@ same change as the code.
 | `app.config.ts` | M6: the `expo-camera` plugin only while `tvQrSignIn` is on | Features turned off (below) |
 | `app/(auth)/(tabs)/(more)/settings.tsx`, `app/(auth)/(tabs)/(more)/_layout.tsx` | An **About** row at the end of Settings; `Stack.Screen`s for `settings/about/*`; the Pair with phone group behind `tvQrSignIn` | About and licences; features turned off (Compliance, below) |
 | `app/(auth)/(tabs)/(more)/settings/network/page.tsx`, `providers/WifiSsidProvider.tsx`, `components/companion/CompanionLoginScreen.tsx` | Behind `ADAFIN_FEATURES` flags: the home Wi-Fi section; expo-location; expo-camera | Features turned off (below) |
-| `constants/Notifications.ts` | `EXPO_PROJECT_ID` from the app config instead of upstream's literal | Push tokens for AdaFin's own Expo project (below) |
+| `constants/Notifications.ts` | `EXPO_PROJECT_ID` from the app config instead of upstream's literal | Push tokens for Adafin's own Expo project (below) |
 | `test-utils/unitSetup.ts` | Mocks `@/adafin/features` with every flag on | Upstream's specs keep testing upstream's features |
 | `package.json` | `licenses` and `eas-build-post-install` scripts; `expo.autolinking.exclude` with expo-camera and expo-location | The licence list is generated (and regenerated on EAS with the pods); features turned off |
 | `biome.json` | `adafin/about/licenses.generated.json` excluded | Generated, compared byte for byte by `fork:check` |
 | `translations/en.json` | `adafin.about.*` | About text |
+| `workflows.test.ts` | Kept only the `native-tests.yml` and `linting.yml` tests | The other workflows it checked are removed (Repository, below) |
+| `fingerprint.config.js`, `fingerprint.config.test.ts` | No longer hash `build-apps.yml` | Removed |
+| `docs/conventions/contributing-flow.md`, `docs/conventions/performance.md`, `e2e/README.md`, `CLAUDE.md`, `.vscode/extensions.json` | Branch off `main`, sentence-case titles; no CodeRabbit, merge queue, plugin parity or CI perf and emulator runs; no Copilot instructions | Describe the repository as it is now |
+| `assets/images/screenshots/`, `assets/` store badges | Deleted | Streamyfin's README images; nothing in the app used them |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -197,7 +207,7 @@ The JS side needs no restructuring for it: the engine already stops and resumes 
 ## Compliance (App Store, M6)
 
 - **About** (Settings → About, `adafin/about/`): version, the source URL, the Streamyfin credit (the name comes from
-  `UPSTREAM_PROJECT` in `adafin/identity.ts`, since `fork:check` rejects "Streamyfin" in en.json), AdaFin's MPL-2.0
+  `UPSTREAM_PROJECT` in `adafin/identity.ts`, since `fork:check` rejects "Streamyfin" in en.json), Adafin's MPL-2.0
   text, the GPL notice of the iOS player, every third-party licence, and TMDB's notice and logo (upstream's
   `assets/images/tmdb_logo.svg`, unmodified, as TMDB's API terms ask). Privacy policy and support
   rows appear once `ADAFIN_PRIVACY_POLICY_URL` / `ADAFIN_SUPPORT_URL` are set.
@@ -214,8 +224,8 @@ The JS side needs no restructuring for it: the engine already stops and resumes 
 - **Purpose strings and background modes**: what each one is for, and why some unused ones stay (iOS rejects an
   upload whose binary can call an API without its string), is in the M6 checklist in the planning notes. Keep the
   microphone string even though nothing records: expo-audio contains recording code.
-- **Push notifications** use AdaFin's own Expo project: `EXPO_PROJECT_ID` (`constants/Notifications.ts`) reads
-  `expo.extra.eas.projectId` from the app config. Upstream hard-coded its own project there, which minted AdaFin's
+- **Push notifications** use Adafin's own Expo project: `EXPO_PROJECT_ID` (`constants/Notifications.ts`) reads
+  `expo.extra.eas.projectId` from the app config. Upstream hard-coded its own project there, which minted Adafin's
   tokens under Streamyfin's project; `fork:check` fails if that ID appears in any file again. The token goes only
   to the signed-in server's companion plugin (`/Streamyfin/device`), which sends through Expo's push API itself.
   Deliveries to an iPhone need an APNs key in the EAS project (`eas credentials`), set up once Apple enrolment is
@@ -251,7 +261,7 @@ check fails until that is done. When upstream changes `utils/sentry.ts`, keep ou
 
 English only. `adafin/languages.ts` holds `SHIPPED_LANGUAGES = ["en"]`; the language picker offers only those, and a
 device or stored language outside the list shows English (and asks Jellyfin for English through `Accept-Language`).
-Upstream's other catalogues stay in `translations/` so Crowdin updates merge; they still say "Streamyfin" and are
+Upstream's other catalogues stay in `translations/` so upstream's Crowdin updates merge; they still say "Streamyfin" and are
 never shown. To ship another language, rename "Streamyfin" in its values and add it to the list.
 
 The iOS build declares no extra localizations itself (`app.json` has no `locales`), so the App Store should list
@@ -273,7 +283,34 @@ Android: the app's `files/` folder is in Android Auto Backup by default (25 MB q
 not excluded there yet. That needs backup rules (a config-plugin change) if Android ships.
 
 Unverified until a build runs on a device: download something, then check Settings → General → iPhone Storage /
-iCloud → Manage Storage → Backups → AdaFin, or inspect the file's resource values from a debug build.
+iCloud → Manage Storage → Backups → Adafin, or inspect the file's resource values from a debug build.
+
+## Repository
+
+The repository is Adafin's own, not a Streamyfin mirror: README, `CONTRIBUTING.md`, `SECURITY.md`, the issue and
+PR templates and the CI are ours. Removed: Streamyfin's Copilot instructions, Renovate config, CodeRabbit config,
+`crowdin.yml` and `.github/CONTRIBUTING.md`. There are no FUNDING or CODEOWNERS files. The app icon in
+`assets/images/` is still Streamyfin's until Adafin's own replaces it.
+
+CI keeps what checks our code and runs without secrets, on pushes and pull requests to `main`:
+
+| Workflow | What it runs |
+| --- | --- |
+| `linting.yml` | Typecheck, Biome (`lint`, `check`, `format`), unit tests, the bench's tests, `i18n:check`, `fork:check`; Expo Doctor (non-blocking); GitHub dependency review on pull requests |
+| `check-lockfile.yml` | `bun.lock` matches `package.json`; the patches in `patches/` still apply |
+| `native-tests.yml` | When native code changes: the Android modules' JUnit tests and the standalone Swift checks (macOS runner) |
+| `ci-codeql.yml` | CodeQL (JavaScript/TypeScript and Actions), also nightly |
+| `trivy-scan.yml` | Trivy filesystem scan to code scanning, after merges and weekly |
+
+Removed, with what they did: `build-apps.yml` (unsigned and signed iOS, tvOS and Android builds, repacked by
+fingerprint, with the `repack` and `refresh-pr-comment` actions and `artifact-comment.yml`); `release.yml` (EAS
+build and store submit); `e2e-tier1-android.yml` (Maestro Cast smoke flow on an Android emulator); `perf.yml`,
+`perf-comment.yml`, `plugin-parity.yml`, `plugin-parity-comment.yml` (PR comments about Reassure and the Streamyfin
+plugin); `pr-title.yml`, `pr-title-comment.yml` (Conventional Commits titles); `notification.yml` (Discord);
+`crowdin.yml` (translation sync); `conflict.yml`, `detect-duplicate.yml`, `update-issue-form.yml` (issue and PR
+bots); `seerr-spec.yml` (weekly Seerr API type refresh PR). The scripts only they ran stay, unused, so upstream
+changes to them still merge: `scripts/ci/`, `scripts/detect-duplicate-issue.ts`, `scripts/update-issue-form.mjs`,
+`scripts/plugin-parity.ts`, `scripts/reassure-report.ts`, `scripts/reassure-baseline.ts`.
 
 ## Syncing upstream
 
@@ -284,11 +321,20 @@ git fetch upstream --tags
 git switch -c adafin/sync-vX.Y.Z main
 git merge vX.Y.Z
 # Resolve conflicts against this file. Expect package.json, bun.lock, translations/en.json, app.json,
-# providers/JellyfinProvider.tsx and app/_layout.tsx. Keep ours for utils/sentry.ts.
+# providers/JellyfinProvider.tsx and app/_layout.tsx. Keep ours for utils/sentry.ts and everything in
+# Repository (above): .github/, README.md, CONTRIBUTING.md, SECURITY.md.
 bun install
 bun run licenses   # the licence list follows the new dependencies
 bun run typecheck && bun run check && bun run i18n:check && bun run fork:check && bun run test:unit
 ```
+
+`.github/`, `README.md`, `CONTRIBUTING.md` and `SECURITY.md` are ours, so upstream's changes to them are not
+taken: keep our side of a conflict, and delete what upstream adds or brings back there (a new workflow, an issue
+template, `copilot-instructions.md`, `renovate.json`), along with the root `crowdin.yml` and `.coderabbit.yaml`.
+A new upstream workflow worth having is rewritten as ours, without secrets, on `main`. Upstream changes to
+`workflows.test.ts` merge only for the workflows we kept. Before committing the merge,
+`git diff --cached --name-status HEAD -- .github README.md CONTRIBUTING.md SECURITY.md crowdin.yml .coderabbit.yaml`
+lists what upstream brought into those paths; it should come out empty.
 
 Then a development build on a real device: sign in, play, download, and the Manhwa tab once it exists. Search the
 merge for new user-visible "Streamyfin" text outside `en.json` (the fork check covers only `en.json` and the

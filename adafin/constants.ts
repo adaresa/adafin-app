@@ -1,10 +1,10 @@
 /**
- * AdaFin's own tunable values (docs/conventions/constants.md), kept beside our
+ * Adafin's own tunable values (docs/conventions/constants.md), kept beside our
  * code rather than in upstream's `constants/` so upstream merges never touch
  * them.
  */
 
-/** Where a server publishes its AdaFin features, under the Jellyfin URL. */
+/** Where a server publishes its Adafin features, under the Jellyfin URL. */
 export const CAPABILITIES_PATH = "/adafin/v1/capabilities";
 
 /** The capability document schema this app reads. */

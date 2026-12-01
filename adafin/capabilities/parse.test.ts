@@ -85,7 +85,7 @@ describe("classifyCapabilitiesResponse", () => {
     ["no schema", ok({ features: PRODUCTION.features })],
     ["an unknown schema", ok({ ...PRODUCTION, schema: 2 })],
     ["JSON that is not an object", ok([1, 2])],
-  ])("%s means no AdaFin extras", (_, response) => {
+  ])("%s means no Adafin extras", (_, response) => {
     expect(classifyCapabilitiesResponse(response, DOC_URL)).toEqual({
       kind: "none",
     });

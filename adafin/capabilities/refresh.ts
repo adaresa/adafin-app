@@ -58,7 +58,7 @@ export const refreshCapabilities = (
   const request = fetchCapabilities(serverUrl, fetchImpl)
     .then((outcome) => {
       if (outcome.kind === "transient") {
-        writeToLog("WARN", "AdaFin capabilities unavailable; kept the last");
+        writeToLog("WARN", "Adafin capabilities unavailable; kept the last");
       }
       store.set(recordCapabilitiesAtom, { serverUrl, outcome });
       return outcome;

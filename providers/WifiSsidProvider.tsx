@@ -29,7 +29,7 @@ export interface UseWifiSSIDReturn {
 const WifiSsidContext = createContext<UseWifiSSIDReturn | null>(null);
 
 // WiFi SSID is not available on tvOS, and expo-location isn't needed there.
-// AdaFin: nor while home Wi-Fi switching is off; expo-location is then not
+// Adafin: nor while home Wi-Fi switching is off; expo-location is then not
 // linked into the app at all (adafin/features.ts).
 const Location =
   Platform.isTV || !ADAFIN_FEATURES.homeWifiSwitching
