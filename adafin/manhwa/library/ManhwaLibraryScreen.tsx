@@ -18,7 +18,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import useRouter from "@/hooks/useAppRouter";
-import { manhwaChapterHref, manhwaSeriesHref } from "./navigation";
+import { manhwaReaderHref, manhwaSeriesHref } from "./navigation";
 import { useManhwaContext, useManhwaLibrary } from "./queries";
 import { ContinueCard, SeriesCard } from "./SeriesCards";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
@@ -90,7 +90,7 @@ export const ManhwaLibraryScreen: React.FC = () => {
     (series: LibrarySeries) => {
       if (!series.resume) return openSeries(series);
       router.push(
-        manhwaChapterHref(series.id, series.resume.bookId, series.resume.page),
+        manhwaReaderHref(series.id, series.resume.bookId, series.resume.page),
       );
     },
     [router, openSeries],

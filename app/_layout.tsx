@@ -368,6 +368,15 @@ function Layout() {
                                             header: () => null,
                                           }}
                                         />
+                                        {/* AdaFin: the manhwa reader, full screen like the player. */}
+                                        <Stack.Screen
+                                          name='(auth)/manhwa-reader'
+                                          options={{
+                                            headerShown: false,
+                                            title: "",
+                                            header: () => null,
+                                          }}
+                                        />
                                         <Stack.Screen
                                           name='(auth)/now-playing'
                                           options={{

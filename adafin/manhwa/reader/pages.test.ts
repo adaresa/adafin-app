@@ -1,0 +1,237 @@
+import {
+  MANHWA_PAGE_RETRY_DELAYS_MS,
+  MANHWA_UNKNOWN_PAGE_RATIO,
+} from "@/adafin/constants";
+import {
+  type ItemLayout,
+  nearChapterEnd,
+  pageHeight,
+  pageIndexAt,
+  pageRetryDelay,
+  pageUrl,
+  pageWindow,
+  parsePages,
+  readingPosition,
+  resumePage,
+  statusTops,
+} from "./pages";
+
+/** Layouts of pages stacked without gaps, as the list places them. */
+const stacked = (heights: number[]) => {
+  const layouts: ItemLayout[] = [];
+  let y = 0;
+  for (const height of heights) {
+    layouts.push({ y, height });
+    y += height;
+  }
+  return (index: number) => layouts[index];
+};
+
+describe("parsePages", () => {
+  test("reads the page list in order and keeps sizes only when both are given", () => {
+    expect(
+      parsePages([
+        {
+          number: 2,
+          fileName: "002.webp",
+          mediaType: "image/webp",
+          width: 800,
+          height: 2400,
+          sizeBytes: 1,
+        },
+        { number: 1, fileName: "001.jpg", mediaType: "image/jpeg", width: 800 },
+      ]),
+    ).toEqual([
+      { number: 1, fileName: "001.jpg", mediaType: "image/jpeg" },
+      {
+        number: 2,
+        fileName: "002.webp",
+        mediaType: "image/webp",
+        width: 800,
+        height: 2400,
+      },
+    ]);
+  });
+
+  test("drops entries without a usable number, duplicates and non-arrays", () => {
+    expect(parsePages({ content: [] })).toEqual([]);
+    expect(
+      parsePages([
+        null,
+        { number: 0 },
+        { number: 1.5 },
+        { number: "3" },
+        { number: 1, width: -5, height: 10 },
+        { number: 1 },
+      ]),
+    ).toEqual([{ number: 1, fileName: "", mediaType: "" }]);
+  });
+
+  test("pageUrl is 1-based and escapes the book id", () => {
+    expect(pageUrl("https://m.example.com/manhwa/api/v1", "A B", 3)).toBe(
+      "https://m.example.com/manhwa/api/v1/books/A%20B/pages/3",
+    );
+  });
+});
+
+describe("pageHeight", () => {
+  const page = { number: 1, fileName: "", mediaType: "" };
+
+  test("comes from the server's size, so the strip does not jump as pages load", () => {
+    expect(pageHeight({ ...page, width: 800, height: 12_000 }, 400)).toBe(6000);
+  });
+
+  test("a page without a size starts at the stand-in ratio, and the decoded size wins", () => {
+    expect(pageHeight(page, 400)).toBe(
+      Math.round(400 * MANHWA_UNKNOWN_PAGE_RATIO),
+    );
+    expect(pageHeight({ ...page, width: 800, height: 1600 }, 400, 3)).toBe(
+      1200,
+    );
+  });
+});
+
+describe("readingPosition", () => {
+  const layoutOf = stacked([1000, 1000, 1000, 1000]);
+
+  test("is the page covering the middle of the viewport", () => {
+    expect(readingPosition(layoutOf, 4, 0, 800)).toBe(1);
+    expect(readingPosition(layoutOf, 4, 700, 800)).toBe(2);
+    expect(readingPosition(layoutOf, 4, 1650, 800)).toBe(3);
+  });
+
+  test("counts the end of the strip as the last page, which marks the chapter read", () => {
+    // The last page is tall: its top never reaches the middle of the screen.
+    const tallEnd = stacked([1000, 1000, 5000]);
+    expect(readingPosition(tallEnd, 3, 6200, 800)).toBe(3);
+    // The middle is still on page 2 when the strip ends this way.
+    const shortEnd = stacked([1000, 1000, 300]);
+    expect(readingPosition(shortEnd, 3, 1500, 800)).toBe(3);
+  });
+
+  test("a whole chapter on one screen is at its last page", () => {
+    expect(readingPosition(stacked([200, 200]), 2, 0, 800)).toBe(2);
+  });
+
+  test("is 0 for an empty chapter", () => {
+    expect(readingPosition(stacked([]), 0, 0, 800)).toBe(0);
+    expect(pageIndexAt(stacked([]), 0, 10)).toBe(-1);
+  });
+});
+
+describe("pageWindow", () => {
+  test("is the current page, three ahead, then one behind", () => {
+    expect(pageWindow(10, 120)).toEqual([10, 11, 12, 13, 9]);
+  });
+
+  test("stops at the chapter's ends", () => {
+    expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
+    expect(pageWindow(3, 3)).toEqual([3, 2]);
+    expect(pageWindow(0, 3)).toEqual([]);
+  });
+});
+
+describe("nearChapterEnd", () => {
+  test("is true within the last three pages", () => {
+    expect(nearChapterEnd(117, 120)).toBe(false);
+    expect(nearChapterEnd(118, 120)).toBe(true);
+    expect(nearChapterEnd(120, 120)).toBe(true);
+    expect(nearChapterEnd(1, 2)).toBe(true);
+  });
+});
+
+describe("pageRetryDelay", () => {
+  test("allows seven automatic retries over about two minutes, then a tap", () => {
+    const delays = [0, 1, 2, 3, 4, 5, 6].map(pageRetryDelay);
+    expect(delays.every((delay) => typeof delay === "number")).toBe(true);
+    const total = MANHWA_PAGE_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0);
+    expect(total).toBeGreaterThanOrEqual(110_000);
+    expect(total).toBeLessThanOrEqual(130_000);
+    expect(pageRetryDelay(7)).toBeUndefined();
+  });
+});
+
+describe("resumePage", () => {
+  test("opens at the newer of the local queued read and the server's", () => {
+    expect(
+      resumePage({
+        local: { position: 40, modified: "2026-12-01T10:00:00.000Z" },
+        server: {
+          page: 12,
+          completed: false,
+          readDate: "2026-11-30T09:00:00Z",
+        },
+        pagesCount: 120,
+      }),
+    ).toBe(40);
+    // A web read after the local one wins.
+    expect(
+      resumePage({
+        local: { position: 40, modified: "2026-12-01T10:00:00.000Z" },
+        server: {
+          page: 70,
+          completed: false,
+          readDate: "2026-12-01T11:00:00Z",
+        },
+        pagesCount: 120,
+      }),
+    ).toBe(70);
+  });
+
+  test("opens a finished chapter at its start", () => {
+    expect(
+      resumePage({
+        server: {
+          page: 120,
+          completed: true,
+          readDate: "2026-12-01T11:00:00Z",
+        },
+        pagesCount: 120,
+      }),
+    ).toBe(1);
+    expect(
+      resumePage({
+        local: { position: 120, modified: "2026-12-01T10:00:00.000Z" },
+        pagesCount: 120,
+      }),
+    ).toBe(1);
+  });
+
+  test("an undated server value loses to a local read", () => {
+    expect(
+      resumePage({
+        local: { position: 5, modified: "2026-12-01T10:00:00.000Z" },
+        server: { page: 50, completed: false },
+        pagesCount: 120,
+      }),
+    ).toBe(5);
+  });
+
+  test("clamps to the chapter, for a book that shrank", () => {
+    expect(
+      resumePage({
+        server: {
+          page: 300,
+          completed: false,
+          readDate: "2026-12-01T11:00:00Z",
+        },
+        pagesCount: 120,
+      }),
+    ).toBe(120);
+    expect(resumePage({ pagesCount: 120 })).toBe(1);
+    expect(resumePage({ pagesCount: 0 })).toBe(1);
+  });
+});
+
+describe("statusTops", () => {
+  test("repeats a tall page's status every screen, so it shows from anywhere on the page", () => {
+    expect(statusTops(6000, 900)).toEqual([
+      240, 1140, 2040, 2940, 3840, 4740, 5640,
+    ]);
+  });
+
+  test("a short page has one, in its middle", () => {
+    expect(statusTops(300, 900)).toEqual([110]);
+    expect(statusTops(40, 900)).toEqual([0]);
+  });
+});

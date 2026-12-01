@@ -7,9 +7,10 @@ import {
 } from "@/components/stacks/NestedTabPageStack";
 
 // AdaFin's Manhwa tab. The screens live in adafin/manhwa/library; these route
-// files only place them. The anchor seeds the library under a page reached
-// from outside the tab, so it always has a back button. `(manhwa)` sorts
-// after `(home)`, so cold boot still lands on Home.
+// files only place them. The reader is not here: it is full screen, above the
+// tabs, at app/(auth)/manhwa-reader. The anchor seeds the library under a page
+// reached from outside the tab, so it always has a back button. `(manhwa)`
+// sorts after `(home)`, so cold boot still lands on Home.
 export const unstable_settings = { anchor: "index" };
 
 export default function ManhwaLayout() {
@@ -29,10 +30,6 @@ export default function ManhwaLayout() {
       />
       <Stack.Screen
         name='manhwa/series/[seriesId]'
-        options={commonScreenOptions}
-      />
-      <Stack.Screen
-        name='manhwa/chapter/[bookId]'
         options={commonScreenOptions}
       />
     </Stack>

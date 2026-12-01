@@ -53,11 +53,12 @@ same change as the code.
 | `components/seerr/SeerrAutoLogin.tsx` | Treats the advertised Seerr URL like a plugin-supplied one | So upstream's Quick Connect sign-in to Seerr runs for it |
 | `translations/en.json` | `tabs.manhwa` and the `adafin.*` keys | Manhwa tab text |
 | `scripts/i18n-keys.config.json` | `adafin` in `srcDirs`; `adafin.manhwa.chapters_read_one` allow-listed (a plural form the checker cannot see) | The i18n check reads our code |
-| `CLAUDE.md` | `(manhwa)` in the tab groups | `CLAUDE.test.ts` pins the list |
+| `CLAUDE.md` | `(manhwa)` in the tab groups, and where the reader route lives | `CLAUDE.test.ts` pins the list |
+| `app/_layout.tsx` | A `Stack.Screen` for `(auth)/manhwa-reader` with no header, beside the player's | The reader is full screen above the tabs (below) |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, everything else under `adafin/`, and the route files under
-`app/(auth)/(tabs)/(manhwa)/`.
+`app/(auth)/(tabs)/(manhwa)/` and `app/(auth)/manhwa-reader/`.
 
 ## Capabilities and the Manhwa tab
 
@@ -77,9 +78,41 @@ New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scrip
 - **Sign-out.** No upstream teardown code calls in: sign-out, the session-expiry 401, and account or server
   switches all replace `apiAtom`, and the hook that owns the session (`adafin/useAdaFinSession.ts`, mounted by the
   tabs layout) then posts `/manhwa-auth/logout` and drops it.
-- **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx`, `manhwa/series/[seriesId].tsx` and
-  `manhwa/chapter/[bookId].tsx` re-export screens from `adafin/manhwa/library/`. The `manhwa/` prefix keeps them off
-  the video tabs' shared `series/[id]` URL. The chapter screen is a placeholder until the reader (M3).
+- **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx` and `manhwa/series/[seriesId].tsx` re-export screens from
+  `adafin/manhwa/library/`. The `manhwa/` prefix keeps them off the video tabs' shared `series/[id]` URL. The reader
+  is `app/(auth)/manhwa-reader/[bookId].tsx`, outside the tabs like the video player, so it can hide the tab bar and
+  the status bar; its layout sets both.
+
+## The reader
+
+`adafin/manhwa/reader/` (app-v1-spec §2.5), online only until M4.
+
+- **Strip.** One `FlashList` of pages, each drawn at the screen's width with the height from the page list
+  (`GET <komga>/books/{id}/pages`), so nothing jumps as images arrive; a page without a size starts at 1.4 × width
+  and is corrected once decoded. FlashList places pages it has not drawn at an *estimated* height, so the reading
+  position is read from the list's own layouts (`getLayout`), never summed from the page sizes.
+- **Images.** Every page is fetched into expo-image's **disk** cache through the shared limiter (`PageLoader`), then
+  drawn from there with `X-Manhwa-Session` in its headers and decoded at display size. The page on screen asks with
+  high priority and skips ahead of prefetches (`Limiter` has a high lane and abortable waits); the window is the
+  current page, three ahead and one behind; near the end the next chapter's page list and first image are prefetched
+  unless the connection is metered. Leaving or backgrounding drops the fetches still waiting.
+- **Failures.** expo-image only says a page failed, so the reader then sends one `HEAD` for it through the session:
+  that renews a lost session (401), tells an outage (retry over about two minutes, then **Tap to retry**) from a
+  removed chapter (404, "This chapter changed on the server") or a refused one (403). Foreground, reconnect and a new
+  session retry failed pages. A waiting or failed page repeats its spinner or **Tap to retry** once per screen height:
+  webtoon pages run to several screens, and a single one at the top left the rest of the page plain black.
+- **Progress** (`adafin/manhwa/progress/`, spec §2.7). The page covering the middle of the screen (or the last page
+  once the strip's end shows) is written after it has held for 2 s, and at once on leave, background or chapter
+  change, as `PUT <komga>/books/{id}/progression` with `modified` = the read's time. Nothing is written until the
+  list has reached the saved page or the user has scrolled, so a failed initial scroll can never overwrite the saved
+  place, and opening a finished chapter without scrolling leaves it finished. The queue keeps one entry per book,
+  sends oldest first, drops 409 (the server's copy is newer), 400, 403 and 404, and keeps the rest with backoff; it
+  flushes on enqueue, on a new session, on foreground and on reconnect. M3's queue is in memory; M4 gives the same
+  `ProgressStore` interface an MMKV store and a background flush.
+- **Resume.** The newer of the queued local read and the server's `readProgress` (`modified` vs `readDate`); a
+  finished chapter opens at page 1. The chapter list (usually cached from the series page) carries the server's
+  value; the library's resume target stands in when it failed to load.
+- No reader metrics are sent (spec Q8).
 
 ## Sentry
 

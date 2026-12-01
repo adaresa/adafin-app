@@ -1624,8 +1624,6 @@
         "hiatus": "On hiatus",
         "abandoned": "Cancelled"
       },
-      "opens_at_page": "Opens at page {{page}}",
-      "reader_coming": "The reader arrives in a later update.",
       "unlinked_title": "Ask the server owner",
       "unlinked_message": "Your profile isn't connected to a reading account on this server yet. The server owner can finish the setup.",
       "check_again": "Check again",
@@ -1637,6 +1635,21 @@
       "no_title_access": "You don't have access to this title",
       "title_gone": "This title is no longer on your server",
       "load_failed": "Couldn't load this right now"
+    },
+    "reader": {
+      "back": "Back",
+      "previous_chapter": "Previous chapter",
+      "next_chapter": "Next chapter",
+      "back_to_title": "Back to {{title}}",
+      "chapter_end": "End of chapter {{number}}",
+      "page_position": "{{page}} / {{count}}",
+      "page_label": "Page {{page}} of {{count}}",
+      "toggle_hint": "Shows or hides the reader controls",
+      "page_failed": "Page {{page}} couldn't be loaded.",
+      "tap_to_retry": "Tap to retry",
+      "chapter_changed_title": "This chapter changed on the server",
+      "chapter_changed_message": "It was updated or removed since you opened it.",
+      "reload_chapter": "Reload chapter"
     }
   }
 }

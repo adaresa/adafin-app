@@ -9,7 +9,8 @@
  *   account or server switch. Those all replace `apiAtom`, so no upstream
  *   teardown code has to call in here. Cached manhwa data is keyed by server
  *   and user, and sign-out clears the whole query cache upstream;
- * - applies the server's request budget.
+ * - applies the server's request budget;
+ * - keeps the reading-progress queue flushing (`useProgressSync`).
  *
  * @returns Whether the Manhwa tab should be shown.
  */
@@ -20,6 +21,7 @@ import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
 import { refreshCapabilities } from "./capabilities/refresh";
+import { useProgressSync } from "./manhwa/progress/useProgressSync";
 import { ManhwaSession } from "./manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
@@ -108,6 +110,8 @@ export const useAdaFinSession = (): boolean => {
       void session.logout();
     };
   }, [exchangeUrl, basePath, token, userId]);
+
+  useProgressSync();
 
   return useAtomValue(manhwaTabVisibleAtom);
 };

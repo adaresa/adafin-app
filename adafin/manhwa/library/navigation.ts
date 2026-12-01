@@ -1,6 +1,7 @@
 /**
  * Routes of the Manhwa tab. They sit under `manhwa/` inside the `(manhwa)`
- * group so they never share a URL with the video tabs' `series/[id]`.
+ * group so they never share a URL with the video tabs' `series/[id]`. The
+ * reader is full screen, above the tabs, as the video player is.
  */
 export const manhwaSeriesHref = (seriesId: string) =>
   ({
@@ -8,13 +9,13 @@ export const manhwaSeriesHref = (seriesId: string) =>
     params: { seriesId },
   }) as const;
 
-export const manhwaChapterHref = (
+export const manhwaReaderHref = (
   seriesId: string,
   bookId: string,
   page?: number,
 ) =>
   ({
-    pathname: "/(auth)/(tabs)/(manhwa)/manhwa/chapter/[bookId]",
+    pathname: "/(auth)/manhwa-reader/[bookId]",
     params: {
       bookId,
       seriesId,
