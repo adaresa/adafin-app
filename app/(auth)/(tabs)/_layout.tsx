@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
+import { useAdaFinSession } from "@/adafin/useAdaFinSession";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
@@ -125,6 +126,8 @@ export default function TabLayout() {
   useTVHomeBackHandler();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
+  // AdaFin: capabilities and the manhwa session; whether to show Manhwa.
+  const manhwaVisible = useAdaFinSession();
 
   // "/" lands on this group's index route, and native tabs render only their
   // tabs: the app launched on a black screen. Send it to Home from here.
@@ -210,6 +213,16 @@ export default function TabLayout() {
             sf='rectangle.stack.fill'
             src={require("@/assets/icons/rectangle.stack.fill.png")}
           />
+        </NativeTabs.Trigger>
+        {/* AdaFin: shown when the server offers manhwa to this profile. */}
+        <NativeTabs.Trigger
+          name='(manhwa)'
+          hidden={Platform.isTV || !manhwaVisible}
+        >
+          <NativeTabs.Trigger.Label>
+            {t("tabs.manhwa")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf='book.fill' md='menu_book' />
         </NativeTabs.Trigger>
         {/* Favorites, watchlists, downloads, custom links, sessions and
             settings: the phone bar keeps four tabs, the rest is in this menu. */}

@@ -17,7 +17,12 @@ same change as the code.
   where the reason is not obvious.
 - **`bun run fork:check`** (`adafin/scripts/check-fork.ts`, also in CI through `.github/workflows/linting.yml`)
   fails on any `@sentry` import, require or mock; on "Streamyfin" in `translations/en.json` values or in
-  `app.json` `ios.infoPlist` strings; and on upstream's identity values in `app.json` and `eas.json`.
+  `app.json` `ios.infoPlist` strings; on upstream's identity values in `app.json` and `eas.json`; and on a
+  `@react-navigation/*` import in our code (`adafin/`, the Manhwa routes), and on `className` in `adafin/`:
+  NativeWind 2 compiles classes only under `tailwind.config.js`'s `content` (`app/`, `components/`) and drops
+  them elsewhere without a warning, so our components use `style`. expo-router 58 bundles its own copy of
+  React Navigation, so hooks such as `useIsFocused` must come from `expo-router`: the package's copy finds no
+  navigator and throws on render.
 
 ## Upstream files touched
 
@@ -43,9 +48,38 @@ same change as the code.
 | `i18n.ts`, `app/_layout.tsx` | Language offered and followed goes through `adafin/languages.ts` | English only for now (below) |
 | `modules/background-downloader/ios/BackgroundDownloaderModule.swift`, `BackgroundDownloaderAppDelegate.swift`, `DownloadContinuedProcessingKeeper.swift` | URLSession and BG task identifiers from `AdaFinIdentifiers` (in the new `AdaFin.swift` next to them); each finished download is excluded from backup | Background downloads keep working under our bundle ID; backup (below) |
 | `targets/StreamyfinDownloadActivity/Info.plist` | `CFBundleDisplayName` "AdaFin Downloads" | User-visible name of the Live Activity extension |
+| `app/(auth)/(tabs)/_layout.tsx` | Calls `useAdaFinSession()` and adds a `(manhwa)` `NativeTabs.Trigger`, hidden on TV and unless the server offers manhwa to this profile | The Manhwa tab (below) |
+| `utils/atoms/settings.ts` | `effectiveSettingsAtom` passes its result through `withCapabilitySeerrUrl` | The server's advertised Seerr URL fills the setting when neither the plugin nor the user set one |
+| `components/seerr/SeerrAutoLogin.tsx` | Treats the advertised Seerr URL like a plugin-supplied one | So upstream's Quick Connect sign-in to Seerr runs for it |
+| `translations/en.json` | `tabs.manhwa` and the `adafin.*` keys | Manhwa tab text |
+| `scripts/i18n-keys.config.json` | `adafin` in `srcDirs`; `adafin.manhwa.chapters_read_one` allow-listed (a plural form the checker cannot see) | The i18n check reads our code |
+| `CLAUDE.md` | `(manhwa)` in the tab groups | `CLAUDE.test.ts` pins the list |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
-`modules/background-downloader/ios/AdaFin.swift`.
+`modules/background-downloader/ios/AdaFin.swift`, everything else under `adafin/`, and the route files under
+`app/(auth)/(tabs)/(manhwa)/`.
+
+## Capabilities and the Manhwa tab
+
+- **Capabilities** (`adafin/capabilities/`). At sign-in, on a server or account switch and on every return to the
+  foreground, the app reads `<server>/adafin/v1/capabilities`. Definite answers (a document, or 404 / not JSON /
+  unknown schema, meaning video only) are cached in MMKV per server; a network error or 5xx keeps the last one, so
+  a bridge restart never hides a tab. The cache is read synchronously at start-up, so a cold start draws the last
+  known tabs.
+- **Session** (`adafin/manhwa/session/`). When manhwa is offered, the Jellyfin token is exchanged in the background
+  for a bridge session. The session ID lives only in the `ManhwaSession` object's private field: never on disk, in
+  a log or in an error. Requests carry it as `X-Manhwa-Session` with `credentials: "omit"`, so a cookie never
+  travels with it. A 401 triggers one re-exchange shared by every request that failed with it; 502/503/504 and
+  network errors are "temporarily unavailable" and retried, never a sign-out. Exchange 403 `profile_not_enabled`
+  hides the tab for that profile (remembered per server and user, for the next cold start); any other 403 hides it
+  and leaves the decision to Jellyfin's own 401 handling. Every request, covers included, waits for a slot of the
+  server's `maxConcurrentRequests` (clamped to 1–6).
+- **Sign-out.** No upstream teardown code calls in: sign-out, the session-expiry 401, and account or server
+  switches all replace `apiAtom`, and the hook that owns the session (`adafin/useAdaFinSession.ts`, mounted by the
+  tabs layout) then posts `/manhwa-auth/logout` and drops it.
+- **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx`, `manhwa/series/[seriesId].tsx` and
+  `manhwa/chapter/[bookId].tsx` re-export screens from `adafin/manhwa/library/`. The `manhwa/` prefix keeps them off
+  the video tabs' shared `series/[id]` URL. The chapter screen is a placeholder until the reader (M3).
 
 ## Sentry
 

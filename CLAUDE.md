@@ -238,8 +238,10 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 
 **Navigation**
 - File based routing under `app/`.
-- Tab groups: `(home)`, `(search)`, `(libraries)`, `(more)`, `(tv-favorites)`,
-  `(tv-watchlists)`, `(tv-settings)`. The phone bar shows Home, Search, Library and
+- Tab groups: `(home)`, `(search)`, `(libraries)`, `(manhwa)`, `(more)`, `(tv-favorites)`,
+  `(tv-watchlists)`, `(tv-settings)`. `(manhwa)` is AdaFin's: shown only when the
+  server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`),
+  its routes under `manhwa/` so they never share a URL with `series/[id]`. The phone bar shows Home, Search, Library and
   More, a menu for what it has no room for: favorites, watchlists, custom links,
   sessions and settings. Downloads stay a button in Home's header. The TV bar has room
   for every section, so favorites, watchlists and settings stay tabs there, in the

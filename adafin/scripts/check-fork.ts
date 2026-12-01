@@ -2,6 +2,9 @@
  * AdaFin fork checks, run in CI as `bun run fork:check` (FORK.md). Fails when:
  * - an `@sentry` package is imported, required or mocked again, or comes back
  *   into package.json or the Expo plugins;
+ * - our code (`adafin/`, the Manhwa routes) imports a `@react-navigation`
+ *   package instead of expo-router's bundled copy;
+ * - a component in `adafin/` uses `className`, which NativeWind drops there;
  * - an English string shown to users says "Streamyfin";
  * - an identity field in app.json or eas.json still carries upstream's
  *   name, bundle identifier, Apple team, App Store app or EAS project.
@@ -25,6 +28,22 @@ const SOURCE_FILE = /\.(c|m)?(j|t)sx?$/;
 const SENTRY_IMPORT =
   /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bjest\.(?:mock|requireActual|requireMock|createMockFromModule)\s*(?:<[^>]*>)?\s*\(\s*)["'`]@sentry\//;
 
+// --- React Navigation (our code only) ------------------------------------------
+// expo-router 58 bundles its own copy of React Navigation. A hook imported from
+// the "@react-navigation/*" packages reads their context, which no navigator
+// provides, and throws "Couldn't find a navigation object" on render: the
+// Manhwa tab crashed on open that way. Type-only imports are harmless.
+const OUR_CODE = /^(adafin\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
+const NAVIGATION_IMPORT =
+  /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
+
+// --- NativeWind (adafin/ only) -------------------------------------------------
+// NativeWind 2 compiles `className` only in files under tailwind.config.js's
+// `content` (app/ and components/). Anywhere else it is dropped without a
+// warning: the Manhwa grid lost its layout that way.
+const UNSTYLED = /^adafin\/.*\.[jt]sx$/;
+const CLASS_NAME = /\bclassName\s*=/;
+
 const files = execFileSync(
   "git",
   ["ls-files", "--cached", "--others", "--exclude-standard"],
@@ -40,9 +59,20 @@ for (const file of files) {
   } catch {
     continue; // deleted in the working tree
   }
+  const ours = OUR_CODE.test(file);
   text.split("\n").forEach((line, index) => {
     if (SENTRY_IMPORT.test(line)) {
       problems.push(`${file}:${index + 1}: imports @sentry`);
+    }
+    if (UNSTYLED.test(file) && CLASS_NAME.test(line)) {
+      problems.push(
+        `${file}:${index + 1}: className outside Tailwind's content globs is dropped; use style`,
+      );
+    }
+    if (ours && NAVIGATION_IMPORT.test(line)) {
+      problems.push(
+        `${file}:${index + 1}: imports @react-navigation; use expo-router's export`,
+      );
     }
   });
 }

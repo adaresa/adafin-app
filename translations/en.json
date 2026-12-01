@@ -1292,7 +1292,8 @@
     "custom_links": "Custom links",
     "favorites": "Favorites",
     "settings": "Settings",
-    "more": "More"
+    "more": "More",
+    "manhwa": "Manhwa"
   },
   "more": {
     "your_media": "Your media"
@@ -1587,5 +1588,55 @@
     "play_now": "Play now",
     "refresh_group": "Refresh group",
     "close": "Close"
+  },
+  "adafin": {
+    "manhwa": {
+      "search_placeholder": "Search titles",
+      "continue_reading": "Continue Reading",
+      "library": "Library",
+      "library_empty": "Your library is empty.",
+      "no_search_results": "No titles match your search.",
+      "new_count": "{{count}} new",
+      "chapters_read": "{{read}} of {{count}} chapters read",
+      "chapters_read_one": "{{read}} of {{count}} chapter read",
+      "progress_unavailable": "Reading status unavailable",
+      "resume_chapter": "Resume · Chapter {{number}}",
+      "start_reading": "Start reading",
+      "release_single": "New · Chapter {{number}}",
+      "release_multiple": "{{count}} new · Chapters {{numbers}}",
+      "description_hint": "Shows or hides the full description",
+      "chapters": "Chapters",
+      "chapter": "Chapter",
+      "chapter_number": "Chapter {{number}}",
+      "chapter_search_placeholder": "Find a chapter",
+      "no_chapters": "This title has no chapters yet.",
+      "no_chapter_results": "No chapter matches that number.",
+      "chapter_status": {
+        "read": "Read",
+        "in_progress": "In progress",
+        "new": "New",
+        "unread": "Unread"
+      },
+      "status": {
+        "ongoing": "Ongoing",
+        "ended": "Completed",
+        "completed": "Completed",
+        "hiatus": "On hiatus",
+        "abandoned": "Cancelled"
+      },
+      "opens_at_page": "Opens at page {{page}}",
+      "reader_coming": "The reader arrives in a later update.",
+      "unlinked_title": "Ask the server owner",
+      "unlinked_message": "Your profile isn't connected to a reading account on this server yet. The server owner can finish the setup.",
+      "check_again": "Check again",
+      "not_enabled_title": "Manhwa isn't available",
+      "not_enabled_message": "Manhwa isn't enabled for this profile on your server.",
+      "unavailable_title": "Reading service temporarily unavailable",
+      "unavailable_message": "Your server isn't answering right now. Your library is safe; try again in a moment.",
+      "retry": "Retry",
+      "no_title_access": "You don't have access to this title",
+      "title_gone": "This title is no longer on your server",
+      "load_failed": "Couldn't load this right now"
+    }
   }
 }

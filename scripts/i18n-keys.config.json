@@ -2,6 +2,7 @@
   "localesDir": "translations",
   "sourceLocale": "en",
   "srcDirs": [
+    "adafin",
     "app",
     "components",
     "hooks",
@@ -62,6 +63,7 @@
     "seerr.quota.season_limit_total_one",
     "seerr.quota.season_limit_total_other",
     "seerr.request_card_seasons_one",
-    "seerr.request_card_seasons_other"
+    "seerr.request_card_seasons_other",
+    "adafin.manhwa.chapters_read_one"
   ]
 }
