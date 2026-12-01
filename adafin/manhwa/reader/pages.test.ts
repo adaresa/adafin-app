@@ -28,7 +28,7 @@ const stacked = (heights: number[]) => {
 };
 
 describe("parsePages", () => {
-  test("reads the page list in order and keeps sizes only when both are given", () => {
+  test("reads the page list in order, keeps sizes only when both are given, and the file size", () => {
     expect(
       parsePages([
         {
@@ -49,6 +49,8 @@ describe("parsePages", () => {
         mediaType: "image/webp",
         width: 800,
         height: 2400,
+        // For the space a download needs (§2.6).
+        sizeBytes: 1,
       },
     ]);
   });
@@ -107,6 +109,25 @@ describe("readingPosition", () => {
     // The middle is still on page 2 when the strip ends this way.
     const shortEnd = stacked([1000, 1000, 300]);
     expect(readingPosition(shortEnd, 3, 1500, 800)).toBe(3);
+  });
+
+  test("pages the list has only estimated give no position yet", () => {
+    // Opened at page 3 before the list measured it: it and the page after
+    // carry FlashList's small estimate, which put the strip's end (and the
+    // middle of the screen) on the last page: "4 / 4" at open.
+    const layouts = [
+      { y: 0, height: 9000, isHeightMeasured: true },
+      { y: 9000, height: 9000, isHeightMeasured: true },
+      { y: 18000, height: 200, isHeightMeasured: false },
+      { y: 18200, height: 200, isHeightMeasured: false },
+    ];
+    const at = (index: number) => layouts[index];
+    expect(readingPosition(at, 4, 18000, 2400)).toBe(0);
+    // Measured, the same offset is page 3.
+    layouts[2] = { y: 18000, height: 9000, isHeightMeasured: true };
+    layouts[3] = { y: 27000, height: 9000, isHeightMeasured: true };
+    expect(readingPosition(at, 4, 18000, 2400)).toBe(3);
+    expect(readingPosition(at, 4, 33600, 2400)).toBe(4);
   });
 
   test("a whole chapter on one screen is at its last page", () => {

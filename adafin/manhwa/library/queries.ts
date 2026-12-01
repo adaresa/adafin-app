@@ -14,6 +14,7 @@ import {
 import { fetchChapters } from "@/adafin/manhwa/api/chapters";
 import { parseLibrary } from "@/adafin/manhwa/api/library";
 import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
+import { useReconcileDownloads } from "@/adafin/manhwa/downloads/useDownloads";
 import { ManhwaUnavailableError } from "@/adafin/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
@@ -71,7 +72,7 @@ export const useManhwaLibrary = () => {
 
 export const useManhwaChapters = (seriesId: string | undefined) => {
   const { session, feature, server, userId, ready } = useManhwaContext();
-  return useQuery({
+  const query = useQuery({
     queryKey: manhwaQueryKeys.chapters(server, userId, seriesId ?? ""),
     queryFn: ({ signal }) =>
       fetchChapters(
@@ -83,4 +84,7 @@ export const useManhwaChapters = (seriesId: string | undefined) => {
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,
   });
+  // Every load of a chapter list checks this series' downloads against it.
+  useReconcileDownloads(seriesId, query.data, undefined);
+  return query;
 };

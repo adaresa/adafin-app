@@ -43,8 +43,10 @@ export const CoverImage: React.FC<Props> = ({
   rounded = true,
 }) => {
   const { session, generation } = useManhwaContext();
+  // A cover saved with downloaded chapters: on disk, no session needed.
+  const local = Boolean(uri?.startsWith("file:"));
   // The generation changes with each new session, and with it the header.
-  const headers = uri ? session?.imageHeaders(uri) : undefined;
+  const headers = uri && !local ? session?.imageHeaders(uri) : undefined;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [admitted, setAdmitted] = useState(false);
@@ -52,7 +54,7 @@ export const CoverImage: React.FC<Props> = ({
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
-    setAdmitted(false);
+    setAdmitted(local);
     if (!uri || !headers) return;
     let cancelled = false;
     // Prefetch is used for its place in the queue: a miss still lets the
@@ -90,7 +92,17 @@ export const CoverImage: React.FC<Props> = ({
           </Text>
         </View>
       ) : null}
-      {uri && headers && admitted && !failed ? (
+      {uri && local && !failed ? (
+        <ExpoImage
+          source={{ uri }}
+          contentFit='cover'
+          style={StyleSheet.absoluteFill}
+          accessibilityIgnoresInvertColors
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+      {uri && !local && headers && admitted && !failed ? (
         <Image
           source={{ uri, headers }}
           cachePolicy='disk'

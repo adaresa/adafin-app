@@ -55,10 +55,12 @@ same change as the code.
 | `scripts/i18n-keys.config.json` | `adafin` in `srcDirs`; `adafin.manhwa.chapters_read_one` allow-listed (a plural form the checker cannot see) | The i18n check reads our code |
 | `CLAUDE.md` | `(manhwa)` in the tab groups, and where the reader route lives | `CLAUDE.test.ts` pins the list |
 | `app/_layout.tsx` | A `Stack.Screen` for `(auth)/manhwa-reader` with no header, beside the player's | The reader is full screen above the tabs (below) |
+| `app/_layout.tsx` | A side-effect import of `@/adafin/manhwa/progress/backgroundTask`, under the bootstrap imports | expo-task-manager needs the progress task defined when the bundle loads, before the system wakes the app for it (offline chapters, below) |
+| `CLAUDE.md` | `adafin-file-attributes` in the native modules; two learned facts (`expo-file-write-is-async`, `flashlist-estimated-layouts-mislead-position`) | `CLAUDE.test.ts` pins the module list |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
-`modules/background-downloader/ios/AdaFin.swift`, everything else under `adafin/`, and the route files under
-`app/(auth)/(tabs)/(manhwa)/` and `app/(auth)/manhwa-reader/`.
+`modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
+under `adafin/`, and the route files under `app/(auth)/(tabs)/(manhwa)/` and `app/(auth)/manhwa-reader/`.
 
 ## Capabilities and the Manhwa tab
 
@@ -79,18 +81,19 @@ New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scrip
   switches all replace `apiAtom`, and the hook that owns the session (`adafin/useAdaFinSession.ts`, mounted by the
   tabs layout) then posts `/manhwa-auth/logout` and drops it.
 - **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx` and `manhwa/series/[seriesId].tsx` re-export screens from
-  `adafin/manhwa/library/`. The `manhwa/` prefix keeps them off the video tabs' shared `series/[id]` URL. The reader
+  `adafin/manhwa/library/`, and `manhwa/downloads.tsx` the Downloads screen from `adafin/manhwa/downloads/`. The `manhwa/` prefix keeps them off the video tabs' shared `series/[id]` URL. The reader
   is `app/(auth)/manhwa-reader/[bookId].tsx`, outside the tabs like the video player, so it can hide the tab bar and
   the status bar; its layout sets both.
 
 ## The reader
 
-`adafin/manhwa/reader/` (app-v1-spec §2.5), online only until M4.
+`adafin/manhwa/reader/` (app-v1-spec §2.5). Downloaded chapters: see Offline chapters below.
 
 - **Strip.** One `FlashList` of pages, each drawn at the screen's width with the height from the page list
   (`GET <komga>/books/{id}/pages`), so nothing jumps as images arrive; a page without a size starts at 1.4 × width
   and is corrected once decoded. FlashList places pages it has not drawn at an *estimated* height, so the reading
-  position is read from the list's own layouts (`getLayout`), never summed from the page sizes.
+  position is read from the list's own layouts (`getLayout`), never summed from the page sizes, and only from
+  layouts it has measured (`isHeightMeasured`): estimated ones showed "13 / 13" when a chapter opened at page 8.
 - **Images.** Every page is fetched into expo-image's **disk** cache through the shared limiter (`PageLoader`), then
   drawn from there with `X-Manhwa-Session` in its headers and decoded at display size. The page on screen asks with
   high priority and skips ahead of prefetches (`Limiter` has a high lane and abortable waits); the window is the
@@ -107,12 +110,77 @@ New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scrip
   list has reached the saved page or the user has scrolled, so a failed initial scroll can never overwrite the saved
   place, and opening a finished chapter without scrolling leaves it finished. The queue keeps one entry per book,
   sends oldest first, drops 409 (the server's copy is newer), 400, 403 and 404, and keeps the rest with backoff; it
-  flushes on enqueue, on a new session, on foreground and on reconnect. M3's queue is in memory; M4 gives the same
-  `ProgressStore` interface an MMKV store and a background flush.
+  flushes on enqueue, on a new session, on foreground and on reconnect (which also re-opens a session an offline
+  start left unavailable), and in the background through expo-background-task. Since M4 the queue is on disk (MMKV
+  `adafin.manhwa.progress.v1`), so a read made offline survives the app being killed.
 - **Resume.** The newer of the queued local read and the server's `readProgress` (`modified` vs `readDate`); a
   finished chapter opens at page 1. The chapter list (usually cached from the series page) carries the server's
   value; the library's resume target stands in when it failed to load.
 - No reader metrics are sent (spec Q8).
+
+## Offline chapters
+
+`adafin/manhwa/downloads/` (app-v1-spec §2.6), M4. Separate from upstream's video downloads: no shared database,
+module or events.
+
+- **Store.** `<root>/<Jellyfin server ID>/<user ID>/<book ID>/` holds `0001.jpg`… (the server's media type) and
+  `manifest.json` (`manifest.ts`). The root is `Library/Application Support/adafin/manhwa` on iOS, out of the Files
+  app, and `files/adafin/manhwa` on Android. A chapter downloads into `<book ID>.partial/`; it is committed (manifest
+  written synchronously, then one rename over any old copy) only when every page is a non-empty JPEG, PNG, WebP,
+  GIF or ISO image. The index is MMKV `adafin.manhwa.downloads.v1` (`downloadIndex.ts`): per account and book, the
+  job (queued, downloading, failed with a reason) and the committed copy, either or both.
+- **Accounts.** A record's owner is the Jellyfin server's ID plus the user's ID, not the server address, so the
+  home/remote address switch never looks like another account. Only the signed-in account's records are shown or
+  read. Signed out: none are, and the queue stops; files stay. The same account signing in again sees them. Another
+  account signing in deletes the previous account's chapters, files and records (`purgeOtherAccounts`). A user
+  record without a server ID downloads nothing rather than risk a key that changes later.
+- **Engine** (`engine.ts`). One chapter at a time, oldest queued first, page by page through the same
+  `/manhwa/*` gate with `X-Manhwa-Session` (expo-file-system `File.downloadFileAsync` with headers, straight to the
+  file). Up to `maxConcurrentRequests` pages at once, each through the shared limiter's new lowest lane (`low`), so
+  every reader request (page on screen, then prefetches) goes first. A page already in the partial folder is skipped,
+  so a paused, killed or failed chapter resumes. Network errors and 5xx retry with the reader's budget; a 401 renews
+  the session once (a `HEAD` through it); 403 and 404 fail the chapter with the reason and **Retry**. A chapter that
+  would leave less than 500 MB free fails with "Not enough space"; bulk downloads check that before queueing, from the
+  page lists' `sizeBytes`, and show the total first. No network, cellular without permission, no session and **Pause
+  all** stop the queue (the running chapter goes back to it) and it starts again on reconnect, foreground, a new
+  session or a settings change. A chapter killed mid-download is queued again at the next launch.
+- **Network rule.** Cellular and networks the system calls expensive (Low Data Mode) wait for Wi-Fi unless
+  **Download on cellular** is on (default off, spec Q5). Queueing on such a network says so and offers the switch.
+- **Stale editions.** Each chapter list load compares the server's `fileHash` with the copy's. A changed chapter
+  shows "Updated edition" and, on Wi-Fi, downloads again by itself; the old copy stays readable until the new one is
+  committed. Online, a stale chapter reads from the server; offline, from the old copy.
+- **Reader.** A downloaded chapter reads from disk only (no request budget, no session); a chapter still downloading
+  uses the pages it has. Offline, the chapters around it are the downloaded ones, and the series and library screens
+  are built from the store (title, saved cover, downloaded chapters) with a banner. The library shows a downloaded
+  count on each cover; chapter rows show download, ring, check, retry or "Updated edition".
+- **Delete after reading** (off by default): a chapter is deleted once its finished read has reached the server
+  (204, or 409 meaning the server already has a newer read), never before.
+- **Backup.** The store's root is excluded from iCloud and device backups once per launch through the new
+  `modules/adafin-file-attributes` (`NSURLIsExcludedFromBackupKey`); everything below it inherits that. The module is
+  optional in JS, so a build without it runs and simply excludes nothing until the next build.
+
+### Background downloads: design, not built
+
+What runs today: downloads go on while the app is in front. When it leaves, JavaScript is suspended within seconds
+(iOS) or its timers stop (Android, `android-js-timers-pause-in-background`); a page in flight finishes or fails, and
+the queue resumes where it stopped on the next foreground or launch. The progress queue does flush in the background
+through expo-background-task (no native change; the system decides when, at least 15 minutes apart).
+
+True background continuation on iOS needs native work, so it is designed here rather than half-built:
+
+1. **iOS 26 and later:** a `BGContinuedProcessingTask` with its own identifier `<bundleId>.manhwa-downloads`, added
+   to `BGTaskSchedulerPermittedIdentifiers` by a small config plugin of ours (or beside `.downloads` in
+   `plugins/withDownloadLiveActivity.ts`). A new native function `beginContinuedDownloads(title, total)` submits it
+   when the user starts a download from the foreground, as `DownloadContinuedProcessingKeeper.swift` does for video;
+   JS reports `setProgress(done, total)` per page and `end(success)` when the queue empties. The task's expiration
+   handler emits an event; JS then calls `engine.stop()` so the chapter goes back to the queue cleanly. iOS shows
+   the system progress UI.
+2. **Earlier iOS, or a refused task:** `UIApplication.beginBackgroundTask` around the running chapter (about 30 s),
+   ended when the chapter commits or time runs out.
+3. **Not used:** a background `URLSession` with one task per page (hundreds of tiny tasks scheduled at the system's
+   discretion), and upstream's `background-downloader` (one transfer at a time, global listeners).
+
+The JS side needs no restructuring for it: the engine already stops and resumes per chapter and keeps its pages.
 
 ## Sentry
 
@@ -138,9 +206,13 @@ Videos are saved straight into `Documents` (`new File(Paths.document, …)`), ne
 saved logins from backups. Instead the background downloader sets `isExcludedFromBackup` on each video file as it
 moves it into place (`AdaFinBackupExclusion` in `AdaFin.swift`). `expo-file-system` 58 has no API for this.
 
-Not covered yet: trickplay images and subtitles (small, downloaded in the foreground from JS), music downloads
-(`providers/AudioStorage`), and files downloaded before this change. Covering them needs a JS-callable function,
-which the manhwa download store will need anyway (planned `modules/adafin-file-attributes`).
+Offline manhwa chapters are excluded through their store's root (Offline chapters, above), with
+`modules/adafin-file-attributes`. Not covered yet: trickplay images and subtitles (small, downloaded in the
+foreground from JS), music downloads (`providers/AudioStorage`), and video files downloaded before this change; that
+module's `excludeFromBackup(uri)` is now there to call for them.
+
+Android: the app's `files/` folder is in Android Auto Backup by default (25 MB quota per app); the manhwa store is
+not excluded there yet. That needs backup rules (a config-plugin change) if Android ships.
 
 Unverified until a build runs on a device: download something, then check Settings → General → iPhone Storage /
 iCloud → Manage Storage → Backups → AdaFin, or inspect the file's resource values from a debug build.

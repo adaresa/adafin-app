@@ -4,6 +4,7 @@ import {
   type ProgressEntry,
   ProgressQueue,
   type ProgressSendResult,
+  persistentProgressStore,
   progressionBody,
   progressionUrl,
 } from "./progressQueue";
@@ -258,5 +259,81 @@ describe("progressionBody", () => {
     expect(progressionUrl("https://m.example.com/manhwa/api/v1", "A/B")).toBe(
       "https://m.example.com/manhwa/api/v1/books/A%2FB/progression",
     );
+  });
+});
+
+describe("persistentProgressStore (the queue on disk)", () => {
+  const disk = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      getString: (key: string) => values.get(key),
+      set: (key: string, value: string) => {
+        values.set(key, value);
+      },
+      remove: (key: string) => {
+        values.delete(key);
+      },
+    };
+  };
+  const KEY = "adafin.manhwa.progress.v1";
+
+  test("an offline read survives the app being killed and is sent at the next launch", async () => {
+    const storage = disk();
+    const before = new ProgressQueue(persistentProgressStore(storage, KEY));
+    before.enqueue(entry({ position: 40 }));
+
+    // A new process: nothing in memory, the same disk.
+    const after = new ProgressQueue(persistentProgressStore(storage, KEY));
+    expect(after.latest(SCOPE, "BOOK1")?.position).toBe(40);
+    const sent: ProgressEntry[] = [];
+    await after.flush(SCOPE, answering()(sent));
+    expect(sent.map((item) => item.position)).toEqual([40]);
+    expect(storage.values.has(KEY)).toBe(false);
+  });
+
+  test("keeps reads oldest first across a restart, and drops a 409 for good", async () => {
+    const storage = disk();
+    const before = new ProgressQueue(persistentProgressStore(storage, KEY));
+    before.enqueue(
+      entry({ bookId: "NEWER", modified: "2026-12-01T10:05:00.000Z" }),
+    );
+    before.enqueue(
+      entry({ bookId: "OLDER", modified: "2026-12-01T09:00:00.000Z" }),
+    );
+
+    const after = new ProgressQueue(persistentProgressStore(storage, KEY));
+    const sent: ProgressEntry[] = [];
+    const result = await after.flush(
+      SCOPE,
+      answering({ kind: "status", status: 409 })(sent),
+    );
+    expect(sent.map((item) => item.bookId)).toEqual(["OLDER", "NEWER"]);
+    expect(result).toEqual({ settled: 2 });
+
+    // The stale read is not sent again after another restart.
+    const later = new ProgressQueue(persistentProgressStore(storage, KEY));
+    expect(later.pending()).toEqual([]);
+  });
+
+  test("an outage keeps the read on disk for the next attempt", async () => {
+    const storage = disk();
+    const queue = new ProgressQueue(persistentProgressStore(storage, KEY));
+    queue.enqueue(entry());
+    const result = await queue.flush(
+      SCOPE,
+      answering({ kind: "unavailable", retryAfterMs: 2_000 })([]),
+    );
+    expect(result.blocked).toEqual({ retryAfterMs: 2_000 });
+    const after = new ProgressQueue(persistentProgressStore(storage, KEY));
+    expect(after.pending()).toEqual([entry()]);
+  });
+
+  test("skips unreadable entries instead of losing the whole queue", () => {
+    const storage = disk();
+    storage.set(KEY, JSON.stringify([{ nonsense: true }, entry()]));
+    expect(persistentProgressStore(storage, KEY).load()).toEqual([entry()]);
+    storage.set(KEY, "not json");
+    expect(persistentProgressStore(storage, KEY).load()).toEqual([]);
   });
 });

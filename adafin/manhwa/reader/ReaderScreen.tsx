@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Image as ExpoImage } from "expo-image";
 import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams } from "expo-router";
+import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,8 +16,24 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MANHWA_READER_TOGGLE_BAND } from "@/adafin/constants";
+import {
+  MANHWA_DOWNLOAD_NEXT_COUNT,
+  MANHWA_READER_TOGGLE_BAND,
+} from "@/adafin/constants";
 import type { Chapter } from "@/adafin/manhwa/api/chapters";
+import { expoChapterFiles } from "@/adafin/manhwa/downloads/chapterFiles";
+import { offlineChapters } from "@/adafin/manhwa/downloads/downloadIndex";
+import { downloadOwnerAtom } from "@/adafin/manhwa/downloads/downloads";
+import {
+  manifestPages,
+  pageFileName,
+} from "@/adafin/manhwa/downloads/manifest";
+import { unreadChapters } from "@/adafin/manhwa/downloads/selection";
+import { useDownloadActions } from "@/adafin/manhwa/downloads/useDownloadActions";
+import {
+  useDownloadRecord,
+  useDownloadRecords,
+} from "@/adafin/manhwa/downloads/useDownloads";
 import { manhwaReaderHref } from "@/adafin/manhwa/library/navigation";
 import {
   useManhwaChapters,
@@ -38,6 +55,7 @@ import { manhwaLimiter } from "@/adafin/manhwa/session/state";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { PageView } from "./PageView";
@@ -51,7 +69,7 @@ import {
   readingPosition,
   resumePage,
 } from "./pages";
-import { probePage } from "./probe";
+import { type PageFailure, probePage } from "./probe";
 import { chapterPagesQuery, useChapterPages } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
 import { useReaderProgress } from "./useReaderProgress";
@@ -89,8 +107,13 @@ const useRetryEpoch = (generation: number) => {
 };
 
 interface StripProps {
-  session: ManhwaSession;
+  /** Null offline: only downloaded pages can be drawn. */
+  session: ManhwaSession | null;
   komgaUrl: string;
+  /** A page's downloaded file, when it has one. */
+  localUriOf?: (page: ReaderPage) => string | undefined;
+  onDownload?: () => void;
+  downloaded?: boolean;
   scope: { serverKey: string; userId: string };
   bookId: string;
   seriesId: string;
@@ -111,6 +134,9 @@ interface StripProps {
 const ReaderStrip: React.FC<StripProps> = ({
   session,
   komgaUrl,
+  localUriOf,
+  onDownload,
+  downloaded,
   scope,
   bookId,
   seriesId,
@@ -169,7 +195,7 @@ const ReaderStrip: React.FC<StripProps> = ({
   const loader = useMemo(
     () =>
       new PageLoader(manhwaLimiter, async (url) => {
-        const headers = session.imageHeaders(url);
+        const headers = session?.imageHeaders(url);
         if (!headers) return false;
         // Disk only: a prefetched page is not decoded until it is drawn.
         return ExpoImage.prefetch(url, { cachePolicy: "disk", headers });
@@ -186,18 +212,22 @@ const ReaderStrip: React.FC<StripProps> = ({
   }, [loader]);
 
   // One behind and three ahead, the current page first (app-v1-spec §2.5).
+  // Downloaded pages are on disk already.
   useEffect(() => {
+    if (!session) return;
     for (const page of pageWindow(position, count)) {
+      const entry = pages[page - 1];
+      if (entry && localUriOf?.(entry)) continue;
       void loader.load(urlOf(page), "normal");
     }
-  }, [position, count, loader, urlOf, retryEpoch]);
+  }, [position, count, loader, urlOf, retryEpoch, session, pages, localUriOf]);
 
   // Near the end, warm up the next chapter's page list and first page,
   // unless the connection is metered.
   const nearEnd = nearChapterEnd(position, count);
   const nextId = next?.id;
   useEffect(() => {
-    if (!nearEnd || !nextId) return;
+    if (!nearEnd || !nextId || !session) return;
     let cancelled = false;
     void (async () => {
       const network = await NetInfo.fetch();
@@ -275,7 +305,7 @@ const ReaderStrip: React.FC<StripProps> = ({
   }, []);
 
   const imageHeaders = useCallback(
-    (url: string) => session.imageHeaders(url),
+    (url: string) => session?.imageHeaders(url),
     [session],
   );
   const extraData = useMemo(
@@ -284,7 +314,10 @@ const ReaderStrip: React.FC<StripProps> = ({
   );
 
   const probe = useCallback(
-    (url: string) => probePage((u, init) => session.request(u, init), url),
+    (url: string): Promise<PageFailure> =>
+      session
+        ? probePage((u, init) => session.request(u, init), url)
+        : Promise.resolve({ kind: "session" }),
     [session],
   );
 
@@ -342,6 +375,7 @@ const ReaderStrip: React.FC<StripProps> = ({
               page={item}
               count={count}
               uri={uri}
+              localUri={localUriOf?.(item)}
               width={windowWidth}
               height={pageHeight(item, windowWidth, measured[item.number])}
               viewportHeight={windowHeight}
@@ -365,6 +399,8 @@ const ReaderStrip: React.FC<StripProps> = ({
         onBack={() => leaveTo(undefined)}
         onPrevious={previous ? () => leaveTo(previous) : undefined}
         onNext={next ? () => leaveTo(next) : undefined}
+        onDownload={onDownload}
+        downloaded={downloaded}
       />
     </View>
   );
@@ -412,9 +448,56 @@ export const ReaderScreen: React.FC = () => {
   const pages = useChapterPages(bookId);
   const [failure, setFailure] = useState<ChapterFailure | null>(null);
   const [reloads, setReloads] = useState(0);
+  const { showActionSheetWithOptions } = useActionSheet();
+  const downloadActions = useDownloadActions();
+
+  // Offline chapters (§2.5 "Source of pages"): a downloaded chapter is read
+  // from disk only, unless the server has a newer edition and is reachable;
+  // a chapter still downloading uses the pages it has and fetches the rest.
+  const ready = access.state === "ready";
+  const owner = useAtomValue(downloadOwnerAtom);
+  const record = useDownloadRecord(bookId);
+  const records = useDownloadRecords();
+  const copyVersion = record?.copy?.downloadedAt;
+  const manifest = useMemo(
+    () =>
+      owner && copyVersion
+        ? expoChapterFiles.readManifest(owner, bookId)
+        : undefined,
+    // A new copy has a new download time.
+    [owner, bookId, copyVersion],
+  );
+  const local = manifest && (!ready || !record?.stale) ? manifest : undefined;
+  const localPages = useMemo(
+    () => (local ? manifestPages(local) : undefined),
+    [local],
+  );
+  const downloading = Boolean(record?.job);
+  const localUriOf = useMemo(() => {
+    if (!owner) return undefined;
+    if (local) {
+      const files = new Map(local.pages.map((page) => [page.n, page.file]));
+      return (page: ReaderPage) => {
+        const file = files.get(page.number);
+        return file
+          ? expoChapterFiles.committedPageUri(owner, bookId, file)
+          : undefined;
+      };
+    }
+    if (downloading) {
+      return (page: ReaderPage) =>
+        expoChapterFiles.localPageUri(owner, bookId, pageFileName(page));
+    }
+    return undefined;
+  }, [owner, bookId, local, downloading]);
 
   const series = library.data?.find((entry) => entry.id === seriesId);
-  const list = chapters.data ?? [];
+  const seriesTitle = series?.title ?? record?.seriesTitle;
+  // Without a session, the chapters around this one are the downloaded ones.
+  const list = useMemo(
+    () => (ready ? (chapters.data ?? []) : offlineChapters(records, seriesId)),
+    [ready, chapters.data, records, seriesId],
+  );
   const index = list.findIndex((entry) => entry.id === bookId);
   const chapter = index >= 0 ? list[index] : undefined;
   const previous = index > 0 ? list[index - 1] : undefined;
@@ -436,6 +519,106 @@ export const ReaderScreen: React.FC = () => {
     void pages.refetch();
     void chapters.refetch();
   };
+
+  // The download menu, online with the chapter list there (§2.6).
+  const seriesRef = seriesId
+    ? { id: seriesId, title: seriesTitle ?? "", coverUrl: series?.coverUrl }
+    : undefined;
+  const loaded = ready ? chapters.data : undefined;
+  const onDownload =
+    seriesRef && loaded && chapter
+      ? () => {
+          const isRead = (entry: Chapter) => {
+            const queued = queuedProgress(entry.id);
+            return queued
+              ? queued.position >= queued.pagesCount
+              : entry.progress?.completed === true;
+          };
+          const items = [
+            {
+              label: record
+                ? t("adafin.downloads.chapter_options", {
+                    number: chapter.number,
+                  })
+                : t("adafin.downloads.download_this_chapter"),
+              run: () => downloadActions.chapterMenu(seriesRef, chapter),
+            },
+            {
+              label: t("adafin.downloads.download_next", {
+                number: MANHWA_DOWNLOAD_NEXT_COUNT,
+              }),
+              run: () =>
+                void downloadActions.downloadMany(
+                  seriesRef,
+                  unreadChapters(loaded, isRead, {
+                    afterBookId: chapter.id,
+                    limit: MANHWA_DOWNLOAD_NEXT_COUNT,
+                  }),
+                ),
+            },
+            {
+              label: t("adafin.downloads.download_all_unread"),
+              run: () =>
+                void downloadActions.downloadMany(
+                  seriesRef,
+                  unreadChapters(loaded, isRead),
+                ),
+            },
+          ];
+          const options = [
+            ...items.map((item) => item.label),
+            t("adafin.downloads.cancel"),
+          ];
+          showActionSheetWithOptions(
+            { options, cancelButtonIndex: options.length - 1 },
+            (picked) => {
+              if (picked !== undefined && picked < items.length) {
+                items[picked].run();
+              }
+            },
+          );
+        }
+      : undefined;
+
+  if (local && localPages && owner) {
+    // Online, wait for the chapter list as below (it carries the server's
+    // saved page); offline, the downloaded chapters stand in for it.
+    if (ready && seriesId && chapters.isPending) {
+      return (
+        <StateScreen title={title} onBack={onBack}>
+          <View
+            style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+          >
+            <Loader />
+          </View>
+        </StateScreen>
+      );
+    }
+    return (
+      <ReaderStrip
+        key={`${bookId}:local:${reloads}`}
+        session={ready ? session : null}
+        komgaUrl={feature?.komgaUrl ?? ""}
+        localUriOf={localUriOf}
+        onDownload={onDownload}
+        downloaded
+        scope={{ serverKey: server, userId }}
+        bookId={bookId}
+        seriesId={seriesId}
+        pages={localPages}
+        chapter={chapter}
+        routePage={routePage}
+        title={title}
+        seriesTitle={seriesTitle}
+        previous={previous}
+        next={next}
+        generation={generation}
+        onBack={onBack}
+        onOpenChapter={onOpenChapter}
+        onChapterFailure={setFailure}
+      />
+    );
+  }
 
   if (access.state !== "ready" && access.state !== "connecting") {
     return (
@@ -515,6 +698,9 @@ export const ReaderScreen: React.FC = () => {
       key={`${bookId}:${reloads}`}
       session={session}
       komgaUrl={feature.komgaUrl}
+      localUriOf={localUriOf}
+      onDownload={onDownload}
+      downloaded={Boolean(record?.copy)}
       scope={{ serverKey: server, userId }}
       bookId={bookId}
       seriesId={seriesId}
@@ -522,7 +708,7 @@ export const ReaderScreen: React.FC = () => {
       chapter={chapter}
       routePage={routePage}
       title={title}
-      seriesTitle={series?.title}
+      seriesTitle={seriesTitle}
       previous={previous}
       next={next}
       generation={generation}

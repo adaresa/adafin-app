@@ -12,9 +12,8 @@
  * - A temporary failure keeps the entry and stops the pass; the caller decides
  *   when to try again.
  *
- * The queue sits on a `ProgressStore`. M3 keeps it in memory; M4's offline
- * reading puts the same entries on disk (MMKV `manhwa.progress.v1`) and
- * flushes on reconnect and in the background through this same interface.
+ * The queue sits on a `ProgressStore`: on disk in the app
+ * (`persistentProgressStore`, MMKV), in memory in tests.
  */
 
 export interface ProgressEntry {
@@ -38,6 +37,49 @@ export interface ProgressStore {
   load(): ProgressEntry[];
   save(entries: readonly ProgressEntry[]): void;
 }
+
+/** The part of MMKV a store on disk needs, so tests can stand in for it. */
+export interface KeyValueStorage {
+  getString(key: string): string | undefined;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+}
+
+const isEntry = (value: unknown): value is ProgressEntry => {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.serverKey === "string" &&
+    typeof entry.userId === "string" &&
+    typeof entry.bookId === "string" &&
+    typeof entry.position === "number" &&
+    typeof entry.modified === "string"
+  );
+};
+
+/**
+ * The queue on disk (M4): reads made offline survive the app being killed
+ * and are sent on the next launch that has a session. Unreadable entries are
+ * skipped rather than failing the whole queue.
+ */
+export const persistentProgressStore = (
+  storage: KeyValueStorage,
+  key: string,
+): ProgressStore => ({
+  load: () => {
+    try {
+      const raw = storage.getString(key);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(isEntry) : [];
+    } catch {
+      return [];
+    }
+  },
+  save: (entries) => {
+    if (entries.length === 0) storage.remove(key);
+    else storage.set(key, JSON.stringify(entries));
+  },
+});
 
 /** M3's store: the queue lives as long as the app process. */
 export const memoryProgressStore = (

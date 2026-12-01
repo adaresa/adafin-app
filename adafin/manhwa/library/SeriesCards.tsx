@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
@@ -17,6 +18,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   badgeText: { fontSize: 12, fontWeight: "600" },
+  downloaded: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
   track: {
     position: "absolute",
     bottom: 0,
@@ -40,15 +53,32 @@ const NewBadge: React.FC<{ count: number }> = ({ count }) => {
   );
 };
 
+/** How many of the series' chapters are on this device. */
+const DownloadedBadge: React.FC<{ count: number }> = ({ count }) => {
+  const { t } = useTranslation();
+  if (count <= 0) return null;
+  const label = t("adafin.downloads.downloaded_count", { count });
+  return (
+    <View style={styles.downloaded} accessible accessibilityLabel={label}>
+      <Ionicons name='arrow-down-circle' size={14} color='white' />
+      <Text style={styles.badgeText}>{count}</Text>
+    </View>
+  );
+};
+
 /**
  * A grid cell: cover, title, "X of Y chapters read" (app-v1-spec §2.3). The
  * grid hands it its width, so a cell never sizes itself from its cover.
+ * Offline, the caption counts the downloaded chapters instead.
  */
 export const SeriesCard: React.FC<{
   series: LibrarySeries;
   width: number;
   onPress: () => void;
-}> = ({ series, width, onPress }) => {
+  /** Chapters of this series on the device. */
+  downloaded?: number;
+  offline?: boolean;
+}> = ({ series, width, onPress, downloaded = 0, offline }) => {
   const { t } = useTranslation();
   return (
     <Pressable
@@ -60,17 +90,20 @@ export const SeriesCard: React.FC<{
       <View>
         <CoverImage uri={series.coverUrl} title={series.title} />
         <NewBadge count={series.newChapters.length} />
+        {offline ? null : <DownloadedBadge count={downloaded} />}
       </View>
       <Text style={manhwaStyles.cardTitle} numberOfLines={2}>
         {series.title}
       </Text>
       <Text style={manhwaStyles.caption} numberOfLines={1}>
-        {series.progressUnavailable
-          ? t("adafin.manhwa.progress_unavailable")
-          : t("adafin.manhwa.chapters_read", {
-              read: series.read,
-              count: series.chapters,
-            })}
+        {offline
+          ? t("adafin.downloads.downloaded_count", { count: downloaded })
+          : series.progressUnavailable
+            ? t("adafin.manhwa.progress_unavailable")
+            : t("adafin.manhwa.chapters_read", {
+                read: series.read,
+                count: series.chapters,
+              })}
       </Text>
     </Pressable>
   );

@@ -10,10 +10,13 @@
  *   teardown code has to call in here. Cached manhwa data is keyed by server
  *   and user, and sign-out clears the whole query cache upstream;
  * - applies the server's request budget;
- * - keeps the reading-progress queue flushing (`useProgressSync`).
+ * - keeps the reading-progress queue flushing (`useProgressSync`);
+ * - runs the offline chapters and keeps them to their account
+ *   (`useDownloadsLifecycle`).
  *
  * @returns Whether the Manhwa tab should be shown.
  */
+import NetInfo from "@react-native-community/netinfo";
 import { useAtomValue } from "jotai";
 import { useEffect } from "react";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -21,6 +24,7 @@ import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
 import { refreshCapabilities } from "./capabilities/refresh";
+import { useDownloadsLifecycle } from "./manhwa/downloads/useDownloads";
 import { useProgressSync } from "./manhwa/progress/useProgressSync";
 import { ManhwaSession } from "./manhwa/session/ManhwaSession";
 import {
@@ -94,16 +98,26 @@ export const useAdaFinSession = (): boolean => {
     void session.exchange();
 
     // A refused profile stays refused until the next sign-in; the transient
-    // states are worth another try when the user comes back.
-    const stopForeground = onAppForeground(() => {
+    // states are worth another try when the user comes back, and when the
+    // network does (an offline start leaves the session unavailable, and
+    // queued reads and downloads wait for it).
+    const retryTransient = () => {
       const { state } = session.access;
       if (state === "unavailable" || state === "denied") {
         void session.exchange();
       }
+    };
+    const stopForeground = onAppForeground(retryTransient);
+    let connected: boolean | null = null;
+    const stopNetInfo = NetInfo.addEventListener((network) => {
+      const now = network.isConnected === true;
+      if (connected === false && now) retryTransient();
+      connected = now;
     });
 
     return () => {
       stopForeground();
+      stopNetInfo();
       if (store.get(manhwaSessionAtom) === session) {
         store.set(manhwaSessionAtom, null);
       }
@@ -112,6 +126,7 @@ export const useAdaFinSession = (): boolean => {
   }, [exchangeUrl, basePath, token, userId]);
 
   useProgressSync();
+  useDownloadsLifecycle();
 
   return useAtomValue(manhwaTabVisibleAtom);
 };

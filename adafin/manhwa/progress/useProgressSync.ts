@@ -5,12 +5,14 @@ import { useContext, useEffect } from "react";
 import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
 import { manhwaAccessAtom } from "@/adafin/manhwa/session/state";
 import { onAppForeground } from "@/utils/onAppForeground";
+import { registerProgressTask } from "./backgroundTask";
 import { flushProgress, onProgressSettled } from "./progressSync";
 
 /**
  * Keeps the progress queue moving while signed in (app-v1-spec §2.7):
  * flushes when a bridge session becomes ready, on each return to the
- * foreground and when the network comes back. When the server keeps a
+ * foreground and when the network comes back, and registers the background
+ * run (`backgroundTask.ts`) once a session has worked. When the server keeps a
  * different read than the one sent (409, 400, 404, 403), that series' chapter
  * list and the library are refetched so the screens show the server's copy.
  * Mounted once, by `useAdaFinSession`.
@@ -23,7 +25,9 @@ export const useProgressSync = () => {
   const ready = access.state === "ready";
 
   useEffect(() => {
-    if (ready) void flushProgress();
+    if (!ready) return;
+    void flushProgress();
+    void registerProgressTask();
   }, [ready, generation]);
 
   useEffect(() => {

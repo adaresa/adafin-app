@@ -1,0 +1,8 @@
+{
+  "name": "adafin-file-attributes",
+  "version": "1.0.0",
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["AdaFinFileAttributesModule"]
+  }
+}

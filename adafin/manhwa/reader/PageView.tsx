@@ -47,6 +47,8 @@ interface Props {
   page: ReaderPage;
   count: number;
   uri: string;
+  /** The page's downloaded file, drawn instead of fetching `uri`. */
+  localUri?: string;
   width: number;
   height: number;
   /** The screen's height: a tall page repeats its status once per screen. */
@@ -73,6 +75,7 @@ export const PageView = memo(function PageView({
   page,
   count,
   uri,
+  localUri,
   width,
   height,
   viewportHeight,
@@ -92,6 +95,11 @@ export const PageView = memo(function PageView({
   const [drawFailures, setDrawFailures] = useState(0);
 
   useEffect(() => {
+    // A downloaded page is on disk: nothing to fetch, no request budget.
+    if (localUri) {
+      setStatus("ready");
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setStatus((current) => (current === "ready" ? current : "loading"));
@@ -133,7 +141,7 @@ export const PageView = memo(function PageView({
       if (timer) clearTimeout(timer);
     };
     // The callbacks are stable; `attempt`, `manual` and the epoch re-run it.
-  }, [uri, attempt, manual, retryEpoch, loader]);
+  }, [uri, localUri, attempt, manual, retryEpoch, loader]);
 
   const retry = () => {
     setAttempt(0);
@@ -145,9 +153,10 @@ export const PageView = memo(function PageView({
   // every scroll tick could make the image load again.
   const ready = status === "ready";
   const source = useMemo(() => {
+    if (localUri) return ready ? { uri: localUri } : undefined;
     const headers = ready ? imageHeaders(uri) : undefined;
     return headers ? { uri, headers } : undefined;
-  }, [ready, uri, imageHeaders, retryEpoch]);
+  }, [ready, uri, localUri, imageHeaders, retryEpoch]);
 
   const tops = useMemo(
     () => statusTops(height, viewportHeight),
@@ -176,8 +185,10 @@ export const PageView = memo(function PageView({
       {source ? (
         <Image
           source={source}
-          cachePolicy='disk'
-          recyclingKey={uri}
+          // A downloaded page is already a file; caching it again would
+          // only double its space.
+          cachePolicy={localUri ? "none" : "disk"}
+          recyclingKey={localUri ?? uri}
           contentFit='fill'
           // Decoded at the size it is drawn, never at the file's full size.
           allowDownscaling

@@ -9,6 +9,10 @@ export const manhwaSeriesHref = (seriesId: string) =>
     params: { seriesId },
   }) as const;
 
+export const manhwaDownloadsHref = {
+  pathname: "/(auth)/(tabs)/(manhwa)/manhwa/downloads",
+} as const;
+
 export const manhwaReaderHref = (
   seriesId: string,
   bookId: string,

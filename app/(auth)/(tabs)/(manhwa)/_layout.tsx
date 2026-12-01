@@ -32,6 +32,13 @@ export default function ManhwaLayout() {
         name='manhwa/series/[seriesId]'
         options={commonScreenOptions}
       />
+      <Stack.Screen
+        name='manhwa/downloads'
+        options={{
+          ...commonScreenOptions,
+          headerTitle: t("adafin.downloads.title"),
+        }}
+      />
     </Stack>
   );
 }
