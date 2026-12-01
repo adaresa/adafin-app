@@ -40,8 +40,8 @@ export const ADAFIN_SUPPORT_URL: string | undefined =
 export const ADAFIN_APP_STORE_URL: string | undefined = undefined;
 
 /**
- * The icon Jellyfin's dashboard shows for this client's sessions. Unset, the
- * dashboard shows its generic icon.
- * TODO(branding): point at an Adafin badge once there is one.
+ * The icon Jellyfin's dashboard shows for this client's sessions, reported in
+ * the session capabilities. Unset, the dashboard shows its generic icon.
  */
-export const ADAFIN_CLIENT_ICON_URL: string | undefined = undefined;
+export const ADAFIN_CLIENT_ICON_URL: string | undefined =
+  "https://adafin.app/assets/icon-512.png";
