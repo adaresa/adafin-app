@@ -47,7 +47,7 @@ same change as the code.
 | `test-utils/sentry.ts`, `test-utils/unitSetup.ts`, `components/RouteErrorBoundary.test.tsx`, `utils/log.test.ts`, `utils/reportDataError.test.ts`, `hooks/useAwaitedTitles.test.tsx`, `hooks/useMyNotifications.test.tsx` | Mock `@/utils/sentry` instead of the SDK | Upstream's assertions about what would be reported still run |
 | `utils/sentry.test.ts`, `constants/Sentry.test.ts` | Deleted | They test SDK start-up and pin upstream's bundle identifier |
 | `utils/atoms/api.ts`, `providers/JellyfinProvider.tsx` (×2) | Client name from `ADAFIN_CLIENT_NAME` (`adafin/identity.ts`) | Jellyfin records sessions and devices as `Adafin`. Server-side policy matches the name exactly: the server must accept the new name before an app that sends it is used (adaresa/adafin #62 for "Adafin") |
-| `providers/WebSocketProvider.tsx` | `AppStoreUrl` and `IconUrl` from `adafin/identity.ts` (unset for now) | Upstream's App Store listing and badge |
+| `providers/WebSocketProvider.tsx` | `AppStoreUrl` (unset for now) and `IconUrl` (adafin.app's icon) from `adafin/identity.ts` | Upstream's App Store listing and badge |
 | `hooks/useWikidataAwards.ts` | Wikidata `User-Agent` is `Adafin (<source URL>)` | Wikimedia asks clients to identify themselves |
 | `translations/en.json` | Eight values say Adafin instead of Streamyfin (one now says "companion plugin"); removed the four crash-report keys | User-visible text. Key names such as `welcome_to_streamyfin` stay |
 | `components/login/Login.tsx`, `components/login/TVServerSelectionScreen.tsx` | Heading says Adafin | User-visible text |
@@ -76,6 +76,7 @@ same change as the code.
 | `fingerprint.config.js`, `fingerprint.config.test.ts` | No longer hash `build-apps.yml` | Removed |
 | `docs/conventions/contributing-flow.md`, `docs/conventions/performance.md`, `e2e/README.md`, `CLAUDE.md`, `.vscode/extensions.json` | Branch off `main`, sentence-case titles; no CodeRabbit, merge queue, plugin parity or CI perf and emulator runs; no Copilot instructions | Describe the repository as it is now |
 | `assets/images/screenshots/`, `assets/` store badges | Deleted | Streamyfin's README images; nothing in the app used them |
+| `assets/images/` icons, splash, notification icon, tvOS images; `app.json` icon and splash entries; the login screens' logo | Adafin's logo (below) | Streamyfin's artwork replaced |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -289,8 +290,27 @@ iCloud → Manage Storage → Backups → Adafin, or inspect the file's resource
 
 The repository is Adafin's own, not a Streamyfin mirror: README, `CONTRIBUTING.md`, `SECURITY.md`, the issue and
 PR templates and the CI are ours. Removed: Streamyfin's Copilot instructions, Renovate config, CodeRabbit config,
-`crowdin.yml` and `.github/CONTRIBUTING.md`. There are no FUNDING or CODEOWNERS files. The app icon in
-`assets/images/` is still Streamyfin's until Adafin's own replaces it.
+`crowdin.yml` and `.github/CONTRIBUTING.md`. There are no FUNDING or CODEOWNERS files.
+
+## Icon and artwork
+
+Every icon, the splash and the login screens' logo are Adafin's: a purple (`#9333EA`) shark fin shaped like an A,
+on near-black (`#0C0B10`). They are rendered from the master SVGs, which live outside this repository with the
+script that builds them (`adafin/.notes/native-app/logo-final/`). The masters carry Recraft's C2PA metadata, which
+Recraft's terms say stays in the delivered asset; the SVGs here keep it, PNG renders carry none.
+
+| Slot | File | Size |
+| --- | --- | --- |
+| iOS icon (Liquid Glass; Xcode derives the dark, tinted and pre-iOS 26 renditions) | `assets/images/icon-ios.icon` | mark layer on a 1024 canvas, `#0C0B10` fill |
+| Root icon (Android legacy launcher, web) | `assets/images/icon.png` | 1024, opaque |
+| Android adaptive foreground, monochrome | `assets/images/adaptive-icon-foreground.png`, `adaptive-icon-monochrome.png` | 1024, mark inside the 66 dp safe circle; background `#0C0B10` |
+| Splash | `assets/images/splash-icon.png` | 1024, same safe circle (Android 12 masks the splash icon); `imageWidth` 200, background `#0C0B10` |
+| Android notification icon | `assets/images/notification.png` | 96, white on transparent |
+| tvOS icons and top shelf | `assets/images/icon-tvos*.png` | Apple's sizes, opaque |
+| Login screens' logo | `assets/images/adafin-mark.svg` | the master mark, unchanged |
+
+The icon Jellyfin's dashboard shows for Adafin sessions is `https://adafin.app/assets/icon-512.png`
+(`ADAFIN_CLIENT_ICON_URL`).
 
 CI keeps what checks our code and runs without secrets, on pushes and pull requests to `main`:
 

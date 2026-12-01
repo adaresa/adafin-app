@@ -40,6 +40,4 @@ Adafin is built on [Streamyfin](https://github.com/streamyfin/streamyfin), an op
 Jellyfin client by Fredrik Burmester and its contributors, also under the MPL-2.0. Most of
 the video side of this app is their work.
 
-The app icon is still Streamyfin's for now; Adafin's own is being designed.
-
 Adafin is not affiliated with or endorsed by the Jellyfin or Streamyfin projects.

@@ -1,0 +1,49 @@
+{
+  "fill": {
+    "solid": "display-p3:0.04706,0.04314,0.06275,1.00000"
+  },
+  "groups": [
+    {
+      "blur-material": 0.5,
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "value": "none"
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "automatic-gradient": "gray:0.75000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden": false,
+          "image-name": "adafin_mark.svg",
+          "name": "adafin_mark"
+        }
+      ],
+      "lighting": "individual",
+      "name": "Mark",
+      "opacity": 1,
+      "position": {
+        "scale": 1,
+        "translation-in-points": [0, 0]
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": ["watchOS"],
+    "squares": "shared"
+  }
+}

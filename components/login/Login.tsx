@@ -550,13 +550,15 @@ export const Login: React.FC = () => {
           <View className='flex flex-col flex-1 items-center justify-center w-full'>
             <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
               <Image
+                // The mark fills 88% of its square, so the small margins line
+                // its left edge up with the title below.
                 style={{
-                  width: 100,
-                  height: 100,
-                  marginLeft: -23,
-                  marginBottom: -20,
+                  width: 72,
+                  height: 72,
+                  marginLeft: -5,
+                  marginBottom: -4,
                 }}
-                source={require("@/assets/images/icon-ios-plain.png")}
+                source={require("@/assets/images/adafin-mark.svg")}
               />
               <Text className='text-3xl font-bold'>Adafin</Text>
               <Text className='text-neutral-500'>
