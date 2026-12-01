@@ -2,6 +2,7 @@
   "expo": {
     "name": "AdaFin",
     "slug": "adafin",
+    "owner": "adaresa",
     "version": "0.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
@@ -180,7 +181,9 @@
       "router": {
         "origin": false
       },
-      "eas": {}
+      "eas": {
+        "projectId": "07621dc4-1c89-4566-9619-195dff725e9c"
+      }
     },
     "runtimeVersion": {
       "policy": "appVersion"
