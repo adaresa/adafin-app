@@ -2,11 +2,11 @@ name: 🔒 Lockfile Consistency Check
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   push:
-    branches: [develop, master]
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

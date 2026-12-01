@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "AdaFin",
+    "name": "Adafin",
     "slug": "adafin",
     "owner": "adaresa",
     "version": "0.1.0",
@@ -13,9 +13,9 @@
       "deploymentTarget": "16.4",
       "requireFullScreen": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "AdaFin does not use the microphone and never asks for it.",
+        "NSMicrophoneUsageDescription": "Adafin does not use the microphone and never asks for it.",
         "UIBackgroundModes": ["audio"],
-        "NSLocalNetworkUsageDescription": "AdaFin uses your local network to find and connect to your Jellyfin server and to cast to TVs and speakers.",
+        "NSLocalNetworkUsageDescription": "Adafin uses your local network to find and connect to your Jellyfin server and to cast to TVs and speakers.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },

@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { reflowLicenseText, resolveLicense } from "./licenseData";
 
-/** One licence text: AdaFin's own ("app") or a component's, by index. */
+/** One licence text: Adafin's own ("app") or a component's, by index. */
 export function LicenseTextScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation();

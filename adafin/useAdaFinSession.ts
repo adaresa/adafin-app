@@ -1,5 +1,5 @@
 /**
- * AdaFin's part of the signed-in session, mounted once by the tabs layout:
+ * Adafin's part of the signed-in session, mounted once by the tabs layout:
  *
  * - refreshes the server's capabilities at sign-in, on a server or account
  *   switch, and on each return to the foreground;

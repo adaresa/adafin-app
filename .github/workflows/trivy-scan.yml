@@ -1,12 +1,12 @@
 name: 🛡️ Trivy Security Scan
 
-# Filesystem scan (Streamyfin ships no container image): finds vulnerable dependencies,
+# Filesystem scan (Adafin ships no container image): finds vulnerable dependencies,
 # leaked secrets and misconfigurations, and reports them to GitHub code scanning.
 # Runs post-merge + weekly (not on PRs — dependency-review already gates PRs, and SARIF
 # upload needs a write token that fork PRs don't get).
 on:
   push:
-    branches: [develop, master]
+    branches: [main]
   schedule:
     - cron: "50 7 * * 5" # Weekly, Friday 07:50 UTC
   workflow_dispatch:

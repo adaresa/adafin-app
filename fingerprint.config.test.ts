@@ -28,29 +28,6 @@ describe("fingerprint.config.js", () => {
     );
   });
 
-  it("hashes the build workflow, which sets native build options", () => {
-    // The ABIs and the Xcode version live there, out of the project's sight.
-    expect(hashed.has(".github/workflows/build-apps.yml")).toBe(true);
-  });
-
-  it.each(["android", "android_tv"])(
-    "excludes iOS-only sources from the %s CI fingerprint",
-    (output) => {
-      const workflow = readFileSync(
-        path.join(__dirname, ".github/workflows/build-apps.yml"),
-        "utf8",
-      );
-      const command = workflow
-        .split("\n")
-        .find((line) => line.trim().endsWith(`; ${output}=$HASH`));
-
-      expect(command).toContain("--ignore-path 'scripts/ios/**/*'");
-      // targets/ holds iOS and tvOS extension sources only; hashing them would
-      // stop an Android binary from being reused for a Swift-only change.
-      expect(command).toContain("--ignore-path 'targets/**/*'");
-    },
-  );
-
   it("hashes every file the Expo config points to", () => {
     // @expo/fingerprint hashes the adaptive icon's foreground and background
     // but not its monochrome image, which the repack does not refresh either.

@@ -36,7 +36,7 @@ export const SeerrAutoLogin: React.FC = () => {
   // against the user's server.
   const attempted = useRef(false);
 
-  // AdaFin: a URL the server advertises is admin-chosen too (FORK.md).
+  // Adafin: a URL the server advertises is admin-chosen too (FORK.md).
   const capabilityUrl = useAtomValue(capabilitySeerrUrlAtom);
   const pluginUrl = pluginSettings?.seerrServerUrl?.value ?? capabilityUrl;
   const serverUrl = settings?.seerrServerUrl;

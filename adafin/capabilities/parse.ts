@@ -1,9 +1,9 @@
 /**
- * Reading a server's AdaFin capability document (app-v1-spec §1.2).
+ * Reading a server's Adafin capability document (app-v1-spec §1.2).
  *
  * Pure: no storage, no network. The rules, in one place:
  * - 404 (or 410), a body that is not JSON, or a missing or unknown `schema`
- *   means the server has no AdaFin extras: video only, as Streamyfin.
+ *   means the server has no Adafin extras: video only, as Streamyfin.
  * - Any other failure (network, 5xx, other errors) is transient: the caller
  *   keeps its last cached answer, so a bridge restart never hides a tab.
  * - Relative paths resolve against the document's own URL (RFC 3986).
@@ -136,7 +136,7 @@ const parseManhwa = (
 };
 
 /**
- * The capabilities in a parsed document, or undefined when it is not an AdaFin
+ * The capabilities in a parsed document, or undefined when it is not an Adafin
  * document this app understands (no extras).
  */
 export const parseCapabilitiesDocument = (

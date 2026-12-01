@@ -43,8 +43,8 @@ export const SESSIONS_TASK_INTERVAL_KEY = "sessionsTaskIntervalMinutes";
 
 /**
  * The EAS project an Expo push token is minted for, read from `app.json`
- * (`expo.extra.eas.projectId`) at runtime. AdaFin: upstream repeated its own
- * project's ID here as a literal, which minted AdaFin's tokens under
+ * (`expo.extra.eas.projectId`) at runtime. Adafin: upstream repeated its own
+ * project's ID here as a literal, which minted Adafin's tokens under
  * Streamyfin's project; `fork:check` now rejects that ID anywhere.
  */
 export const EXPO_PROJECT_ID: string | undefined =

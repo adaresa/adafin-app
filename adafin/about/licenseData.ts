@@ -35,7 +35,7 @@ export const aboutHrefs = {
 
 export interface ResolvedLicense {
   title: string;
-  /** The component's licence name and version line, null for AdaFin's own. */
+  /** The component's licence name and version line, null for Adafin's own. */
   component: LicensedComponent | null;
   text: string | null;
 }

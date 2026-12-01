@@ -2,7 +2,7 @@ import ExpoModulesCore
 import Foundation
 
 /**
- AdaFin: file attributes expo-file-system has no API for. Offline manhwa chapters live under
+ Adafin: file attributes expo-file-system has no API for. Offline manhwa chapters live under
  Application Support, and the store's root is excluded from iCloud and device backups once:
  the exclusion covers everything below it, so pages written later need no call of their own.
  */

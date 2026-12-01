@@ -5,11 +5,9 @@ covers setup and the human side; this file is the operational checklist.
 
 ## Branch and commits
 
-- Branch off `develop`, never off `main`.
-- Name the branch after the change type: `feat/…`, `fix/…`, `chore/…`, `docs/…`.
-- [Conventional Commits](https://www.conventionalcommits.org) for every commit and for
-  the PR title. CI validates the title, so `fix(player): stop reporting position 0`
-  passes and `fixed the player` does not.
+- Branch off `main`.
+- Commit messages and PR titles are plain sentences in sentence case, such as
+  "Offline manhwa chapters". Adafin dropped upstream's Conventional Commits title check.
 - One concern per PR. A drive by refactor inside a bug fix costs the reviewer the ability
   to tell which line caused what.
 
@@ -48,17 +46,14 @@ Then check the change itself:
 The template sections are not decoration. A reviewer reads the description first and
 trusts it, so every sentence in it has to survive a look at the diff.
 
-- **Description**: what changed and why, in terms of the observed problem. Name the file
-  or function where the fault was.
-- **Ticket**: `Fixes #123` when an issue exists. Search the tracker before deciding none
-  does.
-- **Screenshots**: any UI change ships before and after images, for iOS and Android both.
-  A video is better than a screenshot for anything animated.
-- **Checklist**: tick only what is true. "Verified that changes behave as expected for
-  all platforms" left unticked on a PR that edits Swift and Kotlin tells the reviewer
-  exactly where to look, which is the point.
-- **Testing instructions**: numbered steps a reviewer can follow without asking you a
-  question, including how to tell success from failure.
+- **What and why**: what changed and why, in terms of the observed problem. Name the file
+  or function where the fault was, and link the issue with `Fixes #123` when there is one.
+  A UI change gets before and after screenshots; a video for anything animated.
+- **How it was tested**: the checks run and what was tried on a device or simulator, as
+  steps a reviewer can follow without asking you a question, including how to tell
+  success from failure.
+- **Checklist**: tick only what is true. An unticked box tells the reviewer exactly where
+  to look, which is the point.
 
 ## Verification depth
 
@@ -75,16 +70,10 @@ it sent.
 
 - Wait for CI. Every job, not just the fast ones.
 - A red job is a claim to investigate, not a reason to push again. Reproduce it locally
-  on your branch head and on the merge result. If it fails on `develop` too, it is not
+  on your branch head and on the merge result. If it fails on `main` too, it is not
   yours, and saying so in the PR saves the next person the same detour.
-- Wait for the CodeRabbit review and answer it. Its inline comments often keep the actual
-  content after a collapsed `<details>` block, so read the whole comment body. When it
-  asks for a regression test, the test is part of addressing the comment.
 - Push fixes as their own commits. The repo squashes on merge, so the intermediate
   history costs the reviewer nothing and shows how the feedback was handled.
-- To stop a merge queue entry, remove the PR from the queue rather than cancel its
-  🏗️ Build Apps run. A cancelled run leaves the required build jobs skipped, which
-  GitHub counts as passing, so the queue could merge the entry without a build.
 
 ## Review expectations
 
@@ -97,8 +86,3 @@ A reviewer is expected to look at the whole PR, not only the changed lines:
 - what the change leaves behind: a flag nobody sets any more, a doc comment that now
   describes the opposite of the code, a duplicated constant
 - the tests: what was added, what is missing, what a bot asked for and did not get
-- the 🧩 Plugin parity comment, when there is one: each setting it lists as not yet in the
-  plugin needs a plugin PR, linked from this one. Once that one is merged, re-run the
-  🧩 Plugin Parity check, which reads the plugin's develop afresh. A PR moved to another
-  base needs a new run instead, by a push or by closing and reopening it: a re-run checks
-  the same merge, on the old base

@@ -1,5 +1,5 @@
 /**
- * The languages AdaFin is shown in. Upstream's other catalogues stay in the
+ * The languages Adafin is shown in. Upstream's other catalogues stay in the
  * repository so Crowdin updates keep merging, but they still say "Streamyfin",
  * so they are not offered or followed from the device. Add a language here
  * once its strings are renamed (FORK.md, "Languages").

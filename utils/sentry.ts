@@ -1,5 +1,5 @@
 /**
- * AdaFin: crash reporting is removed (FORK.md, "Sentry"). This module keeps
+ * Adafin: crash reporting is removed (FORK.md, "Sentry"). This module keeps
  * the names upstream's call sites use, so they merge unchanged, and none of
  * them sends anything anywhere. `adafin/scripts/check-fork.ts` fails CI if an
  * `@sentry` import comes back.

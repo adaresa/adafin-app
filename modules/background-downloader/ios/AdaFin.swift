@@ -1,6 +1,6 @@
 import Foundation
 
-/// AdaFin: identifiers that iOS matches against the app's own configuration,
+/// Adafin: identifiers that iOS matches against the app's own configuration,
 /// derived from the bundle identifier instead of upstream's literals, so a
 /// renamed build keeps background downloads working (FORK.md).
 ///
@@ -15,7 +15,7 @@ enum AdaFinIdentifiers {
   static let continuedProcessingTask = "\(bundleIdentifier).downloads"
 }
 
-/// AdaFin: a finished download is media the user can fetch again from their
+/// Adafin: a finished download is media the user can fetch again from their
 /// own server, so it stays out of iCloud and iTunes backups (Apple's data
 /// storage guidelines). Set per file: the files sit in Documents next to the
 /// MMKV store, which should keep being backed up.

@@ -242,11 +242,11 @@ describe("progressionBody", () => {
     expect(
       progressionBody(entry({ position: 120 }), {
         id: "device-1",
-        name: "AdaFin",
+        name: "Adafin",
       }),
     ).toEqual({
       modified: "2026-12-01T10:00:00.000Z",
-      device: { id: "device-1", name: "AdaFin" },
+      device: { id: "device-1", name: "Adafin" },
       locator: {
         href: "010.jpg",
         type: "image/jpeg",

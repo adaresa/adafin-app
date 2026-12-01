@@ -87,7 +87,7 @@ export const TVServerSelectionScreen: React.FC<
             marginBottom: scaleSize(8),
           }}
         >
-          AdaFin
+          Adafin
         </Text>
         <Text
           style={{

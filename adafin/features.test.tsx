@@ -55,7 +55,7 @@ jest.mock("@/providers/SyncPlayProvider", () => ({
   useSyncPlay: () => ({ available: false }),
 }));
 
-describe("features AdaFin turns off", () => {
+describe("features Adafin turns off", () => {
   test("both are off in this build", () => {
     const { ADAFIN_FEATURES } = jest.requireActual("@/adafin/features");
 

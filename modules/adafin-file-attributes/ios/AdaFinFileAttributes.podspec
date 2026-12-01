@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name           = 'AdaFinFileAttributes'
   s.version        = '1.0.0'
-  s.summary        = 'File attributes for AdaFin: backup exclusion of the offline chapter store'
+  s.summary        = 'File attributes for Adafin: backup exclusion of the offline chapter store'
   s.description    = 'Sets NSURLIsExcludedFromBackupKey, which expo-file-system does not expose.'
   s.author         = ''
   s.homepage       = 'https://github.com/adaresa/adafin-app'

@@ -1,5 +1,5 @@
 /**
- * Upstream features AdaFin turns off for now. Their code stays in place, so
+ * Upstream features Adafin turns off for now. Their code stays in place, so
  * turning one back on is this flag plus the native side listed with it in
  * FORK.md ("Features turned off").
  *
@@ -15,7 +15,7 @@ export const ADAFIN_FEATURES = {
   /**
    * Settings → Log in on TV → Pair with phone: scan the QR code a TV shows
    * and approve its Quick Connect sign-in. Needs expo-camera and the camera
-   * permission. Off until there is an AdaFin TV app to sign in.
+   * permission. Off until there is an Adafin TV app to sign in.
    */
   tvQrSignIn: false,
   /**

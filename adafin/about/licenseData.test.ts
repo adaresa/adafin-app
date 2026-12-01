@@ -19,17 +19,17 @@ describe("the committed licence list", () => {
 
     expect(first.source).toBe("native");
     expect(first.name).toMatch(/^MPVKit/);
-    expect(resolveLicense("0", "AdaFin")?.text).toMatch(
+    expect(resolveLicense("0", "Adafin")?.text).toMatch(
       /GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007/,
     );
   });
 });
 
 describe("resolveLicense", () => {
-  it("opens AdaFin's own licence under the given title", () => {
-    const license = resolveLicense("app", "AdaFin licence");
+  it("opens Adafin's own licence under the given title", () => {
+    const license = resolveLicense("app", "Adafin licence");
 
-    expect(license?.title).toBe("AdaFin licence");
+    expect(license?.title).toBe("Adafin licence");
     expect(license?.component).toBeNull();
     expect(license?.text).toMatch(/^Mozilla Public License/);
   });
@@ -37,18 +37,18 @@ describe("resolveLicense", () => {
   it("answers null for a key that names no component", () => {
     const count = licenseDocument().components.length;
 
-    expect(resolveLicense(String(count), "AdaFin")).toBeNull();
-    expect(resolveLicense("1.5", "AdaFin")).toBeNull();
-    expect(resolveLicense("x", "AdaFin")).toBeNull();
+    expect(resolveLicense(String(count), "Adafin")).toBeNull();
+    expect(resolveLicense("1.5", "Adafin")).toBeNull();
+    expect(resolveLicense("x", "Adafin")).toBeNull();
     // Number("") is 0: an empty param must not open the first licence.
-    expect(resolveLicense("", "AdaFin")).toBeNull();
-    expect(resolveLicense(undefined, "AdaFin")).toBeNull();
+    expect(resolveLicense("", "Adafin")).toBeNull();
+    expect(resolveLicense(undefined, "Adafin")).toBeNull();
   });
 
   it("gives no text, not an empty one, for a package without a licence file", () => {
     const index = licenseDocument().components.findIndex((c) => !c.textId);
 
-    expect(resolveLicense(String(index), "AdaFin")?.text).toBeNull();
+    expect(resolveLicense(String(index), "Adafin")?.text).toBeNull();
   });
 });
 

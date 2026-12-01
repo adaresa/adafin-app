@@ -8,7 +8,7 @@ name: 🧪 Native tests
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -66,7 +66,7 @@ jobs:
           bun-version: "1.4.4"
 
       - name: ☕ Set up JDK 17
-        # Same pin as build-apps.yml: the default JDK of ubuntu-26.04 breaks the RN/AGP build.
+        # Pinned: the default JDK of ubuntu-26.04 breaks the RN/AGP build.
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

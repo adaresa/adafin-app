@@ -1,20 +1,20 @@
 /**
- * What AdaFin calls itself to the outside world. Upstream's call sites read
+ * What Adafin calls itself to the outside world. Upstream's call sites read
  * these instead of their own literals (FORK.md).
  */
 
 /**
  * The client name Jellyfin records for this app's sessions and devices.
- * Server-side policy matches it exactly (the AdaFin subtitle burn-in
+ * Server-side policy matches it exactly (the Adafin subtitle burn-in
  * exemption), so changing it is a server change too.
  */
-export const ADAFIN_CLIENT_NAME = "AdaFin";
+export const ADAFIN_CLIENT_NAME = "Adafin";
 
 /** Where the source of this build is published (MPL-2.0). */
 export const ADAFIN_SOURCE_URL = "https://github.com/adaresa/adafin-app";
 
 /**
- * The project AdaFin is a fork of, named in Settings → About. A constant
+ * The project Adafin is a fork of, named in Settings → About. A constant
  * rather than translation text: `fork:check` rejects "Streamyfin" in en.json
  * so a leftover upstream string cannot slip through.
  */
@@ -42,6 +42,6 @@ export const ADAFIN_APP_STORE_URL: string | undefined = undefined;
 /**
  * The icon Jellyfin's dashboard shows for this client's sessions. Unset, the
  * dashboard shows its generic icon.
- * TODO(branding): point at an AdaFin badge once there is one.
+ * TODO(branding): point at an Adafin badge once there is one.
  */
 export const ADAFIN_CLIENT_ICON_URL: string | undefined = undefined;
