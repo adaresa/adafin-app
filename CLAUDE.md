@@ -129,6 +129,7 @@ Build and tooling:
 - `repack-shrunk-resources-missing-attrs` | AGP 9's R8 resource shrinking leaves XML naming attributes it removed; apktool cannot relink them, so the Android repack declares them and builds again
 - `expo-prebuilt-modules-need-matching-rn` | the prebuilt ExpoModulesCore uses React core classes of the RN patch the SDK targets; expo-modules-core 58.0.30 on react-native-tvos 0.88.0-0 dies in dyld at every iOS launch while the build stays green
 - `new-swift-file-needs-pod-install` | a Swift file added to a local module joins its Pods target only after `pod install`; until then xcodebuild fails on the types it declares
+- `nativewind-palette-stale-in-shared-metro-cache` | Metro's transform cache ignores tailwind.config.js and is shared by every Metro on the machine; after a palette change run Metro with `--clear` and its own TEMP/TMP
 
 ## Project overview
 
