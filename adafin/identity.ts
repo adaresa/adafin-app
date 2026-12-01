@@ -24,13 +24,14 @@ export const UPSTREAM_PROJECT = {
 } as const;
 
 /**
- * The privacy policy and support pages (drafts in `docs/privacy-policy.md`
- * and `docs/support.md`). App Store review needs the privacy policy reachable
- * from inside the app (guideline 5.1.1(i)); About shows each row once set.
- * TODO(app store): set once Kasper has published them.
+ * The privacy policy and support pages on adafin.app (source: the
+ * adaresa/adafin-site repository). App Store review needs the privacy policy
+ * reachable from inside the app (guideline 5.1.1(i)); About shows each row.
  */
-export const ADAFIN_PRIVACY_POLICY_URL: string | undefined = undefined;
-export const ADAFIN_SUPPORT_URL: string | undefined = undefined;
+export const ADAFIN_PRIVACY_POLICY_URL: string | undefined =
+  "https://adafin.app/privacy/";
+export const ADAFIN_SUPPORT_URL: string | undefined =
+  "https://adafin.app/support/";
 
 /**
  * The App Store listing, reported to Jellyfin in the session capabilities.

@@ -70,8 +70,9 @@ same change as the code.
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
 under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/manhwa-reader/` and
-`app/(auth)/(tabs)/(more)/settings/about/`, and the drafts `docs/privacy-policy.md`, `docs/support.md` and
-`docs/app-store-listing.md`.
+`app/(auth)/(tabs)/(more)/settings/about/`, and the draft
+`docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
+adaresa/adafin-site).
 
 ## Capabilities and the Manhwa tab
 
