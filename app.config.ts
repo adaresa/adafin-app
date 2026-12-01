@@ -3,6 +3,7 @@
 import "tsx/cjs";
 import { execFileSync } from "node:child_process";
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { ADAFIN_FEATURES } from "./adafin/features";
 
 // Build metadata, injected into `extra.build` and read at runtime via
 // expo-constants (see utils/version.ts). Sources in priority order:
@@ -60,13 +61,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       { receiverAppId: "F007D354" },
     ]);
 
-    config.plugins?.push([
-      "expo-camera",
-      {
-        cameraPermission:
-          "Allow AdaFin to access the camera to scan QR codes for TV login.",
-      },
-    ]);
+    // AdaFin: the camera only scans a TV's sign-in QR code, which is off
+    // (adafin/features.ts, FORK.md "Features turned off"). Turning it back on
+    // also takes expo-camera out of package.json's autolinking exclude.
+    if (ADAFIN_FEATURES.tvQrSignIn) {
+      config.plugins?.push([
+        "expo-camera",
+        {
+          cameraPermission:
+            "AdaFin uses the camera only to scan the sign-in QR code on your TV, so you can sign the TV in from this phone.",
+          recordAudioAndroid: false,
+        },
+      ]);
+    }
   }
 
   // AdaFin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,

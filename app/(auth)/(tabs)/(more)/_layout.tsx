@@ -222,6 +222,28 @@ export default function MoreLayout() {
           headerShadowVisible: false,
         }}
       />
+      {/* AdaFin: About and the licences (adafin/about/). */}
+      {(
+        [
+          ["settings/about/page", t("adafin.about.title")],
+          ["settings/about/licenses", t("adafin.about.open_source_licenses")],
+          ["settings/about/player", t("adafin.about.player_title")],
+          // The text screen sets its own title, the licence it shows.
+          ["settings/about/license", ""],
+        ] as const
+      ).map(([name, title]) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            headerShown: !Platform.isTV,
+            headerBlurEffect: "none",
+            headerTransparent: Platform.OS === "ios",
+            headerShadowVisible: false,
+          }}
+        />
+      ))}
       <Stack.Screen
         name='settings/network/page'
         options={{

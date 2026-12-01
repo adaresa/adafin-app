@@ -16,7 +16,7 @@ same change as the code.
 - **Our code lives in `adafin/`.** Upstream files get the smallest change that calls into it, marked `AdaFin:`
   where the reason is not obvious.
 - **`bun run fork:check`** (`adafin/scripts/check-fork.ts`, also in CI through `.github/workflows/linting.yml`)
-  fails on any `@sentry` import, require or mock; on "Streamyfin" in `translations/en.json` values or in
+  fails on a stale `adafin/about/licenses.generated.json`; on upstream's Expo project ID in any file; on any `@sentry` import, require or mock; on "Streamyfin" in `translations/en.json` values or in
   `app.json` `ios.infoPlist` strings; on upstream's identity values in `app.json` and `eas.json`; and on a
   `@react-navigation/*` import in our code (`adafin/`, the Manhwa routes), and on `className` in `adafin/`:
   NativeWind 2 compiles classes only under `tailwind.config.js`'s `content` (`app/`, `components/`) and drops
@@ -57,10 +57,21 @@ same change as the code.
 | `app/_layout.tsx` | A `Stack.Screen` for `(auth)/manhwa-reader` with no header, beside the player's | The reader is full screen above the tabs (below) |
 | `app/_layout.tsx` | A side-effect import of `@/adafin/manhwa/progress/backgroundTask`, under the bootstrap imports | expo-task-manager needs the progress task defined when the bundle loads, before the system wakes the app for it (offline chapters, below) |
 | `CLAUDE.md` | `adafin-file-attributes` in the native modules; two learned facts (`expo-file-write-is-async`, `flashlist-estimated-layouts-mislead-position`) | `CLAUDE.test.ts` pins the module list |
+| `app.json` | M6: rewrote the microphone and local-network purpose strings; removed the camera and location strings, the Wi-Fi information entitlement, `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace` and `fetch` from `UIBackgroundModes`; `expo-audio` plugin options; `ios.privacyManifests`; Android `WRITE_SETTINGS` and `ACCESS_FINE_LOCATION` removed and blocked, with `RECORD_AUDIO`, coarse location, camera and external storage | App Store review (Compliance, below) |
+| `app.config.ts` | M6: the `expo-camera` plugin only while `tvQrSignIn` is on | Features turned off (below) |
+| `app/(auth)/(tabs)/(more)/settings.tsx`, `app/(auth)/(tabs)/(more)/_layout.tsx` | An **About** row at the end of Settings; `Stack.Screen`s for `settings/about/*`; the Pair with phone group behind `tvQrSignIn` | About and licences; features turned off (Compliance, below) |
+| `app/(auth)/(tabs)/(more)/settings/network/page.tsx`, `providers/WifiSsidProvider.tsx`, `components/companion/CompanionLoginScreen.tsx` | Behind `ADAFIN_FEATURES` flags: the home Wi-Fi section; expo-location; expo-camera | Features turned off (below) |
+| `constants/Notifications.ts` | `EXPO_PROJECT_ID` from the app config instead of upstream's literal | Push tokens for AdaFin's own Expo project (below) |
+| `test-utils/unitSetup.ts` | Mocks `@/adafin/features` with every flag on | Upstream's specs keep testing upstream's features |
+| `package.json` | `licenses` and `eas-build-post-install` scripts; `expo.autolinking.exclude` with expo-camera and expo-location | The licence list is generated (and regenerated on EAS with the pods); features turned off |
+| `biome.json` | `adafin/about/licenses.generated.json` excluded | Generated, compared byte for byte by `fork:check` |
+| `translations/en.json` | `adafin.about.*` | About text |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
-under `adafin/`, and the route files under `app/(auth)/(tabs)/(manhwa)/` and `app/(auth)/manhwa-reader/`.
+under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/manhwa-reader/` and
+`app/(auth)/(tabs)/(more)/settings/about/`, and the drafts `docs/privacy-policy.md`, `docs/support.md` and
+`docs/app-store-listing.md`.
 
 ## Capabilities and the Manhwa tab
 
@@ -182,6 +193,52 @@ True background continuation on iOS needs native work, so it is designed here ra
 
 The JS side needs no restructuring for it: the engine already stops and resumes per chapter and keeps its pages.
 
+## Compliance (App Store, M6)
+
+- **About** (Settings → About, `adafin/about/`): version, the source URL, the Streamyfin credit (the name comes from
+  `UPSTREAM_PROJECT` in `adafin/identity.ts`, since `fork:check` rejects "Streamyfin" in en.json), AdaFin's MPL-2.0
+  text, the GPL notice of the iOS player, every third-party licence, and TMDB's notice and logo (upstream's
+  `assets/images/tmdb_logo.svg`, unmodified, as TMDB's API terms ask). Privacy policy and support
+  rows appear once `ADAFIN_PRIVACY_POLICY_URL` / `ADAFIN_SUPPORT_URL` are set.
+- **Licences are generated** by `bun run licenses` (`adafin/scripts/generate-licenses.ts`) into
+  `adafin/about/licenses.generated.json`: the closure of package.json `dependencies` (no dev or optional ones),
+  plus `adafin/about/nativeComponents.json` (MPVKit and what it is built from; their texts are in
+  `adafin/about/texts/`). `fork:check` fails when the file is stale, so **regenerate it after every dependency
+  change, upstream merges included**. On EAS, `eas-build-post-install` runs it again after `pod install` and adds
+  every pod from CocoaPods' acknowledgements, so the shipped list names the native libraries too. The JSON is
+  about 0.8 MB and is required only when a licence screen opens. Over-inclusive by design: the closure also holds
+  build tools that `expo` and `react-native` depend on.
+- **When the player changes** (another MPVKit tag, or the LGPL build), update `nativeComponents.json` and the GPL
+  notice text (`adafin.about.player_*`).
+- **Purpose strings and background modes**: what each one is for, and why some unused ones stay (iOS rejects an
+  upload whose binary can call an API without its string), is in the M6 checklist in the planning notes. Keep the
+  microphone string even though nothing records: expo-audio contains recording code.
+- **Push notifications** use AdaFin's own Expo project: `EXPO_PROJECT_ID` (`constants/Notifications.ts`) reads
+  `expo.extra.eas.projectId` from the app config. Upstream hard-coded its own project there, which minted AdaFin's
+  tokens under Streamyfin's project; `fork:check` fails if that ID appears in any file again. The token goes only
+  to the signed-in server's companion plugin (`/Streamyfin/device`), which sends through Expo's push API itself.
+  Deliveries to an iPhone need an APNs key in the EAS project (`eas credentials`), set up once Apple enrolment is
+  done. Local notifications (downloads) need none of this.
+- **Files app**: `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` are off; they exposed `Documents`
+  (downloads and the MMKV store with the saved sign-in) in the Files app. Downloads and the log export (share sheet)
+  do not depend on them.
+
+### Features turned off
+
+`adafin/features.ts` holds `ADAFIN_FEATURES`. A feature that is off keeps all of upstream's code; its UI is hidden
+and its native module is left out of autolinking (`expo.autolinking.exclude` in package.json), which also drops the
+module's config plugin, so its purpose strings and permissions leave the build. Specs run with every flag on
+(`test-utils/unitSetup.ts`); `adafin/features.test.tsx` covers the off state.
+
+| Flag | What it hides | To turn it back on |
+| --- | --- | --- |
+| `tvQrSignIn` | Settings → Log in on TV → Pair with phone (scan a TV's QR code, approve its Quick Connect). `CompanionLoginScreen` requires expo-camera only when on | Set the flag; remove `expo-camera` from `expo.autolinking.exclude` and `android.permission.CAMERA` from `blockedPermissions`; `app.config.ts` then adds the expo-camera plugin with the camera purpose string; `bun run licenses`; new native build |
+| `homeWifiSwitching` | Settings → Network → local address on the home Wi-Fi (`LocalNetworkSettings`). `WifiSsidProvider` requires expo-location only when on and otherwise reports location `unavailable`, so `ServerUrlProvider` never switches | Set the flag; remove `expo-location` from `expo.autolinking.exclude` and the two location permissions from `blockedPermissions`; add back `NSLocationWhenInUseUsageDescription` to `ios.infoPlist`, the `com.apple.developer.networking.wifi-info` entitlement, and an `expo-location` plugin entry with `motionUsagePermission: false` and `locationFullAccuracyPermission: false` (it adds "always" strings otherwise, keep them honest); new native build. `modules/wifi-ssid` stays linked meanwhile: it needs no purpose string, and without the entitlement it reads no Wi-Fi name |
+- **Privacy manifest**: `ios.privacyManifests` in app.json declares no tracking, no collected data, and the
+  required-reason API categories the app and its statically linked pods use (UserDefaults incl. the app group,
+  file timestamps, system boot time, disk space). Check the built IPA's privacy report in Xcode
+  (Product → Archive → Generate Privacy Report) on the first build.
+
 ## Sentry
 
 Removed entirely: no SDK, no DSN, no native crash handler, no consent UI. `utils/sentry.ts` keeps upstream's export
@@ -228,6 +285,7 @@ git merge vX.Y.Z
 # Resolve conflicts against this file. Expect package.json, bun.lock, translations/en.json, app.json,
 # providers/JellyfinProvider.tsx and app/_layout.tsx. Keep ours for utils/sentry.ts.
 bun install
+bun run licenses   # the licence list follows the new dependencies
 bun run typecheck && bun run check && bun run i18n:check && bun run fork:check && bun run test:unit
 ```
 
