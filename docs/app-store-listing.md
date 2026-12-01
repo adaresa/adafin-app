@@ -71,10 +71,10 @@ affiliated with Streamyfin or the Jellyfin project.
 
 ## URLs
 
-- Support URL: <SUPPORT URL> (from `docs/support.md`)
-- Privacy policy URL: <PRIVACY POLICY URL> (from `docs/privacy-policy.md`)
+- Support URL: https://adafin.app/support/
+- Privacy policy URL: https://adafin.app/privacy/
 - Marketing URL: optional, leave empty or use the support page
-- Copyright: `2026 <DEVELOPER NAME>`
+- Copyright: `2026 Kasper Vaus`
 
 ## Category
 
