@@ -77,11 +77,16 @@ same change as the code.
 | `docs/conventions/contributing-flow.md`, `docs/conventions/performance.md`, `e2e/README.md`, `CLAUDE.md`, `.vscode/extensions.json` | Branch off `main`, sentence-case titles; no CodeRabbit, merge queue, plugin parity or CI perf and emulator runs; no Copilot instructions | Describe the repository as it is now |
 | `assets/images/screenshots/`, `assets/` store badges | Deleted | Streamyfin's README images; nothing in the app used them |
 | `assets/images/` icons, splash, notification icon, tvOS images; `app.json` icon and splash entries; the login screens' logo | Adafin's logo (below) | Streamyfin's artwork replaced |
+| `tailwind.config.js` | `theme.extend.colors` `neutral`, `gray` and `purple` from `adafin/design/tailwind-colors.json` | M7: upstream's classes draw in Tide's palette without editing the screens (Tide, below) |
+| `constants/Colors.ts` | Values from Tide's tokens (`Colors`, `SeerrStatusColors`, `SeerrBadgeColors`, `SeerrCardColors`, `SheetColors`, `ParallaxPageColors`); names unchanged | Same; the TV-only `SeerrStatusBadgeColors`, `TV_*`, Seerr issue and media badges keep upstream's |
+| `app/_layout.tsx` | `ThemeProvider` gets `TIDE_NAVIGATION_THEME` instead of `DarkTheme` | Page and header backgrounds left to the navigator become Tide's `bg` |
+| `translations/en.json`, `scripts/i18n-keys.config.json` | `adafin.media.*`, `adafin.design.*`; two `_one` plural forms allow-listed | The adapters' and components' text |
+| `CLAUDE.md` | The `nativewind-palette-stale-in-shared-metro-cache` learned fact | Found while checking M7's palette on the emulator |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
 under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/manhwa-reader/` and
-`app/(auth)/(tabs)/(more)/settings/about/`, and the draft
+`app/(auth)/(tabs)/(more)/settings/about/` (the design gallery's among them), and the draft
 `docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
 adaresa/adafin-site).
 
@@ -204,6 +209,53 @@ True background continuation on iOS needs native work, so it is designed here ra
    discretion), and upstream's `background-downloader` (one transfer at a time, global listeners).
 
 The JS side needs no restructuring for it: the engine already stops and resumes per chapter and keeps its pages.
+
+## Tide, the design system (M7)
+
+Direction A of the design brief (`adafin/.notes/native-app/design/design-brief.md` §5) with three borrowings from
+Direction B (Kasper, 2026-12-01): B's darker blacks, a featured hero on Home and Read, and Downloads in glass.
+Built in `adafin/design/`, with the card model in `adafin/media/`. Screens are not redesigned yet; M8 onward build
+on this.
+
+- **Tokens** are plain objects for `style` (`colors.ts`, `type.ts`, `space.ts`, `motion.ts`, `haptics.ts`):
+  `adafin/` cannot use classes. Upstream follows through three levers, no screen edited: the Tailwind scales
+  (`neutral`, `gray`, `purple`) come from `adafin/design/tailwind-colors.json`, `constants/Colors.ts` reads the
+  tokens, and the navigation theme is `TIDE_NAVIGATION_THEME`. `colors.test.ts` pins the scales to the tokens.
+- **Colours**: B's canvas (`bg` #07060A) and surfaces (white at 6/11/16% laid on it: #161519, #222125, #2F2E31);
+  A's hairlines, text and purple rules. `text3` is #8B8693 instead of A's #77727F so every text token passes
+  4.5:1 on bg, surface and surface2; `colors.test.ts` checks that.
+- **What that changes on screen today**: page and header backgrounds go from #010101/#121212 to `bg` #07060A;
+  every `bg-neutral-*`/`text-neutral-*`/`gray-*` class takes Tide's greys (grouped rows #171717 → #161519,
+  `neutral-800` #262626 → #222125, `neutral-500` text #737373 → #8B8693, a little lighter); Seerr status text, badges, request
+  cards and sheets use `positive`/`waiting`/`accentText` and the surfaces; detail pages under `ParallaxPage`
+  fade into `bg` instead of black. Purple is unchanged (Tailwind's purple-600 is the brand accent already).
+  Not changed: the tab bar (`backgroundColor='#121212'` in the tabs layout, rebuilt in M8), anything with a
+  hard-coded colour (bottom sheets' `#171717`, `bg-black` on music pages and the player), and TV.
+- **Fonts**: no font file. React Native's iOS text renderer maps `fontFamily: "ui-serif"` to New York and
+  `"ui-monospace"` to SF Mono (`RCTFontUtils.mm`), in the current build, no native change. Android draws Noto
+  Serif and the system monospace. Unlike upstream's `Text`, `TideText` follows Dynamic Type.
+- **Cards** render only `CardModel` (`adafin/media/cardModel.ts`): `fromJellyfin` / `unitFromJellyfin` for
+  movies, series and episodes, `fromManhwaSeries` / `fromManhwaResume` / `unitFromManhwaChapter` for the
+  bridge. A manhwa cover carries its session header and an `admit` function (the request budget) in the image
+  model, so the card never asks where an image comes from.
+- **Featured hero** (`FeaturedHero`): B's artwork-led header for the top of Home and Read, in A's type (New York
+  title, mono eyebrow in `accentText`) and purple (one solid primary button, no gradient or glow). The Adafin mark
+  (`AdafinMark`, the master SVG's path) sits top left; round glass buttons top right and beside the action. The
+  artwork fades into `bg` with B's gradient. Sample data only; wiring is M9/M10.
+- **Glass** (`glass.ts`, `GlassPanel`, `GlassScene`, `GlassIconButton`): no grey fill, a 4.5% white tint over a
+  blur, a hairline with a brighter top edge. iOS 26: the system Liquid Glass (`expo-glass-effect`'s `GlassView`);
+  earlier iOS: UIKit's ultra-thin dark material (`expo-blur`); Android 12+: expo-blur's RenderEffect blur, which
+  needs the view to blur named, so glass sits in a `GlassScene` whose backdrop is a `BlurTargetView`; Reduce
+  Transparency (iOS) or no backdrop: solid `surface`. Both packages were already dependencies, so the current
+  build has them: no native build. Downloads' pieces in glass: `StorageSummary`, `DownloadQueueRow`, over an
+  `AmbientBackdrop` (the artwork, blurred, fading into bg: the colour comes from content, not a purple glow).
+- **Gallery**: Settings → About → Design gallery, development builds only (the row is behind `__DEV__`, the route
+  redirects in a release build and requires its screen only in development). It shows every component and state
+  with made-up artwork, then live cards from the signed-in server.
+- **Metro**: NativeWind compiles classes at transform time and Metro's transform cache does not key on
+  `tailwind.config.js`. After changing the palette, start Metro with `--clear`; a second Metro on the same machine
+  (another worktree) shares the cache in the OS temp folder and can write old colours back into it, so give it its
+  own `TEMP`/`TMP` or stop it.
 
 ## Compliance (App Store, M6)
 

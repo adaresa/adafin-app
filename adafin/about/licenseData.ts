@@ -31,6 +31,8 @@ export const licenseHref = (key: LicenseTextKey) =>
 export const aboutHrefs = {
   licenses: { pathname: "/settings/about/licenses" },
   player: { pathname: "/settings/about/player" },
+  /** Tide's component gallery, development builds only. */
+  designGallery: { pathname: "/settings/about/design-gallery" },
 } as const;
 
 export interface ResolvedLicense {

@@ -1,15 +1,18 @@
+// Adafin: values from Tide's tokens (adafin/design/colors.ts). Names stay
+// upstream's so every caller merges unchanged.
+import { tide, withAlpha } from "@/adafin/design/colors";
 import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
 
 export const Colors = {
-  primary: "#9334E9",
+  primary: tide.accent,
   primaryRGB: "rgb(147 51 234)",
   primaryLightRGB: "rgb(192 132 252)",
-  text: "#ECEDEE",
-  background: "#151718",
+  text: tide.text,
+  background: tide.bg,
   tint: "#fff",
-  icon: "#9BA1A6",
-  tabIconDefault: "#9BA1A6",
-  tabIconSelected: "#9333ea",
+  icon: tide.text2,
+  tabIconDefault: tide.text2,
+  tabIconSelected: tide.accent,
   // The LIVE badge of a Live TV program, on the cards and in the TV guide.
   live: "#EF4444",
 };
@@ -26,46 +29,46 @@ export const TV_SKELETON = "#262626";
 
 /**
  * What a Seerr status reads as wherever it is spelled out: available in
- * green, pending in amber, requested (approved and on its way) in indigo.
+ * green, pending in amber, requested (approved and on its way) in purple.
  */
 export const SeerrStatusColors = {
-  available: "#22c55e",
-  pending: "#f59e0b",
-  requested: "#818cf8",
+  available: tide.positive,
+  pending: tide.waiting,
+  requested: tide.accentText,
 } as const;
 
 /** Seerr's badges (its Badge): each tone's fill, edge and text. */
 export const SeerrBadgeColors = {
   primary: {
-    background: "rgba(99, 102, 241, 0.8)",
-    border: "#6366f1",
-    text: "#e0e7ff",
+    background: tide.accentSoft,
+    border: withAlpha(tide.accent, 0.5),
+    text: tide.accentText,
   },
   success: {
-    background: "rgba(34, 197, 94, 0.8)",
-    border: "#22c55e",
-    text: "#dcfce7",
+    background: withAlpha(tide.positive, 0.16),
+    border: withAlpha(tide.positive, 0.5),
+    text: tide.positive,
   },
   warning: {
-    background: "rgba(234, 179, 8, 0.8)",
-    border: "#eab308",
-    text: "#fef9c3",
+    background: withAlpha(tide.waiting, 0.16),
+    border: withAlpha(tide.waiting, 0.5),
+    text: tide.waiting,
   },
   danger: {
-    background: "rgba(220, 38, 38, 0.8)",
-    border: "#ef4444",
-    text: "#fee2e2",
+    background: withAlpha(tide.danger, 0.16),
+    border: withAlpha(tide.danger, 0.5),
+    text: tide.danger,
   },
 } as const;
 
 /** Seerr's request card: its surface, the fade over its backdrop, its text. */
 export const SeerrCardColors = {
-  surface: "#374151",
-  fadeFrom: "rgba(31, 41, 55, 0.47)",
-  fadeTo: "rgba(31, 41, 55, 1)",
-  clear: "rgba(31, 41, 55, 0)",
-  requester: "#d1d5db",
-  label: "#9ca3af",
+  surface: tide.surface2,
+  fadeFrom: withAlpha(tide.surface, 0.47),
+  fadeTo: withAlpha(tide.surface, 1),
+  clear: withAlpha(tide.surface, 0),
+  requester: tide.textBody,
+  label: tide.text2,
 } as const;
 
 /** The report issue button of a Seerr page, Seerr's warning yellow. */
@@ -78,18 +81,18 @@ export const SeerrIssueColors = {
 
 /** The surfaces of a sheet: its background, a group of rows, their lines. */
 export const SheetColors = {
-  background: "#171717",
-  group: "#212121",
-  separator: "#303030",
-  secondaryText: "#9ba1a6",
-  idle: "#5a5a5a",
+  background: tide.sheet,
+  group: tide.surface2,
+  separator: tide.surface3,
+  secondaryText: tide.text2,
+  idle: tide.text3,
 } as const;
 
 /** The background of a page drawn under a parallax header (ParallaxPage). */
 export const ParallaxPageColors = {
-  background: "black",
+  background: tide.bg,
   /** The background, see-through, for a fade into it. */
-  clear: "rgba(0, 0, 0, 0)",
+  clear: withAlpha(tide.bg, 0),
 } as const;
 
 /**

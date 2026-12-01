@@ -97,6 +97,18 @@ export function AboutScreen() {
           />
         </ListGroup>
 
+        {/* Tide's component gallery, development builds only; not
+            translated, nobody else sees it. */}
+        {__DEV__ ? (
+          <ListGroup title='Development' style={styles.group}>
+            <ListItem
+              title='Design gallery'
+              onPress={() => router.push(aboutHrefs.designGallery)}
+              showArrow
+            />
+          </ListGroup>
+        ) : null}
+
         {/* TMDB's API terms: their notice, and a logo less prominent than
             the app's own marks, unmodified (upstream's copy of TMDB's
             "alt short" logo). */}
