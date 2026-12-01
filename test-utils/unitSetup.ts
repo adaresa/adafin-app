@@ -84,3 +84,12 @@ jest.mock(
   "@/modules/wifi-ssid",
   () => jest.requireActual("@/test-utils/stubModules").wifiSsidModule,
 );
+// AdaFin: upstream's specs cover upstream's features, so they run with every
+// feature AdaFin turns off turned on. adafin/features.test.tsx covers the off state.
+jest.mock("@/adafin/features", () => ({
+  ADAFIN_FEATURES: Object.fromEntries(
+    Object.keys(jest.requireActual("@/adafin/features").ADAFIN_FEATURES).map(
+      (name) => [name, true],
+    ),
+  ),
+}));

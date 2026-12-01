@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import { useEffect } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ADAFIN_FEATURES } from "@/adafin/features";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
@@ -91,18 +92,21 @@ function SettingsMobile() {
         )}
 
         {/* On every phone: Quick Connect needs no local network access.
-            Covered by components/companion/companionLoginEntry.test.tsx. */}
-        <View className='mb-4'>
-          <ListGroup title={t("pairing.pair_with_phone_title")}>
-            <ListItem
-              onPress={() =>
-                router.push("/(auth)/(tabs)/(more)/companion-login")
-              }
-              title={t("pairing.pair_with_phone")}
-              textColor='blue'
-            />
-          </ListGroup>
-        </View>
+            Covered by components/companion/companionLoginEntry.test.tsx.
+            AdaFin: off with TV QR sign-in (adafin/features.ts). */}
+        {ADAFIN_FEATURES.tvQrSignIn && (
+          <View className='mb-4'>
+            <ListGroup title={t("pairing.pair_with_phone_title")}>
+              <ListItem
+                onPress={() =>
+                  router.push("/(auth)/(tabs)/(more)/companion-login")
+                }
+                title={t("pairing.pair_with_phone")}
+                textColor='blue'
+              />
+            </ListGroup>
+          </View>
+        )}
 
         <View className='mb-4'>
           <AppLanguageSelector />
@@ -162,6 +166,17 @@ function SettingsMobile() {
         </View>
 
         <StorageSettings />
+
+        {/* AdaFin: version, source, licences (adafin/about/). */}
+        <View className='mt-4'>
+          <ListGroup>
+            <ListItem
+              onPress={() => router.push("/settings/about/page")}
+              showArrow
+              title={t("adafin.about.title")}
+            />
+          </ListGroup>
+        </View>
       </View>
     </ScrollView>
   );

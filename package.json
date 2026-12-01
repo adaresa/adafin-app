@@ -23,6 +23,8 @@
     "doctor": "expo-doctor",
     "i18n:check": "bun scripts/check-i18n-keys.ts",
     "fork:check": "bun adafin/scripts/check-fork.ts",
+    "licenses": "bun adafin/scripts/generate-licenses.ts",
+    "eas-build-post-install": "bun adafin/scripts/generate-licenses.ts",
     "i18n:fix-unused": "bun scripts/check-i18n-keys.ts --fix-unused",
     "test:unit": "jest",
     "test:coverage": "jest --coverage",
@@ -146,6 +148,10 @@
   },
   "expo": {
     "autolinking": {
+      "exclude": [
+        "expo-camera",
+        "expo-location"
+      ],
       "android": {
         "buildFromSource": [
           "expo-image"

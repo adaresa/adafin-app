@@ -21,6 +21,7 @@
       "!e2e/syncplay/.state",
       "!e2e/syncplay/artifacts",
       "!docs/jellyfin-openapi-stable.json",
+      "!adafin/about/licenses.generated.json",
       "!**/*.svg",
       "!.reassure"
     ]

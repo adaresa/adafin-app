@@ -7,7 +7,9 @@
  * - a component in `adafin/` uses `className`, which NativeWind drops there;
  * - an English string shown to users says "Streamyfin";
  * - an identity field in app.json or eas.json still carries upstream's
- *   name, bundle identifier, Apple team, App Store app or EAS project.
+ *   name, bundle identifier, Apple team, App Store app or EAS project, or
+ *   any file names upstream's Expo project (push tokens are minted for it);
+ * - the About screen's licence list no longer matches node_modules.
  *
  * Comments, type names and internal identifiers may keep upstream's name:
  * renaming them would turn every upstream merge into conflicts.
@@ -15,6 +17,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { buildLicenseDocument, serialize } from "./licenses";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const problems: string[] = [];
@@ -44,13 +47,43 @@ const NAVIGATION_IMPORT =
 const UNSTYLED = /^adafin\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
-const files = execFileSync(
+const allFiles = execFileSync(
   "git",
   ["ls-files", "--cached", "--others", "--exclude-standard"],
   { cwd: ROOT, encoding: "utf8" },
 )
   .split("\n")
-  .filter((file) => SOURCE_FILE.test(file));
+  .filter(Boolean);
+const files = allFiles.filter((file) => SOURCE_FILE.test(file));
+
+// --- Upstream's Expo project (any file) ----------------------------------------
+// Push tokens are minted for an Expo project: with upstream's ID hard-coded, an
+// AdaFin install registered its token under Streamyfin's project. The ID now
+// comes from app.json (expo.extra.eas.projectId) at runtime and must not come
+// back as a literal anywhere, comments and docs included. Assembled from parts
+// so this file does not trip its own check.
+const UPSTREAM_EXPO_PROJECT = [
+  "e79219d1",
+  "797f",
+  "4fbe",
+  "9fa1",
+  "cfd360690a68",
+].join("-");
+for (const file of allFiles) {
+  let text: string;
+  try {
+    text = readFileSync(join(ROOT, file), "utf8");
+  } catch {
+    continue; // deleted in the working tree, or a directory entry
+  }
+  if (text.includes("\0")) continue; // binary
+  const line = text
+    .split("\n")
+    .findIndex((l) => l.toLowerCase().includes(UPSTREAM_EXPO_PROJECT));
+  if (line !== -1) {
+    problems.push(`${file}:${line + 1}: upstream's Expo project ID`);
+  }
+}
 
 for (const file of files) {
   let text: string;
@@ -132,8 +165,10 @@ walkStrings(expo.ios?.infoPlist ?? {}, "expo.ios.infoPlist", (path, text) => {
 // --- Identity ----------------------------------------------------------------
 
 /** Upstream's identity values; none may appear in an identity field. */
-const UPSTREAM_IDENTITY =
-  /streamyfin|fredrikburmester|MWD5K362T8|6593660679|e79219d1-797f-4fbe-9fa1-cfd360690a68/i;
+const UPSTREAM_IDENTITY = new RegExp(
+  `streamyfin|fredrikburmester|MWD5K362T8|6593660679|${UPSTREAM_EXPO_PROJECT}`,
+  "i",
+);
 
 const identityFields: Record<string, unknown> = {
   "app.json expo.name": expo.name,
@@ -166,6 +201,23 @@ if (expo.ios?.bundleIdentifier !== "com.kvaus.adafin") {
   problems.push(
     `app.json expo.ios.bundleIdentifier: "${expo.ios?.bundleIdentifier}", expected "com.kvaus.adafin"`,
   );
+}
+
+// --- Licences ------------------------------------------------------------------
+// The About screen's licence list is generated from node_modules. A dependency
+// added, removed or bumped (an upstream merge, most often) leaves it stale.
+
+const LICENSES_FILE = "adafin/about/licenses.generated.json";
+try {
+  const expected = serialize(buildLicenseDocument({ rootDir: ROOT }));
+  const current = readFileSync(join(ROOT, LICENSES_FILE), "utf8");
+  if (current.replace(/\r\n/g, "\n") !== expected) {
+    problems.push(
+      `${LICENSES_FILE} is out of date: run \`bun run licenses\` and commit it`,
+    );
+  }
+} catch (error) {
+  problems.push(`${LICENSES_FILE}: ${(error as Error).message}`);
 }
 
 // --- Report --------------------------------------------------------------------

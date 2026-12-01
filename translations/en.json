@@ -1590,6 +1590,30 @@
     "close": "Close"
   },
   "adafin": {
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "source_code": "Source code",
+      "privacy_policy": "Privacy policy",
+      "support": "Support",
+      "based_on": "AdaFin is based on {{upstream}}, an open-source Jellyfin client, and is published under the same licence, the Mozilla Public License 2.0. AdaFin is not affiliated with or endorsed by the {{upstream}} project.",
+      "licenses": "Licences",
+      "app_license": "AdaFin licence (MPL-2.0)",
+      "upstream_project": "{{upstream}} on GitHub",
+      "player_notice": "Video player (GPL notice)",
+      "player_title": "Video player",
+      "open_source_licenses": "Open-source licences",
+      "tmdb_notice": "Movie and show details in requests come from TMDB. AdaFin uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
+      "player_uses": "On iPhone, AdaFin plays video with MPVKit, which is built from mpv, FFmpeg and the libraries listed below. MPVKit is licensed under the GNU General Public License version 3 (GPL-3.0).",
+      "player_gpl": "Because AdaFin for iPhone includes MPVKit, the app as a whole is distributed under the terms of the GPL-3.0. You may copy, change and share it under that licence. The complete source code of this version, including its build configuration, is at {{url}}.",
+      "player_warranty": "AdaFin comes with absolutely no warranty, to the extent permitted by law. The licence texts below give the details.",
+      "player_components": "Components",
+      "section_player": "Video player",
+      "section_ios": "iOS libraries",
+      "section_npm": "JavaScript packages",
+      "no_license_file": "This package ships no licence file. It is published under the {{license}} licence; its source has the full text.",
+      "license_not_found": "This licence is not part of this version."
+    },
     "manhwa": {
       "search_placeholder": "Search titles",
       "continue_reading": "Continue Reading",

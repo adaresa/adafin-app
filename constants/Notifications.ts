@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 /**
@@ -41,11 +42,13 @@ export const SESSIONS_TASK_INTERVAL_MINUTES = 15;
 export const SESSIONS_TASK_INTERVAL_KEY = "sessionsTaskIntervalMinutes";
 
 /**
- * The EAS project an Expo push token is minted for. `app.json`
- * (`expo.extra.eas.projectId`) is the canonical source; the string is repeated
- * here because token fetches need it at runtime.
+ * The EAS project an Expo push token is minted for, read from `app.json`
+ * (`expo.extra.eas.projectId`) at runtime. AdaFin: upstream repeated its own
+ * project's ID here as a literal, which minted AdaFin's tokens under
+ * Streamyfin's project; `fork:check` now rejects that ID anywhere.
  */
-export const EXPO_PROJECT_ID = "e79219d1-797f-4fbe-9fa1-cfd360690a68";
+export const EXPO_PROJECT_ID: string | undefined =
+  Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 
 /** Set once the app asked for notifications, so it asks once per install. */
 export const PERMISSION_ASKED_KEY = "hasAskedForNotificationPermission";

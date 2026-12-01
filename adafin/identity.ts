@@ -14,6 +14,25 @@ export const ADAFIN_CLIENT_NAME = "AdaFin";
 export const ADAFIN_SOURCE_URL = "https://github.com/adaresa/adafin-app";
 
 /**
+ * The project AdaFin is a fork of, named in Settings → About. A constant
+ * rather than translation text: `fork:check` rejects "Streamyfin" in en.json
+ * so a leftover upstream string cannot slip through.
+ */
+export const UPSTREAM_PROJECT = {
+  name: "Streamyfin",
+  url: "https://github.com/streamyfin/streamyfin",
+} as const;
+
+/**
+ * The privacy policy and support pages (drafts in `docs/privacy-policy.md`
+ * and `docs/support.md`). App Store review needs the privacy policy reachable
+ * from inside the app (guideline 5.1.1(i)); About shows each row once set.
+ * TODO(app store): set once Kasper has published them.
+ */
+export const ADAFIN_PRIVACY_POLICY_URL: string | undefined = undefined;
+export const ADAFIN_SUPPORT_URL: string | undefined = undefined;
+
+/**
  * The App Store listing, reported to Jellyfin in the session capabilities.
  * TODO(app store): set once the app has a listing.
  */

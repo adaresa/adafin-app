@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Platform } from "react-native";
+import { ADAFIN_FEATURES } from "@/adafin/features";
 import { getSSID } from "@/modules/wifi-ssid";
 
 export type PermissionStatus =
@@ -28,7 +29,12 @@ export interface UseWifiSSIDReturn {
 const WifiSsidContext = createContext<UseWifiSSIDReturn | null>(null);
 
 // WiFi SSID is not available on tvOS, and expo-location isn't needed there.
-const Location = Platform.isTV ? null : require("expo-location");
+// AdaFin: nor while home Wi-Fi switching is off; expo-location is then not
+// linked into the app at all (adafin/features.ts).
+const Location =
+  Platform.isTV || !ADAFIN_FEATURES.homeWifiSwitching
+    ? null
+    : require("expo-location");
 
 const POLL_INTERVAL_MS = 10_000;
 
@@ -63,9 +69,9 @@ export function WifiSsidProvider({ children }: Props): React.ReactElement {
   const [ssid, setSSID] = useState<string | null>(null);
   const [connectedToWifi, setConnectedToWifi] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>(
-    Platform.isTV ? "unavailable" : "undetermined",
+    Platform.isTV || !Location ? "unavailable" : "undetermined",
   );
-  const [isLoading, setIsLoading] = useState(!Platform.isTV);
+  const [isLoading, setIsLoading] = useState(!Platform.isTV && !!Location);
 
   const fetchSSID = useCallback(async () => {
     if (Platform.isTV) return;
