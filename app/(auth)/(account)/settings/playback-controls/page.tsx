@@ -1,13 +1,13 @@
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GestureControls } from "@/components/settings/GestureControls";
-import { MediaProvider } from "@/components/settings/MediaContext";
-import { MediaToggles } from "@/components/settings/MediaToggles";
-import { MpvBufferSettings } from "@/components/settings/MpvBufferSettings";
-import { MpvVoSettings } from "@/components/settings/MpvVoSettings";
-import { PlaybackControlsSettings } from "@/components/settings/PlaybackControlsSettings";
-import { QualitySettings } from "@/components/settings/QualitySettings";
-import { VideoPlayerSelector } from "@/components/settings/VideoPlayerSelector";
+import { GestureControls } from "@/features/settings/GestureControls";
+import { MediaProvider } from "@/features/settings/MediaContext";
+import { MediaToggles } from "@/features/settings/MediaToggles";
+import { MpvBufferSettings } from "@/features/settings/MpvBufferSettings";
+import { MpvVoSettings } from "@/features/settings/MpvVoSettings";
+import { PlaybackControlsSettings } from "@/features/settings/PlaybackControlsSettings";
+import { QualitySettings } from "@/features/settings/QualitySettings";
+import { VideoPlayerSelector } from "@/features/settings/VideoPlayerSelector";
 
 export default function PlaybackControlsPage() {
   const insets = useSafeAreaInsets();

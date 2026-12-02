@@ -31,12 +31,12 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { isConnectivityError } from "@/utils/errors";
 import { supportsQuickConnectForOtherUsers } from "@/utils/jellyfin/serverVersion";
 import { isQuickConnectEnabled } from "@/utils/seerrQuickConnect";
-import { Button } from "../Button";
-import { Text } from "../common/Text";
-import { PinInput } from "../inputs/PinInput";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
-import { PlatformDropdown } from "../PlatformDropdown";
+import { Button } from "../../components/Button";
+import { Text } from "../../components/common/Text";
+import { PinInput } from "../../components/inputs/PinInput";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
+import { PlatformDropdown } from "../../components/PlatformDropdown";
 
 interface Props extends ViewProps {}
 

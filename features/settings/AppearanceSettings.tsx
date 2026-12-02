@@ -3,12 +3,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import DisabledSetting from "@/components/settings/DisabledSetting";
+import DisabledSetting from "@/features/settings/DisabledSetting";
 import useRouter from "@/hooks/useAppRouter";
 import { isHeroCarouselAvailable } from "@/modules";
 import { useSettings } from "@/utils/atoms/settings";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 export const AppearanceSettings: React.FC = () => {
   const router = useRouter();

@@ -102,7 +102,7 @@ jest.mock("@/components/JellyfinServerDiscovery", () => ({
 jest.mock("@/components/PreviousServersList", () => ({
   PreviousServersList: () => null,
 }));
-jest.mock("@/components/settings/CustomHeaderSheet", () => ({
+jest.mock("@/features/settings/CustomHeaderSheet", () => ({
   CustomHeaderSheet: () => null,
 }));
 jest.mock("@/providers/GlobalModalProvider", () => ({

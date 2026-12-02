@@ -10,9 +10,9 @@ import {
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 // Labeled Native vs Classic, not "MPV": both players run the same MPV
 // engine, the choice is only which controls layer renders. The mpv/exoplayer

@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getVersionInfo } from "@/utils/version";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 interface Props extends ViewProps {}
 

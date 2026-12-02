@@ -9,17 +9,17 @@ import { Platform, TouchableOpacity, View, type ViewProps } from "react-native";
 import { Input } from "@/components/common/Input";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Stepper } from "@/components/inputs/Stepper";
-import { SubtitlePreview } from "@/components/settings/SubtitlePreview";
+import { SubtitlePreview } from "@/features/settings/SubtitlePreview";
 import {
   AudioTranscodeMode,
   defaultValues,
   useSettings,
 } from "@/utils/atoms/settings";
 import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
-import { PlatformDropdown } from "../PlatformDropdown";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
+import { PlatformDropdown } from "../../components/PlatformDropdown";
 import { useMedia } from "./MediaContext";
 
 interface Props extends ViewProps {}

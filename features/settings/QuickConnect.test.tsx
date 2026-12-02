@@ -13,7 +13,7 @@ import {
 import { AxiosError, type AxiosResponse } from "axios";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { AccessibilityInfo, Alert } from "react-native";
-import { QuickConnect } from "@/components/settings/QuickConnect";
+import { QuickConnect } from "@/features/settings/QuickConnect";
 import { userAtom } from "@/providers/JellyfinProvider";
 
 const mockAuthorize = jest.fn();
@@ -81,7 +81,7 @@ jest.mock("react-i18next", () => ({
 }));
 // The native menu is not what is under test: the trigger shows who is
 // picked, and every option is a menu item that can be pressed.
-jest.mock("../PlatformDropdown", () => ({
+jest.mock("../../components/PlatformDropdown", () => ({
   PlatformDropdown: ({
     trigger,
     groups,

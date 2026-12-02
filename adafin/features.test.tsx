@@ -29,20 +29,20 @@ jest.mock("@/providers/JellyfinProvider", () => {
 jest.mock("@/components/common/HeaderButton", () => ({
   HeaderButton: () => null,
 }));
-jest.mock("@/components/settings/AppLanguageSelector", () => ({
+jest.mock("@/features/settings/AppLanguageSelector", () => ({
   AppLanguageSelector: () => null,
 }));
-jest.mock("@/components/settings/QuickConnect", () => ({
+jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
-jest.mock("@/components/settings/StorageSettings", () => ({
+jest.mock("@/features/settings/StorageSettings", () => ({
   StorageSettings: () => null,
 }));
-jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
-jest.mock("@/components/settings/CustomHeadersSettings", () => ({
+jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
+jest.mock("@/features/settings/CustomHeadersSettings", () => ({
   CustomHeadersSettings: () => null,
 }));
-jest.mock("@/components/settings/LocalNetworkSettings", () => ({
+jest.mock("@/features/settings/LocalNetworkSettings", () => ({
   LocalNetworkSettings: () => {
     const { Text } = jest.requireActual("react-native");
     return <Text>local-network-settings</Text>;

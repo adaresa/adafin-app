@@ -19,9 +19,9 @@ import {
   lastMeasureLabel,
 } from "@/utils/autoBitrateLabels";
 import { bitrateLabel } from "@/utils/bitrate";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 /** The radio choices of one Auto setting, the one set marked. */
 const choices = <T extends number>(

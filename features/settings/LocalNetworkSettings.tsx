@@ -16,11 +16,11 @@ import {
 } from "@/utils/secureCredentials";
 import { getExplicitServerUrl, isHttpUrl } from "@/utils/serverUrl/candidates";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
-import { Button } from "../Button";
-import { ServerUrlField } from "../common/ServerUrlField";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Button } from "../../components/Button";
+import { ServerUrlField } from "../../components/common/ServerUrlField";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 const DEFAULT_CONFIG: LocalNetworkConfig = {
   localUrl: "",

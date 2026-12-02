@@ -20,13 +20,13 @@ import {
 import { seerrProbe } from "@/utils/serverUrl/probes/seerr";
 import { resolveServerUrl } from "@/utils/serverUrl/resolve";
 import { store } from "@/utils/store";
-import { Button } from "../Button";
-import { Input } from "../common/Input";
-import { ServerUrlField } from "../common/ServerUrlField";
-import { SettingSwitch } from "../common/SettingSwitch";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Button } from "../../components/Button";
+import { Input } from "../../components/common/Input";
+import { ServerUrlField } from "../../components/common/ServerUrlField";
+import { SettingSwitch } from "../../components/common/SettingSwitch";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 import { CustomHeaderSelector } from "./CustomHeaderSelector";
 
 export const SeerrSettings = () => {

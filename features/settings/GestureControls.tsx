@@ -6,15 +6,15 @@ import { Platform, View, type ViewProps } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
-import DisabledSetting from "@/components/settings/DisabledSetting";
+import DisabledSetting from "@/features/settings/DisabledSetting";
 import {
   getActiveVideoPlayer,
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 interface Props extends ViewProps {}
 

@@ -6,16 +6,16 @@ import { View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
-import DisabledSetting from "@/components/settings/DisabledSetting";
-import { stillWatchingPresetLabel } from "@/components/settings/stillWatchingPresetLabel";
 import { STILL_WATCHING_PRESET_ORDER } from "@/constants/StillWatching";
+import DisabledSetting from "@/features/settings/DisabledSetting";
+import { stillWatchingPresetLabel } from "@/features/settings/stillWatchingPresetLabel";
 import useRouter from "@/hooks/useAppRouter";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { ScreenOrientationEnum, useSettings } from "@/utils/atoms/settings";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";
-import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
-import { ListItem } from "../list/ListItem";
+import { Text } from "../../components/common/Text";
+import { ListGroup } from "../../components/list/ListGroup";
+import { ListItem } from "../../components/list/ListItem";
 
 export const PlaybackControlsSettings: React.FC = () => {
   const router = useRouter();

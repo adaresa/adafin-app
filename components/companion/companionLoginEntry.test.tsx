@@ -18,16 +18,16 @@ jest.mock("@/providers/JellyfinProvider", () => {
 jest.mock("@/components/common/HeaderButton", () => ({
   HeaderButton: () => null,
 }));
-jest.mock("@/components/settings/AppLanguageSelector", () => ({
+jest.mock("@/features/settings/AppLanguageSelector", () => ({
   AppLanguageSelector: () => null,
 }));
-jest.mock("@/components/settings/QuickConnect", () => ({
+jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
-jest.mock("@/components/settings/StorageSettings", () => ({
+jest.mock("@/features/settings/StorageSettings", () => ({
   StorageSettings: () => null,
 }));
-jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
+jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 // The Notifications row asks the server's plugin first: here no plugin
 // answers, as on a server whose plugin does not serve the routes.
 jest.mock("@/hooks/useMyNotifications", () => ({
