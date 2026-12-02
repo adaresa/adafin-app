@@ -12,6 +12,10 @@ jest.mock("@/adafin/manhwa/progress/progressSync", () => ({
   recordProgress: (...args: unknown[]) => mockRecordProgress(...args),
   flushProgress: () => Promise.resolve(undefined),
 }));
+const mockRemember = jest.fn();
+jest.mock("@/adafin/manhwa/progress/places", () => ({
+  knownPlaces: { remember: (...args: unknown[]) => mockRemember(...args) },
+}));
 
 const SCOPE = { serverKey: "https://media.example.com", userId: "user-1" };
 const PAGES: ReaderPage[] = Array.from({ length: 10 }, (_, index) => ({
@@ -34,6 +38,7 @@ const setup = (openedAt: number) => {
         seriesId: "SERIES1",
         pages: PAGES,
         openedAt,
+        chapterNumber: "52",
       }),
     { wrapper },
   );
@@ -45,6 +50,7 @@ const positions = () =>
 beforeEach(() => {
   jest.useFakeTimers();
   mockRecordProgress.mockClear();
+  mockRemember.mockClear();
 });
 
 afterEach(() => {
@@ -116,5 +122,27 @@ describe("useReaderProgress", () => {
     result.current.commit();
     await unmount();
     expect(positions()).toEqual([4]);
+  });
+
+  // M10: the cards read this place while the bridge library still lags.
+  test("keeps the place it writes, with the chapter's number", async () => {
+    const { result } = await setup(1);
+    result.current.onUserScroll();
+    result.current.onPosition(6);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(mockRemember).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...SCOPE,
+        seriesId: "SERIES1",
+        bookId: "BOOK1",
+        number: "52",
+        page: 6,
+        pages: 10,
+      }),
+    );
+    const { at } = mockRemember.mock.calls[0][0];
+    expect(new Date(at).toISOString()).toBe(
+      mockRecordProgress.mock.calls[0][0].modified,
+    );
   });
 });

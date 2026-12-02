@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
 import { useCallback } from "react";
+import { useCastOrDevicePlay } from "@/components/PlayButton";
 import useRouter from "@/hooks/useAppRouter";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import type { HomeAction } from "./cards";
@@ -11,17 +12,30 @@ import type { HomeAction } from "./cards";
  * "where you left off", the default tracks from the settings, SyncPlay and the
  * native player handled there); anything else opens a page, the reader among
  * them at its saved page.
+ *
+ * With a Chromecast connected, Resume and Play first ask "Chromecast or this
+ * device", through the detail page's own flow (`useCastOrDevicePlay`, M10).
+ * A downloaded copy played offline never asks.
  */
 export const useHomeActions = () => {
   const router = useRouter();
   const playMedia = usePlayMedia();
+  const castOrDevice = useCastOrDevicePlay();
 
   const play = useCallback(
     (item: BaseItemDto, offline = false) => {
       if (!item.Id) return;
-      void playMedia({ itemId: item.Id, offline }, { item });
+      if (offline) {
+        void playMedia({ itemId: item.Id, offline }, { item });
+        return;
+      }
+      void castOrDevice({
+        item,
+        playRequest: { itemId: item.Id, offline: false },
+        positionTicks: item.UserData?.PlaybackPositionTicks ?? 0,
+      });
     },
-    [playMedia],
+    [playMedia, castOrDevice],
   );
 
   const open = useCallback((href: Href) => router.push(href), [router]);

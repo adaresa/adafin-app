@@ -27,6 +27,12 @@ export interface LibrarySeries {
   newChapters: string[];
   /** ISO time the series was last read, when it was ever started. */
   lastReadAt?: string;
+  /**
+   * ISO time the newest of `newChapters` arrived. Optional and not sent by
+   * the bridge yet (it keeps the time): Read's New chapters groups by it, and
+   * falls back to the chapters' own dates without it.
+   */
+  newAt?: string;
   resume: ResumeTarget | null;
   progressUnavailable: boolean;
 }
@@ -63,6 +69,7 @@ const parseSeries = (
   const title = text(value.title);
   if (!id || !title) return;
   const lastReadAt = text(value.lastReadAt);
+  const newAt = text(value.newAt);
   return {
     id,
     title,
@@ -83,6 +90,7 @@ const parseSeries = (
     ...(lastReadAt && !Number.isNaN(Date.parse(lastReadAt))
       ? { lastReadAt }
       : {}),
+    ...(newAt && !Number.isNaN(Date.parse(newAt)) ? { newAt } : {}),
     resume: parseResume(value.resume),
     progressUnavailable: value.progressUnavailable === true,
   };

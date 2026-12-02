@@ -105,23 +105,53 @@ export interface ItemLayout {
  */
 export type LayoutOf = (index: number) => ItemLayout | undefined;
 
-/** Index of the page that covers `y`, clamped to the strip; -1 when empty. */
+/**
+ * The top of each page as the strip really has it. FlashList's layouts are
+ * taken as they are while they run down the strip; from the first one that
+ * sits above the page before it, each page is placed right after the one
+ * before, by its height. Right after a jump to a page (the reader opening at
+ * its saved place), FlashList keeps the positions of the pages after it from
+ * before the jump, while their heights are right: a chapter opened at page 8
+ * of 17 said "13 / 17" (M10). Stops at the first page with no layout.
+ */
+export const pageTops = (layoutOf: LayoutOf, count: number): number[] => {
+  const tops: number[] = [];
+  let previous: ItemLayout | undefined;
+  let stale = false;
+  for (let index = 0; index < count; index++) {
+    const layout = layoutOf(index);
+    if (!layout) break;
+    let top = layout.y;
+    if (previous) {
+      const previousTop = tops[index - 1];
+      if (stale || top < previousTop) {
+        stale = true;
+        top = previousTop + previous.height;
+      }
+    }
+    tops.push(top);
+    previous = layout;
+  }
+  return tops;
+};
+
+/**
+ * Index of the page that covers `y`, clamped to the strip; -1 when empty. A
+ * chapter has at most a few hundred pages, so walking them is cheap.
+ */
 export const pageIndexAt = (
   layoutOf: LayoutOf,
   count: number,
   y: number,
+  tops: number[] = pageTops(layoutOf, count),
 ): number => {
   if (count <= 0) return -1;
-  let low = 0;
-  let high = count - 1;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    const top = layoutOf(middle)?.y;
-    if (top === undefined) return low;
-    if (top <= y) low = middle;
-    else high = middle - 1;
+  let found = 0;
+  for (let index = 0; index < tops.length; index++) {
+    if (tops[index] > y) break;
+    found = index;
   }
-  return low;
+  return found;
 };
 
 /**
@@ -137,6 +167,7 @@ export const readingPosition = (
   viewportHeight: number,
 ): number => {
   if (count <= 0) return 0;
+  const tops = pageTops(layoutOf, count);
   const last = layoutOf(count - 1);
   // Only a last page the list has measured: its estimate can sit far above
   // the real one, and a chapter opened at page 8 from its downloaded copy
@@ -144,12 +175,18 @@ export const readingPosition = (
   // views stop on fractional pixels.
   if (
     last &&
+    tops.length === count &&
     last.isHeightMeasured !== false &&
-    scrollY + viewportHeight >= last.y + last.height - 1
+    scrollY + viewportHeight >= tops[count - 1] + last.height - 1
   ) {
     return count;
   }
-  const index = pageIndexAt(layoutOf, count, scrollY + viewportHeight / 2);
+  const index = pageIndexAt(
+    layoutOf,
+    count,
+    scrollY + viewportHeight / 2,
+    tops,
+  );
   // A page placed by an estimate is no position yet: 0, which the reader
   // ignores until the list has measured where the pages really are.
   if (layoutOf(index)?.isHeightMeasured === false) return 0;

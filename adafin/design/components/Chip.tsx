@@ -12,6 +12,8 @@ export interface ChipProps {
   /** A filter that is on. */
   selected?: boolean;
   onPress?: () => void;
+  /** What a tap does, when the label alone does not say ("Sort order"). */
+  accessibilityHint?: string;
 }
 
 /**
@@ -19,7 +21,13 @@ export interface ChipProps {
  * hairline outline, for Watch's and Read's shortcuts and filters. Selected,
  * it fills with accentSoft and its text turns accent.
  */
-export function Chip({ label, icon, selected, onPress }: ChipProps) {
+export function Chip({
+  label,
+  icon,
+  selected,
+  onPress,
+  accessibilityHint,
+}: ChipProps) {
   const color = selected ? tide.accentText : tide.text;
   return (
     <PressableScale
@@ -27,6 +35,7 @@ export function Chip({ label, icon, selected, onPress }: ChipProps) {
       disabled={!onPress}
       accessibilityRole='button'
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ selected: Boolean(selected) }}
       style={[styles.chip, selected && styles.selected]}
     >

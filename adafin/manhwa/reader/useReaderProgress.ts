@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { MANHWA_PROGRESS_SETTLE_MS } from "@/adafin/constants";
 import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
+import { knownPlaces } from "@/adafin/manhwa/progress/places";
 import type { ProgressScope } from "@/adafin/manhwa/progress/progressQueue";
 import {
   flushProgress,
@@ -17,6 +18,8 @@ interface Options {
   pages: readonly ReaderPage[];
   /** The page the chapter opened at. */
   openedAt: number;
+  /** The chapter's number, for the cards that show where the reader left. */
+  chapterNumber?: string;
 }
 
 /**
@@ -37,6 +40,7 @@ export const useReaderProgress = ({
   seriesId,
   pages,
   openedAt,
+  chapterNumber,
 }: Options) => {
   const queryClient = useQueryClient();
   const state = useRef({
@@ -45,25 +49,38 @@ export const useReaderProgress = ({
     recorded: openedAt,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   });
-  const latest = useRef({ scope, bookId, seriesId, pages });
-  latest.current = { scope, bookId, seriesId, pages };
+  const latest = useRef({ scope, bookId, seriesId, pages, chapterNumber });
+  latest.current = { scope, bookId, seriesId, pages, chapterNumber };
 
   const commit = useCallback(() => {
     const s = state.current;
     if (s.timer) clearTimeout(s.timer);
     s.timer = undefined;
     if (!s.armed || s.current === s.recorded) return;
-    const { scope, bookId, seriesId, pages } = latest.current;
+    const { scope, bookId, seriesId, pages, chapterNumber } = latest.current;
     const page = pages[s.current - 1];
     if (!page || !scope.serverKey || !scope.userId) return;
     s.recorded = s.current;
+    const now = Date.now();
+    // Kept after the queue sends it: the library can lag behind (M10).
+    if (seriesId) {
+      knownPlaces.remember({
+        ...scope,
+        seriesId,
+        bookId,
+        ...(chapterNumber ? { number: chapterNumber } : {}),
+        page: s.current,
+        pages: pages.length,
+        at: now,
+      });
+    }
     recordProgress({
       ...scope,
       bookId,
       seriesId,
       position: s.current,
       pagesCount: pages.length,
-      modified: new Date().toISOString(),
+      modified: new Date(now).toISOString(),
       href: page.fileName,
       mediaType: page.mediaType,
     });

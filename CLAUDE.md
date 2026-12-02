@@ -66,7 +66,7 @@ UI and headers:
 - `bottom-sheet-dismiss-before-present` | dismiss() on a BottomSheetModal that is not on screen leaves it unable to present, silently; follow `open` with useSheetOpenState
 - `sheets-draw-under-the-android-nav-bar` | use `@/hooks/useActionSheet`; `showModal` content goes in `SheetView` / `SheetScrollView`, a sheet's FlatList takes `useSheetContentPadding()`
 - `swiftui-host-dead-while-keyboard-is-up` | an @expo/ui Host honors the keyboard safe area, so a small one draws but takes no taps while a keyboard is up; set ignoreSafeArea='keyboard'
-- `flashlist-estimated-layouts-mislead-position` | getLayout answers for unrendered items with estimates (isHeightMeasured false); a position read from them jumped the manhwa reader to "13 / 13" at open
+- `flashlist-estimated-layouts-mislead-position` | getLayout answers for unrendered items with estimates (isHeightMeasured false), and after initialScrollIndex keeps stale y's for the items after the jump; both made the manhwa reader count "13" on page 8
 - `accessibility-value-undefined-clears-label` | on Android an accessibilityValue that turns undefined wipes the whole content description, label included; keep it an object with a text
 
 State and data:

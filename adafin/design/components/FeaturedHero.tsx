@@ -19,6 +19,14 @@ import { TideText } from "./TideText";
 
 /** The hero's height (mockup B: 540 on Home, 500 on Read). */
 export const FEATURED_HERO_HEIGHT = 520;
+/**
+ * How far a page scrolls before the status bar needs its backdrop: the
+ * hero's text block (eyebrow, two title lines, meta, button, dots) takes
+ * about 280 pt from its bottom, so it reaches the status bar at about
+ * height − 280. The fade starts a little before. Starting at height − 160
+ * left the title running under the clock (M10, on the emulator).
+ */
+export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const MARK_SIZE = 30;
 /** Where the title tops out: two lines of the hero title. */
 const TITLE_LINES = 2;
@@ -61,6 +69,11 @@ export interface FeaturedHeroProps {
   onPress?: () => void;
   /** Top right, over the artwork: the avatar, Read's add button. */
   trailing?: ReactNode;
+  /**
+   * The tab's title top left instead of the Adafin mark (Read, mockup B):
+   * the hero is the top of a tab whose name the bar does not show.
+   */
+  heading?: string;
   /** Page dots when the hero rotates through several titles. */
   pages?: { count: number; index: number };
   height?: number;
@@ -84,6 +97,7 @@ export function FeaturedHero({
   secondaryAction,
   onPress,
   trailing,
+  heading,
   pages,
   height = FEATURED_HERO_HEIGHT,
   safeAreaTop = true,
@@ -131,11 +145,22 @@ export function FeaturedHero({
         style={[styles.top, { top: topInset + 6 }]}
         pointerEvents='box-none'
       >
-        <AdafinMark
-          size={MARK_SIZE}
-          color={tide.text}
-          accessibilityLabel='Adafin'
-        />
+        {heading ? (
+          <TideText
+            variant='largeTitle'
+            accessibilityRole='header'
+            numberOfLines={1}
+            style={styles.heading}
+          >
+            {heading}
+          </TideText>
+        ) : (
+          <AdafinMark
+            size={MARK_SIZE}
+            color={tide.text}
+            accessibilityLabel='Adafin'
+          />
+        )}
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       </View>
 
@@ -200,6 +225,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   trailing: { flexDirection: "row", gap: 10 },
+  // The tab's title sits on whatever the artwork is: a soft shadow keeps it
+  // readable on a light cover, as the system's titles over images do.
+  heading: {
+    flexShrink: 1,
+    textShadowColor: "rgba(0, 0, 0, 0.55)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
+  },
   bottom: {
     position: "absolute",
     left: layout.screenMargin,

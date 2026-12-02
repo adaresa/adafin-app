@@ -13,6 +13,8 @@ export interface Chapter {
   pagesCount: number;
   /** Komga's file hash, for spotting a swapped edition later (M4). */
   fileHash?: string;
+  /** When the chapter was added to the server (Komga's `created`), ISO. */
+  addedAt?: string;
   progress?: {
     page: number;
     completed: boolean;
@@ -74,6 +76,10 @@ export const parseChapter = (
       typeof media.pagesCount === "number" ? Math.max(0, media.pagesCount) : 0,
     ...(typeof value.fileHash === "string" && value.fileHash
       ? { fileHash: value.fileHash }
+      : {}),
+    ...(typeof value.created === "string" &&
+    !Number.isNaN(Date.parse(value.created))
+      ? { addedAt: value.created }
       : {}),
     ...(progress
       ? {

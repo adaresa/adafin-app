@@ -12,7 +12,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide, withAlpha } from "@/adafin/design/colors";
 import { EmptyState, FeedEnd } from "@/adafin/design/components/EmptyState";
-import { FEATURED_HERO_HEIGHT } from "@/adafin/design/components/FeaturedHero";
+import {
+  FEATURED_HERO_HEIGHT,
+  FEATURED_HERO_TEXT_REACH,
+} from "@/adafin/design/components/FeaturedHero";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import {
@@ -22,13 +25,12 @@ import {
   heroModel,
   newCard,
   recentCard,
-  titleHref,
 } from "./cards";
 import type { HomeEntry } from "./feed";
-import { HomeExtras } from "./HomeExtras";
 import { HomeHero, HomeTopBar } from "./HomeHero";
 import { HomeRow, HomeRowSkeleton } from "./HomeRow";
 import { OfflineHome } from "./OfflineHome";
+import { useContinueMenu } from "./useContinueMenu";
 import { useHomeActions } from "./useHomeActions";
 import { useHomeCardContext } from "./useHomeCardContext";
 import { useHomeFeed } from "./useHomeFeed";
@@ -97,8 +99,9 @@ export function HomeScreen() {
     [feed.continue],
   );
 
-  // Continue resumes: a video plays where it was left; a chapter opens the
-  // reader at its page (the card's route). A long press opens the title.
+  // Continue resumes: a video plays where it was left (or on the Chromecast,
+  // asked first); a chapter opens the reader at its page (the card's route).
+  // A long press offers the title's page and Remove from Continue.
   const resume = useCallback(
     (card: CardModel) => {
       const entry = continueByKey.get(card.id);
@@ -110,13 +113,14 @@ export function HomeScreen() {
     },
     [continueByKey, actions],
   );
-  const openTitle = useCallback(
+  const continueMenu = useContinueMenu({ open: actions.open, row: "continue" });
+  const openMenu = useCallback(
     (card: CardModel) => {
       const entry = continueByKey.get(card.id);
-      const href = entry ? titleHref(entry) : card.route;
-      if (href) actions.open(href);
+      if (entry) continueMenu(entry, card.title);
+      else if (card.route) actions.open(card.route);
     },
-    [continueByKey, actions],
+    [continueByKey, continueMenu, actions],
   );
 
   const refresh = useCallback(async () => {
@@ -149,7 +153,7 @@ export function HomeScreen() {
     recentCards.length === 0;
 
   // The status bar gets a backdrop once the hero has scrolled under it.
-  const backdropFrom = hero.length > 0 ? FEATURED_HERO_HEIGHT - 160 : 0;
+  const backdropFrom = hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0;
   const backdropOpacity = scrollY.interpolate({
     inputRange: [backdropFrom, backdropFrom + STATUS_BACKDROP_FADE],
     outputRange: [0, 1],
@@ -204,7 +208,7 @@ export function HomeScreen() {
               shape='continue'
               first={hero.length === 0}
               onPress={resume}
-              onLongPress={openTitle}
+              onLongPress={openMenu}
             />
             <HomeRow
               title={t("adafin.home.new_for_you")}
@@ -241,7 +245,6 @@ export function HomeScreen() {
           />
         ) : null}
 
-        {home.loading ? null : <HomeExtras enabled={!home.loading} />}
         {home.loading || empty ? null : <FeedEnd />}
       </Animated.ScrollView>
       <Animated.View

@@ -105,6 +105,21 @@ export const MANHWA_DOWNLOADS_STORAGE_KEY = "adafin.manhwa.downloads.v1";
 /** Download on cellular, delete after reading, paused. */
 export const MANHWA_DOWNLOAD_SETTINGS_STORAGE_KEY =
   "adafin.manhwa.download-settings.v1";
+/**
+ * The newest place the reader left in each series, kept after the progress
+ * queue has sent it (M10, `progress/knownPlaces.ts`): cards show it while the
+ * bridge library still lags.
+ */
+export const MANHWA_KNOWN_PLACES_STORAGE_KEY = "adafin.manhwa.places.v1";
+/** Places kept across every account; the oldest go first. */
+export const MANHWA_KNOWN_PLACES_LIMIT = 300;
+/**
+ * Titles removed from Continue on this device, per server and user (M10,
+ * `home/continueHides.ts`), until the server feed's hides (S1) take over.
+ */
+export const CONTINUE_HIDES_STORAGE_KEY = "adafin.continue.hidden.v1";
+/** Hides kept per account; the oldest go first. */
+export const CONTINUE_HIDES_LIMIT = 200;
 
 /**
  * Home (M9, design brief §2, §3, §7). Tier 0–1: the app merges Jellyfin's
@@ -142,3 +157,46 @@ export const HOME_RECENT_FETCH_LIMIT = 80;
 export const HOME_HERO_LIMIT = 4;
 /** How long Home's Jellyfin answers count as fresh before a refetch on focus. */
 export const HOME_STALE_MS = 30_000;
+
+/**
+ * Read (M10, design brief §2): the featured hero, Continue reading, New
+ * chapters by day and All series.
+ */
+/**
+ * Series whose chapter list is fetched to date their new chapters, while the
+ * bridge's library sends no arrival time: one request each.
+ */
+export const READ_NEW_CHAPTERS_DATED = 12;
+/** How long those chapter lists count as fresh. */
+export const READ_NEW_CHAPTERS_STALE_MS = 5 * 60_000;
+/** New chapters rows shown before "See all". */
+export const READ_NEW_CHAPTERS_SHOWN = 6;
+/** All series' sort order, remembered on this device. */
+export const READ_SORT_STORAGE_KEY = "adafin.read.sort.v1";
+/**
+ * Read's + to request a series (brief §2.1). Off until M13 builds requests;
+ * nothing draws it until then.
+ */
+export const MANHWA_REQUESTS_READY = false;
+
+/**
+ * Watch (M10, design brief §2): Up next, a shelf per Movies and Shows
+ * library, the chips, and the Movies / Shows grids.
+ */
+/** Posters on a library's shelf. */
+export const WATCH_SHELF_LIMIT = 16;
+/** Up next cards. */
+export const WATCH_UP_NEXT_LIMIT = 12;
+/** Titles asked per page of a Movies or Shows grid. */
+export const WATCH_GRID_PAGE_SIZE = 60;
+/** The grids' sort and filters, remembered on this device per kind. */
+export const WATCH_GRID_STORAGE_KEY = "adafin.watch.grid.v1";
+
+/**
+ * A grid's narrowest cell: a phone gets three columns. From the larger
+ * Dynamic Type sizes up the cells widen, so titles keep room to wrap.
+ */
+export const GRID_MIN_CELL = 104;
+export const GRID_MIN_CELL_LARGE_TEXT = 150;
+/** The font scale from which a grid uses its wide cells. */
+export const GRID_LARGE_TEXT_SCALE = 1.35;

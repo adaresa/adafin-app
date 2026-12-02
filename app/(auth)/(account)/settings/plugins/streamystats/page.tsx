@@ -55,12 +55,6 @@ export default function StreamystatsPage() {
 
   const isUrlLocked = pluginSettings?.streamyStatsServerUrl?.locked === true;
   const searchLocked = pluginSettings?.searchEngine?.locked === true;
-  const movieRecsLocked =
-    pluginSettings?.streamyStatsMovieRecommendations?.locked === true;
-  const seriesRecsLocked =
-    pluginSettings?.streamyStatsSeriesRecommendations?.locked === true;
-  const promotedWatchlistsLocked =
-    pluginSettings?.streamyStatsPromotedWatchlists?.locked === true;
   const hideWatchlistsTabLocked =
     pluginSettings?.hideWatchlistsTab?.locked === true;
   // The input renders the locked admin URL; enablement must follow the same
@@ -227,54 +221,9 @@ export default function StreamystatsPage() {
               onValueChange={setUseForSearch}
             />
           </ListItem>
-          <ListItem
-            title={t(
-              "home.settings.plugins.streamystats.enable_movie_recommendations",
-            )}
-            disabledByAdmin={movieRecsLocked}
-          >
-            <SettingSwitch
-              value={
-                movieRecsLocked
-                  ? (settings?.streamyStatsMovieRecommendations ?? false)
-                  : movieRecs
-              }
-              onValueChange={setMovieRecs}
-              disabled={!isStreamystatsEnabled || movieRecsLocked}
-            />
-          </ListItem>
-          <ListItem
-            title={t(
-              "home.settings.plugins.streamystats.enable_series_recommendations",
-            )}
-            disabledByAdmin={seriesRecsLocked}
-          >
-            <SettingSwitch
-              value={
-                seriesRecsLocked
-                  ? (settings?.streamyStatsSeriesRecommendations ?? false)
-                  : seriesRecs
-              }
-              onValueChange={setSeriesRecs}
-              disabled={!isStreamystatsEnabled || seriesRecsLocked}
-            />
-          </ListItem>
-          <ListItem
-            title={t(
-              "home.settings.plugins.streamystats.enable_promoted_watchlists",
-            )}
-            disabledByAdmin={promotedWatchlistsLocked}
-          >
-            <SettingSwitch
-              value={
-                promotedWatchlistsLocked
-                  ? (settings?.streamyStatsPromotedWatchlists ?? false)
-                  : promotedWatchlists
-              }
-              onValueChange={setPromotedWatchlists}
-              disabled={!isStreamystatsEnabled || promotedWatchlistsLocked}
-            />
-          </ListItem>
+          {/* Adafin: no movie, series or promoted watchlist rows on the phone's
+            Home (M10), so no switches for them here. TV's Home still reads
+            the settings. */}
           <ListItem
             title={t("home.settings.plugins.streamystats.hide_watchlists_tab")}
             disabledByAdmin={hideWatchlistsTabLocked}

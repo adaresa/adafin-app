@@ -22,13 +22,19 @@ const SKELETON_CARDS = 4;
 
 export interface HomeRowProps {
   title: string;
+  /** A count after the title: Watch's "Movies 214". */
+  count?: string;
   caption?: string;
   cards: CardModel[];
   shape: HomeRowShape;
+  /** The cards' width instead of the shape's (Read's Continue reading). */
+  width?: number;
   first?: boolean;
   onPress?: (card: CardModel) => void;
   onLongPress?: (card: CardModel) => void;
   onSeeAll?: () => void;
+  /** The See all as a chevron alone (Watch's shelves). */
+  compact?: boolean;
 }
 
 /**
@@ -38,15 +44,18 @@ export interface HomeRowProps {
  */
 export function HomeRow({
   title,
+  count,
   caption,
   cards,
   shape,
+  width: cardWidth,
   first,
   onPress,
   onLongPress,
   onSeeAll,
+  compact,
 }: HomeRowProps) {
-  const width = WIDTH[shape];
+  const width = cardWidth ?? WIDTH[shape];
   const gap = GAP[shape];
   const renderItem = useCallback<ListRenderItem<CardModel>>(
     ({ item }) =>
@@ -72,9 +81,11 @@ export function HomeRow({
     <View>
       <SectionHeader
         title={title}
+        count={count}
         caption={caption}
         first={first}
         onSeeAll={onSeeAll}
+        compact={compact}
       />
       <FlatList
         horizontal

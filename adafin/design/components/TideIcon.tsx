@@ -36,6 +36,13 @@ const ICONS = {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",
   },
+  /** Watch's chips and library rows, Read's search (M10). */
+  search: { ios: "magnifyingglass", android: "search" },
+  liveTv: { ios: "antenna.radiowaves.left.and.right", android: "live_tv" },
+  collections: { ios: "rectangle.stack", android: "collections_bookmark" },
+  music: { ios: "music.note", android: "music_note" },
+  video: { ios: "video", android: "videocam" },
+  folder: { ios: "folder", android: "folder" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;
