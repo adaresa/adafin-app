@@ -17,7 +17,7 @@ import type {
 import { SubtitlePlaybackMode } from "@jellyfin/sdk/lib/generated-client";
 import type { Bitrate } from "@/components/BitrateSelector";
 import { AUTO_BITRATE } from "@/utils/bitrate";
-import { closestLanguageMatches, langEq } from "@/utils/jellyfin/subtitleUtils";
+import { closestLanguageMatches, langEq } from "@/utils/jellyfin/languageMatch";
 import { getSeriesTrackMemory } from "@/utils/seriesTrackMemory";
 import { type Settings } from "../atoms/settings";
 import {

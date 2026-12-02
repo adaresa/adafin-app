@@ -2,13 +2,13 @@ import type {
   MediaStream,
   SubtitleDeliveryMethod,
 } from "@jellyfin/sdk/lib/generated-client";
+import { langEq } from "@/utils/jellyfin/languageMatch";
 import {
   applyMpvSubtitleSelection,
   compareTracksForMenu,
   getExternalSubtitleUrl,
   getMpvAudioId,
   isExternalSubtitle,
-  langEq,
   type PlayerSubtitleTrack,
   pickAutoSubtitleTrack,
   requiresStreamRestart,

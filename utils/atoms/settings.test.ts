@@ -48,13 +48,14 @@ const {
   getActiveVideoPlayerEngine,
   fetchPluginSettings,
   isNativeChromeActive,
-  migrateStillWatchingSetting,
   pluginSettingsAtom,
   redactPluginSettings,
   settingsAtom,
   useSettings,
   VideoPlayer,
 } = require("./settings") as typeof import("./settings");
+const { migrateStillWatchingSetting } =
+  require("./settingsMigrations") as typeof import("./settingsMigrations");
 const { apiAtom } =
   require("@/utils/atoms/api") as typeof import("@/utils/atoms/api");
 
