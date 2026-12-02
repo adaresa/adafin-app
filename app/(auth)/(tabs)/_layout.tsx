@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
-import { useOfflineStart } from "@/adafin/shell/offlineStart";
-import { tabBarStyle } from "@/adafin/shell/tabBar";
 import { useAdaFinSession } from "@/adafin/useAdaFinSession";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
+import { useOfflineStart } from "@/features/shell/offlineStart";
+import { tabBarStyle } from "@/features/shell/tabBar";
 import useRouter from "@/hooks/useAppRouter";
 import {
   isAtTabRoot,
@@ -240,7 +240,7 @@ export default function TabLayout() {
             src={require("@/assets/icons/material.menu_book.png")}
           />
         </NativeTabs.Trigger>
-        {/* Downloads, video and chapters (adafin/shell/). */}
+        {/* Downloads, video and chapters (features/shell/). */}
         <NativeTabs.Trigger name='(saved)' hidden={Platform.isTV}>
           <NativeTabs.Trigger.Label>
             {t("adafin.shell.downloads")}

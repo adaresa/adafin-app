@@ -13,10 +13,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
-import {
-  WATCH_FAVORITES_HREF,
-  WATCH_WATCHLISTS_HREF,
-} from "@/adafin/shell/routes";
 import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
@@ -30,6 +26,10 @@ import type { HomeEntry } from "@/features/home/feed";
 import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
 import { useHomeActions } from "@/features/home/useHomeActions";
 import { useHomeCardContext } from "@/features/home/useHomeCardContext";
+import {
+  WATCH_FAVORITES_HREF,
+  WATCH_WATCHLISTS_HREF,
+} from "@/features/shell/routes";
 import { useWatchData } from "./useWatchData";
 import { watchLibraryHref } from "./WatchLibraryScreen";
 

@@ -31,7 +31,6 @@ import { mediaLabel, spoken } from "@/adafin/media/format";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import { fromManhwaSeries } from "@/adafin/media/fromManhwa";
 import { fromSeerr, seerrKey, seerrYear } from "@/adafin/media/fromSeerr";
-import { AccountButton } from "@/adafin/shell/AccountButton";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -50,6 +49,7 @@ import {
 } from "@/features/manhwa/session/state";
 import type { MediaRequest } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
+import { AccountButton } from "@/features/shell/AccountButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";

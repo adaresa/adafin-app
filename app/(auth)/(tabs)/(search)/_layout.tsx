@@ -1,13 +1,13 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import {
   commonScreenOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
 // so it has a way back, as Watch does.

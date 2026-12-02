@@ -99,7 +99,7 @@ describe("tab routes", () => {
 
   // Adafin (M8): More left the bar. Favorites and Watchlists are in Watch
   // (`(libraries)`), the rest in the account stack above the tabs
-  // (adafin/shell/routes.test.ts).
+  // (features/shell/routes.test.ts).
   test("favorites and watchlists open in Watch", () => {
     for (const [pathname, screen] of [
       ["/favorites", "favorites/index"],

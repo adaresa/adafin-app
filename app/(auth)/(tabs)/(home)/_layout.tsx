@@ -1,14 +1,14 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { AccountButton } from "@/adafin/shell/AccountButton";
-import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { AccountButton } from "@/features/shell/AccountButton";
+import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");

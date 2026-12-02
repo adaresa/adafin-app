@@ -1,3 +1,3 @@
-import { AccountScreen } from "@/adafin/shell/AccountScreen";
+import { AccountScreen } from "@/features/shell/AccountScreen";
 
 export default AccountScreen;

@@ -2,8 +2,6 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
-import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
-import { WatchHeaderButtons } from "@/adafin/shell/WatchHeaderButtons";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -12,6 +10,8 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
+import { WatchHeaderButtons } from "@/features/shell/WatchHeaderButtons";
 import { useSettings } from "@/utils/atoms/settings";
 
 // Deep entries into this tab — the home "See All" button, or tapping a library /
