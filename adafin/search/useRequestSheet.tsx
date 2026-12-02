@@ -3,7 +3,7 @@ import {
   type BottomSheetBackdropProps,
   BottomSheetModal,
 } from "@gorhom/bottom-sheet";
-import type { Href } from "expo-router";
+import { type Href, useSegments } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, useWindowDimensions } from "react-native";
 import { tide } from "@/adafin/design/colors";
@@ -11,6 +11,7 @@ import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
+import { seerrTabGroup } from "@/utils/seerr/navigation";
 import { MediaType } from "@/utils/seerr/types";
 import { RequestSheet, type RequestTarget } from "./RequestSheet";
 
@@ -29,8 +30,10 @@ export const libraryHref = (jellyfinId: string, mediaType: MediaType): Href =>
  * global one: that one dismisses a sheet that is already down when it is
  * closed from inside, which leaves gorhom unable to present it again
  * (learned fact `bottom-sheet-dismiss-before-present`); `useSheetOpenState`
- * only dismisses a sheet it presented. Its ways out push in the Search tab:
- * the title's page in the library, or upstream's full Seerr page.
+ * only dismisses a sheet it presented. Its ways out push in the tab it
+ * was opened in (Search's, a show's page in Home or Watch), or in Search's
+ * from a tab without the Seerr pages: the title's page in the library, or
+ * upstream's full Seerr page.
  */
 export const useRequestSheet = () => {
   const [target, setTarget] = useState<RequestTarget>();
@@ -52,6 +55,8 @@ function RequestSheetModal({
   const router = useRouter();
   const { seerrApi } = useSeerr();
   const { height } = useWindowDimensions();
+  const segments = useSegments();
+  const tabGroup = seerrTabGroup(segments as string[]) ?? "(search)";
   const onDismiss = useSheetOpenState(ref, Boolean(target));
   // The title stays drawn while the sheet slides away.
   const last = useRef<RequestTarget | undefined>(target);
@@ -110,7 +115,7 @@ function RequestSheetModal({
           onOpenInLibrary={(id, mediaType) => leave(libraryHref(id, mediaType))}
           onMoreDetails={(title, backdropPath) =>
             leave({
-              pathname: "/(auth)/(tabs)/(search)/seerr/page",
+              pathname: `/(auth)/(tabs)/${tabGroup}/seerr/page`,
               params: {
                 mediaTitle: title.title,
                 releaseYear: title.year ?? "",

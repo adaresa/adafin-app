@@ -1,18 +1,27 @@
 # Adafin fork notes
 
 Adafin is an iPhone client for a user's own Jellyfin server. It is based on the open-source
-[Streamyfin](https://github.com/streamyfin/streamyfin) (MPL-2.0) and is not affiliated with it. This file lists
-every upstream file Adafin changes and why, so each upstream merge can be checked against it. Update it in the
-same change as the code.
+[Streamyfin](https://github.com/streamyfin/streamyfin) (MPL-2.0) and is not affiliated with it. Since
+2026-12-02 it is a hard fork (below). The ledger of upstream files Adafin changed, kept so upstream merges could
+be checked against it, stays until step 3 of the lean-down plan removes it; until then, update it in the same
+change as the code.
 
 ## Rules
 
+- **Hard fork.** Adafin is a hard fork of Streamyfin: there are no more upstream merges. Upstream is watched, and
+  the fixes worth having are ported by hand (Watching upstream, below). The last sync ported upstream `develop`
+  up to `1207d793` (2026-12-01) onto the base `eb09110` (Last upstream sync, below).
 - **Base.** Upstream `develop` at `eb09110` (2026-11-30), not the release tag `v0.55.2`. That tag (2026-10-09) is
   still Expo SDK 57 and React Native tvOS 0.86, and is 142 commits behind; the app is planned on SDK 58, and
-  upstream CI built a green iOS IPA at `eb09110`. From here on, merge upstream **release tags** only (below).
-- **Rename only what users see and the app's identity.** Leave "Streamyfin" in comments, type names, file and
-  target names, storage keys, log subsystems and other internal identifiers. Renaming those would make every
-  upstream merge conflict.
+  upstream CI built a green iOS IPA at `eb09110`.
+- **Merge-only rules, retired.** These rules served clean upstream merges and no longer bind; step 3 of the
+  lean-down plan removes what they kept alive: "Streamyfin" left in internal names (comments, type, file and
+  target names, storage keys, log subsystems), the no-op `utils/sentry.ts` shim, settings kept unused "to keep
+  that file merging" (`sentryEnabled` among them), the scripts kept only for merging (Repository, below), and
+  the per-file ledger (Upstream files touched, below). Until step 3, leave them as they are.
+- **Rename only what users see and the app's identity** (until step 3). Leave "Streamyfin" in comments, type
+  names, file and target names, storage keys, log subsystems and other internal identifiers. Storage keys stay
+  after step 3 too, unless their data is migrated.
 - **The name is "Adafin"**, one capital (decided 2026-12-01): in text, on screen, as the display name and as the
   Jellyfin client name. Code identifiers that predate that keep their spelling (`useAdaFinSession`, the Swift
   `AdaFinIdentifiers` and `AdaFinFileAttributes`); the `adafin` slug, scheme and folder and the bundle ID
@@ -129,6 +138,7 @@ same change as the code.
 | `app/(auth)/(tabs)/_layout.tsx` | M15: Watch, Read and Downloads take `src` PNGs (`assets/icons/material.*.png`, new) instead of `md` names on Android; iOS keeps the SF Symbols | Each `md` icon was rendered to a new PNG on every tab-layout render (Polish, below) |
 | `translations/en.json` | M15: `adafin.reader.offline_not_downloaded_message` | The reader offline on a chapter that is not downloaded |
 | `CLAUDE.md` | M15: two learned facts in the index | Keep the index true |
+| `components/series/seriesPage.test.tsx` | Last sync: stubs `useSeriesRequest` and `useRequestSheet` | The show page's "Request more" reads Seerr and the network, which the spec does not provide |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -507,8 +517,13 @@ where there is no backdrop. Code in `adafin/detail/`; the manhwa series page
   from this season" carousel. A film has no units: its technical details stand in. Then credits, cast,
   collections, similar. Other item types (Live TV programs, music videos, books, folders) keep `ItemContent`.
 - **More** (`useVideoMore`, its rules in `menu.ts`): Watch trailer, Go to show, Mark the season watched or
-  unwatched, Shuffle, Add to a watchlist, Play on another device (administrators), then on a film or an episode
-  Quality, Version, Audio and Subtitles (on iOS submenus reading "Audio: English").
+  unwatched, Shuffle, Request more, Add to a watchlist, Play on another device (administrators), then on a film or
+  an episode Quality, Version, Audio and Subtitles (on iOS submenus reading "Audio: English").
+- **Request more** (a show, upstream's #2406, ported in the last sync): opens Search's request sheet (M13) on the
+  show's TMDB id, with the seasons Seerr still lacks. Shown on upstream's rule (`useSeriesRequest`): Seerr signed
+  in, online with a connection, the user may request series, and Jellyfin matched the show on TMDB; whether any
+  season is left is the sheet's to say. The sheet does not offer "Open in library" for the page it was opened
+  from. Upstream instead pushes its Seerr page with `autoRequest`, which TV still does.
 - **Episode and season pages**: an episode keeps its own page, on the template (Home, Downloads and the player's
   links land there). Upstream has no season page: a season link opens the show on that season, unchanged.
 - **Manhwa**: the cover blurred behind the hero; Resume · Chapter 52 with "page 14 of 63", or Start reading, at
@@ -633,7 +648,8 @@ The phone's Search tab is ours; TV keeps upstream's page and its Seerr screens.
   whole-series servers, the season quota); one button: Request / Request N seasons / the status / Open in library.
   Seerr's rules and calls are upstream's (`useSeerrRequestOffer`, `useSeerrSeasonRequest`, `sendSeerrRequest`,
   `seasonQuotaText`); a refusal shows in the sheet with Seerr's reason. "More details" opens upstream's Seerr page
-  (cast, ratings, advanced request options, issues, approve and decline). Its own `BottomSheetModal` with
+  (cast, ratings, advanced request options, issues, approve and decline), in the tab the sheet was opened in (in
+  Search's from a tab without the Seerr routes). Its own `BottomSheetModal` with
   `useSheetOpenState`: upstream's global sheet, closed from inside, dismisses a sheet already down and then never
   presents again (learned fact `bottom-sheet-dismiss-before-present`).
 - **Statuses** (`requestStatus.ts`, tested): Requested (pending approval), Approved (being fetched), Partially
@@ -864,33 +880,29 @@ bots); `seerr-spec.yml` (weekly Seerr API type refresh PR). The scripts only the
 changes to them still merge: `scripts/ci/`, `scripts/detect-duplicate-issue.ts`, `scripts/update-issue-form.mjs`,
 `scripts/plugin-parity.ts`, `scripts/reassure-report.ts`, `scripts/reassure-baseline.ts`.
 
-## Syncing upstream
+## Last upstream sync
 
-Merge upstream release tags, not `develop` or `main`:
+The final sync, 2026-12-02 (step 1 of the lean-down plan): upstream `develop` from `eb09110` to `1207d793`,
+seven commits, ported by hand or cherry-picked into one change.
 
-```sh
-git fetch upstream --tags
-git switch -c adafin/sync-vX.Y.Z main
-git merge vX.Y.Z
-# Resolve conflicts against this file. Expect package.json, bun.lock, translations/en.json, app.json,
-# providers/JellyfinProvider.tsx and app/_layout.tsx. Keep ours for utils/sentry.ts and everything in
-# Repository (above): .github/, README.md, CONTRIBUTING.md, SECURITY.md.
-bun install
-bun run licenses   # the licence list follows the new dependencies
-bun run typecheck && bun run check && bun run i18n:check && bun run fork:check && bun run test:unit
-```
+| Upstream commit | Taken | Why |
+| --- | --- | --- |
+| `c7b32707` fix(home): reset section load tracking on key changes and refresh | Skipped | Only upstream's phone `HomeMobile` passes `onLoaded`, and no route renders it now (the phone's Home is `adafin/home`, TV's is `Home.tv.tsx`). Our Home has no load-order gating: every row is its own query |
+| `b4a8792f` perf(player): deliver sidecar subtitles in the background | Ported (cherry-pick, no conflicts) | Upstream files we never changed. Its Kotlin side (`ExoPlayerEngine.kt`, `SidecarCueTrack.kt`) needs the next native build |
+| `c6e3f146` feat(seerr): request missing seasons from a library series page | Ported, and fitted to our pages | Upstream's code as it is (TV's series page, its Seerr page's `autoRequest`, the Seerr routes in `NestedTabPageStack`). The phone's show page (M11) offers it as "Request more" in its More menu, opening the request sheet (M13) in place of upstream's push to its Seerr page (Detail pages, below). Conflicts: kept ours in the tabs layout (More is hidden, so upstream's `testID` on it was dropped), the `(search)` layout (its four Seerr screens now come from `NestedTabPageStack`) and `IntroSheet.tsx` (upstream's `testID` and `accessible` taken) |
+| `f1d9f424` refactor(tv): drop leftovers of the glass-poster removal | Ported (cherry-pick) | `modules/glass-poster` removed; its glass effect was already hard-off. Conflict in `CLAUDE.md`'s module list, kept ours without the module |
+| `3025aae3` fix(ci): stop Seerr spec refresh failing on pre-commit | Partly | `seerr-spec.yml` is not ours. Its `lint-staged` change in `package.json` (`--no-errors-on-unmatched` on JSON) is taken: our husky pre-commit runs it too |
+| `f74e722b` chore(ci): run the iOS Swift checks on the xcode-27 runner | Skipped | `xcode-27` is upstream's runner label, and its test pins the runner to `build-apps.yml`, which we removed; our `native-tests.yml` stays on `macos-26` |
+| `1207d793` ci(perf): harden Reassure reporting and baseline comparisons | Skipped | `perf.yml` and `perf-comment.yml` are not ours |
 
-`.github/`, `README.md`, `CONTRIBUTING.md` and `SECURITY.md` are ours, so upstream's changes to them are not
-taken: keep our side of a conflict, and delete what upstream adds or brings back there (a new workflow, an issue
-template, `copilot-instructions.md`, `renovate.json`), along with the root `crowdin.yml` and `.coderabbit.yaml`.
-A new upstream workflow worth having is rewritten as ours, without secrets, on `main`. Upstream changes to
-`workflows.test.ts` merge only for the workflows we kept. Before committing the merge,
-`git diff --cached --name-status HEAD -- .github README.md CONTRIBUTING.md SECURITY.md crowdin.yml .coderabbit.yaml`
-lists what upstream brought into those paths; it should come out empty.
+## Watching upstream
 
-Then a development build on a real device: sign in, play, download, and the Manhwa tab once it exists. Search the
-merge for new user-visible "Streamyfin" text outside `en.json` (the fork check covers only `en.json` and the
-`app.json` purpose strings) and for new hard-coded bundle identifiers in `modules/*/ios`.
+There are no more merges: our tidying rewrites upstream files, so a merge would no longer apply. Instead, read
+what lands on upstream `develop` (`git fetch upstream`, `git log <last seen>..upstream/develop`) and port the
+fixes worth having by hand, into our code as it is now. A port is an ordinary change: it says which upstream
+commit it ports, keeps upstream's tests where they still fit, and needs no ledger row. New upstream workflows,
+bots and repository files are not taken. After a port, search it for user-visible "Streamyfin" text outside
+`en.json` and for hard-coded bundle identifiers in `modules/*/ios`.
 
 ## First build
 

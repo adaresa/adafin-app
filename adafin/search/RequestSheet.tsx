@@ -56,6 +56,11 @@ export interface RequestTarget {
   posterPath?: string | null;
   year?: string;
   overview?: string;
+  /**
+   * The Jellyfin id of the library page the sheet was opened from (a show's
+   * "Request more"): that title is not offered "Open in library" again.
+   */
+  libraryId?: string;
 }
 
 export interface RequestSheetProps {
@@ -114,7 +119,11 @@ export function RequestSheet({
 
   const media = details.data?.mediaInfo;
   const state = titleRequestState(media);
-  const jellyfinId = media?.jellyfinMediaId ?? undefined;
+  // The library page the sheet was opened from is not offered again.
+  const jellyfinId =
+    media?.jellyfinMediaId && media.jellyfinMediaId !== target.libraryId
+      ? media.jellyfinMediaId
+      : undefined;
   const action = justSent
     ? "none"
     : sheetAction({
@@ -179,8 +188,10 @@ export function RequestSheet({
     doneHaptic,
   ]);
 
-  const poster = target.posterPath
-    ? seerrApi?.imageProxy(target.posterPath, SEERR_POSTER_SIZE)
+  // A library show's "Request more" has no TMDB poster until Seerr answers.
+  const posterPath = target.posterPath ?? details.data?.posterPath;
+  const poster = posterPath
+    ? seerrApi?.imageProxy(posterPath, SEERR_POSTER_SIZE)
     : undefined;
   const meta = metaLine(t, target, details.data);
   const overview = details.data?.overview || target.overview;

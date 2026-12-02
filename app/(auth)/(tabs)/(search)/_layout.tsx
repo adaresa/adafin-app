@@ -45,19 +45,6 @@ export default function SearchLayout() {
           headerShadowVisible: false,
         }}
       />
-      <Stack.Screen name='seerr/page' options={commonScreenOptions} />
-      <Stack.Screen
-        name='seerr/person/[personId]'
-        options={commonScreenOptions}
-      />
-      <Stack.Screen
-        name='seerr/company/[companyId]'
-        options={commonScreenOptions}
-      />
-      <Stack.Screen
-        name='seerr/genre/[genreId]'
-        options={commonScreenOptions}
-      />
       {/* Adafin (M13): Your requests, and a manhwa series found by Search. */}
       <Stack.Screen
         name='requests'

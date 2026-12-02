@@ -55,6 +55,13 @@ jest.mock("@/adafin/detail/video/useVideoMore", () => ({
   }),
 }));
 // No server: the template's Next Up and seasons answer empty at once.
+// Seerr's "Request more" (its own spec: useSeriesRequest.test.tsx).
+jest.mock("@/adafin/detail/video/useSeriesRequest", () => ({
+  useSeriesRequest: () => undefined,
+}));
+jest.mock("@/adafin/search/useRequestSheet", () => ({
+  useRequestSheet: () => ({ open: () => {}, sheet: null }),
+}));
 jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   ...jest.requireActual("@jellyfin/sdk/lib/utils/api"),
   getShowApi: () => ({
