@@ -27,6 +27,8 @@ import { Loader } from "@/components/Loader";
 import { TVFilterButton } from "@/components/tv";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
+import { serverSortBy } from "@/features/watch/library/libraryItemsQuery";
+import { resolveSortKey } from "@/features/watch/library/sortOption";
 import useRouter from "@/hooks/useAppRouter";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
@@ -48,8 +50,6 @@ import {
   yearFilterAtom,
 } from "@/utils/atoms/filters";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
-import { serverSortBy } from "@/utils/library/libraryItemsQuery";
-import { resolveSortKey } from "@/utils/library/sortOption";
 
 const TV_ITEM_GAP = 16;
 const TV_SCALE_PADDING = 20;
@@ -101,8 +101,8 @@ const page: React.FC = () => {
   // A box set has no collection type, a view of a Shows library does. The sort
   // atoms are shared between screens, so a key picked elsewhere can be missing
   // from this list; it then shows and sorts as Name, not as an empty label.
-  // Covered by utils/library/sortOption.test.ts; the server key the request
-  // sends (serverSortBy) by utils/library/libraryItemsQuery.test.ts.
+  // Covered by features/watch/library/sortOption.test.ts; the server key the request
+  // sends (serverSortBy) by features/watch/library/libraryItemsQuery.test.ts.
   const sortOptions = sortOptionsFor(collection?.CollectionType);
   const activeSortBy = resolveSortKey(sortBy[0], sortOptions);
   const activeSortByValues = useMemo(() => [activeSortBy], [activeSortBy]);

@@ -259,7 +259,7 @@ describe("which query families are persisted", () => {
     "features/home/Home.tsx",
     "features/home/Home.tv.tsx",
     "features/home/HomeHeroCarousel.tsx",
-    "components/library/LibraryItemCard.tsx",
+    "features/watch/LibraryItemCard.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/suggestions.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/artists.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/albums.tsx",

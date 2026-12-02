@@ -114,19 +114,19 @@ jest.mock("@/components/common/HeaderButton", () => ({
 jest.mock("@/components/filters/ResetFiltersButton", () => ({
   ResetFiltersButton: () => null,
 }));
-jest.mock("@/components/library/AlphabetRail", () => ({
+jest.mock("@/features/watch/AlphabetRail", () => ({
   AlphabetRail: () => null,
 }));
-jest.mock("@/components/library/LibraryPlayButtons", () => ({
+jest.mock("@/features/watch/LibraryPlayButtons", () => ({
   LibraryPlayButtons: () => null,
 }));
-jest.mock("@/components/library/LibraryTabs", () => ({
+jest.mock("@/features/watch/LibraryTabs", () => ({
   LibraryTabs: () => null,
 }));
-jest.mock("@/components/library/TVLibraryTabs", () => ({
+jest.mock("@/features/watch/TVLibraryTabs", () => ({
   TVLibraryTabs: () => null,
 }));
-jest.mock("@/components/library/TVLibraryToolbar", () => ({
+jest.mock("@/features/watch/TVLibraryToolbar", () => ({
   TVLibraryToolbar: () => null,
 }));
 jest.mock("@/components/tv", () => ({ TVFocusablePoster: () => null }));

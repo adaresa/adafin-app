@@ -32,6 +32,7 @@ import { HomeHeroCarousel } from "@/features/home/HomeHeroCarousel";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/features/home/StreamystatsPromotedWatchlists";
 import { StreamystatsRecommendations } from "@/features/home/StreamystatsRecommendations";
+import { recentlyAddedSeeAllParams } from "@/features/watch/library/seeAll";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
@@ -48,7 +49,6 @@ import {
 import { useSettings } from "@/utils/atoms/settings";
 import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { eventBus } from "@/utils/eventBus";
-import { recentlyAddedSeeAllParams } from "@/utils/library/seeAll";
 import { storage } from "@/utils/mmkv";
 
 // Conditionally load TV version

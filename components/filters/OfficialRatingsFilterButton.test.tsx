@@ -22,8 +22,8 @@ jest.mock("@/providers/JellyfinProvider", () => {
     userAtom: atom({ Id: "user-1" }),
   };
 });
-jest.mock("@/utils/library/officialRatings", () => ({
-  ...jest.requireActual("@/utils/library/officialRatings"),
+jest.mock("@/features/watch/library/officialRatings", () => ({
+  ...jest.requireActual("@/features/watch/library/officialRatings"),
   fetchOfficialRatings: (...args: unknown[]) =>
     mockFetchOfficialRatings(...args),
 }));

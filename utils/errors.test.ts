@@ -6,13 +6,13 @@ import {
 } from "@jellyfin/sdk/lib/utils/api";
 import { AxiosError, type AxiosResponse } from "axios";
 import { FetchError } from "expo/src/winter/fetch/FetchErrors";
-import { makeApi } from "@/test-utils/jellyfinApi";
-import { buildLibraryItemsQuery } from "@/utils/library/libraryItemsQuery";
+import { buildLibraryItemsQuery } from "@/features/watch/library/libraryItemsQuery";
 import {
   getLibraryTabFilters,
   getLibraryTabQuery,
   type LibraryTab,
-} from "@/utils/library/libraryTabs";
+} from "@/features/watch/library/libraryTabs";
+import { makeApi } from "@/test-utils/jellyfinApi";
 import {
   describeHttpError,
   describeHttpResponse,

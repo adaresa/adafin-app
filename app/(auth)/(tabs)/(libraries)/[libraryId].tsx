@@ -46,19 +46,36 @@ import { FilterButton } from "@/components/filters/FilterButton";
 import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
 import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
 import { Loader } from "@/components/Loader";
-import { AlphabetRail } from "@/components/library/AlphabetRail";
-import { LibraryPlayButtons } from "@/components/library/LibraryPlayButtons";
-import { LibraryTabs } from "@/components/library/LibraryTabs";
-import { TVLibraryTabs } from "@/components/library/TVLibraryTabs";
-import {
-  TVLibraryToolbar,
-  type TVLibraryToolbarAction,
-} from "@/components/library/TVLibraryToolbar";
 import { TVFocusablePoster } from "@/components/tv";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { TAB_HEIGHT } from "@/constants/Values";
+import { AlphabetRail } from "@/features/watch/AlphabetRail";
+import { LibraryPlayButtons } from "@/features/watch/LibraryPlayButtons";
+import { LibraryTabs } from "@/features/watch/LibraryTabs";
+import {
+  buildLibraryItemsQuery,
+  isQueueableLibrary,
+  type LibraryItemsFilter,
+  libraryLanguageOptions,
+} from "@/features/watch/library/libraryItemsQuery";
+import {
+  ALL_OPTION,
+  filterSummary,
+} from "@/features/watch/library/librarySheet";
+import {
+  getLibraryTabFilters,
+  getLibraryTabQuery,
+  isLibraryTabCountQueryKey,
+  libraryTabUsesFilterBar,
+} from "@/features/watch/library/libraryTabs";
+import { withSelectedRatings } from "@/features/watch/library/officialRatings";
+import { TVLibraryTabs } from "@/features/watch/TVLibraryTabs";
+import {
+  TVLibraryToolbar,
+  type TVLibraryToolbarAction,
+} from "@/features/watch/TVLibraryToolbar";
 import useRouter from "@/hooks/useAppRouter";
 import { useFilterReset } from "@/hooks/useFilterReset";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
@@ -118,20 +135,6 @@ import {
   withSelectedLanguages,
 } from "@/utils/jellyfin/languageFilters";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
-import {
-  buildLibraryItemsQuery,
-  isQueueableLibrary,
-  type LibraryItemsFilter,
-  libraryLanguageOptions,
-} from "@/utils/library/libraryItemsQuery";
-import { ALL_OPTION, filterSummary } from "@/utils/library/librarySheet";
-import {
-  getLibraryTabFilters,
-  getLibraryTabQuery,
-  isLibraryTabCountQueryKey,
-  libraryTabUsesFilterBar,
-} from "@/utils/library/libraryTabs";
-import { withSelectedRatings } from "@/utils/library/officialRatings";
 import { writeToLog } from "@/utils/log";
 import { store } from "@/utils/store";
 
@@ -515,7 +518,7 @@ const LibraryPage = () => {
   });
 
   // Collections and playlists that hold items of this library (Jellyfin 12).
-  // The policy is covered by utils/library/libraryTabs.test.ts, the counts by
+  // The policy is covered by features/watch/library/libraryTabs.test.ts, the counts by
   // hooks/useLibraryTabs.test.tsx.
   const { tabs, activeTab, setActiveTab } = useLibraryTabs(library);
   const hasTabs = tabs.length > 1;
@@ -1717,7 +1720,7 @@ const LibraryNotFound = () => {
  * The route answers any one-word link, so its id is checked before anything is
  * asked of the server: the music notification's link on Android can reach it
  * as the library "notification.click". Covered by
- * components/library/libraryPage.test.tsx.
+ * features/watch/libraryPage.test.tsx.
  */
 const Page = () => {
   const { libraryId } = useLocalSearchParams<{

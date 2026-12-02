@@ -14,12 +14,12 @@ import { Text } from "@/components/common/Text";
 import { TVOptionCard } from "@/components/tv/TVOptionCard";
 import { TV_PANEL_BACKING } from "@/constants/Colors";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import type { TVLibrarySheetPlacement } from "@/features/watch/library/librarySheet";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import type {
   TVLibrarySheetGroup,
   TVLibrarySheetState,
 } from "@/utils/atoms/tvLibrarySheet";
-import type { TVLibrarySheetPlacement } from "@/utils/library/librarySheet";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 

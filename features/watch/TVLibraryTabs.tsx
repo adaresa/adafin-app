@@ -4,7 +4,7 @@ import { TVTabButton } from "@/components/tv/TVTabButton";
 import {
   LIBRARY_TAB_LABEL_KEYS,
   type LibraryTab,
-} from "@/utils/library/libraryTabs";
+} from "@/features/watch/library/libraryTabs";
 
 interface Props {
   tabs: LibraryTab[];

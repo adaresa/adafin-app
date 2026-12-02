@@ -4,7 +4,7 @@ import { Text } from "@/components/common/Text";
 import {
   LIBRARY_TAB_LABEL_KEYS,
   type LibraryTab,
-} from "@/utils/library/libraryTabs";
+} from "@/features/watch/library/libraryTabs";
 
 // @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
 // A static top-level import crashes the route tree on tvOS at module load.

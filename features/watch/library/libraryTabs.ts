@@ -4,8 +4,8 @@ import type {
   BaseItemKind,
   MediaType,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { ITEM_TYPE_BY_COLLECTION } from "@/features/watch/library/libraryItemsQuery";
 import { supportsLibraryCollectionsAndPlaylists } from "@/utils/jellyfin/serverVersion";
-import { ITEM_TYPE_BY_COLLECTION } from "@/utils/library/libraryItemsQuery";
 
 export type LibraryTab = "items" | "collections" | "playlists";
 

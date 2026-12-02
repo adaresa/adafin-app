@@ -22,6 +22,7 @@ import { PosterCard } from "@/design/components/PosterCard";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
+import { buildLibraryItemsQuery } from "@/features/watch/library/libraryItemsQuery";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -33,7 +34,6 @@ import {
   sortOptionsFor,
   useFilterOptions,
 } from "@/utils/atoms/filters";
-import { buildLibraryItemsQuery } from "@/utils/library/libraryItemsQuery";
 import { storage } from "@/utils/mmkv";
 import {
   DEFAULT_GRID_PREFS,

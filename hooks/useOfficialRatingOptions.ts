@@ -1,9 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
+import { getLibraryItemTypes } from "@/features/watch/library/libraryItemsQuery";
+import { fetchOfficialRatings } from "@/features/watch/library/officialRatings";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { getLibraryItemTypes } from "@/utils/library/libraryItemsQuery";
-import { fetchOfficialRatings } from "@/utils/library/officialRatings";
 
 /**
  * The official ratings a library's items carry, asked for the kind of item its

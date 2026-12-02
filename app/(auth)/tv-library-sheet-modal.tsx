@@ -1,13 +1,13 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect } from "react";
 import { Platform } from "react-native";
-import { TVLibrarySheet } from "@/components/library/TVLibrarySheet";
+import { tvLibrarySheetPlacement } from "@/features/watch/library/librarySheet";
+import { TVLibrarySheet } from "@/features/watch/TVLibrarySheet";
 import useRouter from "@/hooks/useAppRouter";
 import { tvLibrarySheetAtom } from "@/utils/atoms/tvLibrarySheet";
-import { tvLibrarySheetPlacement } from "@/utils/library/librarySheet";
 import { store } from "@/utils/store";
 
-// Covered by components/library/TVLibrarySheet.test.tsx.
+// Covered by features/watch/TVLibrarySheet.test.tsx.
 export default function TVLibrarySheetModal() {
   const router = useRouter();
   const sheet = useAtomValue(tvLibrarySheetAtom);

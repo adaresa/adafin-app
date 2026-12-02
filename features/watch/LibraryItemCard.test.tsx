@@ -23,7 +23,7 @@ jest.mock("@/utils/atoms/settings", () =>
 );
 // The row layout most of these specs render draws no image.
 // Navigation is not what is under test; the card shows up as its content.
-jest.mock("../common/TouchableItemRouter", () => ({
+jest.mock("../../components/common/TouchableItemRouter", () => ({
   TouchableItemRouter: ({ children }: { children: React.ReactNode }) =>
     children,
 }));
