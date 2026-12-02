@@ -1,0 +1,11 @@
+{
+  "name": "perf-probe",
+  "version": "1.0.0",
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["PerfProbeModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.perfprobe.PerfProbeModule"]
+  }
+}

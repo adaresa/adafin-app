@@ -114,6 +114,8 @@ import {
   resolveAudioSwitch,
 } from "@/utils/jellyfin/subtitleUtils";
 import { writeErrorLog, writeToLog } from "@/utils/log";
+import { perfPlayerProgress } from "@/utils/perf/player";
+import { perfStep } from "@/utils/perf/trace";
 import {
   getEffectiveSubtitleMarginY,
   getEffectiveSubtitleScale,
@@ -951,6 +953,8 @@ export default function DirectPlayerPage() {
         return;
       }
       livePositionStreamRef.current = stream;
+      // Performance trace: the first frame, worked out from the clock.
+      perfPlayerProgress(position);
 
       // MPV reports position in seconds, convert to ms
       const currentTime = position * 1000;
@@ -1782,7 +1786,10 @@ export default function DirectPlayerPage() {
                 onProgress={onProgress}
                 onPlaybackStateChange={onPlaybackStateChanged}
                 onPictureInPictureChange={_onPictureInPictureChange}
-                onLoad={() => setIsVideoLoaded(true)}
+                onLoad={() => {
+                  perfStep("player.firstFrame", "load");
+                  setIsVideoLoaded(true);
+                }}
                 onError={(e: { nativeEvent: MpvOnErrorEventPayload }) => {
                   console.error("Video Error:", e.nativeEvent);
                   Alert.alert(

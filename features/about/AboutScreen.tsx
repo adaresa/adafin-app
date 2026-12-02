@@ -11,6 +11,7 @@ import {
   ADAFIN_SUPPORT_URL,
   UPSTREAM_PROJECT,
 } from "@/constants/Identity";
+import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import useRouter from "@/hooks/useAppRouter";
 import { getVersionInfo } from "@/utils/version";
 import { aboutHrefs, licenseHref } from "./licenseData";
@@ -99,13 +100,24 @@ export function AboutScreen() {
 
         {/* Tide's component gallery, development builds only; not
             translated, nobody else sees it. */}
-        {__DEV__ ? (
+        {/* And the performance trace, in measuring builds only
+            (constants/PerfTrace.ts). */}
+        {__DEV__ || PERF_TRACE_ENABLED ? (
           <ListGroup title='Development' style={styles.group}>
-            <ListItem
-              title='Design gallery'
-              onPress={() => router.push(aboutHrefs.designGallery)}
-              showArrow
-            />
+            {__DEV__ ? (
+              <ListItem
+                title='Design gallery'
+                onPress={() => router.push(aboutHrefs.designGallery)}
+                showArrow
+              />
+            ) : null}
+            {PERF_TRACE_ENABLED ? (
+              <ListItem
+                title='Performance trace'
+                onPress={() => router.push(aboutHrefs.perfTrace)}
+                showArrow
+              />
+            ) : null}
           </ListGroup>
         ) : null}
 

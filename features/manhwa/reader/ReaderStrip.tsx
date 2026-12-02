@@ -25,6 +25,7 @@ import { type ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { onAppForeground } from "@/utils/onAppForeground";
+import { perfRequest } from "@/utils/perf/trace";
 import { ChaptersSheet } from "./ChaptersSheet";
 import { type ChapterSource, chapterEnd } from "./chapterEnd";
 import { EndOfChapter } from "./EndOfChapter";
@@ -187,7 +188,13 @@ export const ReaderStrip: React.FC<StripProps> = ({
         const headers = session?.imageHeaders(url);
         if (!headers) return false;
         // Disk only: a prefetched page is not decoded until it is drawn.
-        return ExpoImage.prefetch(url, { cachePolicy: "disk", headers });
+        const done = perfRequest("page", url);
+        const cached = await ExpoImage.prefetch(url, {
+          cachePolicy: "disk",
+          headers,
+        }).catch(() => false);
+        done(cached ? "cached" : "failed");
+        return cached;
       }),
     [session],
   );

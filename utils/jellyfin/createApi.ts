@@ -1,6 +1,7 @@
 import type { Api, Jellyfin } from "@jellyfin/sdk";
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { getJellyfinHeaders, isUrlForBaseUrl } from "@/utils/customHeaders";
+import { traceAxios } from "@/utils/perf/traceAxios";
 import { ACCEPT_LANGUAGE_HEADER, getAcceptLanguage } from "./acceptLanguage";
 
 /**
@@ -94,6 +95,7 @@ export function createApiWithCustomHeaders(
     }
     return config;
   });
+  traceAxios(api.axiosInstance, "jellyfin");
 
   return api;
 }

@@ -1,3 +1,6 @@
+// First: the performance trace times the cold start from here (off unless
+// the build turns it on, see constants/PerfTrace.ts).
+import "./utils/perf/startup";
 import { Platform } from "react-native";
 import "expo-router/entry";
 
