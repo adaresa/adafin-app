@@ -1,5 +1,5 @@
 /**
- * Download speed for Downloads (Kasper, M12 review): bytes over a moving
+ * Download speed for Downloads: bytes over a moving
  * window of a few seconds per job, so the figure follows the transfer without
  * jumping with each progress event (native sends video's every 500 ms,
  * chapters move a page at a time). Pure, with the clock passed in.

@@ -40,7 +40,7 @@ describe("isScenarioFile", () => {
   it.each([
     "components/home/Home.tv.tsx",
     "components/home/Home.tv.test.tsx",
-    "docs/conventions/performance.md",
+    "README.md",
   ])("leaves %s to the base", (file) => {
     expect(isScenarioFile(file)).toBe(false);
   });

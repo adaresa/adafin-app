@@ -431,7 +431,7 @@ export const onReadSettled = (
 
 /**
  * Another account signed in: the previous account's chapters are deleted,
- * so no other account can ever read them (Kasper's decision for Q3).
+ * so no other account can ever read them.
  */
 export const purgeOtherAccounts = (owner: string) => {
   const others = downloadIndex.othersThan(owner);

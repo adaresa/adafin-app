@@ -173,7 +173,7 @@ describe.each([
 describe("Favorites on TV", () => {
   // A tab root that sets hasTVPreferredFocus pulls the focus off the tvOS tab
   // bar the moment the tab first mounts. The series row is the first one, so
-  // a favorite series is what armed it. See docs/conventions/tv.md.
+  // a favorite series is what armed it.
   it("leaves the initial focus on the tab bar", async () => {
     const api = makeApi();
     api.mock.onGet(/\/Items\?/).reply(200, { Items: [ALIEN] });

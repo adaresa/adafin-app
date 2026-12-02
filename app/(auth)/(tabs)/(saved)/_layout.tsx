@@ -7,12 +7,11 @@ import {
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// Adafin: the Downloads tab (FORK.md, "The tab shell").
+// Adafin: the Downloads tab.
 //
 // Named `(saved)`, not `(downloads)`: a tab group must sort after `(home)`, or
 // a shared route pushed from outside the tabs opens in it, and an anchored one
-// takes cold boot (.claude/learned-facts/
-// shared-route-from-outside-tabs-lands-in-first-group.md).
+// takes cold boot.
 //
 // A downloaded movie or series opens here, in this tab: `items/page` and
 // `series/[id]` re-export the shared routes, which makes them this group's own

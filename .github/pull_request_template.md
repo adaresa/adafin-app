@@ -7,4 +7,3 @@
 <!-- Checks run, and what you tried on a device or simulator. -->
 
 - [ ] `bun run test` passes
-- [ ] Files that came from Streamyfin are listed in FORK.md if changed

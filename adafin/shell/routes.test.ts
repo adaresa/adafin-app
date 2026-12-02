@@ -150,7 +150,8 @@ describe("the account stack", () => {
   });
 });
 
-// .claude/learned-facts/shared-route-from-outside-tabs-lands-in-first-group.md
+// A shared route pushed from outside the tabs opens in the alphabetically
+// first tab group, so (home) must stay first.
 test("no tab group sorts before (home), Downloads' included", () => {
   const groups = readdirSync(TABS_DIR)
     .filter((name) => name.startsWith("(") && !name.includes(","))

@@ -120,9 +120,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         // process. Under the previous min == max = 10s with no byte target,
         // total allocator memory was ≈ bitrate × 20s — anything ≳100 Mbps
         // needs more heap than the box has. The pool must stay well under
-        // the 256 MB heap: the allocator shares it with React Native. Full
-        // recipe and history in
-        // .claude/learned-facts/exoplayer-loadcontrol-time-not-bytes.md.
+        // the 256 MB heap: the allocator shares it with React Native.
         //
         // ⚠ TWIN: modules/exoplayer-player/.../ExoPlayerView.kt carries the
         // same mapping for the JS-route view — these were duplicated, not

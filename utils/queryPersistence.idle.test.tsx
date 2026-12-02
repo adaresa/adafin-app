@@ -27,8 +27,7 @@ import { LogProvider } from "./log";
 // `LogProvider` did exactly that for the whole session. This pins that an app
 // at rest writes nothing, using the real subscription and the real dehydrate
 // options with a persister that only counts. The polling control proves the
-// counter can see the failure. See
-// `.claude/learned-facts/polling-query-rewrites-persisted-cache.md`.
+// counter can see the failure.
 
 const REPRESENTATIVE_KEYS: string[][] = [
   ["home", "continue-watching"],

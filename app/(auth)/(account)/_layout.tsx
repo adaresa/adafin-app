@@ -5,7 +5,7 @@ import { ACCOUNT_SCREENS } from "@/adafin/shell/accountScreens";
 import { stackScreenOptions } from "@/components/stacks/NestedTabPageStack";
 
 // Adafin: the account sheet and what More held (Settings, Sessions, Pair with
-// phone), a modal stack above the tabs (FORK.md, "The tab shell"). Its pages
+// phone), a modal stack above the tabs. Its pages
 // keep More's URLs (`/settings/...`, `/sessions`), so upstream's pushes and old
 // links land here. The sheet is `account`, not `index`: an index here would
 // match `/` and could open this stack at launch instead of Home. The anchor

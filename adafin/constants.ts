@@ -1,5 +1,5 @@
 /**
- * Adafin's own tunable values (docs/conventions/constants.md), kept beside our
+ * Adafin's own tunable values, kept beside our
  * code rather than in upstream's `constants/` so upstream merges never touch
  * them.
  */

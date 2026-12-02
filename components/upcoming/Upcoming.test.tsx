@@ -117,7 +117,7 @@ describe("Upcoming", () => {
     // The air time is drawn on the one episode whose series has one, in the
     // device's own clock format.
     expect(screen.getAllByText(formatAirTime("21:00")!)).toHaveLength(1);
-    // Exactly one element asks for the initial focus (docs/conventions/tv.md).
+    // Exactly one element asks for the initial focus.
     expect(screen.getAllByTestId("preferred-focus")).toHaveLength(1);
     expect(requested(0)).toMatchObject({
       parentId: "library-1",

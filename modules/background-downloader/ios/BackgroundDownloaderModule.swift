@@ -144,7 +144,7 @@ public class BackgroundDownloaderModule: Module {
   /// (also gated inside the controller) and the continued-processing keeper, whose system UI is
   /// equally lock-screen download UI the user asked to turn off.
   private var downloadActivityUIEnabled = true
-  /// Adafin: the one "Download on cellular" rule (FORK.md, "Unified Downloads"). Applied per
+  /// Adafin: the one "Download on cellular" rule, for videos and chapters alike. Applied per
   /// request, so it binds every task begun from here on, queued ones that start after a relaunch
   /// included; kept in UserDefaults because the queue is re-armed in OnCreate, before JS has run.
   /// A background session holds a task that may not use the network it is on until a permitted

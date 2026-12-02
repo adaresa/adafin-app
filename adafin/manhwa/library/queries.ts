@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 // From expo-router, never "@react-navigation/*": expo-router 58 bundles its
 // own copy of React Navigation, so the package's hooks find no navigator and
-// throw (the tab crashed on open). `bun run fork:check` guards this.
+// throw (the tab crashed on open). `bun run guards` checks this.
 import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import { serverKey } from "@/adafin/capabilities/parse";

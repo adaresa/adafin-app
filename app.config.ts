@@ -62,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]);
 
     // Adafin: the camera only scans a TV's sign-in QR code, which is off
-    // (adafin/features.ts, FORK.md "Features turned off"). Turning it back on
+    // (adafin/features.ts). Turning it back on
     // also takes expo-camera out of package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
       config.plugins?.push([
@@ -79,7 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Adafin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
   // `ios.appleTeamId` or `updates` yet. `eas init` creates the project; put
   // the owner and project id it prints into app.json (this dynamic config
-  // cannot be rewritten by the CLI). See FORK.md, "First build".
+  // cannot be rewritten by the CLI).
 
   // Only override googleServicesFile if env var is set
   const androidConfig: { googleServicesFile?: string } = {};

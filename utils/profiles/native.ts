@@ -152,8 +152,7 @@ const getVideoAudioCodecs = (
  * `DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER` (see
  * ExoPlayerView.kt:ensurePlayer).
  *
- * Cross-checked against the reference-device probe in
- * docs/research/hdr-dv-atmos-tv-plan.md (Amlogic Android 14 TV; HDMI sink
+ * Cross-checked against a reference-device probe (Amlogic Android 14 TV; HDMI sink
  * accepts AC3/EAC3 as bitstream and multichannel PCM up to 7.1 @ 192 kHz,
  * so software-decoded DTS/DTS-HD/TrueHD reach the sink as PCM).
  *

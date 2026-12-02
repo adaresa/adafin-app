@@ -110,7 +110,7 @@ test("keeps the failure and its Retry on screen while it is retried", async () =
   expect(screen.queryByTestId("watchlists-loading")).toBeNull();
 });
 
-// docs/conventions/tv.md: no purple accent on TV, and TV text follows the TV
+// No purple accent on TV, and TV text follows the TV
 // type scale.
 test("on TV the failure has a black Retry and TV-sized text", async () => {
   jest.spyOn(Platform, "isTV", "get").mockReturnValue(true);

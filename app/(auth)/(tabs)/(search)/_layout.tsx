@@ -10,7 +10,7 @@ import {
 } from "@/components/stacks/NestedTabPageStack";
 
 // Adafin (M13): Your requests opened from the account sheet has Search's
-// root under it, so it has a way back (FORK.md, "Search & Add"). As Watch.
+// root under it, so it has a way back. As Watch.
 export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 
 export default function SearchLayout() {
@@ -20,7 +20,7 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Adafin: Tide's title on the phone (M13, FORK.md "Search & Add").
+          // Adafin: Tide's title on the phone.
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
           headerShown: !Platform.isTV,
           headerTitle: t("tabs.search"),

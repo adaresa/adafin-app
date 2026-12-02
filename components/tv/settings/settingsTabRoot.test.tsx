@@ -14,7 +14,6 @@ jest.mock("@/components/tv", () => ({
   TVSectionHeader: () => null,
   // The rows render for real: a mock that returns null hides the native prop
   // `hasTVPreferredFocus` lands on, which is the whole point of the spec below.
-  // Why that prop matters on a tab root: docs/conventions/tv.md.
   TVSettingsOptionButton: jest.requireActual(
     "@/components/tv/settings/TVSettingsOptionButton",
   ).TVSettingsOptionButton,
@@ -153,8 +152,7 @@ beforeEach(() => {
 describe("TV settings tab", () => {
   // Swiping across the tvOS tab bar landed on the first settings row. The row
   // rendered with `isFirst` set hasTVPreferredFocus, and a tab root that sets
-  // it pulls the focus off the bar as the tab first mounts. The rule is in
-  // docs/conventions/tv.md.
+  // it pulls the focus off the bar as the tab first mounts.
   test("leaves the initial focus on the tab bar", async () => {
     const { container, getByText } = await render(<SettingsTV />, {
       wrapper: QueryWrapper,

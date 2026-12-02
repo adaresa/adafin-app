@@ -1,6 +1,6 @@
 /**
  * Tide, Adafin's design system (design brief §5). Tokens are plain objects
- * for `style`: `adafin/` cannot use NativeWind classes (FORK.md). Upstream's
+ * for `style`: `adafin/` cannot use NativeWind classes. Upstream's
  * classes follow the same palette through `tailwind.config.js`.
  */
 export { tailwindPalette, tide, withAlpha } from "./colors";

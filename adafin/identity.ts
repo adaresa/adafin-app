@@ -1,6 +1,6 @@
 /**
  * What Adafin calls itself to the outside world. Upstream's call sites read
- * these instead of their own literals (FORK.md).
+ * these instead of their own literals.
  */
 
 /**
@@ -15,7 +15,7 @@ export const ADAFIN_SOURCE_URL = "https://github.com/adaresa/adafin-app";
 
 /**
  * The project Adafin is a fork of, named in Settings → About. A constant
- * rather than translation text: `fork:check` rejects "Streamyfin" in en.json
+ * rather than translation text: `bun run guards` rejects "Streamyfin" in en.json
  * so a leftover upstream string cannot slip through.
  */
 export const UPSTREAM_PROJECT = {

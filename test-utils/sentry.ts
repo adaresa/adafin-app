@@ -1,6 +1,6 @@
 /**
  * `@/utils/sentry` for every unit spec, wired in `unitSetup.ts`. Adafin
- * replaced the SDK with that no-op module (FORK.md); upstream's specs still
+ * replaced the SDK with that no-op module; upstream's specs still
  * assert what would have been reported, so its reporting functions are
  * `jest.fn()`s here and a spec asserts a report with
  * `jest.mocked(Sentry.captureException)`. `withScope` runs its callback with

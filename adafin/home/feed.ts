@@ -397,7 +397,7 @@ export const mergeRecentlyAdded = (
 const RECENT_TYPES = new Set(["Movie", "Series", "Episode"]);
 
 /**
- * The featured hero (brief §2, Kasper's B borrowing): the newest thing in a
+ * The featured hero (design brief §2): the newest thing in a
  * title you are watching or reading, then, to fill its pages, the most
  * recent Continue items. A new title you never started (a favourite) is left
  * to the New for you row: the hero's button resumes or reads.

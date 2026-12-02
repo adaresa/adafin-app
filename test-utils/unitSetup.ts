@@ -3,7 +3,7 @@
  * boundary: it reaches native code, IO, the keychain, the network or Sentry,
  * and its callers do not depend on its result. App logic is never mocked here:
  * a spec opts in with one `jest.mock` from `test-utils/`. A spec about one of
- * these modules calls `jest.unmock`. See `docs/conventions/testing.md`.
+ * these modules calls `jest.unmock`.
  * `jest.perf.config.js` sets its own `setupFilesAfterEnv`, so the perf
  * scenarios measure the real modules.
  */

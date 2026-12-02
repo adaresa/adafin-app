@@ -1,6 +1,6 @@
 /**
  * Tide's colours (design brief §5.1), with Direction B's darker blacks for the
- * canvas and surfaces (Kasper, 2026-12-01): bg is B's #07060A and the
+ * canvas and surfaces: bg is B's #07060A and the
  * surfaces are B's white-at-6/11/16% laid on it, as solid colours. Hairlines,
  * text and the purple rules are A's; text3 is lifted so every text token
  * passes 4.5:1 on bg, surface and surface2 (`colors.test.ts`). Dark only in

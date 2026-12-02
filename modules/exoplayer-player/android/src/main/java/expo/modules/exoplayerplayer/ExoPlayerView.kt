@@ -125,9 +125,7 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         // process. Under the previous min == max = 10s with no byte target,
         // total allocator memory was ≈ bitrate × 20s — anything ≳100 Mbps
         // needs more heap than the box has. The pool must stay well under
-        // the 256 MB heap: the allocator shares it with React Native. Full
-        // recipe and history in
-        // .claude/learned-facts/exoplayer-loadcontrol-time-not-bytes.md.
+        // the 256 MB heap: the allocator shares it with React Native.
         //
         // ⚠ TWIN: modules/mpv-player/.../nativeplayer/engine/ExoPlayerEngine.kt
         // carries the same mapping for the native chrome's engine — these
