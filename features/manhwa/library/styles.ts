@@ -1,8 +1,6 @@
 /**
- * Styles of the Manhwa screens. Plain StyleSheet, not NativeWind classes:
- * NativeWind 2 compiles `className` only in files under `tailwind.config.js`'s
- * `content` (app/ and components/), so classes in adafin/ were silently
- * dropped. Keeping our screens off Tailwind leaves upstream's config alone.
+ * Styles of the Manhwa screens. Plain StyleSheet, as Tide's screens use, not
+ * NativeWind classes.
  */
 import { StyleSheet } from "react-native";
 

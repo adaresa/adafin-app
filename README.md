@@ -32,11 +32,13 @@ the guards (`bun run guards`), and Expo Doctor. See [CONTRIBUTING.md](CONTRIBUTI
 
 ## Where things are
 
-- `adafin/`: Adafin's own code (the manhwa library, reader and offline chapters, the design
-  system, Home, Downloads, Search, About).
-- `app/`: the screens, routed by file with Expo Router.
-- `components/`, `providers/`, `hooks/`, `utils/`, `modules/`: the code inherited from Streamyfin
-  and the local native modules.
+- `app/`: the routes, by file with Expo Router; each screen's code lives in `features/`.
+- `features/<area>/`: one folder per part of the app (home, watch, manhwa, detail, downloads,
+  search, seerr, player, music, casting, syncplay, settings, sign-in, shell, about).
+- `design/`: Tide, the design system.
+- `components/`, `hooks/`, `utils/`, `constants/`, `providers/`: code shared by several areas,
+  and the provider stack.
+- `modules/`: the local native modules.
 
 ## Licence and credits
 

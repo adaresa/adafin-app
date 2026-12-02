@@ -2,9 +2,9 @@
  * Adafin's guards, run by `bun run guards` in `bun run test` and in CI. Fails when:
  * - an `@sentry` package is imported, required or mocked again, or comes back
  *   into package.json or the Expo plugins;
- * - our code (`adafin/`, the Manhwa routes) imports a `@react-navigation`
- *   package instead of expo-router's bundled copy;
- * - a component in `adafin/` uses `className`, which NativeWind drops there;
+ * - code in `features/`, `design/` or the Manhwa routes imports a
+ *   `@react-navigation` package instead of expo-router's bundled copy;
+ * - a component in `design/` uses `className`, which NativeWind drops there;
  * - an English string shown to users says "Streamyfin";
  * - the app's name is spelled the old way (capital F) anywhere, or the
  *   display name or Jellyfin client name is not "Adafin";
@@ -36,16 +36,15 @@ const SENTRY_IMPORT =
 // the "@react-navigation/*" packages reads their context, which no navigator
 // provides, and throws "Couldn't find a navigation object" on render.
 // Type-only imports are harmless.
-const OUR_CODE =
-  /^(adafin\/|design\/|features\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
+const OUR_CODE = /^(design\/|features\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
 const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
 
-// --- NativeWind (adafin/ only) -------------------------------------------------
+// --- NativeWind (design/ only) -------------------------------------------------
 // NativeWind 2 compiles `className` only in files under tailwind.config.js's
-// `content` (app/ and components/). Anywhere else it is dropped without a
-// warning.
-const UNSTYLED = /^(adafin|design)\/.*\.[jt]sx$/;
+// `content` (app/, components/ and features/). Anywhere else it is dropped
+// without a warning.
+const UNSTYLED = /^design\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
 const allFiles = execFileSync(
