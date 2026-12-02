@@ -50,7 +50,6 @@ import {
   TVTechnicalDetails,
 } from "@/components/tv";
 import { useTVCast } from "@/components/tv/useTVCast";
-import type { Track } from "@/components/video-player/controls/types";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import {
   TV_DETAIL_EPISODE_WIDTH_RATIO,
@@ -61,6 +60,13 @@ import {
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { TVEpisodeList } from "@/features/detail/TVEpisodeList";
+import type { Track } from "@/features/player/controls/types";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import {
+  buildAudioMenu,
+  buildSubtitleMenu,
+  type TrackMenuRow,
+} from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
@@ -88,12 +94,6 @@ import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { scaleSize } from "@/utils/scaleSize";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
-import {
-  buildAudioMenu,
-  buildSubtitleMenu,
-  type TrackMenuRow,
-} from "@/utils/subtitles/trackMenu";
 import { formatDuration, runtimeTicksToMinutes } from "@/utils/time";
 
 // One array for "no collections", so the memoized section is not handed a new

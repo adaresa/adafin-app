@@ -25,10 +25,6 @@ import { useTranslation } from "react-i18next";
 import { AppState, BackHandler, Platform } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import {
-  PlaybackSpeedScope,
-  updatePlaybackSpeedSettings,
-} from "@/components/video-player/controls/utils/playback-speed-settings";
-import {
   ADAPTIVE_CACHE_TARGET_SECONDS,
   ADAPTIVE_STALL_CHECK_MS,
   AUTO_BITRATE_VALUE,
@@ -41,6 +37,42 @@ import {
   PROGRESS_REPORT_INTERVAL,
   SUBTITLE_BACKGROUND_PER_SUBTITLE_MS,
 } from "@/constants/Playback";
+import { applyLoadEvent } from "@/features/player/applyLoadEvent";
+import { applyProgressTick } from "@/features/player/applyProgressTick";
+import {
+  buildNativePlayerConfig,
+  buildNativePlayerStrings,
+  buildTrackMenus,
+  type NativePlayerSessionSeed,
+} from "@/features/player/buildNativePlayerConfig";
+import {
+  PlaybackSpeedScope,
+  updatePlaybackSpeedSettings,
+} from "@/features/player/controls/utils/playback-speed-settings";
+import {
+  clearSubtitlePrefetchCache,
+  fetchExternalSubtitle,
+} from "@/features/player/externalSubtitles";
+import { parseRemotePlayCommand } from "@/features/player/parseRemotePlayCommand";
+import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
+import {
+  type PlayRequest,
+  toDirectPlayerQuery,
+} from "@/features/player/playRequest";
+import { resolveFailedPresentation } from "@/features/player/resolveFailedPresentation";
+import { resolveTeardownReport } from "@/features/player/resolveTeardownReport";
+import {
+  isLocalSubtitleIndex,
+  localSubtitleIndex,
+  SUBTITLES_OFF,
+} from "@/features/player/subtitleIndex";
+import {
+  buildNativeSyncPlayState,
+  dispatchNativeSyncPlayAction,
+  type SyncPlayQueueDisplay,
+} from "@/features/player/syncPlay";
+import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
+import { warmUpcomingSubtitles } from "@/features/player/warmUpcomingSubtitles";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
@@ -138,33 +170,6 @@ import {
   type SubtitleSelectablePlayer,
 } from "@/utils/jellyfin/subtitleUtils";
 import { writeErrorLog, writeToLog } from "@/utils/log";
-import { applyLoadEvent } from "@/utils/nativePlayer/applyLoadEvent";
-import { applyProgressTick } from "@/utils/nativePlayer/applyProgressTick";
-import {
-  buildNativePlayerConfig,
-  buildNativePlayerStrings,
-  buildTrackMenus,
-  type NativePlayerSessionSeed,
-} from "@/utils/nativePlayer/buildNativePlayerConfig";
-import {
-  clearSubtitlePrefetchCache,
-  fetchExternalSubtitle,
-} from "@/utils/nativePlayer/externalSubtitles";
-import { parseRemotePlayCommand } from "@/utils/nativePlayer/parseRemotePlayCommand";
-import { NativePlaybackReportQueue } from "@/utils/nativePlayer/playbackReportQueue";
-import {
-  type PlayRequest,
-  toDirectPlayerQuery,
-} from "@/utils/nativePlayer/playRequest";
-import { resolveFailedPresentation } from "@/utils/nativePlayer/resolveFailedPresentation";
-import { resolveTeardownReport } from "@/utils/nativePlayer/resolveTeardownReport";
-import {
-  buildNativeSyncPlayState,
-  dispatchNativeSyncPlayAction,
-  type SyncPlayQueueDisplay,
-} from "@/utils/nativePlayer/syncPlay";
-import { NativeSyncPlayBufferingReporter } from "@/utils/nativePlayer/syncPlayBuffering";
-import { warmUpcomingSubtitles } from "@/utils/nativePlayer/warmUpcomingSubtitles";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import {
   fetchAndParseSegments,
@@ -179,11 +184,6 @@ import {
   resetStillWatchingSession,
   revertStillWatchingAutoplay,
 } from "@/utils/stillWatching";
-import {
-  isLocalSubtitleIndex,
-  localSubtitleIndex,
-  SUBTITLES_OFF,
-} from "@/utils/subtitles/subtitleIndex";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,

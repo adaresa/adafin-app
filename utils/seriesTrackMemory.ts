@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import type { TrackMenuRow } from "@/features/player/trackMenu";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
-import type { TrackMenuRow } from "@/utils/subtitles/trackMenu";
 
 /**
  * Per-series audio/subtitle preference, written when a track is deliberately

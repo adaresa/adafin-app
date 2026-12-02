@@ -7,7 +7,7 @@
  * it. This module owns the encoding; nothing else may hand-roll it.
  *
  * Lives in `utils/` rather than beside the player components because
- * `utils/nativePlayer` needs it too, and `utils/` must not import from
+ * `features/player` needs it too, and `utils/` must not import from
  * `components/` — that dependency is why the native config previously carried a
  * second, incompatible sentinel of its own.
  */

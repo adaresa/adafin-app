@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { atom } from "jotai";
-import type { Track } from "@/components/video-player/controls/types";
+import type { Track } from "@/features/player/controls/types";
 
 export type TVSubtitleModalState = {
   item: BaseItemDto;

@@ -1,9 +1,9 @@
+import { SUBTITLES_OFF } from "../features/player/subtitleIndex";
 import type {
   AutoSubtitlePick,
   AutoSubtitleTrackIdentity,
 } from "./jellyfin/subtitleUtils";
 import { sameSubtitleTrack } from "./jellyfin/subtitleUtils";
-import { SUBTITLES_OFF } from "./subtitles/subtitleIndex";
 
 export type AutoSubtitleState = {
   /** Index this feature switched on, null when it did not act. */

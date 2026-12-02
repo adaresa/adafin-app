@@ -9,6 +9,12 @@ import type { OrientationLock as OrientationLockType } from "expo-screen-orienta
 import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import type { Bitrate } from "@/constants/Playback";
+import { buildSubtitleStyle } from "@/features/player/subtitleStyle";
+import {
+  buildAudioMenu,
+  buildSubtitleMenu,
+  type TrackMenuRow,
+} from "@/features/player/trackMenu";
 import type {
   NativePlayerConfig,
   NativePlayerStrings,
@@ -60,12 +66,6 @@ import {
   getEffectiveSubtitleMarginY,
   getSubtitleBaseScaleMultiplier,
 } from "@/utils/subtitles";
-import { buildSubtitleStyle } from "@/utils/subtitles/subtitleStyle";
-import {
-  buildAudioMenu,
-  buildSubtitleMenu,
-  type TrackMenuRow,
-} from "@/utils/subtitles/trackMenu";
 import { ticksToSeconds } from "@/utils/time";
 import { getTrickplayInfo, trickplaySheetUrl } from "@/utils/trickplay";
 import { linkCachedSubtitleDeliveryUrls } from "./externalSubtitles";

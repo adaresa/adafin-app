@@ -8,7 +8,7 @@ const clamp = (volume: number) => Math.min(Math.max(volume, 0), 1);
  * rather than from a reading the write has not changed yet, and an absolute
  * volume set in between is where the next step starts. A step still waiting
  * for its read when an absolute volume is set gives way to it.
- * Spec: utils/directPlayer/volumeStepper.test.ts.
+ * Spec: features/player/volumeStepper.test.ts.
  */
 export const createVolumeStepper = (
   read: () => Promise<number>,

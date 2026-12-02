@@ -1,3 +1,4 @@
+import { SUBTITLES_OFF } from "../features/player/subtitleIndex";
 import {
   type AutoSubtitleState,
   carryAutoSubtitleState,
@@ -8,7 +9,6 @@ import type {
   AutoSubtitlePick,
   AutoSubtitleTrackIdentity,
 } from "./jellyfin/subtitleUtils";
-import { SUBTITLES_OFF } from "./subtitles/subtitleIndex";
 
 /** Client-downloaded subtitles use indexes at or below this sentinel. */
 const LOCAL_SUBTITLE = -100;

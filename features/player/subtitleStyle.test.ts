@@ -1,4 +1,4 @@
-import type { Settings } from "../atoms/settings";
+import type { Settings } from "../../utils/atoms/settings";
 import {
   applySubtitleStyle,
   buildSubtitleStyle,

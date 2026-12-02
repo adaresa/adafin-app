@@ -3,11 +3,11 @@ import type {
   MediaStream,
 } from "@jellyfin/sdk/lib/generated-client";
 import { act, render, waitFor } from "@testing-library/react-native";
+import { localSubtitleFileName } from "@/features/player/externalSubtitles";
 import type { NativePlayerEvents } from "@/modules/mpv-player";
 import { CACHE, fakeFiles } from "@/test-utils/fileSystem";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { stubReactNative } from "@/test-utils/reactNative";
-import { localSubtitleFileName } from "@/utils/nativePlayer/externalSubtitles";
 import { NativePlayerProvider, useNativePlayer } from "./NativePlayerProvider";
 
 jest.mock(
@@ -152,10 +152,10 @@ const mockDeliveryPlan: { remoteUrls: Record<number, string> } = {
 
 // The warm negotiates the next episode in the background; its import chain
 // reaches the custom-header store (MMKV), which this spec does not mount.
-jest.mock("@/utils/nativePlayer/warmUpcomingSubtitles", () => ({
+jest.mock("@/features/player/warmUpcomingSubtitles", () => ({
   warmUpcomingSubtitles: jest.fn(async () => true),
 }));
-jest.mock("@/utils/nativePlayer/buildNativePlayerConfig", () => ({
+jest.mock("@/features/player/buildNativePlayerConfig", () => ({
   buildNativePlayerStrings: () => ({}),
   buildTrackMenus: (params: { subtitleIndex?: number }) => ({
     subtitleIndex: params.subtitleIndex,
@@ -404,7 +404,7 @@ const api: ReturnType<typeof makeApi> = jest.requireMock(
 const log: { writeErrorLog: jest.Mock; writeToLog: jest.Mock } =
   jest.requireMock("@/utils/log");
 const { warmUpcomingSubtitles }: { warmUpcomingSubtitles: jest.Mock } =
-  jest.requireMock("@/utils/nativePlayer/warmUpcomingSubtitles");
+  jest.requireMock("@/features/player/warmUpcomingSubtitles");
 const { File } = jest.requireActual("@/test-utils/fileSystem")
   .fileSystemModule as typeof import("@/test-utils/fileSystem")["fileSystemModule"];
 const nativePlayerMock = jest.requireMock("@/modules/mpv-player") as {

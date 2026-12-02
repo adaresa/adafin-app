@@ -1,5 +1,6 @@
 import type { MediaStream } from "@jellyfin/sdk/lib/generated-client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import {
   type AutoSubtitleState,
   carryAutoSubtitleState,
@@ -10,7 +11,6 @@ import {
   findSubtitleTrackIdentity,
   pickAutoSubtitleTrack,
 } from "@/utils/jellyfin/subtitleUtils";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 import type { AutoSubtitleNoticeKind } from "../AutoSubtitleNotice";
 
 /**

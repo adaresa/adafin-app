@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { measureRenders } from "reassure";
-import { Controls } from "@/components/video-player/controls/Controls";
+import { Controls } from "@/features/player/controls/Controls";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 
@@ -14,10 +14,10 @@ jest.mock(
   () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
 );
 // The player view and its tracks are native; the controls only read them.
-jest.mock("@/components/video-player/controls/contexts/VideoContext", () => ({
+jest.mock("@/features/player/controls/contexts/VideoContext", () => ({
   useVideoContext: () => ({ subtitleTracks: [], audioTracks: [] }),
 }));
-jest.mock("@/components/video-player/controls/contexts/PlayerContext", () => ({
+jest.mock("@/features/player/controls/contexts/PlayerContext", () => ({
   usePlayerContext: () => ({
     playerRef: { current: null },
     item: {},

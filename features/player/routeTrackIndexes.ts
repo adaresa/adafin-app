@@ -2,7 +2,7 @@ import {
   type DownloadedTrackIndexes,
   recordedTracks,
 } from "@/features/downloads/recordedTracks";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 
 // Route params are strings; a missing or blank one parses to NaN, which must
 // not be read as a real selection.

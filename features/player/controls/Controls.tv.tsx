@@ -39,6 +39,13 @@ import {
 import { TVFocusableProgressBar } from "@/components/tv/TVFocusableProgressBar";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { resolveStartTicks } from "@/features/player/sessionPosition";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import {
+  buildAudioMenu,
+  buildSubtitleMenu,
+  type TrackMenuRow,
+} from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
@@ -58,7 +65,6 @@ import {
   parseBitrateParam,
   playerQualityOptions,
 } from "@/utils/bitrate";
-import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { episodeSubtitle } from "@/utils/episodeLabel";
 import {
   getAdjacentStartTicks,
@@ -70,12 +76,6 @@ import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { useSegments } from "@/utils/segments";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
-import {
-  buildAudioMenu,
-  buildSubtitleMenu,
-  type TrackMenuRow,
-} from "@/utils/subtitles/trackMenu";
 import { formatTimeString, msToTicks, ticksToMs } from "@/utils/time";
 import { CONTROLS_CONSTANTS } from "./constants";
 import { useVideoContext } from "./contexts/VideoContext";

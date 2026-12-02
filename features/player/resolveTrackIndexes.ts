@@ -3,9 +3,9 @@ import {
   type DownloadedTrackIndexes,
   recordedTracks,
 } from "@/features/downloads/recordedTracks";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 
 /**
  * Decide which audio/subtitle streams a playback session starts on.

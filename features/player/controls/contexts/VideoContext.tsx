@@ -58,13 +58,19 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
+import { isLocalSubtitleIndex } from "@/features/player/subtitleIndex";
+import {
+  buildAudioMenu,
+  buildSubtitleMenu,
+  type TrackMenuRow,
+} from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import type { MpvAudioTrack } from "@/modules";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { getSubtitlesForItem } from "@/utils/atoms/downloadedSubtitles";
 import { useSettings } from "@/utils/atoms/settings";
-import { resolveRouteTrackIndexes } from "@/utils/directPlayer/routeTrackIndexes";
 import {
   applyMpvSubtitleSelection,
   getExternalSubtitleUrl,
@@ -72,12 +78,6 @@ import {
 } from "@/utils/jellyfin/subtitleUtils";
 import { tagOriginalAudioTrack } from "@/utils/jellyfin/trackLabel";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import { isLocalSubtitleIndex } from "@/utils/subtitles/subtitleIndex";
-import {
-  buildAudioMenu,
-  buildSubtitleMenu,
-  type TrackMenuRow,
-} from "@/utils/subtitles/trackMenu";
 import type { Track } from "../types";
 import { usePlayerContext, usePlayerControls } from "./PlayerContext";
 

@@ -35,7 +35,7 @@ jest.mock("@/utils/jellyfin/bitrateTest", () => ({
 jest.mock("@/utils/profiles/native", () => ({
   generateDeviceProfile: () => ({}),
 }));
-jest.mock("@/utils/subtitles/subtitleStyle", () => ({
+jest.mock("@/features/player/subtitleStyle", () => ({
   buildSubtitleStyle: () => ({}),
 }));
 

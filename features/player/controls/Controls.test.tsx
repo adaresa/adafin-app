@@ -3,7 +3,7 @@ import type {
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, render, waitFor } from "@testing-library/react-native";
-import { Controls } from "@/components/video-player/controls/Controls";
+import { Controls } from "@/features/player/controls/Controls";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 
@@ -88,7 +88,7 @@ jest.mock("@/hooks/useServerVersion", () => ({
 }));
 // Only to get hold of the next-episode handler Controls builds; the handler
 // itself (goToNextItem -> goToItemByUser/goToItemCommon) stays real.
-jest.mock("@/components/video-player/controls/HeaderControls", () => ({
+jest.mock("@/features/player/controls/HeaderControls", () => ({
   HeaderControls: (props: any) => {
     mockHeaderProps = props;
     return null;
@@ -103,10 +103,10 @@ jest.mock(
   "react-native-awesome-slider",
   () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
 );
-jest.mock("@/components/video-player/controls/contexts/VideoContext", () => ({
+jest.mock("@/features/player/controls/contexts/VideoContext", () => ({
   useVideoContext: () => ({ subtitleTracks: [], audioTracks: [] }),
 }));
-jest.mock("@/components/video-player/controls/contexts/PlayerContext", () => ({
+jest.mock("@/features/player/controls/contexts/PlayerContext", () => ({
   usePlayerContext: () => ({
     playerRef: { current: null },
     item: {},

@@ -7,7 +7,7 @@ import type {
   NativePlayerSubtitleStyle,
   SubtitleStyleConfig,
 } from "../../modules/mpv-player";
-import type { Settings } from "../atoms/settings";
+import type { Settings } from "../../utils/atoms/settings";
 
 const normalizedColor = (color?: string) => (color ?? "#FFFFFF").toUpperCase();
 

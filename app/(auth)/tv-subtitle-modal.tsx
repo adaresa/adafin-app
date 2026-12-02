@@ -14,17 +14,17 @@ import {
   type ViewInstance,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import { TVTabButton } from "@/components/tv";
+import { TVSheetTiming } from "@/constants/TVSheet";
+import { useScaledTVTypography } from "@/constants/TVTypography";
+import type { Track } from "@/features/player/controls/types";
 import {
   LanguageCard,
   SubtitleResultCard,
   TVAlignmentCard,
   TVStepperControl,
   TVTrackCard,
-} from "@/components/subtitles/SubtitleModalCards";
-import { TVTabButton } from "@/components/tv";
-import type { Track } from "@/components/video-player/controls/types";
-import { TVSheetTiming } from "@/constants/TVSheet";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+} from "@/features/player/SubtitleModalCards";
 import useRouter from "@/hooks/useAppRouter";
 import {
   type SubtitleSearchResult,

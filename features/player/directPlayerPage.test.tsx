@@ -226,13 +226,13 @@ jest.mock("@/utils/jellyfin/media/getStreamUrl", () => ({
 jest.mock("@/utils/jellyfin/bitrateTest", () => ({
   detectBitrate: async () => 12_000_000,
 }));
-jest.mock("@/utils/subtitles/subtitleStyle", () => ({
+jest.mock("@/features/player/subtitleStyle", () => ({
   applySubtitleStyle: async () => {},
   buildSubtitleStyle: () => ({}),
 }));
 jest.mock("@/components/Loader", () => ({ Loader: () => null }));
 jest.mock("@/components/common/Text", () => ({ Text: () => null }));
-jest.mock("@/components/video-player/controls/AutoSubtitleNotice", () => ({
+jest.mock("@/features/player/controls/AutoSubtitleNotice", () => ({
   AutoSubtitleNotice: () => null,
 }));
 // The real controls seed the shared position with the item's resume point for
@@ -240,25 +240,25 @@ jest.mock("@/components/video-player/controls/AutoSubtitleNotice", () => ({
 // controls happen to be mounted, so these render nothing and seed nothing. A
 // test that needs the seed, or a handler the controls call, goes through the
 // props they were given.
-jest.mock("@/components/video-player/controls/Controls", () => ({
+jest.mock("@/features/player/controls/Controls", () => ({
   Controls: (props: ControlsProps) => {
     mockControlsProps = props;
     return null;
   },
 }));
-jest.mock("@/components/video-player/controls/Controls.tv", () => ({
+jest.mock("@/features/player/controls/Controls.tv", () => ({
   Controls: (props: ControlsProps) => {
     mockControlsProps = props;
     return null;
   },
 }));
-jest.mock("@/components/video-player/controls/contexts/PlayerContext", () => ({
+jest.mock("@/features/player/controls/contexts/PlayerContext", () => ({
   PlayerProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("@/components/video-player/controls/contexts/VideoContext", () => ({
+jest.mock("@/features/player/controls/contexts/VideoContext", () => ({
   VideoProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("@/components/video-player/controls/hooks", () => ({
+jest.mock("@/features/player/controls/hooks", () => ({
   useAutoSubtitlesOnMute: () => ({ notice: null, clearNotice: mockNoop }),
   useMuteState: () => ({
     isMuted: false,
@@ -266,11 +266,10 @@ jest.mock("@/components/video-player/controls/hooks", () => ({
     reapplyPlayerMute: mockNoop,
   }),
 }));
-jest.mock(
-  "@/components/video-player/controls/utils/playback-speed-settings",
-  () => ({ updatePlaybackSpeedSettings: () => {} }),
-);
-jest.mock("@/components/video-player/VideoPlayerView", () => {
+jest.mock("@/features/player/controls/utils/playback-speed-settings", () => ({
+  updatePlaybackSpeedSettings: () => {},
+}));
+jest.mock("@/features/player/VideoPlayerView", () => {
   const React = jest.requireActual("react");
   const { View } = jest.requireActual("react-native");
   return {

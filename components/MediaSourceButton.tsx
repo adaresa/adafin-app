@@ -16,12 +16,12 @@ import {
   MEDIA_OPTIONS_BUTTON_FILL_OPACITY,
   MEDIA_OPTIONS_BUTTON_SIZE,
 } from "@/constants/Values";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
 import { useSettings } from "@/utils/atoms/settings";
 import { withAlpha } from "@/utils/color";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
-import { buildAudioMenu, buildSubtitleMenu } from "@/utils/subtitles/trackMenu";
 import { bitrateOptions } from "./BitrateSelector";
 import type { SelectedOptions } from "./ItemContent";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";

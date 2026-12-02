@@ -2,8 +2,8 @@ import type { MediaSourceInfo } from "@jellyfin/sdk/lib/generated-client/models"
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
-import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
-import { buildSubtitleMenu } from "@/utils/subtitles/trackMenu";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import { buildSubtitleMenu } from "@/features/player/trackMenu";
 import { tc } from "@/utils/textTools";
 import { Text } from "./common/Text";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";

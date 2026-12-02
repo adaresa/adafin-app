@@ -23,9 +23,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import ContinueWatchingOverlay from "@/components/video-player/controls/ContinueWatchingOverlay";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { recordedTracks } from "@/features/downloads/recordedTracks";
+import ContinueWatchingOverlay from "@/features/player/controls/ContinueWatchingOverlay";
+import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
+import { resolveStartTicks } from "@/features/player/sessionPosition";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
@@ -38,8 +40,6 @@ import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { hasChapterMarkers } from "@/utils/chapters";
-import { routeTrackSelection } from "@/utils/directPlayer/routeTrackIndexes";
-import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,

@@ -4,7 +4,7 @@ import { measureRenders } from "reassure";
 import {
   EpisodeList,
   seasonIndexAtom,
-} from "@/components/video-player/controls/EpisodeList";
+} from "@/features/player/controls/EpisodeList";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
