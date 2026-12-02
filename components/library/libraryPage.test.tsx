@@ -58,8 +58,6 @@ jest.mock("@/providers/GlobalModalProvider", () => ({
 jest.mock("@/components/filters/FilterSheetContent", () => ({
   FilterSheetContent: () => null,
 }));
-// The settings only read its table of bitrates. The component pulls in the
-// bottom sheet, which needs the native worklets.
 // The list renders its header, where the phone keeps the filter bar, and
 // what it shows when empty.
 jest.mock("@shopify/flash-list", () => ({
@@ -136,7 +134,7 @@ jest.mock("@/components/tv/TVPosterCard", () => ({ TVPosterCard: () => null }));
 
 const LIBRARY_ID = "f137a2dd21bbc1b99aa5c0f6bf02a805";
 
-// What Jellyfin answered in Sentry REACT-NATIVE-EM and EN.
+// A validation error, as Jellyfin answers it.
 const VALIDATION_PROBLEM = {
   title: "One or more validation errors occurred.",
   status: 400,
@@ -194,9 +192,9 @@ describe.each([
 ])("on a %s", (_platform, isTV) => {
   beforeEach(() => stubReactNative({ OS: "android", isTV }));
 
-  // the music notification's link reached this
-  // route as the library "notification.click", which was asked for as an item,
-  // then as the parent of the filters.
+  // The music notification's link can reach this route as the library
+  // "notification.click", which must not be asked for as an item or as the
+  // parent of the filters.
   test("asks the server for nothing when the library id is not one", async () => {
     const { requested, errors } = await renderLibrary("notification.click");
 

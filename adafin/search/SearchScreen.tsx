@@ -14,7 +14,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -32,15 +31,11 @@ import { Button } from "@/adafin/design/components/Button";
 import { Chip } from "@/adafin/design/components/Chip";
 import { EmptyState } from "@/adafin/design/components/EmptyState";
 import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
+import { type TideIconName } from "@/adafin/design/components/TideIcon";
 import { TideText } from "@/adafin/design/components/TideText";
 import { useTideHaptic } from "@/adafin/design/haptics";
-import { aspect, layout, radii } from "@/adafin/design/space";
-import { HomeRow, HomeRowSkeleton } from "@/adafin/home/HomeRow";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+import { aspect, layout } from "@/adafin/design/space";
+import { HomeRowSkeleton } from "@/adafin/home/HomeRow";
 import { useManhwaContext } from "@/adafin/manhwa/library/queries";
 import {
   manhwaLimiter,
@@ -83,6 +78,13 @@ import {
 } from "./recent";
 import { titleRequestState } from "./requestStatus";
 import { SEARCH_REQUESTS_HREF, searchManhwaSeriesHref } from "./routes";
+import {
+  DiscoverShelf,
+  RecentRow,
+  readDetail,
+  Section,
+  SkeletonRows,
+} from "./SearchSections";
 import { StatusPill } from "./StatusPill";
 import { useRequestSheet } from "./useRequestSheet";
 import {
@@ -101,7 +103,6 @@ const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 /** The width the row's poster is asked for: twice the row's 46 pt. */
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
 /** Grey rows drawn while the first answer is on its way. */
-const SKELETON_ROWS = 4;
 
 type HeaderSearchBar = {
   focus: () => void;
@@ -190,11 +191,11 @@ const DISCOVER_TITLES: Record<DiscoverRowKey, (t: TFunction) => string> = {
 };
 
 /**
- * Search & Add (design brief §2, mockup A; M13). One field; results in two
- * sections, Watch (the library's films, shows and episodes) and Read (the
- * bridge's manhwa), on the shared card model, each opening the M11 detail
- * page. With nothing typed: recent searches, Your requests and Discover
- * (Seerr's trending, popular and upcoming). A search the library cannot
+ * Search & Add. One field; results in two sections, Watch (the library's
+ * films, shows and episodes) and Read (the bridge's manhwa), on the shared
+ * card model, each opening its detail page. With nothing typed: recent
+ * searches, Your requests and Discover (Seerr's trending, popular and
+ * upcoming). A search the library cannot
  * answer offers Seerr's results to request. Every source is asked in
  * parallel and only when the server offers it: a plain Jellyfin gets Watch's
  * results and nothing else. Offline, only downloads are searched.
@@ -245,7 +246,7 @@ export function SearchScreen() {
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
 
-  // The header's search field: the system's own (upstream's), so iOS 26's
+  // The header's search field: the system's own, so iOS 26's
   // search tab and its keyboard behave as everywhere else.
   const searchBar = useRef<HeaderSearchBar>(null);
   const placeholder = manhwaVisible
@@ -283,7 +284,7 @@ export function SearchScreen() {
 
   // Tapping the Search tab again, while on it, puts the cursor in the
   // field. Coming from another tab does not: the keyboard would cover
-  // Discover and Your requests every time (upstream focused on both).
+  // Discover and Your requests every time.
   useEffect(
     () =>
       eventBus.on("searchTabPressed", () => {
@@ -719,161 +720,6 @@ export function SearchScreen() {
   );
 }
 
-/** A manhwa series' second line: new chapters, where you are, or its size. */
-const readDetail = (
-  t: TFunction,
-  series: LibrarySeries,
-  card: CardModel,
-): string =>
-  card.subtitle ??
-  [
-    card.mediaLabel,
-    series.chapters > 0
-      ? t("adafin.search.chapter_count", { count: series.chapters })
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-/** A results section: a header with its count, rows, and "Show all". */
-function Section({
-  title,
-  count,
-  first,
-  expanded,
-  onExpand,
-  children,
-}: {
-  title: string;
-  count: number;
-  first?: boolean;
-  expanded?: boolean;
-  onExpand: () => void;
-  children: React.ReactNode[];
-}) {
-  const { t } = useTranslation();
-  return (
-    <View>
-      <SectionHeader title={title} count={String(count)} first={first} />
-      {children.map((child, index) => (
-        <View key={index}>
-          {index > 0 ? <ResultSeparator /> : null}
-          {child}
-        </View>
-      ))}
-      {!expanded && count > SEARCH_SECTION_SHOWN ? (
-        <Pressable
-          onPress={onExpand}
-          style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
-          accessibilityRole='button'
-        >
-          <TideText variant='secondary' color='accentText'>
-            {t("adafin.search.show_all", { count })}
-          </TideText>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-/** One of Discover's rows: Seerr's posters, each opening the request sheet. */
-function DiscoverShelf({
-  title,
-  titles,
-  first,
-  onOpen,
-}: {
-  title: string;
-  titles: SeerrTitle[];
-  first: boolean;
-  onOpen: (title: SeerrTitle) => void;
-}) {
-  const { t } = useTranslation();
-  const { seerrApi } = useSeerr();
-  const { cards, byKey } = useMemo(() => {
-    const map = new Map<string, SeerrTitle>();
-    const list = titles.map((entry) => {
-      map.set(seerrKey(entry), entry);
-      const state = titleRequestState(entry.mediaInfo);
-      return fromSeerr(entry, {
-        t,
-        api: seerrApi,
-        subtitle:
-          state === "none" ? undefined : t(`adafin.search.status.${state}`),
-      });
-    });
-    return { cards: list, byKey: map };
-  }, [titles, t, seerrApi]);
-  return (
-    <HomeRow
-      title={title}
-      cards={cards}
-      shape='poster'
-      first={first}
-      onPress={(card) => {
-        const entry = byKey.get(card.id);
-        if (entry) onOpen(entry);
-      }}
-    />
-  );
-}
-
-function RecentRow({
-  text,
-  onPress,
-  onRemove,
-}: {
-  text: string;
-  onPress: () => void;
-  onRemove: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.recent}>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [styles.recentMain, pressed && styles.pressed]}
-        accessibilityRole='button'
-        accessibilityHint={t("adafin.search.recent_hint")}
-      >
-        <TideIcon name='search' size={15} color={tide.text3} />
-        <TideText variant='body' numberOfLines={1} style={styles.recentText}>
-          {text}
-        </TideText>
-      </Pressable>
-      <Pressable
-        onPress={onRemove}
-        hitSlop={10}
-        style={styles.recentRemove}
-        accessibilityRole='button'
-        accessibilityLabel={t("adafin.search.remove_recent", { query: text })}
-      >
-        <TideIcon name='close' size={13} color={tide.text3} />
-      </Pressable>
-    </View>
-  );
-}
-
-function SkeletonRows() {
-  return (
-    <View
-      style={styles.skeleton}
-      accessibilityElementsHidden
-      importantForAccessibility='no-hide-descendants'
-    >
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <View key={index} style={styles.skeletonRow}>
-          <View style={styles.skeletonImage} />
-          <View style={styles.skeletonText}>
-            <View style={[styles.skeletonLine, { width: "62%" }]} />
-            <View style={[styles.skeletonLine, { width: "38%" }]} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
   content: { paddingBottom: BOTTOM_CLEARANCE },
@@ -884,55 +730,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenMargin,
     paddingTop: 12,
   },
-  pressed: { opacity: 0.6 },
   failed: {
     alignItems: "center",
     gap: 12,
     paddingTop: 24,
     paddingHorizontal: layout.screenMargin,
   },
-  showAll: {
-    paddingHorizontal: layout.screenMargin,
-    paddingVertical: 12,
-  },
   footnote: {
     paddingHorizontal: layout.screenMargin,
     paddingTop: 10,
   },
-  recent: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingRight: layout.screenMargin,
-  },
-  recentMain: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingLeft: layout.screenMargin,
-    paddingVertical: 12,
-  },
-  recentText: { flex: 1 },
-  recentRemove: { padding: 6 },
   recentLine: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: tide.line,
     marginLeft: layout.screenMargin + 27,
   },
-  skeleton: { paddingTop: 20 },
-  skeletonRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: layout.screenMargin,
-    paddingVertical: 8,
-  },
-  skeletonImage: {
-    width: RESULT_ROW_IMAGE_WIDTH,
-    height: RESULT_ROW_IMAGE_WIDTH / aspect.poster,
-    borderRadius: radii.imageSmall,
-    backgroundColor: tide.surface,
-  },
-  skeletonText: { flex: 1, gap: 8 },
-  skeletonLine: { height: 10, borderRadius: 4, backgroundColor: tide.surface },
 });

@@ -89,8 +89,8 @@ describe("getStreamUrl", () => {
     expect(logged).not.toContain("iptv-pass");
   });
 
-  // #1693: Live TV loaded forever. Without the opened live stream's id,
-  // Jellyfin answers the direct play request with a 400.
+  // Without the opened live stream's id, Jellyfin answers the direct play
+  // request with a 400 and Live TV loads forever.
   test("live TV direct play URL carries the opened live stream", async () => {
     const api = makeApi();
     api.mock.onPost(/\/Items\/channel-1\/PlaybackInfo/).reply(200, {
@@ -114,7 +114,7 @@ describe("getStreamUrl", () => {
     expect(url.searchParams.get("playSessionId")).toBe("session-1");
   });
 
-  // #1693 again, from the TV channel grid: it opens a channel itself, not one
+  // The same from the TV channel grid: it opens a channel itself, not one
   // of its programs, so its stream is opened by the general PlaybackInfo
   // request.
   test("a channel opened directly carries its opened live stream too", async () => {
@@ -139,10 +139,9 @@ describe("getStreamUrl", () => {
     expect(url.searchParams.get("liveStreamId")).toBe("live-1");
   });
 
-  // REACT-NATIVE-54 / REACT-NATIVE-5H: Jellyfin answers PlaybackInfo with a
-  // 400 for an item that has no stream. Seen in production for a Book opened
-  // from a home row (Android) and for a Season opened on Apple TV, each one
-  // a Sentry event although nothing in the app had failed.
+  // Jellyfin answers PlaybackInfo with a 400 for an item that has no stream,
+  // such as a Book opened from a home row or a Season on Apple TV. Nothing in
+  // the app failed, so it is no error to report.
   test.each(["Book", "Season"] as const)(
     "refuses a %s as an expected outcome, without asking the server",
     async (type) => {

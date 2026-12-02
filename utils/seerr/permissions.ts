@@ -5,10 +5,6 @@
  * this is one of the few things generation cannot give us. It is a bitmask
  * and one pure function, it has not moved in years, and the contract test
  * says the day a new bit appears.
- *
- * The only difference from the copy the app read through the submodule is a
- * rename: MANAGE_BLACKLIST and VIEW_BLACKLIST are MANAGE_BLOCKLIST and
- * VIEW_BLOCKLIST upstream, same values, and the app reads neither.
  */
 export enum Permission {
   NONE = 0,
@@ -61,7 +57,6 @@ export const hasPermission = (
   value: number,
   options: PermissionCheckOptions = { type: "and" },
 ): boolean => {
-  // If we are not checking any permissions, bail out and return true
   if (permissions === 0) {
     return true;
   }
@@ -78,10 +73,8 @@ export const hasPermission = (
     }
   }
 
-  // Upstream carries the single permission here through a mutable `total`,
-  // which this repository asks not to use. Reading `permissions` directly is
-  // the same thing: the array branch above returns in every case the type
-  // allows, so what reaches this line is one permission.
+  // The array branch above returns in every case the type allows, so what
+  // reaches this line is one permission.
   return !!(value & Permission.ADMIN) || !!(value & permissions);
 };
 

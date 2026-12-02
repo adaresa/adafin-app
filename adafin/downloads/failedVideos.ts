@@ -1,9 +1,8 @@
 /**
- * Video downloads that failed, kept for Retry. Upstream's engine shows a
+ * Video downloads that failed, kept for Retry. The video engine shows a
  * failure for a few seconds and forgets it, with its record and files gone;
  * the hub notes what the start needs before the job leaves, so Downloads can
- * show it as failed until the user retries or removes it (design brief §4.5:
- * failed, retry).
+ * show it as failed until the user retries or removes it.
  */
 import type {
   BaseItemDto,
@@ -18,7 +17,7 @@ import type { JobStatus } from "@/providers/Downloads/types";
 import { storage } from "@/utils/mmkv";
 import type { FailedVideo } from "./model";
 
-/** What a retry passes to upstream's `startBackgroundDownload`. */
+/** What a retry passes to the engine's `startBackgroundDownload`. */
 export interface FailedVideoEntry extends FailedVideo {
   inputUrl: string;
   mediaSource: MediaSourceInfo;
@@ -62,7 +61,7 @@ export const retryFailedVideo = async (
   try {
     if ((await startAgain(entry)) !== "started") failedVideos.put(failed);
   } catch {
-    // Upstream told the user and logged it.
+    // The engine told the user and logged it.
     failedVideos.put(failed);
   }
 };
@@ -83,7 +82,7 @@ export const failedVideos = {
   get(itemId: string) {
     return entries.find((entry) => entry.itemId === itemId);
   },
-  /** Notes a job upstream reported failed. */
+  /** Notes a job the engine reported failed. */
   add(process: JobStatus) {
     const entry: FailedVideoEntry = {
       itemId: process.id,

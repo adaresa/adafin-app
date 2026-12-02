@@ -271,7 +271,7 @@ export function SearchPage() {
 
         return (response2.data.Items as BaseItemDto[]) || [];
       } catch (error) {
-        // Aborted requests are routine; anything else used to render as
+        // Aborted requests are routine; anything else would render as
         // "no results" with no trace of the failure.
         if (!isAbortLikeError(error)) {
           writeErrorLog("Search request failed", error);
@@ -342,7 +342,7 @@ export function SearchPage() {
         },
         hideWhenScrolling: false,
         autoFocus: false,
-        // Android: color of the user-typed text (was dark and unreadable on the dark header)
+        // Android: color of the user-typed text (the default is unreadable on the dark header)
         textColor: "#fff",
         // Android: placeholder and icon color
         hintTextColor: "#fff",
@@ -1112,8 +1112,8 @@ export function SearchPage() {
   );
 }
 
-// Adafin: the phone's Search is ours (`adafin/search/`); TV keeps upstream's
-// page above, which the perf scenario measures.
+// The phone's Search is in `adafin/search/`; TV keeps the page above, which
+// the perf scenario measures.
 const AdafinSearch = Platform.isTV
   ? null
   : require("@/adafin/search/SearchScreen").SearchScreen;

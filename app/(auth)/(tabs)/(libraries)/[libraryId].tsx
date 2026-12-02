@@ -1117,8 +1117,7 @@ const LibraryPage = () => {
   );
 
   // Filter bar reset and its visibility, shared with the mobile
-  // ResetFiltersButton so sort and order can't be forgotten on one path (they
-  // used to be reset on neither).
+  // ResetFiltersButton so sort and order can't be forgotten on one path.
   const { hasActiveFilters, resetAllFilters } = useFilterReset(libraryId);
 
   // TV Filter options - with "All" option for clearable filters
@@ -1528,7 +1527,7 @@ const LibraryPage = () => {
             onSelect={jumpTo}
             // Only iOS draws its bars over the list, a transparent header and
             // a floating tab bar. On Android the screen ends where they begin,
-            // and clearing them again there left the rail centred too high.
+            // and clearing them again there would leave the rail centred too high.
             style={{
               top: Platform.OS === "ios" ? headerHeight : 0,
               bottom: Platform.OS === "ios" ? TAB_HEIGHT + insets.bottom : 0,
@@ -1666,8 +1665,8 @@ const LibraryPage = () => {
         // trapFocusLeft/trapFocusRight: the tab bar (TVNavBar) centres its
         // tabs and makes each one focusable, so from the end of a grid
         // narrower than the tab bar (a single short row) Android's focus
-        // search finds the outermost tab, and a left or right press left the
-        // grid for it. Trapped, horizontal presses stay inside the grid; up
+        // search finds the outermost tab, and a left or right press would leave
+        // the grid for it. Trapped, horizontal presses stay inside the grid; up
         // and down stay free for the toolbar and the tab bar.
         <TVFocusGuideView
           autoFocus
@@ -1716,8 +1715,8 @@ const LibraryNotFound = () => {
 
 /**
  * The route answers any one-word link, so its id is checked before anything is
- * asked of the server: the music notification's link on Android reached it as
- * the library "notification.click". Covered by
+ * asked of the server: the music notification's link on Android can reach it
+ * as the library "notification.click". Covered by
  * components/library/libraryPage.test.tsx.
  */
 const Page = () => {

@@ -6,9 +6,9 @@
  * - opens the manhwa session in the background when manhwa is offered (the
  *   home screen never waits for it), and ends it on the bridge when the
  *   Jellyfin session ends or changes: sign-out, the 401 that expires it, an
- *   account or server switch. Those all replace `apiAtom`, so no upstream
- *   teardown code has to call in here. Cached manhwa data is keyed by server
- *   and user, and sign-out clears the whole query cache upstream;
+ *   account or server switch. Those all replace `apiAtom`, so no sign-out or
+ *   switch code has to call in here. Cached manhwa data is keyed by server
+ *   and user, and sign-out clears the whole query cache;
  * - applies the server's request budget;
  * - keeps the reading-progress queue flushing (`useProgressSync`);
  * - runs the offline chapters and keeps them to their account

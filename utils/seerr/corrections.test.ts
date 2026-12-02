@@ -48,7 +48,7 @@ describe("the corrections", () => {
         .filter((path) => declaredFor(route).has(path))
         .map((path) => `${route}: ${path}`),
     );
-    // Upstream declares these now: drop them.
+    // The spec declares these: drop them.
     expect(stale).toEqual([]);
   });
 

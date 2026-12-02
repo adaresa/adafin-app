@@ -8,9 +8,9 @@
  * - an English string shown to users says "Streamyfin";
  * - the app's name is spelled the old way (capital F) anywhere, or the
  *   display name or Jellyfin client name is not "Adafin";
- * - an identity field in app.json or eas.json still carries upstream's
- *   name, bundle identifier, Apple team, App Store app or EAS project, or
- *   any file names upstream's Expo project (push tokens are minted for it);
+ * - an identity field in app.json or eas.json carries Streamyfin's name,
+ *   bundle identifier, Apple team, App Store app or EAS project, or any file
+ *   names Streamyfin's Expo project (push tokens are minted for it);
  * - the About screen's licence list no longer matches node_modules.
  */
 import { execFileSync } from "node:child_process";
@@ -34,8 +34,8 @@ const SENTRY_IMPORT =
 // --- React Navigation (our code only) ------------------------------------------
 // expo-router 58 bundles its own copy of React Navigation. A hook imported from
 // the "@react-navigation/*" packages reads their context, which no navigator
-// provides, and throws "Couldn't find a navigation object" on render: the
-// Manhwa tab crashed on open that way. Type-only imports are harmless.
+// provides, and throws "Couldn't find a navigation object" on render.
+// Type-only imports are harmless.
 const OUR_CODE = /^(adafin\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
 const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
@@ -43,7 +43,7 @@ const NAVIGATION_IMPORT =
 // --- NativeWind (adafin/ only) -------------------------------------------------
 // NativeWind 2 compiles `className` only in files under tailwind.config.js's
 // `content` (app/ and components/). Anywhere else it is dropped without a
-// warning: the Manhwa grid lost its layout that way.
+// warning.
 const UNSTYLED = /^adafin\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
@@ -56,12 +56,12 @@ const allFiles = execFileSync(
   .filter(Boolean);
 const files = allFiles.filter((file) => SOURCE_FILE.test(file));
 
-// --- Upstream's Expo project (any file) ----------------------------------------
-// Push tokens are minted for an Expo project: with upstream's ID hard-coded, an
-// Adafin install registered its token under Streamyfin's project. The ID now
-// comes from app.json (expo.extra.eas.projectId) at runtime and must not come
-// back as a literal anywhere, comments and docs included. Assembled from parts
-// so this file does not trip its own check.
+// --- Streamyfin's Expo project (any file) --------------------------------------
+// Push tokens are minted for an Expo project: with Streamyfin's ID in the code,
+// an Adafin install registers its token under Streamyfin's project. The ID
+// comes from app.json (expo.extra.eas.projectId) at runtime and must not appear
+// as a literal anywhere, comments and docs included. Assembled from parts so
+// this file does not trip its own check.
 const UPSTREAM_EXPO_PROJECT = [
   "e79219d1",
   "797f",
@@ -71,9 +71,9 @@ const UPSTREAM_EXPO_PROJECT = [
 ].join("-");
 
 // --- The app's name ------------------------------------------------------------
-// The name is written "Adafin" (decided 2026-12-01). The earlier spelling with a
-// capital F may not come back as a word anywhere, comments and docs included, so
-// it cannot reach a screen, a purpose string or the client name either. Code
+// The name is written "Adafin". The spelling with a capital F may not appear as
+// a word anywhere, comments and docs included, so it cannot reach a screen, a
+// purpose string or the client name either. Code
 // identifiers that merely contain it (`useAdaFinSession`, the Swift
 // `AdaFinIdentifiers`, the `AdaFinFileAttributes` module) are not words and
 // stay, as does the file name `AdaFin.swift`. Assembled from parts so this file
@@ -178,7 +178,7 @@ walkStrings(expo.ios?.infoPlist ?? {}, "expo.ios.infoPlist", (path, text) => {
 
 // --- Identity ----------------------------------------------------------------
 
-/** Upstream's identity values; none may appear in an identity field. */
+/** Streamyfin's identity values; none may appear in an identity field. */
 const UPSTREAM_IDENTITY = new RegExp(
   `streamyfin|fredrikburmester|MWD5K362T8|6593660679|${UPSTREAM_EXPO_PROJECT}`,
   "i",

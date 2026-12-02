@@ -20,7 +20,7 @@ const STATUS: Record<DownloadItemsTrigger["status"], DownloadStatus> = {
   done: "done",
 };
 
-/** Upstream's download state, drawn as Tide's one download control. */
+/** A download trigger's state, drawn as Tide's one download control. */
 export const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
   <DownloadControl
     status={STATUS[trigger.status]}
@@ -30,9 +30,9 @@ export const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
 );
 
 /**
- * One film or episode's download: upstream's flow (the quality, version and
- * track sheet, the queue, opening the download once it is there) behind the
- * template's control.
+ * One film or episode's download: the download flow (the quality, version
+ * and track sheet, the queue, opening the download once it is there) behind
+ * the template's control.
  */
 export function VideoDownloadControl({ item }: { item: BaseItemDto }) {
   return (
@@ -40,7 +40,7 @@ export function VideoDownloadControl({ item }: { item: BaseItemDto }) {
   );
 }
 
-/** Several videos at once (a season, a show), with upstream's sheet. */
+/** Several videos at once (a season, a show), with the batch download sheet. */
 export function VideoBatchDownloadControl({
   items,
   title,

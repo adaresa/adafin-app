@@ -6,12 +6,12 @@ import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { getTopShelfItemPath } from "./itemPath";
 
 /**
- * Where a `streamyfin://topshelf/play` link goes instead of the player, or
+ * Where a `adafin://topshelf/play` link goes instead of the player, or
  * null when the item is one the player can be given.
  *
- * `payload.ts` no longer writes a play link for a container, but a tile keeps
- * the link it was published with until Home runs again, and anyone can write
- * one by hand. The page is the same one the tile's own `route` opens.
+ * `payload.ts` writes no play link for a container, but a tile published by an
+ * older build keeps its link until Home runs again, and anyone can write one by
+ * hand. The page is the same one the tile's own `route` opens.
  */
 export function getTopShelfPlayLanding(
   item:
@@ -35,7 +35,7 @@ export function getTopShelfPlayLanding(
 /**
  * The item behind a play link, or null when the server did not say in time.
  * Never rejects and never waits longer than `timeoutMs`: no answer means the
- * link is played as it is, which is what happened before the lookup existed.
+ * link is played as it is.
  */
 export async function lookUpTopShelfPlayItem({
   api,

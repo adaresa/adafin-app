@@ -1,6 +1,7 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import i18next from "i18next";
+import { ADAFIN_URL_SCHEME } from "@/adafin/identity";
 import {
   TV_DISCOVERY_LANDSCAPE_HEIGHT,
   TV_DISCOVERY_POSTER_HEIGHT,
@@ -142,7 +143,7 @@ function getTVDiscoveryRoute(item: BaseItemDto): string {
     }
   }
 
-  return `streamyfin://topshelf/item?${params.join("&")}`;
+  return `${ADAFIN_URL_SCHEME}://topshelf/item?${params.join("&")}`;
 }
 
 function getTVDiscoveryPlayRoute(item: BaseItemDto, route: string): string {
@@ -153,7 +154,7 @@ function getTVDiscoveryPlayRoute(item: BaseItemDto, route: string): string {
   // button on the remote from being a dead key on those tiles.
   if (!isPlayableItem(item)) return route;
 
-  return `streamyfin://topshelf/play?id=${encodeURIComponent(item.Id!)}`;
+  return `${ADAFIN_URL_SCHEME}://topshelf/play?id=${encodeURIComponent(item.Id!)}`;
 }
 
 function sectionFromItems(

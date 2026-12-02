@@ -23,8 +23,8 @@ import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 
 /**
  * One detent: gorhom holds a list at the top while its sheet is below its
- * highest snap point, so with a second detent the list could not open on
- * the current unit (M14, emulator).
+ * highest snap point, so with a second detent the list cannot open on the
+ * current unit.
  */
 const SNAP_POINTS = ["88%"];
 
@@ -54,15 +54,13 @@ export interface UnitsSheetProps<T> {
 }
 
 /**
- * The Chapters / Episodes sheet (design brief §4.6: "the same
- * Chapters/Episodes sheet component"): the M11 unit rows in a sheet over the
- * reader or the player, opened on the current unit. Rows say read, in
+ * The Chapters / Episodes sheet: the unit rows in a sheet over the reader or
+ * the player, opened on the current unit. Rows say read, in
  * progress or new, and downloaded, as on the detail page; a tap jumps to the
  * unit (the caller closes the sheet as it leaves).
  *
- * Its own modal with `useSheetOpenState`, as the request sheet: upstream's
- * global sheet, closed from inside, can leave gorhom unable to present again
- * (learned fact `bottom-sheet-dismiss-before-present`).
+ * Its own modal with `useSheetOpenState`, as the request sheet: the global
+ * sheet, closed from inside, can leave gorhom unable to present again.
  */
 export function UnitsSheet<T>({
   open,
@@ -103,7 +101,7 @@ export function UnitsSheet<T>({
 
   // The list scrolls to the current unit once the sheet has settled: gorhom
   // holds its list at the top while the sheet is still moving, which also
-  // swallows initialScrollIndex (M14, emulator). Rows of a known height make
+  // swallows initialScrollIndex. Rows of a known height make
   // the scroll exact at once; larger text makes them grow, and the list then
   // gets there as the rows are drawn.
   const fixedRows = fontScale <= FIXED_ROWS_MAX_FONT_SCALE;

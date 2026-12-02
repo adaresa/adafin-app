@@ -23,16 +23,15 @@ interface Options {
   chapterNumber?: string;
   /**
    * The chapter after this one in the server's list, kept with the place so
-   * Continue moves on from a finished chapter without that list (M15).
+   * Continue moves on from a finished chapter without that list.
    */
   nextChapter?: NextChapter;
 }
 
 /**
- * Turns the reader's position into progress writes (app-v1-spec §2.5):
- * a position is recorded once it has held for MANHWA_PROGRESS_SETTLE_MS, and
- * at once when the reader closes, the chapter changes or the app goes to the
- * background.
+ * Turns the reader's position into progress writes: a position is recorded
+ * once it has held for MANHWA_PROGRESS_SETTLE_MS, and at once when the reader
+ * closes, the chapter changes or the app goes to the background.
  *
  * Nothing is written until the reader is known to be where it says: either
  * the list has reached the page it opened at, or the user has scrolled. A
@@ -84,7 +83,7 @@ export const useReaderProgress = ({
     if (!page || !scope.serverKey || !scope.userId) return;
     s.recorded = s.current;
     const now = Date.now();
-    // Kept after the queue sends it: the library can lag behind (M10).
+    // Kept after the queue sends it: the library can lag behind.
     if (seriesId) {
       knownPlaces.remember({
         ...scope,

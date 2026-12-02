@@ -10,11 +10,9 @@ import useRouter from "@/hooks/useAppRouter";
 import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
 /**
- * More's Favorites and Watchlists pages, shown in the Watch tab until M10
- * makes them its chips. The pages are upstream's, unchanged; each sets the
- * header More's layout gave it, since Watch's layout knows nothing of them.
- * More stays in the tree as a hidden tab group so upstream merges into it
- * keep landing.
+ * The Favorites and Watchlists pages of the hidden More tab group, shown in
+ * the Watch tab, whose chips open them. Each sets the header More's layout
+ * gives it, since Watch's layout knows nothing of them.
  */
 const pageHeader = (title: string) => ({
   headerShown: !Platform.isTV,

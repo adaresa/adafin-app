@@ -42,7 +42,7 @@ import {
 import { StatusPill, statusColor } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
-/** The poster's width in the sheet (mockup A: 132). */
+/** The poster's width in the sheet. */
 const SHEET_POSTER_WIDTH = 132;
 const CLOSE_SIZE = 30;
 const OVERVIEW_LINES = 6;
@@ -68,7 +68,7 @@ export interface RequestSheetProps {
   onClose: () => void;
   /** Opens the title's page in the library, by its Jellyfin id. */
   onOpenInLibrary: (jellyfinId: string, mediaType: MediaType) => void;
-  /** Opens upstream's full Seerr page: cast, ratings, advanced options. */
+  /** Opens the full Seerr page: cast, ratings, advanced options. */
   onMoreDetails: (target: RequestTarget, backdropPath?: string) => void;
 }
 
@@ -81,13 +81,11 @@ const SEASON_STATE: Partial<Record<SeasonBadge, RequestState>> = {
 };
 
 /**
- * The request sheet (design brief §2, mockup A "Request sheet"): the
- * poster, "Not in your library" or where the title stands, its title, one
- * meta line and the overview; for a show the seasons to ask for; one
- * button. Seerr's rules, quota and request call are upstream's
- * (`useSeerrRequestOffer`, `useSeerrSeasonRequest`, `sendSeerrRequest`);
- * only the look is Adafin's. A refusal stays in the sheet, with Seerr's own
- * reason, instead of a toast.
+ * The request sheet: the poster, "Not in your library" or where the title
+ * stands, its title, one meta line and the overview; for a show the seasons
+ * to ask for; one button. Seerr's rules, quota and request call come from
+ * `useSeerrRequestOffer`, `useSeerrSeasonRequest` and `sendSeerrRequest`.
+ * A refusal stays in the sheet, with Seerr's own reason, instead of a toast.
  */
 export function RequestSheet({
   target,
@@ -148,7 +146,7 @@ export function RequestSheet({
       mediaType: target.mediaType,
       ...(isTv && {
         // TMDB sends null for a show without a TVDB id; the schema takes a
-        // number or nothing (as upstream's page sends it).
+        // number or nothing.
         tvdbId: tv?.externalIds?.tvdbId ?? undefined,
         seasons: seasons.seasons,
       }),
@@ -490,7 +488,7 @@ export function RequestSheet({
 
 /**
  * Whether Seerr approves a film's request at once for `permissions`, as
- * upstream's season hook tells it for a show.
+ * `useSeerrSeasonRequest` tells it for a show.
  */
 const approvesMovies = (permissions: number) =>
   hasPermission(

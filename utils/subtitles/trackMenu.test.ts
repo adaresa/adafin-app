@@ -27,8 +27,8 @@ const base = { offLabel: "Off", isTranscoding: false, selectedIndex: -1 };
 
 describe("buildSubtitleMenu", () => {
   test("drops streams with no Index instead of aliasing them to off", () => {
-    // `?? -1` used to collapse these onto the "subtitles off" sentinel, which
-    // then persisted "off" as the series preference for a track the user picked.
+    // `?? -1` would collapse these onto the "subtitles off" sentinel, which
+    // then persists "off" as the series preference for a track the user picked.
     const rows = buildSubtitleMenu(
       [sub(undefined, { DisplayTitle: "Broken" }), sub(2, { Language: "eng" })],
       base,
@@ -82,7 +82,7 @@ describe("buildSubtitleMenu", () => {
 
     test("is set when switching AWAY from an active image sub", () => {
       // The rule is a function of (current, target). Checking only the target
-      // left the "turn this one off" case silently broken.
+      // would silently break the "turn this one off" case.
       const rows = buildSubtitleMenu([image, text], {
         ...base,
         isTranscoding: true,
@@ -95,9 +95,8 @@ describe("buildSubtitleMenu", () => {
     });
 
     test("treats an Encode-delivered text sub as needing a re-process", () => {
-      // The menus used to test only IsTextSubtitleStream while the resolver
-      // tested DeliveryMethod, so a text sub the server chose to burn in was
-      // offered as a cheap switch and failed.
+      // The menus test DeliveryMethod as the resolver does: a text sub the
+      // server chose to burn in is no cheap switch.
       const encoded = sub(5, {
         IsTextSubtitleStream: true,
         DeliveryMethod: Encode,

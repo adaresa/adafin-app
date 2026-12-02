@@ -1,8 +1,7 @@
 /**
- * Jellyfin items as cards: movies, series and episodes (design brief §4.1).
- * Images go through upstream's `resolveItemImageUrl`, so the image
- * convention's fallback chains and sizes hold; taps go where upstream's own
- * cards go.
+ * Jellyfin items as cards: movies, series and episodes. Images go through
+ * `resolveItemImageUrl`, so the image convention's fallback chains and sizes
+ * hold; taps go where the app's other cards go.
  */
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -37,8 +36,8 @@ export interface JellyfinCardOptions {
   api: Api | null | undefined;
   t: TFunction;
   /**
-   * New units since the last visit. Jellyfin has no such count (brief §7),
-   * so the feed that knows passes it.
+   * New units since the last visit. Jellyfin has no such count, so the feed
+   * that knows passes it.
    */
   newCount?: number;
   /** A downloaded copy is on this device. */
@@ -57,7 +56,7 @@ const KINDS: Record<string, { kind: CardKind; media: MediaKind }> = {
 };
 
 /**
- * Upstream's `getItemNavigation` for these three types. It lives in
+ * `getItemNavigation` for these three types. It lives in
  * TouchableItemRouter, whose imports reach the whole provider tree, too much
  * for an adapter that only builds data.
  */
@@ -189,7 +188,7 @@ export const fromJellyfin = (
   };
 };
 
-/** An episode as a unit row on a series page (brief §4.4, slot 6). */
+/** An episode as a unit row on a series page. */
 export const unitFromJellyfin = (
   item: BaseItemDto,
   options: JellyfinCardOptions & { isNew?: boolean },

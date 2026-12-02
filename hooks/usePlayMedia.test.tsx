@@ -120,8 +120,8 @@ describe("usePlayMedia", () => {
     );
   });
 
-  // Live TV used to skip the native player and open the JS route. The native
-  // player closes the live stream it opens on every way out, as the route did.
+  // The native player closes the live stream it opens on every way out, so
+  // Live TV can play there too.
   test("plays live television in the native player when it is on", async () => {
     mockNativeChromeActive = true;
     mockPresentFromRequest.mockResolvedValue(true);
@@ -152,8 +152,8 @@ describe("usePlayMedia", () => {
 
   // A live channel takes seconds to open, long enough to press it again. The
   // second press replaces the first, whose present then resolves false: that
-  // is not a decline, and opening the JS route for it put a second player and
-  // a second live stream under the native one.
+  // is not a decline, and opening the JS route for it would put a second
+  // player and a second live stream under the native one.
   test("a play replaced by a newer one does not open the JS route", async () => {
     mockNativeChromeActive = true;
     let settleFirst: (presented: boolean) => void = () => {};
@@ -209,8 +209,8 @@ describe("usePlayMedia", () => {
     return mockPresentFromRequest.mock.results[0].value as Promise<boolean>;
   };
 
-  // A tuner takes seconds to open a channel. A viewer who went back meanwhile
-  // got the player over the screen they went to, seconds later.
+  // A tuner takes seconds to open a channel. A viewer who goes back meanwhile
+  // must not get the player over the screen they went to, seconds later.
   test("a live play the viewer left before it opened is dropped", async () => {
     await expect(
       presentAfterLeaving({ Id: "channel-1", Type: "TvChannel" }),
@@ -253,8 +253,8 @@ describe("usePlayMedia", () => {
   });
 
   // A top shelf play link asks for an item and nothing else. Opening the
-  // route at position 0 started a half watched episode from the beginning,
-  // and leaving it cleared the resume point on the server.
+  // route at position 0 would start a half watched episode from the
+  // beginning, and leaving it clear the resume point on the server.
   test("opens the player without a position for a request that has none", async () => {
     await play({ Id: "episode-1", Type: "Episode" });
 
@@ -262,8 +262,8 @@ describe("usePlayMedia", () => {
     expect(new URLSearchParams(query).get("playbackPosition")).toBe("");
   });
 
-  // REACT-NATIVE-54 / REACT-NATIVE-5H: a Book reached the player from its
-  // item page and left the user on a broken player screen.
+  // A Book opened from its item page must not leave the user on a broken
+  // player screen.
   test("tells the user a book can't be played instead of opening the player", async () => {
     await play({ Id: "book-1", Type: "Book" });
 

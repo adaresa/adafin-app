@@ -45,8 +45,7 @@ const groups: OptionGroup[] = [
 
 describe("PlatformDropdown on iOS", () => {
   // UIMenu orders items by distance to the anchor, so a menu that opens upward
-  // lists them backwards. #1847 fixed it and #1937 moved the fix to the
-  // upstream modifier; a squash on a stale base in #1543 then dropped it.
+  // lists them backwards unless it carries `menuOrder("fixed")`.
   test("keeps the items of the menu and its submenu in the given order", async () => {
     await render(
       <PlatformDropdown

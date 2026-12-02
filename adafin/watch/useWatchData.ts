@@ -1,7 +1,7 @@
 /**
- * The Watch tab's overview data (M10, design brief §2): Up next, a shelf per
- * Movies and Shows library, and what the chips need. Every request goes out at
- * once, under upstream's persisted `home` family (`homeQueryKey`), so a launch
+ * The Watch tab's overview data: Up next, a shelf per Movies and Shows
+ * library, and what the chips need. Every request goes out at once, under the
+ * persisted `home` family (`homeQueryKey`), so a launch
  * draws the last Watch at once and playback refreshes it as it does Home.
  * Up next reads the very answers Home's Continue reads.
  */
@@ -41,7 +41,7 @@ export type ShelfCollection = keyof typeof SHELF_TYPES;
 /** A Movies or Shows library: it gets a shelf, and a grid behind it. */
 export type ShelfLibrary = BaseItemDto & { CollectionType: ShelfCollection };
 
-/** What upstream's favourites page lists: the chip shows when any exists. */
+/** What the favourites page lists: the chip shows when any exists. */
 const FAVORITE_TYPES: BaseItemKind[] = [
   "Series",
   "Movie",
@@ -55,7 +55,7 @@ export const isShelfLibrary = (view: BaseItemDto): view is ShelfLibrary =>
 
 /**
  * The libraries Watch shows, in the server's order: not hidden in the app,
- * and not books, which upstream's library list left out too.
+ * and not books (the TV library list leaves them out too).
  */
 export const visibleLibraries = (
   views: readonly BaseItemDto[] | null | undefined,
@@ -67,7 +67,7 @@ export const visibleLibraries = (
   );
 
 /**
- * Up next (brief §2.1): each show you are watching once, the episode in
+ * Up next: each show you are watching once, the episode in
  * progress or else the next one, most recent first. Films stay on Home.
  */
 export const upNextEntries = (

@@ -7,7 +7,7 @@ import {
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// Adafin: the Downloads tab.
+// The Downloads tab.
 //
 // Named `(saved)`, not `(downloads)`: a tab group must sort after `(home)`, or
 // a shared route pushed from outside the tabs opens in it, and an anchored one
@@ -15,12 +15,11 @@ import {
 //
 // A downloaded movie or series opens here, in this tab: `items/page` and
 // `series/[id]` re-export the shared routes, which makes them this group's own
-// (Expo Router prefers the copy in the group the user is in). Since M12 a
-// downloaded manhwa series does too: `manhwa/series/[seriesId]` re-exports
-// Read's page, under the same `manhwa/` prefix so it never meets
-// `series/[id]`. Pages further
-// in that this group lacks (a person, a collection) open in Home's copy. That
-// keeps the shared group's folder name, and every upstream file in it, as is.
+// (Expo Router prefers the copy in the group the user is in). A downloaded
+// manhwa series does too: `manhwa/series/[seriesId]` re-exports Read's page,
+// under the same `manhwa/` prefix so it never meets `series/[id]`. Pages
+// further in that this group lacks (a person, a collection) open in Home's
+// copy.
 export const unstable_settings = { anchor: "index" };
 
 const SHARED_HERE = ["items/page", "series/[id]"];
@@ -33,8 +32,8 @@ export default function SavedLayout() {
         name='index'
         options={{
           ...tabRootHeaderOptions,
-          // M12: Downloads draws its own top in glass (its title and the
-          // ⋯ menu); the title stays for the back button.
+          // Downloads draws its own top in glass (its title and the ⋯ menu);
+          // the title stays for the back button.
           headerShown: false,
           headerTitle: t("adafin.shell.downloads"),
         }}

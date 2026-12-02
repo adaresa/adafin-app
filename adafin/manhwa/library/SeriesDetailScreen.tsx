@@ -127,7 +127,7 @@ function SeriesDownloadControl({
   );
 }
 
-/** A series' detail page and chapter list (app-v1-spec §2.4), on the M11 template. */
+/** A series' detail page and chapter list, on the shared detail template. */
 export const SeriesDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -136,8 +136,8 @@ export const SeriesDetailScreen: React.FC = () => {
     seriesId: string;
     offline?: string;
   }>();
-  // Opened from Downloads (M12): the downloaded chapters only, as a
-  // downloaded show opens on its downloaded episodes.
+  // Opened from Downloads: the downloaded chapters only, as a downloaded show
+  // opens on its downloaded episodes.
   const fromDownloads = offlineParam === "true";
   const { showActionSheetWithOptions } = useActionSheet();
   const { session, access, server, userId } = useManhwaContext();
@@ -151,10 +151,10 @@ export const SeriesDetailScreen: React.FC = () => {
   const network = useNetInfo();
   const actions = useDownloadActions();
   // The device's newest read wins over a library that has not caught up
-  // (M10's rule for Home and Read): Resume opens where you just were.
+  // (the rule Home and Read follow): Resume opens where you just were.
   const newestPlace = useNewestPlace({ server, userId });
   // Offline there is no library entry: the downloads' series resumes from
-  // the device's places and the progress the chapters carried (M14).
+  // the device's places and the progress the chapters carried.
   const places = useKnownPlaces({ server, userId });
   useDetailHeader();
 
@@ -225,8 +225,8 @@ export const SeriesDetailScreen: React.FC = () => {
     });
   }, []);
 
-  // The bulk downloads that were the header's menu (§2.4): the next five
-  // unread are the actions row's Download, the rest are in More.
+  // Bulk downloads: the next five unread are the actions row's Download, the
+  // rest are in More.
   const moreMenu = useCallback(() => {
     if (!seriesRef || !loadedChapters) return;
     const items: { label: string; run: () => void; destructive?: boolean }[] = [

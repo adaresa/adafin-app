@@ -42,10 +42,9 @@ interface Options {
 }
 
 /**
- * The template's More action for a video page (brief §4.4 slot 4): the
- * controls upstream drew in the header and beside Play, as one menu. On
- * iOS it is the system menu (choices as submenus, "Audio: English"), on
- * Android a sheet: upstream's `PlatformDropdown` either way.
+ * The template's More action for a video page: the page's secondary
+ * controls as one menu. On iOS it is the system menu (choices as submenus,
+ * "Audio: English"), on Android a sheet: `PlatformDropdown` either way.
  */
 export function useVideoMore({
   item,

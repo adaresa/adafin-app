@@ -1,7 +1,7 @@
 /**
- * The app's offline chapters: one index, one engine, and what the screens
- * call (app-v1-spec §2.6). The engine is wired here to the reading session,
- * the network state, the download settings and the signed-in account.
+ * The app's offline chapters: one index, one engine, and what the screens call.
+ * The engine is wired here to the reading session, the network state, the
+ * download settings and the signed-in account.
  */
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { File } from "expo-file-system";
@@ -49,7 +49,7 @@ const PAGE_TIMEOUT_MS = MANHWA_REQUEST_TIMEOUT_MS * 3;
 // ---------------------------------------------------------------- settings
 
 export interface DownloadSettings {
-  /** Download on cellular and metered networks (app-v1-spec Q5: off). */
+  /** Download on cellular and metered networks (off by default). */
   allowCellular: boolean;
   /** Delete a chapter once its finished read has reached the server. */
   deleteAfterReading: boolean;
@@ -294,7 +294,7 @@ export const retryDownload = (bookId: string) => {
   if (owner) getDownloadEngine().retry(owner, bookId);
 };
 
-/** Holds one chapter (Downloads, M12); the queue passes it by. */
+/** Holds one chapter (Downloads); the queue passes it by. */
 export const pauseDownload = async (bookId: string) => {
   const owner = currentOwner();
   if (owner) await getDownloadEngine().pause(owner, bookId);

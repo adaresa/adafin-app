@@ -44,9 +44,9 @@ export interface BackgroundDownloader {
   getLiveActivityDirectory(): string | null;
 
   /**
-   * Adafin: hands the "Download on cellular" rule to native, where the build
-   * has it (iOS from M12). Returns whether it did; without it, the caller has
-   * to keep video downloads off cellular itself.
+   * Hands the "Download on cellular" rule to native, where the build has it
+   * (iOS). Returns whether it did; without it, the caller has to keep video
+   * downloads off cellular itself.
    */
   setAllowsCellularAccess(allowed: boolean): boolean;
 

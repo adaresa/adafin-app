@@ -1,9 +1,9 @@
 /**
- * The downloads settings, one set for both engines (design brief §6.3).
+ * The downloads settings, one set for both engines.
  *
- * "Download on cellular" and "Pause all" were the chapter engine's (M4) and
- * stay stored where they were, so nobody's choice is lost: since M12 the
- * video downloads read the same two values. Smart downloads is new.
+ * "Download on cellular" and "Pause all" are stored with the chapter engine's
+ * settings, and the video downloads read the same two values. Smart
+ * downloads has its own key.
  */
 import { atom } from "jotai";
 import { SMART_DOWNLOADS_STORAGE_KEY } from "@/adafin/constants";

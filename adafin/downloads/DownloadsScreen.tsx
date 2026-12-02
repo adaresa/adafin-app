@@ -64,7 +64,7 @@ const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
 
-/** Downloaded artwork upstream keeps in MMKV, keyed by item id. */
+/** Downloaded artwork the video engine keeps in MMKV, keyed by item id. */
 const localArtwork = (id?: string | null): string | undefined => {
   if (!id) return undefined;
   const base64 = storage.getString(id);
@@ -248,11 +248,10 @@ function SelectMark({ selected }: { selected: boolean }) {
 }
 
 /**
- * Downloads (M12, design brief §2, §4.5; mockup B's layout in Liquid Glass):
- * one screen over both engines through the downloads hub. The storage
- * summary with the one cellular rule, Downloading (one queue, Pause all),
- * and Ready offline (films, shows and manhwa on the shared poster cards,
- * "N new" for what you have not started), with Edit to remove.
+ * Downloads: one screen over both engines through the downloads hub, in Liquid
+ * Glass. The storage summary with the one cellular rule, Downloading (one
+ * queue, Pause all), and Ready offline (films, shows and manhwa on the shared
+ * poster cards, "N new" for what you have not started), with Edit to remove.
  */
 export function DownloadsScreen() {
   const { t } = useTranslation();

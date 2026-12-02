@@ -57,9 +57,9 @@ describe("getCredentialOrForgetAccount", () => {
     expect(listedAccounts()).toEqual(["a"]);
   });
 
-  // the account was on the list, its credential was not in
-  // the keychain, and every attempt to pick it failed with "No saved
-  // credential found" while the tile stayed where it was.
+  // An account on the list without its credential in the keychain: every
+  // attempt to pick it would fail with "No saved credential found" while the
+  // tile stays where it is.
   test("forgets an account that is listed without a credential", async () => {
     await saveAccountCredential(credential("a"));
     await saveAccountCredential(credential("b"));
@@ -70,7 +70,7 @@ describe("getCredentialOrForgetAccount", () => {
   });
 });
 
-// Jellyfin 12 stopped answering under /emby, so a server saved with that
+// Jellyfin 12 does not answer under /emby, so a server saved with that
 // suffix has to move to its root address, with everything saved under it.
 describe("renameSavedServer", () => {
   const OLD = "https://jellyfin.example.com/emby";
@@ -145,7 +145,7 @@ describe("renameSavedServer", () => {
         enabled: true,
       }),
     ]);
-    // The value lives under the new address now, and only there.
+    // The value lives under the new address, and only there.
     expect(secureStoreValues.has(oldValueKeys[0])).toBe(false);
   });
 
@@ -373,9 +373,8 @@ describe("renameSavedServer", () => {
 });
 
 // iOS can launch the app in the background while the phone is locked, where
-// the Keychain refuses what earlier builds stored (Sentry REACT-NATIVE-16,
-// REACT-NATIVE-AA). The values are stored again, once, as items that can be
-// read there.
+// the Keychain refuses what earlier builds stored. The values are stored
+// again, once, as items that can be read there.
 describe("makeServerHeadersReadableWhileLocked", () => {
   const LEGACY_KEY = "custom_header_value_c2VydmVy_0";
 

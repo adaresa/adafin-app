@@ -15,24 +15,23 @@ export interface UnitRowProps {
   download?: DownloadControlProps;
   /**
    * Drawn in the control's place instead: a control that owns its own flow
-   * (upstream's video download sheet, M11) and draws `DownloadControl`.
+   * (the video download sheet) and draws `DownloadControl`.
    */
   trailing?: ReactNode;
   onPress?: (unit: CardModel) => void;
   /** Mark watched or read, and the rest of the unit's menu. */
   onLongPress?: (unit: CardModel) => void;
   /**
-   * The unit open right now (the reader's Chapters sheet, M14): drawn on
+   * The unit open right now (the reader's Chapters sheet): drawn on
    * accentSoft with an accent edge, and read out as selected.
    */
   current?: boolean;
 }
 
 /**
- * One episode or chapter on a detail page (design brief §4.4 slot 6; mockup
- * show and manhwa detail): a 16:9 thumbnail, the title, length · status
- * ("New" in accent), and the download control. The row and its control are
- * two VoiceOver elements, so the control stays reachable.
+ * One episode or chapter on a detail page: a 16:9 thumbnail, the title,
+ * length · status ("New" in accent), and the download control. The row and
+ * its control are two VoiceOver elements, so the control stays reachable.
  */
 export function UnitRow({
   unit,

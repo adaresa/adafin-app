@@ -1,7 +1,7 @@
 /**
- * The detail template's words for a film, a show and an episode (design
- * brief §4.3 and §4.4): the eyebrow, the meta line, the primary button and
- * the progress line. Pure, so the page's language is pinned by tests.
+ * The detail template's words for a film, a show and an episode: the
+ * eyebrow, the meta line, the primary button and the progress line. Pure, so
+ * the page's language is pinned by tests.
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
@@ -57,7 +57,7 @@ const minutesOf = (item: Pick<BaseItemDto, "RunTimeTicks">) =>
   item.RunTimeTicks ? ticksToMinutes(item.RunTimeTicks) : 0;
 
 /**
- * The one meta line (brief §4.4 slot 2): year · genre · rating, then the
+ * The one meta line: year · genre · rating, then the
  * seasons for a show, the length for a film, the series for an episode.
  */
 export const videoMeta = (
@@ -151,7 +151,7 @@ export const playText = (
 /** Whether an episode can be counted: one with a file, aired. */
 const counts = (episode: BaseItemDto) => episode.LocationType !== "Virtual";
 
-/** "12 of 18 episodes watched" for a show (brief §4.3), with its share. */
+/** "12 of 18 episodes watched" for a show, with its share. */
 export const seriesProgress = (
   t: TFunction,
   episodes: readonly BaseItemDto[] | undefined,

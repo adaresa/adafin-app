@@ -1,14 +1,14 @@
 /**
- * Upstream features Adafin turns off for now. Their code stays in place, so
- * turning one back on is this flag plus the native side its comment names.
+ * Features Adafin turns off for now. Their code stays in place, so turning one
+ * back on is this flag plus the native side its comment names.
  *
  * The native side matters: the App Store's upload check reads the binary, so
  * hiding a screen is not enough to drop a permission. Each feature's native
  * module is also left out of autolinking (package.json `expo.autolinking.exclude`),
  * which removes its code, its config plugin and its purpose strings.
  *
- * Specs run with every flag on (test-utils/unitSetup.ts), so upstream's specs
- * keep covering upstream's behaviour; `features.test.tsx` covers the off state.
+ * Specs run with every flag on (test-utils/unitSetup.ts), so the features'
+ * specs keep covering them; `features.test.tsx` covers the off state.
  */
 export const ADAFIN_FEATURES = {
   /**

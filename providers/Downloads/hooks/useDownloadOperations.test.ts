@@ -148,8 +148,8 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("cancelDownload", () => {
-  // Cancelling only stopped the transfer and dropped the record: the subtitles and trickplay
-  // sheets written before the video was enqueued stayed in Documents.
+  // Cancelling also removes the subtitles and trickplay sheets written before the video was
+  // enqueued, or they stay in Documents.
   it("removes the files the download had already written", async () => {
     const { operations, removeProcess } = await renderOperations();
     await act(() =>
@@ -176,9 +176,8 @@ describe("cancelDownload", () => {
     expect(fakeFiles.deleted()).toEqual([]);
   });
 
-  // Cancelling left speed samples and the smoothed ETA cached for the item, so a
-  // restart either logged a spurious bytes-decreased warning or blended with the
-  // cancelled transfer.
+  // Speed samples and a smoothed ETA left cached for the item would make a restart
+  // log a spurious bytes-decreased warning or blend with the cancelled transfer.
   it("clears cached speed samples and smoothed ETA for the cancelled item", async () => {
     const MB = 1024 * 1024;
     const totalBytes = 200 * MB;
@@ -225,9 +224,8 @@ describe("cancelDownload", () => {
   });
 
   // The card, and its cancel button, is on screen before the pending record is saved: staging
-  // the Live Activity poster sits in between. A cancel in that window found no record, so it
-  // cancelled nothing, and the start then saved the record and enqueued a download that ran
-  // with no card.
+  // the Live Activity poster sits in between. A cancel in that window finds no record, and the
+  // start must not then save one and enqueue a download that runs with no card.
   describe("while the download is still being prepared", () => {
     it("enqueues nothing and removes what the start had written", async () => {
       const staging = hold<undefined>();
@@ -252,7 +250,7 @@ describe("cancelDownload", () => {
     });
 
     // Native has the download by the time enqueueDownload resolves, but the record carries no
-    // task id until then, so the cancel could only try the queue.
+    // task id until then, so the cancel can only try the queue.
     it("stops a download native started while it was being cancelled", async () => {
       const enqueue = hold<number>();
       mockDownloader.enqueueDownload.mockReturnValue(enqueue.promise);
@@ -302,8 +300,8 @@ describe("cancelDownload", () => {
       expect(getPendingDownload("item-1")).toBeUndefined();
     });
 
-    // The cancelled start only notices once its staging step returns. Its cleanup used to run
-    // then, and took the subtitles and trickplay sheets a new start of the item had reused.
+    // The cancelled start only notices once its staging step returns. Its cleanup then must not
+    // take the subtitles and trickplay sheets a new start of the item has reused.
     it("leaves the files of a new start of the item alone", async () => {
       const cancelledStaging = hold<undefined>();
       const nextStaging = hold<undefined>();
@@ -454,8 +452,8 @@ describe("startBackgroundDownload", () => {
   });
 
   // Until its assets are written a start has neither a card nor a pending record, so a second
-  // start of the item got through. A cancel then only reached one of the two, and the other
-  // enqueued a download that ran with no card.
+  // start of the item would get through. A cancel would then reach only one of the two, and the
+  // other enqueue a download that runs with no card.
   it("refuses a second start of an item that is still being prepared", async () => {
     const assets = hold<ReturnType<typeof writeSidecars>>();
     mockDownloadAdditionalAssets.mockReturnValueOnce(assets.promise);
@@ -486,7 +484,7 @@ describe("startBackgroundDownload", () => {
   });
 
   // For item types other than Movie and Episode the video is named after the Jellyfin item id,
-  // which the server chooses: a separator in it used to put the video outside Documents.
+  // which the server chooses: a separator in it must not put the video outside Documents.
   it("hands native a path directly in Documents for an item whose id has a separator", async () => {
     const hostile: BaseItemDto = { Id: "../escape", Type: "Video" };
     const { operations } = await renderOperations();
@@ -506,11 +504,9 @@ describe("startBackgroundDownload", () => {
     );
   });
 
-  // A download that fails right away put its failure under the toast that said it started, and
-  // the two overlapped: the failure takes that toast's place, by its id.
-  // Native can report a failure before enqueueDownload's answer comes back: the error handler
-  // then removed the record and put the reason under the item's toast id, which a "started"
-  // toast would take over.
+  // The failure of a download that fails right away takes the place of the toast that said it
+  // started, by its id. Native can report it before enqueueDownload's answer comes back, so a
+  // "started" toast shown after that would take the reason over.
   it("does not say a download started once it has failed", async () => {
     mockDownloader.enqueueDownload.mockImplementationOnce(async () => {
       removePendingDownload("item-1");
@@ -558,8 +554,8 @@ describe("startBackgroundDownload", () => {
     expect(fakeFiles.deleted()).toEqual([]);
   });
 
-  // A download queued behind an active one used to start as "downloading", so it looked stalled
-  // after waiting 15 seconds for the earlier transfer to finish.
+  // A download queued behind an active one stays queued: as "downloading" it would look stalled
+  // while it waits for the earlier transfer to finish.
   it("keeps a natively queued download in the queued state without a startTime", async () => {
     mockDownloader.enqueueDownload.mockResolvedValue(-1);
     const { operations, getProcesses } = await renderOperations();

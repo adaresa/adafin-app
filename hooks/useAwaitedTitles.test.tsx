@@ -145,7 +145,7 @@ describe("the titles the person waits for", () => {
     onlineManager.setOnline(true);
   });
 
-  // A plugin from before #225 has no such route: nothing is offered, and nothing is said.
+  // An older plugin has no such route: nothing is offered, and nothing is said.
   it("are unsupported when the plugin does not know the route", async () => {
     mockGet.mockRejectedValue(answered(404));
 

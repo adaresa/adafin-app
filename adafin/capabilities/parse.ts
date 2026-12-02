@@ -1,5 +1,5 @@
 /**
- * Reading a server's Adafin capability document (app-v1-spec §1.2).
+ * Reading a server's Adafin capability document.
  *
  * Pure: no storage, no network. The rules, in one place:
  * - 404 (or 410), a body that is not JSON, or a missing or unknown `schema`
@@ -35,9 +35,9 @@ export interface ManhwaFeature {
 }
 
 /**
- * The server's Home feeds (design brief §7.2, milestone S1): Continue with
- * the hides shared across devices, and New for you with followed sets and a
- * seen-watermark. Absent, the app merges Home on the device.
+ * The server's Home feeds: Continue with the hides shared across devices, and
+ * New for you with followed sets and a seen-watermark. Absent, the app merges
+ * Home on the device.
  */
 export interface HomeFeature {
   api: number;
@@ -49,9 +49,9 @@ export interface HomeFeature {
 }
 
 /**
- * Manhwa requests (app-v1-spec §4, v1.1): request a series from the server's
- * catalogue. Parsed so the app knows the server offers it; the flow itself
- * is not built yet (`MANHWA_REQUESTS_BUILT`).
+ * Manhwa requests: request a series from the server's catalogue. Parsed so
+ * the app knows the server offers it; the flow itself is not built yet
+ * (`MANHWA_REQUESTS_BUILT`).
  */
 export interface ManhwaRequestsFeature {
   api: number;

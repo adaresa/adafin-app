@@ -71,13 +71,11 @@ const TrackPlayerModule = Platform.isTV
   ? null
   : require("react-native-track-player");
 
-// Extract types and enums from the module (only available on non-TV)
 const Capability = TrackPlayerModule?.Capability;
 const TPRepeatMode = TrackPlayerModule?.RepeatMode;
 type Track = NonNullable<typeof TrackPlayerModule>["Track"];
 type Progress = NonNullable<typeof TrackPlayerModule>["Progress"];
 
-// Storage keys
 const STORAGE_KEYS = {
   QUEUE: "music_player_queue",
   QUEUE_INDEX: "music_player_queue_index",
@@ -361,16 +359,13 @@ const shuffleArray = <T,>(array: T[], currentIndex: number): T[] => {
   const result = [...array];
   const currentItem = result[currentIndex];
 
-  // Remove current item
   result.splice(currentIndex, 1);
 
-  // Shuffle remaining
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
 
-  // Put current item at the beginning
   result.unshift(currentItem);
 
   return result;
@@ -688,7 +683,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
     [ensurePlayerReady],
   );
 
-  // Update audio cache size when settings change
   useEffect(() => {
     if (settings?.audioMaxCacheSizeMB) {
       setMaxCacheSizeMB(settings.audioMaxCacheSizeMB);
@@ -703,7 +697,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
     setMusicNormalizationMode(normalizationMode);
   }, [normalizationMode]);
 
-  // Sync repeat mode to TrackPlayer
   useEffect(() => {
     if (!TrackPlayer) return;
 
@@ -817,7 +810,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
     saveQueueToStorage(state.queue, state.queueIndex, sessionKey);
   }, [state.queue, state.queueIndex, sessionKey, user?.ServerId]);
 
-  // Save progress periodically
   useEffect(() => {
     if (state.progress > 0 && state.currentTrack) {
       saveProgress(state.progress);
@@ -916,7 +908,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   }, [state.repeatMode, state.shuffleEnabled]);
 
   // A pause or a play is reported at once, wherever it came from (the lock screen pauses the native player itself):
-  // the heartbeat counts seconds of playback, and a paused track plays none, so the server showed it playing (n° 14).
+  // the heartbeat counts seconds of playback, and a paused track plays none, so the server would show it playing.
   // Only within one phone play session: a start reports itself, and a queue on the receiver has no session here.
   const playEdgeRef = useRef({
     isPlaying: state.isPlaying,
@@ -965,7 +957,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
     ): Promise<PreparedTrack | null> => {
       if (!api || !user?.Id || !item.Id) return null;
 
-      // Check for local/cached version first
       const cachedUrl = preferLocal ? getLocalPath(item.Id) : null;
 
       if (cachedUrl) {
@@ -979,7 +970,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         };
       }
 
-      // Not downloaded - need to fetch stream URL from server
       try {
         const result = await getAudioStreamUrl(api, user.Id, item.Id);
         if (!result) return null;
@@ -1253,7 +1243,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
           return;
         }
 
-        // Update state for immediate playback
         setState((prev) => ({
           ...prev,
           queue: finalQueue,
@@ -1440,8 +1429,8 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   // Connecting while the phone plays moves the queue to the receiver. A queue
   // left paused, restored at launch say, stays: the session may be for a film.
   // The move waits for the session's client as well: iOS reports the state
-  // connected before the session has started, and a send then had nothing to
-  // go through while the phone had already stopped (iPhone simulator, 15/11).
+  // connected before the session has started, and a send then has nothing to
+  // go through while the phone has already stopped.
   const castReady = castConnected && !!castClient;
   const wasCastReady = useRef(castReady);
   // Resumes on their way on the phone: the session can get its client while
@@ -1763,8 +1752,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         playSessionId: result.sessionId,
         isPlaying: true,
       }));
-      // A queue restored at launch was never reported as playing: without a start the server only saw its heartbeats
-      // (iPhone simulator, 15/11).
+      // A queue restored at launch was never reported as playing: without a start the server only sees its heartbeats.
       void reportPlaybackStart(
         state.currentTrack,
         result.sessionId,
@@ -2046,7 +2034,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         startSequence !== startSequenceRef.current;
       if (!(await playerReadyForControl()) || isStale()) return;
 
-      // Add to TrackPlayer queue
       for (const item of tracksArray) {
         if (!item.Id || isStale()) continue;
         const cachedUrl = getLocalPath(item.Id);
@@ -2090,7 +2077,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         startSequence !== startSequenceRef.current;
       if (!(await playerReadyForControl()) || isStale()) return;
 
-      // Add to TrackPlayer queue after current track
       for (let i = tracksArray.length - 1; i >= 0; i--) {
         const item = tracksArray[i];
         if (!item.Id || isStale()) continue;
@@ -2218,7 +2204,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   const reorderQueue = useCallback(
     async (newQueue: BaseItemDto[]) => {
       if (!TrackPlayer || !(await playerReadyForControl())) return;
-      // Find where the current track ended up in the new order
       const currentTrackId = state.currentTrack?.Id;
       const newIndex = currentTrackId
         ? newQueue.findIndex((t) => t.Id === currentTrackId)
@@ -2228,7 +2213,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
       // We need to match TrackPlayer's queue to the new order
       const tpQueue = await TrackPlayer.getQueue();
 
-      // Create a map of trackId -> current TrackPlayer index
       const currentPositions = new Map<string, number>();
       tpQueue.forEach((track: Track, idx: number) => {
         currentPositions.set(track.id, idx);
@@ -2244,7 +2228,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         if (currentIdx !== undefined && currentIdx !== targetIdx) {
           await TrackPlayer.move(currentIdx, targetIdx);
 
-          // Update positions map after move
           currentPositions.forEach((pos, id) => {
             if (currentIdx < targetIdx) {
               // Moving down: items between shift up
@@ -2281,7 +2264,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
 
     if (currentIndex === undefined || queue.length === 0) return;
 
-    // Remove all tracks except current
     const indicesToRemove = queue
       .map((_: Track, i: number) => i)
       .filter((i: number) => i !== currentIndex);
@@ -2395,7 +2377,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         }
       }
 
-      // Report stop for the track that was playing
       if (state.currentTrack && state.playSessionId) {
         reportPlaybackStopped(
           state.currentTrack,
@@ -2514,7 +2495,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   // Look-ahead cache: pre-cache upcoming N tracks (excludes current track to avoid bandwidth competition)
   const triggerLookahead = useCallback(async () => {
     if (!TrackPlayer) return;
-    // Check if caching is enabled in settings
     if (settings?.audioLookaheadEnabled === false) return;
     if (!api || !user?.Id) return;
 
@@ -2537,7 +2517,6 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         // Skip if already stored locally or currently downloading
         if (!itemId || getLocalPath(itemId) || isDownloading(itemId)) continue;
 
-        // Get stream URL for this track
         const result = await getAudioStreamUrl(api, user.Id, itemId);
         // Session switched while awaiting: caching for the old account is waste.
         if (generation !== sessionGenerationRef.current) return;
@@ -2732,6 +2711,5 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   );
 };
 
-// Export the appropriate provider based on platform
 export const MusicPlayerProvider: React.FC<MusicPlayerProviderProps> =
   Platform.isTV ? TVMusicPlayerProvider : MobileMusicPlayerProvider;

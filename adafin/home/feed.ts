@@ -1,11 +1,11 @@
 /**
- * Home's rows as data (design brief §2, §3, §7): what Continue, New for you,
- * Recently added and the featured hero hold, and in what order. Pure: no
- * React, no network. Two sources fill the same `HomeFeed`:
+ * Home's rows as data: what Continue, New for you, Recently added and the
+ * featured hero hold, and in what order. Pure: no React, no network. Two
+ * sources fill the same `HomeFeed`:
  *
- * - the device's merge, below (tier 0–1): Jellyfin's resume, next up and
- *   latest, and the bridge's library, merged by last activity;
- * - a server feed (`features.home`, S1, `serverFeed.ts`), which already holds
+ * - the device's merge, below: Jellyfin's resume, next up and latest, and
+ *   the bridge's library, merged by last activity;
+ * - a server feed (`features.home`, `serverFeed.ts`), which already holds
  *   the order and the hides and only needs its entries read.
  *
  * The screen only ever sees `HomeFeed`, so swapping the source never touches
@@ -91,7 +91,7 @@ export interface VideoSources {
   latestEpisodes: BaseItemDto[];
   /** Films and episodes added lately, across libraries, newest first. */
   latest: BaseItemDto[];
-  /** Shows marked favourite: followed, so their new episodes count (brief §4.4). */
+  /** Shows marked favourite: followed, so their new episodes count. */
   favoriteSeriesIds: ReadonlySet<string>;
 }
 
@@ -175,7 +175,7 @@ const uniqueByTitle = <T extends EntryBase>(entries: T[]): T[] => {
 };
 
 /**
- * Continue (brief §3, §7.1): episodes and films in progress, the next
+ * Continue: episodes and films in progress, the next
  * episode of a show whose last one is finished, and manhwa series with a
  * place to resume, newest activity first. One card per title: a show with an
  * episode in progress shows that one rather than its next up.
@@ -229,7 +229,7 @@ export const mergeContinue = (
 };
 
 /**
- * New for you (brief §3, §7.1, tier 0–1). Jellyfin has no "following" or
+ * New for you. Jellyfin has no "following" or
  * "seen" record, so a show counts as followed when you have watched it (it
  * has a last activity or a next up) or marked it favourite, and an episode is
  * new when it arrived after you last watched the show, and within
@@ -390,10 +390,10 @@ export const mergeRecentlyAdded = (
 const RECENT_TYPES = new Set(["Movie", "Series", "Episode"]);
 
 /**
- * The featured hero (design brief §2): the newest thing in a
- * title you are watching or reading, then, to fill its pages, the most
- * recent Continue items. A new title you never started (a favourite) is left
- * to the New for you row: the hero's button resumes or reads.
+ * The featured hero: the newest thing in a title you are watching or
+ * reading, then, to fill its pages, the most recent Continue items. A new
+ * title you never started (a favourite) is left to the New for you row: the
+ * hero's button resumes or reads.
  */
 export const pickHero = (
   newForYou: readonly HomeEntry[],

@@ -46,19 +46,14 @@ import { RoundButton } from "./RoundButton";
 import { SubtitleTrackSelector } from "./SubtitleTrackSelector";
 
 /**
- * The progress ring is drawn well under `HEADER_ICON_SIZE`. A stroked circle
- * fills its box edge to edge where a glyph's strokes leave gaps, so at an equal
- * size the ring reads heavier than the icons beside it.
+ * The progress ring is drawn well under `HEADER_ICON_SIZE`: a stroked circle
+ * fills its box edge to edge, so at an equal size it reads heavier than the
+ * icons beside it. The stroke is an absolute width, so resizing the ring does
+ * not change its weight.
  *
- * Diameter and stroke are separate knobs: shrinking the circle alone leaves a
- * chunkier-looking ring, and thinning the stroke alone does not make it smaller.
- * The stroke is an absolute width rather than a share of the diameter, so
- * resizing the ring does not change its weight.
- *
- * Keep the diameter a whole point. The library draws the stroke tangent to the
- * SVG's edge — `radius` is `size / 2 - width / 2`, so the outer edge lands
- * exactly on the boundary with no slack — and a fractional size rounds to
- * device pixels unevenly, shaving that edge into a visible cutoff.
+ * Keep the diameter a whole point: the library draws the stroke tangent to the
+ * SVG's edge (`radius` is `size / 2 - width / 2`), and a fractional size rounds
+ * unevenly, shaving that edge into a visible cutoff.
  */
 const PROGRESS_RING_SCALE = 0.79;
 const PROGRESS_RING_SIZE = Math.round(HEADER_ICON_SIZE * PROGRESS_RING_SCALE);
@@ -112,13 +107,13 @@ interface DownloadProps extends ViewProps {
   subtitle?: string;
   size?: "default" | "large";
   /**
-   * Adafin (M11): draws the button instead of the round one, from the same
-   * state and press. The detail template draws Tide's download control.
+   * Draws the button instead of the round one, from the same state and press.
+   * The detail template draws Tide's download control.
    */
   renderTrigger?: (trigger: DownloadItemsTrigger) => React.ReactNode;
 }
 
-/** Adafin (M11): what `renderTrigger` is given. */
+/** What `renderTrigger` is given. */
 export interface DownloadItemsTrigger {
   status: "none" | "queued" | "downloading" | "done";
   /** 0–1 while downloading. */
@@ -470,7 +465,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     }
   };
 
-  // Adafin (M11): the same states renderButtonContent draws.
+  // The same states renderButtonContent draws.
   const triggerStatus = (): DownloadItemsTrigger["status"] => {
     const shouldShowProgress =
       itemIds.length === 1

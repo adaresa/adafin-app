@@ -18,7 +18,7 @@ export const useLeaveWhenGone = (gone: boolean) => {
   useEffect(() => {
     if (!gone || hasLeft.current) return;
     hasLeft.current = true;
-    // Adafin: a page with nothing under it (opened from a link, or the only
+    // A page with nothing under it (opened from a link, or the only
     // page left in Downloads' stack) has nowhere to go back to; "GO_BACK was
     // not handled" otherwise. Its offline content lives in Downloads.
     if (router.canGoBack?.() === false) {

@@ -128,7 +128,7 @@ describe("useReaderProgress", () => {
     expect(positions()).toEqual([4]);
   });
 
-  // M10: the cards read this place while the bridge library still lags.
+  // The cards read this place while the bridge library still lags.
   test("keeps the place it writes, with the chapter's number", async () => {
     const { result } = await setup(1);
     result.current.onUserScroll();
@@ -150,7 +150,7 @@ describe("useReaderProgress", () => {
     );
   });
 
-  // M15: Continue moves on from a finished chapter without the chapter list.
+  // Continue moves on from a finished chapter without the chapter list.
   test("keeps the next chapter with the place when the reader knows it", async () => {
     const next = { bookId: "BOOK2", number: "53", pages: 12 };
     const { result } = await setup(1, next);

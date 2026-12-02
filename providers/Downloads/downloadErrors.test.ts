@@ -35,8 +35,7 @@ describe("classifyDownloadError — the user's environment", () => {
     ).toEqual(environment);
   });
 
-  // REACT-NATIVE-7N / 7G: Android's wording for a TLS connection cut under
-  // the transfer.
+  // Android's wording for a TLS connection cut under the transfer.
   test("a TLS connection that broke mid-read", () => {
     expect(
       classifyDownloadError(
@@ -54,14 +53,14 @@ describe("classifyDownloadError — the user's environment", () => {
   // A connection cut under the transfer, in the words that carry none of the
   // usual ones.
   test.each([
-    // REACT-NATIVE-A1, Android: the peer, or a proxy, reset the HTTP/2 stream.
+    // Android: the peer, or a proxy, reset the HTTP/2 stream.
     ["stream was reset: INTERNAL_ERROR"],
     ["stream was reset: CANCEL"],
     ["stream was reset: REFUSED_STREAM"],
-    // REACT-NATIVE-83, Android: the connection closed before the body ended.
+    // Android: the connection closed before the body ended.
     ["unexpected end of stream"],
     ["unexpected end of stream on https://jellyfin.example.com/..."],
-    // REACT-NATIVE-4S, iOS: NSURLErrorCannotParseResponse, an answer cut
+    // iOS: NSURLErrorCannotParseResponse, an answer cut
     // short or mangled on the way.
     ["cannot parse response"],
   ])("a transfer the network cut: %j", (error) => {
@@ -83,7 +82,7 @@ describe("classifyDownloadError — the user's environment", () => {
 // tested there; what is tested here is that the status is read out of every
 // wording and handed to it.
 describe("classifyDownloadError — HTTP statuses", () => {
-  // a session that ended, once per queued episode.
+  // A session that ended fails every queued episode the same way.
   test.each(refusals(401, "Unauthorized"))(
     "a 401 is a session that ended, as it is everywhere else: %j",
     (error) => {
@@ -164,8 +163,7 @@ describe("classifyDownloadError — everything else", () => {
   });
 });
 
-// A failed download only told the user it failed: "HTTP error: 500" was in the logs alone, and
-// the card went away three seconds later.
+// Why a download failed, in words for the user: "HTTP error: 500" alone belongs in the logs.
 describe("downloadFailureReason", () => {
   // A server that cannot transcode (an encoder it lacks, a codec its GPU cannot write) answers
   // the transcoded download with a 5xx; the original file downloads all the same.

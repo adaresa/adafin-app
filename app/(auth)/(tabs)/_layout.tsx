@@ -127,13 +127,13 @@ export default function TabLayout() {
   useTVHomeBackHandler();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  // Adafin: capabilities and the manhwa session; whether to show Read.
+  // Capabilities and the manhwa session; whether to show Read.
   const manhwaVisible = useAdaFinSession();
-  // Adafin: a launch with no connection opens on Downloads.
+  // A launch with no connection opens on Downloads.
   useOfflineStart();
 
   // "/" lands on this group's index route, and native tabs render only their
-  // tabs: the app launched on a black screen. Send it to Home from here.
+  // tabs, so the app would launch on a black screen. Send it to Home from here.
   if (segments.at(-1) === "(tabs)") {
     return <Redirect href='/(auth)/(tabs)/(home)' />;
   }
@@ -146,7 +146,7 @@ export default function TabLayout() {
     <NativeTabs.Trigger
       name='(search)'
       // On tvOS the search role turns the tab into a bare magnifier; without
-      // it the tab keeps its label, as the TV bar always had.
+      // it the tab keeps its label.
       role={Platform.isTV ? undefined : "search"}
       // A search tab that activates its field when selected is left when
       // the field closes: iOS goes back to the previous tab. Without the
@@ -168,7 +168,7 @@ export default function TabLayout() {
       <SystemBars hidden={false} style='light' />
       <NativeTabs
         sidebarAdaptable={false}
-        // Adafin: Tide's bar on phones, the old colours on TV.
+        // Tide's bar on phones, the TV bar's own colours on TV.
         {...tabBarStyle}
       >
         <NativeTabs.Trigger
@@ -181,8 +181,7 @@ export default function TabLayout() {
             src={require("@/assets/icons/house.fill.png")}
           />
         </NativeTabs.Trigger>
-        {/* Adafin: Search comes second on TV and last on a phone, after
-            Downloads (design brief §2.2). */}
+        {/* Search comes second on TV and last on a phone, after Downloads. */}
         {Platform.isTV ? searchTrigger : null}
         {/* The TV bar keeps every section as a tab (utils/tvTabs.ts).
             tvOS reports focus coming back to the selected tab as a repeated
@@ -211,7 +210,7 @@ export default function TabLayout() {
         </NativeTabs.Trigger>
         {/* tvOS can reselect Library while a row opens, popping its new page back to root.
             See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
-        {/* Adafin: Watch on a phone (design brief §2.2); TV keeps Library. */}
+        {/* Watch on a phone; TV keeps Library. */}
         <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
           <NativeTabs.Trigger.Label>
             {Platform.isTV ? t("tabs.library") : t("adafin.shell.watch")}
@@ -228,7 +227,7 @@ export default function TabLayout() {
             />
           )}
         </NativeTabs.Trigger>
-        {/* Adafin: Read, shown when the server offers manhwa to this profile. */}
+        {/* Read, shown when the server offers manhwa to this profile. */}
         <NativeTabs.Trigger
           name='(manhwa)'
           hidden={Platform.isTV || !manhwaVisible}
@@ -241,7 +240,7 @@ export default function TabLayout() {
             src={require("@/assets/icons/material.menu_book.png")}
           />
         </NativeTabs.Trigger>
-        {/* Adafin: Downloads, video and chapters (adafin/shell/). */}
+        {/* Downloads, video and chapters (adafin/shell/). */}
         <NativeTabs.Trigger name='(saved)' hidden={Platform.isTV}>
           <NativeTabs.Trigger.Label>
             {t("adafin.shell.downloads")}
@@ -255,10 +254,9 @@ export default function TabLayout() {
           />
         </NativeTabs.Trigger>
         {!Platform.isTV ? searchTrigger : null}
-        {/* Adafin: More is gone from the bar; the account sheet, a modal
-            above the tabs (app/(auth)/(account)), holds what it held. The
-            group stays for upstream merges and the TV pages that import from
-            it; a link into it opens Home. */}
+        {/* More is hidden from the bar; the account sheet, a modal above the
+            tabs (app/(auth)/(account)), holds its settings. The group stays
+            for the TV pages that import from it; a link into it opens Home. */}
         <NativeTabs.Trigger name='(more)' hidden>
           <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon

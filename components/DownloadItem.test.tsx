@@ -183,10 +183,9 @@ describe("DownloadSingleItem", () => {
     },
   );
 
-  // the item page shows the download button for an
-  // item the server lists no media source for. Confirming the sheet threw "No
-  // api or user or item" where nobody caught it, so the user saw nothing
-  // happen and the app reported an error of its own.
+  // The item page shows the download button for an item the server lists no
+  // media source for. Confirming the sheet must tell the user, not throw
+  // where nobody catches it.
   test("tells the user when the item has no media source to download", async () => {
     await render(<DownloadSingleItem item={FOLDER} />);
 
@@ -199,8 +198,8 @@ describe("DownloadSingleItem", () => {
     expect(mockStartBackgroundDownload).not.toHaveBeenCalled();
   });
 
-  // The throw was the only trace of this state. What kind of item it was
-  // stays in the local log, which is where a user's own situation belongs.
+  // What kind of item it was stays in the local log, which is where a user's
+  // own situation belongs.
   test("keeps a turned-down download in the local log without reporting it", async () => {
     await render(<DownloadSingleItem item={FOLDER} />);
 
@@ -229,8 +228,7 @@ describe("DownloadSingleItem", () => {
     expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
   });
 
-  // The sheet asked for the bitrates lowest first, to be read bottom up in an
-  // iOS menu that reversed them. Menus keep their order now, so Max came last.
+  // Menus keep their order, so the list starts at Max.
   test("lists the bitrates from Max down", async () => {
     await render(<DownloadSingleItem item={MOVIE} />);
 
@@ -293,8 +291,8 @@ describe("DownloadSingleItem, picking a version", () => {
     });
   });
 
-  // Switching the version kept the tracks of the first one, so the download
-  // asked for, and the offline player then restored, indexes from version A.
+  // Switching the version must not keep the tracks of the first one, or the
+  // download asks for, and the offline player restores, indexes from version A.
   test("downloads the tracks of the version picked, not of the first one", async () => {
     await render(<DownloadSingleItem item={versions} />);
 
@@ -372,8 +370,8 @@ describe("DownloadSingleItem, picking a version", () => {
     );
   });
 
-  // A's default "off" was carried over as if the user had turned subtitles
-  // off, so B's own default subtitle was dropped.
+  // A's default "off" is not a pick: carried over as if the user had turned
+  // subtitles off, it would drop B's own default subtitle.
   test("keeps the default subtitle of the version picked when none was picked", async () => {
     mockSettings = { rememberSubtitleSelections: true };
     const subtitle = (index: number) => ({
@@ -880,9 +878,9 @@ describe("DownloadItems, sending one episode of a season", () => {
     });
   });
 
-  // The sheet took its source and tracks from the first episode of the list
-  // while the one left to download was another, so the server was asked for
-  // that episode with a media source id that belongs to a different one.
+  // The sheet takes its source and tracks from the one left to download, not
+  // the first episode of the list, or the server is asked for that episode
+  // with a media source id that belongs to a different one.
   test("downloads the last one pending with its own media source and default tracks", async () => {
     mockDownloadedItems = [{ item: episode(1) }];
     await renderSeasonDownload([episode(1), episode(2)]);
@@ -925,8 +923,8 @@ describe("DownloadItems, sending one episode of a season", () => {
     expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
   });
 
-  // The sheet lists the versions to pick from as well, and picking one of the
-  // first episode's sent a source the pending episode does not have.
+  // The sheet lists the versions to pick from as well: the pending episode's,
+  // not a source of the first episode that the pending one does not have.
   test("offers the versions of the last one pending and downloads the one picked", async () => {
     const pending: BaseItemDto = {
       ...episode(2),
@@ -956,10 +954,10 @@ describe("DownloadItems, sending one episode of a season", () => {
     );
   });
 
-  // Not a regression of the above, and green before it was fixed: "unwatched
-  // only" narrows what is sent, not what is pending. The sheet offers no
-  // source or tracks then, and each episode resolves its own. Pinned so a
-  // later change to which item the sheet follows does not pull this case in.
+  // "Unwatched only" narrows what is sent, not what is pending. The sheet
+  // offers no source or tracks then, and each episode resolves its own.
+  // Pinned so a later change to which item the sheet follows does not pull
+  // this case in.
   test("downloads the one left by the unwatched only switch with its own media source", async () => {
     const watched = { ...episode(1), UserData: { Key: "", Played: true } };
     await renderSeasonDownload([watched, episode(2)]);
@@ -979,8 +977,7 @@ describe("DownloadItems, sending one episode of a season", () => {
   });
 });
 
-// Adafin (M11): the detail template draws its own control from the same
-// state and press.
+// The detail template draws its own control from the same state and press.
 describe("DownloadItems drawn by the caller", () => {
   const drawn = jest.fn();
   const renderDrawn = (items: BaseItemDto[]) =>

@@ -1,8 +1,7 @@
 import { Platform } from "react-native";
 import { TVLibraries } from "@/components/library/TVLibraries";
 
-// Adafin: the phone's Watch root is ours (M10, `adafin/watch/`); TV keeps
-// upstream's library list.
+// The phone's Watch root is in `adafin/watch/`; TV keeps the library list.
 const AdafinWatch = Platform.isTV
   ? null
   : require("@/adafin/watch/WatchScreen").WatchScreen;

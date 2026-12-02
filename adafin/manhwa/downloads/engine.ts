@@ -1,6 +1,6 @@
 /**
- * Downloads queued chapters page by page (app-v1-spec §2.6), through the
- * same `/manhwa/*` gate and session as the reader. No new server endpoint.
+ * Downloads queued chapters page by page, through the same `/manhwa/*` gate
+ * and session as the reader. No server endpoint of its own.
  *
  * - One chapter at a time, oldest queued first; within it, up to the
  *   server's `maxConcurrentRequests` pages at once, each through the shared
@@ -86,8 +86,8 @@ export interface DownloadProgress {
   total: number;
   /**
    * Bytes of the pages done and of all of them, from the page list's sizes
-   * (Downloads' speed, M12). Absent while the list has not loaded, or when
-   * the server gives no size for a page.
+   * (Downloads' speed). Absent while the list has not loaded, or when the
+   * server gives no size for a page.
    */
   bytes?: { done: number; total: number };
 }

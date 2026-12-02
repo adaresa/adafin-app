@@ -35,10 +35,7 @@ import { apiAtom } from "@/utils/atoms/api";
 import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
 import { isExpectedError } from "@/utils/errors";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
-import {
-  coerceStillWatchingPreset,
-  stillWatchingPresetFromEpisodeCount,
-} from "@/utils/stillWatching";
+import { coerceStillWatchingPreset } from "@/utils/stillWatching";
 import {
   PLUGIN_APPLIED_DEFAULTS_KEY,
   PLUGIN_SETTINGS_KEY,
@@ -56,6 +53,17 @@ import {
   resolveEffectiveSettings,
   SENSITIVE_SETTING_KEYS,
 } from "./settingsOverrides";
+import { VideoPlayer } from "./videoPlayer";
+
+// Which player plays, for the importers of the settings.
+export * from "./videoPlayer";
+
+import {
+  isFiniteNumber,
+  type LegacySubtitleSettings,
+  migrateStillWatchingSetting,
+  migrateSubtitleSettings,
+} from "./settingsMigrations";
 
 const STREAMYFIN_PLUGIN_SETTINGS = PLUGIN_SETTINGS_KEY;
 
@@ -138,9 +146,6 @@ export type HomeSectionNextUpResolver = {
   enableRewatching?: boolean;
 };
 
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
 /**
  * The plugin may send object-typed settings as plain primitives.
  * Resolve to the proper option object from the available choices.
@@ -193,164 +198,6 @@ export type HomeSectionLatestResolver = {
   groupItems?: boolean;
   isPlayed?: boolean;
   includeItemTypes?: Array<BaseItemKind>;
-};
-
-// Video player enum. MPV is the universal default; ExoPlayer is an
-// opt-in alternative on Android TV, selectable via settings.videoPlayer.
-// Native is the fully-native chrome (iOS/Android mobile, plus the TV
-// toggles) — it decodes with the selected engine, see
-// getActiveVideoPlayerEngine.
-export enum VideoPlayer {
-  MPV = 0,
-  ExoPlayer = 1,
-  Native = 2,
-}
-
-/**
- * Whether ExoPlayer's native module is available on the current platform.
- * ExoPlayer only ships for Android TV; on any other platform a persisted
- * `videoPlayer: ExoPlayer` preference (e.g. MMKV roaming) must fall back
- * to MPV rather than crash on requireNativeView().
- */
-export const isExoPlayerSupported =
-  Platform.OS === "android" && Platform.isTV === true;
-
-/**
- * Whether the fully-native player is available on the current platform.
- * It ships for iPhone/iPad and Android mobile/tablet (not TV); on iOS it is
- * the default, on Android it is currently opt-in via settings.
- */
-export const isNativePlayerSupported =
-  (Platform.OS === "ios" || Platform.OS === "android") &&
-  Platform.isTV !== true;
-
-/**
- * Whether the fully-native player can run on the current platform as the
- * Apple TV variant. Like iPhone/iPad it is the default, with the
- * `nativeVideoPlayerTV` setting as the opt-out, and it requires tvOS 26+ —
- * the chrome is built on native glass Menus and other 26-era APIs, so older
- * boxes keep the JS player unconditionally.
- */
-export const isNativePlayerSupportedTV =
-  Platform.OS === "ios" &&
-  Platform.isTV === true &&
-  Number.parseInt(String(Platform.Version), 10) >= 26;
-
-/**
- * Whether the fully-native player can run on the current platform as the
- * Android TV variant. It is opt-in via `nativeVideoPlayerAndroidTV` (default false),
- * and requires Android TV.
- */
-export const isNativePlayerSupportedAndroidTV =
-  Platform.OS === "android" && Boolean(Platform.isTV);
-
-/**
- * The DECODING ENGINE for the current settings — never `Native`. MPV is the
- * universal default; ExoPlayer is an opt-in alternative on Android TV. The
- * engine axis is independent of the controls axis: the fully-native chrome
- * decodes with this same engine (see NativePlayerConfig.engine), so the
- * device profile and the chrome's engine must both resolve from here.
- */
-export const getActiveVideoPlayerEngine = (
-  settings:
-    | Partial<
-        Pick<
-          Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
-        >
-      >
-    | null
-    | undefined,
-): VideoPlayer => {
-  if (isExoPlayerSupported && settings?.videoPlayer === VideoPlayer.ExoPlayer) {
-    return VideoPlayer.ExoPlayer;
-  }
-  return VideoPlayer.MPV;
-};
-
-/**
- * Resolve what actually RENDERS for the current settings: the fully-native
- * chrome when it is active, otherwise the JS-route engine view. The native
- * toggles pick the CONTROLS layer only — the chrome decodes with
- * getActiveVideoPlayerEngine, so this function says nothing about the
- * engine (use getActivePlayerType for that).
- *
- * On iPhone/iPad the chrome is the default: an unset `videoPlayer` (user
- * never chose) or an explicit `Native` selection resolves to Native, while
- * an explicit MPV choice is the opt-out and wins. On Apple TV (tvOS 26+) the
- * chrome is likewise the default with `nativeVideoPlayerTV` as the opt-out;
- * on Android TV it is opt-in via `nativeVideoPlayerAndroidTV`. The platform
- * capability gates are folded in here so a caller is never told one thing
- * renders while another actually does — that mismatch would let Jellyfin
- * pick a stream for the wrong renderer.
- */
-export const getActiveVideoPlayer = (
-  settings:
-    | Partial<
-        Pick<
-          Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
-        >
-      >
-    | null
-    | undefined,
-): VideoPlayer => {
-  if (isNativePlayerSupportedTV && settings?.nativeVideoPlayerTV !== false) {
-    return VideoPlayer.Native;
-  }
-  if (
-    isNativePlayerSupportedAndroidTV &&
-    settings?.nativeVideoPlayerAndroidTV === true
-  ) {
-    return VideoPlayer.Native;
-  }
-  if (
-    isNativePlayerSupported &&
-    ((Platform.OS === "ios" && settings?.videoPlayer === undefined) ||
-      settings?.videoPlayer === VideoPlayer.Native)
-  ) {
-    return VideoPlayer.Native;
-  }
-  return getActiveVideoPlayerEngine(settings);
-};
-
-/**
- * Should a play request be handed to the fully-native chrome? The routing
- * predicate for usePlayMedia and the WS "Play" handler — the engine choice
- * travels along inside the presented config.
- */
-export const isNativeChromeActive = (
-  settings:
-    | Partial<
-        Pick<
-          Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
-        >
-      >
-    | null
-    | undefined,
-): boolean => getActiveVideoPlayer(settings) === VideoPlayer.Native;
-
-/**
- * The lowercase player-type identifier that `generateDeviceProfile` expects.
- * This is the ENGINE, always — even while the chrome presents. A chrome-on-
- * ExoPlayer session must negotiate the ExoPlayer profile, and
- * buildNativePlayerConfig passes the same value as the config's engine.
- */
-export const getActivePlayerType = (
-  settings:
-    | Partial<
-        Pick<
-          Settings,
-          "videoPlayer" | "nativeVideoPlayerTV" | "nativeVideoPlayerAndroidTV"
-        >
-      >
-    | null
-    | undefined,
-): "mpv" | "exoplayer" => {
-  return getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer
-    ? "exoplayer"
-    : "mpv";
 };
 
 // TV Typography scale presets
@@ -729,117 +576,6 @@ export const defaultValues: Settings = {
   openSubtitlesEnabled: true,
   // TV-only: Inactivity timeout (disabled by default)
   inactivityTimeout: InactivityTimeout.Disabled,
-};
-
-type LegacySubtitleSettings = Partial<Settings> & {
-  mpvSubtitleScale?: number;
-  mpvSubtitleMarginY?: number;
-  mpvSubtitleAlignX?: "left" | "center" | "right";
-  mpvSubtitleAlignY?: "top" | "center" | "bottom";
-  mpvSubtitleFontSize?: number;
-  mpvSubtitleBackgroundEnabled?: boolean;
-  mpvSubtitleBackgroundOpacity?: number;
-};
-
-const migrateSubtitleSettings = (settings: LegacySubtitleSettings) => {
-  let changed = false;
-
-  if (isFiniteNumber(settings.mpvSubtitleScale)) {
-    settings.subtitleSize = settings.mpvSubtitleScale;
-    changed = true;
-  } else if (
-    isFiniteNumber(settings.subtitleSize) &&
-    settings.subtitleSize >= 10
-  ) {
-    settings.subtitleSize = settings.subtitleSize / 100;
-    changed = true;
-  }
-
-  if (isFiniteNumber(settings.mpvSubtitleMarginY)) {
-    settings.subtitleMarginY = settings.mpvSubtitleMarginY;
-    changed = true;
-  }
-
-  if (settings.mpvSubtitleAlignX) {
-    settings.subtitleAlignX = settings.mpvSubtitleAlignX;
-    changed = true;
-  }
-
-  if (settings.mpvSubtitleAlignY) {
-    settings.subtitleAlignY = settings.mpvSubtitleAlignY;
-    changed = true;
-  }
-
-  // The legacy MPV background setting lived in a separate advanced section.
-  // Treat an explicit true as user intent, but do not let the old default false
-  // overwrite the primary subtitleBackground setting.
-  if (settings.mpvSubtitleBackgroundEnabled === true) {
-    settings.subtitleBackground = true;
-    changed = true;
-
-    if (isFiniteNumber(settings.mpvSubtitleBackgroundOpacity)) {
-      settings.subtitleBackgroundOpacity =
-        settings.mpvSubtitleBackgroundOpacity;
-    }
-  } else if (
-    settings.subtitleBackgroundOpacity === undefined &&
-    isFiniteNumber(settings.mpvSubtitleBackgroundOpacity)
-  ) {
-    settings.subtitleBackgroundOpacity = settings.mpvSubtitleBackgroundOpacity;
-    changed = true;
-  }
-
-  const legacyKeys: Array<keyof LegacySubtitleSettings> = [
-    "mpvSubtitleScale",
-    "mpvSubtitleMarginY",
-    "mpvSubtitleAlignX",
-    "mpvSubtitleAlignY",
-    "mpvSubtitleFontSize",
-    "mpvSubtitleBackgroundEnabled",
-    "mpvSubtitleBackgroundOpacity",
-  ];
-
-  for (const key of legacyKeys) {
-    if (key in settings) {
-      delete settings[key];
-      changed = true;
-    }
-  }
-
-  return changed;
-};
-
-/**
- * Carries the old `maxAutoPlayEpisodeCount` cap over to `stillWatchingPreset`
- * and drops the old key. Also used on the plugin's answer, whose value is
- * wrapped in `{ locked, value }`, and on the applied-defaults record.
- * `fallback` names the preset for a value it cannot read; without one, such
- * a value is dropped.
- */
-export const migrateStillWatchingSetting = (
-  settings: Record<string, unknown>,
-  unwrap: (value: unknown) => unknown = (value) => value,
-  wrap: (preset: StillWatchingPreset, legacy: unknown) => unknown = (preset) =>
-    preset,
-  fallback: (legacy: unknown) => StillWatchingPreset | undefined = () =>
-    undefined,
-  isLocked: (value: unknown) => boolean = () => false,
-): boolean => {
-  if (!("maxAutoPlayEpisodeCount" in settings)) return false;
-  const legacy = settings.maxAutoPlayEpisodeCount;
-  delete settings.maxAutoPlayEpisodeCount;
-  const preset =
-    stillWatchingPresetFromEpisodeCount(unwrap(legacy)) ?? fallback(legacy);
-  // The new name wins unless it is empty, or the old one is the admin's lock.
-  const current = settings.stillWatchingPreset;
-  const replace =
-    (!hasMeaningfulSettingValue(unwrap(current)) &&
-      !(isLocked(current) && !isLocked(legacy))) ||
-    (isLocked(legacy) && !isLocked(current));
-  if (preset && replace) {
-    settings.stillWatchingPreset = wrap(preset, legacy);
-  }
-  return true;
 };
 
 const loadSettings = (): Partial<Settings> => {

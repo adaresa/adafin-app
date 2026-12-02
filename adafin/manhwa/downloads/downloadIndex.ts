@@ -1,6 +1,6 @@
 /**
- * The index of offline chapters (app-v1-spec §2.6): which chapters each
- * account has downloaded or queued, kept in MMKV beside the files.
+ * The index of offline chapters: which chapters each account has downloaded
+ * or queued, kept in MMKV beside the files.
  *
  * - Every record belongs to one account, its `owner`: the Jellyfin server's
  *   ID and the user's ID. The server's ID, not its URL, so switching between
@@ -34,8 +34,8 @@ export type FailReason =
 
 export interface DownloadJob {
   /**
-   * `paused`: the user held this one chapter (Downloads, M12); the queue
-   * passes it by until it is resumed. Pause all is a blocker instead.
+   * `paused`: the user held this one chapter (Downloads); the queue passes it
+   * by until it is resumed. Pause all is a blocker instead.
    */
   state: "queued" | "downloading" | "failed" | "paused";
   reason?: FailReason;

@@ -27,14 +27,14 @@ export interface DetailAction {
   control?: ReactNode;
   /**
    * Wraps the whole cell, for a menu whose trigger is the cell (the More
-   * menu, upstream's PlatformDropdown).
+   * menu, PlatformDropdown).
    */
   wrap?: (cell: ReactNode) => ReactNode;
 }
 
 /**
- * The template's slot 4 (design brief §4.4): up to four actions, glyph over
- * a word. From the accessibility text sizes up they become a list (§5.6).
+ * The template's actions row: up to four actions, glyph over a word. From the
+ * accessibility text sizes up they become a list.
  */
 export function DetailActions({ actions }: { actions: DetailAction[] }) {
   const { fontScale } = useWindowDimensions();

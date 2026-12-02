@@ -69,7 +69,6 @@ export function useDownloadEventHandlers({
 }: UseDownloadEventHandlersProps) {
   const { t } = useTranslation();
 
-  // Handle download started events
   useEffect(() => {
     const startedSub = BackgroundDownloader.addStartedListener(
       (event: DownloadStartedEvent) => {
@@ -98,7 +97,6 @@ export function useDownloadEventHandlers({
   // Track last logged progress per process to avoid spam
   const lastLoggedProgress = useRef<Map<string, number>>(new Map());
 
-  // Handle download progress events
   useEffect(() => {
     const progressSub = BackgroundDownloader.addProgressListener(
       (event: DownloadProgressEvent) => {
@@ -107,7 +105,6 @@ export function useDownloadEventHandlers({
           return;
         }
 
-        // Validate event data before processing
         if (
           typeof event.bytesWritten !== "number" ||
           event.bytesWritten < 0 ||
@@ -125,22 +122,19 @@ export function useDownloadEventHandlers({
           return;
         }
 
-        // Add data point and calculate speed (validation happens inside)
         addSpeedDataPoint(processId, event.bytesWritten);
         const speed = calculateSpeed(processId);
 
-        // Determine if transcoding based on whether server provides total size
+        // A transcode has no total size.
         const isTranscoding = !(
           event.totalBytes > 0 && Number.isFinite(event.totalBytes)
         );
 
-        // Calculate total size - use actual from server or estimate from bitrate
         let estimatedTotalBytes: number | undefined;
         if (!isTranscoding) {
-          // Server provided total size (direct download)
           estimatedTotalBytes = event.totalBytes;
         } else {
-          // Transcoding - estimate from bitrate
+          // A transcode's size is estimated from its bitrate.
           const process = processes.find((p) => p.id === processId);
           if (process) {
             const { estimateTranscodeSize } = require("@/utils/downloadSize");
@@ -152,19 +146,15 @@ export function useDownloadEventHandlers({
           }
         }
 
-        // Calculate progress - use native progress if available, otherwise calculate from bytes
         let progress: number;
         if (event.progress > 0) {
-          // Server provided total size, use native progress
           progress = Math.min(Math.floor(event.progress * 100), 99);
         } else if (estimatedTotalBytes && event.bytesWritten > 0) {
-          // Calculate progress from estimated size
           progress = Math.min(
             Math.floor((event.bytesWritten / estimatedTotalBytes) * 100),
             99,
           );
         } else {
-          // No way to calculate progress
           progress = 0;
         }
 
@@ -185,7 +175,7 @@ export function useDownloadEventHandlers({
           lastLoggedProgress.current.set(processId, progress);
         }
 
-        // Update state (native layer already throttles events to every 500ms)
+        // Native already throttles these events to one every 500ms.
         updateProcess(processId, {
           progress,
           bytesDownloaded: event.bytesWritten,
@@ -200,7 +190,6 @@ export function useDownloadEventHandlers({
     return () => progressSub.remove();
   }, [updateProcess, processes]);
 
-  // Handle download completion events
   useEffect(() => {
     const completeSub = BackgroundDownloader.addCompleteListener(
       async (event: DownloadCompleteEvent) => {
@@ -251,18 +240,15 @@ export function useDownloadEventHandlers({
           onSuccess?.();
           onDataChange?.();
 
-          // Clean up speed data when download completes
           clearSpeedData(itemId);
 
-          // Remove process after short delay
           setTimeout(() => {
             removeProcess(itemId);
           }, 2000);
         } catch (error) {
-          // A download that finished on disk gets discarded here — one of
-          // the worst silent failures the app has, so always report it.
-          // (`record` from the top of the handler — the pending store may
-          // already have been cleared by finalizePendingDownload.)
+          // A download that finished on disk is discarded here, one of the
+          // worst silent failures, so always report it. `record` is the one
+          // read on entry: finalizePendingDownload may have cleared the store.
           writeErrorLog("Handling download completion failed", error);
           removePendingDownload(itemId);
           updateProcess(itemId, { status: "error" });
@@ -275,7 +261,6 @@ export function useDownloadEventHandlers({
     return () => completeSub.remove();
   }, [processes, updateProcess, removeProcess, onSuccess, onDataChange, t]);
 
-  // Handle download error events
   useEffect(() => {
     const errorSub = BackgroundDownloader.addErrorListener(
       async (event: DownloadErrorEvent) => {
@@ -300,7 +285,6 @@ export function useDownloadEventHandlers({
         deletePendingDownloadFiles(record);
         updateProcess(itemId, { status: "error" });
 
-        // Clean up speed data
         clearSpeedData(itemId);
 
         const notificationContent = getNotificationContent(
@@ -328,7 +312,6 @@ export function useDownloadEventHandlers({
           });
         }
 
-        // Remove process after short delay
         setTimeout(() => {
           removeProcess(itemId);
         }, FAILED_DOWNLOAD_CARD_REMOVAL_DELAY_MS);

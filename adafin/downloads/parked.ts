@@ -1,16 +1,16 @@
 /**
  * Video downloads the hub took off the network: paused by the user, held by
  * Pause all, or waiting for Wi-Fi where native cannot hold them
- * (`cellular.ts`). Upstream's video engine has no pause; this gives it one
- * without changing it, from the pieces it exports.
+ * (`cellular.ts`). The video engine has no pause; this gives it one without
+ * changing it, from the pieces it exports.
  *
  * - **Park**: the download's pending record moves here (MMKV, so it outlives
  *   the app being killed), then the native transfer is cancelled. With the
- *   record gone first, upstream's event handlers take the cancellation for
+ *   record gone first, the engine's event handlers take the cancellation for
  *   someone else's and leave the subtitles, trickplay sheets and segments the
  *   start wrote in place; its launch reconciliation never sees it.
- * - **Resume**: the record goes back to upstream's store and to native's
- *   queue, as upstream's own reconciliation re-enqueues one, with a job on
+ * - **Resume**: the record goes back to the engine's store and to native's
+ *   queue, as the engine's own reconciliation re-enqueues one, with a job on
  *   screen. The transfer begins again from the start: neither native module
  *   keeps resume data.
  * - **Cancel**: the files the start wrote are deleted with the record.
@@ -124,7 +124,7 @@ const dropProcess = (itemId: string) => {
  * at its started event).
  *
  * @param taskId the native task, when the caller knows it better than the
- *   record (a started event can come before upstream writes it down).
+ *   record (a started event can come before the engine writes it down).
  */
 export const parkVideo = (
   itemId: string,
@@ -153,7 +153,7 @@ export const parkVideo = (
         : {}),
     },
   });
-  // Out of upstream's store before the cancel, so its handlers ignore it.
+  // Out of the engine's store before the cancel, so its handlers ignore it.
   removePendingDownload(itemId);
   const task = taskId ?? recordTask;
   if (task !== undefined && task !== -1) {

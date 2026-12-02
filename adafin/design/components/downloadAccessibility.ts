@@ -1,14 +1,14 @@
 import type { TFunction } from "i18next";
 import { clampFraction } from "@/adafin/media/cardModel";
 
-/** The states of one unit's download (design brief §4.5). */
+/** The states of one unit's download. */
 export type DownloadStatus =
   | "none"
   | "queued"
   | "downloading"
   | "done"
   | "waitingForWifi"
-  /** Held by the user (Downloads, M12); a tap resumes it. */
+  /** Held by the user (Downloads); a tap resumes it. */
   | "paused"
   | "failed";
 

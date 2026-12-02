@@ -47,11 +47,10 @@ const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 const STATUS_BACKDROP_FADE = 60;
 
 /**
- * Home (M9, design brief §2): the featured hero, then Continue, New for you
- * and Recently added, mixing episodes, films and chapters, and the wave at
- * the end. Rows with nothing in them are not drawn; the "Because you
- * read / watched" row waits for the Adafin server's recommendations (S2,
- * brief §7) and has no stand-in here.
+ * Home: the featured hero, then Continue, New for you and Recently added,
+ * mixing episodes, films and chapters, and the wave at the end. Rows with
+ * nothing in them are not drawn; the "Because you read / watched" row waits
+ * for the Adafin server's recommendations and has no stand-in here.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -215,7 +214,7 @@ export function HomeScreen() {
               cards={newCards}
               shape='poster'
             />
-            {/* S2: "Because you read / watched …" goes here, fed by the
+            {/* "Because you read / watched …" goes here, fed by the
               server's recommendations (`features.recommendations`). */}
             <HomeRow
               title={t("adafin.home.recently_added")}

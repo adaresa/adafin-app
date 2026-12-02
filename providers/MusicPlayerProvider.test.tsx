@@ -699,8 +699,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(playNows()).toEqual([]);
   });
 
-  // Seen on the iPhone simulator (15/11): the iOS SDK reports the state connected before the session has started, so
-  // the connection had no client to send with; the phone went silent and the TV got nothing.
+  // The iOS SDK reports the state connected before the session has started, when there is no client to send with:
+  // sent then, the phone would go silent and the TV get nothing.
   test("sends the queue once the session starts when the state reads connected first, as on iOS", async () => {
     await mount();
     await run((p) => p.playQueue(ALBUM, 1));
@@ -728,7 +728,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
     await receiverLoads("t1");
   });
 
-  // The same iOS window for a tap: the cast had no client to send with, the phone stopped, and the TV got nothing.
+  // The same iOS window for a tap: the cast has no client to send with yet.
   test.each<[string, (p: Player) => unknown]>([
     ["a track", (p) => p.playTrack(ALBUM[1], ALBUM)],
     ["a queue", (p) => p.playQueue(ALBUM, 1)],
@@ -1037,8 +1037,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(nativeIds()).toEqual([]);
   });
 
-  // Seen on an iPhone: an album cast before the phone ever played music has no
-  // native player, and a reset before setup rejects.
+  // An album cast before the phone ever played music has no native player,
+  // and a reset before setup rejects.
   test("handing back a queue the phone never played resets nothing and logs nothing", async () => {
     await castAlbum();
     await receiverStatus("t2", "playing", 30);
@@ -1087,9 +1087,9 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(writeErrorLog).not.toHaveBeenCalled();
   });
 
-  // Seen on an iPhone: the app went to the background, the TV played on, and
-  // the phone came back with the queue paused where the suspension found it.
-  // A play there then played on both.
+  // iOS suspends the session in the background while the TV plays on. Handed
+  // back then, the queue would come back paused where the suspension found it,
+  // and a play there would play on both.
   test("a session suspended in the background keeps the receiver's queue, and follows it again once resumed", async () => {
     await castAlbum();
 
@@ -1122,9 +1122,9 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(nativeIds()).toEqual([]);
   });
 
-  // Seen on an iPhone: the state read not connected one render before the
-  // target said it reconnects, and that render handed the queue back. The TV
-  // played the next track while the phone stayed on the first, paused.
+  // On an iPhone the state reads not connected one render before the target
+  // says it reconnects. Handed back in that render, the queue would leave the
+  // TV on the next track and the phone on the first, paused.
   test("a suspension whose state comes before the target's keeps the receiver's queue", async () => {
     await castAlbum();
     await targetConnected();
@@ -1208,8 +1208,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     await receiverLoads("t2");
   });
 
-  // A queue that holds a track twice, paused on its second time: the receiver got the queue from the first one,
-  // and played again what came between.
+  // A queue that holds a track twice, paused on its second time: sent from the first one, the receiver would play
+  // again what comes between.
   test("play on a paused queue with a track twice sends it from the time it paused on", async () => {
     persistQueue([track("t0"), track("t1"), track("t0")], 2);
     await mount();
@@ -1223,7 +1223,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(sent[0].options.startIndex).toBe(2);
   });
 
-  // The iOS window again, for Play: the cast had no client to send with, and the paused queue played nowhere.
+  // The iOS window again, for Play: the cast has no client to send with yet, and the paused queue must not play nowhere.
   // The session can also get its client while the phone still fetches the track: the move waits for it to play.
   test.each([
     ["once the phone plays it", false],
@@ -1265,8 +1265,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     },
   );
 
-  // Play on the paused queue while a track tapped in that window still loads on the phone: the TV got the paused
-  // queue, then the load played on the phone and the move sent it to the TV too.
+  // Play on the paused queue while a track tapped in that window still loads on the phone: the TV gets the paused
+  // queue, and the load must not then play on the phone and be moved to the TV too.
   test("play while a tapped track still loads on the phone sends the paused queue to the receiver alone, as on iOS", async () => {
     persistQueue(ALBUM, 2);
     await mount();
@@ -1298,8 +1298,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     expect(player.isLoading).toBe(false);
   });
 
-  // Play pressed again while the first Play still resumes on the phone: that resume landed and played next to the TV,
-  // then the move sent the queue a second time, from the start of the track.
+  // Play pressed again while the first Play still resumes on the phone: that resume must not land and play next to
+  // the TV, nor the move send the queue a second time, from the start of the track.
   test.each([
     ["fetches the stream", "stream"],
     ["adds the track", "add"],
@@ -1348,8 +1348,8 @@ describe("MusicPlayerProvider and a Cast session", () => {
     },
   );
 
-  // Seen on an iPhone: the TV played the queue while the server still listed
-  // the phone as playing it, from the last report before its pause.
+  // Without a stop, the server would list the phone as playing the queue next
+  // to the TV, from the last report before its pause.
   test("play on a paused queue while a session is connected ends the phone's play session on the server", async () => {
     await mount();
     await run((p) => p.playQueue(ALBUM, 0));
@@ -1421,7 +1421,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
   });
 
   // A track picked while the session has no client yet: the phone's session is reported stopped, then the cast
-  // pauses the phone, and that pause was reported for the stopped track.
+  // pauses the phone, and that pause must not be reported for the stopped track.
   test("a track picked before the session's client is ready reports no pause after its stop", async () => {
     await mount();
     await run((p) => p.playQueue(ALBUM, 0));
@@ -1565,7 +1565,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
 
   // Stopped from the TV's remote, the receiver keeps the session and reports
   // the track it stopped on as idle, its media session over: play sends the
-  // queue again from that track, where a play on the receiver did nothing.
+  // queue again from that track, as a play on the receiver would do nothing.
   test("play casts the queue again from where the receiver stopped", async () => {
     await castAlbum();
     await receiverStatus("t1", "idle", 0);
@@ -1777,9 +1777,8 @@ describe("MusicPlayerProvider and the native queue", () => {
   });
 
   // Switching account resets the player, and nothing of the previous account
-  // may come back into it. A jump that was waiting for its stream URL used to
-  // carry on: it added the old account's track to the emptied queue and made
-  // it the current track again.
+  // may come back into it. A jump waiting for its stream URL must not add the
+  // old account's track to the emptied queue and make it current again.
   test("drops a jump whose track arrives after the session switched account", async () => {
     await mount();
     holdStreams("t1");
@@ -1920,9 +1919,8 @@ describe("MusicPlayerProvider and the native queue", () => {
     expect(player.queueIndex).toBe(0);
   });
 
-  // Resume used to load the track it stopped on and nothing else, so the
-  // native queue had no track after it: next did nothing and playback stopped
-  // at the end of that track.
+  // Resume loads the rest of the queue too: with only the track it stopped on,
+  // next would do nothing and playback stop at the end of that track.
   test("resuming a restored queue loads the rest of it behind the track", async () => {
     persistQueue(ALBUM, 1);
     await mount();
@@ -1951,9 +1949,9 @@ describe("MusicPlayerProvider and the native queue", () => {
     expect(nativeIds()).toEqual(["x0", "x1"]);
   });
 
-  // A track jumpToIndex loaded paused is live when Play resumes it: the
-  // resume played it without the session its PlaybackInfo opened, and every
-  // stop report after it was skipped.
+  // A track jumpToIndex loaded paused is live when Play resumes it: played
+  // without the session its PlaybackInfo opened, every stop report after it
+  // would be skipped.
   test("resuming a jump-loaded track keeps its playback session", async () => {
     persistQueue(ALBUM, 2);
     await mount();
@@ -2096,8 +2094,8 @@ describe("MusicPlayerProvider and the native queue", () => {
     }
   });
 
-  // The insert position used to be read before the stream URL request, and a
-  // queue started during that request is shorter than the position.
+  // The insert position is read after the stream URL request: a queue started
+  // during that request is shorter than a position read before it.
   test("plays next after the track that is playing once the stream URL arrives", async () => {
     await mount();
     await run((p) => p.playQueue(ALBUM, 0));
@@ -2561,8 +2559,8 @@ describe("MusicPlayerProvider native player setup", () => {
     expect(mockNative.calls).toEqual([]);
   });
 
-  // The effect used to run before the player existed, and ran again only when
-  // the mode changed, so a saved mode never reached the native side.
+  // Run before the player exists, and again only when the mode changes, the
+  // effect would never hand a saved mode to the native side.
   test("a saved repeat mode reaches the native player once it is set up", async () => {
     storage.set("music_player_repeat_mode", "all");
     await mount();
@@ -2735,8 +2733,8 @@ describe("MusicPlayerProvider native player setup", () => {
     expect(player.isPlaying).toBe(true);
   });
 
-  // A stop while that resume read where the service stands: the resume went on to report the start of a
-  // track the stop had just removed, and the server listed a play nobody had.
+  // A stop while that resume reads where the service stands: the resume must not go on to report the start of a
+  // track the stop has just removed, or the server lists a play nobody has.
   test("a stop during the resume's progress read reports no start", async () => {
     persistQueue(ALBUM, 2);
     await mount();
@@ -2753,8 +2751,8 @@ describe("MusicPlayerProvider native player setup", () => {
     expect(reports(START_URL)).toHaveLength(0);
   });
 
-  // A newer start while that resume read where the service stands: the resume still reported the start of the track
-  // it found and put that track back on screen, while the player went on with the newer queue.
+  // A newer start while that resume reads where the service stands: the resume must not report the start of the
+  // track it found or put that track back on screen, while the player goes on with the newer queue.
   test("a newer start during the resume's progress read wins over the resume", async () => {
     persistQueue(ALBUM, 2);
     await mount();
@@ -2795,8 +2793,7 @@ describe("MusicPlayerProvider native player setup", () => {
 });
 
 describe("MusicPlayerProvider and the server's reports of a play on the phone", () => {
-  // Seen on an iPhone simulator (15/11): Play on the queue the app restored at launch played it, and the server never
-  // heard of it; only the heartbeats named it, with no start.
+  // Play on the queue the app restored at launch reports a start: otherwise only the heartbeats name it.
   test("a queue restored at launch reports its start once played", async () => {
     persistQueue(ALBUM, 1);
     await mount();
@@ -2811,8 +2808,8 @@ describe("MusicPlayerProvider and the server's reports of a play on the phone", 
     });
   });
 
-  // The start of a resume said position 0: the server showed the track from its beginning until the next heartbeat,
-  // 10 s later (Android emulator, 15/11).
+  // A resume's start that said position 0 would show the track from its beginning until the next heartbeat, 10 s
+  // later.
   test("a restored queue's start reports where it resumes", async () => {
     persistQueue(ALBUM, 1);
     storage.set("music_player_progress", "42");
@@ -2845,8 +2842,9 @@ describe("MusicPlayerProvider and the server's reports of a play on the phone", 
     });
   });
 
-  // The heartbeat goes every 10 s of playback, and a paused track plays none: the server showed it playing long after
-  // the pause (n° 14). A downloaded track plays without a play session id, and its start is reported all the same.
+  // The heartbeat goes every 10 s of playback, and a paused track plays none: unreported, the pause would leave the
+  // server showing it playing. A downloaded track plays without a play session id, and its start is reported all
+  // the same.
   test.each([
     ["streamed", null],
     ["downloaded", "file:///music/track-1.flac"],
@@ -2883,7 +2881,7 @@ describe("MusicPlayerProvider and the server's reports of a play on the phone", 
   });
 
   // A skip reports the track it leaves stopped, and the next one plays on with its heartbeats and no start of its
-  // own: the pauses of that one went unreported again (n° 14).
+  // own: the pauses of that one are reported too.
   test.each([
     ["next", (p: Player) => p.next(), "t1"],
     ["previous", (p: Player) => p.previous(), "t4"],

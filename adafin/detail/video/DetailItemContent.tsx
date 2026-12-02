@@ -3,13 +3,13 @@ import { Platform } from "react-native";
 import { ItemContent } from "@/components/ItemContent";
 import { VideoItemDetail } from "./VideoItemDetail";
 
-/** The item types the detail template draws; the rest keep upstream's page. */
+/** The item types the detail template draws; the rest get `ItemContent`. */
 const TEMPLATE_TYPES = new Set(["Movie", "Episode"]);
 
 /**
- * What `items/page` draws (M11): a film or an episode on the phone gets the
- * detail template; TV, and every other item that lands there (a Live TV
- * program, a music video, a book, a folder), keeps upstream's `ItemContent`.
+ * What `items/page` draws: a film or an episode on the phone gets the detail
+ * template; TV, and every other item that lands there (a Live TV program, a
+ * music video, a book, a folder), gets `ItemContent`.
  */
 export function DetailItemContent(props: {
   item?: BaseItemDto | null;

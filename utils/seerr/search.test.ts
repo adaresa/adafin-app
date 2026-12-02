@@ -16,8 +16,8 @@ const fakeApi = (pages: { id: number }[][] = [[]]) => {
 };
 
 describe("searchSeerr", () => {
-  // The text used to go through URLSearchParams, which sent "dune=" for
-  // "dune": results moved around, and a word still being typed found nothing.
+  // URLSearchParams would send "dune=" for "dune": results move around, and a
+  // word still being typed finds nothing.
   test("searches for the text as it was typed", async () => {
     const { api, calls } = fakeApi();
 
@@ -71,8 +71,8 @@ describe("seerrQueryString", () => {
     expect(seerrQueryString({ query: "M*A*S*H" })).toBe("query=M%2AA%2AS%2AH");
   });
 
-  // #2347: Seerr's request validator counts the apostrophe as reserved, so
-  // "it's always sunny" came back 400 and the search showed no result.
+  // Seerr's request validator counts the apostrophe as reserved, so
+  // "it's always sunny" would come back 400 and the search show no result.
   test("encodes the apostrophe, which Seerr refuses as it is", () => {
     expect(seerrQueryString({ query: "it's always sunny", page: 1 })).toBe(
       "query=it%27s%20always%20sunny&page=1",
@@ -92,7 +92,7 @@ describe("seerrQueryString", () => {
 });
 
 // The next page of a list Seerr gives a page at a time, none past its last:
-// asking on and on for empty pages cost a request at every scroll.
+// asking on for empty pages costs a request at every scroll.
 describe("nextResultsPage", () => {
   test("asks for the page after the one that came", () => {
     expect(nextResultsPage({ page: 1, totalPages: 3 })).toBe(2);

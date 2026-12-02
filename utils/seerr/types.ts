@@ -81,7 +81,7 @@ export enum IssueStatus {
   RESOLVED = 2,
 }
 
-/** What each issue type is called on screen, upstream's own wording. */
+/** What each issue type is called on screen, Seerr's own wording. */
 export const IssueTypeName: Record<IssueType, string> = {
   [IssueType.AUDIO]: "Audio",
   [IssueType.VIDEO]: "Video",
@@ -142,7 +142,7 @@ export type TvResult = Always<
   SentKeys<"TvResult">
 >;
 /**
- * The spec declares a person without the `name` and `popularity` upstream's
+ * The spec declares a person without the `name` and `popularity` Seerr's
  * own model (`server/models/Search.ts`) gives one, and every search answer
  * carries. The contract test cannot see the gap: on /search a series declares
  * both, and paths are compared rather than variants.
@@ -198,7 +198,7 @@ type Credits = { cast?: Cast[]; crew?: Schemas["Crew"][] };
 /**
  * One region's streaming offer. See the `watchProviders` rename in
  * CORRECTIONS["GET /movie/{movieId}"]: the spec nests these one array deeper
- * than they are sent, and leaves `flatrate` untyped where upstream's model
+ * than they are sent, and leaves `flatrate` untyped where Seerr's model
  * gives it the same shape as `buy`.
  */
 export type WatchProviderRegion = Omit<
@@ -214,7 +214,7 @@ export type Keyword = Schemas["Keyword"];
 export type ProductionCompany = Schemas["ProductionCompany"];
 export type RelatedVideo = Schemas["RelatedVideo"];
 /**
- * `status` is on upstream's entity (`server/entity/Issue.ts`) and in the issue
+ * `status` is on Seerr's entity (`server/entity/Issue.ts`) and in the issue
  * `POST /issue` answers with, and missing from the schema. Not captured:
  * capturing it would file an issue.
  */
@@ -356,7 +356,7 @@ export type RTRating = Body<paths["/movie/{movieId}/ratings"]["get"]> & {
 
 /**
  * See CORRECTIONS["GET /auth/me"] and CORRECTIONS["GET /user"]. One schema
- * covers two serialisations upstream: the whole user for the account signing
+ * covers two serialisations in Seerr: the whole user for the account signing
  * in, and the same user with `email` and the tokens stripped for everyone
  * else. Both are typed here as the union of what each sends, with everything
  * the two do not share optional.
@@ -415,7 +415,7 @@ export interface ServiceCommonServer {
 
 /**
  * What `/service/radarr/{id}` and `/service/sonarr/{id}` send, read off the
- * handler in upstream's `server/routes/service.ts`, which builds the object
+ * handler in Seerr's `server/routes/service.ts`, which builds the object
  * field by field. The spec declares a single profile and no folders or tags.
  * No fixture: listing a server's profiles needs a Radarr or Sonarr behind it.
  */
@@ -535,7 +535,7 @@ export type PersonCreditCast = Always<
 
 /**
  * A film's release dates and certifications in one country, as TMDB sends
- * them through. Upstream's type inherits a `rating` TMDB does not send here.
+ * them through. Seerr's type inherits a `rating` TMDB does not send here.
  */
 export interface TmdbRelease {
   iso_3166_1: string;

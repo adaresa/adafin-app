@@ -91,5 +91,4 @@ export const generateTrackPlayerProfile = (
   };
 };
 
-// Default export for convenience
 export default generateTrackPlayerProfile();

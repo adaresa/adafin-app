@@ -1,4 +1,4 @@
-// Where links land in the M8 shell, run through the linking Expo Router builds
+// Where links land in the shell, run through the linking Expo Router builds
 // from the app's own routes (as utils/appLinking.test.ts does), and the
 // account stack's titles against its route files. Lives outside app/ because
 // Expo Router turns every file there into a route.
@@ -68,9 +68,9 @@ beforeEach(() => {
 });
 
 describe("links into the shell", () => {
-  // More's pages kept their URLs when they moved out of the tabs: a link, or
-  // an upstream router.push("/settings/..."), still finds them. Had they
-  // stayed in the hidden More tab, the tabs would have sent them to Home.
+  // The account pages live outside the tabs, so a link or a
+  // router.push("/settings/...") finds them; in a hidden tab, the tabs would
+  // send it to Home.
   test.each([
     ["/settings", "settings"],
     ["/settings/network/page", "settings/network/page"],
@@ -87,7 +87,7 @@ describe("links into the shell", () => {
     expect(landing("/")[0]).toBe("(auth)/(tabs)");
   });
 
-  // Upstream pushes these by URL from all over (Home's intro sheet, the
+  // The app pushes these by URL from all over (Home's intro sheet, the
   // notification link, the Streamystats prompt): from a tab too.
   test.each([
     ["/settings", "settings"],
@@ -134,8 +134,7 @@ const routeFiles = (dir: string, prefix = ""): string[] =>
 describe("the account stack", () => {
   const files = routeFiles(ACCOUNT_DIR);
 
-  // An upstream merge that adds a settings page fails here until the page has
-  // a title in accountScreens.ts.
+  // A new settings page fails here until it has a title in accountScreens.ts.
   test("every page has a title entry, and every entry a page", () => {
     expect(files.filter((name) => !(name in ACCOUNT_SCREENS))).toEqual([]);
     expect(

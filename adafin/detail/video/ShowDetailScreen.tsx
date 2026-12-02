@@ -61,11 +61,10 @@ import { VideoBatchDownloadControl } from "./VideoDownload";
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 /**
- * A show's page on the detail template (design brief §4.4; mockup A "Show
- * detail"): the hero, Resume or Play on the episode upstream's series Play
- * targets, the actions row, the overview, the season's episodes under a
- * season picker, then cast and similar shows. Online or, from Downloads,
- * built from the downloaded episodes. TV keeps upstream's page.
+ * A show's page on the detail template: the hero, Resume or Play on the
+ * series' target episode, the actions row, the overview, the season's
+ * episodes under a season picker, then cast and similar shows. Online or,
+ * from Downloads, built from the downloaded episodes. TV has its own page.
  */
 export function ShowDetailScreen() {
   const {
@@ -81,7 +80,7 @@ export function ShowDetailScreen() {
   const { item, allEpisodes } = useSeriesQueries(seriesId, isOffline);
 
   // Offline, the show is only its downloaded episodes: once the last one is
-  // deleted there is nothing left, so go back (upstream's page does too).
+  // deleted there is nothing left, so go back.
   useLeaveWhenGone(isOffline && item === null);
   useDetailHeader();
 
@@ -133,7 +132,7 @@ function ShowDetail({
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
 
   // A link to a season (a Season card, Downloads) opens on it, once per
-  // link, and only if the show has that season: upstream's rule.
+  // link, and only if the show has that season.
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (requestedSeason === undefined || !item.Id) return;
@@ -151,8 +150,8 @@ function ShowDetail({
     );
   }, [allEpisodes, requestedSeason, item.Id, setRemembered]);
 
-  // Next Up, under upstream's Next up row's key: the episode after the last
-  // one watched, which the first unwatched is not once a season is skipped.
+  // Next Up, under the Next up row's key: the episode after the last one
+  // watched, which the first unwatched is not once a season is skipped.
   const nextUp = useQuery({
     queryKey: ["nextUp", item.Id],
     queryFn: async () => {
@@ -201,8 +200,7 @@ function ShowDetail({
     ? seasonLabel(t, season.Name, season.IndexNumber ?? season.Name)
     : undefined;
 
-  // Upstream's "Request more" (#2406) opens M13's request sheet in place
-  // of its jump to the Seerr page.
+  // "Request more" opens the request sheet over this page.
   const requestTarget = useSeriesRequest(item, offline);
   const { open: openRequest, sheet: requestSheet } = useRequestSheet();
   const requestMore = useCallback(() => {

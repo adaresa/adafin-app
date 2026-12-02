@@ -26,9 +26,9 @@
  * 2. PLAYER TRACK (selected by IDENTITY, not position)
  *    - Selection resolves the server Index against MPV's REAL track list via
  *      applyMpvSubtitleSelection: externals matched by external-filename,
- *      embedded by language/title. `track.mpvIndex` is no longer used to select
- *      (kept -1) — positional mapping mis-selected when externals/embedded were
- *      reordered or the server hid embedded subs (#954 et al.).
+ *      embedded by language/title. `track.mpvIndex` stays -1 and is not used
+ *      to select: positional mapping mis-selects when externals and embedded
+ *      subs are reordered or the server hides embedded subs.
  *
  * ============================================================================
  * SUBTITLE HANDLING
@@ -105,14 +105,12 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
   const { settings } = useSettings();
 
   /**
-   * Persist a deliberate pick as the series preference, exactly as the native
-   * player and the item pages do — a menu that changes the track but remembers
-   * nothing is why the next episode used to come back on the server's default.
+   * Persist a deliberate pick as the series preference, as the native player
+   * and the item pages do, so the next episode keeps it.
    *
-   * Held in a ref rather than read directly by the effect below: `settings` gets
-   * a new identity on every settings write, and depending on it would re-run the
-   * whole track fetch (an async bridge round-trip) and briefly blank the menus
-   * every time an unrelated toggle moved.
+   * Held in a ref: `settings` gets a new identity on every settings write, and
+   * depending on it would re-run the track fetch and blank the menus whenever
+   * an unrelated toggle moved.
    */
   const rememberRef = useRef<
     (kind: "audio" | "subtitle", row: TrackMenuRow) => void
@@ -195,15 +193,12 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
     router.replace(`player/direct-player?${queryParams}` as any);
   };
 
-  // Fetch tracks when ready
   useEffect(() => {
     if (!tracksReady) return;
 
-    // Guard every state commit against stale runs: api?.basePath /
-    // isCurrentSubImageBased can flip mid-run and restart this effect, and an
-    // earlier async run (which captured an old `api`) must not finish later and
-    // overwrite the fresh track list with callbacks bound to stale closures.
-    // The cleanup flips `cancelled`, so any late commit from a dead run is dropped.
+    // api?.basePath / isCurrentSubImageBased can flip mid-run and restart this
+    // effect; a late commit from an older run would overwrite the fresh track
+    // list with stale callbacks, so the cleanup flips `cancelled` to drop it.
     let cancelled = false;
     const commitSubtitleTracks = (next: Track[]) => {
       if (!cancelled) setSubtitleTracks(next);
@@ -213,13 +208,11 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
     };
 
     const fetchTracks = async () => {
-      // Check if this is offline transcoded content
-      // For transcoded offline content, only ONE audio track exists in the file
+      // A transcoded download holds only ONE audio track.
       const isOfflineTranscoded =
         offline && downloadedItem?.userData?.isTranscoded === true;
 
       if (isOfflineTranscoded) {
-        // Build single audio track entry - only the downloaded track exists
         const downloadedAudioIndex = downloadedItem.userData.audioStreamIndex;
         const downloadedTrack = allAudio.find(
           (a) => a.Index === downloadedAudioIndex,
@@ -295,7 +288,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
       // Selection resolves against MPV's real track list by identity
       // (applyMpvSubtitleSelection) — never positional index math, which
       // mis-selects across external/embedded reordering and server-hidden
-      // embedded subs (#954/#1690/#618/#1467/#976/#1451).
+      // embedded subs.
       const subs: Track[] = buildSubtitleMenu(allSubs, {
         selectedIndex: currentSubtitleIndex,
         offLabel: "Disable",

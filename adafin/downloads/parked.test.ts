@@ -3,7 +3,7 @@ import { DOCUMENTS, fakeFiles } from "@/test-utils/fileSystem";
 import { clearMmkv } from "@/test-utils/mmkv";
 
 // The pending records and the processes are real: parking moves a record out
-// of upstream's store, and upstream's handlers decide by that store.
+// of the engine's store, and the engine's handlers decide by that store.
 const mockDownloader = {
   enqueueDownload: jest.fn(),
   cancelDownload: jest.fn(),
@@ -110,7 +110,7 @@ describe("parking a video download", () => {
   test("moves its record out of upstream's store, cancels the transfer and keeps its files", () => {
     expect(parkVideo("item-1", "user")).toBe(true);
 
-    // Upstream's error handler finds no record for the cancellation, so it
+    // The engine's error handler finds no record for the cancellation, so it
     // neither deletes the files nor shows a failure.
     expect(getPendingDownload("item-1")).toBeUndefined();
     expect(mockDownloader.cancelDownload).toHaveBeenCalledWith(7);
@@ -132,7 +132,7 @@ describe("parking a video download", () => {
     expect(parkedStore.list()[0].reason).toBe("wifi");
   });
 
-  // The started event can beat upstream's own bookkeeping of the task id.
+  // The started event can beat the engine's own bookkeeping of the task id.
   test("cancels the task a started event names when the record has none yet", () => {
     savePendingDownload(record({ status: "queued", taskId: undefined }));
     parkVideo("item-1", "wifi", 12);

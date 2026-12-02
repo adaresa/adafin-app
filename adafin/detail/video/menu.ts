@@ -1,30 +1,24 @@
 /**
- * What the video More menu holds (design brief §4.4 slot 4: "mark unread,
- * remove downloads, media info, play in remote session, Cast..."), from the
- * controls upstream's pages carried in their headers and rows. Pure, so the
- * rules for when each one shows are pinned by tests; the page wires each
- * entry to upstream's own code.
+ * What the video More menu holds. Pure, so the rules for when each entry
+ * shows are pinned by tests; the page wires each entry to its action.
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 
 export type VideoMenuEntry =
-  /** Opens the trailer link (upstream's header trailer button). */
+  /** Opens the trailer link. */
   | "trailer"
-  /** An episode's series page (upstream's "Series" card row). */
+  /** An episode's series page. */
   | "series"
-  /** The season on screen, all watched or none (upstream's season row). */
+  /** The season on screen, all watched or none. */
   | "seasonPlayed"
   | "seasonUnplayed"
-  /** Plays the show's episodes in random order (upstream's header button). */
+  /** Plays the show's episodes in random order. */
   | "shuffle"
-  /**
-   * Asks Seerr for the seasons the library lacks (upstream's "Request more"
-   * on a library series, #2406), in the request sheet.
-   */
+  /** Asks Seerr for the seasons the library lacks, in the request sheet. */
   | "requestMore"
-  /** Streamystats watchlists (upstream's header button). */
+  /** Streamystats watchlists. */
   | "watchlist"
-  /** Sends Play to another session (upstream's header button, admins). */
+  /** Sends Play to another session (admins only). */
   | "remoteSession";
 
 export interface VideoMenuContext {
@@ -45,7 +39,7 @@ export interface VideoMenuContext {
   seerrRequest?: boolean;
 }
 
-/** The first trailer link, as upstream's trailer button opens it. */
+/** The first trailer link. */
 export const trailerUrl = (
   item: Pick<BaseItemDto, "RemoteTrailers">,
 ): string | undefined =>

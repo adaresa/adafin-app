@@ -123,7 +123,7 @@ describe("SeasonEpisodesCarousel", () => {
     expect(mockRow).toEqual({ items: [EPISODE], loading: false });
   });
 
-  // such an answer resolved the query with undefined, which
+  // Taken as is, such an answer resolves the query with undefined, which
   // React Query rejects as `["episodes","<season>",false] data is undefined`.
   it.each(NOT_A_LIST)(
     "shows no episodes when the first answer is %s",
@@ -139,9 +139,9 @@ describe("SeasonEpisodesCarousel", () => {
   );
 
   // The refetch a LibraryChanged message or a played state change sets off,
-  // here from a screen in another tab. Resolving it with an empty list wiped
-  // the episodes on screen and wrote the empty list to disk: #1007's symptom,
-  // which #1031 fixed by keeping the last list while a refetch runs.
+  // here from a screen in another tab. Resolving it with an empty list would
+  // wipe the episodes on screen and write the empty list to disk, so the last
+  // list is kept while a refetch runs.
   it.each(NOT_A_LIST)(
     "keeps the episodes on screen when a refetch answers with %s",
     async (_name, body, headers, bodyKind) => {

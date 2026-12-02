@@ -67,10 +67,10 @@ export const useAdmittedSource = (image: CardImageModel) => {
 };
 
 /**
- * A card's artwork (design brief §4.2): the image at its aspect, cropped,
- * with a hairline inner edge so dark art keeps its shape. An `inset` image
- * is a portrait cover drawn sharp on a blurred copy of itself. An image with
- * a request budget waits for its slot before its first load.
+ * A card's artwork: the image at its aspect, cropped, with a hairline inner
+ * edge so dark art keeps its shape. An `inset` image is a portrait cover drawn
+ * sharp on a blurred copy of itself. An image with a request budget waits for
+ * its slot before its first load.
  */
 export function CardImage({
   image,
@@ -139,7 +139,7 @@ export function CardImage({
           }
           style={StyleSheet.absoluteFill}
           contentFit='cover'
-          // Chapter thumbnails are first pages: keep their top (brief §4.2).
+          // Chapter thumbnails are first pages: keep their top.
           contentPosition={image.aspect > 1 ? "top" : "center"}
           transition={transition}
           cachePolicy='memory-disk'

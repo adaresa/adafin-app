@@ -90,8 +90,8 @@ describe("where a track is downloaded to", () => {
   });
 
   // The item id and the container are the server's to choose, and native replaces whatever is
-  // already at the path it is handed. A separator or a parent-directory segment in either used
-  // to steer the track out of the audio directory.
+  // already at the path it is handed. A separator or a parent-directory segment in either must
+  // not steer the track out of the audio directory.
   it.each([
     [
       "an item id with a parent-directory prefix",
@@ -118,9 +118,9 @@ describe("where a track is downloaded to", () => {
   );
 });
 
-// #2252 for music: an iOS update can move the app's container to a new UUID, and the index keeps
-// each track's path whole, so a downloaded album was gone after an update and its files stayed
-// on disk, still counted in the storage used.
+// An iOS update can move the app's container to a new UUID, and the index keeps each track's
+// path whole: unfixed, a downloaded album is gone after an update while its files stay on disk,
+// still counted in the storage used.
 describe("a track stored before an iOS update moved the app's container", () => {
   const container = (uuid: string) =>
     `/var/mobile/Containers/Data/Application/${uuid}`;
@@ -195,8 +195,8 @@ describe("a track stored before an iOS update moved the app's container", () => 
       `file://${now}/Library/Caches/streamyfin-audio-cache/track-2.mp3`,
     );
 
-    // A cache entry whose file is missing is dropped from the index, so before the fix the
-    // track was forgotten, not only unplayable.
+    // A cache entry whose file is missing is dropped from the index, so an unfixed path would
+    // forget the track, not only leave it unplayable.
     expect(audio.isCached("track-2")).toBe(true);
     expect(audio.getStorageStats().cacheCount).toBe(1);
   });
@@ -297,8 +297,8 @@ describe("a track stored before an iOS update moved the app's container", () => 
     expect(files.deleted()).toEqual([`${now}${cached(0)}`]);
   });
 
-  // A damaged entry broke every walk over the index: the storage stats threw on it, clearing the
-  // cache rejected, and a path-less one turned the size of the downloads into NaN.
+  // A damaged entry must not break a walk over the index: the storage stats would throw on it,
+  // clearing the cache reject, and a path-less one turn the size of the downloads into NaN.
   it("drops a damaged entry when the index loads", async () => {
     storeIndex({
       broken: null,
@@ -322,7 +322,7 @@ describe("a track stored before an iOS update moved the app's container", () => 
     expect(Object.keys(storedIndex().tracks)).toEqual(["track-1"]);
   });
 
-  // A size that is not a number turned every total it was added to or taken from into NaN.
+  // A size that is not a number would turn every total it is added to or taken from into NaN.
   it("counts a track with no size as empty", async () => {
     storeIndex({
       "track-2": {
@@ -339,7 +339,7 @@ describe("a track stored before an iOS update moved the app's container", () => 
   });
 
   // The stored totals can count entries the load drops, or sizes it zeroes, and eviction
-  // compares the cache total with the limit: a stale one evicted tracks that fit.
+  // compares the cache total with the limit: a stale one would evict tracks that fit.
   it("works the totals out from the tracks it keeps", () => {
     storeIndex(
       {
@@ -412,8 +412,8 @@ describe("a track stored before an iOS update moved the app's container", () => 
     expect(audio.getStorageStats().cacheSize).toBe(1);
   });
 
-  // The index used to come back empty when the current directories could not be read, and the
-  // next write saved that over every track.
+  // The index must not come back empty when the current directories cannot be read, or the
+  // next write saves that over every track.
   it("keeps the index as stored when the app's directories cannot be read", async () => {
     const stored = `${before}/Documents/streamyfin-audio/track-1.flac`;
     storeIndex({ "track-1": track("track-1", stored, true) });

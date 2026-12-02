@@ -333,7 +333,6 @@ export default function DirectPlayerPage() {
   // never written to the per media or per show settings
   const speedBeforeHoldRef = useRef<number | null>(null);
 
-  // Handler for changing playback speed
   const handleSetPlaybackSpeed = useCallback(
     async (speed: number, scope: PlaybackSpeedScope) => {
       // A deliberate speed choice wins over a transient hold
@@ -373,14 +372,6 @@ export default function DirectPlayerPage() {
   useEffect(() => {
     speedBeforeHoldRef.current = null;
   }, [item?.Id]);
-
-  /** Gets the initial playback position from the URL. */
-  // const getInitialPlaybackTicks = useCallback((): number => {
-  //   if (playbackPositionFromUrl) {
-  //     return Number.parseInt(playbackPositionFromUrl, 10);
-  //   }
-  //   return item?.UserData?.PlaybackPositionTicks ?? 0;
-  // }, [playbackPositionFromUrl, item?.UserData?.PlaybackPositionTicks]);
 
   useEffect(() => {
     if (!tracksReady || !videoRef.current) return;
@@ -475,8 +466,8 @@ export default function DirectPlayerPage() {
   // never closed, Jellyfin's M3U tuner limit fills up and every channel then
   // fails with "simultaneous stream limit has been reached". The effect below
   // is the one place that gives it back, once per negotiation: the stop report
-  // no longer names it, since the server shares a channel's stream and a
-  // second release cuts it for others.
+  // does not name it, since the server shares a channel's stream and a second
+  // release cuts it for others.
   const apiRef = useRef(api);
   useEffect(() => {
     apiRef.current = api;
@@ -629,8 +620,7 @@ export default function DirectPlayerPage() {
             return null;
           }
           if (!res) {
-            // Without flipping isError this path used to leave the loading
-            // spinner up forever.
+            // Flag the error, or the loading spinner stays up forever.
             writeErrorLog("getStreamUrl returned no stream", null);
             setStreamStatus({ isLoading: false, isError: true });
             return null;
@@ -672,7 +662,6 @@ export default function DirectPlayerPage() {
       }
     };
 
-    // Store the fetch function in ref for use by refresh handler
     refetchStreamRef.current = fetchStreamData;
     fetchStreamData();
     return () => {
@@ -745,8 +734,8 @@ export default function DirectPlayerPage() {
 
   const reportPlaybackStopped = useCallback(async () => {
     if (!item?.Id || !stream || !api || !isConnected) return;
-    // Leaving the player reports "stopped" twice: once from the beforeRemove
-    // listener (via stop()) and once from the unmount cleanup backstop. Dedupe
+    // Leaving the player reports "stopped" twice: once from the remove guard
+    // (via stop()) and once from the unmount cleanup backstop. Dedupe
     // per session — not a plain boolean, since the component survives in-place
     // item switches and the next session must report again. Downloaded items
     // have no PlaySessionId, so fall back to the item id.
@@ -799,8 +788,6 @@ export default function DirectPlayerPage() {
     // causing OOM on low-RAM devices. Native stop() is idempotent so the
     // later React unmount cleanup is still safe.
     videoRef.current?.destroy().catch(() => {});
-    // Pre-libmpv-1.0 used `stop()`:
-    // videoRef.current?.stop();
     revalidateProgressCache();
     // Resume inactivity timer when leaving player (TV only)
     resumeInactivityTimer();
@@ -821,10 +808,9 @@ export default function DirectPlayerPage() {
   ]);
 
   // Keep refs to the latest stop / stopped-report so the effects below don't
-  // need these churning callbacks in their dependency arrays. Reporting
-  // "stopped" from an effect cleanup that re-runs during playback (e.g. when
-  // the 30s router.setParams position write mutates navigation state) caused a
-  // spurious PlaybackStopped every URL_UPDATE_INTERVAL.
+  // need these churning callbacks in their dependency arrays. An effect cleanup
+  // that re-runs during playback (e.g. on the 30s router.setParams position
+  // write) would report a spurious PlaybackStopped every URL_UPDATE_INTERVAL.
   const stopRef = useRef(stop);
   const reportPlaybackStoppedRef = useRef(reportPlaybackStopped);
 
@@ -846,7 +832,7 @@ export default function DirectPlayerPage() {
 
   // Stop before the screen is removed, whichever way it is left: stop()
   // destroys the decoder, which has to happen before the next screen mounts.
-  // Expo Router 58 removed `beforeRemove`, so the removal is held long enough
+  // Expo Router 58 has no `beforeRemove`, so the removal is held long enough
   // to stop, then let through.
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(!leaving, ({ repeat }) => {
@@ -905,8 +891,8 @@ export default function DirectPlayerPage() {
     const progressInfo = currentPlayStateInfo();
     if (!progressInfo) return;
     void reportProgressRef.current(progressInfo);
-    // isPlaying is what makes a transition land here: currentPlayStateInfo now
-    // reads the play state through a ref, so its identity no longer changes
+    // isPlaying is what makes a transition land here: currentPlayStateInfo
+    // reads the play state through a ref, so its identity does not change
     // when the user pauses or resumes.
   }, [currentPlayStateInfo, isPlaying, item?.Id, stream, hasPlaybackStarted]);
 
@@ -918,7 +904,7 @@ export default function DirectPlayerPage() {
   const lastUrlUpdateTimeRef = useRef(0);
   const lastProgressReportTimeRef = useRef(0);
   const wasJustSeekingRef = useRef(false);
-  const URL_UPDATE_INTERVAL = 30000; // Update URL every 30 seconds instead of every second
+  const URL_UPDATE_INTERVAL = 30000; // Update the URL every 30 seconds
 
   const markSeekEnded = useCallback(() => {
     wasJustSeekingRef.current = true;
@@ -996,9 +982,8 @@ export default function DirectPlayerPage() {
         lastUrlUpdateTimeRef.current = now;
       }
 
-      // Reporting every tick meant one request per second per player, and for
-      // a downloaded item the whole downloads database was serialized and
-      // written to storage on each one (plus two query invalidations). Report
+      // Reporting every tick would send a request per second and, for a
+      // downloaded item, write the whole downloads database each time. Report
       // right after a seek, since the position jumped, otherwise heartbeat.
       const shouldReportProgress =
         shouldUpdateUrl ||
@@ -1012,7 +997,7 @@ export default function DirectPlayerPage() {
     },
     [
       // Depend on the builder itself rather than re-listing what it reads: it
-      // also covers the mute state, which this list used to miss.
+      // also covers the mute state.
       currentPlayStateInfo,
       item?.Id,
       itemId,
@@ -1175,9 +1160,8 @@ export default function DirectPlayerPage() {
     if (Platform.isTV) return;
     await remoteVolume.step(0.1);
   }, [remoteVolume]);
-  // Mutes the player, not the device. The previous implementation zeroed the
-  // system volume and kept the old value in component state, so leaving the
-  // player while muted stranded the device at zero with nothing to restore it.
+  // Mutes the player, not the device: zeroing the system volume would strand
+  // the device at zero if the player is left while muted.
   // VolumeUp/VolumeDown/SetVolume below still drive the system volume.
   const toggleMuteCb = useCallback(async () => {
     toggleMute();
@@ -1250,7 +1234,6 @@ export default function DirectPlayerPage() {
 
   const [isMounted, setIsMounted] = useState(false);
 
-  // Add useEffect to handle mounting
   useEffect(() => {
     setIsMounted(true);
     return () => setIsMounted(false);
@@ -1330,7 +1313,6 @@ export default function DirectPlayerPage() {
     ],
   );
 
-  // TV subtitle track change handler
   /**
    * Resolve a Jellyfin subtitle index against MPV's *real* track list and apply
    * it. Identity-based (external by filename, embedded by language/title) so it
@@ -1492,12 +1474,10 @@ export default function DirectPlayerPage() {
       onSelect: handleSubtitleIndexChange,
     });
 
-  // Technical info toggle handler
   const handleToggleTechnicalInfo = useCallback(() => {
     setShowTechnicalInfo((prev) => !prev);
   }, []);
 
-  // Get technical info from the player
   const getTechnicalInfo = useCallback(async () => {
     return (await videoRef.current?.getTechnicalInfo?.()) ?? {};
   }, []);
@@ -1577,8 +1557,8 @@ export default function DirectPlayerPage() {
       // encode the downloaded path's position, not a blanket sentinel, which
       // would collide with the first local sub and mis-record the selection.
       // Any local index resolves to notFound on the onTracksReady re-apply, so
-      // it still doesn't clobber the freshly selected track; carry-over now
-      // keeps the correct local sub.
+      // it doesn't clobber the freshly selected track, and carry-over keeps the
+      // correct local sub.
       const locals = itemId ? getSubtitlesForItem(itemId) : [];
       const pos = locals.findIndex((s) => s.filePath === path);
       setCurrentSubtitleIndex(localSubtitleIndex(Math.max(pos, 0)));
@@ -1646,13 +1626,10 @@ export default function DirectPlayerPage() {
         )?.toString() ?? "",
     }).toString();
 
-    // Destroy the current mpv instance BEFORE navigating so the old 4K
-    // decoder + surface buffers are freed before the new player screen
-    // mounts. Without this, Expo Router briefly holds two simultaneous
-    // mpv instances during the transition (~768 MB of surface buffers
-    // for two 4K HDR10+ decoders) and OOM-kills the app on low-RAM
-    // devices. Native stop() is idempotent so the subsequent React
-    // unmount cleanup is still safe.
+    // Destroy the current mpv instance BEFORE navigating: Expo Router briefly
+    // holds two players during the transition (~768 MB of surface buffers for
+    // two 4K HDR10+ decoders), which OOM-kills low-RAM devices. Native stop()
+    // is idempotent, so the later unmount cleanup is still safe.
     videoRef.current?.destroy().catch(() => {});
 
     router.replace(`player/direct-player?${queryParams}` as any);
@@ -1747,7 +1724,6 @@ export default function DirectPlayerPage() {
 
   // Then show loader while either side is still fetching or data isn't present
   if (itemStatus.isLoading || streamStatus.isLoading || !item || !stream) {
-    // …loader UI…
     return (
       <View className='w-screen h-screen flex flex-col items-center justify-center bg-black'>
         <Loader />
