@@ -2,13 +2,24 @@ import { renderHook } from "@testing-library/react-native";
 import { useLeaveWhenGone } from "./useLeaveWhenGone";
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 
 // A new router object on every render, which is what the real hook hands out
 // whenever the navigation state changes.
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
-  default: () => ({ back: mockBack }),
+  default: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: () => mockCanGoBack,
+  }),
 }));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockCanGoBack = true;
+});
 
 describe("useLeaveWhenGone", () => {
   test("stays while there is something to show", async () => {
@@ -42,5 +53,18 @@ describe("useLeaveWhenGone", () => {
     await rerender(true);
 
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  // Adafin: "GO_BACK was not handled" with nothing under the page.
+  test("with nothing to go back to, opens Downloads instead", async () => {
+    mockCanGoBack = false;
+    const { rerender } = await renderHook(
+      (gone: boolean) => useLeaveWhenGone(gone),
+      { initialProps: false },
+    );
+    await rerender(true);
+
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith("/(auth)/(tabs)/(saved)");
   });
 });

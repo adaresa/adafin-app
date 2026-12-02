@@ -13,6 +13,8 @@ enum AdaFinIdentifiers {
   static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.kvaus.adafin"
   static let urlSession = "\(bundleIdentifier).backgrounddownloader"
   static let continuedProcessingTask = "\(bundleIdentifier).downloads"
+  /// UserDefaults key of the "Download on cellular" rule (`setAllowsCellularAccess`).
+  static let allowsCellularDefaultsKey = "adafin.downloads.allowsCellular"
 }
 
 /// Adafin: a finished download is media the user can fetch again from their

@@ -84,6 +84,12 @@ export interface EngineDeps {
 export interface DownloadProgress {
   done: number;
   total: number;
+  /**
+   * Bytes of the pages done and of all of them, from the page list's sizes
+   * (Downloads' speed, M12). Absent while the list has not loaded, or when
+   * the server gives no size for a page.
+   */
+  bytes?: { done: number; total: number };
 }
 
 class JobFailure extends Error {
@@ -99,6 +105,8 @@ class InvalidPage extends Error {}
 
 const PAUSE = "pause";
 const CANCEL = "cancel";
+/** One chapter held by the user: it stays out of the queue until resumed. */
+const HOLD = "hold";
 
 const abortError = (signal: AbortSignal) =>
   signal.reason instanceof Error ? signal.reason : new Error("Aborted");
@@ -211,6 +219,39 @@ export class DownloadEngine {
         : job,
     );
     this.kick();
+  }
+
+  /**
+   * Holds one chapter: a running one stops (its pages so far stay) and a
+   * queued one is passed by, until `resume`. A failed or finished chapter
+   * has nothing to hold.
+   */
+  async pause(owner: string, bookId: string): Promise<void> {
+    const running = this.#running;
+    if (running?.key === keyOf(owner, bookId)) {
+      running.controller.abort(new Error(HOLD));
+      await running.settled;
+    } else {
+      this.#setJob(owner, bookId, (job) =>
+        job?.state === "queued" ? { ...job, state: "paused" } : job,
+      );
+    }
+    this.kick();
+  }
+
+  /** A held chapter back in the queue, in its old place. */
+  resume(owner: string, bookId: string) {
+    this.#setJob(owner, bookId, (job) =>
+      job?.state === "paused" ? { ...job, state: "queued" } : job,
+    );
+    this.kick();
+  }
+
+  /** Every held chapter of the account back in the queue. */
+  resumeAll(owner: string) {
+    for (const record of this.#deps.index.forOwner(owner)) {
+      if (record.job?.state === "paused") this.resume(owner, record.bookId);
+    }
   }
 
   /** Every failed chapter of the account back in the queue. */
@@ -389,10 +430,19 @@ export class DownloadEngine {
       }
 
       let done = pages.length - todo.length;
-      this.#setProgress(key, { done, total: pages.length });
-      await this.#downloadPages(owner, bookId, todo, signal, () => {
+      const sized = pages.every((page) => (page.sizeBytes ?? 0) > 0);
+      const bytesTotal = pages.reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0);
+      let bytesDone = bytesTotal - needed;
+      const progressNow = (): DownloadProgress => ({
+        done,
+        total: pages.length,
+        ...(sized ? { bytes: { done: bytesDone, total: bytesTotal } } : {}),
+      });
+      this.#setProgress(key, progressNow());
+      await this.#downloadPages(owner, bookId, todo, signal, (page) => {
         done += 1;
-        this.#setProgress(key, { done, total: pages.length });
+        bytesDone += page.sizeBytes ?? 0;
+        this.#setProgress(key, progressNow());
       });
 
       if (signal.aborted) throw abortError(signal);
@@ -434,9 +484,11 @@ export class DownloadEngine {
     } catch (error) {
       if (signal.aborted) {
         // Cancelled: `remove` deletes the record. Paused: back to the queue.
-        if ((signal.reason as Error | undefined)?.message === PAUSE) {
+        // Held: out of it until resumed.
+        const why = (signal.reason as Error | undefined)?.message;
+        if (why === PAUSE || why === HOLD) {
           this.#setJob(owner, bookId, (job) =>
-            job ? { ...job, state: "queued" } : job,
+            job ? { ...job, state: why === HOLD ? "paused" : "queued" } : job,
           );
         }
         return "stopped";
@@ -464,7 +516,7 @@ export class DownloadEngine {
     bookId: string,
     pages: readonly ReaderPage[],
     signal: AbortSignal,
-    onPage: () => void,
+    onPage: (page: ReaderPage) => void,
   ) {
     const deps = this.#deps;
     const inner = new AbortController();
@@ -495,7 +547,7 @@ export class DownloadEngine {
               : deps.classifyPageError(error),
           url,
         );
-        onPage();
+        onPage(page);
       }
     };
 

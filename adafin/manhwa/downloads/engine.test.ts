@@ -342,7 +342,12 @@ describe("DownloadEngine", () => {
     h.engine.enqueue(OWNER, [chapter("BOOK1")]);
     await h.idle();
     expect(h.index.get(OWNER, "BOOK1")?.job?.state).toBe("downloading");
-    expect(h.engine.progress(OWNER, "BOOK1")).toEqual({ done: 1, total: 3 });
+    expect(h.engine.progress(OWNER, "BOOK1")).toEqual({
+      done: 1,
+      total: 3,
+      // The page list's sizes, for Downloads' speed (M12).
+      bytes: { done: 1_000, total: 3_000 },
+    });
 
     const removing = h.engine.remove(OWNER, "BOOK1");
     release();
@@ -374,6 +379,64 @@ describe("DownloadEngine", () => {
     await h.idle();
     expect(h.index.get(OWNER, "BOOK1")?.job?.state).toBe("queued");
     expect(h.committed.has("BOOK1")).toBe(false);
+  });
+
+  test("pause holds one running chapter, keeps its pages, and the queue goes on; resume finishes it", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const h = harness({
+      onPage: async (url) => {
+        if (url.includes("BOOK1") && url.endsWith("/2")) await gate;
+      },
+      concurrency: 1,
+    });
+    h.engine.enqueue(OWNER, [chapter("BOOK1"), chapter("BOOK2")]);
+    await h.idle();
+    expect(h.index.get(OWNER, "BOOK1")?.job?.state).toBe("downloading");
+
+    const pausing = h.engine.pause(OWNER, "BOOK1");
+    release();
+    await pausing;
+    await h.idle();
+    expect(h.index.get(OWNER, "BOOK1")?.job?.state).toBe("paused");
+    expect([...h.partial.keys()].some((key) => key.startsWith("BOOK1/"))).toBe(
+      true,
+    );
+    // The next chapter ran in the meantime; the held one did not.
+    expect(h.committed.has("BOOK2")).toBe(true);
+    expect(h.committed.has("BOOK1")).toBe(false);
+
+    h.engine.resume(OWNER, "BOOK1");
+    await h.idle();
+    expect(h.index.get(OWNER, "BOOK1")?.job).toBeUndefined();
+    expect(h.committed.has("BOOK1")).toBe(true);
+    // Page 1 was not fetched twice.
+    expect(
+      h.downloads.filter((url) => url.endsWith("BOOK1/pages/1")),
+    ).toHaveLength(1);
+  });
+
+  test("a queued chapter held before it starts is passed by, and held across a relaunch", async () => {
+    const h = harness({ concurrency: 1 });
+    h.setBlocker("wifi_only");
+    h.engine.enqueue(OWNER, [chapter("BOOK1"), chapter("BOOK2")]);
+    await h.engine.pause(OWNER, "BOOK1");
+    h.setBlocker(undefined);
+    h.engine.kick();
+    await h.idle();
+    expect(h.index.get(OWNER, "BOOK1")?.job?.state).toBe("paused");
+    expect(h.committed.has("BOOK2")).toBe(true);
+
+    const relaunched = harness({ records: h.index.all() });
+    relaunched.engine.kick();
+    await relaunched.idle();
+    expect(relaunched.index.get(OWNER, "BOOK1")?.job?.state).toBe("paused");
+
+    relaunched.engine.resumeAll(OWNER);
+    await relaunched.idle();
+    expect(relaunched.committed.has("BOOK1")).toBe(true);
   });
 
   test("retry puts a failed chapter back in the queue", async () => {

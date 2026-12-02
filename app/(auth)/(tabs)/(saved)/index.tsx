@@ -1,3 +1,3 @@
-import { DownloadsTabScreen } from "@/adafin/shell/DownloadsTabScreen";
+import { DownloadsScreen } from "@/adafin/downloads/DownloadsScreen";
 
-export default DownloadsTabScreen;
+export default DownloadsScreen;

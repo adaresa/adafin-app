@@ -66,9 +66,11 @@
     "seerr.request_card_seasons_other",
     "adafin.manhwa.chapters_read_one",
     "adafin.downloads.confirm_message_one",
-    "adafin.downloads.series_summary_one",
     "adafin.media.pages_left_one",
     "adafin.media.pages_count_one",
-    "adafin.watch.titles_count_one"
+    "adafin.watch.titles_count_one",
+    "adafin.hub.episodes_size_one",
+    "adafin.hub.chapters_size_one",
+    "adafin.hub.removed_one"
   ]
 }

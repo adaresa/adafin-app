@@ -1,9 +1,8 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
-import { tide } from "@/adafin/design/colors";
 import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import {
+  commonScreenOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
@@ -17,7 +16,10 @@ import {
 //
 // A downloaded movie or series opens here, in this tab: `items/page` and
 // `series/[id]` re-export the shared routes, which makes them this group's own
-// (Expo Router prefers the copy in the group the user is in). Pages further
+// (Expo Router prefers the copy in the group the user is in). Since M12 a
+// downloaded manhwa series does too: `manhwa/series/[seriesId]` re-exports
+// Read's page, under the same `manhwa/` prefix so it never meets
+// `series/[id]`. Pages further
 // in that this group lacks (a person, a collection) open in Home's copy. That
 // keeps the shared group's folder name, and every upstream file in it, as is.
 export const unstable_settings = { anchor: "index" };
@@ -32,13 +34,10 @@ export default function SavedLayout() {
         name='index'
         options={{
           ...tabRootHeaderOptions,
-          headerShown: !Platform.isTV,
+          // M12: Downloads draws its own top in glass (its title and the
+          // ⋯ menu); the title stays for the back button.
+          headerShown: false,
           headerTitle: t("adafin.shell.downloads"),
-          // Opaque: the Videos / Chapters control sits under the header, above
-          // the screen it switches, rather than under a see-through bar.
-          headerTransparent: false,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: tide.bg },
         }}
       />
       {Object.entries(nestedTabPageScreenOptions)
@@ -46,6 +45,10 @@ export default function SavedLayout() {
         .map(([name, options]) => (
           <Stack.Screen key={name} name={name} options={options} />
         ))}
+      <Stack.Screen
+        name='manhwa/series/[seriesId]'
+        options={commonScreenOptions}
+      />
     </Stack>
   );
 }

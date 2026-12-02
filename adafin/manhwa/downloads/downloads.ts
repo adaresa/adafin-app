@@ -294,6 +294,22 @@ export const retryDownload = (bookId: string) => {
   if (owner) getDownloadEngine().retry(owner, bookId);
 };
 
+/** Holds one chapter (Downloads, M12); the queue passes it by. */
+export const pauseDownload = async (bookId: string) => {
+  const owner = currentOwner();
+  if (owner) await getDownloadEngine().pause(owner, bookId);
+};
+
+export const resumeDownload = (bookId: string) => {
+  const owner = currentOwner();
+  if (owner) getDownloadEngine().resume(owner, bookId);
+};
+
+export const resumeAllDownloads = () => {
+  const owner = currentOwner();
+  if (owner) getDownloadEngine().resumeAll(owner);
+};
+
 export const retryAllDownloads = () => {
   const owner = currentOwner();
   if (owner) getDownloadEngine().retryAll(owner);

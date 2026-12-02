@@ -249,8 +249,9 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
   server's capabilities offer manhwa to the profile (`adafin/useAdaFinSession.ts`), its
   routes under `manhwa/` so they never share a URL with `series/[id]`; its reader is
   full screen above the tabs at `app/(auth)/manhwa-reader/`, like the player.
-  `(saved)` shows the video downloads and, with manhwa, the chapters; its name keeps it
-  sorting after `(home)`, which a downloads group would not. More is out of the bar: an avatar on
+  `(saved)` is one Downloads screen over both download engines (M12, the hub facade in
+  `adafin/downloads/`); its name keeps it sorting after `(home)`, which a downloads group
+  would not. More is out of the bar: an avatar on
   the tab roots opens the account sheet, a modal stack outside the tabs at
   `app/(auth)/(account)/`, which holds More's Settings, Sessions and Pair with phone at
   their old URLs; Favorites and Watchlists open in Watch. `(more)` stays as a hidden
@@ -260,7 +261,7 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
   and settings stay tabs there, in the `(tv-*)` groups (`utils/tvTabs.ts`). Routes
   shared by several tabs live in the combined group
   `(home,libraries,search,more,tv-favorites,tv-watchlists)`; `(saved)` re-exports the
-  two it needs. No tab group may sort before `(home)`, see
+  two it needs, and Read's `manhwa/series/[seriesId]`. No tab group may sort before `(home)`, see
   `shared-route-from-outside-tabs-lands-in-first-group`.
 - **IMPORTANT**: use `useAppRouter` from `@/hooks/useAppRouter`, never `useRouter` or the
   static `router` from `expo-router`. The wrapper preserves offline mode across

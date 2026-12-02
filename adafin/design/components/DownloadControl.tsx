@@ -33,6 +33,7 @@ const COLORS: Record<DownloadStatus, string> = {
   downloading: tide.accentText,
   done: tide.accentText,
   waitingForWifi: tide.waiting,
+  paused: tide.text2,
   failed: tide.danger,
 };
 
@@ -160,6 +161,20 @@ function Glyph({
           <Circle cx={12} cy={16} r={0.8} fill={color} />
         </>
       );
+    case "paused":
+      // A ring with resume's triangle: the download waits for a tap.
+      return (
+        <>
+          <Circle
+            cx={12}
+            cy={12}
+            r={RING_RADIUS}
+            stroke={color}
+            strokeWidth={1.7}
+          />
+          <Path d='M10.2 8.6v6.8l5.4-3.4z' fill={color} />
+        </>
+      );
     case "failed":
       return (
         <Path
@@ -181,6 +196,11 @@ export interface DownloadControlProps {
   onPress?: () => void;
   /** The menu (remove, pause...). */
   onLongPress?: () => void;
+  /**
+   * What a tap does, for VoiceOver, where the caller's tap differs from the
+   * state's usual one (Downloads pauses rather than cancels).
+   */
+  hint?: string;
 }
 
 /**
@@ -193,6 +213,7 @@ export function DownloadControl({
   progress = 0,
   onPress,
   onLongPress,
+  hint,
 }: DownloadControlProps) {
   const { t } = useTranslation();
   const startHaptic = useTideHaptic("start");
@@ -215,7 +236,7 @@ export function DownloadControl({
       style={({ pressed }) => [styles.target, pressed && styles.pressed]}
       accessibilityRole='button'
       accessibilityLabel={a11y.label}
-      accessibilityHint={a11y.hint}
+      accessibilityHint={hint ?? a11y.hint}
       accessibilityValue={a11y.value}
     >
       <Svg

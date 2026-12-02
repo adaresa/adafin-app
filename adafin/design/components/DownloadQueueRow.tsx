@@ -20,6 +20,8 @@ export interface DownloadQueueRowProps {
   meta: string;
   /** `waiting` and `danger` colour the meta line (Wi-Fi, a failure). */
   metaTone?: "normal" | "waiting" | "danger";
+  /** While it downloads: "2.4 MB/s · 6 min left". */
+  rate?: string;
   download: DownloadControlProps;
 }
 
@@ -34,6 +36,7 @@ export function DownloadQueueRow({
   detail,
   meta,
   metaTone = "normal",
+  rate,
   download,
 }: DownloadQueueRowProps) {
   return (
@@ -42,7 +45,9 @@ export function DownloadQueueRow({
         <View
           style={styles.main}
           accessible
-          accessibilityLabel={`${card.title}, ${detail}, ${meta}`}
+          accessibilityLabel={[card.title, detail, meta, rate]
+            .filter(Boolean)
+            .join(", ")}
         >
           <View style={styles.thumb}>
             <CardImage image={card.wide} placeholder={card.title} radius={12} />
@@ -73,6 +78,16 @@ export function DownloadQueueRow({
             >
               {meta}
             </TideText>
+            {rate ? (
+              <TideText
+                variant='caption'
+                color='text3'
+                tabular
+                numberOfLines={1}
+              >
+                {rate}
+              </TideText>
+            ) : null}
           </View>
         </View>
         <DownloadControl {...download} />

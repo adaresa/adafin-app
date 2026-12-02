@@ -67,6 +67,12 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
 
   const onClose = async () => {
     lightHapticFeedback();
+    // Adafin: a player opened with nothing under it (a link, a notification)
+    // has no screen to go back to; "GO_BACK was not handled" otherwise.
+    if (router.canGoBack?.() === false) {
+      router.replace("/(auth)/(tabs)/(home)");
+      return;
+    }
     router.back();
   };
 
