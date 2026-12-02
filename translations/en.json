@@ -1665,6 +1665,7 @@
       "page_slider": "Page",
       "read_chapter": "Read Chapter {{number}}",
       "not_downloaded": "Not downloaded",
+      "offline_not_downloaded_message": "This chapter isn't on your device. Connect to the internet to read it.",
       "caught_up_title": "You're caught up",
       "caught_up_message": "This is the newest chapter. New ones appear in Read as your server gets them.",
       "end_of_downloads_title": "That's your last downloaded chapter",

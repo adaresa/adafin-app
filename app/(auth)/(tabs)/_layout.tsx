@@ -224,7 +224,7 @@ export default function TabLayout() {
           ) : (
             <NativeTabs.Trigger.Icon
               sf={{ default: "tv", selected: "tv.fill" }}
-              md='tv'
+              src={require("@/assets/icons/material.tv.png")}
             />
           )}
         </NativeTabs.Trigger>
@@ -238,7 +238,7 @@ export default function TabLayout() {
           </NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             sf={{ default: "book", selected: "book.fill" }}
-            md='menu_book'
+            src={require("@/assets/icons/material.menu_book.png")}
           />
         </NativeTabs.Trigger>
         {/* Adafin: Downloads, video and chapters (adafin/shell/). */}
@@ -251,7 +251,7 @@ export default function TabLayout() {
               default: "arrow.down.circle",
               selected: "arrow.down.circle.fill",
             }}
-            md='download'
+            src={require("@/assets/icons/material.download.png")}
           />
         </NativeTabs.Trigger>
         {!Platform.isTV ? searchTrigger : null}

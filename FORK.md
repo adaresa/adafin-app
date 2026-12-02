@@ -125,6 +125,10 @@ same change as the code.
 | `CLAUDE.md` | M13: the tab groups paragraph says what `(search)` holds | Keep the index true |
 | `translations/en.json`, `scripts/i18n-keys.config.json` | M13: `adafin.search.*`, `adafin.shell.in_search`; three `_one` forms allow-listed | Search's text |
 | `translations/en.json` | M14: the reader chrome's `adafin.reader.*` keys (chapter steps, page slider, end-of-chapter card, Chapters sheet); `page_position`, `download_options` and `previous_chapter` removed with the old bars | The reader's text |
+| `providers/DownloadProvider.tsx` | M15: the context value is memoized and its functions forward to the latest render's (stable identity); `useDownload()` returns `processes` through a getter that subscribes only the components reading it while they render. API unchanged. Spec: `providers/DownloadProvider.test.tsx` (ours) | Idle CPU: every progress event re-rendered every consumer (Polish, below). On an upstream merge, keep the getter defined with `Object.defineProperty`: Babel's spread helper flattens a getter written in an object literal |
+| `app/(auth)/(tabs)/_layout.tsx` | M15: Watch, Read and Downloads take `src` PNGs (`assets/icons/material.*.png`, new) instead of `md` names on Android; iOS keeps the SF Symbols | Each `md` icon was rendered to a new PNG on every tab-layout render (Polish, below) |
+| `translations/en.json` | M15: `adafin.reader.offline_not_downloaded_message` | The reader offline on a chapter that is not downloaded |
+| `CLAUDE.md` | M15: two learned facts in the index | Keep the index true |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -690,6 +694,48 @@ progress queue and offline reading are M3/M4's, unchanged. Code in `adafin/manhw
   queued reads included) or the server progress the downloaded chapters carried, whichever is newer (a tie goes to
   the device): a chapter in progress at its page; after a finished one, the next downloaded chapter; a chapter in
   progress that is not on the device is passed over.
+
+## Polish (M15)
+
+- **Idle CPU, cause 1: download progress re-rendered the app** (`providers/DownloadProvider.tsx`, upstream, above).
+  A video download's progress events arrive every 500 ms and replace `processesAtom`. The provider built a new
+  context object on every render, `processes` included, so every `useDownload()` consumer re-rendered on each one:
+  Home (`useHomeCardContext`, `useHomeLifecycle` and upstream's `useInvalidatePlaybackProgressCache`), Watch's grid,
+  show pages and the Downloads hub, all mounted at once because tabs stay mounted. In a dev build that saturated the
+  JS thread (about 110% of a core, with the UI thread at 26%) on every screen while a download ran. The context
+  is now stable and `processes` subscribes only its readers; the numbers are in the M15 checklist. Measured with a
+  Hermes sampling profile over Metro's inspector and `/proc` thread times.
+- **The Downloads hub follows progress only while it is on screen** (`adafin/downloads/whileFocused.ts`): video
+  jobs and the chapter engine's per-page version are read through focus-gated subscriptions; unfocused, the hub
+  holds the last value, and the current one is read at once on focus.
+- **Idle CPU, cause 2: tab icons rendered to files** (`app/(auth)/(tabs)/_layout.tsx`, upstream, above). On
+  Android, expo-router turns an `md` icon into `unstable_getMaterialSymbolSourceAsync()`, a new promise per render
+  that renders the glyph to a new PNG in the cache folder and hands the native bar a new image. 2,767 such files
+  had piled up on the emulator in one day. The three icons are static PNGs now, cut from the Material Symbols font
+  the app already ships (`@expo-google-fonts/material-symbols`, Apache 2.0), 256 px white on transparent.
+- **The reader follows the device's connection** (`adafin/network/`, tested): the manhwa session stays "ready" after
+  the connection goes until a request fails, so in airplane mode the reader used the cached server chapter list and
+  offered steps and downloads for chapters not on the device. `readsFromServer(access, online)` now decides the
+  chapter source; offline, the steps, the Chapters sheet and the end card ("That's your last downloaded chapter")
+  use the downloaded chapters, and a chapter that is not downloaded says so instead of loading.
+- **Continue follows the newest local progress** (`adafin/manhwa/progress/knownPlaces.ts`, tested): a finished
+  chapter moved Continue on only when the series' chapter list was cached, else the library's older target stood.
+  The reader now keeps the next chapter (from the server's list, cached or fresh) with each place; without one, the
+  finished chapter itself shows ("Chapter 8 · Read", no longer "0 pages left"); a library target already past it
+  (by number) keeps its place.
+- **Haptics**: finishing a chapter plays `done`, once, not for a chapter opened at its end. Download finished is
+  upstream's success haptic (video); chapter downloads stay silent (a batch would buzz per chapter).
+- **Dynamic Type**: Android draws `TideIcon`'s glyph as text in a size × size box, and the text scaled with the
+  system font, so at 1.5× it was cut off (Home's hero, Search). The glyph is asked for at size / fontScale; icons in
+  a line of text (`KindMarker`, `Button`, `Chip`) grow with it through `scaleWithText`, capped like their text.
+- **Reduce Motion / Transparency**: audited, nothing to change. Glass falls back to `surface` (`GlassPanel`, the
+  reader bars); Reanimated timings follow the system setting; the reader chrome's fade is skipped.
+- **Accessibility labels**: the Watchlists "+" header button had none. A uiautomator pass over the five tab roots,
+  a show page and the reader finds no other unlabelled control (the detail hero's poster without an action is
+  hidden from TalkBack).
+- **Not done, for a decision**: card → detail zoom transitions (`Link.AppleZoom` needs `<Link>`, which bypasses
+  `useAppRouter`'s offline handling, and is iOS 18 only); player chrome colours (native, below in the M15
+  checklist).
 
 ## Compliance (App Store, M6)
 

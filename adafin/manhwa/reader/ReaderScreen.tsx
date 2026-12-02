@@ -21,6 +21,7 @@ import {
   MANHWA_READER_TOGGLE_BAND,
 } from "@/adafin/constants";
 import { tide } from "@/adafin/design/colors";
+import { useTideHaptic } from "@/adafin/design/haptics";
 import { ChapterDownloadControl } from "@/adafin/detail/manhwa/ChapterRow";
 import type { Chapter } from "@/adafin/manhwa/api/chapters";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
@@ -52,6 +53,7 @@ import {
   RequestErrorView,
   StateView,
 } from "@/adafin/manhwa/library/StateView";
+import type { NextChapter } from "@/adafin/manhwa/progress/knownPlaces";
 import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
 import {
   ManhwaHttpError,
@@ -59,6 +61,8 @@ import {
 } from "@/adafin/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/adafin/manhwa/session/state";
 import type { ManhwaCardOptions } from "@/adafin/media/fromManhwa";
+import { readsFromServer } from "@/adafin/network/connectivity";
+import { useDeviceOnline } from "@/adafin/network/useDeviceOnline";
 import { Loader } from "@/components/Loader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
@@ -144,6 +148,8 @@ interface StripProps {
   seriesTitle?: string;
   previous?: Chapter;
   next?: Chapter;
+  /** The next chapter in the server's list, kept with the reading place. */
+  nextChapter?: NextChapter;
   generation: number;
   onBack: () => void;
   onOpenChapter: (chapter: Chapter) => void;
@@ -169,6 +175,7 @@ const ReaderStrip: React.FC<StripProps> = ({
   seriesTitle,
   previous,
   next,
+  nextChapter,
   generation,
   onBack,
   onOpenChapter,
@@ -208,6 +215,7 @@ const ReaderStrip: React.FC<StripProps> = ({
     pages,
     openedAt,
     chapterNumber: chapter?.number,
+    nextChapter,
   });
 
   const urlOf = useCallback(
@@ -244,6 +252,16 @@ const ReaderStrip: React.FC<StripProps> = ({
       void loader.load(urlOf(page), "normal");
     }
   }, [position, count, loader, urlOf, retryEpoch, session, pages, localUriOf]);
+
+  // Finishing a chapter plays Tide's "done" (brief §5.4), once, and not for
+  // a chapter that opened at its last page (M15).
+  const doneHaptic = useTideHaptic("done");
+  const finishedRef = useRef(openedAt >= count);
+  useEffect(() => {
+    if (count === 0 || position < count || finishedRef.current) return;
+    finishedRef.current = true;
+    doneHaptic();
+  }, [position, count, doneHaptic]);
 
   // Near the end, warm up the next chapter's page list and first page,
   // unless the connection is metered.
@@ -517,7 +535,10 @@ export const ReaderScreen: React.FC = () => {
   // Offline chapters (§2.5 "Source of pages"): a downloaded chapter is read
   // from disk only, unless the server has a newer edition and is reachable;
   // a chapter still downloading uses the pages it has and fetches the rest.
-  const ready = access.state === "ready";
+  // The session stays "ready" for a while after the connection goes, so the
+  // device's own connectivity decides too (M15).
+  const online = useDeviceOnline();
+  const ready = readsFromServer(access.state, online);
   const owner = useAtomValue(downloadOwnerAtom);
   const record = useDownloadRecord(bookId);
   const records = useDownloadRecords();
@@ -566,6 +587,17 @@ export const ReaderScreen: React.FC = () => {
     () => (ready ? (chapters.data ?? []) : offlineChapters(records, seriesId)),
     [ready, chapters.data, records, seriesId],
   );
+  // The chapter after this one by the server's list, cached or fresh, even
+  // offline (the downloads' list can skip chapters): Continue moves on to it
+  // once this one is finished (M15).
+  const nextChapter = useMemo(() => {
+    const all = chapters.data;
+    const at = all ? all.findIndex((entry) => entry.id === bookId) : -1;
+    const after = all && at >= 0 ? all[at + 1] : undefined;
+    return after
+      ? { bookId: after.id, number: after.number, pages: after.pagesCount }
+      : undefined;
+  }, [chapters.data, bookId]);
   const index = list.findIndex((entry) => entry.id === bookId);
   const chapter = index >= 0 ? list[index] : undefined;
   const previous = index > 0 ? list[index - 1] : undefined;
@@ -713,11 +745,26 @@ export const ReaderScreen: React.FC = () => {
         seriesTitle={seriesTitle}
         previous={previous}
         next={next}
+        nextChapter={nextChapter}
         generation={generation}
         onBack={onBack}
         onOpenChapter={onOpenChapter}
         onChapterFailure={setFailure}
       />
+    );
+  }
+
+  // Offline and not on the device: nothing to draw, and no retry to offer
+  // until the connection is back (the screen follows it).
+  if (!online) {
+    return (
+      <StateScreen title={title} onBack={onBack}>
+        <StateView
+          icon='cloud-offline-outline'
+          title={t("adafin.reader.not_downloaded")}
+          message={t("adafin.reader.offline_not_downloaded_message")}
+        />
+      </StateScreen>
     );
   }
 
@@ -814,6 +861,7 @@ export const ReaderScreen: React.FC = () => {
       seriesTitle={seriesTitle}
       previous={previous}
       next={next}
+      nextChapter={nextChapter}
       generation={generation}
       onBack={onBack}
       onOpenChapter={onOpenChapter}

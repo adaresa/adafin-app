@@ -72,6 +72,7 @@ export function Button({
             name={icon}
             size={look.large ? 18 : 15}
             color={tide[look.text]}
+            scaleWithText={FIXED_SHAPE_MAX_FONT_SCALE}
           />
         ) : null}
         <TideText

@@ -28,6 +28,7 @@ export function KindMarker({
         name={kind}
         size={sizes.inlineIcon}
         color={variant === "eyebrow" ? tide.text3 : tide.text2}
+        scaleWithText
       />
       <TideText
         variant={variant}

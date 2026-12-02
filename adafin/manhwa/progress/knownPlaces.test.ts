@@ -135,6 +135,50 @@ describe("withNewestPlace", () => {
     expect(shown.resume?.bookId).toBe("B53");
   });
 
+  // M15: Continue stayed on an older chapter after a later one was finished
+  // here, when the series' chapter list was not in the cache.
+  describe("a finished chapter without the chapter list cached", () => {
+    const lagging = () =>
+      series({ resume: { bookId: "B51", number: "51", page: 3, pages: 18 } });
+
+    test("moves on to the next chapter the reader kept with the place", () => {
+      const shown = withNewestPlace(
+        lagging(),
+        place({
+          page: 17,
+          next: { bookId: "B53", number: "53", pages: 20 },
+        }),
+        () => undefined,
+      );
+      expect(shown.resume).toEqual({
+        bookId: "B53",
+        number: "53",
+        page: 1,
+        pages: 20,
+      });
+    });
+
+    test("shows the finished chapter, never the library's older one", () => {
+      const shown = withNewestPlace(lagging(), place({ page: 17 }));
+      expect(shown.resume).toEqual({
+        bookId: "B52",
+        number: "52",
+        page: 17,
+        pages: 17,
+      });
+      expect(shown.lastReadAt).toBe(new Date(T + 5 * MIN).toISOString());
+    });
+
+    test("the cached chapter list still wins over the kept next chapter", () => {
+      const shown = withNewestPlace(
+        lagging(),
+        place({ page: 17, next: { bookId: "B53", number: "53", pages: 20 } }),
+        () => ({ bookId: "B53b", number: "52.5", pages: 6 }),
+      );
+      expect(shown.resume?.bookId).toBe("B53b");
+    });
+  });
+
   test("another series' place changes nothing", () => {
     const original = series();
     expect(withNewestPlace(original, place({ seriesId: "S2" }))).toBe(original);
@@ -155,6 +199,15 @@ describe("newestBySeries", () => {
     expect(places.get("S1")?.page).toBe(9);
     expect(places.get("S2")).toBeDefined();
     expect(places.size).toBe(2);
+  });
+
+  test("a newer read of the same chapter keeps the next chapter it knew", () => {
+    const next = { bookId: "B53", number: "53", pages: 20 };
+    const places = newestBySeries(
+      [place({ at: T, page: 4, next }), place({ at: T + MIN, page: 17 })],
+      SCOPE,
+    );
+    expect(places.get("S1")).toMatchObject({ page: 17, next });
   });
 
   test("a queued read without a number borrows one from the same chapter", () => {
@@ -207,6 +260,18 @@ describe("KnownPlaces", () => {
     store.remember(place({ seriesId: "B", at: T + MIN }));
     store.remember(place({ seriesId: "C", at: T + 2 * MIN }));
     expect(store.all().map((known) => known.seriesId)).toEqual(["C", "B"]);
+  });
+
+  test("keeps a place's next chapter on disk, and drops a malformed one", () => {
+    const storage = memoryStorage();
+    const next = { bookId: "B53", number: "53", pages: 20 };
+    new KnownPlaces(storage, "places").remember(place({ next }));
+    expect(new KnownPlaces(storage, "places").all()[0].next).toEqual(next);
+    storage.set(
+      "places",
+      JSON.stringify([place({ next: { bookId: 5 } as never })]),
+    );
+    expect(new KnownPlaces(storage, "places").all()).toHaveLength(0);
   });
 
   test("tells its listeners, and skips unreadable entries", () => {

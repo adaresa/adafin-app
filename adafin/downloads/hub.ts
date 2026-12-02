@@ -13,6 +13,8 @@ import { Paths } from "expo-file-system";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import {
+  downloadOwnerAtom,
+  getDownloadEngine,
   isChapterRead,
   pauseDownload,
   removeDownload,
@@ -22,12 +24,9 @@ import {
   retryAllDownloads,
   retryDownload,
 } from "@/adafin/manhwa/downloads/downloads";
-import {
-  useDownloadEngineState,
-  useDownloadRecords,
-} from "@/adafin/manhwa/downloads/useDownloads";
+import { useDownloadRecords } from "@/adafin/manhwa/downloads/useDownloads";
 import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
-import { useDownload } from "@/providers/DownloadProvider";
+import { processesAtom, useDownload } from "@/providers/DownloadProvider";
 import { removeDownloadedItem } from "@/providers/Downloads/database";
 import { deleteAllAssociatedFiles } from "@/providers/Downloads/fileOperations";
 import { writeToLog } from "@/utils/log";
@@ -54,6 +53,29 @@ import {
 } from "./parked";
 import { hubSettingsAtom, setHubSettings } from "./settings";
 import { useVideoRetry } from "./useVideoRetry";
+import {
+  useAtomValueWhileFocused,
+  useSnapshotWhileFocused,
+} from "./whileFocused";
+
+const engineSubscribe = (onChange: () => void) =>
+  getDownloadEngine().subscribe(onChange);
+const engineVersion = () => getDownloadEngine().version;
+
+/**
+ * The chapter engine's state as `useDownloadEngineState` gives it, following
+ * its per-page progress only while the screen is focused (`whileFocused.ts`).
+ */
+const useEngineStateWhileFocused = () => {
+  useSnapshotWhileFocused(engineSubscribe, engineVersion);
+  const engine = getDownloadEngine();
+  const owner = useAtomValue(downloadOwnerAtom);
+  return {
+    blocker: engine.blocker,
+    progress: (bookId: string) =>
+      owner ? engine.progress(owner, bookId) : undefined,
+  };
+};
 
 const useParked = () => {
   const version = useSyncExternalStore(
@@ -113,10 +135,12 @@ export interface DownloadsHub {
 }
 
 export const useDownloadsHub = (): DownloadsHub => {
-  const { processes, downloadedItems, cancelDownload, triggerRefresh } =
-    useDownload();
+  // Progress (videos twice a second, chapters per page) is followed only
+  // while the screen using the hub is on screen: tabs stay mounted (M15).
+  const { downloadedItems, cancelDownload, triggerRefresh } = useDownload();
+  const processes = useAtomValueWhileFocused(processesAtom);
   const records = useDownloadRecords();
-  const engine = useDownloadEngineState();
+  const engine = useEngineStateWhileFocused();
   const settings = useAtomValue(hubSettingsAtom);
   const network = useNetInfo();
   const parked = useParked();
