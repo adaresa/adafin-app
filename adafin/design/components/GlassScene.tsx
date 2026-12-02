@@ -16,11 +16,21 @@ const GlassTargetContext = createContext<BlurTarget | null>(null);
 /** The view Android's glass blurs, when a `GlassScene` gives one. */
 export const useGlassTarget = () => useContext(GlassTargetContext);
 
+const GlassSheenContext = createContext(false);
+
+/** Whether the scene asks its glass for the top-lit sheen (`glass.sheen`). */
+export const useGlassSheen = () => useContext(GlassSheenContext);
+
 export interface GlassSceneProps {
   /** What the glass blurs: ambient artwork, a hero. Drawn behind `children`. */
   backdrop: ReactNode;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /**
+   * The glass inside catches light from above (`glass.sheen`): for a plain
+   * backdrop, where the blur has nothing to show.
+   */
+  sheen?: boolean;
 }
 
 /**
@@ -30,7 +40,12 @@ export interface GlassSceneProps {
  * glass surfaces inside `children` find it through context. Glass must not
  * sit inside the view it blurs, hence the backdrop as a sibling.
  */
-export function GlassScene({ backdrop, children, style }: GlassSceneProps) {
+export function GlassScene({
+  backdrop,
+  children,
+  style,
+  sheen = false,
+}: GlassSceneProps) {
   const target = useRef<ComponentRef<typeof View>>(null);
   return (
     <View style={[styles.scene, style]}>
@@ -38,7 +53,9 @@ export function GlassScene({ backdrop, children, style }: GlassSceneProps) {
         {backdrop}
       </BlurTargetView>
       <GlassTargetContext.Provider value={target}>
-        {children}
+        <GlassSheenContext.Provider value={sheen}>
+          {children}
+        </GlassSheenContext.Provider>
       </GlassTargetContext.Provider>
     </View>
   );

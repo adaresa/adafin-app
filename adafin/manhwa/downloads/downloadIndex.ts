@@ -33,7 +33,11 @@ export type FailReason =
   | "failed";
 
 export interface DownloadJob {
-  state: "queued" | "downloading" | "failed";
+  /**
+   * `paused`: the user held this one chapter (Downloads, M12); the queue
+   * passes it by until it is resumed. Pause all is a blocker instead.
+   */
+  state: "queued" | "downloading" | "failed" | "paused";
   reason?: FailReason;
   /** When it was queued; the queue runs oldest first. */
   queuedAt: string;
@@ -228,7 +232,11 @@ export const downloadStatus = (
 ): DownloadStatus => {
   if (!record) return "none";
   if (record.job?.state === "downloading") return "downloading";
-  if (record.job?.state === "queued") return "queued";
+  // A held chapter waits like a queued one wherever a chapter row shows it;
+  // the Downloads queue tells the two apart.
+  if (record.job?.state === "queued" || record.job?.state === "paused") {
+    return "queued";
+  }
   if (record.job?.state === "failed") return record.copy ? "stale" : "failed";
   if (record.copy) return record.stale ? "stale" : "complete";
   return "none";

@@ -18,6 +18,7 @@ import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
 import { TIDE_NAVIGATION_THEME } from "@/adafin/design/navigationTheme";
+import { DownloadsHubHost } from "@/adafin/downloads/DownloadsHubHost";
 import { shippedLanguage } from "@/adafin/languages";
 import { GlobalModal } from "@/components/GlobalModal";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
@@ -340,6 +341,8 @@ function Layout() {
                     <WebSocketProvider>
                       <SyncPlayProvider>
                         <DownloadProvider>
+                          {/* Adafin: the downloads hub's rules (M12). */}
+                          <DownloadsHubHost />
                           <NativePlayerProvider>
                             <SyncPlayPlaybackBridge />
                             <MusicPlayerProvider>

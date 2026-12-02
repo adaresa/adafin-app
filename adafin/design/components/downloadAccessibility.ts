@@ -8,6 +8,8 @@ export type DownloadStatus =
   | "downloading"
   | "done"
   | "waitingForWifi"
+  /** Held by the user (Downloads, M12); a tap resumes it. */
+  | "paused"
   | "failed";
 
 /** What VoiceOver reads for each state; the value is always an object. */
@@ -39,6 +41,12 @@ export const downloadAccessibility = (
         label: t("adafin.design.download_waiting_wifi"),
         value: { text: "" },
         hint: t("adafin.design.download_hint_cancel"),
+      };
+    case "paused":
+      return {
+        label: t("adafin.design.download_paused"),
+        value: { text: "" },
+        hint: t("adafin.design.download_hint_resume"),
       };
     case "failed":
       return { label: t("adafin.design.download_failed"), value: { text: "" } };

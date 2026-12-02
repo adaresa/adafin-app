@@ -43,6 +43,13 @@ export interface BackgroundDownloader {
    */
   getLiveActivityDirectory(): string | null;
 
+  /**
+   * Adafin: hands the "Download on cellular" rule to native, where the build
+   * has it (iOS from M12). Returns whether it did; without it, the caller has
+   * to keep video downloads off cellular itself.
+   */
+  setAllowsCellularAccess(allowed: boolean): boolean;
+
   addProgressListener(
     listener: (event: DownloadProgressEvent) => void,
   ): EventSubscription;
@@ -97,6 +104,17 @@ const BackgroundDownloader: BackgroundDownloader = {
   getLiveActivityDirectory(): string | null {
     if (Platform.OS !== "ios") return null;
     return BackgroundDownloaderModule.getLiveActivityDirectory?.() ?? null;
+  },
+
+  setAllowsCellularAccess(allowed: boolean): boolean {
+    if (
+      Platform.OS !== "ios" ||
+      typeof BackgroundDownloaderModule.setAllowsCellularAccess !== "function"
+    ) {
+      return false;
+    }
+    BackgroundDownloaderModule.setAllowsCellularAccess(allowed);
+    return true;
   },
 
   cancelDownload(taskId: number): void {

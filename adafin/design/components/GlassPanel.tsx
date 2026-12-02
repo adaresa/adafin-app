@@ -4,6 +4,7 @@ import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
+import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import {
   Platform,
@@ -14,7 +15,7 @@ import {
 } from "react-native";
 import { glass, glassMode } from "../glass";
 import { useReduceTransparency } from "../useReduceTransparency";
-import { useGlassTarget } from "./GlassScene";
+import { useGlassSheen, useGlassTarget } from "./GlassScene";
 
 // System constants: resolve once. isGlassEffectAPIAvailable guards iOS 26
 // betas that shipped without the API (as upstream's GlassSurface does).
@@ -43,6 +44,7 @@ export function GlassPanel({
 }: GlassPanelProps) {
   const reduceTransparency = useReduceTransparency();
   const target = useGlassTarget();
+  const sheen = useGlassSheen();
   const mode = glassMode({
     reduceTransparency,
     liquidGlass: LIQUID_GLASS,
@@ -50,6 +52,16 @@ export function GlassPanel({
     hasBlurTarget: Boolean(target),
   });
   const shape = { borderRadius: radius };
+  // Solid (Reduce Transparency) stays a flat surface: no light on it.
+  const light =
+    sheen && mode !== "solid" ? (
+      <LinearGradient
+        pointerEvents='none'
+        colors={glass.sheen}
+        locations={glass.sheenLocations}
+        style={[StyleSheet.absoluteFill, shape]}
+      />
+    ) : null;
   const edge = (
     <View
       pointerEvents='none'
@@ -69,6 +81,7 @@ export function GlassPanel({
         colorScheme='dark'
         style={[styles.clip, shape, style]}
       >
+        {light}
         {children}
         {edge}
       </GlassView>
@@ -95,6 +108,7 @@ export function GlassPanel({
           />
         </>
       ) : null}
+      {light}
       {children}
       {edge}
     </View>

@@ -210,7 +210,13 @@ export const SeriesDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { seriesId } = useLocalSearchParams<{ seriesId: string }>();
+  const { seriesId, offline: offlineParam } = useLocalSearchParams<{
+    seriesId: string;
+    offline?: string;
+  }>();
+  // Opened from Downloads (M12): the downloaded chapters only, as a
+  // downloaded show opens on its downloaded episodes.
+  const fromDownloads = offlineParam === "true";
   const { showActionSheetWithOptions } = useActionSheet();
   const { session, access, server, userId } = useManhwaContext();
   const library = useManhwaLibrary();
@@ -218,7 +224,8 @@ export const SeriesDetailScreen: React.FC = () => {
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<ChapterOrder>(readOrder);
   const records = useDownloadRecords();
-  const offline = useManhwaOffline(access);
+  const serviceOffline = useManhwaOffline(access);
+  const offline = serviceOffline || fromDownloads;
   const network = useNetInfo();
   const actions = useDownloadActions();
   // The device's newest read wins over a library that has not caught up
@@ -388,7 +395,13 @@ export const SeriesDetailScreen: React.FC = () => {
 
   const card = fromManhwaSeries(series, cardOptions);
   const primary = manhwaPrimary(t, series, chapterList?.[0]);
-  const progress = manhwaProgress(t, series, offline);
+  // Offline it counts what is on the device: online from Downloads, the
+  // library's series counts every chapter on the server.
+  const progress = manhwaProgress(
+    t,
+    offline ? { ...series, chapters: offlineList.length } : series,
+    offline,
+  );
 
   const detailActions: DetailAction[] = [];
   if (loadedChapters && loadedChapters.length > 0) {
@@ -481,7 +494,9 @@ export const SeriesDetailScreen: React.FC = () => {
           <TideText variant='secondary' color='text2' style={styles.flex}>
             {network.isConnected === false
               ? t("adafin.downloads.offline_banner")
-              : t("adafin.downloads.unavailable_banner")}
+              : serviceOffline
+                ? t("adafin.downloads.unavailable_banner")
+                : t("adafin.hub.downloaded_banner")}
           </TideText>
         </View>
       ) : null}

@@ -144,6 +144,14 @@ public class BackgroundDownloaderModule: Module {
   /// (also gated inside the controller) and the continued-processing keeper, whose system UI is
   /// equally lock-screen download UI the user asked to turn off.
   private var downloadActivityUIEnabled = true
+  /// Adafin: the one "Download on cellular" rule (FORK.md, "Unified Downloads"). Applied per
+  /// request, so it binds every task begun from here on, queued ones that start after a relaunch
+  /// included; kept in UserDefaults because the queue is re-armed in OnCreate, before JS has run.
+  /// A background session holds a task that may not use the network it is on until a permitted
+  /// one appears, rather than failing it. Unset, cellular is allowed, as upstream has it.
+  private var allowsCellularAccess =
+    UserDefaults.standard.object(forKey: AdaFinIdentifiers.allowsCellularDefaultsKey) as? Bool
+    ?? true
   /// Heartbeat throttle for the unified log — proves whether progress callbacks are being
   /// delivered while backgrounded without flooding the log.
   private var lastProgressLogTime = Date.distantPast
@@ -202,6 +210,15 @@ public class BackgroundDownloaderModule: Module {
           DownloadContinuedProcessingKeeper.shared.finish()
         }
       #endif
+    }
+
+    /// Adafin: whether downloads begun from now on may use cellular and other expensive or
+    /// constrained (Low Data Mode) networks. Tasks already begun keep the rule they started with.
+    Function("setAllowsCellularAccess") { (allowed: Bool) in
+      self.stateQueue.sync {
+        self.allowsCellularAccess = allowed
+        UserDefaults.standard.set(allowed, forKey: AdaFinIdentifiers.allowsCellularDefaultsKey)
+      }
     }
 
     /// Path of the App Group directory the widget extension can read. JS stages poster images here,
@@ -398,6 +415,10 @@ public class BackgroundDownloaderModule: Module {
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
     request.timeoutInterval = 300
+    // Adafin: the cellular rule. A request can only narrow what the session allows.
+    request.allowsCellularAccess = allowsCellularAccess
+    request.allowsExpensiveNetworkAccess = allowsCellularAccess
+    request.allowsConstrainedNetworkAccess = allowsCellularAccess
     headers?.forEach { key, value in
       request.setValue(value, forHTTPHeaderField: key)
     }

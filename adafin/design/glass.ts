@@ -19,6 +19,17 @@ export const glass = {
   tint: "rgba(255, 255, 255, 0.045)",
   /** The hairline around the surface. */
   border: "rgba(255, 255, 255, 0.14)",
+  /**
+   * Light falling on glass from above, for a scene with nothing behind it to
+   * blur (Downloads on the plain canvas): brightest at the top edge, gone by
+   * the middle. Without it, glass over black reads as flat grey.
+   */
+  sheen: [
+    "rgba(255, 255, 255, 0.075)",
+    "rgba(255, 255, 255, 0.02)",
+    "rgba(255, 255, 255, 0)",
+  ] as const,
+  sheenLocations: [0, 0.45, 1] as const,
   /** The brighter top edge light catches. */
   highlight: "rgba(255, 255, 255, 0.22)",
   /** Solid stand-in under Reduce Transparency or without a blur: surface. */

@@ -113,6 +113,12 @@ same change as the code.
 | `app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/series/[id].tsx` | M11: the default export is `ShowDetailScreen` on the phone, upstream's page on TV (its code untouched) | The show page on the template; `(saved)/series/[id].tsx` re-exports it, so Downloads follows |
 | `components/series/seriesPage.test.tsx`, `components/DownloadItem.test.tsx` | M11: the series page spec renders the template (stubs for its hooks and the show API, a 20 s timeout for the cold import; the backdrop is looked up among hidden elements); specs for `renderTrigger` | The route's new page; the new prop |
 | `translations/en.json` | M11: `adafin.detail.*`; `adafin.manhwa.chapter_status.*` and `description_hint` removed with the old series page | The template's text |
+| `modules/background-downloader/ios/BackgroundDownloaderModule.swift`, `AdaFin.swift` | M12: a `setAllowsCellularAccess(allowed)` function, kept in UserDefaults (`AdaFinIdentifiers.allowsCellularDefaultsKey`); every task's request gets `allowsCellularAccess`, `allowsExpensiveNetworkAccess` and `allowsConstrainedNetworkAccess` from it. Unset, cellular is allowed, as upstream has it | The one cellular rule for video (Unified Downloads, below). **Needs a native build** |
+| `app/_layout.tsx` | M12: renders `DownloadsHubHost` (renders nothing) first inside `DownloadProvider` | The downloads hub's rules (cellular, pauses, failures, smart downloads) run for the life of the app. Not in the tabs layout: specs render that file without the native downloader |
+| `hooks/useLeaveWhenGone.ts` | M12: with nothing to go back to, `replace` to Downloads instead of `back()` | The offline show page leaves when its last download goes; as the only page in the stack (a link) that was "GO_BACK was not handled". Test in `hooks/useLeaveWhenGone.test.tsx` |
+| `components/video-player/controls/HeaderControls.tsx` | M12: the close button goes to Home when the player has nothing under it | Same GO_BACK error for a player opened from a link or a notification |
+| `modules/background-downloader/index.ts`, `src/BackgroundDownloader.types.ts` | M12: `setAllowsCellularAccess(allowed)` on the wrapper, returning whether the build has it (iOS from M12; never Android) | So JS knows whether to keep video off cellular itself |
+| `translations/en.json`, `scripts/i18n-keys.config.json` | M12: `adafin.hub.*`, `adafin.design.download_paused` and `download_hint_resume`; the keys of the old chapter Downloads screen and of M8's Videos / Chapters switch removed; three `_one` forms allow-listed | Downloads' text |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -305,7 +311,8 @@ Design brief §2 (`adafin/.notes/native-app/design/design-brief.md`), Direction 
   (`adafin/shell/tabRootHeader.ts`).
 - **Downloads** is the `(saved)` group: `(downloads)` would sort before `(home)` (learned fact
   `shared-route-from-outside-tabs-lands-in-first-group`). Its root shows upstream's video downloads screen as it
-  is and, with manhwa, a Videos / Chapters control that switches to the chapter downloads screen. It re-exports
+  is and, with manhwa, a Videos / Chapters control that switches to the chapter downloads screen (one screen since
+  M12). It re-exports
   `items/page` and `series/[id]` from the shared group, which makes them its own: a downloaded movie or series opens
   in Downloads. Pages further in (a person, a collection) open in Home's copy, and a chapter title opens in Read
   (its routes name the `(manhwa)` group). Its header keeps upstream's storage button (the mockup's ⋯), so it has
@@ -504,6 +511,85 @@ where there is no backdrop. Code in `adafin/detail/`; the manhwa series page
   offline from the downloads with the banner. The reader, its next chapter and offline reading are unchanged.
 - **Not carried over**: the show page's Next up card row (the primary button plays that episode); each episode
   row's overview (it is on the episode's page); the Play button tinted from the artwork.
+
+## Unified Downloads (M12)
+
+Design brief §2, §3, §4.5, §6.2–6.3, mockup B's Downloads in Liquid Glass. Code in `adafin/downloads/`. One
+Downloads screen and one set of settings over the two engines; neither engine is rewritten.
+
+- **The hub** (`hub.ts`, `model.ts`): a read model and a command facade. Reads come from each engine's own state:
+  upstream's in-memory jobs (`processesAtom`), its downloads database and the hub's parked and failed video
+  downloads; M4's index, the chapter engine's blocker and live page counts. They become one `HubJob` list
+  (`queued`, `downloading` with progress, `paused`, `waitingForWifi`, `failed`, `done`) and one `StoredTitle` list
+  (movie, show, manhwa, other), plus storage (video, chapters, free, the device's share). Commands (`pause`,
+  `resume`, `cancel`, `retry`, `remove`, `pauseAll`, `resumeAll`, `retryAll`) go to the engine the job or title
+  belongs to. The mapping is pure and tested (`model.test.ts`).
+- **Pause for video** (`parked.ts`). Upstream's engine has no pause. Parking moves the download's pending record
+  into the hub's MMKV store (`adafin.downloads.parked.v1`) and then cancels the native task: with the record gone,
+  upstream's handlers ignore the cancellation and leave its subtitles and trickplay sheets, and its launch
+  reconciliation never sees it. Resuming saves the record back and re-enqueues it as upstream's reconciliation
+  does; the transfer starts again from 0 (neither native module keeps resume data). A download the user starts
+  again while parked owns the record from then on. Parked downloads survive the app being killed.
+- **Pause for chapters**: a `paused` job state in M4's engine (`pause`, `resume`, `resumeAll`); the queue passes a
+  paused chapter by and its pages so far stay. Chapter rows elsewhere show it as queued.
+- **Failed video downloads** (`failedVideos.ts`). Upstream shows a failure for a few seconds and forgets it; the
+  hub notes it (`adafin.downloads.failed.v1`, 50 at most) so Downloads keeps it, failed, with Retry, until it is
+  retried, removed or downloaded again. Retry asks the server for the item and a fresh stream with the first start's
+  version, quality and tracks (`videoStart.ts`, shared with smart downloads): the failed start's media source already
+  points its subtitles at local files, and its URL may have expired. A failure up to 30 s before the phone leaves
+  Wi-Fi (with the rule on) or loses the network is that, not the download: Android's socket breaks before NetInfo
+  reports the change. It shows as waiting and starts again by itself once the network allows it.
+- **One cellular rule** (`cellular.ts`; decision 8). "Use cellular data" (default off) is M4's setting, stored where
+  it was (`adafin.manhwa.download-settings.v1`), and Pause all is its `paused`: both now hold for video too.
+  - Native (iOS, from the M12 build): `setAllowsCellularAccess` sets the rule on every URLSession task begun after
+    it, queued ones that start after a relaunch included. iOS holds a task that may not use the network it is on
+    and runs it when Wi-Fi returns, also while the app is suspended; Downloads shows it as waiting for Wi-Fi. A
+    task keeps the rule it began with, so changing the setting on a metered network begins the running ones again.
+  - JS guard (Android, whose OkHttp downloader has no such switch, and iOS builds before M12): on a metered network
+    with the setting off, video downloads are parked as waiting for Wi-Fi, at their started event or when the
+    network changes, and resumed on Wi-Fi, foreground or relaunch. A new download that is parked says so in a
+    toast. Android keeps JS and NetInfo running in the background while the download service runs.
+- **Flicker guard.** NetInfo can report Wi-Fi as metered for a moment. Parking restarts a video from 0, and Kasper's
+  Mr. Robot download did restart at 29%. So the JS guard acts on the Wi-Fi rule only once the network has stayed
+  metered for 3 s (`WIFI_GUARD_SETTLE_MS`, `wifiSettled`), and reads the rule from the hook's last state, never from
+  a NetInfo request per event. Pause all is not delayed. A metered spell that lasts is acted on at the next network
+  event, timer or download progress event.
+- **Resume one under Pause all** lifts Pause all and pauses every other download on its own, so the one tapped runs.
+- **Speed** (`speed.ts`, `useDownloadRates.ts`): bytes over a 5 s moving window per running job
+  (`DOWNLOAD_SPEED_WINDOW_MS`), redrawn every second while something downloads; "2.4 MB/s · 2 min left" under a
+  running row, the sum under the Downloading header; none for queued, paused or waiting rows, nor for a transfer
+  quiet for a whole window. Chapters get a byte count from their page list's sizes (the engine's progress carries
+  `bytes`), so both engines have a speed. A video job that receives bytes counts as downloading whatever upstream's
+  status says (a re-enqueued job comes back from a relaunch as queued and keeps that).
+- **Smart downloads** (`smart.ts`, `useSmartDownloads.ts`; off by default, `adafin.downloads.smart.v1`). After a
+  downloaded unit is finished, it is removed and the next ones after the furthest finished unit are downloaded: 2
+  episodes, 5 chapters (brief §3). Specials are left out. Chapters: when a finished read of a downloaded chapter
+  reaches the server, the series' list is fetched and the next ones queued through `enqueueChapters` (Wi-Fi rule,
+  the engine's 500 MB check). Episodes: a downloaded episode marked watched on this device asks at once; launch,
+  foreground and reconnect check each show with downloads against the server at most every 10 minutes (catches one
+  watched elsewhere). The next episodes start through upstream's `startBackgroundDownload` with the settings'
+  default version, tracks and quality (as a season download), after a free-space check with the same margin.
+  Online only, so nothing is removed before its replacement can be fetched.
+- **The screen** (`DownloadsScreen.tsx`, the `(saved)` tab root): its own top (New York title, a glass ⋯ menu with
+  Downloads settings, Retry failed, Remove watched and read, Remove all), `StorageSummary` with the cellular switch,
+  **Downloading** (one queue, running first and failed last; queued chapters of one series share a row, "Chapters
+  54–57 · 4 queued"; Pause all or Resume all), and **Ready offline**: films, shows and manhwa on poster cards,
+  A to Z, "N new" for downloaded units not started yet, **Edit** to select and remove. Glass on the plain canvas
+  (`#07060A`; no artwork wash, Kasper's review): a `GlassScene` with an empty backdrop and `sheen`, a soft light from
+  the top of each glass surface (`glass.sheen`) so it does not read as flat grey; solid under Reduce Transparency. A queue
+  row's control pauses, resumes or retries on a tap (nothing is lost by it); a long press opens Pause or Resume,
+  Retry and Cancel download. Video artwork comes from what upstream saved with the download, then the server.
+  Wrapped in `OfflineModeProvider`, as upstream's Downloads was.
+- **Titles open in Downloads**: films and shows through the `(saved)` copies of `items/page` and `series/[id]`
+  (since M8), manhwa through `(saved)/manhwa/series/[seriesId]` (new) with `offline=true`: Read's page on the M11
+  template, built from the downloaded chapters, with "Showing your downloaded chapters." `(manhwa)` sorts before
+  `(saved)`, so a push from outside the tabs still opens Read's copy.
+- **Settings**: the account sheet's Downloads settings (`DownloadSettings.tsx`) show both engines' storage, Use
+  cellular data, Smart downloads, Delete chapters after reading (with manhwa) and Remove all downloads. Upstream's
+  video storage bar stays in Settings → Storage.
+- **Removed**: M8's Videos / Chapters switch (`adafin/shell/DownloadsTabScreen.tsx`), M4's chapter Downloads screen
+  (`adafin/manhwa/downloads/DownloadsScreen.tsx`) and its indicator (`DownloadControls.tsx`). Upstream's
+  `/downloads` page stays, unlinked, as M8 left it.
 
 ## Compliance (App Store, M6)
 

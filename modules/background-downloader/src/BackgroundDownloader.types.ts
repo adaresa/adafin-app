@@ -84,6 +84,12 @@ export interface BackgroundDownloaderModuleType {
   setLiveActivityEnabled?(enabled: boolean): void;
   /** iOS only — absent from the Android module. */
   getLiveActivityDirectory?(): string | null;
+  /**
+   * Adafin, iOS only: whether downloads begun from now on may use cellular and
+   * expensive or constrained networks. Absent from builds before M12 and from
+   * the Android module.
+   */
+  setAllowsCellularAccess?(allowed: boolean): void;
   addListener(
     eventName: string,
     listener: (event: any) => void,
