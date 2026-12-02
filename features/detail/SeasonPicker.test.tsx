@@ -117,7 +117,7 @@ jest.mock("@/components/common/HeaderIcon", () => ({
 jest.mock("../../components/PlayedStatus", () => ({
   PlayedStatus: () => null,
 }));
-jest.mock("@/components/syncplay/SyncPlayQueueButton", () => ({
+jest.mock("@/features/syncplay/SyncPlayQueueButton", () => ({
   SyncPlayQueueButton: () => null,
 }));
 jest.mock("../../components/PlatformDropdown", () => ({

@@ -9,7 +9,7 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
+import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 

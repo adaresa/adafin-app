@@ -45,7 +45,7 @@ jest.mock(
   () => jest.requireActual("@/test-utils/gestureHandler").gestureHandlerModule,
 );
 // It loads the native mpv module to ask whether SyncPlay is available.
-jest.mock("@/components/syncplay/SyncPlayQueueButton", () => ({
+jest.mock("@/features/syncplay/SyncPlayQueueButton", () => ({
   SyncPlayQueueButton: () => null,
 }));
 

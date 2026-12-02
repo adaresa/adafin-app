@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
+import type { SyncPlaySnapshot } from "@/features/syncplay/types";
 import type {
   NativePlayerSyncPlayAction,
   NativePlayerSyncPlayState,
 } from "@/modules/mpv-player";
 import type { useSyncPlay } from "@/providers/SyncPlayProvider";
-import type { SyncPlaySnapshot } from "@/utils/syncplay/types";
 
 /** What a queue row shows, by media id. */
 export type SyncPlayQueueDisplay = Record<

@@ -130,7 +130,7 @@ getters. Update that state before calling `notifyReady`, `notifyBuffering` or
 
 ## Tests
 
-- `utils/syncplay/controller.test.ts`: the state machine against a fake transport and
+- `features/syncplay/controller.test.ts`: the state machine against a fake transport and
   decoder, on fake timers.
 - `modules/mpv-player/tests/native-syncplay-scheduler.swift`: the Swift scheduler,
   compiled together with `SyncPlayCommandScheduler.swift` and run as a plain executable.

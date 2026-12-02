@@ -69,7 +69,7 @@ jest.mock("@/components/tv/TVFavoriteButton", () => ({
 jest.mock("@/components/common/ItemImage", () => ({ ItemImage: () => null }));
 // SeasonPicker is imported for its seasonIndexAtom only; its syncplay button
 // reaches the native player module.
-jest.mock("@/components/syncplay/SyncPlayQueueButton", () => ({
+jest.mock("@/features/syncplay/SyncPlayQueueButton", () => ({
   SyncPlayQueueButton: () => null,
 }));
 jest.mock(

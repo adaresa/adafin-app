@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useCallback, useEffect, useState } from "react";
+import { syncPlayLookupKey } from "@/features/syncplay/queueItems";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { syncPlayLookupKey } from "@/utils/syncplay/queueItems";
 
 /**
  * The videos behind the group's queue, by media id. The queue itself only

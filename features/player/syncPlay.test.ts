@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
+import { initialSyncPlaySnapshot } from "@/features/syncplay/controller";
 import type { NativePlayerSyncPlayAction } from "@/modules/mpv-player";
-import { initialSyncPlaySnapshot } from "@/utils/syncplay/controller";
 import {
   buildNativeSyncPlayState,
   dispatchNativeSyncPlayAction,

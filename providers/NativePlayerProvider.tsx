@@ -73,6 +73,11 @@ import {
 } from "@/features/player/syncPlay";
 import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
 import { warmUpcomingSubtitles } from "@/features/player/warmUpcomingSubtitles";
+import {
+  syncPlayQueuePosterUrl,
+  syncPlayQueueSubtitle,
+} from "@/features/syncplay/queueDisplay";
+import { syncPlayLookupKey } from "@/features/syncplay/queueItems";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
@@ -184,11 +189,6 @@ import {
   resetStillWatchingSession,
   revertStillWatchingAutoplay,
 } from "@/utils/stillWatching";
-import {
-  syncPlayQueuePosterUrl,
-  syncPlayQueueSubtitle,
-} from "@/utils/syncplay/queueDisplay";
-import { syncPlayLookupKey } from "@/utils/syncplay/queueItems";
 import { msToTicks, ticksToMs, ticksToSeconds } from "@/utils/time";
 import { useVideoSession } from "@/utils/videoSession";
 

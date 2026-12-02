@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { Platform } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
-import { SyncPlayPanel } from "@/components/syncplay/SyncPlayPanel";
+import { SyncPlayPanel } from "@/features/syncplay/SyncPlayPanel";
+import type { SyncPlaySeed } from "@/features/syncplay/types";
 import useRouter from "@/hooks/useAppRouter";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { tvSyncPlayModalAtom } from "@/utils/atoms/tvSyncPlayModal";
 import { store } from "@/utils/store";
-import type { SyncPlaySeed } from "@/utils/syncplay/types";
 
 /** The SyncPlay panel, scrollable inside the sheet. */
 function SyncPlaySheetContent({

@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react-native";
-import type { SyncPlayLauncher } from "@/utils/syncplay/types";
+import type { SyncPlayLauncher } from "@/features/syncplay/types";
 import { SyncPlayPlaybackBridge } from "./SyncPlayPlaybackBridge";
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
@@ -23,7 +23,7 @@ jest.mock("expo-router", () => ({
 jest.mock("@/providers/SyncPlayProvider", () => ({
   useSyncPlay: () => ({ registerLauncher: mockRegisterLauncher }),
 }));
-jest.mock("@/utils/syncplay/availability", () => ({
+jest.mock("@/features/syncplay/availability", () => ({
   isSyncPlayAvailable: () => mockAvailable,
 }));
 jest.mock("@/providers/NativePlayerProvider", () => ({

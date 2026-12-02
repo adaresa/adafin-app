@@ -8,13 +8,13 @@ import {
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
 import { Text } from "@/components/common/Text";
-import { apiAtom } from "@/providers/JellyfinProvider";
-import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
-} from "@/utils/syncplay/queueDisplay";
-import type { SyncPlayQueueItem } from "@/utils/syncplay/types";
+} from "@/features/syncplay/queueDisplay";
+import type { SyncPlayQueueItem } from "@/features/syncplay/types";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
 /**
  * The group's queue in the music player's layout: poster, title, drag to

@@ -3,11 +3,11 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { toast } from "sonner-native";
+import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
+import type { SyncPlayQueueMode } from "@/features/syncplay/types";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { syncPlayQueueIds } from "@/utils/syncplay/queueItems";
-import type { SyncPlayQueueMode } from "@/utils/syncplay/types";
 
 interface Props {
   /** One video, or the episodes of a season or a show, in order. */

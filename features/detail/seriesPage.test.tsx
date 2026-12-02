@@ -123,7 +123,7 @@ jest.mock("@/components/AddToFavorites", () => ({
   AddToFavorites: () => null,
 }));
 jest.mock("@/components/DownloadItem", () => ({ DownloadItems: () => null }));
-jest.mock("@/components/syncplay/SyncPlayButton", () => ({
+jest.mock("@/features/syncplay/SyncPlayButton", () => ({
   SyncPlayButton: () => null,
 }));
 

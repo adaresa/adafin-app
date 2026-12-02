@@ -1,9 +1,9 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { SyncPlaySeed } from "@/features/syncplay/types";
 import { userAtom } from "@/providers/JellyfinProvider";
 import { type SyncPlayGroup, useSyncPlay } from "@/providers/SyncPlayProvider";
-import type { SyncPlaySeed } from "@/utils/syncplay/types";
 
 /** A group that is not idle opens the player on whoever joins it. */
 export const syncPlayGroupIsPlaying = (entry: SyncPlayGroup) =>

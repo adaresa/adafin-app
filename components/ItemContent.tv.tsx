@@ -32,7 +32,6 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { GenreTags } from "@/components/GenreTags";
-import { TVSyncPlayButton } from "@/components/syncplay/TVSyncPlayButton";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import {
   TVBackdrop,
@@ -67,6 +66,7 @@ import {
   buildSubtitleMenu,
   type TrackMenuRow,
 } from "@/features/player/trackMenu";
+import { TVSyncPlayButton } from "@/features/syncplay/TVSyncPlayButton";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";

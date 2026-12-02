@@ -393,7 +393,7 @@ jest.mock("@/utils/stillWatching", () => ({
   resetStillWatchingSession: () => undefined,
   revertStillWatchingAutoplay: () => undefined,
 }));
-jest.mock("@/utils/syncplay/queueDisplay", () => ({
+jest.mock("@/features/syncplay/queueDisplay", () => ({
   syncPlayQueuePosterUrl: () => undefined,
   syncPlayQueueSubtitle: () => undefined,
 }));

@@ -8,7 +8,7 @@ import {
   StyleSheet,
   TVFocusGuideView,
 } from "react-native";
-import { TVSyncPlaySheet } from "@/components/syncplay/TVSyncPlaySheet";
+import { TVSyncPlaySheet } from "@/features/syncplay/TVSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { tvSyncPlayModalAtom } from "@/utils/atoms/tvSyncPlayModal";

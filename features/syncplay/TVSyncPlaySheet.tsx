@@ -12,11 +12,11 @@ import { Text } from "@/components/common/Text";
 import { TVOptionCard } from "@/components/tv/TVOptionCard";
 import { SYNCPLAY_TV_SHEET_DISMISS_MS } from "@/constants/SyncPlay";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
+import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
-import { nextSyncPlayRepeatMode } from "@/utils/syncplay/repeatMode";
-import type { SyncPlaySeed } from "@/utils/syncplay/types";
 import { syncPlayGroupIsPlaying, useSyncPlayPanel } from "./useSyncPlayPanel";
 import { useSyncPlayQueueItems } from "./useSyncPlayQueueItems";
 

@@ -1,8 +1,8 @@
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
+import { isSyncPlayAvailable } from "@/features/syncplay/availability";
 import { useNativePlayer } from "@/providers/NativePlayerProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { isSyncPlayAvailable } from "@/utils/syncplay/availability";
 
 /**
  * Presents the native player when the group starts an item, whatever screen

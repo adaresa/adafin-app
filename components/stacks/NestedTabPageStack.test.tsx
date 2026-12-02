@@ -18,7 +18,7 @@ jest.mock("expo-router", () => {
 });
 // What the layouts draw in their headers, never rendered here.
 jest.mock("@/components/Chromecast", () => ({ Chromecast: () => null }));
-jest.mock("@/components/syncplay/SyncPlayButton", () => ({
+jest.mock("@/features/syncplay/SyncPlayButton", () => ({
   SyncPlayButton: () => null,
 }));
 jest.mock("@/components/PlatformDropdown", () => ({

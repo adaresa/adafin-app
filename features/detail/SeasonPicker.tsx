@@ -6,7 +6,6 @@ import { atom, useAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
-import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import {
   SeasonDropdown,
   type SeasonIndexState,
@@ -18,6 +17,7 @@ import {
   keepThroughDownloadRefresh,
 } from "@/features/downloads/offline-series";
 import { useSeerrSeriesRequest } from "@/features/seerr/useSeerrSeriesRequest";
+import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";

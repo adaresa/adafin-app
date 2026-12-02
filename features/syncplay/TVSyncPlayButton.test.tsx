@@ -14,7 +14,7 @@ jest.mock("@expo/vector-icons", () => ({
     return <Text>{name}</Text>;
   },
 }));
-jest.mock("@/hooks/useSyncPlaySheet", () => ({
+jest.mock("@/features/syncplay/useSyncPlaySheet", () => ({
   useSyncPlaySheet: () => mockOpen,
 }));
 jest.mock("@/providers/SyncPlayProvider", () => ({

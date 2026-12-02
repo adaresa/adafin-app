@@ -7,13 +7,13 @@ import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
-import { apiAtom } from "@/providers/JellyfinProvider";
-import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
-} from "@/utils/syncplay/queueDisplay";
-import { nextSyncPlayRepeatMode } from "@/utils/syncplay/repeatMode";
+} from "@/features/syncplay/queueDisplay";
+import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { SyncPlaySheetGroup, SyncPlaySheetRow } from "./SyncPlaySheetRow";
 
 interface Props {

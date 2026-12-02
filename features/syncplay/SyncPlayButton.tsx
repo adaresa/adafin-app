@@ -2,9 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
 import { HeaderButton } from "@/components/common/HeaderButton";
-import { useSyncPlaySheet } from "@/hooks/useSyncPlaySheet";
+import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
+import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { syncPlayQueueIds } from "@/utils/syncplay/queueItems";
 
 interface Props {
   /** What this page shows: a video, or the episodes of a season or show. */

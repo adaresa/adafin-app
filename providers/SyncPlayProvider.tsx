@@ -12,16 +12,13 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { useWebSocketContext } from "@/providers/WebSocketProvider";
-import { useSettings } from "@/utils/atoms/settings";
-import { isSyncPlayAvailable } from "@/utils/syncplay/availability";
+import { isSyncPlayAvailable } from "@/features/syncplay/availability";
 import {
   initialSyncPlaySnapshot,
   SyncPlayController,
-} from "@/utils/syncplay/controller";
-import { syncPlayLookupChunks } from "@/utils/syncplay/queueItems";
-import { createSyncPlayTransport } from "@/utils/syncplay/transport";
+} from "@/features/syncplay/controller";
+import { syncPlayLookupChunks } from "@/features/syncplay/queueItems";
+import { createSyncPlayTransport } from "@/features/syncplay/transport";
 import type {
   SyncPlayGroup,
   SyncPlayLauncher,
@@ -30,7 +27,10 @@ import type {
   SyncPlayRepeatMode,
   SyncPlayShuffleMode,
   SyncPlaySnapshot,
-} from "@/utils/syncplay/types";
+} from "@/features/syncplay/types";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { useWebSocketContext } from "@/providers/WebSocketProvider";
+import { useSettings } from "@/utils/atoms/settings";
 
 export type {
   SyncPlayGroup,
@@ -38,7 +38,7 @@ export type {
   SyncPlayLaunchRequest,
   SyncPlayPlayerAdapter,
   SyncPlayPlayerState,
-} from "@/utils/syncplay/types";
+} from "@/features/syncplay/types";
 
 interface SyncPlayContextValue extends SyncPlaySnapshot {
   enabled: boolean;
