@@ -14,7 +14,7 @@ import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
  * makes them its chips. The pages are upstream's, unchanged; each sets the
  * header More's layout gave it, since Watch's layout knows nothing of them.
  * More stays in the tree as a hidden tab group so upstream merges into it
- * keep landing (FORK.md, "The tab shell").
+ * keep landing.
  */
 const pageHeader = (title: string) => ({
   headerShown: !Platform.isTV,

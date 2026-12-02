@@ -28,7 +28,7 @@ server log, the session the server records, the receiver on the TV.
   Expo dev client waiting for Metro. Then run `bun run e2e:smoke`, or
   `python3 e2e/bench/maestro.py --flow <flow> --device <id>`. Without `--device`, a flow runs on
   the one emulator or simulator running and never on a phone: the smoke flow clears the app's
-  data. Adafin's CI does not run them (upstream's emulator workflow was removed, FORK.md);
+  data. Adafin's CI does not run them (upstream's emulator workflow was removed);
   run them locally. For local
   browsing flows, seed the optional throwaway catalog with `bun run e2e:seed` after the
   SyncPlay server setup (see `suites/syncplay/README.md`), pass `--syncplay` to the bench to hand

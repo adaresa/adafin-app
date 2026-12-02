@@ -2,7 +2,7 @@ import Foundation
 
 /// Adafin: identifiers that iOS matches against the app's own configuration,
 /// derived from the bundle identifier instead of upstream's literals, so a
-/// renamed build keeps background downloads working (FORK.md).
+/// renamed build keeps background downloads working.
 ///
 /// - `urlSession` must be the same string where the session is created and
 ///   where `handleEventsForBackgroundURLSession` recognises it.

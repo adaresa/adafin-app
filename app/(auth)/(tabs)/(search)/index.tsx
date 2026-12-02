@@ -1112,8 +1112,8 @@ export function SearchPage() {
   );
 }
 
-// Adafin: the phone's Search is ours (M13, `adafin/search/`, FORK.md "Search
-// & Add"); TV keeps upstream's page above, which the perf scenario measures.
+// Adafin: the phone's Search is ours (`adafin/search/`); TV keeps upstream's
+// page above, which the perf scenario measures.
 const AdafinSearch = Platform.isTV
   ? null
   : require("@/adafin/search/SearchScreen").SearchScreen;

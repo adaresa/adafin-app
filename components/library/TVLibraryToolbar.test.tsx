@@ -62,7 +62,7 @@ describe("TVLibraryToolbar", () => {
 
   // Movies disables Play all/Shuffle while its grid loads; tvOS can then fall
   // back to the native tab bar. Sort is always enabled and owns preferred
-  // focus instead, before and after the grid arrives (docs/conventions/tv.md).
+  // focus instead, before and after the grid arrives.
   test("on tvOS a queueable page prefers the always-enabled Sort action", async () => {
     stubReactNative({ OS: "ios", isTV: true });
     const queueable: TVLibraryToolbarAction[] = [

@@ -23,17 +23,15 @@ bun run ios
 ## Before a pull request
 
 ```bash
-bun run test    # typecheck, unit tests, bench tests, lint, format, i18n and fork checks, Expo Doctor
+bun run test    # typecheck, unit tests, bench tests, lint, format, i18n check, the guards, Expo Doctor
 bun run check   # the read-only Biome pass CI also runs
 ```
 
 - A bug fix comes with a test that fails without it.
 - New UI text goes in `translations/en.json` only.
-- Adafin's own code goes in `adafin/`. A change to a file that came from Streamyfin is kept as
-  small as possible and listed in [FORK.md](FORK.md), so later merges from Streamyfin stay
-  manageable.
-- The conventions in [docs/conventions/](docs/conventions/) and the map in
-  [CLAUDE.md](CLAUDE.md) apply.
+- TypeScript, formatted by Biome (`bun run lint`). Comments say why, not what.
+- Adafin is a hard fork of Streamyfin and no longer merges from it. A fix ported from
+  Streamyfin says which upstream commit it ports.
 
 PR titles are plain sentences, such as "Offline manhwa chapters".
 

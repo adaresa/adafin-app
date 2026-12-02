@@ -1,7 +1,6 @@
 /**
  * Upstream features Adafin turns off for now. Their code stays in place, so
- * turning one back on is this flag plus the native side listed with it in
- * FORK.md ("Features turned off").
+ * turning one back on is this flag plus the native side its comment names.
  *
  * The native side matters: the App Store's upload check reads the binary, so
  * hiding a screen is not enough to drop a permission. Each feature's native

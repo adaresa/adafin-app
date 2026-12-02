@@ -122,8 +122,7 @@ class PlaybackService : Service() {
         startPending = false
         val controller = owner
         // Answer every start with startForeground() before anything else, even
-        // when about to stop: a start left unanswered kills the process (see
-        // .claude/learned-facts/foreground-service-start-must-be-answered.md).
+        // when about to stop: a start left unanswered kills the process.
         val notification = controller?.buildNotification(this) ?: placeholderNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

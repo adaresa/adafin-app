@@ -19,7 +19,7 @@ import java.net.URISyntaxException
 
 /**
  * Which requests carry a stream's headers (the Jellyfin token, custom proxy headers): those to
- * the stream's own host and port, as the app scopes custom headers (docs/custom-headers.md). A
+ * the stream's own host and port, as the app scopes custom headers. A
  * scheme's default port counts as no port, so http://host and https://host are the same server,
  * and once the stream is on https the headers never go out over plain http. An HLS child
  * playlist, a segment or a subtitle on another host gets none, whatever sent the player there.

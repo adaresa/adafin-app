@@ -1,6 +1,6 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 // Adafin: upstream wrapped this in Sentry's getSentryExpoConfig for source-map
-// upload; crash reporting is removed (FORK.md).
+// upload; crash reporting is removed.
 const { getDefaultConfig } = require("expo/metro-config");
 
 /** @type {import('expo/metro-config').MetroConfig} */

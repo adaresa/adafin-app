@@ -82,7 +82,7 @@ describe("video jobs", () => {
     });
   });
 
-  // Kasper saw an episode sit at "Queued": upstream restores a re-enqueued
+  // An episode sat at "Queued": upstream restores a re-enqueued
   // job as queued after a relaunch and misses its started event.
   test("a queued job that receives bytes is downloading", () => {
     expect(

@@ -429,7 +429,7 @@ export function DownloadsScreen() {
 
   return (
     <OfflineModeProvider isOffline={true}>
-      {/* The plain canvas (Kasper, M12 review): no artwork wash. The scene
+      {/* The plain canvas: no artwork wash. The scene
           still gives Android's glass its blur target. */}
       <GlassScene
         style={styles.scene}

@@ -5,7 +5,7 @@
  *   bun run licenses                                  write it
  *   bun adafin/scripts/generate-licenses.ts --check   fail if it is stale
  *
- * `bun run fork:check` runs the same staleness check.
+ * `bun run guards` runs the same staleness check.
  *
  * The committed file covers npm packages and `adafin/about/nativeComponents.json`.
  * On an iOS build, after `pod install` (EAS runs `eas-build-post-install` then),

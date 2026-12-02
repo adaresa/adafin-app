@@ -87,7 +87,7 @@ describe("TVLibraries", () => {
 
   // A tab root that sets hasTVPreferredFocus pulls the focus off the tvOS tab
   // bar the moment the tab first mounts, so swiping across the bar landed on
-  // the first library. See docs/conventions/tv.md.
+  // the first library.
   test("leaves the initial focus on the tab bar", async () => {
     await renderLibraries([MOVIES, LIVE_TV]);
 

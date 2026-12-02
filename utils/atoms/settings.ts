@@ -1024,7 +1024,7 @@ export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
  * mutation helpers and a load effect.
  */
 export const effectiveSettingsAtom = atom<Settings>((get) =>
-  // Adafin: the server's advertised Seerr URL fills the gap last (FORK.md).
+  // Adafin: the server's advertised Seerr URL fills the gap last.
   withCapabilitySeerrUrl(
     resolveEffectiveSettings(
       get(settingsAtom),

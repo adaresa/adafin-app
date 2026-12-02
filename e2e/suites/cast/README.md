@@ -188,8 +188,8 @@ ends it.
 **Leaving the receiver playing, setting its volume.** `--ez stop false` ends the session
 without asking the receiver to stop: the log reads `disconnecting without stopping the
 receiver`. It is a request, not a guarantee: the receiver app keeps playing only when the
-probe's session joined it, and the session that launched it stops it at its end on both SDKs
-(`.claude/learned-facts/cast-launching-session-stops-the-receiver.md`). `--ef volume <0 to 1>` sets the
+probe's session joined it, and the session that launched it stops it at its end on both SDKs.
+`--ef volume <0 to 1>` sets the
 receiver's volume once connected (`setting the volume to 0.40`), then logs each level the
 receiver reports back as `volume=0.40 muted=false` until it disconnects. With `keep` the probe ends
 as soon as it has asked, before any report: leave `keep` off, with a `hold`, to read the level back.

@@ -2,7 +2,7 @@
   // ==========================================
   // Adafin - Recommended VS Code Extensions
   // ==========================================
-  // See CLAUDE.md and docs/conventions/ for coding standards
+  // See CONTRIBUTING.md for coding standards
 
   "recommendations": [
     // Code Quality & Formatting

@@ -136,7 +136,7 @@ describe("the network plan", () => {
   });
 });
 
-// Kasper's Mr. Robot download restarted from 0 at 29% on Wi-Fi: a moment of
+// A video download restarted from 0 at 29% on Wi-Fi: a moment of
 // "metered" from NetInfo parked it and the next event put it back.
 describe("a metered flicker", () => {
   test("is not acted on until it lasts", () => {

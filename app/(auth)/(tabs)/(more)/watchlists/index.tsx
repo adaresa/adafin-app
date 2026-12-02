@@ -129,7 +129,7 @@ const LoadFailedState: React.FC<{
 }> = ({ onRetry, retrying }) => {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
-  // docs/conventions/tv.md: no purple accent on TV, and TV text follows the
+  // No purple accent on TV, and TV text follows the
   // TV type scale. The TV home's own Retry is drawn the same way.
   const isTV = Platform.isTV;
 

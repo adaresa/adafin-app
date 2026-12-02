@@ -27,7 +27,7 @@ describe("TVFavoriteButton", () => {
     expect(requestsInitialFocus()).toBe(true);
   });
 
-  // Exactly one element per screen may ask (docs/conventions/tv.md): next to
+  // Exactly one element per screen may ask: next to
   // a Play button, or on the series page, this one must stay quiet.
   test("leaves the initial focus alone by default", async () => {
     await render(<TVFavoriteButton item={{ Id: "1" }} />);

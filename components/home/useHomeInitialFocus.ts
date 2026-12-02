@@ -8,7 +8,7 @@ let takenFor: string | null = null;
  * sign-in, for the sign-in it was mounted with. Android TV's tab bar replaces
  * the route, so Home mounts again on every press of its tab, and asking again
  * then pulled the focus off the tab bar, which only the launch may do
- * (docs/conventions/tv.md). `sessionKey` changes with every sign-in, the same
+ * (once per session). `sessionKey` changes with every sign-in, the same
  * user's included. A Home whose sign-in changes under it (an account switch
  * while Home stays mounted on tvOS) neither takes the focus for the new one nor
  * uses up its turn, and does not get it back if the first one returns. Covered

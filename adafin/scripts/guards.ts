@@ -1,5 +1,5 @@
 /**
- * Adafin fork checks, run in CI as `bun run fork:check` (FORK.md). Fails when:
+ * Adafin's guards, run by `bun run guards` in `bun run test` and in CI. Fails when:
  * - an `@sentry` package is imported, required or mocked again, or comes back
  *   into package.json or the Expo plugins;
  * - our code (`adafin/`, the Manhwa routes) imports a `@react-navigation`
@@ -12,9 +12,6 @@
  *   name, bundle identifier, Apple team, App Store app or EAS project, or
  *   any file names upstream's Expo project (push tokens are minted for it);
  * - the About screen's licence list no longer matches node_modules.
- *
- * Comments, type names and internal identifiers may keep upstream's name:
- * renaming them would turn every upstream merge into conflicts.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -233,7 +230,7 @@ if (expo.ios?.bundleIdentifier !== "com.kvaus.adafin") {
 
 // --- Licences ------------------------------------------------------------------
 // The About screen's licence list is generated from node_modules. A dependency
-// added, removed or bumped (an upstream merge, most often) leaves it stale.
+// added, removed or bumped leaves it stale.
 
 const LICENSES_FILE = "adafin/about/licenses.generated.json";
 try {
@@ -251,9 +248,8 @@ try {
 // --- Report --------------------------------------------------------------------
 
 if (problems.length > 0) {
-  console.error(`Fork check failed (${problems.length}):`);
+  console.error(`Guards failed (${problems.length}):`);
   for (const problem of problems) console.error(`  ${problem}`);
-  console.error("See FORK.md.");
   process.exit(1);
 }
-console.log("Fork check passed.");
+console.log("Guards passed.");

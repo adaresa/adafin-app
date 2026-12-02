@@ -95,7 +95,7 @@ export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + TOP_PADDING }}>
-      {/* A sibling of the list, not its header: see docs/conventions/tv.md. */}
+      {/* A sibling of the list, not its header. */}
       <Text
         style={{
           fontSize: typography.title,
