@@ -76,17 +76,8 @@ export const AppearanceSettings: React.FC = () => {
             }
           />
         </ListItem>
-        <ListItem
-          title={t("home.settings.appearance.show_upcoming_on_home")}
-          subtitle={t("home.settings.appearance.show_upcoming_on_home_hint")}
-        >
-          <SettingSwitch
-            value={settings.showUpcomingOnHome}
-            onValueChange={(value) =>
-              updateSettings({ showUpcomingOnHome: value })
-            }
-          />
-        </ListItem>
+        {/* Adafin: no "Show upcoming on Home" on the phone; its Home has no
+          Upcoming row (M10). TV's Home keeps it, set in its own settings. */}
         <ListItem
           title={t("home.settings.appearance.use_episode_images_next_up")}
           subtitle={t(

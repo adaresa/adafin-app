@@ -8,6 +8,7 @@ import {
   pageHeight,
   pageIndexAt,
   pageRetryDelay,
+  pageTops,
   pageUrl,
   pageWindow,
   parsePages,
@@ -128,6 +129,54 @@ describe("readingPosition", () => {
     layouts[3] = { y: 27000, height: 9000, isHeightMeasured: true };
     expect(readingPosition(at, 4, 18000, 2400)).toBe(3);
     expect(readingPosition(at, 4, 33600, 2400)).toBe(4);
+  });
+
+  // M10, the "9 pages left" card: a chapter opened at page 8 of 17 showed
+  // "13 / 17". The list was at page 8, but FlashList kept positions of the
+  // pages after it from before the jump, above page 8, even while scrolling
+  // on (their heights were right; the layouts below are the emulator's,
+  // rounded), and a search that took the strip as ordered landed on one.
+  test("places pages after a stale layout by their heights", () => {
+    const layouts: [number, number, boolean | undefined][] = [
+      [0, 6556, undefined],
+      [6703, 6556, undefined],
+      [13407, 6556, undefined],
+      [20110, 6556, undefined],
+      [26813, 6556, undefined],
+      [33517, 6556, undefined],
+      [40220, 6556, undefined],
+      [46923, 6597, true],
+      [14514, 6837, true],
+      [21351, 6556, undefined],
+      [28068, 6556, undefined],
+      [34785, 6556, undefined],
+      [41488, 6503, true],
+      [47991, 6636, true],
+      [54627, 6556, undefined],
+      [61184, 6556, undefined],
+      [67740, 6556, undefined],
+    ];
+    const at = (index: number) => {
+      const [y, height, isHeightMeasured] = layouts[index];
+      return { y, height, isHeightMeasured };
+    };
+    expect(readingPosition(at, 17, 46923, 914)).toBe(8);
+    // Scrolled on past page 8 (46923 + 6597): page 9, then page 10.
+    expect(readingPosition(at, 17, 58054, 914)).toBe(9);
+    expect(readingPosition(at, 17, 46923 + 6597 + 6837 + 100, 914)).toBe(10);
+    // A last page measured before the jump, left above: not the end.
+    layouts[16] = [20000, 6556, true];
+    expect(readingPosition(at, 17, 46923, 914)).toBe(8);
+  });
+
+  test("ordered layouts are taken as they are", () => {
+    const layouts = [
+      { y: 0, height: 900 },
+      { y: 1000, height: 900 },
+      { y: 2000, height: 900 },
+    ];
+    expect(pageTops((index) => layouts[index], 3)).toEqual([0, 1000, 2000]);
+    expect(pageIndexAt((index) => layouts[index], 3, 1950)).toBe(1);
   });
 
   test("a whole chapter on one screen is at its last page", () => {

@@ -13,7 +13,10 @@ export interface SectionHeaderProps {
   caption?: string;
   /** "See all", or a chevron alone when `compact`. */
   onSeeAll?: () => void;
-  /** The action as a chevron alone (Watch's shelves) instead of "See all ›". */
+  /**
+   * The action as a chevron alone, and the whole header pressable (Watch's
+   * shelves), instead of "See all ›".
+   */
   compact?: boolean;
   /** A custom action label instead of "See all" ("Last read ▾"). */
   actionLabel?: string;
@@ -51,6 +54,45 @@ export function SectionHeader({
         ? "chevronDown"
         : "chevronRight"
       : actionIcon;
+
+  // Compact, the whole header is the way in (Watch's shelves): the title,
+  // its count and the chevron are one target, read as one button.
+  if (compact && onSeeAll) {
+    return (
+      <Pressable
+        onPress={onSeeAll}
+        style={({ pressed }) => [
+          styles.header,
+          first && styles.first,
+          pressed && styles.pressed,
+        ]}
+        accessibilityRole='button'
+        accessibilityLabel={[title, count, label].filter(Boolean).join(", ")}
+      >
+        <View style={styles.titles}>
+          <TideText variant='sectionTitle'>
+            {title}
+            {count ? (
+              <TideText variant='bodySmall' color='text3' tabular>
+                {"  "}
+                {count}
+              </TideText>
+            ) : null}
+          </TideText>
+          {caption ? (
+            <TideText variant='caption' color='text3' style={styles.caption}>
+              {caption}
+            </TideText>
+          ) : null}
+        </View>
+        {icon ? (
+          <View style={styles.action}>
+            <TideIcon name={icon} size={16} color={tide.text2} />
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  }
 
   return (
     <View style={[styles.header, first && styles.first]}>

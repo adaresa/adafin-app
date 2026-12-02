@@ -1,3 +1,3 @@
-import { ManhwaLibraryScreen } from "@/adafin/manhwa/library/ManhwaLibraryScreen";
+import { ReadScreen } from "@/adafin/read/ReadScreen";
 
-export default ManhwaLibraryScreen;
+export default ReadScreen;

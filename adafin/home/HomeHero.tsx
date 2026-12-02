@@ -123,6 +123,10 @@ export interface HomeHeroProps {
   /** Shows marked favourite, for the follow button of a new episode. */
   favoriteSeriesIds: ReadonlySet<string>;
   onAction: (action: HomeAction) => void;
+  /** Top right instead of Cast, SyncPlay and the avatar (Read's hero). */
+  trailing?: ReactNode;
+  /** The tab's title instead of the Adafin mark (Read's hero). */
+  heading?: string;
 }
 
 /**
@@ -135,6 +139,8 @@ export function HomeHero({
   pages,
   favoriteSeriesIds,
   onAction,
+  trailing,
+  heading,
 }: HomeHeroProps) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -161,7 +167,8 @@ export function HomeHero({
                 ? () => onAction({ kind: "open", href: model.open! })
                 : undefined
             }
-            trailing={<HomeTopActions />}
+            trailing={trailing ?? <HomeTopActions />}
+            heading={heading}
             // Each page draws its own dots: they travel with the swipe.
             pages={{ count: pages.length, index: at }}
           />
@@ -204,6 +211,8 @@ export function HomeHero({
       favoriteSeriesIds,
       downloadChapters,
       t,
+      trailing,
+      heading,
     ],
   );
 

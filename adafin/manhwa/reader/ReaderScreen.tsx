@@ -185,6 +185,7 @@ const ReaderStrip: React.FC<StripProps> = ({
     seriesId,
     pages,
     openedAt,
+    chapterNumber: chapter?.number,
   });
 
   const urlOf = useCallback(

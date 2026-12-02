@@ -1,31 +1,18 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import {
-  HeaderButton,
-  HeaderButtonGroup,
-} from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
-import useRouter from "@/hooks/useAppRouter";
+import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { AccountButton } from "./AccountButton";
 
 /**
- * The Watch root's header buttons (mockup A, Watch): Favorites, which More
- * held until now, the upstream display options when the server allows them,
- * and the account avatar last.
+ * The Watch root's header buttons (mockup A, Watch): the account avatar.
+ *
+ * M10 moved Favorites into the root's chips. Upstream's layout still hands
+ * over its display options (row or list, poster or cover); they styled the
+ * library list the phone's Watch root no longer shows, so they are not drawn.
+ * The prop stays so the layout, an upstream file, needs no change.
  */
-export function WatchHeaderButtons({ options }: { options?: ReactNode }) {
-  const { t } = useTranslation();
-  const router = useRouter();
+export function WatchHeaderButtons(_props: { options?: ReactNode }) {
   return (
     <HeaderButtonGroup>
-      <HeaderButton
-        onPress={() => router.push("/favorites")}
-        accessibilityRole='button'
-        accessibilityLabel={t("tabs.favorites")}
-      >
-        <HeaderIcon name='favorite' />
-      </HeaderButton>
-      {options || null}
       <AccountButton />
     </HeaderButtonGroup>
   );

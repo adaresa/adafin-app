@@ -99,10 +99,16 @@ same change as the code.
 | `app/(auth)/(tabs)/(home)/_layout.tsx` | M9: Home's root has no header on the phone either (its other options stay, for the back title) | The featured hero draws the mark, Cast, SyncPlay and the avatar itself; upstream's Downloads button, set from `Home.tsx`, is gone with it |
 | `translations/en.json` | M9: `adafin.home.*`, and `adafin.shell.profile*` for the account sheet's profiles row | Home's text |
 | `CLAUDE.md`, `.claude/learned-facts/intro-modal-trigger-location.md` | M9: the intro sheet's trigger is in `adafin/home/useHomeLifecycle.ts` on the phone | It moved with Home |
+| `app/(auth)/(tabs)/(libraries)/index.tsx` | M10: renders `adafin/watch/WatchScreen` on the phone, upstream's `TVLibraries` on TV (upstream's phone `Libraries` list is no longer drawn) | Watch (below) |
+| `components/PlayButton.tsx` | M10: the Chromecast-or-device choice moved, unchanged, into an exported hook `useCastOrDevicePlay` in the same file, which the button calls; a request with no quality casts at the settings' default | Home's Continue and hero ask it the same way (below). On a merge, upstream changes to the old `handleNormalPlayFlow` body land in the hook |
+| `components/settings/AppearanceSettings.tsx` | M10: the "Show upcoming on Home" switch removed | The phone's Home has no Upcoming row; TV's Home keeps its own switch in `settings.tv.tsx` |
+| `app/(auth)/(account)/settings/plugins/streamystats/page.tsx` | M10: the movie, series and promoted-watchlist recommendation switches removed (their state and save code untouched) | The phone's Home has no Streamystats rows; TV's Home still reads the settings |
+| `translations/en.json`, `scripts/i18n-keys.config.json` | M10: `adafin.read.*`, `adafin.watch.*`, Home's menu words; the keys of the removed switches and of the old Manhwa library removed; `adafin.watch.titles_count_one` allow-listed | The new screens' text |
+| `CLAUDE.md`, `.claude/learned-facts/flashlist-estimated-layouts-mislead-position.md` | M10: the stale positions FlashList keeps after `initialScrollIndex` | Found behind the "9 pages left" card |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
-under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/(tabs)/(saved)/`, `app/(auth)/(tabs)/(libraries)/favorites/` and `watchlists/`, the account stack's own files (`app/(auth)/(account)/_layout.tsx`, `account.tsx`, `switch-account.tsx`, `download-settings.tsx`), `app/(auth)/manhwa-reader/` and
+under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/(tabs)/(saved)/`, `app/(auth)/(tabs)/(libraries)/favorites/`, `watchlists/` and `titles/`, the account stack's own files (`app/(auth)/(account)/_layout.tsx`, `account.tsx`, `switch-account.tsx`, `download-settings.tsx`), `app/(auth)/manhwa-reader/` and
 `app/(auth)/(account)/settings/about/` (the design gallery's among them), and the draft
 `docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
 adaresa/adafin-site).
@@ -125,8 +131,10 @@ adaresa/adafin-site).
 - **Sign-out.** No upstream teardown code calls in: sign-out, the session-expiry 401, and account or server
   switches all replace `apiAtom`, and the hook that owns the session (`adafin/useAdaFinSession.ts`, mounted by the
   tabs layout) then posts `/manhwa-auth/logout` and drops it.
-- **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx` and `manhwa/series/[seriesId].tsx` re-export screens from
-  `adafin/manhwa/library/`, and `manhwa/downloads.tsx` the Downloads screen from `adafin/manhwa/downloads/`. The `manhwa/` prefix keeps them off the video tabs' shared `series/[id]` URL. The reader
+- **Routes.** `app/(auth)/(tabs)/(manhwa)/index.tsx` re-exports the Read tab (`adafin/read/`, M10) and
+  `manhwa/series/[seriesId].tsx` the series page from `adafin/manhwa/library/`; the chapter downloads live in the
+  Downloads tab (M8), and Read's own `manhwa/downloads` route went with its header button in M10. The `manhwa/`
+  prefix keeps them off the video tabs' shared `series/[id]` URL. The reader
   is `app/(auth)/manhwa-reader/[bookId].tsx`, outside the tabs like the video player, so it can hide the tab bar and
   the status bar; its layout sets both.
 
@@ -330,9 +338,9 @@ Design brief §2 (`adafin/.notes/native-app/design/design-brief.md`), Direction 
 Design brief §2, §3, §7 and §8, Direction B's featured hero over Direction A's rows. Code in `adafin/home/`; the
 phone's Home route renders it, TV keeps upstream's Home.
 
-- **Rows**, top to bottom: the featured hero, **Continue**, **New for you**, **Recently added**, then upstream's
-  optional rows when turned on (Upcoming, the plugin's custom sections, Streamystats; `HomeExtras.tsx`, in their
-  own look), and the wave with "You're up to date". A row with nothing in it is not drawn. The "Because you
+- **Rows**, top to bottom: the featured hero, **Continue**, **New for you**, **Recently added**, and the wave
+  with "You're up to date". Upstream's optional rows (Upcoming, the plugin's custom sections, Streamystats) were
+  drawn under them until M10 dropped them (below). A row with nothing in it is not drawn. The "Because you
   read / watched" row waits for the server's recommendations (S2): `HomeScreen.tsx` marks its place, nothing
   stands in for it.
 - **Data** (`useHomeFeed.ts`): every request goes out at once, each its own query under upstream's `home` family,
@@ -366,6 +374,78 @@ phone's Home route renders it, TV keeps upstream's Home.
   without a PIN or password is switched to at once, the others go to Switch user.
 - `FeaturedHero` now waits for a manhwa cover's slot of the request budget (`useAdmittedSource`, shared with
   `CardImage`).
+
+## Watch and Read (M10)
+
+Design brief §2, §3, §8 (Direction A's shelves, B's hero on Read). Code in `adafin/watch/` and `adafin/read/`;
+the phone's Watch route renders `WatchScreen`, `(libraries)/titles/[libraryId].tsx` (new) re-exports
+`WatchLibraryScreen`, Read's route re-exports `ReadScreen`. TV keeps upstream's library list; TV has no Read tab.
+
+- **Watch**, under its large title and avatar: chips for **Favorites** (when the user has any), **Watchlists** (Streamystats set
+  up and the tab not hidden, as in the account sheet), **Collections** (a box sets library) and **Live TV** (a Live
+  TV library), each opening the existing page; **Up next**, the episode in progress or the next one of each show
+  being watched (Home's own resume, next up and played-episode queries, so one request feeds both); a **shelf**
+  per Movies and Shows library, newest added first, whose header (title, count, chevron) opens that library's
+  grid (below); then **More
+  libraries** (music, home videos, mixed folders, playlists) as rows into upstream's pages; the wave. Every request
+  goes out at once under upstream's persisted `home` family, so Watch draws from disk at launch and refreshes
+  after playback. Up next plays as Home's Continue does (Chromecast asked first); a long press opens the show.
+- **A library's grid** (`WatchLibraryScreen`, `/titles/[libraryId]` in Watch's stack, titled with the library's
+  name, back to Watch): every title of one Movies or Shows library (three columns on a phone, wider cells from the
+  larger text sizes), paged, with upstream's sort options (`sortOptionsFor`), order, its filter options
+  (`useFilterOptions`), and genre and year filters, each opened in upstream's `FilterSheetContent`; the request is
+  upstream's `buildLibraryItemsQuery`. The choices are remembered per library on the device (`gridPrefs.ts`).
+  Kasper's call after the first emulator run: no segmented Movies / Shows control on the root, and each shelf opens
+  its own library's grid, so there is no all-libraries grid.
+- **Upstream's library page** (`(libraries)/[libraryId].tsx`) is no longer reached from the Movies and Shows
+  shelves. It is still what opens for the Collections chip (a box sets library), the More libraries rows (home
+  videos, music videos, mixed folders, playlists; music has its own pages), any library or playlist card upstream
+  draws with `TouchableItemRouter` (its `itemRouter` / `getItemNavigation`), TV's library list and Home rows, and
+  links to `/[libraryId]`.
+- The header's Favorites button and upstream's display options are gone from the phone's Watch root: Favorites is
+  a chip, and the options styled the library list it no longer shows (`WatchHeaderButtons` ignores them, so the
+  upstream layout is unchanged). The per-library pages are upstream's, in Tide's palette since M7.
+- **Read**: no navigation header; the **featured hero** (Home's, manhwa only: series with new chapters you have
+  started first, then what you were reading, with the download button) carries "Read" in the serif and the avatar,
+  or a plain title bar when there is nothing to feature. Then **Continue reading** (posters, "Chapter 52 · 49
+  pages left"; a tap opens the reader at its page), **New chapters** grouped **Today / This week / Earlier** with
+  "N new" (six rows, then See all), and **All series** with a count, a search field and a Last read / Title sort
+  (remembered). Offline: the series with chapters on this device. The chapter downloads button left the header:
+  the Downloads tab has them.
+- **When new chapters came**: the bridge's library lists their numbers but not their time. Read takes it from an
+  optional `newAt` on a series (not sent yet; the bridge keeps `new_chapter_at`), else from Komga's `created` date
+  of the newest new chapter in the series' chapter list (now parsed as `Chapter.addedAt`), fetched for at most 12
+  series, under the key the series page uses. Undated ones are listed under Earlier.
+- **Request +**: drawn only once `MANHWA_REQUESTS_READY` is on (M13).
+
+### Home follow-ups (M10)
+
+- **Chromecast**: tapping a video in Continue, Up next or the hero's Play asks "Chromecast / Device" when a
+  receiver is connected, through the detail page's own flow (`useCastOrDevicePlay`, above). Offline Home's
+  downloaded videos play on the device without asking.
+- **Remove from Continue**: a long press on a Continue card (Home) or a Continue reading poster (Read) opens a menu:
+  *Go to show / movie / series* and *Remove from Continue*. The title leaves both rows on this device, for this
+  user, and keeps its progress; it comes back when its last activity is newer than the one it was hidden at (you
+  watch or read further, anywhere). Stored per server and user in MMKV (`home/continueHides.ts`); when the server
+  feed offers `features.home.hide` (S1), the hide is also posted there (`{titleKey, key, activityAt}`, draft), and
+  the server's feed is expected to leave it out from then on.
+- **Optional rows dropped**: Upcoming, the plugin's custom sections and the Streamystats rows are no longer under
+  Home on the phone (`HomeExtras.tsx` deleted), and their phone switches are gone (table above). The settings stay:
+  TV's Home reads them, and a shows library's page still opens Upcoming.
+- **The "9 pages left" card** (page 8) while the reader said 13: on the emulator the card was right. The bridge,
+  Komga's chapter list and the reader's own choice all said page 8, and the reader did open there, but FlashList kept
+  positions of the pages after page 8 from before its jump to it (above page 8, and stale while scrolling on), and
+  the reader's position search took the strip as ordered, so it counted page 13, and would have saved it once you
+  scrolled. `pageTops` in `reader/pages.ts` now places every page after the first stale position right after the
+  one before it, by its height (spec in `pages.test.ts` with the emulator's layouts). The reader opens at "8 / 17"
+  and counts on from there.
+- **The newest place** (`manhwa/progress/knownPlaces.ts`), as asked: the reader also keeps the place it writes (one
+  per series, after the queue has sent it), and Home's cards, its hero, Continue's order and Read's rows apply the
+  reader's rule to the library: the device's read wins when it is at least as new as the series' `lastReadAt`; a
+  finished chapter moves on to the next one when the chapter list is cached. A card is right at once after
+  reading, before the library refetches.
+- **The status bar's backdrop** under Home's and Read's heroes fades in from `FEATURED_HERO_TEXT_REACH`, before
+  the hero's title reaches the clock (it started 120 pt too late and the title ran under the clock).
 
 ## Compliance (App Store, M6)
 

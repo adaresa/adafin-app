@@ -40,7 +40,11 @@ import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { itemThemeColorAtom } from "@/utils/atoms/primaryColor";
 import { useSettings } from "@/utils/atoms/settings";
-import { liveTvBitrateRequest, toBitrateRequest } from "@/utils/bitrate";
+import {
+  AUTO_BITRATE,
+  liveTvBitrateRequest,
+  toBitrateRequest,
+} from "@/utils/bitrate";
 import {
   castToJellyfinReceiver,
   currentReceiverName,
@@ -66,52 +70,36 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
 const ANIMATION_DURATION = 500;
 const MIN_PLAYBACK_WIDTH = 15;
 
-export const PlayButton: React.FC<Props> = ({
-  item,
-  selectedOptions,
-  colors,
-  disabled,
-}: Props) => {
-  const isOffline = useOfflineMode();
+/**
+ * Adafin: the Play button's choice between a connected Chromecast and this
+ * device, as a hook, so Home's Continue and hero ask it the same way. With no
+ * receiver connected it plays on the device at once. A request without a
+ * quality casts at the default one from the settings.
+ */
+export const useCastOrDevicePlay = () => {
   const { showActionSheetWithOptions } = useActionSheet();
   const client = useCastClient();
   const castDevice = useCastDevice();
   const mediaStatus = useCastMediaStatus();
   const { t } = useTranslation();
-  const { showModal, hideModal } = useGlobalModal();
-
-  const [globalColorAtom] = useAtom(itemThemeColorAtom);
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-
-  // Use colors prop if provided, otherwise fallback to global atom
-  const effectiveColors = colors || globalColorAtom;
-
-  const startWidth = useSharedValue(0);
-  const targetWidth = useSharedValue(0);
-  const endColor = useSharedValue(effectiveColors);
-  const startColor = useSharedValue(effectiveColors);
-  const widthProgress = useSharedValue(0);
-  const colorChangeProgress = useSharedValue(0);
   const { settings } = useSettings();
-  const lightHapticFeedback = useHaptic("light");
   const playMedia = usePlayMedia();
-  const { enabled: inSyncPlayGroup } = useSyncPlay();
 
-  const handleNormalPlayFlow = useCallback(
-    async (positionTicks: number) => {
-      if (!item) return;
-
-      const bitrateValue = toBitrateRequest(selectedOptions.bitrate);
-      const playRequest: PlayRequest = {
-        itemId: item.Id!,
-        audioIndex: selectedOptions.audioIndex,
-        subtitleIndex: selectedOptions.subtitleIndex,
-        mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
-        bitrateValue,
-        offline: isOffline,
-        playbackPositionTicks: positionTicks,
-      };
+  return useCallback(
+    async ({
+      item,
+      playRequest,
+      positionTicks,
+    }: {
+      item: BaseItemDto;
+      playRequest: PlayRequest;
+      positionTicks: number;
+    }) => {
+      const bitrateValue =
+        playRequest.bitrateValue ??
+        toBitrateRequest(settings?.defaultBitrate ?? AUTO_BITRATE);
 
       if (!client) {
         await playMedia(playRequest, { item });
@@ -206,10 +194,9 @@ export const PlayButton: React.FC<Props> = ({
                       {
                         items: [item],
                         startPositionTicks: positionTicks,
-                        mediaSourceId:
-                          selectedOptions.mediaSource?.Id ?? undefined,
-                        audioStreamIndex: selectedOptions.audioIndex,
-                        subtitleStreamIndex: selectedOptions.subtitleIndex,
+                        mediaSourceId: playRequest.mediaSourceId,
+                        audioStreamIndex: playRequest.audioIndex,
+                        subtitleStreamIndex: playRequest.subtitleIndex,
                       },
                       RECEIVER_LOAD_TIMEOUT_MS,
                     );
@@ -245,19 +232,65 @@ export const PlayButton: React.FC<Props> = ({
       );
     },
     [
-      item,
       client,
       castDevice,
       api,
       user,
       showActionSheetWithOptions,
       mediaStatus,
-      selectedOptions,
       playMedia,
-      isOffline,
       settings,
       t,
     ],
+  );
+};
+
+export const PlayButton: React.FC<Props> = ({
+  item,
+  selectedOptions,
+  colors,
+  disabled,
+}: Props) => {
+  const isOffline = useOfflineMode();
+  const client = useCastClient();
+  const { t } = useTranslation();
+  const { showModal, hideModal } = useGlobalModal();
+
+  const [globalColorAtom] = useAtom(itemThemeColorAtom);
+
+  // Use colors prop if provided, otherwise fallback to global atom
+  const effectiveColors = colors || globalColorAtom;
+
+  const startWidth = useSharedValue(0);
+  const targetWidth = useSharedValue(0);
+  const endColor = useSharedValue(effectiveColors);
+  const startColor = useSharedValue(effectiveColors);
+  const widthProgress = useSharedValue(0);
+  const colorChangeProgress = useSharedValue(0);
+  const { settings } = useSettings();
+  const lightHapticFeedback = useHaptic("light");
+  const playMedia = usePlayMedia();
+  const { enabled: inSyncPlayGroup } = useSyncPlay();
+
+  const castOrDevice = useCastOrDevicePlay();
+
+  const handleNormalPlayFlow = useCallback(
+    async (positionTicks: number) => {
+      if (!item) return;
+
+      const bitrateValue = toBitrateRequest(selectedOptions.bitrate);
+      const playRequest: PlayRequest = {
+        itemId: item.Id!,
+        audioIndex: selectedOptions.audioIndex,
+        subtitleIndex: selectedOptions.subtitleIndex,
+        mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
+        bitrateValue,
+        offline: isOffline,
+        playbackPositionTicks: positionTicks,
+      };
+      castOrDevice({ item, playRequest, positionTicks });
+    },
+    [item, selectedOptions, isOffline, castOrDevice],
   );
 
   const startPlayback = useCallback(

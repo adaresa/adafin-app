@@ -35,12 +35,15 @@ import {
   retryManhwaQuery,
   useManhwaContext,
 } from "@/adafin/manhwa/library/queries";
+import { useNewestPlace } from "@/adafin/manhwa/progress/places";
 import { manhwaTabVisibleAtom } from "@/adafin/manhwa/session/state";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
+import { applyHides } from "./continueHides";
 import {
   buildClientFeed,
+  type HomeEntry,
   type HomeFeed,
   type ManhwaSources,
   mergeRecentlyAdded,
@@ -48,6 +51,7 @@ import {
   type VideoSources,
 } from "./feed";
 import { parseServerFeed } from "./serverFeed";
+import { useContinueHides } from "./useContinueHides";
 
 const IMAGE_TYPES = ["Primary", "Backdrop", "Thumb"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,6 +71,77 @@ export const homeQueryKey = (
 
 /** Upstream's views query, shared with its Home and Watch. */
 const viewsKey = (userId: string | undefined) => ["home", "userViews", userId];
+
+/** The user's libraries, as upstream's Home asked them; Watch shares it. */
+export const userViewsQuery = (
+  api: Api | null | undefined,
+  userId: string | undefined,
+) => ({
+  queryKey: viewsKey(userId),
+  staleTime: 60_000,
+  queryFn: async () =>
+    (await getUserViewApi(api!).getUserViews({ userId })).data.Items ?? null,
+});
+
+/**
+ * Movies and episodes in progress. Watch's Up next reads the same answer
+ * (same key and request), so the two tabs share one request.
+ */
+export const fetchResume = async (
+  api: Api,
+  userId: string | undefined,
+): Promise<BaseItemDto[]> =>
+  (
+    await getLibraryApi(api).getResumeItems({
+      userId,
+      includeItemTypes: ["Movie", "Episode"],
+      limit: HOME_VIDEO_FETCH_LIMIT,
+      fields: ["DateCreated", "PrimaryImageAspectRatio"],
+      imageTypeLimit: 1,
+      enableImageTypes: [...IMAGE_TYPES],
+      enableUserData: true,
+    })
+  ).data.Items ?? [];
+
+/** The next unstarted episode of each show being watched. */
+export const fetchNextUp = async (
+  api: Api,
+  userId: string | undefined,
+): Promise<BaseItemDto[]> =>
+  (
+    await getShowApi(api).getNextUp({
+      userId,
+      limit: HOME_VIDEO_FETCH_LIMIT,
+      fields: ["DateCreated", "PrimaryImageAspectRatio"],
+      imageTypeLimit: 1,
+      enableImageTypes: [...IMAGE_TYPES],
+      enableResumable: false,
+      enableRewatching: false,
+      nextUpDateCutoff: new Date(
+        Date.now() - HOME_NEXT_UP_CUTOFF_DAYS * DAY_MS,
+      ).toISOString(),
+    })
+  ).data.Items ?? [];
+
+/** Played episodes, newest first: each show's last activity. */
+export const fetchRecentlyPlayed = async (
+  api: Api,
+  userId: string | undefined,
+): Promise<BaseItemDto[]> =>
+  (
+    await getLibraryApi(api).getItems({
+      userId,
+      recursive: true,
+      includeItemTypes: ["Episode"],
+      isPlayed: true,
+      sortBy: ["DatePlayed"],
+      sortOrder: ["Descending"],
+      limit: HOME_RECENTLY_PLAYED_LIMIT,
+      enableImages: false,
+      enableUserData: true,
+      enableTotalRecordCount: false,
+    })
+  ).data.Items ?? [];
 
 /** Library types whose latest items Home can show as cards. */
 const EXCLUDED_COLLECTIONS = new Set([
@@ -241,56 +316,17 @@ export const useHomeFeed = (): HomeFeedState => {
 
   const resume = useQuery({
     ...video("resume"),
-    queryFn: async () =>
-      (
-        await getLibraryApi(api!).getResumeItems({
-          userId,
-          includeItemTypes: ["Movie", "Episode"],
-          limit: HOME_VIDEO_FETCH_LIMIT,
-          fields: ["DateCreated", "PrimaryImageAspectRatio"],
-          imageTypeLimit: 1,
-          enableImageTypes: [...IMAGE_TYPES],
-          enableUserData: true,
-        })
-      ).data.Items ?? [],
+    queryFn: () => fetchResume(api!, userId),
   });
 
   const nextUp = useQuery({
     ...video("nextUp"),
-    queryFn: async () =>
-      (
-        await getShowApi(api!).getNextUp({
-          userId,
-          limit: HOME_VIDEO_FETCH_LIMIT,
-          fields: ["DateCreated", "PrimaryImageAspectRatio"],
-          imageTypeLimit: 1,
-          enableImageTypes: [...IMAGE_TYPES],
-          enableResumable: false,
-          enableRewatching: false,
-          nextUpDateCutoff: new Date(
-            Date.now() - HOME_NEXT_UP_CUTOFF_DAYS * DAY_MS,
-          ).toISOString(),
-        })
-      ).data.Items ?? [],
+    queryFn: () => fetchNextUp(api!, userId),
   });
 
   const recentlyPlayed = useQuery({
     ...video("recentlyPlayed"),
-    queryFn: async () =>
-      (
-        await getLibraryApi(api!).getItems({
-          userId,
-          recursive: true,
-          includeItemTypes: ["Episode"],
-          isPlayed: true,
-          sortBy: ["DatePlayed"],
-          sortOrder: ["Descending"],
-          limit: HOME_RECENTLY_PLAYED_LIMIT,
-          enableImages: false,
-          enableUserData: true,
-          enableTotalRecordCount: false,
-        })
-      ).data.Items ?? [],
+    queryFn: () => fetchRecentlyPlayed(api!, userId),
   });
 
   const favoriteSeries = useQuery({
@@ -311,11 +347,8 @@ export const useHomeFeed = (): HomeFeedState => {
 
   // Recently added stays on the device with a server feed too (brief §7.1).
   const views = useQuery({
-    queryKey: viewsKey(userId),
+    ...userViewsQuery(api, userId),
     enabled: ready,
-    staleTime: 60_000,
-    queryFn: async () =>
-      (await getUserViewApi(api!).getUserViews({ userId })).data.Items ?? null,
   });
   // Upstream's Home kept the hidden views hidden across Jellyfin 12's id change.
   useRemapHiddenLibraries(views.data, userId);
@@ -376,7 +409,16 @@ export const useHomeFeed = (): HomeFeedState => {
     latest.dataUpdatedAt,
     manhwaLibrary.dataUpdatedAt,
   );
-  const manhwaData = manhwaLibrary.data;
+  // Where the reader last was, when the bridge's library still lags (M10).
+  const newestPlace = useNewestPlace({
+    server: manhwa.server,
+    userId: manhwa.userId,
+  });
+  const libraryData = manhwaLibrary.data;
+  const manhwaData = useMemo(
+    () => libraryData?.map(newestPlace),
+    [libraryData, newestPlace],
+  );
   const manhwaSources = useMemo<ManhwaSources | undefined>(
     () => (manhwaVisible && manhwaData ? { series: manhwaData } : undefined),
     [manhwaVisible, manhwaData],
@@ -393,8 +435,12 @@ export const useHomeFeed = (): HomeFeedState => {
       // Without manhwa for this profile, the server's chapters stay out too.
       const allowed = (entry: { source: string }) =>
         manhwaVisible || entry.source !== "manhwa";
-      const shownNew = newForYou.filter(allowed);
-      const shownContinue = continueRow.filter(allowed);
+      const placed = (entry: HomeEntry): HomeEntry =>
+        entry.source === "manhwa"
+          ? { ...entry, series: newestPlace(entry.series) }
+          : entry;
+      const shownNew = newForYou.filter(allowed).map(placed);
+      const shownContinue = continueRow.filter(allowed).map(placed);
       return {
         hero: pickHero(shownNew, shownContinue),
         continue: shownContinue,
@@ -418,6 +464,7 @@ export const useHomeFeed = (): HomeFeedState => {
     deviceMerges,
     serverFeed.data,
     manhwaVisible,
+    newestPlace,
     latest.data,
     resume.data,
     nextUp.data,
@@ -427,6 +474,19 @@ export const useHomeFeed = (): HomeFeedState => {
     manhwaSources,
     now,
   ]);
+
+  // Remove from Continue (M10): the titles hidden on this device leave
+  // Continue, and the hero fills its pages from what is left.
+  const { hides } = useContinueHides();
+  const shown = useMemo<HomeFeed>(() => {
+    if (hides.length === 0) return feed;
+    const continueRow = applyHides(feed.continue, hides);
+    return {
+      ...feed,
+      continue: continueRow,
+      hero: pickHero(feed.newForYou, continueRow),
+    };
+  }, [feed, hides]);
 
   // The rows Continue and the hero stand on: until they answer (or fail),
   // skeletons, so the first rows do not reorder under the thumb.
@@ -464,7 +524,7 @@ export const useHomeFeed = (): HomeFeedState => {
   };
 
   return {
-    feed,
+    feed: shown,
     loading,
     error,
     source: deviceMerges ? "device" : "server",

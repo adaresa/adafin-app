@@ -68,6 +68,7 @@
     "adafin.downloads.confirm_message_one",
     "adafin.downloads.series_summary_one",
     "adafin.media.pages_left_one",
-    "adafin.media.pages_count_one"
+    "adafin.media.pages_count_one",
+    "adafin.watch.titles_count_one"
   ]
 }
