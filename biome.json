@@ -73,20 +73,21 @@
         "**/TV*.tsx",
         "**/*.tv.tsx",
         "components/tv/**",
-        "components/seerr/tv/**"
+        "components/seerr/tv/**",
+        "features/seerr/tv/**"
       ],
       "plugins": ["./biome-plugins/tv-no-hardcoded-font-size.grit"]
     },
     {
       "includes": [
-        "{app,components,hooks,providers,utils,services}/**/*.{ts,tsx}",
+        "{app,components,design,features,hooks,providers,utils,services}/**/*.{ts,tsx}",
         "!**/*.test.{ts,tsx}",
         "!**/*.perf-test.tsx"
       ],
       "plugins": [
         {
           "path": "./biome-plugins/no-dimensions-window-in-ui.grit",
-          "includes": ["{app,components,hooks,providers}/**"]
+          "includes": ["{app,components,design,features,hooks,providers}/**"]
         },
         {
           "path": "./biome-plugins/no-hand-built-image-url.grit",

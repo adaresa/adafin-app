@@ -28,6 +28,7 @@
     "constants/**/*",
     "design/**/*",
     "e2e/**/*",
+    "features/**/*",
     "hooks/**/*",
     "modules/**/*",
     "packages/**/*",

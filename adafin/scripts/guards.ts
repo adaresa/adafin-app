@@ -36,7 +36,8 @@ const SENTRY_IMPORT =
 // the "@react-navigation/*" packages reads their context, which no navigator
 // provides, and throws "Couldn't find a navigation object" on render.
 // Type-only imports are harmless.
-const OUR_CODE = /^(adafin\/|design\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
+const OUR_CODE =
+  /^(adafin\/|design\/|features\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
 const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
 

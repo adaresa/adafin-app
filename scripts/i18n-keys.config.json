@@ -4,6 +4,8 @@
   "srcDirs": [
     "adafin",
     "app",
+    "design",
+    "features",
     "components",
     "hooks",
     "providers",
