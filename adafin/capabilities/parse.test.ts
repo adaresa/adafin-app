@@ -185,6 +185,46 @@ describe("classifyCapabilitiesResponse", () => {
     expect(seerr("ftp://seerr.example.com")).toBeUndefined();
     expect(seerr(42)).toBeUndefined();
   });
+
+  test("reads the Home feeds (S1), resolving their paths", () => {
+    const home = (value: unknown) =>
+      parseCapabilitiesDocument(
+        { schema: 1, features: { home: value } },
+        DOC_URL,
+      )?.home;
+    expect(
+      home({
+        api: 1,
+        continue: "/adafin/v1/home/continue",
+        new: "/adafin/v1/home/new",
+        hide: "/adafin/v1/home/continue/hide",
+      }),
+    ).toEqual({
+      api: 1,
+      continueUrl: "https://media.example.com/adafin/v1/home/continue",
+      newUrl: "https://media.example.com/adafin/v1/home/new",
+      hideUrl: "https://media.example.com/adafin/v1/home/continue/hide",
+    });
+    // No hide endpoint: the feeds still count.
+    expect(
+      home({ api: 1, continue: "/c", new: "/n" })?.hideUrl,
+    ).toBeUndefined();
+  });
+
+  test.each([
+    ["a newer major API", { api: 2, continue: "/c", new: "/n" }],
+    ["no continue feed", { api: 1, new: "/n" }],
+    ["no new feed", { api: 1, continue: "/c" }],
+    ["no api", { continue: "/c", new: "/n" }],
+    ["not an object", true],
+  ])("leaves Home on the device for %s", (_, value) => {
+    const result = parseCapabilitiesDocument(
+      { schema: 1, features: { home: value } },
+      DOC_URL,
+    );
+    expect(result).toBeDefined();
+    expect(result?.home).toBeUndefined();
+  });
 });
 
 describe("the capabilities cache", () => {

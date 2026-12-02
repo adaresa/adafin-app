@@ -27,19 +27,11 @@ export interface CardImageProps {
 }
 
 /**
- * A card's artwork (design brief §4.2): the image at its aspect, cropped,
- * with a hairline inner edge so dark art keeps its shape. An `inset` image
- * is a portrait cover drawn sharp on a blurred copy of itself. An image with
- * a request budget waits for its slot before its first load.
+ * The image's source once its request budget admits it (a manhwa cover waits
+ * for a slot of the bridge's `maxConcurrentRequests`), and whether it failed.
+ * Shared by the cards and the featured hero.
  */
-export function CardImage({
-  image,
-  placeholder,
-  radius = radii.image,
-  children,
-  style,
-}: CardImageProps) {
-  const reduceMotion = useReducedMotion();
+export const useAdmittedSource = (image: CardImageModel) => {
   const { uri, headers, admit } = image;
   const [admitted, setAdmitted] = useState(!admit);
   const [failed, setFailed] = useState(false);
@@ -71,6 +63,24 @@ export function CardImage({
   }, [uri, headersKey]);
 
   const source = uri && admitted ? { uri, headers } : undefined;
+  return { source, failed, setFailed };
+};
+
+/**
+ * A card's artwork (design brief §4.2): the image at its aspect, cropped,
+ * with a hairline inner edge so dark art keeps its shape. An `inset` image
+ * is a portrait cover drawn sharp on a blurred copy of itself. An image with
+ * a request budget waits for its slot before its first load.
+ */
+export function CardImage({
+  image,
+  placeholder,
+  radius = radii.image,
+  children,
+  style,
+}: CardImageProps) {
+  const reduceMotion = useReducedMotion();
+  const { source, failed, setFailed } = useAdmittedSource(image);
   const transition = reduceMotion ? 0 : duration.base;
   const showPlaceholder = !source || failed;
 

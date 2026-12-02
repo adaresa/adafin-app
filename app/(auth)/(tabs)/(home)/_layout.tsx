@@ -46,7 +46,9 @@ export default function IndexLayout() {
           // Adafin: Tide's title; the account sheet's avatar after what is
           // used while watching.
           ...tabRootHeaderOptions,
-          headerShown: !Platform.isTV,
+          // Adafin: no header on the phone either; M9's Home draws the mark
+          // and these buttons over its featured hero.
+          headerShown: false,
           headerTitle: t("tabs.home"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",

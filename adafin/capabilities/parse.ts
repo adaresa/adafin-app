@@ -14,6 +14,7 @@
 import {
   CAPABILITIES_PATH,
   CAPABILITIES_SCHEMA,
+  HOME_FEED_API_VERSION,
   MANHWA_API_VERSION,
   MANHWA_CONCURRENCY_DEFAULT,
   MANHWA_CONCURRENCY_MAX,
@@ -32,9 +33,25 @@ export interface ManhwaFeature {
   maxConcurrentRequests: number;
 }
 
+/**
+ * The server's Home feeds (design brief §7.2, milestone S1): Continue with
+ * the hides shared across devices, and New for you with followed sets and a
+ * seen-watermark. Absent, the app merges Home on the device.
+ */
+export interface HomeFeature {
+  api: number;
+  /** Absolute URLs, resolved against the document. */
+  continueUrl: string;
+  newUrl: string;
+  /** Where "Remove from Continue" is sent, when the server takes it. */
+  hideUrl?: string;
+}
+
 export interface Capabilities {
   /** Present only when offered at an API version this app speaks. */
   manhwa?: ManhwaFeature;
+  /** Present only when offered at an API version this app speaks. */
+  home?: HomeFeature;
   /** The server offers manhwa at a newer API than this app speaks. */
   manhwaNeedsUpdate: boolean;
   seerrUrl?: string;
@@ -136,6 +153,25 @@ const parseManhwa = (
 };
 
 /**
+ * `features.home`: `{ api, continue, new, hide? }`. A newer major API than
+ * this app speaks, or a missing feed URL, leaves Home on the device's merge.
+ */
+const parseHome = (
+  value: unknown,
+  documentUrl: string,
+): HomeFeature | undefined => {
+  if (!isRecord(value)) return;
+  const api = value.api;
+  if (typeof api !== "number" || !Number.isInteger(api) || api < 1) return;
+  if (api > HOME_FEED_API_VERSION) return;
+  const continueUrl = resolveReference(value.continue, documentUrl);
+  const newUrl = resolveReference(value.new, documentUrl);
+  if (!continueUrl || !newUrl) return;
+  const hideUrl = resolveReference(value.hide, documentUrl);
+  return { api, continueUrl, newUrl, ...(hideUrl ? { hideUrl } : {}) };
+};
+
+/**
  * The capabilities in a parsed document, or undefined when it is not an Adafin
  * document this app understands (no extras).
  */
@@ -147,6 +183,7 @@ export const parseCapabilitiesDocument = (
   const features = isRecord(document.features) ? document.features : {};
 
   const manhwa = parseManhwa(features.manhwa, documentUrl);
+  const home = parseHome(features.home, documentUrl);
   const seerr = isRecord(features.seerr) ? features.seerr : undefined;
   // An absolute URL only: a Seerr on a path of this server is not something
   // the document has promised.
@@ -158,6 +195,7 @@ export const parseCapabilitiesDocument = (
   return {
     ...(manhwa.feature ? { manhwa: manhwa.feature } : {}),
     manhwaNeedsUpdate: manhwa.needsUpdate,
+    ...(home ? { home } : {}),
     ...(seerrUrl ? { seerrUrl } : {}),
   };
 };

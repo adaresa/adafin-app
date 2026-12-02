@@ -95,6 +95,10 @@ same change as the code.
 | `app/(auth)/(tabs)/(tv-settings)/index.tsx`, the specs and perf tests importing settings pages, `docs/conventions/performance.md` | Import paths follow the move | Same |
 | `translations/en.json` | M8: `tabs.manhwa` removed; `adafin.shell.*` | The shell's text |
 | `CLAUDE.md` | M8: the tab groups paragraph; learned fact `hidden-tab-copy-wins-a-duplicate-url` | `CLAUDE.test.ts` pins the tab groups |
+| `app/(auth)/(tabs)/(home)/index.tsx` | M9: renders `adafin/home/HomeScreen` on the phone, upstream's `Home` on TV | Home (below) |
+| `app/(auth)/(tabs)/(home)/_layout.tsx` | M9: Home's root has no header on the phone either (its other options stay, for the back title) | The featured hero draws the mark, Cast, SyncPlay and the avatar itself; upstream's Downloads button, set from `Home.tsx`, is gone with it |
+| `translations/en.json` | M9: `adafin.home.*`, and `adafin.shell.profile*` for the account sheet's profiles row | Home's text |
+| `CLAUDE.md`, `.claude/learned-facts/intro-modal-trigger-location.md` | M9: the intro sheet's trigger is in `adafin/home/useHomeLifecycle.ts` on the phone | It moved with Home |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -289,7 +293,7 @@ Design brief §2 (`adafin/.notes/native-app/design/design-brief.md`), Direction 
   `items/page` and `series/[id]` from the shared group, which makes them its own: a downloaded movie or series opens
   in Downloads. Pages further in (a person, a collection) open in Home's copy, and a chapter title opens in Read
   (its routes name the `(manhwa)` group). Its header keeps upstream's storage button (the mockup's ⋯), so it has
-  no avatar. Home's header Downloads button still opens upstream's page inside Home until M9.
+  no avatar. Home's header Downloads button was removed in M9.
 - **Account sheet**: the avatar at the top right of Home, Watch and Read opens `/account`, the root of the
   `(auth)/(account)` stack, a modal over the tabs. It shows the user and server, Switch user or server (the saved
   servers and accounts as the sign-in screen lists them; a saved account is signed in to directly, so the one
@@ -318,8 +322,50 @@ Design brief §2 (`adafin/.notes/native-app/design/design-brief.md`), Direction 
 | `/(auth)/(tabs)/(more)/favorites`, `.../watchlists`, `.../favorites/see-all` | `/favorites`, `/watchlists`, `/favorites/see-all` in Watch |
 | `/(auth)/(tabs)/(more)/settings...` (spelled with the group) | Not routable; nothing in the app uses it any more |
 | Library tab, Manhwa tab | Watch, Read; same groups and URLs |
-| `/downloads` | Unchanged (upstream's page, inside Home); the Downloads tab is `/(auth)/(tabs)/(saved)` |
+| `/downloads` | Unchanged (upstream's page, inside Home; since M9 nothing on the phone's Home links to it); the Downloads tab is `/(auth)/(tabs)/(saved)` |
 | — | `/account`, `/switch-account`, `/download-settings` (new) |
+
+## Home (M9)
+
+Design brief §2, §3, §7 and §8, Direction B's featured hero over Direction A's rows. Code in `adafin/home/`; the
+phone's Home route renders it, TV keeps upstream's Home.
+
+- **Rows**, top to bottom: the featured hero, **Continue**, **New for you**, **Recently added**, then upstream's
+  optional rows when turned on (Upcoming, the plugin's custom sections, Streamystats; `HomeExtras.tsx`, in their
+  own look), and the wave with "You're up to date". A row with nothing in it is not drawn. The "Because you
+  read / watched" row waits for the server's recommendations (S2): `HomeScreen.tsx` marks its place, nothing
+  stands in for it.
+- **Data** (`useHomeFeed.ts`): every request goes out at once, each its own query under upstream's `home` family,
+  so all of them are written to disk and refreshed after playback and on focus as upstream's Home rows were (a
+  launch draws the last Home at once). Jellyfin: `/UserItems/Resume`, `/Shows/NextUp` (90-day cutoff), played
+  episodes by date played (each show's last activity), films and episodes by date added (`/Items`; Jellyfin's
+  `/Items/Latest` asked without a library answered with two series from one library), favourite shows, and the
+  views (only waited for when the app hides a library or the user keeps some out of "latest"). The bridge: its
+  library, under Home's own `home` key (Read's key polls every minute and is not persisted; Home writes what it
+  reads into Read's key too). Manhwa only shows while the Read tab would.
+- **The device's merge** (`feed.ts`, pure, `feed.test.ts`): *Continue* mixes episodes and films in progress, the
+  next episode of a show whose last one is finished, and manhwa series with a place to resume, by last activity
+  (`LastPlayedDate`, the show's newest play for a next up, `lastReadAt`), one card per title. *New for you*:
+  Jellyfin has no "following" or "seen", so a show is followed when watched or favourite, and an episode is new
+  when it arrived after the show was last watched and within 30 days; manhwa brings the bridge's "N new". Ordered
+  by how recently you were into the title. *Recently added*: films and shows by date added, without New for you's
+  titles; manhwa has no "added" date in the library yet. *Hero*: the new things in titles you have started, then
+  Continue, up to four pages.
+- **Taps**: a Continue video resumes in the player at its saved place (`usePlayMedia`, as a top shelf link: the
+  default tracks, SyncPlay and the native player handled there); a chapter opens the reader at its page; a long
+  press opens the title. The hero's button resumes or plays; its second button follows a show or a film
+  (favourite) or downloads a series' new chapters, or its next five unread, through the Read tab's size check.
+- **The server feed** (S1): `features.home` in the capability document (`{api, continue, new, hide?}`, parsed in
+  `adafin/capabilities/parse.ts`) switches Continue and New for you to the server's order (`serverFeed.ts`; the
+  draft contract is in its header). Authenticated as the bridge session is; a failure or an answer slower than
+  1.5 s falls back to the device's merge for the session. Nothing serves it yet.
+- **Offline**: Home lists the downloaded videos (they play from the file) and the series with downloaded
+  chapters (they open in Read), with a way to Downloads; with nothing downloaded, the offline state. A launch
+  with no connection still opens Downloads (M8).
+- **Account sheet**: a profiles row (`adafin/shell/ProfilesRow.tsx`) shows this server's saved accounts; one
+  without a PIN or password is switched to at once, the others go to Switch user.
+- `FeaturedHero` now waits for a manhwa cover's slot of the request budget (`useAdmittedSource`, shared with
+  `CardImage`).
 
 ## Compliance (App Store, M6)
 
