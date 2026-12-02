@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel, UnitModel } from "@/adafin/media/cardModel";
 import { tide } from "../colors";
@@ -12,6 +13,11 @@ export interface UnitRowProps {
   unit: UnitModel;
   /** The trailing download control; absent where a unit can't download. */
   download?: DownloadControlProps;
+  /**
+   * Drawn in the control's place instead: a control that owns its own flow
+   * (upstream's video download sheet, M11) and draws `DownloadControl`.
+   */
+  trailing?: ReactNode;
   onPress?: (unit: CardModel) => void;
   /** Mark watched or read, and the rest of the unit's menu. */
   onLongPress?: (unit: CardModel) => void;
@@ -26,6 +32,7 @@ export interface UnitRowProps {
 export function UnitRow({
   unit,
   download,
+  trailing,
   onPress,
   onLongPress,
 }: UnitRowProps) {
@@ -74,7 +81,7 @@ export function UnitRow({
           ) : null}
         </View>
       </PressableScale>
-      {download ? <DownloadControl {...download} /> : null}
+      {trailing ?? (download ? <DownloadControl {...download} /> : null)}
     </View>
   );
 }

@@ -31,6 +31,35 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
   ...props
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
+
+  return (
+    <View {...props}>
+      <RoundButton onPress={() => setModalVisible(true)} size={props.size}>
+        <HeaderIcon
+          name='remoteSession'
+          size={props.size === "large" ? undefined : 18}
+        />
+      </RoundButton>
+
+      <PlayInRemoteSessionModal
+        item={item}
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+      />
+    </View>
+  );
+};
+
+/**
+ * Adafin (M11): the button's list of sessions on its own, so the detail
+ * template's More menu opens it. On a merge, upstream changes to the modal
+ * land here.
+ */
+export const PlayInRemoteSessionModal: React.FC<{
+  item: BaseItemDto;
+  visible: boolean;
+  onClose: () => void;
+}> = ({ item, visible, onClose }) => {
   const api = useAtomValue(apiAtom);
   const { sessions, isLoading } = useAllSessions({} as useSessionsProps);
   const { t } = useTranslation();
@@ -45,84 +74,75 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
         playCommand: PlayCommand.PlayNow,
       });
 
-      setModalVisible(false);
+      onClose();
     } catch (error) {
       console.error("Error playing in remote session:", error);
     }
   };
 
   return (
-    <View {...props}>
-      <RoundButton onPress={() => setModalVisible(true)} size={props.size}>
-        <HeaderIcon
-          name='remoteSession'
-          size={props.size === "large" ? undefined : 18}
-        />
-      </RoundButton>
+    <Modal
+      animationType='slide'
+      transparent={true}
+      visible={visible}
+      onRequestClose={onClose}
+    >
+      <View style={styles.centeredView}>
+        <View style={styles.modalView}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>
+              {t("home.sessions.select_session")}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name='close' size={24} color='white' />
+            </TouchableOpacity>
+          </View>
 
-      <Modal
-        animationType='slide'
-        transparent={true}
-        visible={modalVisible}
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.centeredView}>
-          <View style={styles.modalView}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
-                {t("home.sessions.select_session")}
+          <View style={styles.modalContent}>
+            {isLoading ? (
+              <View style={styles.loadingContainer}>
+                <Loader />
+              </View>
+            ) : !sessions || sessions.length === 0 ? (
+              <Text style={styles.noSessionsText}>
+                {t("home.sessions.no_active_sessions")}
               </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Ionicons name='close' size={24} color='white' />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.modalContent}>
-              {isLoading ? (
-                <View style={styles.loadingContainer}>
-                  <Loader />
-                </View>
-              ) : !sessions || sessions.length === 0 ? (
-                <Text style={styles.noSessionsText}>
-                  {t("home.sessions.no_active_sessions")}
-                </Text>
-              ) : (
-                <FlatList
-                  data={sessions}
-                  keyExtractor={(session) => session.Id || "unknown"}
-                  renderItem={({ item: session }) => (
-                    <TouchableOpacity
-                      style={styles.sessionItem}
-                      onPress={() => handlePlayInSession(session.Id || "")}
-                    >
-                      <View style={styles.sessionInfo}>
-                        <Text style={styles.sessionName}>
-                          {session.DeviceName}
+            ) : (
+              <FlatList
+                data={sessions}
+                keyExtractor={(session) => session.Id || "unknown"}
+                renderItem={({ item: session }) => (
+                  <TouchableOpacity
+                    style={styles.sessionItem}
+                    onPress={() => handlePlayInSession(session.Id || "")}
+                  >
+                    <View style={styles.sessionInfo}>
+                      <Text style={styles.sessionName}>
+                        {session.DeviceName}
+                      </Text>
+                      <Text style={styles.sessionDetails}>
+                        {session.UserName} • {session.Client}
+                      </Text>
+                      {session.NowPlayingItem && (
+                        <Text style={styles.nowPlaying} numberOfLines={1}>
+                          {t("home.sessions.now_playing")}{" "}
+                          {session.NowPlayingItem.SeriesName
+                            ? `${session.NowPlayingItem.SeriesName} :`
+                            : ""}
+                          {session.NowPlayingItem.Name}
                         </Text>
-                        <Text style={styles.sessionDetails}>
-                          {session.UserName} • {session.Client}
-                        </Text>
-                        {session.NowPlayingItem && (
-                          <Text style={styles.nowPlaying} numberOfLines={1}>
-                            {t("home.sessions.now_playing")}{" "}
-                            {session.NowPlayingItem.SeriesName
-                              ? `${session.NowPlayingItem.SeriesName} :`
-                              : ""}
-                            {session.NowPlayingItem.Name}
-                          </Text>
-                        )}
-                      </View>
-                      <Ionicons name='play-sharp' size={20} color='#888' />
-                    </TouchableOpacity>
-                  )}
-                  contentContainerStyle={styles.listContent}
-                />
-              )}
-            </View>
+                      )}
+                    </View>
+                    <Ionicons name='play-sharp' size={20} color='#888' />
+                  </TouchableOpacity>
+                )}
+                contentContainerStyle={styles.listContent}
+              />
+            )}
           </View>
         </View>
-      </Modal>
-    </View>
+      </View>
+    </Modal>
   );
 };
 

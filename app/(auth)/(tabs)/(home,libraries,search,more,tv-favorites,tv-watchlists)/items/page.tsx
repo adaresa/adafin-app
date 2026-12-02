@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { DetailItemContent } from "@/adafin/detail/video/DetailItemContent";
 import { Text } from "@/components/common/Text";
-import { ItemContent } from "@/components/ItemContent";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 
@@ -69,7 +69,9 @@ const Page: React.FC = () => {
     <OfflineModeProvider isOffline={isOffline}>
       <View className='flex flex-1 relative'>
         {/* Always render ItemContent - it handles loading state internally on TV */}
-        <ItemContent
+        {/* Adafin (M11): films and episodes on the phone use the detail
+            template; everything else is upstream's ItemContent. */}
+        <DetailItemContent
           item={item}
           itemWithSources={itemWithSources}
           isLoading={isLoading}

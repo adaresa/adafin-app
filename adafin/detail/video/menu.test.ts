@@ -1,0 +1,114 @@
+import { trailerUrl, type VideoMenuContext, videoMenuEntries } from "./menu";
+
+const base: VideoMenuContext = {
+  item: { Type: "Movie" },
+  offline: false,
+  isAdmin: false,
+  hideRemoteSession: false,
+  watchlists: false,
+  remotePlayable: true,
+};
+
+describe("videoMenuEntries", () => {
+  test("a plain film online has nothing beyond its playback choices", () => {
+    expect(videoMenuEntries(base)).toEqual([]);
+  });
+
+  test("offers the trailer when the item has one", () => {
+    const item: VideoMenuContext["item"] = {
+      Type: "Movie",
+      RemoteTrailers: [{ Url: "https://example.com/t" }],
+    };
+    expect(videoMenuEntries({ ...base, item })).toEqual(["trailer"]);
+    // Offline there is no way to open it.
+    expect(videoMenuEntries({ ...base, item, offline: true })).toEqual([]);
+  });
+
+  test("an episode goes to its show", () => {
+    expect(
+      videoMenuEntries({ ...base, item: { Type: "Episode", SeriesId: "s1" } }),
+    ).toEqual(["series"]);
+  });
+
+  test("marks the season on screen watched, or unwatched once it all is", () => {
+    expect(
+      videoMenuEntries({
+        ...base,
+        item: { Type: "Series" },
+        seasonEpisodes: [{ UserData: { Played: true } }, { UserData: {} }],
+      }),
+    ).toEqual(["seasonPlayed"]);
+    expect(
+      videoMenuEntries({
+        ...base,
+        item: { Type: "Series" },
+        seasonEpisodes: [{ UserData: { Played: true } }],
+      }),
+    ).toEqual(["seasonUnplayed"]);
+  });
+
+  test("shuffles from two playable episodes, offline too", () => {
+    const series = { ...base, item: { Type: "Series" as const } };
+    expect(videoMenuEntries({ ...series, shuffleCount: 1 })).toEqual([]);
+    expect(
+      videoMenuEntries({ ...series, offline: true, shuffleCount: 2 }),
+    ).toEqual(["shuffle"]);
+  });
+
+  test("offers watchlists only with Streamystats, online", () => {
+    expect(videoMenuEntries({ ...base, watchlists: true })).toEqual([
+      "watchlist",
+    ]);
+    expect(
+      videoMenuEntries({ ...base, watchlists: true, offline: true }),
+    ).toEqual([]);
+  });
+
+  test("offers another session to administrators who keep the button", () => {
+    expect(videoMenuEntries({ ...base, isAdmin: true })).toEqual([
+      "remoteSession",
+    ]);
+    expect(
+      videoMenuEntries({ ...base, isAdmin: true, hideRemoteSession: true }),
+    ).toEqual([]);
+    expect(
+      videoMenuEntries({ ...base, isAdmin: true, remotePlayable: false }),
+    ).toEqual([]);
+    expect(videoMenuEntries(base)).toEqual([]);
+  });
+
+  test("keeps one order: trailer, show, season, shuffle, watchlist, session", () => {
+    expect(
+      videoMenuEntries({
+        ...base,
+        item: {
+          Type: "Episode",
+          SeriesId: "s1",
+          RemoteTrailers: [{ Url: "https://example.com/t" }],
+        },
+        seasonEpisodes: [{ UserData: {} }],
+        shuffleCount: 3,
+        watchlists: true,
+        isAdmin: true,
+      }),
+    ).toEqual([
+      "trailer",
+      "series",
+      "seasonPlayed",
+      "shuffle",
+      "watchlist",
+      "remoteSession",
+    ]);
+  });
+});
+
+describe("trailerUrl", () => {
+  test("is the first trailer with a link", () => {
+    expect(
+      trailerUrl({
+        RemoteTrailers: [{ Name: "no link" }, { Url: "https://example.com/2" }],
+      }),
+    ).toBe("https://example.com/2");
+    expect(trailerUrl({})).toBeUndefined();
+  });
+});

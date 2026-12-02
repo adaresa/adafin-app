@@ -111,6 +111,19 @@ interface DownloadProps extends ViewProps {
   title?: string;
   subtitle?: string;
   size?: "default" | "large";
+  /**
+   * Adafin (M11): draws the button instead of the round one, from the same
+   * state and press. The detail template draws Tide's download control.
+   */
+  renderTrigger?: (trigger: DownloadItemsTrigger) => React.ReactNode;
+}
+
+/** Adafin (M11): what `renderTrigger` is given. */
+export interface DownloadItemsTrigger {
+  status: "none" | "queued" | "downloading" | "done";
+  /** 0–1 while downloading. */
+  progress: number;
+  onPress: () => void;
 }
 
 export const DownloadItems: React.FC<DownloadProps> = ({
@@ -120,6 +133,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   title = "Download",
   subtitle = "",
   size = "default",
+  renderTrigger,
   ...props
 }) => {
   const [api] = useAtom(apiAtom);
@@ -458,11 +472,31 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     }
   };
 
+  // Adafin (M11): the same states renderButtonContent draws.
+  const triggerStatus = (): DownloadItemsTrigger["status"] => {
+    const shouldShowProgress =
+      itemIds.length === 1
+        ? itemsProcesses.length > 0
+        : itemsInProgressOrQueued > 1;
+    if (processes.length > 0 && shouldShowProgress) return "downloading";
+    if (itemsQueued) return "queued";
+    if (allItemsDownloaded) return "done";
+    return "none";
+  };
+
   return (
     <View {...props}>
-      <RoundButton size={size} onPress={onButtonPress}>
-        {renderButtonContent()}
-      </RoundButton>
+      {renderTrigger ? (
+        renderTrigger({
+          status: triggerStatus(),
+          progress: Math.min(1, Math.max(0, progress / 100)),
+          onPress: onButtonPress,
+        })
+      ) : (
+        <RoundButton size={size} onPress={onButtonPress}>
+          {renderButtonContent()}
+        </RoundButton>
+      )}
       <BottomSheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
@@ -597,12 +631,14 @@ export const DownloadItems: React.FC<DownloadProps> = ({
 export const DownloadSingleItem: React.FC<{
   size?: "default" | "large";
   item: BaseItemDto;
-}> = ({ item, size = "default" }) => {
+  renderTrigger?: DownloadProps["renderTrigger"];
+}> = ({ item, size = "default", renderTrigger }) => {
   if (Platform.isTV) return;
 
   return (
     <DownloadItems
       size={size}
+      renderTrigger={renderTrigger}
       title={
         item.Type === "Episode"
           ? t("item_card.download.download_episode")

@@ -44,20 +44,21 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   colors?: ThemeColors;
 }
 
-export const MediaSourceButton: React.FC<Props> = ({
+/**
+ * Adafin: the button's menu (quality, version, audio, subtitles) as a hook
+ * (M11), so the detail template's More menu offers the same choices. The
+ * button calls it; on a merge, upstream changes to the menu land here.
+ */
+export const useMediaOptionGroups = ({
   item,
   selectedOptions,
   setSelectedOptions,
-  colors,
-}: Props) => {
+}: Pick<
+  Props,
+  "item" | "selectedOptions" | "setSelectedOptions"
+>): OptionGroup[] => {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const [open, setOpen] = useState(false);
-
-  const effectiveColors = colors || {
-    primary: "#7c3aed",
-    text: "#000000",
-  };
 
   useEffect(() => {
     const firstMediaSource = item?.MediaSources?.[0];
@@ -202,6 +203,29 @@ export const MediaSourceButton: React.FC<Props> = ({
     setSelectedOptions,
     settings,
   ]);
+
+  return optionGroups;
+};
+
+export const MediaSourceButton: React.FC<Props> = ({
+  item,
+  selectedOptions,
+  setSelectedOptions,
+  colors,
+}: Props) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  const effectiveColors = colors || {
+    primary: "#7c3aed",
+    text: "#000000",
+  };
+
+  const optionGroups = useMediaOptionGroups({
+    item,
+    selectedOptions,
+    setSelectedOptions,
+  });
 
   const size = MEDIA_OPTIONS_BUTTON_SIZE;
   const trigger = (

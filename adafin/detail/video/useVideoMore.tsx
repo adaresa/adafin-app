@@ -1,0 +1,192 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { useAtomValue } from "jotai";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, Linking } from "react-native";
+import {
+  type OptionGroup,
+  PlatformDropdown,
+} from "@/components/PlatformDropdown";
+import { PlayInRemoteSessionModal } from "@/components/PlayInRemoteSession";
+import {
+  WatchlistSheet,
+  type WatchlistSheetRef,
+} from "@/components/watchlists/WatchlistSheet";
+import useRouter from "@/hooks/useAppRouter";
+import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
+import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
+import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
+import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { userAtom } from "@/utils/atoms/api";
+import { useSettings } from "@/utils/atoms/settings";
+import { canPlayInRemoteSession } from "@/utils/jellyfin/media/isPlayableItem";
+import type { DetailAction } from "../DetailActions";
+import { trailerUrl, type VideoMenuEntry, videoMenuEntries } from "./menu";
+
+/**
+ * Lets the menu close before a sheet of its own opens: on Android the menu
+ * is itself a bottom sheet.
+ */
+const afterMenu = (run: () => void) => setTimeout(run, 0);
+
+interface Options {
+  item: BaseItemDto;
+  /** Series page: the season on screen and its name. */
+  season?: { name: string; episodes: BaseItemDto[] };
+  /** Series page: every episode, for Shuffle. */
+  allEpisodes?: BaseItemDto[];
+  /** Film or episode page: quality, version, audio, subtitles. */
+  playbackGroups?: OptionGroup[];
+}
+
+/**
+ * The template's More action for a video page (brief §4.4 slot 4): the
+ * controls upstream drew in the header and beside Play, as one menu. On
+ * iOS it is the system menu (choices as submenus, "Audio: English"), on
+ * Android a sheet: upstream's `PlatformDropdown` either way.
+ */
+export function useVideoMore({
+  item,
+  season,
+  allEpisodes,
+  playbackGroups,
+}: Options): { action: DetailAction; overlays: ReactNode } {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const isOffline = useOfflineMode();
+  const user = useAtomValue(userAtom);
+  const { settings } = useSettings();
+  const streamystats = useStreamystatsEnabled();
+  const { startShuffle } = useShuffleQueue();
+  const markSeason = useMarkAsPlayed(season?.episodes ?? []);
+  const watchlistRef = useRef<WatchlistSheetRef>(null);
+  const [open, setOpen] = useState(false);
+  const [remoteOpen, setRemoteOpen] = useState(false);
+
+  const watchlists = streamystats && !settings.hideWatchlistsTab;
+  const shuffleCount = allEpisodes ? playableQueueItems(allEpisodes).length : 0;
+  const entries = videoMenuEntries({
+    item,
+    offline: isOffline,
+    isAdmin: Boolean(user?.Policy?.IsAdministrator),
+    hideRemoteSession: Boolean(settings.hideRemoteSessionButton),
+    watchlists,
+    remotePlayable: canPlayInRemoteSession(item),
+    seasonEpisodes: season?.episodes,
+    shuffleCount,
+  });
+
+  const run = useCallback(
+    (entry: VideoMenuEntry) => {
+      switch (entry) {
+        case "trailer": {
+          const url = trailerUrl(item);
+          if (!url) return;
+          Linking.openURL(url).catch(() =>
+            Alert.alert(t("common.no_trailer_available")),
+          );
+          return;
+        }
+        case "series":
+          if (item.SeriesId) {
+            router.push({
+              pathname: "/series/[id]",
+              params: { id: item.SeriesId },
+            });
+          }
+          return;
+        case "seasonPlayed":
+          void markSeason(true);
+          return;
+        case "seasonUnplayed":
+          void markSeason(false);
+          return;
+        case "shuffle":
+          if (allEpisodes) startShuffle(allEpisodes, { isOffline });
+          return;
+        case "watchlist":
+          afterMenu(() => watchlistRef.current?.open(item));
+          return;
+        case "remoteSession":
+          afterMenu(() => setRemoteOpen(true));
+          return;
+      }
+    },
+    [item, t, router, markSeason, allEpisodes, startShuffle, isOffline],
+  );
+
+  const label = useCallback(
+    (entry: VideoMenuEntry): string => {
+      switch (entry) {
+        case "trailer":
+          return t("adafin.detail.menu.trailer");
+        case "series":
+          return t("adafin.detail.menu.series");
+        case "seasonPlayed":
+          return t("adafin.detail.menu.season_played", {
+            season: season?.name ?? "",
+          });
+        case "seasonUnplayed":
+          return t("adafin.detail.menu.season_unplayed", {
+            season: season?.name ?? "",
+          });
+        case "shuffle":
+          return t("adafin.detail.menu.shuffle");
+        case "watchlist":
+          return t("adafin.detail.menu.watchlist");
+        case "remoteSession":
+          return t("adafin.detail.menu.remote_session");
+      }
+    },
+    [t, season?.name],
+  );
+
+  const groups = useMemo<OptionGroup[]>(() => {
+    const actions: OptionGroup = {
+      options: entries.map((entry) => ({
+        type: "action" as const,
+        label: label(entry),
+        onPress: () => run(entry),
+      })),
+    };
+    return [
+      ...(actions.options.length > 0 ? [actions] : []),
+      ...(playbackGroups ?? []),
+    ];
+  }, [entries.join(","), label, run, playbackGroups]);
+
+  const action: DetailAction = {
+    key: "more",
+    label: t("adafin.detail.more_action"),
+    icon: "moreCircle",
+    accessibilityLabel: t("adafin.detail.more_options"),
+    onPress: groups.length > 0 ? () => setOpen(true) : undefined,
+    wrap:
+      groups.length > 0
+        ? (cell) => (
+            <PlatformDropdown
+              groups={groups}
+              trigger={cell}
+              title={t("adafin.detail.more_options")}
+              open={open}
+              onOpenChange={setOpen}
+            />
+          )
+        : undefined,
+  };
+
+  const overlays = (
+    <>
+      {watchlists && !isOffline ? <WatchlistSheet ref={watchlistRef} /> : null}
+      {entries.includes("remoteSession") ? (
+        <PlayInRemoteSessionModal
+          item={item}
+          visible={remoteOpen}
+          onClose={() => setRemoteOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+
+  return { action, overlays };
+}

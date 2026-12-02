@@ -43,6 +43,12 @@ const ICONS = {
   music: { ios: "music.note", android: "music_note" },
   video: { ios: "video", android: "videocam" },
   folder: { ios: "folder", android: "folder" },
+  /** The detail template's actions row (M11). */
+  favoriteFilled: { ios: "heart.fill", android: "favorite" },
+  watched: { ios: "checkmark.circle", android: "check_circle_outline" },
+  watchedFilled: { ios: "checkmark.circle.fill", android: "check_circle" },
+  moreCircle: { ios: "ellipsis.circle", android: "more_horiz" },
+  read: { ios: "book.fill", android: "menu_book" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;

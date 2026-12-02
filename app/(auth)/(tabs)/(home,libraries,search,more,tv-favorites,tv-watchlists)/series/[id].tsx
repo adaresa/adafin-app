@@ -4,6 +4,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
+import { ShowDetailScreen } from "@/adafin/detail/video/ShowDetailScreen";
 import { AddToFavorites } from "@/components/AddToFavorites";
 import {
   SingleItemDownloadedIcon,
@@ -260,4 +261,6 @@ const page: React.FC = () => {
   );
 };
 
-export default page;
+// Adafin (M11): the phone's show page is the detail template; TV keeps
+// upstream's page above.
+export default Platform.isTV ? page : ShowDetailScreen;
