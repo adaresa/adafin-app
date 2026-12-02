@@ -13,7 +13,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRequestSheet } from "@/adafin/search/useRequestSheet";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { Loader } from "@/components/Loader";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -27,6 +26,7 @@ import { aspect, layout, sizes } from "@/design/space";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
+import { useRequestSheet } from "@/features/search/useRequestSheet";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useFavorite } from "@/hooks/useFavorite";

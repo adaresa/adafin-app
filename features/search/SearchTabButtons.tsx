@@ -1,7 +1,7 @@
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Tag } from "@/components/GenreTags";
-import type { SearchType } from "@/components/search/searchFilters";
 import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
+import type { SearchType } from "@/features/search/searchFilters";
 
 // @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
 // A static top-level import crashes the route tree on tvOS at module load.

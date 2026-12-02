@@ -5,7 +5,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Text } from "../common/Text";
+import { Text } from "../../components/common/Text";
 
 interface Props {
   isLoading: boolean;

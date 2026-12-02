@@ -16,7 +16,6 @@ import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
 import { READ_SORT_STORAGE_KEY } from "@/adafin/constants";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/adafin/media/fromManhwa";
-import { manhwaRequestsOn } from "@/adafin/search/gating";
 import { AccountButton } from "@/adafin/shell/AccountButton";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
@@ -53,6 +52,7 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
+import { manhwaRequestsOn } from "@/features/search/gating";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { storage } from "@/utils/mmkv";

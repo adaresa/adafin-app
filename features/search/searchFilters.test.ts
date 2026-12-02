@@ -1,4 +1,4 @@
-import { showSearchSort } from "@/components/search/searchFilters";
+import { showSearchSort } from "@/features/search/searchFilters";
 
 describe("showSearchSort", () => {
   // Both tabs sort their results now, so the tab has no say. On Discover,

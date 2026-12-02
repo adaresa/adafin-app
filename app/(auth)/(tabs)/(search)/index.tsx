@@ -32,27 +32,27 @@ import {
   getItemNavigation,
   TouchableItemRouter,
 } from "@/components/common/TouchableItemRouter";
-import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
-import { SearchItemWrapper } from "@/components/search/SearchItemWrapper";
-import { SearchSortMenu } from "@/components/search/SearchSortMenu";
-import { SearchTabButtons } from "@/components/search/SearchTabButtons";
+import {
+  SeerrIndexPage,
+  SeerrSearchSort,
+} from "@/components/seerr/SeerrIndexPage";
+import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
+import { LoadingSkeleton } from "@/features/search/LoadingSkeleton";
+import { SearchItemWrapper } from "@/features/search/SearchItemWrapper";
+import { SearchSortMenu } from "@/features/search/SearchSortMenu";
+import { SearchTabButtons } from "@/features/search/SearchTabButtons";
 import {
   type SearchType,
   showSearchSort,
-} from "@/components/search/searchFilters";
+} from "@/features/search/searchFilters";
 import {
   LIBRARY_SORTS,
   type LibrarySort,
   type SortOrder,
   sortLibraryResults,
   sortSeerrResults,
-} from "@/components/search/searchSort";
-import { TVSearchPage } from "@/components/search/TVSearchPage";
-import {
-  SeerrIndexPage,
-  SeerrSearchSort,
-} from "@/components/seerr/SeerrIndexPage";
-import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
+} from "@/features/search/searchSort";
+import { TVSearchPage } from "@/features/search/TVSearchPage";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
@@ -83,7 +83,7 @@ const exampleSearches = [
 ];
 
 // The people and studio requests are covered by utils/jellyfin/search.test.ts,
-// the TV's studio section by components/search/TVSearchPage.test.tsx.
+// the TV's studio section by features/search/TVSearchPage.test.tsx.
 /** Side of an artist's round photo in the search results, in points. */
 const SEARCH_ARTIST_ARTWORK_SIZE = 80;
 
@@ -837,7 +837,7 @@ export function SearchPage() {
                 t={t}
               />
             )}
-            {/* Covered by components/search/searchFilters.test.ts. */}
+            {/* Covered by features/search/searchFilters.test.ts. */}
             {showSearchSort(debouncedSearch) && (
               <SearchSortMenu
                 sorts={sortMenu.sorts}
@@ -1112,11 +1112,11 @@ export function SearchPage() {
   );
 }
 
-// The phone's Search is in `adafin/search/`; TV keeps the page above, which
+// The phone's Search is in `features/search/`; TV keeps the page above, which
 // the perf scenario measures.
 const AdafinSearch = Platform.isTV
   ? null
-  : require("@/adafin/search/SearchScreen").SearchScreen;
+  : require("@/features/search/SearchScreen").SearchScreen;
 
 export default function SearchRoute() {
   return AdafinSearch ? <AdafinSearch /> : <SearchPage />;

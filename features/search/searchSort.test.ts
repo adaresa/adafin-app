@@ -3,7 +3,7 @@ import {
   SeerrSearchSort,
   sortLibraryResults,
   sortSeerrResults,
-} from "@/components/search/searchSort";
+} from "@/features/search/searchSort";
 
 const item = (
   name: string,

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Pressable, Text } from "react-native";
-import { TVSearchTabBadges } from "@/components/search/TVSearchTabBadges";
+import { TVSearchTabBadges } from "@/features/search/TVSearchTabBadges";
 
 // The real button pulls the TV focus animation in; the row only needs
 // something to press that shows its label and value.

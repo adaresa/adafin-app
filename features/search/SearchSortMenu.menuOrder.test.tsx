@@ -1,6 +1,6 @@
 import { menuOrder } from "@expo/ui/swift-ui/modifiers";
 import { render, screen } from "@testing-library/react-native";
-import { SearchSortMenu } from "@/components/search/SearchSortMenu";
+import { SearchSortMenu } from "@/features/search/SearchSortMenu";
 import { renderedMenuModifiers } from "@/test-utils/swiftUi";
 
 describe("SearchSortMenu on iOS", () => {

@@ -7,22 +7,22 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import Discover from "@/components/seerr/discover/Discover";
 import {
   SeerrSearchSort,
   type SortOrder,
   sortSeerrResults,
-} from "@/components/search/searchSort";
-import Discover from "@/components/seerr/discover/Discover";
+} from "@/features/search/searchSort";
 import { useSeerr } from "@/hooks/useSeerr";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
 import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { useReactNavigationQuery } from "@/utils/useReactNavigationQuery";
+import { LoadingSkeleton } from "../../features/search/LoadingSkeleton";
+import { SearchItemWrapper } from "../../features/search/SearchItemWrapper";
 import { Text } from "../common/Text";
 import SeerrPoster from "../posters/SeerrPoster";
-import { LoadingSkeleton } from "../search/LoadingSkeleton";
-import { SearchItemWrapper } from "../search/SearchItemWrapper";
 import PersonPoster from "./PersonPoster";
 
 // The sort moved next to the search screen's other sorts; its importers keep

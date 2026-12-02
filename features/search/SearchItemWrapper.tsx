@@ -3,7 +3,7 @@ import { useAtom } from "jotai";
 import type React from "react";
 import type { PropsWithChildren } from "react";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { Text } from "../common/Text";
+import { Text } from "../../components/common/Text";
 
 type SearchItemWrapperProps<T> = {
   items?: T[];

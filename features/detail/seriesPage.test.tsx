@@ -59,7 +59,7 @@ jest.mock("@/features/detail/video/useVideoMore", () => ({
 jest.mock("@/features/detail/video/useSeriesRequest", () => ({
   useSeriesRequest: () => undefined,
 }));
-jest.mock("@/adafin/search/useRequestSheet", () => ({
+jest.mock("@/features/search/useRequestSheet", () => ({
   useRequestSheet: () => ({ open: () => {}, sheet: null }),
 }));
 jest.mock("@jellyfin/sdk/lib/utils/api", () => ({

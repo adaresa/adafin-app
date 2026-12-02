@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useMemo } from "react";
-import type { RequestTarget } from "@/adafin/search/RequestSheet";
+import type { RequestTarget } from "@/features/search/RequestSheet";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useSeerr } from "@/hooks/useSeerr";
 import { canRequestTv } from "@/utils/seerr/requests";

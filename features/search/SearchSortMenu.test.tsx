@@ -4,7 +4,7 @@ import { stubReactNative } from "@/test-utils/reactNative";
 stubReactNative({ OS: "android" });
 
 const { SearchSortMenu } =
-  require("@/components/search/SearchSortMenu") as typeof import("@/components/search/SearchSortMenu");
+  require("@/features/search/SearchSortMenu") as typeof import("@/features/search/SearchSortMenu");
 
 const onSort = jest.fn();
 const onOrder = jest.fn();

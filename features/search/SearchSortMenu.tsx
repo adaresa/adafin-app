@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
 import { Text as RNText } from "@/components/common/Text";
-import type { SortOrder } from "@/components/search/searchSort";
 import { Colors } from "@/constants/Colors";
 import {
   SEARCH_SORT_BUTTON_WIDTH,
   SEARCH_TAB_ROW_HEIGHT,
 } from "@/constants/Values";
+import type { SortOrder } from "@/features/search/searchSort";
 
 // @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
 // A static top-level import crashes the route tree on tvOS at module load.
