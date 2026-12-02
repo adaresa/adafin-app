@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { t } from "i18next";
 import { useAtomValue } from "jotai";
-import { useCallback } from "react";
 import { toast } from "sonner-native";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -284,41 +283,4 @@ export const useRemoveFromWatchlist = () => {
   });
 
   return mutation;
-};
-
-/**
- * Hook to toggle an item in a watchlist
- */
-export const useToggleWatchlistItem = () => {
-  const addMutation = useAddToWatchlist();
-  const removeMutation = useRemoveFromWatchlist();
-
-  const toggle = useCallback(
-    async (params: {
-      watchlistId: number;
-      itemId: string;
-      isInWatchlist: boolean;
-      watchlistName?: string;
-    }) => {
-      if (params.isInWatchlist) {
-        await removeMutation.mutateAsync({
-          watchlistId: params.watchlistId,
-          itemId: params.itemId,
-          watchlistName: params.watchlistName,
-        });
-      } else {
-        await addMutation.mutateAsync({
-          watchlistId: params.watchlistId,
-          itemId: params.itemId,
-          watchlistName: params.watchlistName,
-        });
-      }
-    },
-    [addMutation, removeMutation],
-  );
-
-  return {
-    toggle,
-    isLoading: addMutation.isPending || removeMutation.isPending,
-  };
 };

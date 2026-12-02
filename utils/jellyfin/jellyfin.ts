@@ -11,19 +11,6 @@ export const getAuthHeaders = (api: Api): Record<string, string> => ({
   Authorization: `MediaBrowser DeviceId="${api.deviceInfo.id}", Token="${api.accessToken}"`,
 });
 
-/**
- * Converts a bitrate to a human-readable string.
- *
- * @param {number} bitrate - The bitrate to convert.
- * @returns {string} - The bitrate as a human-readable string.
- */
-export const bitrateToString = (bitrate: number): string => {
-  const _kbps = bitrate / 1000;
-  const mbps = (bitrate / 1000000).toFixed(2);
-
-  return `${mbps} Mb/s`;
-};
-
 // `in` throws on anything that is not an object, and server data reaches here
 // unchecked: a proxy's page in place of an item is a string.
 export function isBaseItemDto(item: any): item is BaseItemDto {

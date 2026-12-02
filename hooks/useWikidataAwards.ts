@@ -226,5 +226,3 @@ export function useWikidataAwards(item?: BaseItemDto | null) {
   // on screen for every title looked up beforehand.
   return lookupEnabled ? (data ?? null) : null;
 }
-
-export default useWikidataAwards;

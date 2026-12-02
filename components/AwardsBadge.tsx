@@ -74,5 +74,3 @@ export const AwardsBadge: React.FC<
     />
   );
 };
-
-export default AwardsBadge;

@@ -43,9 +43,6 @@ export const castDevices = (): CastDevice[] => native()?.getDevices() ?? [];
 export const startCastDiscovery = (): Promise<void> =>
   native()?.startDiscovery() ?? Promise.resolve();
 
-export const stopCastDiscovery = (): Promise<void> =>
-  native()?.stopDiscovery() ?? Promise.resolve();
-
 export const currentCastSession = (): CastSessionInfo | null =>
   native()?.getCurrentSession() ?? null;
 

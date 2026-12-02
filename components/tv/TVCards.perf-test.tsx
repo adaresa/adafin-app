@@ -6,11 +6,9 @@ stubReactNative({ isTV: true });
 
 // The TV components read Platform when they load, so they come after the stub.
 const { TVActorCard } = require("@/components/tv/TVActorCard");
-const { TVLanguageCard } = require("@/components/tv/TVLanguageCard");
 const { TVOptionCard } = require("@/components/tv/TVOptionCard");
 const { TVPosterCard } = require("@/components/tv/TVPosterCard");
 const { TVSeriesSeasonCard } = require("@/components/tv/TVSeriesSeasonCard");
-const { TVTrackCard } = require("@/components/tv/TVTrackCard");
 const { TVUserCard } = require("@/components/tv/TVUserCard");
 
 const noop = () => {};
@@ -40,12 +38,6 @@ const CARDS = {
   ),
   "a TVOptionCard": () => (
     <TVOptionCard label='Option' sublabel='Detail' selected onPress={noop} />
-  ),
-  "a TVTrackCard": () => (
-    <TVTrackCard label='English' sublabel='AAC' selected onPress={noop} />
-  ),
-  "a TVLanguageCard": () => (
-    <TVLanguageCard code='en' name='English' selected onPress={noop} />
   ),
   "a TVUserCard": () => (
     <TVUserCard username='user' securityType='none' onPress={noop} />

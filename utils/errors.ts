@@ -21,21 +21,6 @@ export const markExpectedError = <T>(error: T): T => {
   return error;
 };
 
-/** Marks an error some layer has already dealt with. */
-const REPORTED_ERROR = Symbol.for("adafin.reportedError");
-
-export const markErrorReported = <T>(error: T): T => {
-  if (error !== null && typeof error === "object") {
-    (error as Record<symbol, unknown>)[REPORTED_ERROR] = true;
-  }
-  return error;
-};
-
-export const isErrorReported = (error: unknown): boolean =>
-  error !== null &&
-  typeof error === "object" &&
-  (error as Record<symbol, unknown>)[REPORTED_ERROR] === true;
-
 // expo/fetch rejects a cancelled request with a plain Error whose message
 // carries the native exception name, not with an AbortError — without this
 // match a timeout abort or an iOS backgrounding cancel reads as a failure.
@@ -146,7 +131,8 @@ const isHtmlDocument = (body: unknown): boolean =>
   typeof body === "string" &&
   HTML_DOCUMENT_START.test(body.slice(0, HTML_SNIFF_CHARS));
 
-// Labelled as a page or starting as one, see isGatewayBlockError for why both.
+// Labelled as a page or starting as one: a gateway does not always label its
+// page, and sometimes labels it wrong.
 const isHtmlPage = (response: AxiosResponse): boolean =>
   HTML_CONTENT_TYPE.test(String(response.headers?.["content-type"] ?? "")) ||
   isHtmlDocument(response.data);
@@ -158,50 +144,6 @@ export const isPlainObject = (
   typeof value === "object" &&
   value !== null &&
   Object.getPrototypeOf(value) === Object.prototype;
-
-// The `type` of the problem document (RFC 9457) Cloudflare sends for one of
-// its 1xxx errors to a client that accepts JSON, which axios does: the page
-// of Cloudflare's documentation for that error. The whole value is matched,
-// host included, so a path that only resembles it on another host is not
-// taken for it.
-const CLOUDFLARE_ERROR_TYPE =
-  /^https:\/\/developers\.cloudflare\.com\/(?:[\w-]+\/)*cloudflare-1xxx-errors\/error-1\d{3}\/?$/;
-
-// What axios makes of that document. A body left as text is not looked into:
-// axios parses every JSON body the app asks for.
-const isCloudflareErrorDocument = (body: unknown): boolean =>
-  isPlainObject(body) &&
-  typeof body.type === "string" &&
-  CLOUDFLARE_ERROR_TYPE.test(body.type);
-
-/**
- * True for a 403 that a gateway in front of the server sent in the server's
- * place: a WAF rule, Cloudflare Access, a geo block. Told apart by the body,
- * which is the gateway's HTML page; Jellyfin and Seerr refuse with JSON,
- * plain text or nothing at all, and the app asks neither for HTML. Once such
- * a block is up every route answers the same way, and none of it is
- * something the app can act on.
- *
- * The page is recognised by its content type, or, since a gateway does not
- * always label its page and sometimes labels it wrong, by the body starting
- * as an HTML document. The body is only looked at here: it never goes onto
- * an event, as an error page can name the user's server.
- *
- * Cloudflare sends the same refusal as JSON to a client that accepts it, and
- * that one is recognised by the `type` it names itself with. Nothing else
- * about a JSON 403 counts, the `Server: cloudflare` header least of all:
- * every answer of a server behind Cloudflare carries it, the server's own
- * refusals included.
- *
- * Only 403: a 404 or a 500 with an HTML body can still be the app asking for
- * the wrong path, which is worth a report.
- */
-export const isGatewayBlockError = (error: unknown): boolean => {
-  if (!isAxiosError(error) || error.response?.status !== 403) return false;
-  return (
-    isHtmlPage(error.response) || isCloudflareErrorDocument(error.response.data)
-  );
-};
 
 /**
  * True for a page that a gateway answered with in the server's place, under
@@ -221,18 +163,6 @@ export const isGatewayPageError = (error: unknown): boolean => {
   const { status } = error.response;
   return status >= 200 && status < 300 && isHtmlPage(error.response);
 };
-
-/**
- * True for a failure that comes from where the user is and what stands
- * between them and their server, rather than from the app: no answer, a
- * gateway that could not reach the server, or a gateway that refused the
- * request itself or answered it with a page of its own. Logged locally,
- * never reported.
- */
-export const isEnvironmentError = (error: unknown): boolean =>
-  isConnectivityError(error) ||
-  isGatewayBlockError(error) ||
-  isGatewayPageError(error);
 
 export const isExpectedError = (error: unknown): boolean =>
   error !== null &&

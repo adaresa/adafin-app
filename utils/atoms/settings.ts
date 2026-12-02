@@ -57,15 +57,9 @@ import {
   SENSITIVE_SETTING_KEYS,
 } from "./settingsOverrides";
 
-const _STREAMYFIN_PLUGIN_ID = "1e9e5d386e6746158719e98a5c34f004";
 const STREAMYFIN_PLUGIN_SETTINGS = PLUGIN_SETTINGS_KEY;
 
 export type DownloadQuality = "original" | "high" | "low";
-
-export type DownloadOption = {
-  label: string;
-  value: DownloadQuality;
-};
 
 export const ScreenOrientationEnum: Record<
   (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock],
@@ -92,21 +86,6 @@ export const ScreenOrientationEnum: Record<
   [ScreenOrientation.OrientationLock.UNKNOWN]:
     "home.settings.other.orientations.UNKNOWN",
 };
-
-export const DownloadOptions: DownloadOption[] = [
-  {
-    label: "Original quality",
-    value: "original",
-  },
-  {
-    label: "High quality",
-    value: "high",
-  },
-  {
-    label: "Small file size",
-    value: "low",
-  },
-];
 
 export type LibraryOptions = {
   display: "row" | "list";
@@ -421,7 +400,6 @@ export type HomeHeroMediaType = "movie" | "tv";
 export type Settings = {
   home?: Home | null;
   deviceProfile?: "Expo" | "Native" | "Old";
-  mediaListCollectionIds?: string[];
   preferedLanguage?: string;
   searchEngine: "Marlin" | "Jellyfin" | "Streamystats";
   /** Video player backend. Defaults to MPV when unset (see getActiveVideoPlayer). */
@@ -431,7 +409,6 @@ export type Settings = {
   streamyStatsMovieRecommendations?: boolean;
   streamyStatsSeriesRecommendations?: boolean;
   streamyStatsPromotedWatchlists?: boolean;
-  downloadQuality?: DownloadOption;
   /** iOS only: show a Lock Screen / Dynamic Island Live Activity while a download runs. */
   showDownloadLiveActivity: boolean;
   defaultBitrate?: Bitrate;
@@ -458,7 +435,6 @@ export type Settings = {
    * a volume key press should never interrupt playback.
    */
   subtitlesOnMuteAllowRestart: boolean;
-  showHomeTitles: boolean;
   defaultVideoOrientation: (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock];
   forwardSkipTime: number;
   rewindSkipTime: number;
@@ -522,7 +498,6 @@ export type Settings = {
   enableDoubleTapToSeek: boolean;
   hideVolumeSlider: boolean;
   hideBrightnessSlider: boolean;
-  usePopularPlugin: boolean;
   mergeNextUpAndContinueWatching: boolean;
   /** Home row of episodes about to air, from every TV library. Off by default. */
   showUpcomingOnHome: boolean;
@@ -636,7 +611,6 @@ const withoutSignIns = (
 export const defaultValues: Settings = {
   home: null,
   deviceProfile: "Expo",
-  mediaListCollectionIds: [],
   preferedLanguage: undefined,
   searchEngine: "Jellyfin",
   // videoPlayer intentionally undefined — resolved at runtime via
@@ -646,7 +620,6 @@ export const defaultValues: Settings = {
   streamyStatsMovieRecommendations: false,
   streamyStatsSeriesRecommendations: false,
   streamyStatsPromotedWatchlists: false,
-  downloadQuality: DownloadOptions[0],
   showDownloadLiveActivity: true,
   defaultBitrate: AUTO_BITRATE,
   autoBitrateRatio: DETECTED_BITRATE_RATIO,
@@ -668,7 +641,6 @@ export const defaultValues: Settings = {
   rememberSubtitleSelections: true,
   subtitlesOnMute: true,
   subtitlesOnMuteAllowRestart: false,
-  showHomeTitles: true,
   defaultVideoOrientation: ScreenOrientation.OrientationLock.DEFAULT,
   forwardSkipTime: 30,
   rewindSkipTime: 10,
@@ -726,7 +698,6 @@ export const defaultValues: Settings = {
   enableDoubleTapToSeek: false,
   hideVolumeSlider: false,
   hideBrightnessSlider: false,
-  usePopularPlugin: true,
   mergeNextUpAndContinueWatching: false,
   showUpcomingOnHome: false,
   hiddenHomeHeroSections: [],

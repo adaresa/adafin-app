@@ -249,14 +249,6 @@ export class OpenSubtitlesApi {
 export { toIso6391 };
 
 /**
- * Convert ISO 639-1 (2-letter) to ISO 639-2B (3-letter) language code
- */
-export function toIso6392B(code: string): string {
-  if (code.length === 3) return code;
-  return ISO_639_MAPPING[code.toLowerCase()] || code;
-}
-
-/**
  * Common subtitle languages for display
  */
 export const COMMON_SUBTITLE_LANGUAGES = [

@@ -146,5 +146,3 @@ export const SeerrAutoLogin: React.FC = () => {
 
   return null;
 };
-
-export default SeerrAutoLogin;

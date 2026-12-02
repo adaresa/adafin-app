@@ -19,10 +19,6 @@ export { readFromLog };
 const LogContext = createContext<ReturnType<typeof useLogProvider> | null>(
   null,
 );
-const _DownloadContext = createContext<ReturnType<
-  typeof useLogProvider
-> | null>(null);
-
 function useLogProvider() {
   const [watchers, setWatchers] = useState(0);
   // gcTime 0 keeps the query out of the persisted cache, and it polls only

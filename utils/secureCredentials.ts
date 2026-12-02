@@ -211,26 +211,6 @@ export async function deleteAccountCredential(
 }
 
 /**
- * Get all credentials for a server (by iterating through accounts).
- */
-export async function getServerAccounts(
-  serverUrl: string,
-): Promise<ServerCredential[]> {
-  const servers = getPreviousServers();
-  const server = servers.find((s) => s.address === serverUrl);
-  if (!server) return [];
-
-  const credentials: ServerCredential[] = [];
-  for (const account of server.accounts) {
-    const credential = await getAccountCredential(serverUrl, account.userId);
-    if (credential) {
-      credentials.push(credential);
-    }
-  }
-  return credentials;
-}
-
-/**
  * Check if credentials exist for a specific account.
  */
 export async function hasAccountCredential(
@@ -772,81 +752,3 @@ export async function updateAccountToken(
 
 // Legacy functions for backward compatibility during transition
 // These delegate to new functions
-
-/**
- * @deprecated Use saveAccountCredential instead
- */
-export async function saveServerCredential(
-  credential: ServerCredential,
-): Promise<void> {
-  return saveAccountCredential(credential);
-}
-
-/**
- * @deprecated Use getAccountCredential instead
- */
-export async function getServerCredential(
-  serverUrl: string,
-): Promise<ServerCredential | null> {
-  // Try to get first account's credential for backward compatibility
-  const servers = getPreviousServers();
-  const server = servers.find((s) => s.address === serverUrl);
-  if (server && server.accounts.length > 0) {
-    return getAccountCredential(serverUrl, server.accounts[0].userId);
-  }
-  return null;
-}
-
-/**
- * @deprecated Use deleteAccountCredential instead
- */
-export async function deleteServerCredential(serverUrl: string): Promise<void> {
-  // Delete first account for backward compatibility
-  const servers = getPreviousServers();
-  const server = servers.find((s) => s.address === serverUrl);
-  if (server && server.accounts.length > 0) {
-    return deleteAccountCredential(serverUrl, server.accounts[0].userId);
-  }
-}
-
-/**
- * @deprecated Use hasAccountCredential instead
- */
-export async function hasServerCredential(serverUrl: string): Promise<boolean> {
-  const servers = getPreviousServers();
-  const server = servers.find((s) => s.address === serverUrl);
-  return server ? server.accounts.length > 0 : false;
-}
-
-/**
- * @deprecated Use migrateToMultiAccount instead
- */
-export async function migrateServersList(): Promise<void> {
-  return migrateToMultiAccount();
-}
-
-/**
- * @deprecated Use saveAccountCredential instead
- */
-export async function migrateCurrentSessionToSecureStorage(
-  serverUrl: string,
-  token: string,
-  userId: string,
-  username: string,
-  serverName?: string,
-): Promise<void> {
-  const existingCredential = await getAccountCredential(serverUrl, userId);
-
-  // Only save if not already saved
-  if (!existingCredential) {
-    await saveAccountCredential({
-      serverUrl,
-      serverName: serverName || "",
-      token,
-      userId,
-      username,
-      savedAt: Date.now(),
-      securityType: "none",
-    });
-  }
-}

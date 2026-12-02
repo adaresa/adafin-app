@@ -1,4 +1,4 @@
-import { atom, useAtom } from "jotai";
+import { atom } from "jotai";
 
 interface ThemeColors {
   primary: string;
@@ -63,5 +63,3 @@ export const itemThemeColorAtom = atom<ThemeColors>({
   primary: "#FFFFFF",
   text: "#000000",
 });
-
-export const useItemThemeColor = () => useAtom(itemThemeColorAtom);

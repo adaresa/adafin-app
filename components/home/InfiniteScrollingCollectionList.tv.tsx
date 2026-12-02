@@ -27,9 +27,6 @@ import { useSettings } from "@/utils/atoms/settings";
 import { recentlyAddedSeeAllParams } from "@/utils/library/seeAll";
 import { scaleSize } from "@/utils/scaleSize";
 
-// Extra padding to accommodate scale animation (1.05x) and glow shadow
-const _SCALE_PADDING = scaleSize(20);
-
 interface Props extends ViewProps {
   title?: string | null;
   orientation?: "horizontal" | "vertical";

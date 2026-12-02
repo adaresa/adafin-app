@@ -836,8 +836,7 @@
       "poster": "Poster",
       "cover": "Cover",
       "show_titles": "Show titles",
-      "show_stats": "Show stats",
-      "options_title": "Options"
+      "show_stats": "Show stats"
     },
     "filters": {
       "genres": "Genres",
@@ -911,9 +910,6 @@
       "transcode_hardware": "Hardware acceleration: {{type}}",
       "loading": "Loading..."
     },
-    "mpv_player_title": "MPV player",
-    "aspect_ratio": "Aspect ratio",
-    "aspect_ratio_original": "Original",
     "hash_match": "Hash match",
     "still_watching": "Are you still watching?",
     "error": "Error",
@@ -1432,16 +1428,6 @@
       "delete_failed": "Could not delete the watchlist",
       "add_failed": "Could not add it to the watchlist",
       "remove_failed": "Could not remove it from the watchlist"
-    }
-  },
-  "playback_speed": {
-    "title": "Playback speed",
-    "apply_to": "Apply to",
-    "speed": "Speed",
-    "scope": {
-      "media": "This media only",
-      "show": "This show",
-      "all": "All media (default)"
     }
   },
   "companion_login": {

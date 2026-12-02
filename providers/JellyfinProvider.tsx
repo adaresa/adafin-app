@@ -103,7 +103,6 @@ const describeRequestError = (error: unknown): string => {
 
 // Re-exported so the many importers of the atoms from here keep working.
 export { apiAtom, userAtom };
-export const wsAtom = atom<WebSocket | null>(null);
 export const cacheVersionAtom = atom<number>(0);
 // Set by a login flow that wants the account saved: the protection picker
 // shows AFTER the session is authorized (the login screen unmounts on

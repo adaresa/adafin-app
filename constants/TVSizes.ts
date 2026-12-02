@@ -184,19 +184,3 @@ export const useScaledTVPosterSizes = (): ScaledTVPosterSizes => {
   const sizes = useScaledTVSizes();
   return sizes.posters;
 };
-
-/**
- * Hook that returns only scaled gap sizes.
- */
-export const useScaledTVGaps = (): ScaledTVGaps => {
-  const sizes = useScaledTVSizes();
-  return sizes.gaps;
-};
-
-/**
- * Hook that returns only scaled padding sizes.
- */
-export const useScaledTVPadding = (): ScaledTVPadding => {
-  const sizes = useScaledTVSizes();
-  return sizes.padding;
-};

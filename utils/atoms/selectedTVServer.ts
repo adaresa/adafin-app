@@ -51,10 +51,3 @@ export const selectedTVServerAtom = atom(
     set(baseSelectedTVServerAtom, newValue);
   },
 );
-
-/**
- * Clear the selected TV server (used when changing servers).
- */
-export function clearSelectedTVServer(): void {
-  storage.remove(STORAGE_KEY);
-}
