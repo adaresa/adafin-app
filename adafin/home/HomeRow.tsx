@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { FlatList, type ListRenderItem, StyleSheet, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { ContinueCard } from "@/adafin/design/components/ContinueCard";
-import { PosterCard } from "@/adafin/design/components/PosterCard";
-import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import { aspect, layout, radii, sizes } from "@/adafin/design/space";
 import type { CardModel } from "@/adafin/media/cardModel";
+import { tide } from "@/design/colors";
+import { ContinueCard } from "@/design/components/ContinueCard";
+import { PosterCard } from "@/design/components/PosterCard";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { aspect, layout, radii, sizes } from "@/design/space";
 
 export type HomeRowShape = "continue" | "poster";
 

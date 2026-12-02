@@ -2,22 +2,16 @@ import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { CardImage } from "@/adafin/design/components/CardImage";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { useTideHaptic } from "@/adafin/design/haptics";
-import {
-  aspect,
-  elevation,
-  hairline,
-  radii,
-  sizes,
-} from "@/adafin/design/space";
 import { mediaLabel } from "@/adafin/media/format";
 import { SEERR_POSTER_SIZE } from "@/adafin/media/fromSeerr";
 import { SheetScrollView } from "@/components/common/SheetContent";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { CardImage } from "@/design/components/CardImage";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
+import { aspect, elevation, hairline, radii, sizes } from "@/design/space";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrRequestOffer } from "@/hooks/useSeerrRequestOffer";
 import { useSeerrSeasonRequest } from "@/hooks/useSeerrSeasonRequest";

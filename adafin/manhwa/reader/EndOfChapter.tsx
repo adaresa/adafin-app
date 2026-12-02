@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { Wave } from "@/adafin/design/components/Wave";
-import { layout, radii } from "@/adafin/design/space";
 import type { Chapter } from "@/adafin/manhwa/api/chapters";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { Wave } from "@/design/components/Wave";
+import { layout, radii } from "@/design/space";
 import type { ChapterEnd } from "./chapterEnd";
 
 /** The card's widest, on an iPad or a phone turned sideways. */

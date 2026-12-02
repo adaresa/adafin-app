@@ -36,7 +36,7 @@ const SENTRY_IMPORT =
 // the "@react-navigation/*" packages reads their context, which no navigator
 // provides, and throws "Couldn't find a navigation object" on render.
 // Type-only imports are harmless.
-const OUR_CODE = /^(adafin\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
+const OUR_CODE = /^(adafin\/|design\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
 const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
 
@@ -44,7 +44,7 @@ const NAVIGATION_IMPORT =
 // NativeWind 2 compiles `className` only in files under tailwind.config.js's
 // `content` (app/ and components/). Anywhere else it is dropped without a
 // warning.
-const UNSTYLED = /^adafin\/.*\.[jt]sx$/;
+const UNSTYLED = /^(adafin|design)\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
 const allFiles = execFileSync(

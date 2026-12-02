@@ -8,10 +8,10 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { EmptyState } from "@/adafin/design/components/EmptyState";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
+import { tide } from "@/design/colors";
+import { EmptyState } from "@/design/components/EmptyState";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import type { MediaRequest } from "@/utils/seerr/types";

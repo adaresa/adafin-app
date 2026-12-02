@@ -1,5 +1,5 @@
-// Values from Tide's tokens (adafin/design/colors.ts).
-import { tide, withAlpha } from "@/adafin/design/colors";
+// Values from Tide's tokens (design/colors.ts).
+import { tide, withAlpha } from "@/design/colors";
 import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
 
 export const Colors = {

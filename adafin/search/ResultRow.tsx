@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { CardImage } from "@/adafin/design/components/CardImage";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { aspect, layout, radii, sizes } from "@/adafin/design/space";
 import type { CardImage as CardImageModel } from "@/adafin/media/cardModel";
+import { tide } from "@/design/colors";
+import { CardImage } from "@/design/components/CardImage";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { aspect, layout, radii, sizes } from "@/design/space";
 
 /** The poster's width in a result row (mockup A: 46). */
 export const RESULT_ROW_IMAGE_WIDTH = 46;

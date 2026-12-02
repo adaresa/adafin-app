@@ -6,13 +6,13 @@
  * tests; the series page only wires them.
  */
 import type { TFunction } from "i18next";
-import type { DownloadStatus as ControlStatus } from "@/adafin/design/components/DownloadControl";
 import type { Chapter } from "@/adafin/manhwa/api/chapters";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
 import type {
   DownloadRecord,
   DownloadStatus,
 } from "@/adafin/manhwa/downloads/downloadIndex";
+import type { DownloadStatus as ControlStatus } from "@/design/components/DownloadControl";
 
 const KNOWN_STATUSES = ["ongoing", "ended", "completed", "hiatus", "abandoned"];
 

@@ -17,12 +17,6 @@ import {
   DETAIL_CHAPTER_ORDER_STORAGE_KEY,
   MANHWA_DOWNLOAD_NEXT_COUNT,
 } from "@/adafin/constants";
-import { tide } from "@/adafin/design/colors";
-import { DownloadControl } from "@/adafin/design/components/DownloadControl";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { UnitSeparator } from "@/adafin/design/components/UnitRow";
-import { layout, radii } from "@/adafin/design/space";
 import {
   type DetailAction,
   DetailActions,
@@ -70,6 +64,12 @@ import {
   type ManhwaCardOptions,
 } from "@/adafin/media/fromManhwa";
 import { Loader } from "@/components/Loader";
+import { tide } from "@/design/colors";
+import { DownloadControl } from "@/design/components/DownloadControl";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { UnitSeparator } from "@/design/components/UnitRow";
+import { layout, radii } from "@/design/space";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { storage } from "@/utils/mmkv";

@@ -1,9 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
-  DownloadControl,
-  type DownloadStatus,
-} from "@/adafin/design/components/DownloadControl";
-import {
   SeasonDownloadedIcon,
   SeasonDownloadIcon,
 } from "@/components/common/DownloadIcons";
@@ -12,6 +8,10 @@ import {
   type DownloadItemsTrigger,
   DownloadSingleItem,
 } from "@/components/DownloadItem";
+import {
+  DownloadControl,
+  type DownloadStatus,
+} from "@/design/components/DownloadControl";
 
 const STATUS: Record<DownloadItemsTrigger["status"], DownloadStatus> = {
   none: "none",

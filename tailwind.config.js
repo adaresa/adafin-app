@@ -1,8 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 
-// Adafin: Tide's palette (adafin/design/colors.ts). Upstream's neutral, gray
+// Adafin: Tide's palette (design/colors.ts). Upstream's neutral, gray
 // and purple classes resolve to it, so their screens follow without edits.
-const tide = require("./adafin/design/tailwind-colors.json");
+const tide = require("./design/tailwind-colors.json");
 
 module.exports = {
   darkMode: "class",

@@ -11,16 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide } from "@/adafin/design/colors";
-import { Chip } from "@/adafin/design/components/Chip";
-import { EmptyState, FeedEnd } from "@/adafin/design/components/EmptyState";
-import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { hairline, layout, sizes } from "@/adafin/design/space";
 import { cardsFor, continueCard, titleHref } from "@/adafin/home/cards";
 import type { HomeEntry } from "@/adafin/home/feed";
 import { HomeRow, HomeRowSkeleton } from "@/adafin/home/HomeRow";
@@ -33,6 +23,13 @@ import {
   WATCH_WATCHLISTS_HREF,
 } from "@/adafin/shell/routes";
 import { itemRouter } from "@/components/common/TouchableItemRouter";
+import { tide } from "@/design/colors";
+import { Chip } from "@/design/components/Chip";
+import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, sizes } from "@/design/space";
 import { useWatchData } from "./useWatchData";
 import { watchLibraryHref } from "./WatchLibraryScreen";
 

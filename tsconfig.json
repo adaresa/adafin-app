@@ -26,6 +26,7 @@
     "assets/**/*",
     "components/**/*",
     "constants/**/*",
+    "design/**/*",
     "e2e/**/*",
     "hooks/**/*",
     "modules/**/*",

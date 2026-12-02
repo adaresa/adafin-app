@@ -4,7 +4,6 @@
  * budget; the caller passes both, so the cards stay unaware of the source.
  */
 import type { TFunction } from "i18next";
-import { aspect } from "@/adafin/design/space";
 import {
   type Chapter,
   type ChapterStatus,
@@ -15,6 +14,7 @@ import {
   manhwaReaderHref,
   manhwaSeriesHref,
 } from "@/adafin/manhwa/library/navigation";
+import { aspect } from "@/design/space";
 import {
   type CardImage,
   type CardModel,

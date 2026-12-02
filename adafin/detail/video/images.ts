@@ -4,8 +4,8 @@ import {
   DETAIL_HERO_MIN_HEIGHT,
   DETAIL_POSTER_WIDTH,
 } from "@/adafin/constants";
-import { aspect } from "@/adafin/design/space";
 import type { CardImage } from "@/adafin/media/cardModel";
+import { aspect } from "@/design/space";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { storage } from "@/utils/mmkv";
 

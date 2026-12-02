@@ -9,11 +9,11 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { hairline, layout } from "@/adafin/design/space";
 import { Image } from "@/components/common/ServerImage";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";

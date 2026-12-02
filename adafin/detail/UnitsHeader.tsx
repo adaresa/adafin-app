@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 
 export interface UnitsHeaderProps {
   /** "Season 2", "Chapters". */

@@ -4,7 +4,7 @@
  * request sheet, which the screen passes as `onPress`.
  */
 import type { TFunction } from "i18next";
-import { aspect } from "@/adafin/design/space";
+import { aspect } from "@/design/space";
 import type { SeerrApi } from "@/hooks/useSeerr";
 import {
   MediaType,

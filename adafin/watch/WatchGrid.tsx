@@ -13,15 +13,15 @@ import {
   View,
 } from "react-native";
 import { WATCH_GRID_PAGE_SIZE } from "@/adafin/constants";
-import { tide } from "@/adafin/design/colors";
-import { Chip } from "@/adafin/design/components/Chip";
-import { EmptyState } from "@/adafin/design/components/EmptyState";
-import { PosterCard } from "@/adafin/design/components/PosterCard";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
-import { useGridLayout } from "@/adafin/design/useGrid";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
+import { tide } from "@/design/colors";
+import { Chip } from "@/design/components/Chip";
+import { EmptyState } from "@/design/components/EmptyState";
+import { PosterCard } from "@/design/components/PosterCard";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
+import { useGridLayout } from "@/design/useGrid";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";

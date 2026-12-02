@@ -12,25 +12,25 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { DownloadQueueRow } from "@/adafin/design/components/DownloadQueueRow";
-import { EmptyState } from "@/adafin/design/components/EmptyState";
-import { GlassIconButton } from "@/adafin/design/components/GlassIconButton";
-import { GlassScene } from "@/adafin/design/components/GlassScene";
-import { PosterCard } from "@/adafin/design/components/PosterCard";
-import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import { StorageSummary } from "@/adafin/design/components/StorageSummary";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
-import { useGridLayout } from "@/adafin/design/useGrid";
 import { savedCoverUri } from "@/adafin/manhwa/downloads/downloads";
 import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
 } from "@/adafin/manhwa/session/state";
 import type { CardImage, CardModel } from "@/adafin/media/cardModel";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
+import { EmptyState } from "@/design/components/EmptyState";
+import { GlassIconButton } from "@/design/components/GlassIconButton";
+import { GlassScene } from "@/design/components/GlassScene";
+import { PosterCard } from "@/design/components/PosterCard";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { StorageSummary } from "@/design/components/StorageSummary";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
+import { useGridLayout } from "@/design/useGrid";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";

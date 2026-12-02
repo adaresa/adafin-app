@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { tide, withAlpha } from "@/adafin/design/colors";
-import { TideText } from "@/adafin/design/components/TideText";
-import { radii } from "@/adafin/design/space";
-import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/adafin/design/type";
+import { tide, withAlpha } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { radii } from "@/design/space";
+import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import {
   type RequestState,
   type RequestTone,

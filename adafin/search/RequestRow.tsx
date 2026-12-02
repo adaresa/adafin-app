@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { aspect } from "@/adafin/design/space";
 import { mediaLabel, spoken } from "@/adafin/media/format";
 import { SEERR_POSTER_SIZE } from "@/adafin/media/fromSeerr";
+import { aspect } from "@/design/space";
 import { useSeerr } from "@/hooks/useSeerr";
 import {
   type MediaRequest,

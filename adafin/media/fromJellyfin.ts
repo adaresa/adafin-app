@@ -7,7 +7,7 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
 import type { TFunction } from "i18next";
-import { aspect, sizes } from "@/adafin/design/space";
+import { aspect, sizes } from "@/design/space";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import type { ImageKind } from "@/utils/jellyfin/image/resolveItemImage";
 import {

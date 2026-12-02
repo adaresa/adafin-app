@@ -8,16 +8,16 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { EmptyState } from "@/adafin/design/components/EmptyState";
-import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import { TideIcon } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
 import { useDownloadImages } from "@/adafin/downloads/DownloadsScreen";
 import { useDownloadsHub } from "@/adafin/downloads/hub";
 import { titleCard } from "@/adafin/downloads/presentation";
 import { downloadsTitleHref } from "@/adafin/downloads/routes";
+import { tide } from "@/design/colors";
+import { EmptyState } from "@/design/components/EmptyState";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { hasAllWords, rankByTitle } from "./model";
 import { ResultRow, ResultSeparator } from "./ResultRow";
 

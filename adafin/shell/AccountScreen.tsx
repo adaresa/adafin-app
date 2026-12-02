@@ -3,16 +3,13 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide } from "@/adafin/design/colors";
-import { AdafinMark } from "@/adafin/design/components/AdafinMark";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { hairline, layout, radii, sizes } from "@/adafin/design/space";
 import { SEARCH_REQUESTS_HREF } from "@/adafin/search/routes";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
+import { tide } from "@/design/colors";
+import { AdafinMark } from "@/design/components/AdafinMark";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii, sizes } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useJellyfin } from "@/providers/JellyfinProvider";

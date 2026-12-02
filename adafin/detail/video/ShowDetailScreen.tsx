@@ -13,9 +13,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TideText } from "@/adafin/design/components/TideText";
-import { UnitSeparator } from "@/adafin/design/components/UnitRow";
-import { aspect, layout, sizes } from "@/adafin/design/space";
 import { useRequestSheet } from "@/adafin/search/useRequestSheet";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
@@ -27,6 +24,9 @@ import { SimilarItems } from "@/components/SimilarItems";
 import { seasonIndexAtom } from "@/components/series/SeasonPicker";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
+import { TideText } from "@/design/components/TideText";
+import { UnitSeparator } from "@/design/components/UnitRow";
+import { aspect, layout, sizes } from "@/design/space";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useFavorite } from "@/hooks/useFavorite";

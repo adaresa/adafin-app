@@ -26,15 +26,6 @@ import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_SECTION_SHOWN,
 } from "@/adafin/constants";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { Chip } from "@/adafin/design/components/Chip";
-import { EmptyState } from "@/adafin/design/components/EmptyState";
-import { SectionHeader } from "@/adafin/design/components/SectionHeader";
-import { type TideIconName } from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { useTideHaptic } from "@/adafin/design/haptics";
-import { aspect, layout } from "@/adafin/design/space";
 import { HomeRowSkeleton } from "@/adafin/home/HomeRow";
 import { useManhwaContext } from "@/adafin/manhwa/library/queries";
 import {
@@ -48,6 +39,15 @@ import { fromManhwaSeries } from "@/adafin/media/fromManhwa";
 import { fromSeerr, seerrKey, seerrYear } from "@/adafin/media/fromSeerr";
 import { AccountButton } from "@/adafin/shell/AccountButton";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { Chip } from "@/design/components/Chip";
+import { EmptyState } from "@/design/components/EmptyState";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
+import { aspect, layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useSeerr } from "@/hooks/useSeerr";

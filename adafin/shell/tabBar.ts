@@ -6,7 +6,7 @@
  * decoration. TV keeps the colours it had: its bar is not redesigned yet.
  */
 import { Platform } from "react-native";
-import { tide } from "@/adafin/design/colors";
+import { tide } from "@/design/colors";
 
 const TV_TAB_BAR = {
   backgroundColor: "#121212",

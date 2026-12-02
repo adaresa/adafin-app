@@ -7,10 +7,10 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { TideText } from "@/adafin/design/components/TideText";
-import { useTideHaptic } from "@/adafin/design/haptics";
-import { sizes } from "@/adafin/design/space";
+import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
+import { sizes } from "@/design/space";
 import { sliderPage } from "./chromeLayout";
 
 const THUMB = 16;

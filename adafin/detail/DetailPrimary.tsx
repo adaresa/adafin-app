@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { ProgressBar } from "@/adafin/design/components/ProgressBar";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout, sizes } from "@/adafin/design/space";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { ProgressBar } from "@/design/components/ProgressBar";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout, sizes } from "@/design/space";
 
 export interface DetailPrimaryProps {
   /** "Resume · S2 E4", "Play", "Start reading"; absent, no button. */

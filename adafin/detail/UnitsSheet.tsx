@@ -14,11 +14,11 @@ import {
 } from "react";
 import { BackHandler, Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide } from "@/adafin/design/colors";
-import { SheetHeader } from "@/adafin/design/components/SheetHeader";
-import { UnitSeparator } from "@/adafin/design/components/UnitRow";
-import { aspect, hairline, layout, sizes } from "@/adafin/design/space";
 import { useSheetContentPadding } from "@/components/common/SheetContent";
+import { tide } from "@/design/colors";
+import { SheetHeader } from "@/design/components/SheetHeader";
+import { UnitSeparator } from "@/design/components/UnitRow";
+import { aspect, hairline, layout, sizes } from "@/design/space";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 
 /**

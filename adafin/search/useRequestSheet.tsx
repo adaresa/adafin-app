@@ -6,8 +6,8 @@ import {
 import { type Href, useSegments } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, useWindowDimensions } from "react-native";
-import { tide } from "@/adafin/design/colors";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";

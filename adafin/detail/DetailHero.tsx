@@ -8,20 +8,17 @@ import {
   DETAIL_POSTER_OVERLAP,
   DETAIL_POSTER_WIDTH,
 } from "@/adafin/constants";
-import { tide, withAlpha } from "@/adafin/design/colors";
-import {
-  CardImage,
-  useAdmittedSource,
-} from "@/adafin/design/components/CardImage";
-import { KindMarker } from "@/adafin/design/components/KindMarker";
-import { TideText } from "@/adafin/design/components/TideText";
-import { duration } from "@/adafin/design/motion";
-import { elevation, layout } from "@/adafin/design/space";
 import type {
   CardImage as CardImageModel,
   MediaKind,
 } from "@/adafin/media/cardModel";
 import { Image } from "@/components/common/ServerImage";
+import { tide, withAlpha } from "@/design/colors";
+import { CardImage, useAdmittedSource } from "@/design/components/CardImage";
+import { KindMarker } from "@/design/components/KindMarker";
+import { TideText } from "@/design/components/TideText";
+import { duration } from "@/design/motion";
+import { elevation, layout } from "@/design/space";
 
 /**
  * The fade from the artwork into the page: a scrim under the status

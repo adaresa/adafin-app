@@ -2,16 +2,16 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, Switch, View } from "react-native";
 import { toast } from "sonner-native";
-import { tide } from "@/adafin/design/colors";
-import { Button } from "@/adafin/design/components/Button";
-import { StorageSummary } from "@/adafin/design/components/StorageSummary";
-import { TideText } from "@/adafin/design/components/TideText";
-import { hairline, layout, radii } from "@/adafin/design/space";
 import {
   downloadSettingsAtom,
   setDownloadSettings,
 } from "@/adafin/manhwa/downloads/downloads";
 import { manhwaTabVisibleAtom } from "@/adafin/manhwa/session/state";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { StorageSummary } from "@/design/components/StorageSummary";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii } from "@/design/space";
 import { useDownloadsHub } from "./hub";
 import { storageText } from "./presentation";
 import { setHubSettings } from "./settings";

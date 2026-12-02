@@ -10,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { layout } from "@/adafin/design/space";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemCollections } from "@/components/ItemCollections";
 import type { SelectedOptions } from "@/components/ItemContent";
@@ -24,6 +23,7 @@ import { SimilarItems } from "@/components/SimilarItems";
 import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarousel";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";

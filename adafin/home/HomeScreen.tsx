@@ -10,13 +10,13 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide, withAlpha } from "@/adafin/design/colors";
-import { EmptyState, FeedEnd } from "@/adafin/design/components/EmptyState";
+import type { CardModel } from "@/adafin/media/cardModel";
+import { tide, withAlpha } from "@/design/colors";
+import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
-} from "@/adafin/design/components/FeaturedHero";
-import type { CardModel } from "@/adafin/media/cardModel";
+} from "@/design/components/FeaturedHero";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import {
   cardsFor,

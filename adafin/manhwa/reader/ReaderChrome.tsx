@@ -4,15 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide, withAlpha } from "@/adafin/design/colors";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { duration } from "@/adafin/design/motion";
-import { hairline, sizes } from "@/adafin/design/space";
-import { useReduceTransparency } from "@/adafin/design/useReduceTransparency";
+import { tide, withAlpha } from "@/design/colors";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { duration } from "@/design/motion";
+import { hairline, sizes } from "@/design/space";
+import { useReduceTransparency } from "@/design/useReduceTransparency";
 import { railThumbTop } from "./chromeLayout";
 import { PageSlider } from "./PageSlider";
 

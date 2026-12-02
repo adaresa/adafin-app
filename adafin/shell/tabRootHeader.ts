@@ -5,8 +5,8 @@
  * Noto Serif instead. Spread into a root's Stack.Screen options.
  */
 import { Platform } from "react-native";
-import { tide } from "@/adafin/design/colors";
-import { fontFamily, type } from "@/adafin/design/type";
+import { tide } from "@/design/colors";
+import { fontFamily, type } from "@/design/type";
 
 const ANDROID_TITLE_SIZE = 26;
 

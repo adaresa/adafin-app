@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { DETAIL_ACTIONS_LIST_SCALE } from "@/adafin/constants";
-import { tide } from "@/adafin/design/colors";
-import {
-  TideIcon,
-  type TideIconName,
-} from "@/adafin/design/components/TideIcon";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout, sizes } from "@/adafin/design/space";
+import { tide } from "@/design/colors";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout, sizes } from "@/design/space";
 
 export interface DetailAction {
   key: string;

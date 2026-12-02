@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide } from "@/adafin/design/colors";
-import { TideText } from "@/adafin/design/components/TideText";
-import { layout } from "@/adafin/design/space";
 import { PreviousServersList } from "@/components/PreviousServersList";
+import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import type { SavedServer } from "@/utils/secureCredentials";
