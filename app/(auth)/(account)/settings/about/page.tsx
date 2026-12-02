@@ -1,5 +1,5 @@
-// Adafin: Settings → About (adafin/about/). Logic covered by
-// adafin/about/licenseData.test.ts and adafin/scripts/licenses.test.ts.
-import { AboutScreen } from "@/adafin/about/AboutScreen";
+// Adafin: Settings → About (features/about/). Logic covered by
+// features/about/licenseData.test.ts and adafin/scripts/licenses.test.ts.
+import { AboutScreen } from "@/features/about/AboutScreen";
 
 export default AboutScreen;

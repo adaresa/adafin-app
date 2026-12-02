@@ -28,15 +28,15 @@ beforeEach(() => {
     devDependencies: { "dev-only": "^1" },
   });
   write("LICENSE.txt", "MPL text");
-  write("adafin/about/texts/GPL.txt", "GPL text\r\n");
+  write("features/about/texts/GPL.txt", "GPL text\r\n");
   write(
-    "adafin/about/nativeComponents.json",
+    "features/about/nativeComponents.json",
     JSON.stringify([
       {
         name: "Player",
         version: "1.0",
         license: "GPL-3.0",
-        textFiles: ["adafin/about/texts/GPL.txt"],
+        textFiles: ["features/about/texts/GPL.txt"],
       },
     ]),
   );

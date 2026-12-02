@@ -1,5 +1,5 @@
 /**
- * Writes `adafin/about/licenses.generated.json`, the licence list behind
+ * Writes `features/about/licenses.generated.json`, the licence list behind
  * Settings → About → Open-source licences (see `licenses.ts`).
  *
  *   bun run licenses                                  write it
@@ -7,7 +7,7 @@
  *
  * `bun run guards` runs the same staleness check.
  *
- * The committed file covers npm packages and `adafin/about/nativeComponents.json`.
+ * The committed file covers npm packages and `features/about/nativeComponents.json`.
  * On an iOS build, after `pod install` (EAS runs `eas-build-post-install` then),
  * it also picks up every pod from CocoaPods' acknowledgements, so the shipped
  * list names the native libraries too. `--check` ignores the pods: they exist
@@ -18,7 +18,7 @@ import path from "node:path";
 import { buildLicenseDocument, serialize } from "./licenses";
 
 const ROOT = path.join(import.meta.dir, "..", "..");
-const OUTPUT = path.join(ROOT, "adafin/about/licenses.generated.json");
+const OUTPUT = path.join(ROOT, "features/about/licenses.generated.json");
 const SUPPORT_FILES = path.join(ROOT, "ios/Pods/Target Support Files");
 
 /** Every target's acknowledgements, merged: the extension's pods ship too. */

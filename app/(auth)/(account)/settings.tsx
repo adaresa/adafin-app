@@ -165,7 +165,7 @@ function SettingsMobile() {
 
         <StorageSettings />
 
-        {/* Adafin: version, source, licences (adafin/about/). */}
+        {/* Adafin: version, source, licences (features/about/). */}
         <View className='mt-4'>
           <ListGroup>
             <ListItem

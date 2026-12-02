@@ -1,6 +1,6 @@
 /**
  * Builds the third-party licence list the About screen shows
- * (`adafin/about/licenses.generated.json`), from what is installed rather
+ * (`features/about/licenses.generated.json`), from what is installed rather
  * than from a hand-typed list. Run by `generate-licenses.ts`; the logic lives
  * here so a spec can drive it against a fixture tree.
  *
@@ -10,8 +10,8 @@
  *   reach the app, and optional ones are platform builds of tools (esbuild,
  *   lightningcss) that differ between machines and would break `--check`.
  * - native: the components that reach the iOS app outside npm, from
- *   `adafin/about/nativeComponents.json` (the MPVKit player pod and what it
- *   is built from). Their licence texts are files in `adafin/about/texts/`.
+ *   `features/about/nativeComponents.json` (the MPVKit player pod and what it
+ *   is built from). Their licence texts are files in `features/about/texts/`.
  * - cocoapods: when a CocoaPods acknowledgements plist is given (an iOS
  *   build, after `pod install`), every pod it lists.
  *
@@ -302,7 +302,7 @@ export const buildLicenseDocument = ({
 
   const nativeList = JSON.parse(
     readFileSync(
-      path.join(rootDir, "adafin/about/nativeComponents.json"),
+      path.join(rootDir, "features/about/nativeComponents.json"),
       "utf8",
     ),
   ) as NativeComponent[];

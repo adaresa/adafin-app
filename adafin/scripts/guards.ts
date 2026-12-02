@@ -233,7 +233,7 @@ if (expo.ios?.bundleIdentifier !== "com.kvaus.adafin") {
 // The About screen's licence list is generated from node_modules. A dependency
 // added, removed or bumped leaves it stale.
 
-const LICENSES_FILE = "adafin/about/licenses.generated.json";
+const LICENSES_FILE = "features/about/licenses.generated.json";
 try {
   const expected = serialize(buildLicenseDocument({ rootDir: ROOT }));
   const current = readFileSync(join(ROOT, LICENSES_FILE), "utf8");

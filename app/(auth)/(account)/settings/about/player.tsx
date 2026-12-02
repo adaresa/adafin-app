@@ -1,3 +1,3 @@
-import { PlayerNoticeScreen } from "@/adafin/about/PlayerNoticeScreen";
+import { PlayerNoticeScreen } from "@/features/about/PlayerNoticeScreen";
 
 export default PlayerNoticeScreen;

@@ -20,7 +20,7 @@
       "!e2e/suites/syncplay/.tools",
       "!e2e/syncplay/.state",
       "!e2e/syncplay/artifacts",
-      "!adafin/about/licenses.generated.json",
+      "!features/about/licenses.generated.json",
       "!**/*.svg",
       "!.reassure"
     ]
