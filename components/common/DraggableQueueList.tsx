@@ -13,7 +13,7 @@ import {
   useSortableList,
 } from "react-native-drax";
 import { Text } from "@/components/common/Text";
-import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { ArtworkImage } from "@/features/music/ArtworkImage";
 
 export interface QueueRow {
   /** Unique within the list, and stable while the row moves. */

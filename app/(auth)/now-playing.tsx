@@ -26,13 +26,13 @@ import {
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
 import { Text } from "@/components/common/Text";
-import { ArtworkImage } from "@/components/music/ArtworkImage";
-import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
-import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
-import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import { ArtworkImage } from "@/features/music/ArtworkImage";
+import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
+import { PlaylistPickerSheet } from "@/features/music/PlaylistPickerSheet";
+import { TrackOptionsSheet } from "@/features/music/TrackOptionsSheet";
+import { useMusicCast } from "@/features/music/useMusicCast";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
-import { useMusicCast } from "@/hooks/useMusicCast";
 import { useNowPlayingVolume } from "@/hooks/useNowPlayingVolume";
 import { CastButton } from "@/modules/mpv-player/src/cast";
 import { isSystemVolumeAvailable } from "@/modules/system-volume";

@@ -19,11 +19,17 @@ import { Platform } from "react-native";
 import { RECEIVER_MAX_QUEUE_ITEMS } from "@/constants/Cast";
 import { DEFAULT_MUSIC_NORMALIZATION_MODE } from "@/constants/Music";
 import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
-import { useMusicCast } from "@/hooks/useMusicCast";
+import {
+  editNativeQueue,
+  nativeIndexOf,
+  nativeInsertIndexFor,
+} from "@/features/music/nativeQueue";
+import { toTrackNormalizationGains } from "@/features/music/normalization";
+import { useMusicCast } from "@/features/music/useMusicCast";
 import {
   type MusicCastRemoteView,
   useMusicCastRemote,
-} from "@/hooks/useMusicCastRemote";
+} from "@/features/music/useMusicCastRemote";
 import { CastState, useRemoteTarget } from "@/modules/mpv-player/src/cast";
 import {
   downloadTrack,
@@ -53,12 +59,6 @@ import {
 } from "@/utils/jellyfin/playbackModes";
 import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
-import {
-  editNativeQueue,
-  nativeIndexOf,
-  nativeInsertIndexFor,
-} from "@/utils/music/nativeQueue";
-import { toTrackNormalizationGains } from "@/utils/music/normalization";
 import { isVideoSessionOpen } from "@/utils/videoSession";
 
 // Conditionally import TrackPlayer only on non-TV platforms

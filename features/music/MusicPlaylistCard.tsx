@@ -6,7 +6,7 @@ import { useAtom } from "jotai";
 import React, { useCallback, useMemo } from "react";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
-import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { ArtworkImage } from "@/features/music/ArtworkImage";
 import useRouter from "@/hooks/useAppRouter";
 import { getLocalPath } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";

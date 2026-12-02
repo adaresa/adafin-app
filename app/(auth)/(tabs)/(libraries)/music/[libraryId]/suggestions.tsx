@@ -10,12 +10,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HorizontalScroll } from "@/components/common/HorizontalScroll";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
-import { MusicAlbumCard } from "@/components/music/MusicAlbumCard";
-import { useMusicLibraryId } from "@/components/music/MusicLibraryContext";
-import { MusicTrackItem } from "@/components/music/MusicTrackItem";
-import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
-import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
+import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
+import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
+import { MusicTrackItem } from "@/features/music/MusicTrackItem";
+import { PlaylistPickerSheet } from "@/features/music/PlaylistPickerSheet";
+import { TrackOptionsSheet } from "@/features/music/TrackOptionsSheet";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { writeDebugLog } from "@/utils/log";
 

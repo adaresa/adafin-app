@@ -7,7 +7,7 @@ import {
 import {
   getNormalizationVolume,
   type TrackNormalizationGains,
-} from "@/utils/music/normalization";
+} from "@/features/music/normalization";
 
 // The native module does not exist on TV, same guard as MusicPlayerProvider.
 const TrackPlayer = Platform.isTV

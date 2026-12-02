@@ -265,7 +265,7 @@ describe("which query families are persisted", () => {
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/albums.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/playlists.tsx",
     // The download badge of each playlist card.
-    "components/music/MusicPlaylistCard.tsx",
+    "features/music/MusicPlaylistCard.tsx",
     // Settings > Audio & Subtitles, mobile and TV.
     "hooks/useMediaPreferences.ts",
   ])("%s only reads persisted query families", (file) => {

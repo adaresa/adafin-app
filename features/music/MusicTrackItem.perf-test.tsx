@@ -2,8 +2,8 @@ import { act, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { measureRenders } from "reassure";
-import { MiniPlayerBar } from "@/components/music/MiniPlayerBar";
-import { MusicTrackItem } from "@/components/music/MusicTrackItem";
+import { MiniPlayerBar } from "@/features/music/MiniPlayerBar";
+import { MusicTrackItem } from "@/features/music/MusicTrackItem";
 import {
   MusicPlayerProvider,
   useMusicPlayer,

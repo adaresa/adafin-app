@@ -29,10 +29,10 @@ import {
 // Music components are not available on tvOS (TrackPlayer not supported)
 const MiniPlayerBar = Platform.isTV
   ? () => null
-  : require("@/components/music/MiniPlayerBar").MiniPlayerBar;
+  : require("@/features/music/MiniPlayerBar").MiniPlayerBar;
 const MusicPlaybackEngine = Platform.isTV
   ? () => null
-  : require("@/components/music/MusicPlaybackEngine").MusicPlaybackEngine;
+  : require("@/features/music/MusicPlaybackEngine").MusicPlaybackEngine;
 
 // Catches a crash in this layout or a nested one before it reaches the root
 // boundary. The fallback replaces the whole navigator, tab bar included, and

@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { render, screen } from "@testing-library/react-native";
 import { Provider } from "jotai";
-import { MusicTrackItem } from "@/components/music/MusicTrackItem";
+import { MusicTrackItem } from "@/features/music/MusicTrackItem";
 
 jest.mock(
   "react-native-reanimated",

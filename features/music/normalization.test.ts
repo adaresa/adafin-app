@@ -3,7 +3,7 @@ import {
   getNormalizationVolume,
   resolveNormalizationGainDb,
   toTrackNormalizationGains,
-} from "@/utils/music/normalization";
+} from "@/features/music/normalization";
 
 describe("gainDbToVolume", () => {
   test("turns dB into a linear factor", () => {

@@ -18,11 +18,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { ArtworkImage } from "@/components/music/ArtworkImage";
-import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
-import { MusicTrackItem } from "@/components/music/MusicTrackItem";
-import { PlaylistPickerSheet } from "@/components/music/PlaylistPickerSheet";
-import { TrackOptionsSheet } from "@/components/music/TrackOptionsSheet";
+import { ArtworkImage } from "@/features/music/ArtworkImage";
+import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
+import { MusicTrackItem } from "@/features/music/MusicTrackItem";
+import { PlaylistPickerSheet } from "@/features/music/PlaylistPickerSheet";
+import { TrackOptionsSheet } from "@/features/music/TrackOptionsSheet";
 import {
   downloadTrack,
   isPermanentlyDownloaded,

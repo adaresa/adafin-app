@@ -4,8 +4,8 @@ import { useAtom } from "jotai";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
-import { AnimatedEqualizer } from "@/components/music/AnimatedEqualizer";
-import { ArtworkImage } from "@/components/music/ArtworkImage";
+import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
+import { ArtworkImage } from "@/features/music/ArtworkImage";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import {
