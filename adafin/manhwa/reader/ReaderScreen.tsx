@@ -20,10 +20,17 @@ import {
   MANHWA_DOWNLOAD_NEXT_COUNT,
   MANHWA_READER_TOGGLE_BAND,
 } from "@/adafin/constants";
+import { tide } from "@/adafin/design/colors";
+import { ChapterDownloadControl } from "@/adafin/detail/manhwa/ChapterRow";
 import type { Chapter } from "@/adafin/manhwa/api/chapters";
+import type { LibrarySeries } from "@/adafin/manhwa/api/library";
 import { expoChapterFiles } from "@/adafin/manhwa/downloads/chapterFiles";
 import { offlineChapters } from "@/adafin/manhwa/downloads/downloadIndex";
-import { downloadOwnerAtom } from "@/adafin/manhwa/downloads/downloads";
+import {
+  downloadOwnerAtom,
+  offlineSeries,
+  type SeriesRef,
+} from "@/adafin/manhwa/downloads/downloads";
 import {
   manifestPages,
   pageFileName,
@@ -45,19 +52,20 @@ import {
   RequestErrorView,
   StateView,
 } from "@/adafin/manhwa/library/StateView";
-import { Neutral } from "@/adafin/manhwa/library/styles";
 import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
 import {
   ManhwaHttpError,
   type ManhwaSession,
 } from "@/adafin/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/adafin/manhwa/session/state";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
+import type { ManhwaCardOptions } from "@/adafin/media/fromManhwa";
 import { Loader } from "@/components/Loader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { onAppForeground } from "@/utils/onAppForeground";
+import { ChaptersSheet } from "./ChaptersSheet";
+import { type ChapterSource, chapterEnd } from "./chapterEnd";
+import { EndOfChapter } from "./EndOfChapter";
 import { PageView } from "./PageView";
 import { PageLoader } from "./pageLoader";
 import {
@@ -75,11 +83,20 @@ import { ReaderChrome } from "./ReaderChrome";
 import { useReaderProgress } from "./useReaderProgress";
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "black" },
-  end: { alignItems: "center", paddingHorizontal: 24, paddingTop: 40 },
-  endText: { color: Neutral.n400, fontSize: 14, marginBottom: 16 },
-  endButton: { alignSelf: "stretch", maxWidth: 420, width: "100%" },
+  root: { flex: 1, backgroundColor: tide.reader },
 });
+
+/** Below the end card: room to scroll it clear of the bottom bar. */
+const END_BOTTOM_ROOM = 140;
+
+/** What the Chapters sheet needs; absent while there is no chapter list. */
+interface ChaptersSheetSource {
+  chapters: readonly Chapter[];
+  series: LibrarySeries;
+  seriesRef: SeriesRef;
+  cardOptions: ManhwaCardOptions;
+  onMenu: (series: SeriesRef, chapter: Chapter) => void;
+}
 
 type ChapterFailure = "chapter_changed" | "no_access";
 
@@ -113,7 +130,10 @@ interface StripProps {
   /** A page's downloaded file, when it has one. */
   localUriOf?: (page: ReaderPage) => string | undefined;
   onDownload?: () => void;
-  downloaded?: boolean;
+  /** Where `previous` and `next` come from: the server, or the downloads. */
+  source: ChapterSource;
+  isDownloaded: (bookId: string) => boolean;
+  chaptersSheet?: ChaptersSheetSource;
   scope: { serverKey: string; userId: string };
   bookId: string;
   seriesId: string;
@@ -136,7 +156,9 @@ const ReaderStrip: React.FC<StripProps> = ({
   komgaUrl,
   localUriOf,
   onDownload,
-  downloaded,
+  source,
+  isDownloaded,
+  chaptersSheet,
   scope,
   bookId,
   seriesId,
@@ -152,7 +174,6 @@ const ReaderStrip: React.FC<StripProps> = ({
   onOpenChapter,
   onChapterFailure,
 }) => {
-  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -177,6 +198,7 @@ const ReaderStrip: React.FC<StripProps> = ({
   const [position, setPosition] = useState(openedAt);
   const positionRef = useRef(openedAt);
   const [chromeVisible, setChromeVisible] = useState(true);
+  const [chaptersOpen, setChaptersOpen] = useState(false);
   const [measured, setMeasured] = useState<Record<number, number>>({});
 
   const progress = useReaderProgress({
@@ -328,23 +350,33 @@ const ReaderStrip: React.FC<StripProps> = ({
     else onBack();
   };
 
+  // The slider's jump is the user's move, as a scroll is: progress arms,
+  // and the page counts once it has settled like any other.
+  const seek = useCallback(
+    (page: number) => {
+      onUserScroll();
+      positionRef.current = page;
+      setPosition(page);
+      onPosition(page);
+      listRef.current?.scrollToIndex({ index: page - 1, animated: false });
+    },
+    [onUserScroll, onPosition],
+  );
+
+  const openFromSheet = (target: Chapter) => {
+    setChaptersOpen(false);
+    if (target.id !== bookId) leaveTo(target);
+  };
+
   const footer = (
-    <View style={[styles.end, { paddingBottom: insets.bottom + 80 }]}>
-      {chapter ? (
-        <Text style={styles.endText}>
-          {t("adafin.reader.chapter_end", { number: chapter.number })}
-        </Text>
-      ) : null}
-      <View style={styles.endButton}>
-        <Button color='purple' onPress={() => leaveTo(next)}>
-          {next
-            ? t("adafin.reader.next_chapter")
-            : t("adafin.reader.back_to_title", {
-                title: seriesTitle ?? t("adafin.manhwa.library"),
-              })}
-        </Button>
-      </View>
-    </View>
+    <EndOfChapter
+      end={chapterEnd({ chapter, next, source, isDownloaded })}
+      number={chapter?.number}
+      seriesTitle={seriesTitle}
+      bottomInset={insets.bottom + END_BOTTOM_ROOM}
+      onNext={(target) => leaveTo(target)}
+      onBack={() => leaveTo(undefined)}
+    />
   );
 
   return (
@@ -398,11 +430,41 @@ const ReaderStrip: React.FC<StripProps> = ({
         position={position}
         count={count}
         onBack={() => leaveTo(undefined)}
-        onPrevious={previous ? () => leaveTo(previous) : undefined}
-        onNext={next ? () => leaveTo(next) : undefined}
-        onDownload={onDownload}
-        downloaded={downloaded}
+        previous={
+          previous
+            ? { number: previous.number, onPress: () => leaveTo(previous) }
+            : undefined
+        }
+        next={
+          next
+            ? { number: next.number, onPress: () => leaveTo(next) }
+            : undefined
+        }
+        onChapters={
+          chaptersSheet && chapter ? () => setChaptersOpen(true) : undefined
+        }
+        onSeek={seek}
+        download={
+          onDownload ? (
+            <ChapterDownloadControl bookId={bookId} onPress={onDownload} />
+          ) : undefined
+        }
       />
+      {chaptersSheet && chapter ? (
+        <ChaptersSheet
+          open={chaptersOpen}
+          onClose={() => setChaptersOpen(false)}
+          chapters={chaptersSheet.chapters}
+          currentId={bookId}
+          position={position}
+          count={count}
+          series={chaptersSheet.series}
+          seriesRef={chaptersSheet.seriesRef}
+          cardOptions={chaptersSheet.cardOptions}
+          onOpen={openFromSheet}
+          onMenu={chaptersSheet.onMenu}
+        />
+      ) : null}
     </View>
   );
 };
@@ -494,6 +556,11 @@ export const ReaderScreen: React.FC = () => {
 
   const series = library.data?.find((entry) => entry.id === seriesId);
   const seriesTitle = series?.title ?? record?.seriesTitle;
+  const source: ChapterSource = ready ? "server" : "downloads";
+  const isDownloaded = useCallback(
+    (id: string) => records.some((entry) => entry.bookId === id && entry.copy),
+    [records],
+  );
   // Without a session, the chapters around this one are the downloaded ones.
   const list = useMemo(
     () => (ready ? (chapters.data ?? []) : offlineChapters(records, seriesId)),
@@ -522,9 +589,40 @@ export const ReaderScreen: React.FC = () => {
   };
 
   // The download menu, online with the chapter list there (§2.6).
-  const seriesRef = seriesId
-    ? { id: seriesId, title: seriesTitle ?? "", coverUrl: series?.coverUrl }
-    : undefined;
+  const seriesRef = useMemo(
+    () =>
+      seriesId
+        ? { id: seriesId, title: seriesTitle ?? "", coverUrl: series?.coverUrl }
+        : undefined,
+    [seriesId, seriesTitle, series?.coverUrl],
+  );
+
+  // The Chapters sheet: the series page's rows over the reader's list.
+  const cardOptions = useMemo<ManhwaCardOptions>(
+    () => ({
+      t,
+      imageHeaders: (uri: string) => session?.imageHeaders(uri),
+      admit: (load: () => Promise<unknown>) => manhwaLimiter.run(load),
+    }),
+    [t, session],
+  );
+  const sheetSeries = useMemo(
+    () => series ?? (seriesId ? offlineSeries(records, seriesId) : undefined),
+    [series, seriesId, records],
+  );
+  const chaptersSheet = useMemo<ChaptersSheetSource | undefined>(
+    () =>
+      sheetSeries && seriesRef && list.length > 0
+        ? {
+            chapters: list,
+            series: sheetSeries,
+            seriesRef,
+            cardOptions,
+            onMenu: downloadActions.chapterMenu,
+          }
+        : undefined,
+    [sheetSeries, seriesRef, list, cardOptions, downloadActions.chapterMenu],
+  );
   const loaded = ready ? chapters.data : undefined;
   const onDownload =
     seriesRef && loaded && chapter
@@ -602,7 +700,9 @@ export const ReaderScreen: React.FC = () => {
         komgaUrl={feature?.komgaUrl ?? ""}
         localUriOf={localUriOf}
         onDownload={onDownload}
-        downloaded
+        source={source}
+        isDownloaded={isDownloaded}
+        chaptersSheet={chaptersSheet}
         scope={{ serverKey: server, userId }}
         bookId={bookId}
         seriesId={seriesId}
@@ -701,7 +801,9 @@ export const ReaderScreen: React.FC = () => {
       komgaUrl={feature.komgaUrl}
       localUriOf={localUriOf}
       onDownload={onDownload}
-      downloaded={Boolean(record?.copy)}
+      source={source}
+      isDownloaded={isDownloaded}
+      chaptersSheet={chaptersSheet}
       scope={{ serverKey: server, userId }}
       bookId={bookId}
       seriesId={seriesId}

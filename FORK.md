@@ -124,6 +124,7 @@ same change as the code.
 | `components/search/SearchPage.perf-test.tsx` | M13: imports the named `SearchPage` | The route's default export is the phone's new page |
 | `CLAUDE.md` | M13: the tab groups paragraph says what `(search)` holds | Keep the index true |
 | `translations/en.json`, `scripts/i18n-keys.config.json` | M13: `adafin.search.*`, `adafin.shell.in_search`; three `_one` forms allow-listed | Search's text |
+| `translations/en.json` | M14: the reader chrome's `adafin.reader.*` keys (chapter steps, page slider, end-of-chapter card, Chapters sheet); `page_position`, `download_options` and `previous_chapter` removed with the old bars | The reader's text |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
@@ -650,6 +651,45 @@ The phone's Search tab is ours; TV keeps upstream's page and its Seerr screens.
   `components/seerr/SeerrIndexPage.tsx`, `components/seerr/discover/*` and `RequestModal.tsx` (TV and upstream's Seerr
   page still use them), and the shared `seerr/*` routes (title, person, company, genre). On the phone nothing reaches
   `SeerrIndexPage`, `SearchTabButtons` or `SearchSortMenu` any more.
+
+## Reader chrome (M14)
+
+Design brief §4.6 (the Reader column), §5, mockup A's "Reader". JS only; the strip, page loading, the page-settle
+progress queue and offline reading are M3/M4's, unchanged. Code in `adafin/manhwa/reader/` and `adafin/detail/`.
+
+- **Bars** (`ReaderChrome.tsx`): on top, back, "Chapter 52" in New York 17 over the series, the Chapters button;
+  below, the page slider (`PageSlider.tsx`: the page, a 3 pt track with the accent fill and a white thumb, the
+  count), then "‹ Ch. 51" and "Ch. 53 ›" around the chapter's download control (the M7 control, its menu as before).
+  Both bars are the dark system material with Tide's bg at 72% over it on iOS, Tide's bg at 94% on Android (no blur
+  target over the strip), and `surface` under Reduce Transparency, so they read the same over white and black pages.
+  A tap on the middle band of the page still shows and hides them, now as a short cross-fade (skipped under Reduce
+  Motion); a drag still hides them. Text follows Dynamic Type up to 1.6×. No text or brightness control: the reader
+  has none to restyle.
+- **Slider**: dragging shows the page under the finger and ticks once per page (the `select` haptic); the strip
+  jumps when the finger lifts. The jump counts as the user's move: progress arms and the page is recorded after the
+  usual settle, through the same `onPosition`. VoiceOver adjusts it a page at a step ("Page 14 of 63").
+- **Hidden-state rail**: a 3 pt mid-grey rail on the right edge, clear of the corners, with a white thumb with a
+  dark edge for the position; it takes no touches.
+- **End of chapter** (`EndOfChapter.tsx`, rule in `chapterEnd.ts`, tested): "End of chapter 52", then a card with
+  the next chapter (its number, pages, Downloaded or Not downloaded) and **Read Chapter 53**; or, when the server's
+  list has nothing after it, the wave and "You're caught up". Offline past the last downloaded chapter it says
+  "That's your last downloaded chapter" instead: the server may have more. Going on is the reader's own chapter
+  change (progress committed first, `router.replace`).
+- **Chapters sheet** (`ChaptersSheet.tsx` over `adafin/detail/UnitsSheet.tsx`): the one units sheet the brief
+  shares between Chapters and Episodes (no video caller yet: the player's chrome is native). It lists the series
+  page's own rows (`adafin/detail/manhwa/ChapterRow.tsx`, moved out of `SeriesDetailScreen` unchanged), from chapter
+  1 on, with read / in progress / new, downloaded and the download control; reads still queued on the device show
+  as such. It opens on the current chapter, drawn on accentSoft with an accent edge and "Reading · page 14 of 63".
+  One detent (88%): gorhom holds a sheet's list at the top while the sheet sits below its highest detent or is still
+  moving, which swallowed `initialScrollIndex` and any earlier scroll on the emulator; the list scrolls to the current
+  chapter once the sheet reports it has settled (`onChange`).
+  A tap jumps there (progress committed first). Offline it lists the downloaded chapters. Its own
+  `BottomSheetModal` with `useSheetOpenState`, as the request sheet. `UnitRow` gained `current`.
+- **Offline resume** (the M12 leftover; `adafin/manhwa/progress/offlineResume.ts`, tested): offline, the series page
+  had no library entry, so it said Start reading. It now resumes from the device's newest place (`useKnownPlaces`,
+  queued reads included) or the server progress the downloaded chapters carried, whichever is newer (a tie goes to
+  the device): a chapter in progress at its page; after a finished one, the next downloaded chapter; a chapter in
+  progress that is not on the device is passed over.
 
 ## Compliance (App Store, M6)
 

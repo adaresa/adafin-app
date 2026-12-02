@@ -1648,11 +1648,9 @@
     },
     "reader": {
       "back": "Back",
-      "previous_chapter": "Previous chapter",
       "next_chapter": "Next chapter",
       "back_to_title": "Back to {{title}}",
       "chapter_end": "End of chapter {{number}}",
-      "page_position": "{{page}} / {{count}}",
       "page_label": "Page {{page}} of {{count}}",
       "toggle_hint": "Shows or hides the reader controls",
       "page_failed": "Page {{page}} couldn't be loaded.",
@@ -1660,7 +1658,18 @@
       "chapter_changed_title": "This chapter changed on the server",
       "chapter_changed_message": "It was updated or removed since you opened it.",
       "reload_chapter": "Reload chapter",
-      "download_options": "Download options"
+      "chapters": "Chapters",
+      "chapter_short": "Ch. {{number}}",
+      "previous_chapter_number": "Previous chapter: Chapter {{number}}",
+      "next_chapter_number": "Next chapter: Chapter {{number}}",
+      "page_slider": "Page",
+      "read_chapter": "Read Chapter {{number}}",
+      "not_downloaded": "Not downloaded",
+      "caught_up_title": "You're caught up",
+      "caught_up_message": "This is the newest chapter. New ones appear in Read as your server gets them.",
+      "end_of_downloads_title": "That's your last downloaded chapter",
+      "end_of_downloads_message": "Connect to the internet to read on.",
+      "reading_page": "Reading · page {{page}} of {{count}}"
     },
     "downloads": {
       "download_chapter": "Download chapter",

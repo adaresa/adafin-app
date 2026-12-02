@@ -51,6 +51,9 @@ const ICONS = {
   read: { ios: "book.fill", android: "menu_book" },
   /** Your requests (M13). */
   requests: { ios: "tray", android: "inbox" },
+  /** The reader's bars (M14). */
+  chevronLeft: { ios: "chevron.left", android: "chevron_left" },
+  chapters: { ios: "list.bullet.rectangle", android: "view_list" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;
