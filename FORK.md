@@ -119,11 +119,17 @@ same change as the code.
 | `components/video-player/controls/HeaderControls.tsx` | M12: the close button goes to Home when the player has nothing under it | Same GO_BACK error for a player opened from a link or a notification |
 | `modules/background-downloader/index.ts`, `src/BackgroundDownloader.types.ts` | M12: `setAllowsCellularAccess(allowed)` on the wrapper, returning whether the build has it (iOS from M12; never Android) | So JS knows whether to keep video off cellular itself |
 | `translations/en.json`, `scripts/i18n-keys.config.json` | M12: `adafin.hub.*`, `adafin.design.download_paused` and `download_hint_resume`; the keys of the old chapter Downloads screen and of M8's Videos / Chapters switch removed; three `_one` forms allow-listed | Downloads' text |
+| `app/(auth)/(tabs)/(search)/index.tsx` | M13: upstream's page is a named export `SearchPage` (its body untouched); the default export renders `adafin/search/SearchScreen` on the phone and `SearchPage` on TV | Search & Add (below). Upstream changes to the page still land in `SearchPage`, which TV and the perf scenario use |
+| `app/(auth)/(tabs)/(search)/_layout.tsx` | M13: Tide's title options on the phone's root; `unstable_settings` anchors the group to `index` off TV (as Watch); `Stack.Screen`s for `requests` and `manhwa/series/[seriesId]` | Your requests opened from the account sheet has Search's root under it and a back button; the two new routes |
+| `components/search/SearchPage.perf-test.tsx` | M13: imports the named `SearchPage` | The route's default export is the phone's new page |
+| `CLAUDE.md` | M13: the tab groups paragraph says what `(search)` holds | Keep the index true |
+| `translations/en.json`, `scripts/i18n-keys.config.json` | M13: `adafin.search.*`, `adafin.shell.in_search`; three `_one` forms allow-listed | Search's text |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
 under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/(tabs)/(saved)/`, `app/(auth)/(tabs)/(libraries)/favorites/`, `watchlists/` and `titles/`, the account stack's own files (`app/(auth)/(account)/_layout.tsx`, `account.tsx`, `switch-account.tsx`, `download-settings.tsx`), `app/(auth)/manhwa-reader/` and
-`app/(auth)/(account)/settings/about/` (the design gallery's among them), `adafin/detail/` (M11), and the draft
+`app/(auth)/(account)/settings/about/` (the design gallery's among them), `adafin/detail/` (M11), `adafin/search/` and
+`app/(auth)/(tabs)/(search)/requests.tsx` and `manhwa/series/[seriesId].tsx` (M13), and the draft
 `docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
 adaresa/adafin-site).
 
@@ -590,6 +596,60 @@ Downloads screen and one set of settings over the two engines; neither engine is
 - **Removed**: M8's Videos / Chapters switch (`adafin/shell/DownloadsTabScreen.tsx`), M4's chapter Downloads screen
   (`adafin/manhwa/downloads/DownloadsScreen.tsx`) and its indicator (`DownloadControls.tsx`). Upstream's
   `/downloads` page stays, unlinked, as M8 left it.
+
+## Search & Add (M13)
+
+Design brief §2 (Search & Add), §3, §4, §7; mockup A's "Search & Add" and "Request sheet". Code in `adafin/search/`.
+The phone's Search tab is ours; TV keeps upstream's page and its Seerr screens.
+
+- **One field, two sections.** The header's own search field (upstream's `headerSearchBarOptions`, so iOS 26's search
+  tab behaves as before). Results: **Watch** (films and shows ranked together, then **Episodes**, then **More in your
+  library**: people, collections, music) and **Read** (the bridge's series). Rows on the shared card model
+  (`fromJellyfin`, `fromManhwaSeries`, `CardImage`, `KindMarker` glyphs), six per section, then "Show all". A tap
+  opens the M11 page inside the Search tab; a manhwa series through `(search)/manhwa/series/[seriesId]`, which
+  re-exports Read's page (as `(saved)` does). Scope chips All · Watch · Read appear only with manhwa.
+- **Ordering** (`model.ts`, tested): exact title, prefix, word prefix, contains, every word, anything else the server
+  matched; ties keep Jellyfin's own order. Accents, case and punctuation are ignored. Episodes rank by their own
+  name, half a step behind by their show's. Read filters the library already on the device: every word must be in the
+  title.
+- **Fast.** 250 ms debounce (`SEARCH_DEBOUNCE_MS`); every source is its own query, all in parallel (three Jellyfin
+  kinds, people, collections and music, Seerr); each takes React Query's abort signal, so a request for text typed
+  past is cancelled; the previous answer stays drawn while the next loads (`keepPreviousData`). Only Jellyfin's own
+  engine: upstream's Streamystats and Marlin search stay on TV.
+- **Start page.** Recent searches (per server and user, `adafin.search.recent.v1`, 8; kept when a result is opened or
+  the keyboard's Search key pressed), Your requests (three), and Discover: Seerr's trending, popular and upcoming
+  films and shows on poster cards, each row asked as upstream's Discover asks for it. A plain Jellyfin with no recent
+  searches gets an empty state.
+- **Not in your library.** Seerr's first page for the text, films and shows only, without what the library holds
+  (available, or its Jellyfin id among Watch's results; a partly available show stays). Each row has Request or its
+  status. Shown under the library's results, and as the whole answer when the library has none.
+- **Request sheet** (`RequestSheet.tsx`): poster, "Not in your library" or a status pill, the serif title, a meta line,
+  the overview; for a show the seasons (a check per season, Select all / Clear, locked seasons with their status,
+  whole-series servers, the season quota); one button: Request / Request N seasons / the status / Open in library.
+  Seerr's rules and calls are upstream's (`useSeerrRequestOffer`, `useSeerrSeasonRequest`, `sendSeerrRequest`,
+  `seasonQuotaText`); a refusal shows in the sheet with Seerr's reason. "More details" opens upstream's Seerr page
+  (cast, ratings, advanced request options, issues, approve and decline). Its own `BottomSheetModal` with
+  `useSheetOpenState`: upstream's global sheet, closed from inside, dismisses a sheet already down and then never
+  presents again (learned fact `bottom-sheet-dismiss-before-present`).
+- **Statuses** (`requestStatus.ts`, tested): Requested (pending approval), Approved (being fetched), Partially
+  available, Available, Declined, Failed, Blocked, in Tide's tones (neutral, amber, green, red).
+- **Your requests** (`RequestsScreen.tsx`, route `(search)/requests`): the user's Seerr requests (`requestedBy`), newest
+  first, paged by 20; title and poster from each title's details, as Seerr's own request card reads them (Seerr's detail
+  call is slow, so a long list fills in over some seconds). A tap opens the request sheet. Also in the account sheet
+  ("Your requests · In Search", only with Seerr signed in).
+- **Offline**: a banner, and a search of what is downloaded (both engines, by title), opening in Downloads.
+- **Gating** (`gating.ts`, tested): plain Jellyfin → Watch only; manhwa → Read and the chips; Seerr signed in →
+  Discover, Not in your library, Your requests; offline → downloads only.
+- **Manhwa requests: entry only, not built.** The capability parser reads `features.manhwaRequests` (`{api, base}`,
+  API 1). `manhwaRequestsOn` needs that **and** `MANHWA_REQUESTS_BUILT` (false), so Read's **+** (it opens Search on
+  Read's results) and Search's `addManhwa` section stay hidden even on a server that offers it: no entry leads to a
+  flow that does not exist. No source browsing, no source names (app-v1-spec §4).
+- **Search tab press**: re-tapping Search while on it focuses the field; arriving from another tab no longer does
+  (upstream focused on both, so the keyboard covered Discover every time).
+- **Upstream left in place**: `components/search/*` (TV's page, `SearchTabButtons`, `SearchSortMenu`, skeletons),
+  `components/seerr/SeerrIndexPage.tsx`, `components/seerr/discover/*` and `RequestModal.tsx` (TV and upstream's Seerr
+  page still use them), and the shared `seerr/*` routes (title, person, company, genre). On the phone nothing reaches
+  `SeerrIndexPage`, `SearchTabButtons` or `SearchSortMenu` any more.
 
 ## Compliance (App Store, M6)
 

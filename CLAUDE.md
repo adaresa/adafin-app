@@ -261,7 +261,8 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
   and settings stay tabs there, in the `(tv-*)` groups (`utils/tvTabs.ts`). Routes
   shared by several tabs live in the combined group
   `(home,libraries,search,more,tv-favorites,tv-watchlists)`; `(saved)` re-exports the
-  two it needs, and Read's `manhwa/series/[seriesId]`. No tab group may sort before `(home)`, see
+  two it needs, and Read's `manhwa/series/[seriesId]`. `(search)` re-exports Read's series page too and holds
+  Your requests (M13, `adafin/search/`); its phone root is ours, TV keeps upstream's. No tab group may sort before `(home)`, see
   `shared-route-from-outside-tabs-lands-in-first-group`.
 - **IMPORTANT**: use `useAppRouter` from `@/hooks/useAppRouter`, never `useRouter` or the
   static `router` from `expo-router`. The wrapper preserves offline mode across

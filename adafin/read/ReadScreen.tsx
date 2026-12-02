@@ -1,3 +1,4 @@
+import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,10 +12,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  MANHWA_REQUESTS_READY,
-  READ_SORT_STORAGE_KEY,
-} from "@/adafin/constants";
+import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
+import { READ_SORT_STORAGE_KEY } from "@/adafin/constants";
 import { tide } from "@/adafin/design/colors";
 import { Chip } from "@/adafin/design/components/Chip";
 import { EmptyState, FeedEnd } from "@/adafin/design/components/EmptyState";
@@ -49,6 +48,7 @@ import {
 } from "@/adafin/manhwa/library/StateView";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/adafin/media/fromManhwa";
+import { manhwaRequestsOn } from "@/adafin/search/gating";
 import { AccountButton } from "@/adafin/shell/AccountButton";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
@@ -68,12 +68,22 @@ const STATUS_BACKDROP_FADE = 60;
 /** Continue reading's posters: a step larger than a shelf's (mockup B). */
 const CONTINUE_POSTER_WIDTH = 132;
 
-/** The + for requesting a series; drawn once M13 builds requests. */
+/**
+ * The + for requesting a series (brief §2.1). Shown only when the server
+ * offers manhwa requests and this build has their flow (`manhwaRequestsOn`,
+ * M13): until then it is never drawn. It opens Search on Read's results,
+ * where a series the library lacks is requested.
+ */
 function RequestButton({ glass }: { glass?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  if (!MANHWA_REQUESTS_READY) return null;
-  const onPress = () => router.push("/(auth)/(tabs)/(search)");
+  const capabilities = useAtomValue(currentCapabilitiesAtom);
+  if (!manhwaRequestsOn(capabilities)) return null;
+  const onPress = () =>
+    router.navigate({
+      pathname: "/(auth)/(tabs)/(search)",
+      params: { scope: "read" },
+    });
   return glass ? (
     <GlassIconButton
       icon='add'

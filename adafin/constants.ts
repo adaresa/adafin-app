@@ -216,11 +216,46 @@ export const READ_NEW_CHAPTERS_STALE_MS = 5 * 60_000;
 export const READ_NEW_CHAPTERS_SHOWN = 6;
 /** All series' sort order, remembered on this device. */
 export const READ_SORT_STORAGE_KEY = "adafin.read.sort.v1";
+
 /**
- * Read's + to request a series (brief §2.1). Off until M13 builds requests;
- * nothing draws it until then.
+ * Search & Add (M13, design brief §2): one field, results from the library
+ * (Watch) and the bridge (Read), Seerr's Discover and requests.
  */
-export const MANHWA_REQUESTS_READY = false;
+/** How long typing must pause before a search goes out. */
+export const SEARCH_DEBOUNCE_MS = 250;
+/** Results asked of Jellyfin per kind (movies, shows, episodes). */
+export const SEARCH_WATCH_LIMIT = 24;
+/** Collections, people and music asked of Jellyfin together. */
+export const SEARCH_MORE_LIMIT = 12;
+/** Rows a section shows before "Show all". */
+export const SEARCH_SECTION_SHOWN = 6;
+/** "Not in your library" rows from Seerr. */
+export const SEARCH_ADD_LIMIT = 8;
+/** How long a search's answers count as fresh. */
+export const SEARCH_STALE_MS = 60_000;
+/** Recent searches kept on this device, newest first. */
+export const SEARCH_RECENT_LIMIT = 8;
+export const SEARCH_RECENT_STORAGE_KEY = "adafin.search.recent.v1";
+/** Posters per Discover row (Seerr's first page holds 20). */
+export const DISCOVER_ROW_LIMIT = 20;
+/** How long Discover's rows count as fresh. */
+export const DISCOVER_STALE_MS = 10 * 60_000;
+/** Requests on Your requests' first page, and in Search's preview of it. */
+export const MY_REQUESTS_PAGE_SIZE = 20;
+export const MY_REQUESTS_PREVIEW = 3;
+/**
+ * The newest major version of the manhwa requests API (app-v1-spec §4.2)
+ * this app would speak. A document offering a newer one hides the entry.
+ */
+export const MANHWA_REQUESTS_API_VERSION = 1;
+/**
+ * Whether this build has the manhwa request flow (app-v1-spec §4, planned
+ * for v1.1). It is not built: the entries (Read's +, Search's manhwa Add)
+ * stay hidden even on a server that offers `manhwaRequests`, so nothing
+ * leads to a page that does not exist (brief §1, no dead ends). The build
+ * that adds the flow turns this on; the server's flag then decides.
+ */
+export const MANHWA_REQUESTS_BUILT = false;
 
 /**
  * Watch (M10, design brief §2): Up next, a shelf per Movies and Shows

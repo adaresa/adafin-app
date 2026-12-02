@@ -107,7 +107,7 @@ describe("classifyCapabilitiesResponse", () => {
         extra: true,
         features: {
           ...PRODUCTION.features,
-          manhwaRequests: { api: 1, base: "/manhwa-auth/v1/requests" },
+          futureFeature: { api: 1, base: "/somewhere" },
           manhwa: { ...PRODUCTION.features.manhwa, futureField: "x" },
         },
       },
@@ -265,6 +265,28 @@ describe("the capabilities cache", () => {
     expect(serverKey("https://host/jellyfin")).not.toBe(
       serverKey("https://host"),
     );
+  });
+});
+
+describe("manhwa requests", () => {
+  const requests = (value: unknown) =>
+    parseCapabilitiesDocument(
+      { schema: 1, features: { manhwaRequests: value } },
+      DOC_URL,
+    )?.manhwaRequests;
+
+  test("reads the feature, resolving its base on the same origin", () => {
+    expect(requests({ api: 1, base: "/manhwa-auth/v1/requests/" })).toEqual({
+      api: 1,
+      baseUrl: "https://media.example.com/manhwa-auth/v1/requests",
+    });
+  });
+
+  test("a newer API, no base or no version leaves it out", () => {
+    expect(requests({ api: 2, base: "/r" })).toBeUndefined();
+    expect(requests({ api: 1 })).toBeUndefined();
+    expect(requests({ base: "/r" })).toBeUndefined();
+    expect(requests(true)).toBeUndefined();
   });
 });
 
