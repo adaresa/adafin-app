@@ -19,6 +19,7 @@ import {
   MANHWA_CONCURRENCY_DEFAULT,
   MANHWA_CONCURRENCY_MAX,
   MANHWA_CONCURRENCY_MIN,
+  MANHWA_REQUESTS_API_VERSION,
 } from "@/adafin/constants";
 
 export interface ManhwaFeature {
@@ -47,9 +48,22 @@ export interface HomeFeature {
   hideUrl?: string;
 }
 
+/**
+ * Manhwa requests (app-v1-spec §4, v1.1): request a series from the server's
+ * catalogue. Parsed so the app knows the server offers it; the flow itself
+ * is not built yet (`MANHWA_REQUESTS_BUILT`).
+ */
+export interface ManhwaRequestsFeature {
+  api: number;
+  /** Absolute URL of the requests API, resolved against the document. */
+  baseUrl: string;
+}
+
 export interface Capabilities {
   /** Present only when offered at an API version this app speaks. */
   manhwa?: ManhwaFeature;
+  /** Present only when offered at an API version this app speaks. */
+  manhwaRequests?: ManhwaRequestsFeature;
   /** Present only when offered at an API version this app speaks. */
   home?: HomeFeature;
   /** The server offers manhwa at a newer API than this app speaks. */
@@ -172,6 +186,23 @@ const parseHome = (
 };
 
 /**
+ * `features.manhwaRequests`: `{ api, base }`. A newer major API than this app
+ * speaks, or no usable base, leaves it out: the entries stay hidden.
+ */
+const parseManhwaRequests = (
+  value: unknown,
+  documentUrl: string,
+): ManhwaRequestsFeature | undefined => {
+  if (!isRecord(value)) return;
+  const api = value.api;
+  if (typeof api !== "number" || !Number.isInteger(api) || api < 1) return;
+  if (api > MANHWA_REQUESTS_API_VERSION) return;
+  const baseUrl = resolveReference(value.base, documentUrl);
+  if (!baseUrl) return;
+  return { api, baseUrl: baseUrl.replace(/\/+$/, "") };
+};
+
+/**
  * The capabilities in a parsed document, or undefined when it is not an Adafin
  * document this app understands (no extras).
  */
@@ -184,6 +215,10 @@ export const parseCapabilitiesDocument = (
 
   const manhwa = parseManhwa(features.manhwa, documentUrl);
   const home = parseHome(features.home, documentUrl);
+  const manhwaRequests = parseManhwaRequests(
+    features.manhwaRequests,
+    documentUrl,
+  );
   const seerr = isRecord(features.seerr) ? features.seerr : undefined;
   // An absolute URL only: a Seerr on a path of this server is not something
   // the document has promised.
@@ -196,6 +231,7 @@ export const parseCapabilitiesDocument = (
     ...(manhwa.feature ? { manhwa: manhwa.feature } : {}),
     manhwaNeedsUpdate: manhwa.needsUpdate,
     ...(home ? { home } : {}),
+    ...(manhwaRequests ? { manhwaRequests } : {}),
     ...(seerrUrl ? { seerrUrl } : {}),
   };
 };

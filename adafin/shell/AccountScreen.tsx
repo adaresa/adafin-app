@@ -11,8 +11,10 @@ import {
 } from "@/adafin/design/components/TideIcon";
 import { TideText } from "@/adafin/design/components/TideText";
 import { hairline, layout, radii, sizes } from "@/adafin/design/space";
+import { SEARCH_REQUESTS_HREF } from "@/adafin/search/routes";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import useRouter from "@/hooks/useAppRouter";
+import { useSeerr } from "@/hooks/useSeerr";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
@@ -63,6 +65,7 @@ export function AccountScreen() {
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
   const { logout } = useJellyfin();
+  const { seerrApi } = useSeerr();
 
   const savedName = getPreviousServers().find(
     (server) => server.address === api?.basePath,
@@ -73,6 +76,10 @@ export function AccountScreen() {
   const openInWatch = (
     href: typeof WATCH_FAVORITES_HREF | typeof WATCH_WATCHLISTS_HREF,
   ) => router.navigate(href, { withAnchor: true });
+  // Your requests live in Search (M13); the same anchor gives them Search's
+  // root to go back to.
+  const openRequests = () =>
+    router.navigate(SEARCH_REQUESTS_HREF, { withAnchor: true });
 
   const confirmLogOut = () =>
     Alert.alert(
@@ -150,6 +157,14 @@ export function AccountScreen() {
             label={t("watchlists.title")}
             detail={t("adafin.shell.in_watch")}
             onPress={() => openInWatch(WATCH_WATCHLISTS_HREF)}
+          />
+        ) : null}
+        {seerrApi ? (
+          <Row
+            icon='requests'
+            label={t("adafin.search.your_requests")}
+            detail={t("adafin.shell.in_search")}
+            onPress={openRequests}
           />
         ) : null}
       </Group>

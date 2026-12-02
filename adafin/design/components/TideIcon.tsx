@@ -49,6 +49,8 @@ const ICONS = {
   watchedFilled: { ios: "checkmark.circle.fill", android: "check_circle" },
   moreCircle: { ios: "ellipsis.circle", android: "more_horiz" },
   read: { ios: "book.fill", android: "menu_book" },
+  /** Your requests (M13). */
+  requests: { ios: "tray", android: "inbox" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;

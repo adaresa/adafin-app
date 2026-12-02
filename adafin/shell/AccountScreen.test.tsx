@@ -9,6 +9,7 @@ const mockNavigate = jest.fn();
 const mockBack = jest.fn();
 const mockLogout = jest.fn();
 let mockSettings: Record<string, unknown> = {};
+let mockSeerrApi: unknown;
 
 jest.mock(
   "react-native-reanimated",
@@ -28,6 +29,9 @@ jest.mock("@/providers/JellyfinProvider", () => ({
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
 }));
+jest.mock("@/hooks/useSeerr", () => ({
+  useSeerr: () => ({ seerrApi: mockSeerrApi }),
+}));
 jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => [
     { address: "https://media.example.com", name: "Home server" },
@@ -44,6 +48,7 @@ const store = getDefaultStore();
 beforeEach(() => {
   jest.clearAllMocks();
   mockSettings = {};
+  mockSeerrApi = undefined;
   store.set(apiAtom, { basePath: "https://media.example.com" } as never);
   store.set(userAtom, { Id: "user-1", Name: "Mira" } as never);
 });
@@ -94,6 +99,24 @@ describe("The account sheet", () => {
     );
     expect(mockNavigate).toHaveBeenLastCalledWith(
       "/(auth)/(tabs)/(libraries)/watchlists",
+      { withAnchor: true },
+    );
+  });
+
+  // Your requests live in Search (M13), and only with Seerr signed in.
+  test("opens Your requests in the Search tab when Seerr is there", async () => {
+    await render(<AccountScreen />);
+    expect(screen.queryByText("adafin.search.your_requests")).toBeNull();
+
+    mockSeerrApi = {};
+    await render(<AccountScreen />);
+    await fireEvent.press(
+      screen.getByLabelText(
+        "adafin.search.your_requests, adafin.shell.in_search",
+      ),
+    );
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "/(auth)/(tabs)/(search)/requests",
       { withAnchor: true },
     );
   });

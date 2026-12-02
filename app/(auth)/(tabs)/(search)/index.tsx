@@ -90,7 +90,7 @@ const SEARCH_ARTIST_ARTWORK_SIZE = 80;
 /** Side of an album, song or playlist cover in the search results, in points. */
 const SEARCH_ARTWORK_SIZE = 112;
 
-export default function SearchPage() {
+export function SearchPage() {
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -1110,4 +1110,14 @@ export default function SearchPage() {
       </View>
     </ScrollView>
   );
+}
+
+// Adafin: the phone's Search is ours (M13, `adafin/search/`, FORK.md "Search
+// & Add"); TV keeps upstream's page above, which the perf scenario measures.
+const AdafinSearch = Platform.isTV
+  ? null
+  : require("@/adafin/search/SearchScreen").SearchScreen;
+
+export default function SearchRoute() {
+  return AdafinSearch ? <AdafinSearch /> : <SearchPage />;
 }

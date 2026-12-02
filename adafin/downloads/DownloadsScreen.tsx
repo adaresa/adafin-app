@@ -82,7 +82,8 @@ type Images = {
   ) => Pick<CardImage, "uri" | "headers">;
 };
 
-const useImages = (): Images => {
+/** Artwork for the hub's titles and jobs; Search's offline results use it too. */
+export const useDownloadImages = (): Images => {
   const api = useAtomValue(apiAtom);
   const session = useAtomValue(manhwaSessionAtom);
   return useMemo(
@@ -259,7 +260,7 @@ export function DownloadsScreen() {
   const insets = useSafeAreaInsets();
   const { showActionSheetWithOptions } = useActionSheet();
   const hub = useDownloadsHub();
-  const images = useImages();
+  const images = useDownloadImages();
   const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
   const [editing, setEditing] = useState(false);
