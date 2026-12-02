@@ -30,7 +30,7 @@ const NO_SIGN = [
 
 describe("isScenarioFile", () => {
   it.each([
-    "components/home/Home.tv.perf-test.tsx",
+    "features/home/Home.tv.perf-test.tsx",
     "utils/queryPersistence.perf-test.ts",
     "test-utils/serverImage.tsx",
   ])("copies %s onto the base", (file) => {
@@ -38,8 +38,8 @@ describe("isScenarioFile", () => {
   });
 
   it.each([
-    "components/home/Home.tv.tsx",
-    "components/home/Home.tv.test.tsx",
+    "features/home/Home.tv.tsx",
+    "features/home/Home.tv.test.tsx",
     "README.md",
   ])("leaves %s to the base", (file) => {
     expect(isScenarioFile(file)).toBe(false);

@@ -10,16 +10,6 @@ import {
   READ_NEW_CHAPTERS_DATED,
   READ_NEW_CHAPTERS_STALE_MS,
 } from "@/adafin/constants";
-import { applyHides } from "@/adafin/home/continueHides";
-import {
-  type HeroEntry,
-  type HomeEntry,
-  mergeContinue,
-  mergeNewForYou,
-  pickHero,
-  type VideoSources,
-} from "@/adafin/home/feed";
-import { useContinueHides } from "@/adafin/home/useContinueHides";
 import { type Chapter, fetchChapters } from "@/adafin/manhwa/api/chapters";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
 import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
@@ -35,6 +25,16 @@ import {
   useManhwaLibrary,
 } from "@/adafin/manhwa/library/queries";
 import { useNewestLibrary } from "@/adafin/manhwa/progress/places";
+import { applyHides } from "@/features/home/continueHides";
+import {
+  type HeroEntry,
+  type HomeEntry,
+  mergeContinue,
+  mergeNewForYou,
+  pickHero,
+  type VideoSources,
+} from "@/features/home/feed";
+import { useContinueHides } from "@/features/home/useContinueHides";
 
 /** No video on the Read tab: the feed's rules run on manhwa alone. */
 const NO_VIDEO: VideoSources = {

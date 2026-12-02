@@ -256,9 +256,9 @@ describe("which query families are persisted", () => {
   // without a connection. The keys are read from the screens themselves, so
   // a renamed key fails here instead of going unpersisted.
   test.each([
-    "components/home/Home.tsx",
-    "components/home/Home.tv.tsx",
-    "components/home/HomeHeroCarousel.tsx",
+    "features/home/Home.tsx",
+    "features/home/Home.tv.tsx",
+    "features/home/HomeHeroCarousel.tsx",
     "components/library/LibraryItemCard.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/suggestions.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/artists.tsx",

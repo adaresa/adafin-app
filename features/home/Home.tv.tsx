@@ -22,18 +22,18 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
-import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList.tv";
-import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPromotedWatchlists.tv";
-import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecommendations.tv";
-import { TVHeroCarousel } from "@/components/home/TVHeroCarousel";
-import {
-  TVHomeBackdrop,
-  type TVHomeBackdropRef,
-} from "@/components/home/TVHomeBackdrop";
-import { useHomeInitialFocus } from "@/components/home/useHomeInitialFocus";
 import { Loader } from "@/components/Loader";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
+import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList.tv";
+import { StreamystatsPromotedWatchlists } from "@/features/home/StreamystatsPromotedWatchlists.tv";
+import { StreamystatsRecommendations } from "@/features/home/StreamystatsRecommendations.tv";
+import { TVHeroCarousel } from "@/features/home/TVHeroCarousel";
+import {
+  TVHomeBackdrop,
+  type TVHomeBackdropRef,
+} from "@/features/home/TVHomeBackdrop";
+import { useHomeInitialFocus } from "@/features/home/useHomeInitialFocus";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";

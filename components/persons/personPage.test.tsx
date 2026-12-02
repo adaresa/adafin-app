@@ -49,7 +49,7 @@ jest.mock("@/components/movies/MoviesTitleHeader", () => {
 jest.mock("@/components/persons/TVActorPage", () => ({
   TVActorPage: () => null,
 }));
-jest.mock("@/components/home/InfiniteScrollingCollectionList", () => ({
+jest.mock("@/features/home/InfiniteScrollingCollectionList", () => ({
   InfiniteScrollingCollectionList: () => null,
 }));
 

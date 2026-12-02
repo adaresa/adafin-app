@@ -11,11 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cardsFor, continueCard, titleHref } from "@/adafin/home/cards";
-import type { HomeEntry } from "@/adafin/home/feed";
-import { HomeRow, HomeRowSkeleton } from "@/adafin/home/HomeRow";
-import { useHomeActions } from "@/adafin/home/useHomeActions";
-import { useHomeCardContext } from "@/adafin/home/useHomeCardContext";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import {
@@ -30,6 +25,11 @@ import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout, sizes } from "@/design/space";
+import { cardsFor, continueCard, titleHref } from "@/features/home/cards";
+import type { HomeEntry } from "@/features/home/feed";
+import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
+import { useHomeActions } from "@/features/home/useHomeActions";
+import { useHomeCardContext } from "@/features/home/useHomeCardContext";
 import { useWatchData } from "./useWatchData";
 import { watchLibraryHref } from "./WatchLibraryScreen";
 

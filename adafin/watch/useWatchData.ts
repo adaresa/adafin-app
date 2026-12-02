@@ -19,14 +19,14 @@ import {
   WATCH_SHELF_LIMIT,
   WATCH_UP_NEXT_LIMIT,
 } from "@/adafin/constants";
-import { type HomeEntry, mergeContinue } from "@/adafin/home/feed";
+import { type HomeEntry, mergeContinue } from "@/features/home/feed";
 import {
   fetchNextUp,
   fetchRecentlyPlayed,
   fetchResume,
   homeQueryKey,
   userViewsQuery,
-} from "@/adafin/home/useHomeFeed";
+} from "@/features/home/useHomeFeed";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";

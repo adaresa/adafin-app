@@ -132,7 +132,7 @@ jest.mock("@/utils/tvDiscovery/sync", () => ({
 // A plain child of Home: it renders exactly when Home does, which makes it
 // the test's measure of Home's own renders.
 let mockStreamystatsRenders = 0;
-jest.mock("@/components/home/StreamystatsRecommendations.tv", () => {
+jest.mock("@/features/home/StreamystatsRecommendations.tv", () => {
   const { View, Text } = jest.requireActual("react-native");
   return {
     StreamystatsRecommendations: ({ title }: { title: string }) => {

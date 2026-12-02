@@ -10,7 +10,7 @@ import {
 } from "./gridPrefs";
 import { upNextEntries, visibleLibraries } from "./useWatchData";
 
-jest.mock("@/adafin/home/useHomeFeed", () => ({}));
+jest.mock("@/features/home/useHomeFeed", () => ({}));
 
 const view = (id: string, CollectionType?: string): BaseItemDto =>
   ({ Id: id, Name: id, CollectionType }) as BaseItemDto;

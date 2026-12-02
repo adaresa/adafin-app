@@ -30,7 +30,7 @@ import {
 import { heroCardMaxFontScale } from "@/utils/heroCardFontScale";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { runtimeTicksToMinutes } from "@/utils/time";
-import { getItemNavigation } from "../common/TouchableItemRouter";
+import { getItemNavigation } from "../../components/common/TouchableItemRouter";
 
 // Space the native view reserves under the cards for the page dots.
 const DOTS_AREA = 24;

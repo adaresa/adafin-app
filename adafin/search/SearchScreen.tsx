@@ -26,7 +26,6 @@ import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_SECTION_SHOWN,
 } from "@/adafin/constants";
-import { HomeRowSkeleton } from "@/adafin/home/HomeRow";
 import { useManhwaContext } from "@/adafin/manhwa/library/queries";
 import {
   manhwaLimiter,
@@ -48,6 +47,7 @@ import { type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
+import { HomeRowSkeleton } from "@/features/home/HomeRow";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useSeerr } from "@/hooks/useSeerr";
