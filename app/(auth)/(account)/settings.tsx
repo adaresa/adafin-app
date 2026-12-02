@@ -92,7 +92,7 @@ function SettingsMobile() {
         )}
 
         {/* On every phone: Quick Connect needs no local network access.
-            Covered by components/companion/companionLoginEntry.test.tsx.
+            Covered by features/sign-in/companionLoginEntry.test.tsx.
             Adafin: off with TV QR sign-in (adafin/features.ts). */}
         {ADAFIN_FEATURES.tvQrSignIn && (
           <View className='mb-4'>

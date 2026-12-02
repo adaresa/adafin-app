@@ -30,7 +30,7 @@ jest.mock("@/components/tv", () => ({
   ).TVSettingsToggle,
   useTVBelowTabBarContentTop: () => 0,
 }));
-jest.mock("@/components/login/TVPasswordEntryModal", () => ({
+jest.mock("@/features/sign-in/TVPasswordEntryModal", () => ({
   TVPasswordEntryModal: () => null,
 }));
 /** Saved servers the screen reads; the current one lists other accounts. */
@@ -41,7 +41,7 @@ let mockPinPrompt: { visible: boolean; onClose: () => void } | null = null;
 const mockShowUserSwitchModal = jest.fn();
 const mockRequestTVFocus = jest.fn();
 
-jest.mock("@/components/login/TVPINEntryModal", () => ({
+jest.mock("@/features/sign-in/TVPINEntryModal", () => ({
   TVPINEntryModal: (props: { visible: boolean; onClose: () => void }) => {
     mockPinPrompt = props;
     return null;

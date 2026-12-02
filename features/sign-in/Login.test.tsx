@@ -52,7 +52,7 @@ type CodeModalProps = {
   onClose: () => void;
   onNewCode: () => void;
 };
-jest.mock("@/components/login/QuickConnectCodeModal", () => ({
+jest.mock("@/features/sign-in/QuickConnectCodeModal", () => ({
   QuickConnectCodeModal: (props: CodeModalProps) => MockCodeModal(props),
 }));
 /** The sheet's latest props, to call a handler without waiting for it. */

@@ -24,11 +24,11 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Input } from "@/components/common/Input";
 import { Text } from "@/components/common/Text";
 import JellyfinServerDiscovery from "@/components/JellyfinServerDiscovery";
-import { QuickConnectCodeModal } from "@/components/login/QuickConnectCodeModal";
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import { CustomHeaderSheet } from "@/features/settings/CustomHeaderSheet";
+import { QuickConnectCodeModal } from "@/features/sign-in/QuickConnectCodeModal";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
   apiAtom,

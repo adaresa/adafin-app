@@ -75,7 +75,7 @@ describe("features Adafin turns off", () => {
 
   test("the TV sign-in screen loads without expo-camera", () => {
     expect(() =>
-      require("@/components/companion/CompanionLoginScreen"),
+      require("@/features/sign-in/CompanionLoginScreen"),
     ).not.toThrow();
   });
 

@@ -3,8 +3,8 @@ import { AxiosError, type AxiosResponse } from "axios";
 import { getDefaultStore } from "jotai";
 import { Alert, Pressable, StyleSheet, Text } from "react-native";
 import { toast } from "sonner-native";
-import { TVLogin } from "@/components/login/TVLogin";
 import { QUICK_CONNECT_CODE_LIFETIME_MS } from "@/constants/QuickConnect";
+import { TVLogin } from "@/features/sign-in/TVLogin";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { pressTVBack } from "@/test-utils/tvBackPress";
@@ -67,7 +67,7 @@ jest.mock("react-native-qrcode-svg", () => ({
 const MockQRCode = (props: { value: string }) => <Text>{props.value}</Text>;
 /** The form's "save account" switch, read when Quick Connect is pressed. */
 let mockSaveAccount = false;
-jest.mock("@/components/login/TVAddUserForm", () => ({
+jest.mock("@/features/sign-in/TVAddUserForm", () => ({
   TVAddUserForm: (props: { onQuickConnect: (saveAccount: boolean) => void }) =>
     MockAddUserForm(props),
 }));
@@ -85,7 +85,7 @@ type SaveModalProps = {
   onSave: (securityType: string, pinCode?: string) => void;
 };
 const mockToastError = jest.mocked(toast.error);
-jest.mock("@/components/login/TVSaveAccountModal", () => ({
+jest.mock("@/features/sign-in/TVSaveAccountModal", () => ({
   TVSaveAccountModal: (props: SaveModalProps) => MockSaveAccountModal(props),
 }));
 const MockSaveAccountModal = (props: SaveModalProps) =>
@@ -98,19 +98,19 @@ const MockSaveAccountModal = (props: SaveModalProps) =>
       </Pressable>
     </>
   ) : null;
-jest.mock("@/components/login/TVPINEntryModal", () => ({
+jest.mock("@/features/sign-in/TVPINEntryModal", () => ({
   TVPINEntryModal: () => null,
 }));
-jest.mock("@/components/login/TVPasswordEntryModal", () => ({
+jest.mock("@/features/sign-in/TVPasswordEntryModal", () => ({
   TVPasswordEntryModal: () => null,
 }));
-jest.mock("@/components/login/TVServerSelectionScreen", () => ({
+jest.mock("@/features/sign-in/TVServerSelectionScreen", () => ({
   TVServerSelectionScreen: () => null,
 }));
-jest.mock("@/components/login/TVUserSelectionScreen", () => ({
+jest.mock("@/features/sign-in/TVUserSelectionScreen", () => ({
   TVUserSelectionScreen: () => null,
 }));
-jest.mock("@/components/login/TVAddServerForm", () => ({
+jest.mock("@/features/sign-in/TVAddServerForm", () => ({
   TVAddServerForm: () => null,
 }));
 

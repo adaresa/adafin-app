@@ -13,8 +13,8 @@ import { TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
-import { Button } from "../Button";
-import { Text } from "../common/Text";
+import { Button } from "../../components/Button";
+import { Text } from "../../components/common/Text";
 
 interface Props {
   /** The Quick Connect code to display, or null when hidden. */

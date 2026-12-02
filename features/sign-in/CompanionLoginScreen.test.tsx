@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { CompanionLoginScreen } from "@/components/companion/CompanionLoginScreen";
+import { CompanionLoginScreen } from "@/features/sign-in/CompanionLoginScreen";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 
 const mockAuthorize = jest.fn(
