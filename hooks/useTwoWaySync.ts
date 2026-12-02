@@ -9,10 +9,6 @@ import { apiAtom, userAtom } from "../providers/JellyfinProvider";
 import { useNetworkStatus } from "./useNetworkStatus";
 
 /**
- * This hook is used to sync the playback state of a downloaded item with the server
- * when the application comes back online after being used offline.
- */
-/**
  * How one item's playback state was reconciled: the local state was sent to
  * the server, the server's was taken, nothing was applied (both already
  * agreed, or the local state is not this user's to send), the item no longer
@@ -26,6 +22,7 @@ export type PlaybackSyncResult =
   | "missing"
   | "failed";
 
+/** Syncs a downloaded item's playback state with the server once the app is back online. */
 export const useTwoWaySync = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -46,7 +43,6 @@ export const useTwoWaySync = () => {
     { stamp }: { stamp?: string } = {},
   ): Promise<PlaybackSyncResult> => {
     if (!api || !user || !isConnected) {
-      // Cannot sync if offline or not logged in
       return "failed";
     }
 
@@ -121,7 +117,7 @@ export const useTwoWaySync = () => {
       return "pulled";
     } else if (remoteLastPlayed < localLastPlayed) {
       if (stamp === undefined) return "unchanged";
-      // Since we're this is the source of truth, essentially need to make sure the played status matches the local item.
+      // The local state is newer: the server's played status must match it.
       try {
         await getUserDataApi(api).updateItemUserData({
           itemId: localItem.item.Id!,

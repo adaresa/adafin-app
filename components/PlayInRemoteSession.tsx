@@ -51,9 +51,8 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
 };
 
 /**
- * Adafin (M11): the button's list of sessions on its own, so the detail
- * template's More menu opens it. On a merge, upstream changes to the modal
- * land here.
+ * The button's list of sessions on its own, so the detail template's More
+ * menu opens it.
  */
 export const PlayInRemoteSessionModal: React.FC<{
   item: BaseItemDto;

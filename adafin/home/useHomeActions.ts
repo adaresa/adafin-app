@@ -8,13 +8,13 @@ import type { HomeAction } from "./cards";
 
 /**
  * What Home's taps do: Resume and Play start the player at the item's saved
- * place (upstream's entry point, as a top shelf link does: no position means
- * "where you left off", the default tracks from the settings, SyncPlay and the
- * native player handled there); anything else opens a page, the reader among
- * them at its saved page.
+ * place (the player's entry point, as a top shelf link does: no position
+ * means "where you left off", the default tracks from the settings, SyncPlay
+ * and the native player handled there); anything else opens a page, the
+ * reader among them at its saved page.
  *
  * With a Chromecast connected, Resume and Play first ask "Chromecast or this
- * device", through the detail page's own flow (`useCastOrDevicePlay`, M10).
+ * device", through the detail page's own flow (`useCastOrDevicePlay`).
  * A downloaded copy played offline never asks.
  */
 export const useHomeActions = () => {

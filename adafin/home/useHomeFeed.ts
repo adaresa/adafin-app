@@ -1,11 +1,10 @@
 /**
- * Home's data (design brief §7): every request at once, never one waiting on
- * another, each cached on its own and kept on disk (the `home` query family is
- * persisted and refreshed after playback), so a launch draws the last Home at
- * once and refreshes it in place.
+ * Home's data: every request at once, never one waiting on another, each
+ * cached on its own and kept on disk, so a launch draws the last Home at once
+ * and refreshes it in place.
  *
  * The rows come from the server's feeds when the capability document offers
- * them (S1), and from the device's merge otherwise or when they fail. Plain
+ * them, and from the device's merge otherwise or when they fail. Plain
  * Jellyfin, with no Adafin server, is the device's merge with no manhwa.
  */
 import type { Api } from "@jellyfin/sdk";
@@ -57,10 +56,9 @@ const IMAGE_TYPES = ["Primary", "Backdrop", "Thumb"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Every Home query starts with upstream's `home` family: persisted to disk
+ * Every Home query starts with the `home` family: persisted to disk
  * (`PERSISTED_QUERY_FAMILIES`) and invalidated after playback and on focus
- * with upstream's own Home keys (`PLAYBACK_PROGRESS_QUERY_KEYS`,
- * `useRefreshLibraryOnFocus`).
+ * (`PLAYBACK_PROGRESS_QUERY_KEYS`, `useRefreshLibraryOnFocus`).
  */
 export const homeQueryKey = (
   part: string,
@@ -69,10 +67,10 @@ export const homeQueryKey = (
   ...rest: string[]
 ) => ["home", "adafin", part, server ?? "", userId ?? "", ...rest] as const;
 
-/** Upstream's views query, shared with its Home and Watch. */
+/** The views query key, shared by Home and Watch. */
 const viewsKey = (userId: string | undefined) => ["home", "userViews", userId];
 
-/** The user's libraries, as upstream's Home asked them; Watch shares it. */
+/** The user's libraries; Watch shares the query. */
 export const userViewsQuery = (
   api: Api | null | undefined,
   userId: string | undefined,
@@ -179,9 +177,9 @@ export const latestParents = (
 
 /**
  * Films and episodes by the date they were added, newest first, played or not:
- * Recently added, and (unplayed episodes) New for you. Jellyfin's
- * `/Items/Latest` is not used: asked without a library it answered with two
- * series from one library on a server with several.
+ * Recently added, and (unplayed episodes) New for you. Not Jellyfin's
+ * `/Items/Latest`: asked without a library, it answers with two series from
+ * one library on a server with several.
  */
 const fetchRecent = async (
   api: Api,
@@ -266,7 +264,7 @@ export const useHomeFeed = (): HomeFeedState => {
   const [fellBack, setFellBack] = useState(() =>
     server ? serverFeedFallback.has(server) : false,
   );
-  // S1 authenticates as the bridge session does (brief §7.2): without one
+  // The server feed authenticates as the bridge session does: without one
   // ready, the device merges.
   const useServer = Boolean(homeFeature && manhwa.ready && server && !fellBack);
 
@@ -345,12 +343,12 @@ export const useHomeFeed = (): HomeFeedState => {
       ).data.Items?.map((item) => item.Id ?? "").filter(Boolean) ?? [],
   });
 
-  // Recently added stays on the device with a server feed too (brief §7.1).
+  // Recently added stays on the device with a server feed too.
   const views = useQuery({
     ...userViewsQuery(api, userId),
     enabled: ready,
   });
-  // Upstream's Home kept the hidden views hidden across Jellyfin 12's id change.
+  // Keeps the hidden views hidden across Jellyfin 12's id change.
   useRemapHiddenLibraries(views.data, userId);
   const hidden = settings.hiddenLibraries ?? [];
   const parents = latestParents(
@@ -409,7 +407,7 @@ export const useHomeFeed = (): HomeFeedState => {
     latest.dataUpdatedAt,
     manhwaLibrary.dataUpdatedAt,
   );
-  // Where the reader last was, when the bridge's library still lags (M10).
+  // Where the reader last was, when the bridge's library still lags.
   const newestPlace = useNewestPlace({
     server: manhwa.server,
     userId: manhwa.userId,
@@ -475,7 +473,7 @@ export const useHomeFeed = (): HomeFeedState => {
     now,
   ]);
 
-  // Remove from Continue (M10): the titles hidden on this device leave
+  // Remove from Continue: the titles hidden on this device leave
   // Continue, and the hero fills its pages from what is left.
   const { hides } = useContinueHides();
   const shown = useMemo<HomeFeed>(() => {

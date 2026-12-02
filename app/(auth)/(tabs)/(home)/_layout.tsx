@@ -15,24 +15,15 @@ const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 // Keeps cold boot on the Home tab.
 //
-// Every tab group holds an `index` route, so all of them match the launch URL
-// `/` equally well — a bare launch has no deep link, so Expo Router resolves
-// `/`. It breaks that tie by first preferring a route that is its own group's
-// anchor (`isInitial` in the getStateFromPath config sorter), and only then by
-// group order, which is alphabetical because Metro sorts the `require.context`
-// keys. When #1928 gave `(libraries)` an `anchor` for its deep-entry back
-// button, it also promoted it above the unanchored `(home)`, and `(libraries)`
-// won that pair alphabetically — so the app booted into the library. Anchoring
-// `(home)` puts it back in the running, ahead of `(libraries)` and `(more)`.
+// Every tab group has an `index` route, so all of them match the launch URL
+// `/`. Expo Router prefers a route that is its own group's anchor, then the
+// alphabetical group order, so anchoring `(home)` keeps it ahead of the
+// anchored `(libraries)`. Do NOT add `anchor` to a tab group that sorts before
+// `(home)`, or the app boots into that tab. An `anchor` on the `(tabs)` layout
+// itself does not help: it only seeds the tab under the one the URL resolved to.
 //
-// So: do NOT add `anchor` to a tab group that sorts before `(home)`, or the app
-// boots into that tab instead. An `anchor` on the `(tabs)` layout itself does
-// not help: it only seeds the tab underneath whichever tab the URL resolved to.
-//
-// The anchor is right on its own merits too: a deep link into a home sub-page
-// (`/(auth)/(tabs)/(home)/downloads`) seeds the home list underneath, so the
-// native stack renders a back button — the same reasoning as the comments in
-// the `(libraries)` and `(more)` layouts.
+// The anchor also seeds the home list under a deep link into a home sub-page,
+// so the native stack renders a back button.
 export const unstable_settings = { anchor: "index" };
 
 export default function IndexLayout() {
@@ -43,11 +34,11 @@ export default function IndexLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Adafin: Tide's title; the account sheet's avatar after what is
-          // used while watching.
+          // Tide's title; the account sheet's avatar after what is used while
+          // watching.
           ...tabRootHeaderOptions,
-          // Adafin: no header on the phone either; M9's Home draws the mark
-          // and these buttons over its featured hero.
+          // No header on the phone either; Home draws the mark and these
+          // buttons over its featured hero.
           headerShown: false,
           headerTitle: t("tabs.home"),
           headerBlurEffect: "none",

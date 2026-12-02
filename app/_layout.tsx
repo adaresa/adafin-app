@@ -1,7 +1,7 @@
 // Must stay above every other import: it runs the storage migrations.
 import "@/utils/bootstrap";
 import "@/augmentations";
-// Adafin: the manhwa progress background task is defined at load.
+// The manhwa progress background task is defined at load.
 import "@/adafin/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
@@ -95,8 +95,8 @@ import {
 } from "react-native-reanimated";
 import { Toaster } from "sonner-native";
 
-// Back from a deep link lands on the tabs. Expo Router 58 dropped the
-// navigator's initialRouteName prop in favour of the layout's anchor.
+// Back from a deep link lands on the tabs. Expo Router 58 reads the initial
+// route from the layout's anchor, not an initialRouteName prop.
 export const unstable_settings = { anchor: "(auth)/(tabs)" };
 
 // Disable strict mode warnings for reading shared values during render
@@ -119,7 +119,6 @@ if (!Platform.isTV) {
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
 
-// Set the animation options. This is optional.
 SplashScreen.setOptions({
   duration: 500,
   fade: true,
@@ -155,9 +154,7 @@ function useNotificationObserver() {
 
     // The notification the app was opened by, which is the one case the listener below
     // never sees: it is registered once the app is running, and by then the tap that
-    // started it has been and gone. It read only a route sent ready made, which the
-    // plugin does not send, so opening a notification from a closed app landed on the
-    // home screen.
+    // started it has been and gone.
     Notifications.getLastNotificationResponseAsync().then(
       (response: { notification: any; actionIdentifier: string } | null) => {
         if (!isMounted) return;
@@ -320,7 +317,7 @@ function Layout() {
                     <WebSocketProvider>
                       <SyncPlayProvider>
                         <DownloadProvider>
-                          {/* Adafin: the downloads hub's rules (M12). */}
+                          {/* The downloads hub's rules. */}
                           <DownloadsHubHost />
                           <NativePlayerProvider>
                             <SyncPlayPlaybackBridge />
@@ -355,7 +352,7 @@ function Layout() {
                                             header: () => null,
                                           }}
                                         />
-                                        {/* Adafin: the manhwa reader, full screen like the player. */}
+                                        {/* The manhwa reader, full screen like the player. */}
                                         <Stack.Screen
                                           name='(auth)/manhwa-reader'
                                           options={{

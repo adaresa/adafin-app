@@ -1,5 +1,5 @@
 /**
- * The bridge's manhwa series and chapters as cards (design brief §4.1).
+ * The bridge's manhwa series and chapters as cards.
  * Covers need the manhwa session's header and a slot of the server's request
  * budget; the caller passes both, so the cards stay unaware of the source.
  */
@@ -61,7 +61,7 @@ const cover = (
     headers: remote && uri ? options.imageHeaders?.(uri) : undefined,
     aspect: shape === "poster" ? aspect.poster : aspect.landscape,
     // Covers are close to 2:3: crop a poster, never letterbox; a landscape
-    // box draws the cover sharp on a blurred copy (brief §4.2).
+    // box draws the cover sharp on a blurred copy.
     fit: shape === "poster" ? "fill" : "inset",
     admit: remote ? options.admit : undefined,
   };
@@ -77,7 +77,7 @@ const pageProgress = (
   where,
   left:
     page > 0 && pages > 0
-      ? // A finished chapter with nothing known after it (M15): "Read",
+      ? // A finished chapter with nothing known after it: "Read",
         // not "0 pages left".
         page >= pages
         ? t("adafin.media.read")

@@ -71,8 +71,8 @@ const ANIMATION_DURATION = 500;
 const MIN_PLAYBACK_WIDTH = 15;
 
 /**
- * Adafin: the Play button's choice between a connected Chromecast and this
- * device, as a hook, so Home's Continue and hero ask it the same way. With no
+ * The Play button's choice between a connected Chromecast and this device,
+ * as a hook, so Home's Continue and hero ask it the same way. With no
  * receiver connected it plays on the device at once. A request without a
  * quality casts at the default one from the settings.
  */
@@ -156,9 +156,9 @@ export const useCastOrDevicePlay = () => {
                   // The official Jellyfin receiver negotiates playback on its
                   // own: it is handed the item plus the chosen streams and runs
                   // PlaybackInfo itself, which is what opens a real Jellyfin
-                  // session and makes the cast visible in the dashboard. No
+                  // session and makes the cast visible in the dashboard. So no
                   // stream URL, device profile or sidecar subtitle track is
-                  // built here any more -- the receiver handles all of it.
+                  // built here.
                   if (!client) return;
                   try {
                     const userId = user.Id;
@@ -246,10 +246,9 @@ export const useCastOrDevicePlay = () => {
 };
 
 /**
- * Adafin: what pressing Play does, as a hook (M11), so the detail template's
- * own button starts playback the same way: the resume question, the
- * downloaded-copy question, then the Chromecast question. PlayButton calls it;
- * on a merge, upstream changes to the button's press flow land here.
+ * What pressing Play does, as a hook, so the detail template's own button
+ * starts playback the same way: the resume question, the downloaded-copy
+ * question, then the Chromecast question. PlayButton calls it.
  */
 export const usePlayButtonPress = (
   item: BaseItemDto | undefined,
@@ -287,7 +286,6 @@ export const usePlayButtonPress = (
     async (positionTicks: number) => {
       if (!item) return;
 
-      // Check if item is downloaded
       const downloadedItem = item.Id
         ? getDownloadedItemById(item.Id)
         : undefined;

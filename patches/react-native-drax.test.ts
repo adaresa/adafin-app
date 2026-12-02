@@ -6,21 +6,18 @@ import { StyleSheet, Text } from "react-native";
 // Pins patches/react-native-drax@1.1.0.patch. Two fixes together let a drop
 // reorder the list in a release build:
 //
-// - Since 3.0.0-beta.3, Gesture Handler calls onDeactivate and onFinalize with
-//   the event alone and puts the end flag on it, as `canceled`
-//   (software-mansion/react-native-gesture-handler#3887). drax 1.1.0 hands its
-//   onFinalize, which still reads a second `didSucceed` argument, straight to
-//   usePanGesture: every drop also ended as a cancel.
-// - SortableItem read the container's onItemSnapEnd when it rendered, but the
-//   container only sets it in a layout effect, after its items rendered. An
-//   item that did not render again kept none, so the end of the snap animation
-//   never committed the reorder. It showed in release builds only.
+// - Gesture Handler (from 3.0.0-beta.3) calls onDeactivate and onFinalize with
+//   the event alone, the end flag on it as `canceled`
+//   (software-mansion/react-native-gesture-handler#3887). drax 1.1.0 hands
+//   usePanGesture an onFinalize that reads a second `didSucceed` argument, so
+//   every drop also ends as a cancel.
+// - SortableItem reads the container's onItemSnapEnd when it renders, but the
+//   container sets it in a layout effect, after its items render. An item that
+//   does not render again keeps none, so the snap never commits the reorder.
 //
-// The third draws the dragged row: the hover layer spread
-// StyleSheet.absoluteFillObject, which React Native no longer exports (0.86
-// has absoluteFill only). The layer lost its absolute position and sat below
-// the list in its layout, so the translation that follows the finger moved it
-// out of view, and the row being dragged was never drawn.
+// The third draws the dragged row: the hover layer spreads
+// StyleSheet.absoluteFillObject, which React Native 0.86 does not export, so
+// the layer loses its absolute position and is moved out of view.
 
 const mockUsePanGesture = jest.fn((config: unknown) => config);
 jest.mock("react-native-gesture-handler", () => ({

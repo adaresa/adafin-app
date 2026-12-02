@@ -1,12 +1,7 @@
 /**
  * Subtitle utilities: resolve a Jellyfin subtitle stream to the right track in
- * the *player's real track list* by identity — never by positional counting.
- *
- * Why: Jellyfin renumbers MediaStreams (externals first); the player enumerates
- * embedded-from-container first and externals (`sub-add`) last; and a library that
- * hides embedded subs drops them from MediaStreams while the player still demuxes
- * them from the file. Positional Index→id mapping therefore mis-selects (e.g.
- * picking Spanish shows English). See {@link resolveSubtitleTrack}.
+ * the *player's real track list* by identity — never by positional counting
+ * (see {@link resolveSubtitleTrack} for why).
  *
  * Image-based subtitles (PGS, VOBSUB) during transcoding are burned into the video
  * and absent from the player's track list.
@@ -82,14 +77,10 @@ export const getExternalSubtitleUrl = (
  * each group forced first, then default, then `Index` ascending. Callers prepend
  * their own "None/Off" entry separately.
  *
- * The Jellyfin server inserts external (sidecar) streams at the FRONT of
- * `MediaStreams` (low indices), so raw Index order shows externals first — this
- * comparator flips that to match web (externals last). Uses the raw `IsExternal`
- * flag exactly like web's `sortTracks` (itemHelper.js): it is a property of the
- * FILE, so the menu order stays identical between direct play and transcode —
- * delivery-based grouping would reshuffle entries when the server re-delivers
- * extracted text subs as External and burns image subs (Encode). Ordering is
- * purely cosmetic; selection resolves by `Index` identity regardless.
+ * The server puts external (sidecar) streams at the FRONT of `MediaStreams`, so
+ * raw Index order shows them first; this flips that to match web. It groups on
+ * the raw `IsExternal` flag, a property of the FILE, so the order stays the same
+ * between direct play and transcode. Purely cosmetic: selection goes by `Index`.
  */
 export const compareTracksForMenu = (a: MediaStream, b: MediaStream): number =>
   Number(a.IsExternal ?? false) - Number(b.IsExternal ?? false) ||
@@ -102,7 +93,7 @@ export const compareTracksForMenu = (a: MediaStream, b: MediaStream): number =>
 /**
  * Identity of a subtitle track as reported by the *player's real track list*
  * (mpv `track-list`, or a Cast media-track list). Player-agnostic on purpose so
- * the same resolver can drive the mpv player today and the Chromecast backend later.
+ * the same resolver can drive mpv and a Chromecast backend.
  */
 export type PlayerSubtitleTrack = {
   /** Player-side id used to actually select the track (mpv `sid`, cast trackId). */
@@ -542,7 +533,7 @@ const embeddedIdentityTracks = (
  * (`sub-add`) last; and when a library hides embedded subs they vanish from
  * `MediaStreams` but still physically exist in the file the player demuxes.
  * Positional Index→id mapping therefore mis-selects (e.g. picking Spanish shows
- * English — issues #954/#1690/#618/#1467/#976/#1451).
+ * English).
  *
  * Strategy:
  *  - disabled (-1/undefined) → `disable`
@@ -552,8 +543,8 @@ const embeddedIdentityTracks = (
  *  - embedded Jellyfin sub → match by language/title among non-external tracks;
  *    fall back to the embedded ordinal (container order aligns on both sides).
  *
- * Player-agnostic: pass any player's track list + a URL builder, so the mpv
- * player and (later) the Chromecast backend share one source of truth.
+ * Player-agnostic: pass any player's track list + a URL builder, so mpv and a
+ * Chromecast backend can share one source of truth.
  */
 export const resolveSubtitleTrack = (params: {
   subtitleStreams: MediaStream[] | undefined;
@@ -589,7 +580,7 @@ export const resolveSubtitleTrack = (params: {
 
     // 2) Fallback: externals are appended in MediaStreams order → ordinal among
     //    *loadable* externals (those actually added to the player) stays in lockstep
-    //    with the player's external list, skipping ones with no DeliveryUrl (#1763).
+    //    with the player's external list, skipping ones with no DeliveryUrl.
     const externalStreams = subtitleStreams.filter(isExternalSubtitle);
     const loadableExternals = getExpectedExternalUrl
       ? externalStreams.filter((s) => getExpectedExternalUrl(s))
@@ -665,7 +656,7 @@ export type PlayerSubtitleTrackRaw = {
 
 /**
  * Minimal player surface needed to select a subtitle. Satisfied structurally by
- * the mpv player ref and (later) implementable by the Chromecast backend.
+ * the mpv player ref; a Chromecast backend can implement it too.
  */
 export interface SubtitleSelectablePlayer {
   getSubtitleTracks: () => Promise<PlayerSubtitleTrackRaw[] | null | undefined>;
@@ -867,7 +858,7 @@ export type AutoSubtitlePick =
  * non-forced track, then a forced one. Forced tracks come last on purpose —
  * they only cover foreign-language inserts, which is useless with no sound.
  *
- * Pure and player-agnostic so the Chromecast backend can reuse it unchanged.
+ * Pure and player-agnostic, so any player backend can use it.
  */
 export const pickAutoSubtitleTrack = (params: {
   subtitleStreams: MediaStream[];

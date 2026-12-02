@@ -21,9 +21,9 @@ import { pickInitialSeason, rememberedValue, sortSeasons } from "./seasons";
 
 /**
  * A show's seasons and the episodes of the one on screen, for the detail
- * template's units list. The queries are upstream `SeasonPicker`'s, under its
- * keys, so a season loaded on either page is in the cache for the other; the
- * season on screen is remembered per show in upstream's `seasonIndexAtom`.
+ * template's units list. The queries are `SeasonPicker`'s, under its keys, so
+ * a season loaded on either page is in the cache for the other; the season on
+ * screen is remembered per show in `seasonIndexAtom`.
  *
  * `wantedSeason` is the season to open on when none is remembered (the one
  * the page was linked to, or the one Play starts in); `ready` is false while

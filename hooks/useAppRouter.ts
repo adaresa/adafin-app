@@ -1,6 +1,6 @@
-// Imported from expo-router's bundled copy, NOT "@react-navigation/*": since
-// SDK 58 Expo CLI no longer points those imports at it, so a direct one loads
-// a second copy whose contexts the router never provides.
+// Imported from expo-router's bundled copy, NOT "@react-navigation/*": Expo
+// CLI (SDK 58) does not point those imports at it, so a direct one loads a
+// second copy whose contexts the router never provides.
 import { useRouter } from "expo-router";
 import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
@@ -65,7 +65,6 @@ export function useAppRouter() {
           router.push({
             ...href,
             params: {
-              // Only add offline if caller hasn't explicitly set it
               ...(isOffline && !hasExplicitOffline && { offline: "true" }),
               ...callerParams,
             },
@@ -95,7 +94,6 @@ export function useAppRouter() {
           {
             ...href,
             params: {
-              // Only add offline if caller hasn't explicitly set it
               ...(isOffline && !hasExplicitOffline && { offline: "true" }),
               ...callerParams,
             },
@@ -112,7 +110,6 @@ export function useAppRouter() {
       const callerParams = (params ?? {}) as Record<string, unknown>;
       const hasExplicitOffline = "offline" in callerParams;
       router.setParams({
-        // Only add offline if caller hasn't explicitly set it
         ...(isOffline && !hasExplicitOffline && { offline: "true" }),
         ...callerParams,
       });

@@ -190,11 +190,11 @@ const DISCOVER_TITLES: Record<DiscoverRowKey, (t: TFunction) => string> = {
 };
 
 /**
- * Search & Add (design brief §2, mockup A; M13). One field; results in two
- * sections, Watch (the library's films, shows and episodes) and Read (the
- * bridge's manhwa), on the shared card model, each opening the M11 detail
- * page. With nothing typed: recent searches, Your requests and Discover
- * (Seerr's trending, popular and upcoming). A search the library cannot
+ * Search & Add. One field; results in two sections, Watch (the library's
+ * films, shows and episodes) and Read (the bridge's manhwa), on the shared
+ * card model, each opening its detail page. With nothing typed: recent
+ * searches, Your requests and Discover (Seerr's trending, popular and
+ * upcoming). A search the library cannot
  * answer offers Seerr's results to request. Every source is asked in
  * parallel and only when the server offers it: a plain Jellyfin gets Watch's
  * results and nothing else. Offline, only downloads are searched.
@@ -245,7 +245,7 @@ export function SearchScreen() {
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
 
-  // The header's search field: the system's own (upstream's), so iOS 26's
+  // The header's search field: the system's own, so iOS 26's
   // search tab and its keyboard behave as everywhere else.
   const searchBar = useRef<HeaderSearchBar>(null);
   const placeholder = manhwaVisible
@@ -283,7 +283,7 @@ export function SearchScreen() {
 
   // Tapping the Search tab again, while on it, puts the cursor in the
   // field. Coming from another tab does not: the keyboard would cover
-  // Discover and Your requests every time (upstream focused on both).
+  // Discover and Your requests every time.
   useEffect(
     () =>
       eventBus.on("searchTabPressed", () => {

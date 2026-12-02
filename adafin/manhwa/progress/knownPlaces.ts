@@ -1,16 +1,14 @@
 /**
- * The newest place this device knows for each series (M10): where the reader
- * last was, kept after the progress queue has sent it.
+ * The newest place this device knows for each series: where the reader last
+ * was, kept after the progress queue has sent it.
  *
  * Why it exists: the bridge library's resume target can lag the reader. The
  * queue empties once Komga has a read, but the library a card was drawn from
  * (Home's copy is on disk, the bridge reads Komga per request) can still hold
- * the page before it: a Continue card said "9 pages left" (page 8) while the
- * reader, which compares its own saved read with the server's, opened at page
- * 13. Cards, the heroes and Continue's order now use the same rule as the
- * reader (`resumePage` in `reader/pages.ts`): the device's read wins when it
- * is at least as new as the server's, and the library's target has no date of
- * its own beyond the series' `lastReadAt`.
+ * the page before it. Cards, the heroes and Continue's order use the same
+ * rule as the reader (`resumePage` in `reader/pages.ts`): the device's read
+ * wins when it is at least as new as the server's, and the library's target
+ * has no date of its own beyond the series' `lastReadAt`.
  *
  * One place per series and account, the newest read of any of its chapters.
  * Pure rules plus a small store on MMKV, in memory in tests.
@@ -36,8 +34,8 @@ export interface KnownPlace {
   /** When it was read, ms since the epoch (the device's clock). */
   at: number;
   /**
-   * The chapter after this one, as the reader's server list had it (M15): a
-   * finished chapter moves Continue on even when that list is not cached.
+   * The chapter after this one, as the reader's server list had it: a finished
+   * chapter moves Continue on even when that list is not cached.
    */
   next?: NextChapter;
 }
@@ -55,7 +53,7 @@ const time = (iso: string | undefined): number | undefined => {
   return Number.isNaN(parsed) ? undefined : parsed;
 };
 
-/** A queued read as a place, for reads queued before places were kept. */
+/** A queued read as a place, for a read whose place was not kept. */
 export const placeFromEntry = (
   entry: ProgressEntry,
   number?: string,
@@ -127,7 +125,7 @@ const isAfter = (target: { number: string }, place: KnownPlace) => {
  * - a finished chapter moves the target to the next one when it is known
  *   (the cached chapter list, else the next chapter the reader kept with the
  *   place), else shows the finished chapter itself: the library's target is
- *   older than the device's read, so it never stands in (M15);
+ *   older than the device's read, so it never stands in;
  * - `lastReadAt` becomes the device's time, which orders Continue.
  */
 export const withNewestPlace = (

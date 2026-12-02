@@ -51,7 +51,6 @@ function useDownloadProvider() {
 
   const downloadedItems = useDownloadedItems(refreshKey);
 
-  // Trigger refresh of download lists
   const triggerRefresh = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
   }, [setRefreshKey]);
@@ -82,7 +81,6 @@ function useDownloadProvider() {
         const newStatus =
           typeof updater === "function" ? updater(currentProcess) : updater;
 
-        // Create new array with updated process
         const newProcesses = [...prev];
         newProcesses[processIndex] = {
           ...currentProcess,
@@ -105,7 +103,6 @@ function useDownloadProvider() {
     [setProcesses],
   );
 
-  // Set up download event handlers
   useDownloadEventHandlers({
     processes,
     updateProcess,
@@ -121,7 +118,6 @@ function useDownloadProvider() {
     onDataChange: triggerRefresh,
   });
 
-  // Get download operation functions
   const {
     startBackgroundDownload,
     cancelDownload,
@@ -142,9 +138,9 @@ function useDownloadProvider() {
   return {
     processes,
     startBackgroundDownload,
-    downloadedItems, // Reactive value that auto-updates
+    downloadedItems,
     refreshKey,
-    getDownloadedItems: getAllDownloadedItems, // Keep for backward compatibility
+    getDownloadedItems: getAllDownloadedItems,
     getDownloadsDatabase,
     deleteAllFiles,
     deleteFile,
@@ -158,7 +154,7 @@ function useDownloadProvider() {
     triggerRefresh,
     APP_CACHE_DOWNLOAD_DIRECTORY: APP_CACHE_DOWNLOAD_DIRECTORY.uri,
     appSizeUsage,
-    // Deprecated/not implemented in simple version
+    // Not implemented: no-ops.
     startDownload: async () => {},
     cleanCacheDirectory: async () => {},
     dumpDownloadDiagnostics: async () => "",
@@ -168,12 +164,11 @@ function useDownloadProvider() {
 type DownloadContextValue = ReturnType<typeof useDownloadProvider>;
 
 /**
- * Adafin (M15): a video download's progress events arrive twice a second and
- * replace `processes`. When the context carried them, every `useDownload()`
- * consumer re-rendered on each one, the tab screens that stay mounted among
- * them: an idle app with a download running kept the JS thread busy. The
- * context value is now stable, and `processes` is read through a getter that
- * subscribes only the components that read it while rendering.
+ * A video download's progress events arrive twice a second and replace
+ * `processes`. On the context they would re-render every `useDownload()`
+ * consumer, the mounted tab screens among them, on each one. So the context
+ * value is stable, and `processes` is read through a getter that subscribes
+ * only the components that read it while rendering.
  */
 export function useDownload() {
   const context = useContext(DownloadContext);
@@ -261,7 +256,7 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
   const { downloadedItems, refreshKey, APP_CACHE_DOWNLOAD_DIRECTORY } =
     downloadUtils;
 
-  // Adafin (M15): a new value only when the data consumers render changes;
+  // A new value only when the data consumers render changes;
   // `processes` is read live through `useDownload()`, never from here.
   const value = useMemo(
     () => ({ ...downloadUtils, ...functions }),

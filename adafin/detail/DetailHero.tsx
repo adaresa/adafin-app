@@ -24,7 +24,7 @@ import type {
 import { Image } from "@/components/common/ServerImage";
 
 /**
- * Mockup A's fade from the artwork into the page: a scrim under the status
+ * The fade from the artwork into the page: a scrim under the status
  * bar and the back button, clear, then into bg where the title sits.
  */
 const FADE = {
@@ -42,7 +42,7 @@ const FADE = {
 const BLUR_DIM = "rgba(7, 6, 10, 0.25)";
 
 export interface DetailHeroProps {
-  /** Landscape artwork; absent, the poster is blurred behind (brief §4.4). */
+  /** Landscape artwork; absent, the poster is blurred behind. */
   backdrop?: CardImageModel;
   /** The 2:3 poster or cover that overlaps the hero. */
   poster: CardImageModel;
@@ -58,11 +58,10 @@ export interface DetailHeroProps {
 }
 
 /**
- * The top of the detail template (design brief §4.4 slots 1 and 2; mockup A
- * "Show detail" and "Manhwa detail"): the artwork fading into the page, the
+ * The top of the detail template: the artwork fading into the page, the
  * poster overlapping it with the one shadow Tide allows, then the kind, the
  * title in New York and one meta line. A title without a backdrop, and every
- * manhwa series, gets its cover blurred behind (B's borrowing).
+ * manhwa series, gets its cover blurred behind.
  */
 export function DetailHero({
   backdrop,
@@ -80,7 +79,7 @@ export function DetailHero({
   const blurred = !backdrop?.uri;
   const art = blurred ? poster : backdrop;
   const { source } = useAdmittedSource(art);
-  // 16:9 of the width under the status bar, never shorter than the mockup.
+  // 16:9 of the width under the status bar, with a minimum height.
   const height = Math.max(
     DETAIL_HERO_MIN_HEIGHT,
     Math.round((width * 9) / 16) + insets.top,

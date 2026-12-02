@@ -38,9 +38,9 @@ export interface HomeRowProps {
 }
 
 /**
- * One of Home's rows (mockup A): a serif header, then a horizontal list of
- * the M7 cards at fixed widths, so the list lays out without measuring and
- * scrolls smoothly. A row with no cards is not drawn (brief §1, no dead ends).
+ * One of Home's rows: a serif header, then a horizontal list of cards at
+ * fixed widths, so the list lays out without measuring and scrolls smoothly.
+ * A row with no cards is not drawn (no dead ends).
  */
 export function HomeRow({
   title,

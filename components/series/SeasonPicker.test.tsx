@@ -197,9 +197,8 @@ describe("SeasonPicker Request more", () => {
 });
 
 describe("SeasonPicker offline", () => {
-  // #2153: with one episode downloaded in season 1 and one in season 2,
-  // deleting the season 1 episode left the page on season 1, which no longer
-  // had anything to list, until the other season was picked by hand.
+  // One episode downloaded in season 1 and one in season 2: deleting the
+  // season 1 episode leaves season 1 with nothing to list.
   test("moves to the next season when the last episode of the open one is deleted", async () => {
     mockDownloads = [episode(1, "Pilot"), episode(2, "Return")];
     const store = createStore();
@@ -218,7 +217,8 @@ describe("SeasonPicker offline", () => {
   });
 
   // A delete and a finished download in one refresh leave the count the same.
-  // Keyed on the count, the page kept the deleted episode and missed the new.
+  // Keyed on the count, the page would keep the deleted episode and miss the
+  // new one.
   test("shows a swapped episode when the download count stays the same", async () => {
     mockDownloads = [episode(1, "Pilot")];
     const store = createStore();
@@ -236,8 +236,8 @@ describe("SeasonPicker offline", () => {
   });
 
   // Offline, every download refresh moves the keys, and closing the player
-  // after an episode is one: the list went blank, the loader showed and the
-  // rows mounted again, for a refresh that changed nothing on this series.
+  // after an episode is one: the list must not blank, show the loader and
+  // mount its rows again for a refresh that changed nothing on this series.
   test("keeps the episodes on screen through a download refresh", async () => {
     mockDownloads = [episode(1, "Pilot")];
     const store = createStore();
@@ -271,8 +271,8 @@ describe("SeasonPicker online", () => {
     mockOffline = true;
   });
 
-  // The season said it had no episodes while they were still on their way,
-  // under the spinner, on a slow server.
+  // On a slow server the episodes are still on their way under the spinner:
+  // the season must not say it has none.
   test("says nothing about an empty season while its episodes load", async () => {
     let release = () => {};
     mockShowApi.getEpisodes.mockReturnValue(
@@ -299,8 +299,7 @@ describe("SeasonPicker online", () => {
   });
 
   // Before the seasons arrive no season is picked, so the episodes are not
-  // even asked for yet: that wait is no empty season either (seen on an
-  // Android TV, 2026-11-03, after the episodes wait was covered).
+  // even asked for yet: that wait is no empty season either.
   test("says nothing about an empty season while the seasons load", async () => {
     let release = () => {};
     mockShowApi.getSeasons.mockReturnValue(
@@ -335,8 +334,7 @@ describe("SeasonPicker online", () => {
   });
 
   // The episodes are only asked for once a season is picked: with no season
-  // to pick, or seasons that failed, the spinner stayed for good with the
-  // empty text under it.
+  // to pick, or seasons that failed, the spinner must not stay for good.
   test("a series with no seasons says so, without a spinner", async () => {
     mockShowApi.getSeasons.mockResolvedValue({ data: { Items: [] } });
     const store = createStore();
@@ -366,9 +364,8 @@ describe("SeasonPicker online", () => {
     ).toBeNull();
   });
 
-  // Online, each episode that finished downloading changed the queries' keys:
-  // the list went blank and was fetched again, once per episode, so a series
-  // download flashed the page (seen on Android, 2026-11-05).
+  // Online, a list that went blank and was fetched again for each finished
+  // episode would flash the page through a series download.
   test("keeps the episodes on screen as downloads finish", async () => {
     mockDownloads = [];
     mockShowApi.getEpisodes.mockResolvedValue({

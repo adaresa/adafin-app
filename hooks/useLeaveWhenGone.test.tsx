@@ -32,8 +32,8 @@ describe("useLeaveWhenGone", () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  // #2153: deleting the last downloaded episode of a series left its offline
-  // page empty, to be closed by hand.
+  // Deleting the last downloaded episode of a series must not leave its
+  // offline page empty, to be closed by hand.
   test("goes back when the content disappears", async () => {
     const { rerender } = await renderHook(
       (gone: boolean) => useLeaveWhenGone(gone),
@@ -55,7 +55,7 @@ describe("useLeaveWhenGone", () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  // Adafin: "GO_BACK was not handled" with nothing under the page.
+  // "GO_BACK was not handled" with nothing under the page.
   test("with nothing to go back to, opens Downloads instead", async () => {
     mockCanGoBack = false;
     const { rerender } = await renderHook(

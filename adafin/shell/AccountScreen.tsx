@@ -50,12 +50,11 @@ export const serverLine = (basePath?: string, name?: string) => {
 };
 
 /**
- * The account sheet (design brief §2.1, mockup A): who is signed in to which
- * server, switching account or server, and everything the More tab held:
- * Favorites, Watchlists, custom links, Sessions, Settings, About. Downloads'
- * settings get a page of their own. The sheet is the root of the modal
- * `(account)` stack, so these pages open inside it; Favorites and Watchlists
- * open in the Watch tab instead (M10 makes them its chips).
+ * The account sheet: who is signed in to which server, switching account or
+ * server, and Favorites, Watchlists, custom links, Sessions, Settings, About.
+ * Downloads' settings get a page of their own. The sheet is the root of the
+ * modal `(account)` stack, so these pages open inside it; Favorites and
+ * Watchlists open in the Watch tab instead.
  */
 export function AccountScreen() {
   const { t } = useTranslation();
@@ -76,7 +75,7 @@ export function AccountScreen() {
   const openInWatch = (
     href: typeof WATCH_FAVORITES_HREF | typeof WATCH_WATCHLISTS_HREF,
   ) => router.navigate(href, { withAnchor: true });
-  // Your requests live in Search (M13); the same anchor gives them Search's
+  // Your requests live in Search; the same anchor gives them Search's
   // root to go back to.
   const openRequests = () =>
     router.navigate(SEARCH_REQUESTS_HREF, { withAnchor: true });

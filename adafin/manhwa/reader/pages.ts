@@ -1,5 +1,5 @@
 /**
- * A chapter's pages and where they sit in the reader (app-v1-spec §2.5).
+ * A chapter's pages and where they sit in the reader.
  *
  * The page list comes from `GET <komga>/books/{id}/pages`. Its sizes give each
  * page its height before the image arrives, so the strip never jumps as pages
@@ -111,8 +111,8 @@ export type LayoutOf = (index: number) => ItemLayout | undefined;
  * sits above the page before it, each page is placed right after the one
  * before, by its height. Right after a jump to a page (the reader opening at
  * its saved place), FlashList keeps the positions of the pages after it from
- * before the jump, while their heights are right: a chapter opened at page 8
- * of 17 said "13 / 17" (M10). Stops at the first page with no layout.
+ * before the jump, while their heights are right. Stops at the first page
+ * with no layout.
  */
 export const pageTops = (layoutOf: LayoutOf, count: number): number[] => {
   const tops: number[] = [];
@@ -170,9 +170,8 @@ export const readingPosition = (
   const tops = pageTops(layoutOf, count);
   const last = layoutOf(count - 1);
   // Only a last page the list has measured: its estimate can sit far above
-  // the real one, and a chapter opened at page 8 from its downloaded copy
-  // showed "13 / 13" until the first scroll. One point of slack: scroll
-  // views stop on fractional pixels.
+  // the real one and end the chapter early. One point of slack: scroll views
+  // stop on fractional pixels.
   if (
     last &&
     tops.length === count &&
@@ -239,10 +238,10 @@ const time = (value: string | undefined): number => {
 };
 
 /**
- * The page a chapter opens at (app-v1-spec §2.5, §2.7): the newer of the read
- * still queued on this device and the server's, compared by the local
- * `modified` and the server's `readDate`. A finished chapter opens at its
- * start again, as the web reader does. Always within 1…pagesCount.
+ * The page a chapter opens at: the newer of the read still queued on this
+ * device and the server's, compared by the local `modified` and the server's
+ * `readDate`. A finished chapter opens at its start again, as the web reader
+ * does. Always within 1…pagesCount.
  */
 export const resumePage = ({
   local,
@@ -277,8 +276,8 @@ const STATUS_BLOCK = 120;
 /**
  * Tops of the copies of a page's status (spinner, or the retry button), one
  * per screen height. A webtoon page can be several screens tall; a single
- * status at its top left a waiting or failed page looking like a black
- * screen from anywhere below it.
+ * status at its top would leave a waiting or failed page looking like a
+ * black screen from anywhere below it.
  */
 export const statusTops = (
   height: number,

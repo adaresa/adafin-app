@@ -3,7 +3,7 @@ import { getTopShelfPlayLanding, lookUpTopShelfPlayItem } from "./playLanding";
 
 const HOME = "/(auth)/(tabs)/(home)";
 
-// The payload builder no longer writes a play link for a container, but a tile
+// The payload builder writes no play link for a container, but a tile
 // published by an older build keeps the one it has until Home runs again. The
 // link carries nothing but an id, so the app has to look at the item to tell.
 describe("getTopShelfPlayLanding: where a play link goes when there is nothing to play", () => {
@@ -12,8 +12,8 @@ describe("getTopShelfPlayLanding: where a play link goes when there is nothing t
     expect(getTopShelfPlayLanding({ Id: "movie-1", Type: "Movie" })).toBeNull();
   });
 
-  // Pins the stale-tile half of REACT-NATIVE-54: the season id went to the
-  // player, which had nothing to show but an error.
+  // A stale tile's season id must not reach the player, which has nothing to
+  // show but an error.
   test("a season opens its series on that season", () => {
     expect(
       getTopShelfPlayLanding({

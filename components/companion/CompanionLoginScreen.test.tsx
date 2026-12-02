@@ -182,10 +182,10 @@ describe("CompanionLoginScreen", () => {
     expect(screen.getByText("7")).toBeTruthy();
   });
 
-  // The header floats over the screen on iOS. An automatic inset for it put
-  // the card in a box pushed down by the header's height, so the card sat low;
-  // the header's height on both sides keeps it mid-screen, as on every other
-  // step, and the title clear of the header when the keyboard is up.
+  // The header floats over the screen on iOS. An automatic inset for it would
+  // push the card down by the header's height; the header's height on both
+  // sides keeps it mid-screen, as on every other step, and the title clear of
+  // the header when the keyboard is up.
   test.each([
     [
       "a scanned code",
@@ -279,7 +279,7 @@ describe("CompanionLoginScreen", () => {
   });
 
   // A TV on an older version waits for a password over the network, which
-  // this app no longer sends.
+  // this app does not send.
   test("asks to update a TV that still shows the old pairing code", async () => {
     await render(<CompanionLoginScreen />);
     await scan('{"action":"streamyfin-pair","code":"123456"}');

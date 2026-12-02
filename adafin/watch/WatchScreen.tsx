@@ -47,16 +47,16 @@ const LIBRARY_ICON: Record<string, TideIconName> = {
   playlists: "list",
 };
 
-/** Where a library opens: upstream's own routes (music, the library page). */
+/** Where a library opens: `itemRouter`'s routes (music, the library page). */
 const libraryHref = (library: BaseItemDto): Href =>
   itemRouter(library, "(libraries)") as Href;
 
 /**
- * The Watch tab (M10, design brief §2, Direction A): the chips for
+ * The Watch tab: the chips for
  * Favorites, Watchlists, Collections and Live TV (only those the server has),
  * Up next, a shelf per Movies and Shows library, then the other libraries. A
- * shelf's arrow opens that library as a full grid with upstream's sorting and
- * filtering (`WatchLibraryScreen`).
+ * shelf's arrow opens that library as a full grid with sorting and filtering
+ * (`WatchLibraryScreen`).
  */
 export function WatchScreen() {
   const { t } = useTranslation();

@@ -1,5 +1,4 @@
-// Adafin: values from Tide's tokens (adafin/design/colors.ts). Names stay
-// upstream's so every caller merges unchanged.
+// Values from Tide's tokens (adafin/design/colors.ts).
 import { tide, withAlpha } from "@/adafin/design/colors";
 import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
 

@@ -13,19 +13,15 @@ interface Props extends ViewProps {
   hapticFeedback?: boolean;
 }
 
-/** Keeps the touch target at 44pt now that the large box is glyph-sized. */
+/** Keeps the touch target at 44pt, since the large box is glyph-sized. */
 const LARGE_HIT_SLOP = 10;
 
 /**
- * `size="large"` is the header variant: it matches `HeaderButton`'s box exactly
- * — icon at `HEADER_ICON_SIZE` plus the shared `HEADER_BUTTON_INSET` — so
- * item-page header buttons land on the same grid as every other header icon in
- * the app. It used to be a 40pt box around a 22pt glyph, and that lopsided 9pt
- * is what forced each header to compensate with margins of its own.
+ * `size="large"` is the header variant: it matches `HeaderButton`'s
+ * glyph-sized box (`HEADER_ICON_SIZE`), so item-page header buttons land on
+ * the same grid as every other header icon in the app.
  *
- * The glyph is always a child (a `HeaderIcon` in headers). There used to be an
- * `icon` prop taking an Ionicons name, but header icons are SF Symbols /
- * Material Symbols now and no caller was left using it.
+ * The glyph is always a child (a `HeaderIcon` in headers).
  */
 export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   background = true,

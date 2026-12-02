@@ -23,11 +23,11 @@ import { HomeRow } from "./HomeRow";
 import { useHomeActions } from "./useHomeActions";
 
 /**
- * Home with no connection (design brief §2.1: offline, Downloads is the
- * whole app): what is on this device, playable and readable from here, and
- * the way to Downloads. Nothing downloaded: the offline state and the same
- * way. A launch with no connection opens Downloads itself (M8); this is Home
- * when the connection goes later.
+ * Home with no connection (offline, Downloads is the whole app): what is on
+ * this device, playable and readable from here, and the way to Downloads.
+ * Nothing downloaded: the offline state and the same way. A launch with no
+ * connection opens Downloads itself; this is Home when the connection goes
+ * later.
  */
 export function OfflineHome({
   context,

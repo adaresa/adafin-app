@@ -65,14 +65,14 @@ import { useReadFeed } from "./useReadFeed";
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 const STATUS_BACKDROP_FADE = 60;
-/** Continue reading's posters: a step larger than a shelf's (mockup B). */
+/** Continue reading's posters: a step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
 
 /**
- * The + for requesting a series (brief §2.1). Shown only when the server
- * offers manhwa requests and this build has their flow (`manhwaRequestsOn`,
- * M13): until then it is never drawn. It opens Search on Read's results,
- * where a series the library lacks is requested.
+ * The + for requesting a series. Shown only when the server offers manhwa
+ * requests and this build has their flow (`manhwaRequestsOn`): until then it
+ * is never drawn. It opens Search on Read's results, where a series the
+ * library lacks is requested.
  */
 function RequestButton({ glass }: { glass?: boolean }) {
   const { t } = useTranslation();
@@ -153,10 +153,9 @@ function SearchField({
 }
 
 /**
- * The Read tab (M10, design brief §2; Direction B's hero over Direction A's
- * rows): the featured hero (new chapters first, else what you were reading),
- * Continue reading, New chapters by day, and All series with search. Offline,
- * the series with chapters on this device.
+ * The Read tab: the featured hero (new chapters first, else what you were
+ * reading), Continue reading, New chapters by day, and All series with
+ * search. Offline, the series with chapters on this device.
  */
 export function ReadScreen() {
   const { t } = useTranslation();
@@ -240,7 +239,7 @@ export function ReadScreen() {
                 ),
               });
               if (!card) return undefined;
-              // A poster here (mockup A): "Chapter 52 · 49 pages left" under it.
+              // A poster here: "Chapter 52 · 49 pages left" under it.
               const left = card.progress?.left;
               return {
                 ...card,

@@ -9,8 +9,8 @@ import {
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// Adafin (M13): Your requests opened from the account sheet has Search's
-// root under it, so it has a way back. As Watch.
+// Your requests, opened from the account sheet, has Search's root under it,
+// so it has a way back, as Watch does.
 export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 
 export default function SearchLayout() {
@@ -20,7 +20,7 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Adafin: Tide's title on the phone.
+          // Tide's title on the phone.
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
           headerShown: !Platform.isTV,
           headerTitle: t("tabs.search"),
@@ -45,7 +45,7 @@ export default function SearchLayout() {
           headerShadowVisible: false,
         }}
       />
-      {/* Adafin (M13): Your requests, and a manhwa series found by Search. */}
+      {/* Your requests, and a manhwa series found by Search. */}
       <Stack.Screen
         name='requests'
         options={{

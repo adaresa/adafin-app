@@ -1,6 +1,5 @@
-// Adafin: upstream hard-coded its own Expo project here, so Adafin's push
-// tokens were minted under Streamyfin's project. The ID now comes from the app
-// config, which app.json fills (`bun run guards` keeps upstream's ID out of it).
+// The ID comes from the app config, which app.json fills, so push tokens are
+// minted under Adafin's own Expo project.
 const loadWith = (constants: Record<string, unknown>) => {
   jest.resetModules();
   jest.doMock("expo-constants", () => ({

@@ -36,29 +36,11 @@ export const isAbortLikeError = (error: unknown): boolean =>
       error.name === "CanceledError" ||
       FETCH_CANCEL_PATTERN.test(error.message)));
 
-// A gateway status means the reverse proxy in front of Jellyfin answered but
-// Jellyfin itself did not (container down, restarting, upstream timeout) —
-// from the app's side that is an unreachable server, not an app bug. The 52x
-// and 530 codes are Cloudflare's own, which no origin ever sends, each one a
-// way of saying that Cloudflare could not get an answer out of the origin:
-// - 520: the origin answered with something empty or unreadable
-// - 521: the origin refused the connection (web server down)
-// - 522: the connection to the origin timed out
-// - 523: the origin is unreachable (routing, DNS)
-// - 524: the origin accepted the connection and then never answered
-// - 525: the TLS handshake between Cloudflare and the origin failed
-// - 526: the origin's certificate is not valid
-// - 530: sent with a 1xxx error page, in practice 1033, a Cloudflare Tunnel
-//   that is not running
-// Two more are a proxy turning the request away before any server saw it,
-// and none of the servers the app talks to answers with either:
-// - 421: Misdirected Request, the connection reached a proxy that does not
-//   serve this host name (an SNI and Host mismatch, a reused HTTP/2
-//   connection to the wrong virtual host)
-// - 444: nginx's own, its way of closing the connection without an answer
-//   on a host name or a client it was told not to serve; a client sees the
-//   number when whatever stands in front of that nginx relays it
-// One origin-down blip otherwise fans out into one issue per in-flight route.
+// A gateway status means the proxy in front of the server answered but the
+// server did not: an unreachable server, not an app bug. 52x and 530 are
+// Cloudflare's own, never sent by an origin; 421 and nginx's 444 are a proxy
+// turning the request away before any server saw it. Reported, one
+// origin-down blip would fan out into one issue per in-flight route.
 const GATEWAY_STATUSES = new Set([
   421, 444, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530,
 ]);
@@ -67,21 +49,11 @@ const GATEWAY_STATUSES = new Set([
 export const isGatewayStatus = (status: number): boolean =>
   GATEWAY_STATUSES.has(status);
 
-// expo/fetch, which is the global fetch on native, rejects with its own
-// FetchError: a plain Error, named "Error" and without a code, whose message
-// is "fetch failed: " and the message of what the native request was rejected
-// with. For a request that got no answer that is:
-// - iOS: the URLSession error. It is not one of Expo's own exceptions, so it
-//   arrives wrapped: "UnexpectedException: <text> (at …/Promise.swift:56)".
-//   The text is in the user's language, the wrapper is not.
-// - Android: the IOException OkHttp gave up with, as its toString():
-//   "java.net.UnknownHostException: Unable to resolve host …", or the class
-//   name alone when the exception has no message.
-// What Expo rejects with for reasons of its own (a cancel, a redirect it was
-// told to refuse, "Unknown error") is named after its own exception on iOS
-// and carries no class name on Android, so none of it matches. Nor does a
-// status: expo/fetch resolves for every status, and a "fetch failed" that
-// names one was thrown by a caller that did get an answer.
+// expo/fetch, the global fetch on native, rejects a request that got no
+// answer with "fetch failed: " and the native error: on iOS wrapped as
+// "UnexpectedException: <text in the user's language> (at …)", on Android
+// the OkHttp IOException's toString(), class name first. Expo's own
+// rejections (a cancel, a refused redirect) match neither form.
 const FETCH_NO_RESPONSE_PATTERN =
   /^fetch failed: (?:UnexpectedException: |(?:[a-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)(?=:|$))/;
 
@@ -146,17 +118,13 @@ export const isPlainObject = (
   Object.getPrototypeOf(value) === Object.prototype;
 
 /**
- * True for a page that a gateway answered with in the server's place, under
- * a success status: a captive portal on the user's network, or the sign-in
- * page of a proxy whose session ran out, the redirect to it followed before
- * the app sees the answer. The app asks its servers for data, never for a
- * page, and the network the user is on is nothing it can act on.
+ * True for a page a gateway answered with in the server's place under a
+ * success status: a captive portal, or the sign-in page of a proxy whose
+ * session ran out. The app never asks its servers for a page.
  *
  * axios resolves every 2xx, so such an answer is only an error where a call
  * site finds the body is not what the route returns and throws it with the
- * response (utils/jellyfin/queryResult.ts). Any other body is left to be
- * reported: an empty one, or JSON of another shape, can still be the app
- * reading the wrong thing.
+ * response (utils/jellyfin/queryResult.ts). Any other body is still reported.
  */
 export const isGatewayPageError = (error: unknown): boolean => {
   if (!isAxiosError(error) || !error.response) return false;
@@ -304,29 +272,19 @@ const describeResponseBody = (
   return { bodyKind: "other" };
 };
 
-// The product a Server header opens with: "Kestrel", "nginx/1.25.3",
-// "Microsoft-IIS/10.0", the "Apache/2.4.57" of "Apache/2.4.57 (Debian)".
-// The header is free text and an admin can put the host name in it, so the
-// name has to end where a product token does: at the end of the value, a
-// space, a slash, a comment or a list separator. A dot or a colon after it
-// makes it a host ("my-host.duckdns.org", "nas:8096") and nothing matches;
-// neither does a name longer than any product's, as a cut of one would still
-// be a cut of something unknown.
-//
-// The version is kept when it is one to three numbers and left off, with the
-// name still given, when it is anything else: four numbers are an IPv4
-// address as much as a version, and whatever else follows a slash is as free
-// as the rest. Numbers that run into a colon or another slash were the start
-// of an address, a port or a path ("proxy/2001:db8::5", "proxy/192.168.1/24")
-// and are left off as well, where a suffix is not ("nginx/1.25.3-alpine").
+// The product a Server header opens with: "Kestrel", "nginx/1.25.3". The
+// header is free text and can hold a host name, so the name must end where a
+// product token does; a dot or a colon after it makes it a host
+// ("nas:8096") and nothing matches. The version is kept only as one to three
+// numbers that do not run into a colon or a slash: anything more can be an
+// address, a port or a path.
 const SERVER_PRODUCT =
   /^([A-Za-z][A-Za-z0-9_-]{0,31})(?=$|[\s/(,;])(?:\/(\d{1,5}(?:\.\d{1,5}){0,2})(?![.\d:/]))?/;
 
 // What stands in for a header that was sent and is not repeated, in the
-// brackets the log's other redactions use. That a header was
-// there is half of what it had to say: Kestrel always names itself, so a
-// Server header that is anything else is a proxy's, and one that is missing
-// is a proxy that strips it. Leaving both out made the two read the same.
+// brackets the log's other redactions use. That a header was there still
+// says something: Kestrel always names itself, so any other Server header is
+// a proxy's, and a missing one is a proxy that strips it.
 const WITHHELD_HEADER = "[withheld]";
 
 // A header as text. axios hands over a string, or a list of them when the
@@ -388,19 +346,15 @@ const describeContentType = (header: unknown): string | undefined => {
  * problem details, Seerr with a JSON message, a proxy with its own Server
  * header and an HTML page.
  *
- * The log is exportable, so the body is described and not quoted. A body is
- * text written by a machine the app knows nothing about: a proxy names the
- * host it could not reach, a gateway its zone, a server the path or the name
- * it did not find, and nothing knows a title or a user name, so no cut of
- * that text is safe to keep. What is kept instead is the kind of
- * body, its length, the field names of a JSON object, and the text itself
- * only when it is one of FIXED_RESPONSE_REASONS. An HTML page counts as one
- * under any content type, since a proxy does not always label its page.
+ * The log is exportable, so the body is described, not quoted: text from an
+ * unknown machine can name a host, a path, a title or a user. Kept are the
+ * kind of body, its length, a JSON object's field names, and the text only
+ * when it is one of FIXED_RESPONSE_REASONS. An HTML page counts as one under
+ * any content type, since a proxy does not always label its page.
  *
- * The two headers are text from the same machine and are cut down the same
- * way: the Server header to the product it names, the content type to the
- * media type and its charset. One that was sent and names neither is given
- * as WITHHELD_HEADER, so that it still tells from one that was not sent.
+ * The Server header is cut to the product it names, the content type to the
+ * media type and its charset. One sent that names neither is given as
+ * WITHHELD_HEADER, so it still tells from one that was not sent.
  */
 export const describeHttpResponse = (
   error: unknown,
@@ -506,15 +460,9 @@ const isInt32 = (text: string): boolean => {
 const ITEMS_QUERY_ROUTE = /^(?:\/[A-Za-z][\w-]*)*\/Items(?:\/Filters)?$/;
 
 // GET /Items answers faults of the request itself in the same words as an
-// unknown parent, and a request carrying one is the app's to hear about,
-// whatever its parent:
-// - a year that is not an Int32 ("NaN", "99999999999"): its converter throws
-//   an ArgumentException, which the binder lets through
-// - more sort orders than sort fields, among the entries the binder keeps.
-//   Without a sort field, GetOrderBy returns before it reads a sort order.
-// This follows Jellyfin's CommaDelimitedCollectionModelBinder and
-// RequestHelpers.GetOrderBy, alike from 10.10 to 12.2: a drift from them
-// would let a fault of the app's pass for an id the server no longer has.
+// unknown parent: a year that is not an Int32, or more sort orders than kept
+// sort fields (with none, GetOrderBy never reads a sort order). Follows
+// Jellyfin's CommaDelimitedCollectionModelBinder and RequestHelpers.GetOrderBy.
 const carriesItemsQueryFault = (config: RequestQuery): boolean => {
   const years = boundEntries(queryValues(config, "years"));
   if (years.some((year) => !isInt32(year))) return true;
@@ -530,12 +478,9 @@ const carriesItemsQueryFault = (config: RequestQuery): boolean => {
 };
 
 // The item types that, asked for alone, keep Jellyfin 10.10 and 10.11 from
-// looking the parent up: GetItems drops the parentId of a request for box
-// sets, the legacy filters skip the lookup for box sets, playlists, trailers
-// or programs. An unknown parent then answers 200, so a 400 there is about
-// something else. Jellyfin 12 looks the parent up in more of these cases,
-// but its answer does not say which version sent it, so the rule follows
-// the versions that skip the lookup.
+// looking the parent up, so a 400 there is about something else. Jellyfin 12
+// looks it up in more of these cases, but its answer does not say which
+// version sent it, so the rule follows the versions that skip the lookup.
 const PARENT_SKIPPED_ON_ITEMS = lowerCased([BaseItemKind.BoxSet]);
 const PARENT_SKIPPED_ON_FILTERS = lowerCased([
   BaseItemKind.BoxSet,
@@ -555,13 +500,9 @@ const skipsParentLookup = (path: string, config: RequestQuery): boolean => {
   return kinds.length === 1 && skipping.has(kinds[0]);
 };
 
-// Guid.Empty in any form .NET reads (bare, dashed, in braces or parentheses,
-// the hex-struct form with its 0x prefixes, signs and spaces): every hex digit
-// is zero once the rest is gone. Jellyfin turns it away as a parent ("Guid
-// can't be empty") in the same words as an unknown one: a fault of the
-// request, which named no record at all. Zeros that make no GUID get
-// validation details from the server instead, so reading them as empty
-// changes nothing.
+// Guid.Empty in any form .NET reads: every hex digit is zero once the rest is
+// gone. Jellyfin turns it away as a parent in the same words as an unknown
+// one, but it is a fault of the request, which named no record at all.
 const isEmptyGuid = (guid: string): boolean => {
   const digits = guid.replace(/0x/gi, "").replace(/[\s{}(),+-]/g, "");
   return /^0+$/.test(digits);
@@ -574,26 +515,16 @@ const namesParent = (id: string): boolean => {
 };
 
 /**
- * True for a request that named a library the server no longer has: renamed
- * or deleted, as its id follows its folder and a rename is a new id. The
- * query cache is restored from disk for up to a day (app/_layout.tsx), so an
- * id an earlier session saw is asked for again until a fresh list replaces
- * it. That is the server's content moving, not a bug of the app's: never
- * reported, never retried (utils/queryRetry.ts), and written to the local log
- * (utils/reportDataError.ts, utils/log.tsx).
+ * True for a request that named a library the server no longer has (a
+ * rename gives a library a new id). The query cache is restored from disk for
+ * up to a day, so an earlier session's id is asked for again until a fresh
+ * list replaces it: never reported, never retried, written to the local log.
  *
- * Only the answer that means nothing else, as replayed against Jellyfin
- * 10.10, 10.11 and 13: GET /Items and GET /Items/Filters answer an unknown
- * parentId with a 400 and JELLYFIN_EXCEPTION_REASON. A parentId that is not
- * a GUID gets validation details instead and is still reported, as is the
- * same reason for a request that named no parent (none, a blank one, the
- * empty GUID), one whose parent Jellyfin does not look up
- * (skipsParentLookup), or one that carries a fault of its own
- * (carriesItemsQueryFault).
- *
- * Every other 400 and 404 is not: a 4xx on one route is what an app bug
- * looks like. A series' 404 among them: Jellyfin sends it for any id that is
- * not a series the user can see, the id of an episode included.
+ * Only the answer that means nothing else: GET /Items or /Items/Filters, a
+ * 400 with JELLYFIN_EXCEPTION_REASON, for a request that named a parent
+ * Jellyfin looks up and carries no fault of its own. Every other 4xx is what
+ * an app bug looks like, a series' 404 included: Jellyfin sends it for any id
+ * that is not a series the user can see.
  */
 export const isStaleIdError = (error: unknown): boolean => {
   if (!isAxiosError(error)) return false;

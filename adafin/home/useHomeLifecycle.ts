@@ -11,14 +11,13 @@ import { pendingAccountSaveAtom } from "@/providers/JellyfinProvider";
 import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
 
-/** Upstream waits this long before the first launch's intro sheet. */
+/** The wait before the first launch's intro sheet. */
 const INTRO_DELAY_MS = 1000;
 
 /**
- * What upstream's phone Home did besides drawing rows, kept for ours:
+ * What Home does besides drawing rows:
  *
- * - the first launch's intro sheet (learned fact
- *   `intro-modal-trigger-location`: the trigger lives in Home, after the
+ * - the first launch's intro sheet (its trigger lives in Home, after the
  *   post-sign-in save-account sheet);
  * - the downloads' cache clean-up;
  * - fresh watch progress when the connection comes back, and fresh rows when

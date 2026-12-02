@@ -106,7 +106,7 @@ type ChapterFailure = "chapter_changed" | "no_access";
 
 /**
  * Retries failed pages when the app returns, the network comes back or the
- * session is renewed (app-v1-spec §2.5).
+ * session is renewed.
  */
 const useRetryEpoch = (generation: number) => {
   const [epoch, setEpoch] = useState(0);
@@ -242,7 +242,7 @@ const ReaderStrip: React.FC<StripProps> = ({
     return () => subscription.remove();
   }, [loader]);
 
-  // One behind and three ahead, the current page first (app-v1-spec §2.5).
+  // One behind and three ahead, the current page first.
   // Downloaded pages are on disk already.
   useEffect(() => {
     if (!session) return;
@@ -253,8 +253,8 @@ const ReaderStrip: React.FC<StripProps> = ({
     }
   }, [position, count, loader, urlOf, retryEpoch, session, pages, localUriOf]);
 
-  // Finishing a chapter plays Tide's "done" (brief §5.4), once, and not for
-  // a chapter that opened at its last page (M15).
+  // Finishing a chapter plays Tide's "done", once, and not for a chapter
+  // that opened at its last page.
   const doneHaptic = useTideHaptic("done");
   const finishedRef = useRef(openedAt >= count);
   useEffect(() => {
@@ -506,8 +506,8 @@ const StateScreen: React.FC<{
 );
 
 /**
- * The online reader (app-v1-spec §2.5): one chapter as a vertical strip,
- * opened at the newer of this device's last read and the server's.
+ * The online reader: one chapter as a vertical strip, opened at the newer of
+ * this device's last read and the server's.
  */
 export const ReaderScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -532,11 +532,11 @@ export const ReaderScreen: React.FC = () => {
   const { showActionSheetWithOptions } = useActionSheet();
   const downloadActions = useDownloadActions();
 
-  // Offline chapters (§2.5 "Source of pages"): a downloaded chapter is read
-  // from disk only, unless the server has a newer edition and is reachable;
-  // a chapter still downloading uses the pages it has and fetches the rest.
-  // The session stays "ready" for a while after the connection goes, so the
-  // device's own connectivity decides too (M15).
+  // Offline chapters: a downloaded chapter is read from disk only, unless the
+  // server has a newer edition and is reachable; a chapter still downloading
+  // uses the pages it has and fetches the rest. The session stays "ready" for a
+  // while after the connection goes, so the device's own connectivity decides
+  // too.
   const online = useDeviceOnline();
   const ready = readsFromServer(access.state, online);
   const owner = useAtomValue(downloadOwnerAtom);
@@ -589,7 +589,7 @@ export const ReaderScreen: React.FC = () => {
   );
   // The chapter after this one by the server's list, cached or fresh, even
   // offline (the downloads' list can skip chapters): Continue moves on to it
-  // once this one is finished (M15).
+  // once this one is finished.
   const nextChapter = useMemo(() => {
     const all = chapters.data;
     const at = all ? all.findIndex((entry) => entry.id === bookId) : -1;
@@ -620,7 +620,7 @@ export const ReaderScreen: React.FC = () => {
     void chapters.refetch();
   };
 
-  // The download menu, online with the chapter list there (§2.6).
+  // The download menu, online with the chapter list there.
   const seriesRef = useMemo(
     () =>
       seriesId

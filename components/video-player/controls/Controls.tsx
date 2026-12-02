@@ -253,7 +253,6 @@ export const Controls: FC<Props> = ({
     return (windowHeight - windowWidth / videoAspect) / 2;
   }, [isZoomedToFill, mediaSource, windowWidth, windowHeight]);
 
-  // Create animated styles
   const headerAnimatedStyle = useAnimatedStyle(() => ({
     opacity: controlsOpacity.value,
     transform: [{ translateY: headerTranslateY.value }],
@@ -333,7 +332,6 @@ export const Controls: FC<Props> = ({
     }
   });
 
-  // Time management hook
   const { currentTime, remainingTime } = useVideoTime({
     progress,
     max,
@@ -449,7 +447,6 @@ export const Controls: FC<Props> = ({
   const playbackPositionRef = useRef(playbackPosition);
   playbackPositionRef.current = playbackPosition;
 
-  // Fetch all segments for the current item
   const { data: segments } = useSegments(
     item.Id ?? "",
     offline,
@@ -573,7 +570,7 @@ export const Controls: FC<Props> = ({
   const autoAdvanceNextEpisode = showNextEpisodeFromRemainingTime;
 
   // Reset whenever the item changes. direct-player remounts Controls on an
-  // episode switch today, so this mostly covers the mount itself.
+  // episode switch, so this mostly covers the mount itself.
   useEffect(() => {
     stillWatchingArmedRef.current = false;
     setStillWatchingVisible(false);
@@ -737,12 +734,10 @@ export const Controls: FC<Props> = ({
     ],
   );
 
-  // Add a memoized handler for autoplay next episode
   const handleNextEpisodeAutoPlay = useCallback(() => {
     goToNextItem({ isAutoPlay: true });
   }, [goToNextItem]);
 
-  // Add a memoized handler for manual next episode
   const handleNextEpisodeManual = useCallback(() => {
     goToNextItem({ isAutoPlay: false });
   }, [goToNextItem]);

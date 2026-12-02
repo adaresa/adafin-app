@@ -1,19 +1,17 @@
 /**
- * The one "Download on cellular" rule for both engines (design brief §6.2,
- * decision 8). Chapters have kept it since M4 (`downloadBlocker`). Video gets
- * it two ways:
+ * The one "Download on cellular" rule for both engines. Chapters keep it in
+ * `downloadBlocker`. Video gets it two ways:
  *
- * - **Native** (iOS, from the M12 build): every URLSession task is begun with
- *   `allowsCellularAccess` (and expensive and constrained access) set from
- *   the rule. iOS holds a task that may not use the network it is on and
- *   lets it run once Wi-Fi is back, also while the app is suspended. A task
- *   keeps the rule it began with, so a change of the setting begins the
- *   running ones again.
- * - **JS guard** (Android, and iOS builds before M12): on a metered network
- *   with the setting off, the hub takes video downloads off the network
- *   (`parked.ts`) and puts them back when Wi-Fi returns. Android keeps JS and
- *   NetInfo running in the background while the download service runs, so
- *   the guard holds there too.
+ * - **Native** (iOS): every URLSession task is begun with `allowsCellularAccess`
+ *   (and expensive and constrained access) set from the rule. iOS holds a
+ *   task that may not use the network it is on and lets it run once Wi-Fi is
+ *   back, also while the app is suspended. A task keeps the rule it began
+ *   with, so a change of the setting begins the running ones again.
+ * - **JS guard** (Android, and an iOS build without the native rule): on a
+ *   metered network with the setting off, the hub takes video downloads off
+ *   the network (`parked.ts`) and puts them back when Wi-Fi returns. Android
+ *   keeps JS and NetInfo running in the background while the download
+ *   service runs, so the guard holds there too.
  *
  * Pure decisions here; `useDownloadsHubLifecycle` applies them.
  */
@@ -74,7 +72,7 @@ export const planNetwork = ({
 }: {
   rule: VideoRule;
   nativeRule: boolean;
-  /** Item ids of upstream's running and queued downloads. */
+  /** Item ids of the video engine's running and queued downloads. */
   active: readonly string[];
   parked: readonly { itemId: string; reason: ParkReason }[];
   /** "Download on cellular" changed since the last plan. */

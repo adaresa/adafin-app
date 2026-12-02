@@ -9,9 +9,9 @@
  * Two readers: `types.ts`, which encodes the same gaps as real types, and
  * `contract.test.ts`, which compares them with response shapes captured from a
  * server. A correction that stops being needed fails that test, which is how
- * we find out the day upstream fixes one. The aim is for this file to shrink.
+ * we find out the day Seerr fixes one. The aim is for this file to shrink.
  *
- * Upstream: seerr-team/seerr#3298, and the pull request restoring response
+ * In Seerr: seerr-team/seerr#3298, and the pull request restoring response
  * validation so the spec stops drifting on its own.
  */
 export interface Correction {
@@ -27,7 +27,7 @@ export interface Correction {
   renamed: [string, string][];
   /**
    * Paths the spec declares without describing their contents. Everything
-   * under one of these is ours rather than upstream's, which keeps a schema
+   * under one of these is ours rather than Seerr's, which keeps a schema
    * that is incomplete everywhere it appears from being listed everywhere it
    * appears.
    */
@@ -333,10 +333,9 @@ export const CORRECTIONS: Record<string, Correction> = {
  *
  * Seerr's spec marks almost every property optional, which is a documentation
  * habit rather than a statement about the API: `id` is not sometimes missing.
- * The submodule's types said the opposite, required everywhere, and the app
- * was written against that. Neither is measured, so a type in `types.ts`
- * makes a field required only when it is listed here, beside the fixture that
- * carried it, and `contract.test.ts` holds every entry against that fixture.
+ * So a type in `types.ts` makes a field required only when it is listed here,
+ * beside the fixture that carried it, and `contract.test.ts` holds every entry
+ * against that fixture.
  *
  * `at` is where the object sits in the response, written the way the
  * corrections write paths.

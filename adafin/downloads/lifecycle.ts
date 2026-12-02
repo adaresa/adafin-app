@@ -6,7 +6,7 @@
  *   build has it (`cellular.ts`);
  * - takes video downloads off the network for Pause all, and for the Wi-Fi
  *   rule where native cannot hold them, and puts them back after;
- * - notes video failures for Retry before upstream forgets them;
+ * - notes video failures for Retry before the engine forgets them;
  * - runs smart downloads (`useSmartDownloads`).
  *
  * Phone only: TV has no downloads.
@@ -55,8 +55,8 @@ let meteredSince: number | null = null;
 /**
  * Why video must come off the network now, read where no hook can (native
  * events). The Wi-Fi rule counts only once it has lasted (`wifiSettled`);
- * no NetInfo request here: one ran on every progress tick before, and a
- * single "metered" answer among them restarted a running video from 0.
+ * no NetInfo request here: asked on every progress tick, a single stray
+ * "metered" answer would restart a running video from 0.
  */
 const reasonNow = (): ParkReason | undefined => {
   if (latestRule.pausedAll) return "all";
@@ -209,7 +209,7 @@ export const useDownloadsHubLifecycle = () => {
     settleCheck,
   ]);
 
-  // Upstream's jobs changed state (not each progress tick): note failures,
+  // The engine's jobs changed state (not each progress tick): note failures,
   // forget what came back, and catch a job that slipped past the started
   // event while it may not run.
   const statusKey = processes.map((job) => `${job.id}:${job.status}`).join();

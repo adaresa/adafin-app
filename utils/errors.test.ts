@@ -69,8 +69,7 @@ describe("templateRequestPath", () => {
   });
 
   // The server also reads a dashed GUID in braces or in parentheses, which
-  // isJellyfinId takes. Paths are templated as they always were, so these
-  // stay parameters and no grouping key moves.
+  // isJellyfinId takes. These stay parameters, so no grouping key moves.
   test("leaves a GUID in braces or in parentheses a parameter", () => {
     expect(
       templateRequestPath(
@@ -156,8 +155,7 @@ describe("isConnectivityError", () => {
     expect(isConnectivityError(httpError(523))).toBe(true);
   });
 
-  // A stopped Cloudflare Tunnel answers 530 ("Error 1033") on every route:
-  // seven issues from five users, one per route that happened to be in
+  // A stopped Cloudflare Tunnel answers 530 ("Error 1033") on every route in
   // flight.
   test.each([520, 524, 525, 526, 530])(
     "Cloudflare's %i is connectivity: the origin gave it no answer",
@@ -166,8 +164,7 @@ describe("isConnectivityError", () => {
     },
   );
 
-  // REACT-NATIVE-88 / C7 / 77 / C6 (421) and D9 / D8 (444): one user each
-  // time, on whichever Streamystats and Seerr routes were in flight.
+  // Seen on whichever Streamystats and Seerr routes were in flight.
   test.each([421, 444])(
     "%i is connectivity: a proxy that had no server to hand the request to",
     (status) => {
@@ -214,13 +211,13 @@ describe("isConnectivityError — expo/fetch", () => {
     expect(error).not.toHaveProperty("status");
   });
 
-  // The Wikidata awards badge, from 35 users between them.
+  // The Wikidata awards badge's request, failed on each platform.
   test.each([
-    // REACT-NATIVE-28, Android: the IOException OkHttp failed with, as text.
+    // Android: the IOException OkHttp failed with, as text.
     [
       'java.net.UnknownHostException: Unable to resolve host "www.wikidata.org": No address associated with hostname',
     ],
-    // REACT-NATIVE-AB / E1 / ET / HP, iOS: the URLSession error, wrapped.
+    // iOS: the URLSession error, wrapped.
     [
       "UnexpectedException: A server with the specified hostname could not be found. (at ExpoModulesCore/Promise.swift:56)",
     ],
@@ -252,9 +249,8 @@ describe("isConnectivityError — expo/fetch", () => {
     },
   );
 
-  // iOS words the error in the user's language (REACT-NATIVE-GM is the same
-  // thing happening to downloads), so it is known by how it is wrapped and
-  // not by what it says.
+  // iOS words the error in the user's language, so it is known by how it is
+  // wrapped and not by what it says.
   test("the iOS wording is recognised in any language", () => {
     expect(
       isConnectivityError(
@@ -351,9 +347,9 @@ describe("isGatewayStatus", () => {
   });
 });
 
-// the season's episodes answered with a 200 that had no
-// Items, which a call site reading the body throws with the response
-// (utils/jellyfin/queryResult.ts).
+// A page in the server's place under a 200, such as the season's episodes
+// answered with no Items: a call site reading the body throws it with the
+// response (utils/jellyfin/queryResult.ts).
 describe("isGatewayPageError", () => {
   const PAGE = "<!DOCTYPE html><html><head><title>Sign in</title></head>";
   const page = (data: unknown, contentType?: string, status = 200) =>
@@ -431,9 +427,8 @@ describe("describeHttpResponse", () => {
       }),
     );
 
-  // How the 404 on POST /Sessions/Capabilities/Full was traced to Jellyfin's
-  // own ExceptionMiddleware and not to a proxy. Whatever else this function
-  // gives up, it has to keep saying this.
+  // What tells Jellyfin's own ExceptionMiddleware from a proxy. Whatever else
+  // this function gives up, it has to keep saying this.
   test("quotes the reason Jellyfin gives in fixed words, with the Server header", () => {
     expect(
       described("Error processing request.", "text/plain; charset=utf-8", {
@@ -456,8 +451,7 @@ describe("describeHttpResponse", () => {
     );
   });
 
-  // Text a machine the app knows nothing about wrote. Each of these was sent
-  // as it is before, the first 200 characters of it, and none of them holds
+  // Text a machine the app knows nothing about wrote, none of it holding
   // anything the scrubber recognises.
   describe("plain text it does not know is described, not quoted", () => {
     test.each([
@@ -631,9 +625,8 @@ describe("describeHttpResponse", () => {
     });
   });
 
-  // A proxy does not always label its page as one, and the content type was
-  // all that kept a page out: under text/plain or a JSON type the start of it
-  // went onto the event, with the host it names.
+  // A proxy does not always label its page as one, so the content type alone
+  // cannot keep a page, and the host it names, off the event.
   describe("an HTML page", () => {
     const PAGE = `<!DOCTYPE html><html><head><title>${HOST} | 500</title>`;
 
@@ -680,8 +673,8 @@ describe("describeHttpResponse", () => {
   });
 
   // The Server header is what the machine that answered calls itself, and an
-  // admin can make that anything, the host name included. It went out as it
-  // came, and a host with no scheme in front of it passes the scrubber.
+  // admin can make that anything, the host name included, which passes the
+  // scrubber without a scheme in front of it.
   describe("the Server header is cut down to the product it names", () => {
     const serverOf = (server: unknown) =>
       described("", undefined, { server })?.server;
@@ -744,7 +737,7 @@ describe("describeHttpResponse", () => {
 
     // Kestrel always names itself, so a Server header that is there and is
     // not repeated still says a proxy answered, where none at all says the
-    // proxy strips it. The two used to read the same on an event.
+    // proxy strips it.
     test("a header that was sent is marked, one that was not is absent", () => {
       expect(serverOf("Node.js")).toBe("[withheld]");
       expect(serverOf("3proxy/0.9")).toBe("[withheld]");
@@ -993,12 +986,10 @@ describe("isStaleIdError", () => {
       expect(isStaleIdError(filters)).toBe(true);
     });
 
-    // REACT-NATIVE-22, 11 and 4W stay reported. Jellyfin answers these 404s
-    // whenever the id is not a series (or a season) the user can see: one
-    // that is gone, but also an item of another kind, which is the app's bug
-    // (the series page opened with an episode's id), and one the user may not
-    // open. A proxy's own 404 page read the same. The 404 alone cannot tell
-    // them apart.
+    // Jellyfin answers these 404s whenever the id is not a series (or a
+    // season) the user can see: one that is gone, but also an item of another
+    // kind, which is the app's bug, and one the user may not open. The 404
+    // alone cannot tell them apart.
     test("a series' 404 is not: Jellyfin sends it for an id of another kind too", async () => {
       const allEpisodes = await failure(
         (api) => getShowApi(api).getEpisodes({ seriesId: STALE, userId: "u1" }),

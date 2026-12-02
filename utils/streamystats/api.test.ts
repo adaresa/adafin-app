@@ -21,9 +21,8 @@ const streamystats = () =>
 
 // Streamystats is a third-party server the user points the app at, so a 200 says
 // nothing about the body: another version, an error object, or a proxy's own page
-// all arrive here. Sentry REACT-NATIVE-AH and REACT-NATIVE-D5 were the home rows
-// reading `data.movies` and `data.series` off a body that had no `data`, and
-// REACT-NATIVE-H2 was the search screen doing the same.
+// all arrive here, and the home rows and search must not read `data.movies` or
+// `data.series` off a body that has no `data`.
 const BODIES_WITHOUT_IDS: [string, unknown][] = [
   ["an error object", { error: "Server not found" }],
   ["a proxy's HTML page", "<!DOCTYPE html><html><body>Sign in</body></html>"],
@@ -131,8 +130,8 @@ describe("search ids", () => {
   });
 });
 
-// A Streamystats server that took the connection and never answered kept the
-// watchlists tab on its loader for good: no timeout anywhere, on any platform.
+// A Streamystats server that takes the connection and never answers must not
+// keep the watchlists tab on its loader for good.
 describe("watchlists", () => {
   beforeEach(() => mockGet.mockReset());
 

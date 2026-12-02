@@ -1,7 +1,7 @@
 /**
- * Tide's haptics (design brief §5.4), sparse: what each moment plays, on top
- * of upstream's `useHaptic`, which already respects the "Disable haptic
- * feedback" setting and stays silent on TV. Nothing on scroll or tab change.
+ * Tide's haptics, sparse: what each moment plays, on top of `useHaptic`,
+ * which already respects the "Disable haptic feedback" setting and stays
+ * silent on TV. Nothing on scroll or tab change.
  */
 import { type HapticFeedbackType, useHaptic } from "@/hooks/useHaptic";
 

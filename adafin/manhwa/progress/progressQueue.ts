@@ -1,5 +1,5 @@
 /**
- * Reading progress waiting to reach the server (app-v1-spec §2.7, §3.4).
+ * Reading progress waiting to reach the server.
  *
  * - One entry per book and account: a newer read of the same book replaces
  *   the queued one, an older one is ignored, so only the latest read of each
@@ -58,9 +58,9 @@ const isEntry = (value: unknown): value is ProgressEntry => {
 };
 
 /**
- * The queue on disk (M4): reads made offline survive the app being killed
- * and are sent on the next launch that has a session. Unreadable entries are
- * skipped rather than failing the whole queue.
+ * The queue on disk: reads made offline survive the app being killed and are
+ * sent on the next launch that has a session. Unreadable entries are skipped
+ * rather than failing the whole queue.
  */
 export const persistentProgressStore = (
   storage: KeyValueStorage,
@@ -81,7 +81,7 @@ export const persistentProgressStore = (
   },
 });
 
-/** M3's store: the queue lives as long as the app process. */
+/** The queue in memory, for tests: it lives as long as the process. */
 export const memoryProgressStore = (
   initial: ProgressEntry[] = [],
 ): ProgressStore => {
@@ -277,7 +277,7 @@ export class ProgressQueue {
   }
 }
 
-/** The body of `PUT /books/{id}/progression` (app-v1-spec §3.4). */
+/** The body of `PUT /books/{id}/progression`. */
 export const progressionBody = (
   entry: ProgressEntry,
   device: { id: string; name: string },

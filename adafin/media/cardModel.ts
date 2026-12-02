@@ -1,8 +1,7 @@
 /**
- * One shape every card, row and continue card renders from (design brief
- * §4.1). Adapters build it from Jellyfin items and from the manhwa bridge's
- * series and chapters; components only ever see a `CardModel` and never ask
- * where it came from.
+ * One shape every card, row and continue card renders from. Adapters build
+ * it from Jellyfin items and from the manhwa bridge's series and chapters;
+ * components only ever see a `CardModel` and never ask where it came from.
  */
 import type { Href } from "expo-router";
 
@@ -22,8 +21,8 @@ export interface CardImage {
   blurhash?: string;
   /**
    * How a landscape box shows a portrait image: `fill` crops it, `inset`
-   * draws it sharp on a blurred copy of itself (a chapter's cover until the
-   * bridge serves page thumbnails, brief §4.2).
+   * draws it sharp on a blurred copy of itself (a chapter's cover, as the
+   * bridge serves no page thumbnails).
    */
   fit: "fill" | "inset";
   /**
@@ -75,7 +74,7 @@ export interface CardModel {
   accessibilityLabel: string;
 }
 
-/** A unit's status in a list row (brief §4.4, slot 6). */
+/** A unit's status in a list row. */
 export type UnitStatus = "new" | "inProgress" | "finished" | "unplayed";
 
 /** A unit row's model: a card plus the row's own lines. */

@@ -46,9 +46,9 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const { settings } = useSettings();
   const { logout } = useJellyfin();
-  // Only a signed-in user can be signed out. On the login screen the sign-out
-  // tore down the server the form was signing in to, and the next Log in
-  // threw "API not initialized".
+  // Only a signed-in user can be signed out. On the login screen a sign-out
+  // would tear down the server the form is signing in to, and the next Log in
+  // would throw "API not initialized".
   const userId = useAtomValue(userAtom)?.Id;
   // The local settings load after the first render; until then the timeout
   // is not known, only a plugin lock restored with the session.
@@ -123,7 +123,6 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
     startTimer();
   }, [isEnabled, updateLastActivity, startTimer]);
 
-  // Handle app state changes (background/foreground)
   useEffect(() => {
     if (!isEnabled) return;
 
@@ -134,28 +133,24 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
       const isNowActive = nextAppState === "active";
 
       if (wasBackground && isNowActive) {
-        // App returned to foreground
-        // If paused (e.g., video playing), don't check timeout
+        // Paused (a video playing): the timeout is not checked.
         if (isPausedRef.current) {
           appStateRef.current = nextAppState;
           return;
         }
 
-        // Check if timeout exceeded
         const lastActivity = getLastActivity();
         const elapsed = Date.now() - lastActivity;
 
         if (elapsed >= timeoutMs) {
-          // Timeout exceeded while backgrounded - logout immediately
           logout();
           storage.remove(INACTIVITY_LAST_ACTIVITY_KEY);
         } else {
-          // Restart timer with remaining time
           const remainingMs = timeoutMs - elapsed;
           startTimer(remainingMs);
         }
       } else if (nextAppState === "background" || nextAppState === "inactive") {
-        // App going to background - clear timer (time continues via timestamp)
+        // The count goes on through the stored timestamp.
         clearTimer();
       }
 
@@ -264,7 +259,6 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
 export const useInactivity = (): InactivityContextValue => {
   const context = useContext(InactivityContext);
 
-  // Return no-ops if not within provider (e.g., on mobile)
   if (!context) {
     return {
       resetInactivityTimer: () => {},

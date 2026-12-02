@@ -45,9 +45,8 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
 }
 
 /**
- * Adafin: the button's menu (quality, version, audio, subtitles) as a hook
- * (M11), so the detail template's More menu offers the same choices. The
- * button calls it; on a merge, upstream changes to the menu land here.
+ * The button's menu (quality, version, audio, subtitles) as a hook, so the
+ * detail template's More menu offers the same choices. The button calls it.
  */
 export const useMediaOptionGroups = ({
   item,

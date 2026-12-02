@@ -33,7 +33,7 @@ const RAIL_INSET = 72;
 const BarSurface: React.FC<{ edge: "top" | "bottom" }> = ({ edge }) => {
   const reduceTransparency = useReduceTransparency();
   const border = edge === "top" ? styles.borderBottom : styles.borderTop;
-  // Reduce Transparency: glass becomes surface (brief §5.6).
+  // Reduce Transparency: glass becomes surface.
   if (reduceTransparency) {
     return (
       <View
@@ -191,14 +191,13 @@ interface Props {
 }
 
 /**
- * The reader's chrome (design brief §4.6; mockup A "Reader"): on top, back,
- * "Chapter N" over the series and the Chapters button; below, the page
- * slider, then the previous and next chapters around the download control.
- * Both bars are the dark system material over the page, solid under Reduce
- * Transparency and on Android, so they read the same over white and black
- * pages. A tap on the middle of the page shows and hides them (a cross-fade,
- * skipped under Reduce Motion); hidden, a thin rail on the right edge shows
- * the position and takes no touches.
+ * The reader's chrome: on top, back, "Chapter N" over the series and the
+ * Chapters button; below, the page slider, then the previous and next chapters
+ * around the download control. Both bars are the dark system material over the
+ * page, solid under Reduce Transparency and on Android, so they read the same
+ * over white and black pages. A tap on the middle of the page shows and hides
+ * them (a cross-fade, skipped under Reduce Motion); hidden, a thin rail on the
+ * right edge shows the position and takes no touches.
  */
 export const ReaderChrome: React.FC<Props> = ({
   visible,

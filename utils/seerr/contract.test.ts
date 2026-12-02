@@ -16,8 +16,8 @@ import { APP_ROUTES } from "./routes";
  * the three together, with no network and no secret, on every run.
  *
  * Two things fail it. A property a server sends that neither the spec nor a
- * correction knows about, which is upstream moving. And a correction the spec
- * has caught up with, which is upstream fixing something and our layer being
+ * correction knows about, which is Seerr moving. And a correction the spec
+ * has caught up with, which is Seerr fixing something and our layer being
  * one entry too big.
  *
  * One limit worth knowing. Paths are compared, not variants, so on a route
@@ -182,7 +182,7 @@ describe("the corrections", () => {
     const correction = CORRECTIONS[fixture.route];
     if (!correction || !fixture.shape) continue;
 
-    // The one that makes this layer shrink: when upstream declares a property
+    // The one that makes this layer shrink: when the spec declares a property
     // we were correcting, the entry has outlived its reason.
     test(`${fixture.route} still needs the ones it carries`, () => {
       const spec = new Set(declaredFor(fixture.route));
@@ -198,7 +198,7 @@ describe("the corrections", () => {
           .map(([declared]) => `${declared} is no longer declared`),
       ];
 
-      // Upstream fixed these, drop them.
+      // The spec has these right: drop them.
       expect(stale).toEqual([]);
     });
 

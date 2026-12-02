@@ -43,8 +43,8 @@ beforeEach(() => {
   storage = require("@/utils/mmkv").storage;
 });
 
-// #2252: an iOS update moved the app's container, the stored paths still named the old one,
-// and every download made before the update failed to play until it was downloaded again.
+// An iOS update can move the app's container: stored paths that still name the old one would
+// leave every download made before the update unplayable until it is downloaded again.
 describe("a download saved before an iOS update moved the app's container", () => {
   beforeEach(() => {
     storage.set(
@@ -112,8 +112,8 @@ it.each([
   ]);
 });
 
-// A damaged entry used to cost nothing at load; the fix-up now reads every item, so it has to
-// step over one rather than stop the app from reading any download.
+// The fix-up reads every item at load, so it has to step over a damaged entry rather than stop
+// the app from reading any download.
 it.each([
   ["a null subtitle stream", (streams: unknown[]) => [null, ...streams]],
   ["streams stored as an object", () => ({})],

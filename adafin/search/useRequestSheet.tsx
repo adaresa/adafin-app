@@ -15,10 +15,10 @@ import { seerrTabGroup } from "@/utils/seerr/navigation";
 import { MediaType } from "@/utils/seerr/types";
 import { RequestSheet, type RequestTarget } from "./RequestSheet";
 
-/** TMDB's poster size upstream's Seerr page is handed. */
+/** TMDB's poster size the full Seerr page is handed. */
 const DETAIL_POSTER_SIZE = "w600_and_h900_bestv2";
 
-/** Where a title the library holds opens: the M11 detail page. */
+/** Where a title the library holds opens: its detail page. */
 export const libraryHref = (jellyfinId: string, mediaType: MediaType): Href =>
   mediaType === MediaType.TV
     ? { pathname: "/series/[id]", params: { id: jellyfinId } }
@@ -26,14 +26,13 @@ export const libraryHref = (jellyfinId: string, mediaType: MediaType): Href =>
 
 /**
  * The request sheet of a screen: `open(target)` shows it, and `sheet` is the
- * element the screen renders once. A sheet of its own rather than upstream's
- * global one: that one dismisses a sheet that is already down when it is
- * closed from inside, which leaves gorhom unable to present it again
- * (learned fact `bottom-sheet-dismiss-before-present`); `useSheetOpenState`
+ * element the screen renders once. A sheet of its own rather than the global
+ * one: that one dismisses a sheet that is already down when it is closed from
+ * inside, which leaves gorhom unable to present it again; `useSheetOpenState`
  * only dismisses a sheet it presented. Its ways out push in the tab it
  * was opened in (Search's, a show's page in Home or Watch), or in Search's
  * from a tab without the Seerr pages: the title's page in the library, or
- * upstream's full Seerr page.
+ * the full Seerr page.
  */
 export const useRequestSheet = () => {
   const [target, setTarget] = useState<RequestTarget>();

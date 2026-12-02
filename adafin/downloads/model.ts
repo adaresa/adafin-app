@@ -1,13 +1,12 @@
 /**
- * The downloads hub's one model (design brief §4, §6.3): what Downloads shows
- * of both engines, built from their own state with no engine knowing about
- * it. Pure functions of plain data, so the mapping is tested without either
- * engine running.
+ * The downloads hub's one model: what Downloads shows of both engines, built
+ * from their own state with no engine knowing about it. Pure functions of
+ * plain data, so the mapping is tested without either engine running.
  *
- * - Video: upstream's in-memory jobs (`processesAtom`), the downloads the hub
- *   took off the network (`parked.ts`), the failures it kept for Retry
- *   (`failedVideos.ts`), and the downloads database.
- * - Chapters: M4's index records, the engine's blocker and live page counts.
+ * - Video: the video engine's in-memory jobs (`processesAtom`), the downloads
+ *   the hub took off the network (`parked.ts`), the failures it kept for
+ *   Retry (`failedVideos.ts`), and the downloads database.
+ * - Chapters: the index records, the engine's blocker and live page counts.
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type {
@@ -22,7 +21,7 @@ import type { DownloadedItem, JobStatus } from "@/providers/Downloads/types";
 
 export type HubEngine = "video" | "chapter";
 
-/** The download states of design brief §4.5, plus paused. */
+/** The download states Downloads shows, paused included. */
 export type HubState =
   | "queued"
   | "downloading"
@@ -117,7 +116,7 @@ const time = (value: Date | string | undefined): number => {
   return Number.isFinite(ms) ? ms : 0;
 };
 
-/** One of upstream's in-memory jobs. */
+/** One of the video engine's in-memory jobs. */
 export const videoJob = (process: JobStatus, rule: VideoRule): HubJob => {
   const total =
     process.estimatedTotalSizeBytes && process.estimatedTotalSizeBytes > 0
@@ -144,13 +143,13 @@ export const videoJob = (process: JobStatus, rule: VideoRule): HubJob => {
     case "error":
       return { ...base, state: "failed" };
     default:
-      // Native holds a task that may not use the network it is on (iOS from
-      // M12): it is waiting for Wi-Fi, whatever upstream calls it. A job
-      // still in memory under Pause all is being taken off the network.
+      // Native holds a task that may not use the network it is on (iOS): it
+      // is waiting for Wi-Fi, whatever the engine calls it. A job still in
+      // memory under Pause all is being taken off the network.
       if (rule.pausedAll) return { ...base, state: "paused" };
       if (rule.wifiHold) return { ...base, state: "waitingForWifi" };
       // Bytes arriving is a download, whatever the status says: after a
-      // relaunch upstream restores a re-enqueued job as queued, and the
+      // relaunch the engine restores a re-enqueued job as queued, and the
       // started event that would move it on came before the job was back.
       return {
         ...base,
@@ -203,7 +202,7 @@ export const failedVideoJob = (failed: FailedVideo): HubJob => ({
 
 /**
  * Every video job, one per item: a live job wins over a parked or failed
- * one for the same item (the user started it again), except upstream's
+ * one for the same item (the user started it again), except the engine's
  * lingering failed card.
  */
 export const videoJobs = (
@@ -219,7 +218,7 @@ export const videoJobs = (
   }
   const noted = new Set(failed.map((entry) => entry.itemId));
   for (const process of processes) {
-    // Upstream keeps a failed card for a few seconds; the hub's note of the
+    // The engine keeps a failed card for a few seconds; the hub's note of the
     // failure says more (it may be waiting for Wi-Fi).
     if (process.status === "error" && noted.has(process.id)) continue;
     jobs.set(process.id, videoJob(process, rule));
@@ -313,7 +312,7 @@ export interface QueueRow {
 }
 
 /**
- * The queue as rows (mockup B: "Chapters 54–57 · 4 queued"): chapters of the
+ * The queue as rows ("Chapters 54–57 · 4 queued"): chapters of the
  * same series next to each other in the same waiting state share a row. A
  * running or failed chapter keeps its own, as does every video.
  */

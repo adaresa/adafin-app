@@ -52,9 +52,8 @@ interface Props {
 }
 
 /**
- * A film's or an episode's page on the detail template (design brief §4.4;
- * a film has no units, its technical details stand in). Everything upstream's
- * `ItemContent` offered is here: Play (resume, downloaded-copy and Chromecast
+ * A film's or an episode's page on the detail template (a film has no units,
+ * its technical details stand in): Play (resume, downloaded-copy and Chromecast
  * questions), SyncPlay, the download sheet, watched, favourite, the media
  * options (quality, version, audio, subtitles) in More with the trailer,
  * watchlists and play on another device, then the season's other episodes,
@@ -93,7 +92,7 @@ function VideoItemBody({
   const isOffline = useOfflineMode();
   const { isFavorite, toggleFavorite } = useFavorite(item);
   // Until the chosen version's own state is in, the toggle would mark the
-  // primary version instead (upstream's rule).
+  // primary version instead.
   const playedItem = versionItem ?? item;
   const markPlayed = useMarkAsPlayed([playedItem]);
   const play = usePlayButtonPress(playItem ?? item, selectedOptions);

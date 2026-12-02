@@ -1,5 +1,5 @@
 /**
- * Search's data (M13): every source asked at once, each its own query, so
+ * Search's data: every source asked at once, each its own query, so
  * the fastest answer draws first and a slow one never holds the rest.
  *
  * - Typing is debounced (`useDebouncedValue`); each query takes React
@@ -82,8 +82,8 @@ const MORE_TYPES: BaseItemKind[] = [
 ];
 
 /**
- * Jellyfin's own search (upstream's default engine). Streamystats and Marlin,
- * upstream's alternatives, stay on the TV's search page.
+ * Jellyfin's own search. The Streamystats and Marlin engines stay on the TV's
+ * search page.
  */
 const searchItems = async (
   api: Api,
@@ -211,8 +211,8 @@ export const useReadSearch = (query: string, enabled: boolean) => {
 
 /**
  * Seerr's first page of results for `query`. Through the client's own axios
- * so the request takes the abort signal; the query string is upstream's
- * (`seerrQueryString`), which Seerr's validator accepts.
+ * so the request takes the abort signal; `seerrQueryString` builds a query
+ * string Seerr's validator accepts.
  */
 const searchSeerrPage = async (
   api: SeerrApi,
@@ -264,7 +264,7 @@ export type DiscoverRowKey =
 
 const today = () => new Date().toISOString().split("T")[0];
 
-/** The rows the brief names, asked as upstream's Discover asks for them. */
+/** The Discover rows Search shows. */
 const DISCOVER_ROWS: {
   key: DiscoverRowKey;
   endpoint: string;
@@ -367,7 +367,7 @@ export type SeerrTitleDetails = MovieDetails | TvDetails;
 
 /**
  * A film's or show's details from Seerr: its status, seasons and requests.
- * Keyed as upstream's title page keys them, so both share the answer and a
+ * Keyed as the Seerr title page keys them, so both share the answer and a
  * request marks it stale.
  */
 export const useSeerrDetails = (

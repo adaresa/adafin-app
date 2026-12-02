@@ -1,10 +1,8 @@
 /**
- * Tide's colours (design brief §5.1), with Direction B's darker blacks for the
- * canvas and surfaces: bg is B's #07060A and the
- * surfaces are B's white-at-6/11/16% laid on it, as solid colours. Hairlines,
- * text and the purple rules are A's; text3 is lifted so every text token
- * passes 4.5:1 on bg, surface and surface2 (`colors.test.ts`). Dark only in
- * v1; the names are semantic so a light palette can come later.
+ * Tide's colours. bg is #07060A and the surfaces are white at 6/11/16% laid
+ * on it, as solid colours. text3 is lifted so every text token passes 4.5:1
+ * on bg, surface and surface2 (`colors.test.ts`). Dark only; the names are
+ * semantic so a light palette can come later.
  *
  * Purple means "act" or "progress": the primary button, progress fills, the
  * selected tab and selection, the "N new" badge. Never decoration.
@@ -12,7 +10,7 @@
 import tailwindColors from "./tailwind-colors.json";
 
 export const tide = {
-  /** The page: B's near-black. */
+  /** The page: near-black. */
   bg: "#07060A",
   /** Grouped rows, cards: white at 6% on bg. */
   surface: "#161519",
@@ -35,7 +33,7 @@ export const tide = {
   textBody: "#D7D3DE",
   /** Secondary text. 8.0:1 on bg, 6.4:1 on surface2. */
   text2: "#A6A1B0",
-  /** Tertiary text. 5.7:1 on bg, 4.5:1 on surface2 (A's #77727F fell short). */
+  /** Tertiary text. 5.7:1 on bg, 4.5:1 on surface2. */
   text3: "#8B8693",
 
   /** Primary button fill, progress, selected tab, badges. White on it 5.4:1. */
@@ -69,12 +67,12 @@ export const tide = {
 export type TideColor = keyof typeof tide;
 
 /**
- * The Tailwind scales upstream's classes resolve through (`bg-neutral-900`,
+ * The Tailwind scales the app's classes resolve through (`bg-neutral-900`,
  * `text-purple-400`...). `tailwind.config.js` reads the same JSON, so
- * upstream screens follow the tokens without being edited. Neutral steps are
- * Tide's tinted greys: 950 is bg, 900 surface, 800 surface2, 400 text2,
- * 500 text3, 50 text. Purple is Tailwind's own scale, pinned: 600 is the
- * brand accent and 400 accentText already.
+ * Tailwind-styled screens follow the tokens without being edited. Neutral
+ * steps are Tide's tinted greys: 950 is bg, 900 surface, 800 surface2, 400
+ * text2, 500 text3, 50 text. Purple is Tailwind's own scale, pinned: 600 is
+ * the brand accent and 400 accentText already.
  */
 export const tailwindPalette = tailwindColors;
 

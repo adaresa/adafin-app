@@ -38,7 +38,7 @@ const buildMeta = {
     process.env.EAS_BUILD_PROFILE ||
     process.env.EXPO_PUBLIC_BUILD_PROFILE ||
     null,
-  // GitHub Actions run number (#2098) — lets anyone map a sideloaded CI build back
+  // GitHub Actions run number: lets anyone map a sideloaded CI build back
   // to its Actions run (artifacts + logs) without Expo access. Null outside CI.
   runNumber:
     process.env.GITHUB_RUN_NUMBER ||
@@ -61,9 +61,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       { receiverAppId: "F007D354" },
     ]);
 
-    // Adafin: the camera only scans a TV's sign-in QR code, which is off
-    // (adafin/features.ts). Turning it back on
-    // also takes expo-camera out of package.json's autolinking exclude.
+    // The camera only scans a TV's sign-in QR code, which is off
+    // (adafin/features.ts). Turning it back on also takes expo-camera out of
+    // package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
       config.plugins?.push([
         "expo-camera",
@@ -76,12 +76,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     }
   }
 
-  // Adafin TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
+  // TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
   // `ios.appleTeamId` or `updates` yet. `eas init` creates the project; put
   // the owner and project id it prints into app.json (this dynamic config
   // cannot be rewritten by the CLI).
 
-  // Only override googleServicesFile if env var is set
   const androidConfig: { googleServicesFile?: string } = {};
   if (process.env.GOOGLE_SERVICES_JSON) {
     androidConfig.googleServicesFile = process.env.GOOGLE_SERVICES_JSON;

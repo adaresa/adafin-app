@@ -11,11 +11,10 @@ import { apiAtom } from "@/utils/atoms/api";
 import { VideoDownloadControl } from "./VideoDownload";
 
 /**
- * One episode on a show page (design brief §4.4 slot 6): the M7 unit row
- * with the episode's still, length and status, and upstream's download flow
- * behind Tide's control. A tap opens the episode's page, a long press
- * upstream's item sheet (mark watched or unwatched, favourite, and offline
- * the download's removal), as upstream's episode rows did.
+ * One episode on a show page: the unit row with the episode's still, length
+ * and status, and the download flow behind Tide's control. A tap opens the
+ * episode's page, a long press the item sheet (mark watched or unwatched,
+ * favourite, and offline the download's removal).
  *
  * `unavailable` is "Missing" or "Not yet aired": such an episode offers no
  * download and says so in place of its status.

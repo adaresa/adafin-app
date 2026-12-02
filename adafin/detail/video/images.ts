@@ -20,15 +20,14 @@ const image = (
 });
 
 /**
- * The hero's two images for a video title (design brief §4.4 slot 1):
+ * The hero's two images for a video title:
  *
  * - the backdrop: a film's or a show's Backdrop, an episode's own still (or
  *   its show's art). The backdrop kind falls back to the poster, which is no
  *   backdrop: then there is none, and the hero blurs the poster instead;
  * - the poster: the title's, an episode's show's.
  *
- * Offline, a show's page draws the poster the download saved (upstream's
- * series page reads it the same way).
+ * Offline, a show's page draws the poster the download saved.
  */
 export const heroImages = (
   api: Api | null | undefined,

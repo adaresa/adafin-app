@@ -82,8 +82,8 @@ describe("video jobs", () => {
     });
   });
 
-  // An episode sat at "Queued": upstream restores a re-enqueued
-  // job as queued after a relaunch and misses its started event.
+  // After a relaunch the engine restores a re-enqueued job as queued and
+  // misses its started event.
   test("a queued job that receives bytes is downloading", () => {
     expect(
       videoJob(job(episode("E1"), "queued", { bytesDownloaded: 1 }), OPEN)
@@ -115,7 +115,7 @@ describe("video jobs", () => {
     });
   });
 
-  // iOS from M12 holds a task on cellular natively: upstream still says
+  // iOS holds a task on cellular natively: the engine still says
   // "downloading", but nothing moves until Wi-Fi.
   test("a running or queued job under the Wi-Fi rule is waiting for Wi-Fi", () => {
     expect(videoJob(job(movie("M1"), "downloading"), WIFI).state).toBe(
@@ -173,8 +173,8 @@ describe("video jobs", () => {
 
 describe("video failures from the network going away", () => {
   const item = { Id: "M1", Type: "Movie", Name: "Low Tide" } as BaseItemDto;
-  // Seen on the emulator: leaving Wi-Fi broke the socket before NetInfo said
-  // so, and the download showed as failed under "wait for Wi-Fi".
+  // Leaving Wi-Fi can break the socket before NetInfo says so (seen on the
+  // emulator): that failure is the network, not the download.
   test("wait for Wi-Fi or the network instead of showing as failed", () => {
     const failed = { itemId: "M1", failedAt: "x", item };
     expect(

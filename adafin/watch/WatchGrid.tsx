@@ -51,10 +51,10 @@ export interface WatchGridProps {
 }
 
 /**
- * A Movies or Shows library as one grid (M10, opened from its shelf on
- * Watch): every title in it, with upstream's sort, order and filter options
- * and its genre and year filters, opened in upstream's filter sheet. The
- * choices are remembered per library.
+ * A Movies or Shows library as one grid, opened from its shelf on Watch:
+ * every title in it, with the library's sort, order and filter options and
+ * its genre and year filters, opened in the filter sheet. The choices are
+ * remembered per library.
  */
 export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   const { t } = useTranslation();

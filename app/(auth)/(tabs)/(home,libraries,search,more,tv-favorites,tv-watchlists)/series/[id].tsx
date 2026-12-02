@@ -261,6 +261,5 @@ const page: React.FC = () => {
   );
 };
 
-// Adafin (M11): the phone's show page is the detail template; TV keeps
-// upstream's page above.
+// The phone's show page is the detail template; TV keeps the page above.
 export default Platform.isTV ? page : ShowDetailScreen;

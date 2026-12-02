@@ -7,11 +7,10 @@ import { canRequestTv } from "@/utils/seerr/requests";
 import { seerrSeriesPageParams } from "@/utils/seerr/seriesRequest";
 
 /**
- * What a library show asks Seerr for when it offers "Request more"
- * (upstream's library series button, #2406): the request sheet's target, or
- * undefined when there is no way to ask. Upstream's rule: Seerr is signed
- * in, the page is online with a connection, the user may request series,
- * and Jellyfin matched the show on TMDB, the id Seerr keys a series by.
+ * What a library show asks Seerr for when it offers "Request more": the
+ * request sheet's target, or undefined when there is no way to ask. It needs
+ * Seerr signed in, the page online with a connection, a user who may request
+ * series, and the show's TMDB id from Jellyfin, which Seerr keys it by.
  * Whether seasons are left is the sheet's to say, from Seerr's answer.
  */
 export const useSeriesRequest = (

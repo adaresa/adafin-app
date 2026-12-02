@@ -54,7 +54,7 @@ function ProgressRing({
       first.current = false;
       return;
     }
-    // Download rings tween (brief §5.4), but never under Reduce Motion.
+    // Download rings tween, but never under Reduce Motion.
     fill.value = reduceMotion
       ? value
       : withTiming(value, { duration: duration.fast, easing: easing.standard });
@@ -204,9 +204,9 @@ export interface DownloadControlProps {
 }
 
 /**
- * The one download control (design brief §4.5; mockup `dl()`): a 26 pt glyph
- * in a 44 pt target, the same on unit rows, detail actions and Downloads.
- * Starting a download plays the light haptic.
+ * The one download control: a 26 pt glyph in a 44 pt target, the same on
+ * unit rows, detail actions and Downloads. Starting a download plays the
+ * light haptic.
  */
 export function DownloadControl({
   status,

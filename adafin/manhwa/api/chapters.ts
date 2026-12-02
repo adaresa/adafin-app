@@ -1,5 +1,5 @@
 /**
- * A series' chapters from the reading service's book list (app-v1-spec §2.4):
+ * A series' chapters from the reading service's book list:
  * `GET <komga>/series/{id}/books?deleted=false&size=500&sort=metadata.numberSort,asc&page=n`,
  * paged until `last`, as the web hub's `komgaPages` does.
  */
@@ -11,7 +11,7 @@ export interface Chapter {
   number: string;
   numberSort: number;
   pagesCount: number;
-  /** Komga's file hash, for spotting a swapped edition later (M4). */
+  /** Komga's file hash, for spotting a swapped edition later. */
   fileHash?: string;
   /** When the chapter was added to the server (Komga's `created`), ISO. */
   addedAt?: string;

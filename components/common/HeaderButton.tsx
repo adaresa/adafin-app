@@ -7,9 +7,7 @@
  * child of the Toolbar). The platform positions that view against the bar
  * margin, and on iOS 26 it also draws the shared-background glass pill around
  * it. Both hug the content, so the element's own box is what sets the visual
- * inset. Screens used to set that inset ad hoc — `px-2` here, `p-2` there,
- * `pl-1.5`, `mr-4`, nothing at all — which is exactly why no two headers lined
- * up.
+ * inset, and a screen that pads its own buttons falls off the shared grid.
  *
  * The rule here: no margins anywhere, and all spacing owned by
  * `HeaderButtonGroup` — the end insets and the gap between neighbours. Buttons

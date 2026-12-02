@@ -263,8 +263,8 @@ describe("the native player's quality", () => {
     mockDetectBitrate.mockClear();
   });
 
-  // A Play command from another client names no quality: Live TV played at
-  // the default there, measured or capped, and uncapped everywhere else.
+  // A Play command from another client names no quality: Live TV plays
+  // uncapped there as everywhere else, not at the default, measured or capped.
   test("plays live television that names no quality uncapped, without measuring", async () => {
     await build(undefined, AUTO, CHANNEL);
 
@@ -489,8 +489,8 @@ describe("the native player's swipe gestures", () => {
     };
   };
 
-  // #2217: the native players scrubbed and changed brightness and volume
-  // whatever these switches said, because they never reached them.
+  // The switches must reach the native players, which otherwise scrub and
+  // change brightness and volume whatever the switches say.
   test.each([
     ["enableHorizontalSwipeSkip", "horizontalSwipeSeekEnabled"],
     ["enableLeftSideBrightnessSwipe", "brightnessSwipeEnabled"],
@@ -519,11 +519,9 @@ describe("the native player's swipe gestures", () => {
   });
 });
 
-// External sidecar subtitles: the config build used to download them inline
-// (ExoPlayer), spending up to the whole prefetch budget between the play tap
-// and the player appearing on a slow path. It now links cached files
+// External sidecar subtitles: the config build links cached files
 // synchronously, strips the rest and hands them to the coordinator as a
-// background plan.
+// background plan, so no download sits between the play tap and the player.
 describe("external sidecar subtitles", () => {
   const DELIVERY_URL = "/Videos/item-1/source-1/Subtitles/5/0/Stream.srt";
   const ABSOLUTE_URL = `${SERVER}${DELIVERY_URL}`;
@@ -584,8 +582,8 @@ describe("external sidecar subtitles", () => {
   });
 
   test("does not wait for sidecar downloads — the build starts none", async () => {
-    // Never settles: with the old inline prefetch this awaited the download
-    // (and started it); the build must return with the sidecar stripped.
+    // Never settles: the build must return with the sidecar stripped, not
+    // wait on a download.
     const downloadSpy = jest
       .spyOn(File, "downloadFileAsync")
       .mockReturnValue(new Promise(() => undefined));

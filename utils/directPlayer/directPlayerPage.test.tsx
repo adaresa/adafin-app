@@ -446,8 +446,8 @@ describe("direct player stop report", () => {
   });
 
   // Jellyfin clears the resume point of an item stopped below its minimum
-  // resume percentage, so a stop at 0 for a session that never played wiped
-  // 19 minutes of progress.
+  // resume percentage, so a stop at 0 for a session that never played would
+  // wipe the progress.
   test("keeps the resume point when the player is left before MPV reports a position", async () => {
     await openPlayer();
     await leavePlayer();
@@ -473,9 +473,8 @@ describe("direct player stop report", () => {
     expect(mockPreventRemove.held).toBe(false);
   });
 
-  // The view ticks as soon as the duration is known. Before the renderer
-  // seeded its position cache from the start position that tick said 0:00,
-  // and a tick at 0 can still be the first thing an engine reports.
+  // The view ticks as soon as the duration is known, and a tick at 0 can still
+  // be the first thing an engine reports.
   test("keeps the resume point when the only tick so far is the one MPV sends before it has a position", async () => {
     await openPlayer();
     await tick(0);
@@ -674,8 +673,8 @@ describe("direct player stop report", () => {
   });
 
   // A remote Stop goes back only when there is a screen to go back to, and
-  // the page stays up otherwise: the channel's tuner stayed held until the
-  // user left it, once the stop report no longer named the stream.
+  // the page stays up otherwise: the stream must still be given back, or the
+  // channel's tuner stays held until the user leaves.
   test("gives a live stream back when a remote Stop leaves the page up", async () => {
     api.mock.onGet(/\/Items\/item-1/).reply(200, {
       Id: "item-1",
@@ -695,7 +694,7 @@ describe("direct player stop report", () => {
   });
 
   // No answer: the close most likely never reached the server, and nothing
-  // else gives the reference back, so the channel's tuner stayed held.
+  // else gives the reference back, so the channel's tuner would stay held.
   test("tries a live stream's close again when it got no answer", async () => {
     api.mock.onGet(/\/Items\/item-1/).reply(200, {
       Id: "item-1",
@@ -713,8 +712,8 @@ describe("direct player stop report", () => {
     expect(liveStreamReleases()).toEqual(["live-1", "live-1"]);
   });
 
-  // Fast forward and rewind from a headset or the notification went +30 and
-  // -10 s whatever the user had set.
+  // Fast forward and rewind from a headset or the notification follow the
+  // user's skip times, not a fixed +30 and -10 s.
   test("hands the session the user's skip settings", async () => {
     Object.assign(mockSettings, { forwardSkipTime: 15, rewindSkipTime: 30 });
     try {
@@ -759,7 +758,7 @@ describe("direct player stop report", () => {
 
     // The server counts one reference per negotiation, and a shared channel
     // keeps its LiveStreamId across them: a stream negotiated again in place
-    // and never given back held the tuner after the last viewer had left.
+    // and never given back holds the tuner after the last viewer has left.
     test("gives back the live stream of every negotiation when the subtitles are refreshed", async () => {
       api.mock.onGet(/\/Items\/item-1/).reply(200, {
         Id: "item-1",
@@ -780,8 +779,8 @@ describe("direct player stop report", () => {
     });
 
     // A remote Stop leaves the page up when there is no screen to go back
-    // to. A refresh it overtook came back with a stream that played again
-    // after the Stop and held the channel's tuner until the page was left.
+    // to. A refresh it overtook must not come back with a stream that plays
+    // again after the Stop and holds the channel's tuner.
     test("neither plays nor holds a stream negotiated past a remote Stop", async () => {
       api.mock.onGet(/\/Items\/item-1/).reply(200, {
         Id: "item-1",
@@ -834,13 +833,10 @@ describe("direct player stop report", () => {
     }
   });
 
-  // One report every ten seconds and one route write every thirty were held
-  // to by a time kept in a shared value, written by one tick and read by the
-  // next. Ticks queued behind a busy JS thread are handled back to back, and
-  // none of them sees what the one before wrote. That reading of the library
-  // fits the breadcrumbs of one Android session (Sentry REACT-NATIVE-A7 and
-  // REACT-NATIVE-81): 14 to 24 progress reports and 15 to 18 route writes
-  // within milliseconds. It was not reproduced on a device.
+  // Ticks queued behind a busy JS thread are handled back to back, and none
+  // of them sees a shared value the one before wrote, so a time kept there
+  // cannot hold progress reports to one every ten seconds or route writes to
+  // one every thirty.
   describe("when the ticks of a held up JS thread arrive together", () => {
     test("reports progress once and writes the route once when both are due", async () => {
       await openPlayer();
@@ -855,7 +851,8 @@ describe("direct player stop report", () => {
     });
 
     // The end of a seek is reported and written at once, whatever the
-    // intervals say, and the mark that asks for it was a shared value too.
+    // intervals say, and the mark that asks for it cannot be a shared value
+    // either.
     test("reports the end of a seek once", async () => {
       await openPlayer();
       await tick(1200);

@@ -1,12 +1,13 @@
 /**
- * The downloads hub (design brief §6.3): one read model and one set of
- * commands over both engines, the facade Downloads is built on. Neither
- * engine is rewritten: reads come from their own state, and each command
- * goes to the engine the job or title belongs to.
+ * The downloads hub: one read model and one set of commands over both
+ * engines, the facade Downloads is built on. Neither engine knows about it:
+ * reads come from their own state, and each command goes to the engine the
+ * job or title belongs to.
  *
- * - Video: upstream's `useDownload()` (jobs, the downloads database, start,
- *   cancel) plus the hub's parked and failed downloads.
- * - Chapters: M4's index, engine state and commands (`manhwa/downloads`).
+ * - Video: the video engine's `useDownload()` (jobs, the downloads database,
+ *   start, cancel) plus the hub's parked and failed downloads.
+ * - Chapters: the chapter index, engine state and commands
+ *   (`manhwa/downloads`).
  */
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Paths } from "expo-file-system";
@@ -136,7 +137,7 @@ export interface DownloadsHub {
 
 export const useDownloadsHub = (): DownloadsHub => {
   // Progress (videos twice a second, chapters per page) is followed only
-  // while the screen using the hub is on screen: tabs stay mounted (M15).
+  // while the screen using the hub is on screen: tabs stay mounted.
   const { downloadedItems, cancelDownload, triggerRefresh } = useDownload();
   const processes = useAtomValueWhileFocused(processesAtom);
   const records = useDownloadRecords();
@@ -244,7 +245,7 @@ export const useDownloadsHub = (): DownloadsHub => {
         await removeDownloads((record) => record.seriesId === title.titleId);
         return;
       }
-      // Upstream's deleteFile, without a toast per episode: the screen says
+      // The engine's deleteFile, without a toast per episode: the screen says
       // it once for the whole title.
       for (const id of title.unitIds) {
         const removed = removeDownloadedItem(id);

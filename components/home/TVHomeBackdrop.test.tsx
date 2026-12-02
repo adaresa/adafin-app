@@ -14,8 +14,6 @@ jest.mock(
   () =>
     jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
-// TVSizes reads the typography scale from the settings, which pull in the
-// whole settings UI; the backdrop only needs its timings.
 
 /** An item with a backdrop, or with no image at all when its id says so. */
 const item = (id: string): BaseItemDto => ({
@@ -75,8 +73,8 @@ describe("TVHomeBackdrop", () => {
     });
   };
 
-  // An image that arrived while the previous one was still fading in used to
-  // be put on that same layer: the half-faded image was cut away at once.
+  // An image that arrives while the previous one is still fading in goes on
+  // the other layer, or the half-faded image is cut away at once.
   it("fades a backdrop that arrives mid-fade over the other layer", async () => {
     const ref = createRef<TVHomeBackdropRef>();
     await render(<TVHomeBackdrop ref={ref} />);
@@ -93,9 +91,9 @@ describe("TVHomeBackdrop", () => {
     expect(layers()).toEqual(["b", "a"]);
   });
 
-  // The layer used to flip when the image was given to it, 50 ms before the
-  // fade. With a slow prefetch, an image arriving in between went onto the
-  // layer on screen and replaced it at once.
+  // The layer must not flip when the image is given to it, 50 ms before the
+  // fade: with a slow prefetch, an image arriving in between would go onto
+  // the layer on screen and replace it at once.
   it("puts a backdrop that arrives before the fade starts on the hidden layer", async () => {
     const PREFETCH_MS = 300;
     jest
@@ -137,9 +135,8 @@ describe("TVHomeBackdrop", () => {
     expect(layers()).toEqual(["b", "x"]);
   });
 
-  // getItemImageUrl answers null for an item with no image, where the old
-  // helper built an untagged URL; the crossfade returned early on that null
-  // and the previous item's backdrop stayed behind the new one.
+  // getItemImageUrl answers null for an item with no image; returning early
+  // on that null would leave the previous item's backdrop behind the new one.
   it("fades the backdrop out when the focused item has no image", async () => {
     const ref = createRef<TVHomeBackdropRef>();
     await render(<TVHomeBackdrop ref={ref} />);
