@@ -1,8 +1,8 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { ACCOUNT_SCREENS } from "@/adafin/shell/accountScreens";
 import { stackScreenOptions } from "@/components/stacks/NestedTabPageStack";
+import { ACCOUNT_SCREENS } from "@/features/shell/accountScreens";
 
 // The account sheet and the More pages (Settings, Sessions, Pair with phone),
 // a modal stack above the tabs. Its pages keep More's URLs (`/settings/...`,

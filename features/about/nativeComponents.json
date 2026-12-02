@@ -1,0 +1,42 @@
+[
+  {
+    "name": "MPVKit (iOS video player)",
+    "version": "0.41.0-av5",
+    "license": "GPL-3.0",
+    "url": "https://github.com/streamyfin/MPVKit/tree/0.41.0-av5",
+    "textFiles": ["features/about/texts/GPL-3.0.txt"]
+  },
+  {
+    "name": "mpv",
+    "license": "GPL-2.0-or-later (built with -Dgpl=true)",
+    "url": "https://github.com/mpv-player/mpv",
+    "textFiles": ["features/about/texts/GPL-2.0.txt"]
+  },
+  {
+    "name": "FFmpeg",
+    "license": "GPL-3.0-or-later (built with --enable-gpl and --enable-version3)",
+    "url": "https://ffmpeg.org/download.html",
+    "textFiles": ["features/about/texts/GPL-3.0.txt"]
+  },
+  {
+    "name": "Samba (libsmbclient)",
+    "license": "GPL-3.0-or-later",
+    "url": "https://www.samba.org/samba/download/",
+    "textFiles": ["features/about/texts/GPL-3.0.txt"]
+  },
+  {
+    "name": "GnuTLS",
+    "license": "LGPL-2.1-or-later",
+    "url": "https://www.gnutls.org/download.html",
+    "textFiles": ["features/about/texts/LGPL-2.1.txt"]
+  },
+  {
+    "name": "Nettle",
+    "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+    "url": "https://www.lysator.liu.se/~nisse/nettle/",
+    "textFiles": [
+      "features/about/texts/LGPL-3.0.txt",
+      "features/about/texts/GPL-3.0.txt"
+    ]
+  }
+]

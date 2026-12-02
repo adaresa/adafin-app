@@ -92,8 +92,10 @@ describe("no-dimensions-window-in-ui", () => {
   it("covers app/ too", () => {
     const { files, entry } = pluginScope(PLUGIN);
     expect(files).toContain(
-      "{app,components,hooks,providers,utils,services}/**/*.{ts,tsx}",
+      "{app,components,design,features,hooks,providers,utils,services}/**/*.{ts,tsx}",
     );
-    expect(entry.includes).toEqual(["{app,components,hooks,providers}/**"]);
+    expect(entry.includes).toEqual([
+      "{app,components,design,features,hooks,providers}/**",
+    ]);
   });
 });

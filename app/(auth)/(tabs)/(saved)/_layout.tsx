@@ -1,11 +1,11 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import {
   commonScreenOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 
 // The Downloads tab.
 //

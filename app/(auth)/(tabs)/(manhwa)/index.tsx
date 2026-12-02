@@ -1,3 +1,3 @@
-import { ReadScreen } from "@/adafin/read/ReadScreen";
+import { ReadScreen } from "@/features/manhwa/read/ReadScreen";
 
 export default ReadScreen;

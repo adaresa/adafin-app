@@ -21,12 +21,13 @@
     "noEmit": true
   },
   "include": [
-    "adafin/**/*",
     "app/**/*",
     "assets/**/*",
     "components/**/*",
     "constants/**/*",
+    "design/**/*",
     "e2e/**/*",
+    "features/**/*",
     "hooks/**/*",
     "modules/**/*",
     "packages/**/*",

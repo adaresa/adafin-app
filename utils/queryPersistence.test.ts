@@ -256,16 +256,16 @@ describe("which query families are persisted", () => {
   // without a connection. The keys are read from the screens themselves, so
   // a renamed key fails here instead of going unpersisted.
   test.each([
-    "components/home/Home.tsx",
-    "components/home/Home.tv.tsx",
-    "components/home/HomeHeroCarousel.tsx",
-    "components/library/LibraryItemCard.tsx",
+    "features/home/Home.tsx",
+    "features/home/Home.tv.tsx",
+    "features/home/HomeHeroCarousel.tsx",
+    "features/watch/LibraryItemCard.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/suggestions.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/artists.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/albums.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/playlists.tsx",
     // The download badge of each playlist card.
-    "components/music/MusicPlaylistCard.tsx",
+    "features/music/MusicPlaylistCard.tsx",
     // Settings > Audio & Subtitles, mobile and TV.
     "hooks/useMediaPreferences.ts",
   ])("%s only reads persisted query families", (file) => {

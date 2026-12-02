@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
-import { Login } from "@/components/login/Login";
-import { TVLogin } from "@/components/login/TVLogin";
+import { Login } from "@/features/sign-in/Login";
+import { TVLogin } from "@/features/sign-in/TVLogin";
 
 const LoginPage: React.FC = () => {
   if (Platform.isTV) {

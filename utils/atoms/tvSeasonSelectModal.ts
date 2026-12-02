@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { TvDetails } from "@/utils/seerr/types";
+import type { TvDetails } from "@/features/seerr/types";
 
 export type TVSeasonSelectModalState = {
   /** The series, whose seasons, requests and library state the sheet reads. */

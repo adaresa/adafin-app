@@ -18,13 +18,13 @@ import {
   getSystemApi,
   getUserApi,
 } from "@jellyfin/sdk/lib/utils/api";
-import { SyncPlayController } from "../../../utils/syncplay/controller";
-import { createSyncPlayTransport } from "../../../utils/syncplay/transport";
+import { SyncPlayController } from "../../../features/syncplay/controller";
+import { createSyncPlayTransport } from "../../../features/syncplay/transport";
 import type {
   SyncPlayCommand,
   SyncPlayPlayerState,
   SyncPlaySnapshot,
-} from "../../../utils/syncplay/types";
+} from "../../../features/syncplay/types";
 import {
   assertCanManageUsers,
   resolveCredentials,

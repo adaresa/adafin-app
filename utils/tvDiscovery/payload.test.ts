@@ -1,8 +1,8 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import i18next from "i18next";
-import { ADAFIN_URL_SCHEME } from "@/adafin/identity";
 import appJson from "@/app.json";
+import { ADAFIN_URL_SCHEME } from "@/constants/Identity";
 import { buildTVDiscoveryPayload, type TVDiscoveryItem } from "./payload";
 
 beforeAll(() =>

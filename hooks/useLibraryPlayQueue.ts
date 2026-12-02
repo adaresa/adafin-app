@@ -4,13 +4,13 @@ import { useAtomValue } from "jotai";
 import { useCallback, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
-import { useShuffleQueue } from "@/hooks/useShuffleQueue";
-import { apiAtom } from "@/providers/JellyfinProvider";
 import {
   buildLibraryQueueQuery,
   type LibraryItemsFilter,
   libraryLanguageOptions,
-} from "@/utils/library/libraryItemsQuery";
+} from "@/features/watch/library/libraryItemsQuery";
+import { useShuffleQueue } from "@/hooks/useShuffleQueue";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { writeErrorLog } from "@/utils/log";
 
 /**

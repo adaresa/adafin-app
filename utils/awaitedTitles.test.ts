@@ -6,7 +6,7 @@ import {
   MediaRequestStatus,
   MediaStatus,
   MediaType,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
 import {
   type AwaitedTitle,
   awaitRequestFrom,

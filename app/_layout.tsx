@@ -2,7 +2,7 @@
 import "@/utils/bootstrap";
 import "@/augmentations";
 // The manhwa progress background task is defined at load.
-import "@/adafin/manhwa/progress/backgroundTask";
+import "@/features/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import NetInfo from "@react-native-community/netinfo";
@@ -17,14 +17,13 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
-import { TIDE_NAVIGATION_THEME } from "@/adafin/design/navigationTheme";
-import { DownloadsHubHost } from "@/adafin/downloads/DownloadsHubHost";
-import { shippedLanguage } from "@/adafin/languages";
 import { GlobalModal } from "@/components/GlobalModal";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
-import { SeerrAutoLogin } from "@/components/seerr/SeerrAutoLogin";
-import { SyncPlayPlaybackBridge } from "@/components/syncplay/SyncPlayPlaybackBridge";
+import { TIDE_NAVIGATION_THEME } from "@/design/navigationTheme";
+import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
+import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
+import { SyncPlayPlaybackBridge } from "@/features/syncplay/SyncPlayPlaybackBridge";
 import { ActionSheetInsets } from "@/hooks/useActionSheet";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
@@ -46,6 +45,7 @@ import {
   BACKGROUND_FETCH_TASK,
   BACKGROUND_FETCH_TASK_SESSIONS,
 } from "@/utils/background-tasks";
+import { shippedLanguage } from "@/utils/languages";
 import { LogProvider } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { responseRoute } from "@/utils/notificationRoute";

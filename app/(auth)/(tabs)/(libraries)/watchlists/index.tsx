@@ -1,3 +1,3 @@
-import { WatchlistsInWatch } from "@/adafin/shell/WatchPages";
+import { WatchlistsInWatch } from "@/features/shell/WatchPages";
 
 export default WatchlistsInWatch;

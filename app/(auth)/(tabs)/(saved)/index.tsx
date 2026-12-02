@@ -1,3 +1,3 @@
-import { DownloadsScreen } from "@/adafin/downloads/DownloadsScreen";
+import { DownloadsScreen } from "@/features/downloads/DownloadsScreen";
 
 export default DownloadsScreen;

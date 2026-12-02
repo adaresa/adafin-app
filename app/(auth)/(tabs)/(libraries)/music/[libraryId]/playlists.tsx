@@ -12,14 +12,14 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { CreatePlaylistModal } from "@/components/music/CreatePlaylistModal";
-import { useMusicLibraryId } from "@/components/music/MusicLibraryContext";
-import { MusicPlaylistCard } from "@/components/music/MusicPlaylistCard";
+import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
+import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
+import { MusicPlaylistCard } from "@/features/music/MusicPlaylistCard";
 import {
   type PlaylistSortOption,
   type PlaylistSortOrder,
   PlaylistSortSheet,
-} from "@/components/music/PlaylistSortSheet";
+} from "@/features/music/PlaylistSortSheet";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;

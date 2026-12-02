@@ -1,0 +1,604 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { useAtomValue } from "jotai";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { toast } from "sonner-native";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
+import { EmptyState } from "@/design/components/EmptyState";
+import { GlassIconButton } from "@/design/components/GlassIconButton";
+import { GlassScene } from "@/design/components/GlassScene";
+import { PosterCard } from "@/design/components/PosterCard";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { StorageSummary } from "@/design/components/StorageSummary";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
+import { useGridLayout } from "@/design/useGrid";
+import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
+import {
+  manhwaSessionAtom,
+  manhwaTabVisibleAtom,
+} from "@/features/manhwa/session/state";
+import { useActionSheet } from "@/hooks/useActionSheet";
+import useRouter from "@/hooks/useAppRouter";
+import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
+import { apiAtom } from "@/utils/atoms/api";
+import {
+  getItemImageUrl,
+  getRelatedPosterUrl,
+} from "@/utils/jellyfin/image/getItemImageUrl";
+import type { CardImage, CardModel } from "@/utils/media/cardModel";
+import { storage } from "@/utils/mmkv";
+import { type DownloadsHub, useDownloadsHub } from "./hub";
+import {
+  type HubJob,
+  type QueueRow,
+  queueRows,
+  type StoredTitle,
+} from "./model";
+import {
+  queueRowText,
+  rateText,
+  speedText,
+  storageText,
+  titleCard,
+} from "./presentation";
+import { downloadsTitleHref } from "./routes";
+import { setHubSettings } from "./settings";
+import { type JobRate, useDownloadRates } from "./useDownloadRates";
+
+/** iOS's floating tab bar draws over the page; Android's sits below it. */
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+/** The widths images are asked for: the queue's thumbnail, a grid poster. */
+const WIDE_WIDTH = 104;
+const POSTER_WIDTH = 130;
+
+/** Downloaded artwork the video engine keeps in MMKV, keyed by item id. */
+const localArtwork = (id?: string | null): string | undefined => {
+  if (!id) return undefined;
+  const base64 = storage.getString(id);
+  return base64 ? `data:image/jpeg;base64,${base64}` : undefined;
+};
+
+type Images = {
+  /** A video job's still: the episode's own, or the film's. */
+  videoWide: (item: BaseItemDto | undefined) => string | undefined;
+  /** A downloaded film's or show's poster. */
+  videoPoster: (title: StoredTitle) => string | undefined;
+  chapter: (
+    seriesId: string,
+    coverUrl?: string,
+  ) => Pick<CardImage, "uri" | "headers">;
+};
+
+/** Artwork for the hub's titles and jobs; Search's offline results use it too. */
+export const useDownloadImages = (): Images => {
+  const api = useAtomValue(apiAtom);
+  const session = useAtomValue(manhwaSessionAtom);
+  return useMemo(
+    () => ({
+      // What the download kept comes first: it is there offline.
+      videoWide: (item) =>
+        localArtwork(item?.Id) ??
+        getItemImageUrl(api, item, "wide", {
+          width: WIDE_WIDTH,
+          preferEpisodeImage: true,
+        }) ??
+        undefined,
+      videoPoster: (title) =>
+        localArtwork(title.titleId) ??
+        (title.item
+          ? title.kind === "show"
+            ? getRelatedPosterUrl(api, title.item, "seriesPrimary", {
+                width: POSTER_WIDTH,
+              })
+            : getItemImageUrl(api, title.item, "poster", {
+                width: POSTER_WIDTH,
+              })
+          : null) ??
+        undefined,
+      chapter: (seriesId, coverUrl) => {
+        const saved = savedCoverUri(seriesId);
+        if (saved) return { uri: saved };
+        return coverUrl
+          ? { uri: coverUrl, headers: session?.imageHeaders(coverUrl) }
+          : {};
+      },
+    }),
+    [api, session],
+  );
+};
+
+const jobCard = (job: HubJob, images: Images): CardModel => {
+  const image =
+    job.engine === "chapter"
+      ? images.chapter(job.titleId, job.coverUrl)
+      : { uri: images.videoWide(job.item) };
+  const wide: CardImage = {
+    ...image,
+    aspect: 16 / 9,
+    fit: job.engine === "chapter" ? "inset" : "fill",
+  };
+  const media =
+    job.engine === "chapter"
+      ? "manhwa"
+      : job.kind === "movie"
+        ? "movie"
+        : "show";
+  return {
+    id: job.key,
+    kind:
+      job.engine === "chapter"
+        ? "chapter"
+        : job.kind === "movie"
+          ? "movie"
+          : "episode",
+    mediaKind: media,
+    mediaLabel: "",
+    title: job.title,
+    poster: { ...wide, aspect: 2 / 3, fit: "fill" },
+    wide,
+    badges: { newCount: 0, downloaded: false, finished: false },
+    accessibilityLabel: job.title,
+  };
+};
+
+function TopBar({ onMore }: { onMore: () => void }) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
+      <TideText variant='largeTitle' accessibilityRole='header'>
+        {t("adafin.shell.downloads")}
+      </TideText>
+      <GlassIconButton
+        icon='more'
+        accessibilityLabel={t("adafin.hub.more")}
+        onPress={onMore}
+      />
+    </View>
+  );
+}
+
+function CellularSwitch({ hub }: { hub: DownloadsHub }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.setting}>
+      <View style={styles.settingText}>
+        <TideText variant='rowTitle'>{t("adafin.hub.cellular")}</TideText>
+        <TideText variant='caption' color='text2' style={styles.settingSub}>
+          {t("adafin.hub.cellular_hint")}
+        </TideText>
+      </View>
+      <Switch
+        value={hub.settings.allowCellular}
+        onValueChange={(value) => setHubSettings({ allowCellular: value })}
+        trackColor={{ true: tide.accent, false: tide.switchOff }}
+        thumbColor={tide.text}
+        accessibilityLabel={t("adafin.hub.cellular")}
+      />
+    </View>
+  );
+}
+
+function QueueRowView({
+  row,
+  hub,
+  images,
+  rate,
+  onMenu,
+}: {
+  row: QueueRow;
+  hub: DownloadsHub;
+  images: Images;
+  rate?: JobRate;
+  onMenu: (row: QueueRow) => void;
+}) {
+  const { t } = useTranslation();
+  const text = queueRowText(t, row);
+  const lead = row.jobs[0];
+  // A tap holds or lets go; nothing is lost by it. Cancel is in the menu.
+  const onPress = () => {
+    for (const job of row.jobs) {
+      if (job.state === "failed") void hub.retry(job);
+      else if (job.state === "paused") void hub.resume(job);
+      else void hub.pause(job);
+    }
+  };
+  return (
+    <DownloadQueueRow
+      card={jobCard(lead, images)}
+      detail={text.detail}
+      meta={text.meta}
+      metaTone={text.metaTone}
+      rate={
+        rate && lead.state === "downloading" ? rateText(t, rate) : undefined
+      }
+      download={{
+        status: text.status,
+        progress: text.progress,
+        onPress,
+        onLongPress: () => onMenu(row),
+        hint: text.hint,
+      }}
+    />
+  );
+}
+
+function SelectMark({ selected }: { selected: boolean }) {
+  return (
+    <View
+      pointerEvents='none'
+      style={[styles.selectMark, selected && styles.selectMarkOn]}
+    >
+      {selected ? <TideIcon name='check' size={12} color={tide.bg} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Downloads: one screen over both engines through the downloads hub, in Liquid
+ * Glass. The storage summary with the one cellular rule, Downloading (one
+ * queue, Pause all), and Ready offline (films, shows and manhwa on the shared
+ * poster cards, "N new" for what you have not started), with Edit to remove.
+ */
+export function DownloadsScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { showActionSheetWithOptions } = useActionSheet();
+  const hub = useDownloadsHub();
+  const images = useDownloadImages();
+  const manhwa = useAtomValue(manhwaTabVisibleAtom);
+  const grid = useGridLayout();
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+
+  const rows = useMemo(() => queueRows(hub.jobs), [hub.jobs]);
+  const rates = useDownloadRates(hub.jobs);
+  const storageLines = storageText(t, hub.storage, manhwa);
+  const allPaused =
+    hub.settings.paused ||
+    (hub.jobs.length > 0 && hub.jobs.every((job) => job.state === "paused"));
+  const failedCount = hub.jobs.filter((job) => job.state === "failed").length;
+
+  const cards = useMemo(
+    () =>
+      hub.titles.map((title) => ({
+        title,
+        card: titleCard(t, title, {
+          poster:
+            title.engine === "chapter"
+              ? images.chapter(title.titleId)
+              : { uri: images.videoPoster(title) },
+        }),
+      })),
+    [hub.titles, images, t],
+  );
+
+  const openTitle = useCallback(
+    (title: StoredTitle) => router.push(downloadsTitleHref(title)),
+    [router],
+  );
+
+  const confirm = (message: string, onConfirm: () => void) =>
+    Alert.alert(message, undefined, [
+      { text: t("adafin.downloads.cancel"), style: "cancel" },
+      {
+        text: t("adafin.downloads.remove"),
+        style: "destructive",
+        onPress: onConfirm,
+      },
+    ]);
+
+  const removeTitles = async (titles: readonly StoredTitle[]) => {
+    for (const title of titles) await hub.remove(title);
+    toast.success(t("adafin.hub.removed", { count: titles.length }));
+  };
+
+  const openRowMenu = (row: QueueRow) => {
+    const lead = row.jobs[0];
+    const options: { label: string; run: () => void; destructive?: boolean }[] =
+      [];
+    if (lead.state === "failed") {
+      options.push({
+        label: t("adafin.downloads.retry_download"),
+        run: () => row.jobs.forEach((job) => void hub.retry(job)),
+      });
+    } else if (lead.state === "paused") {
+      options.push({
+        label: t("adafin.hub.resume"),
+        run: () => row.jobs.forEach((job) => void hub.resume(job)),
+      });
+    } else {
+      options.push({
+        label: t("adafin.hub.pause"),
+        run: () => row.jobs.forEach((job) => void hub.pause(job)),
+      });
+    }
+    options.push({
+      label: t("adafin.downloads.cancel_download"),
+      destructive: true,
+      run: () => row.jobs.forEach((job) => void hub.cancel(job)),
+    });
+    showActionSheetWithOptions(
+      {
+        title: queueRowText(t, row).detail
+          ? `${lead.title} · ${queueRowText(t, row).detail}`
+          : lead.title,
+        options: [...options.map((o) => o.label), t("adafin.downloads.cancel")],
+        destructiveButtonIndex: options.findIndex((o) => o.destructive),
+        cancelButtonIndex: options.length,
+      },
+      (index) => {
+        if (index !== undefined && index < options.length) options[index].run();
+      },
+    );
+  };
+
+  const openMore = () => {
+    const finished = hub.titles.filter((title) => title.finished);
+    const options: { label: string; run: () => void; destructive?: boolean }[] =
+      [
+        {
+          label: t("adafin.shell.download_settings"),
+          run: () => router.push("/download-settings"),
+        },
+      ];
+    if (failedCount > 0) {
+      options.push({
+        label: t("adafin.downloads.retry_failed"),
+        run: () => void hub.retryAll(),
+      });
+    }
+    if (finished.length > 0) {
+      options.push({
+        label: t("adafin.hub.remove_finished"),
+        destructive: true,
+        run: () =>
+          confirm(
+            t("adafin.hub.remove_finished_confirm"),
+            () => void removeTitles(finished),
+          ),
+      });
+    }
+    if (hub.titles.length > 0) {
+      options.push({
+        label: t("adafin.hub.remove_everything"),
+        destructive: true,
+        run: () =>
+          confirm(
+            t("adafin.hub.remove_everything_confirm"),
+            () => void removeTitles(hub.titles),
+          ),
+      });
+    }
+    showActionSheetWithOptions(
+      {
+        options: [...options.map((o) => o.label), t("adafin.downloads.cancel")],
+        destructiveButtonIndex: options
+          .map((o, index) => (o.destructive ? index : -1))
+          .filter((index) => index >= 0),
+        cancelButtonIndex: options.length,
+      },
+      (index) => {
+        if (index !== undefined && index < options.length) options[index].run();
+      },
+    );
+  };
+
+  const toggleEdit = () => {
+    setEditing((value) => !value);
+    setSelected(new Set());
+  };
+
+  const toggleSelected = (key: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const removeSelected = () => {
+    const titles = hub.titles.filter((title) => selected.has(title.key));
+    if (titles.length === 0) return;
+    confirm(
+      titles.length === 1
+        ? t("adafin.hub.remove_one_confirm", { title: titles[0].title })
+        : t("adafin.hub.remove_many_confirm", { count: titles.length }),
+      () => {
+        void removeTitles(titles);
+        setEditing(false);
+        setSelected(new Set());
+      },
+    );
+  };
+
+  return (
+    <OfflineModeProvider isOffline={true}>
+      {/* The plain canvas: no artwork wash. The scene
+          still gives Android's glass its blur target. */}
+      <GlassScene
+        style={styles.scene}
+        backdrop={<View style={styles.canvas} />}
+        sheen
+      >
+        <ScrollView
+          contentInsetAdjustmentBehavior='never'
+          contentContainerStyle={{
+            paddingBottom: insets.bottom + BOTTOM_CLEARANCE,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          }}
+        >
+          <TopBar onMore={openMore} />
+          <StorageSummary
+            used={storageLines.used}
+            lines={storageLines.lines}
+            fraction={hub.storage.fraction}
+            accessibilityLabel={storageLines.accessibilityLabel}
+          >
+            <CellularSwitch hub={hub} />
+          </StorageSummary>
+
+          {rows.length > 0 ? (
+            <>
+              <SectionHeader
+                title={t("adafin.hub.downloading")}
+                count={String(hub.jobs.length)}
+                caption={
+                  rates.total !== undefined
+                    ? speedText(t, rates.total)
+                    : undefined
+                }
+                actionLabel={
+                  allPaused
+                    ? t("adafin.downloads.resume_all")
+                    : t("adafin.downloads.pause_all")
+                }
+                actionIcon={null}
+                actionAccent
+                onSeeAll={() =>
+                  allPaused ? void hub.resumeAll() : hub.pauseAll()
+                }
+              />
+              {rows.map((row) => (
+                <QueueRowView
+                  key={row.key}
+                  row={row}
+                  hub={hub}
+                  images={images}
+                  rate={rates.rates.get(row.jobs[0].key)}
+                  onMenu={openRowMenu}
+                />
+              ))}
+            </>
+          ) : null}
+
+          <SectionHeader
+            title={t("adafin.hub.ready_offline")}
+            actionLabel={
+              hub.titles.length > 0
+                ? editing
+                  ? t("adafin.hub.done")
+                  : t("adafin.hub.edit")
+                : undefined
+            }
+            actionIcon={null}
+            onSeeAll={hub.titles.length > 0 ? toggleEdit : undefined}
+          />
+          {cards.length === 0 ? (
+            <EmptyState
+              title={t("adafin.hub.empty_title")}
+              message={t("adafin.hub.empty_message")}
+            />
+          ) : (
+            <View style={[styles.grid, { gap: grid.gap }]}>
+              {cards.map(({ title, card }) => (
+                <View key={card.id} style={{ width: grid.cellWidth }}>
+                  <PosterCard
+                    card={
+                      editing
+                        ? {
+                            ...card,
+                            accessibilityLabel: `${card.accessibilityLabel}, ${
+                              selected.has(title.key)
+                                ? t("adafin.hub.selected")
+                                : t("adafin.hub.not_selected")
+                            }`,
+                          }
+                        : card
+                    }
+                    width={grid.cellWidth}
+                    onPress={() =>
+                      editing ? toggleSelected(title.key) : openTitle(title)
+                    }
+                    onLongPress={
+                      editing
+                        ? undefined
+                        : () =>
+                            confirm(
+                              t("adafin.hub.remove_one_confirm", {
+                                title: title.title,
+                              }),
+                              () => void removeTitles([title]),
+                            )
+                    }
+                  />
+                  {editing ? (
+                    <SelectMark selected={selected.has(title.key)} />
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+          {editing ? (
+            <View style={styles.editBar}>
+              <Button
+                label={t("adafin.hub.remove_selected", {
+                  count: selected.size,
+                })}
+                variant='secondary'
+                onPress={removeSelected}
+                disabled={selected.size === 0}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+      </GlassScene>
+    </OfflineModeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  scene: { backgroundColor: tide.bg },
+  canvas: { flex: 1, backgroundColor: tide.bg },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: 12,
+  },
+  setting: { flexDirection: "row", alignItems: "center", gap: 12 },
+  settingText: { flex: 1 },
+  settingSub: { marginTop: 2 },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: layout.screenMargin,
+  },
+  selectMark: {
+    position: "absolute",
+    top: 7,
+    left: 7,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: tide.text,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectMarkOn: {
+    backgroundColor: tide.accentText,
+    borderColor: tide.accentText,
+  },
+  editBar: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: 20,
+  },
+});

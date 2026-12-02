@@ -7,17 +7,20 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { resolveItemImage } from "../../../utils/jellyfin/image/resolveItemImage";
-import { titleOf, yearOf } from "../../../utils/seerr/media";
+import { titleOf, yearOf } from "../../../features/seerr/media";
 import {
   seerrTabGroup,
   seerrTabGroupOrHome,
-} from "../../../utils/seerr/navigation";
-import { hasPermission, Permission } from "../../../utils/seerr/permissions";
-import { requestOffer } from "../../../utils/seerr/requests";
-import { seasonRows, unrequestedSeasons } from "../../../utils/seerr/seasons";
-import { seerrSeriesPageParams } from "../../../utils/seerr/seriesRequest";
-import { MediaType, type TvDetails } from "../../../utils/seerr/types";
+} from "../../../features/seerr/navigation";
+import { hasPermission, Permission } from "../../../features/seerr/permissions";
+import { requestOffer } from "../../../features/seerr/requests";
+import {
+  seasonRows,
+  unrequestedSeasons,
+} from "../../../features/seerr/seasons";
+import { seerrSeriesPageParams } from "../../../features/seerr/seriesRequest";
+import { MediaType, type TvDetails } from "../../../features/seerr/types";
+import { resolveItemImage } from "../../../utils/jellyfin/image/resolveItemImage";
 
 type Credentials = {
   url: string;

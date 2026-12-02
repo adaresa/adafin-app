@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-export { hasCustomSubtitleStyle } from "@/utils/subtitles/subtitleStyle";
+export { hasCustomSubtitleStyle } from "@/features/player/subtitleStyle";
 
 /**
  * Shared subtitle scaling logic.

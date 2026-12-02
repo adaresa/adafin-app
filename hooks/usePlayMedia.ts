@@ -3,6 +3,10 @@ import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
+import {
+  type PlayRequest,
+  toDirectPlayerQuery,
+} from "@/features/player/playRequest";
 import useRouter from "@/hooks/useAppRouter";
 import { isNativePlayerPresented } from "@/modules/mpv-player";
 import { useNativePlayer } from "@/providers/NativePlayerProvider";
@@ -13,10 +17,6 @@ import { liveTvBitrateRequest } from "@/utils/bitrate";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
-import {
-  type PlayRequest,
-  toDirectPlayerQuery,
-} from "@/utils/nativePlayer/playRequest";
 import { resetStillWatchingSession } from "@/utils/stillWatching";
 
 interface PlayMediaOptions {

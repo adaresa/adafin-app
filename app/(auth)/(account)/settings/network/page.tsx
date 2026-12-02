@@ -2,11 +2,11 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ADAFIN_FEATURES } from "@/adafin/features";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
-import { CustomHeadersSettings } from "@/components/settings/CustomHeadersSettings";
-import { LocalNetworkSettings } from "@/components/settings/LocalNetworkSettings";
+import { ADAFIN_FEATURES } from "@/constants/Features";
+import { CustomHeadersSettings } from "@/features/settings/CustomHeadersSettings";
+import { LocalNetworkSettings } from "@/features/settings/LocalNetworkSettings";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { storage } from "@/utils/mmkv";
@@ -43,7 +43,7 @@ export default function NetworkSettingsPage() {
           />
         </ListGroup>
 
-        {/* Adafin: off with home Wi-Fi switching (adafin/features.ts). */}
+        {/* Adafin: off with home Wi-Fi switching (constants/Features.ts). */}
         {ADAFIN_FEATURES.homeWifiSwitching && (
           <View className='mt-4'>
             <LocalNetworkSettings />

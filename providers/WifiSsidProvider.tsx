@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { Platform } from "react-native";
-import { ADAFIN_FEATURES } from "@/adafin/features";
+import { ADAFIN_FEATURES } from "@/constants/Features";
 import { getSSID } from "@/modules/wifi-ssid";
 
 export type PermissionStatus =
@@ -30,7 +30,7 @@ const WifiSsidContext = createContext<UseWifiSSIDReturn | null>(null);
 
 // WiFi SSID is not available on tvOS, and expo-location isn't needed there.
 // Adafin: nor while home Wi-Fi switching is off; expo-location is then not
-// linked into the app at all (adafin/features.ts).
+// linked into the app at all (constants/Features.ts).
 const Location =
   Platform.isTV || !ADAFIN_FEATURES.homeWifiSwitching
     ? null

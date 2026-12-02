@@ -4,15 +4,15 @@ import { useQueries } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { Platform } from "react-native";
-import { useServerVersion } from "@/hooks/useServerVersion";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   getLibraryContainerTabs,
   getLibraryTabQuery,
   getVisibleLibraryTabs,
   LIBRARY_TAB_COUNT_KEY,
   type LibraryTab,
-} from "@/utils/library/libraryTabs";
+} from "@/features/watch/library/libraryTabs";
+import { useServerVersion } from "@/hooks/useServerVersion";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const TAB_COUNT_STALE_TIME = 60 * 1000;
 

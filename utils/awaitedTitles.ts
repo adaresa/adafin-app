@@ -4,14 +4,14 @@ import {
   LONGEST_AWAITED_TITLE,
   MY_AWAITED_TITLES_PATH,
 } from "@/constants/Notifications";
-import type { MyEvent } from "@/utils/notificationPreferences";
 import {
   MediaRequestStatus,
   MediaStatus,
   MediaType,
   type MovieDetails,
   type TvDetails,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import type { MyEvent } from "@/utils/notificationPreferences";
 
 /** Seerr's two kinds of title, which the plugin matches the same way. */
 export type AwaitedMediaType = "movie" | "tv";

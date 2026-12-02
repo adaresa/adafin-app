@@ -222,7 +222,7 @@ export default function MoreLayout() {
           headerShadowVisible: false,
         }}
       />
-      {/* Adafin: About and the licences (adafin/about/). */}
+      {/* Adafin: About and the licences (features/about/). */}
       {(
         [
           ["settings/about/page", t("adafin.about.title")],

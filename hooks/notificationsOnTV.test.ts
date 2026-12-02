@@ -18,7 +18,7 @@ describe("on TV", () => {
     ["the notification buttons", "@/hooks/useNotificationActions"],
     [
       "the banner of the Notifications screen",
-      "@/components/settings/notifications/NotificationPermissionBanner",
+      "@/features/settings/notifications/NotificationPermissionBanner",
     ],
   ])("%s load without the notifications module", (_what, path) => {
     expect(() => require(path)).not.toThrow();

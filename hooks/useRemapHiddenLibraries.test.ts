@@ -1,8 +1,8 @@
 import "@/augmentations/mmkv";
 import { renderHook } from "@testing-library/react-native";
 import { HIDDEN_LIBRARY_ORIGINS_STORAGE_KEY } from "@/constants/Values";
+import { originKey } from "@/features/watch/library/hiddenLibraries";
 import { clearMmkv } from "@/test-utils/mmkv";
-import { originKey } from "@/utils/library/hiddenLibraries";
 import { storage } from "@/utils/mmkv";
 import { useRemapHiddenLibraries } from "./useRemapHiddenLibraries";
 

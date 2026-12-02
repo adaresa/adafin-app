@@ -1,8 +1,8 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useMemo } from "react";
 import { FilterButton } from "@/components/filters/FilterButton";
+import { withSelectedRatings } from "@/features/watch/library/officialRatings";
 import { useOfficialRatingOptions } from "@/hooks/useOfficialRatingOptions";
-import { withSelectedRatings } from "@/utils/library/officialRatings";
 
 interface Props {
   libraryId: string;

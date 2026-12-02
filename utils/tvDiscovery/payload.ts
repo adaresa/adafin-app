@@ -1,7 +1,7 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import i18next from "i18next";
-import { ADAFIN_URL_SCHEME } from "@/adafin/identity";
+import { ADAFIN_URL_SCHEME } from "@/constants/Identity";
 import {
   TV_DISCOVERY_LANDSCAPE_HEIGHT,
   TV_DISCOVERY_POSTER_HEIGHT,

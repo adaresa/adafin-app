@@ -1,11 +1,11 @@
 import type { Api } from "@jellyfin/sdk";
-import type { SeerrApi } from "@/hooks/useSeerr";
+import type { User as SeerrUser } from "@/features/seerr/types";
+import type { SeerrApi } from "@/features/seerr/useSeerr";
 import {
   approveQuickConnectCode,
   isQuickConnectEnabled,
 } from "@/utils/jellyfin/quickConnect";
 import { writeToLog } from "@/utils/log";
-import type { User as SeerrUser } from "@/utils/seerr/types";
 
 /**
  * Signing in to Seerr without a password and without an admin API key.

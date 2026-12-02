@@ -1,3 +1,3 @@
-import { LicensesScreen } from "@/adafin/about/LicensesScreen";
+import { LicensesScreen } from "@/features/about/LicensesScreen";
 
 export default LicensesScreen;

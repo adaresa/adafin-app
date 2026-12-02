@@ -4,17 +4,17 @@ import { useAtom } from "jotai";
 import { useEffect } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ADAFIN_FEATURES } from "@/adafin/features";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
-import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
-import { QuickConnect } from "@/components/settings/QuickConnect";
-import { StorageSettings } from "@/components/settings/StorageSettings";
-import { UserInfo } from "@/components/settings/UserInfo";
+import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
+import { AppLanguageSelector } from "@/features/settings/AppLanguageSelector";
+import { QuickConnect } from "@/features/settings/QuickConnect";
+import { StorageSettings } from "@/features/settings/StorageSettings";
+import { UserInfo } from "@/features/settings/UserInfo";
 import useRouter from "@/hooks/useAppRouter";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
@@ -92,8 +92,8 @@ function SettingsMobile() {
         )}
 
         {/* On every phone: Quick Connect needs no local network access.
-            Covered by components/companion/companionLoginEntry.test.tsx.
-            Adafin: off with TV QR sign-in (adafin/features.ts). */}
+            Covered by features/sign-in/companionLoginEntry.test.tsx.
+            Adafin: off with TV QR sign-in (constants/Features.ts). */}
         {ADAFIN_FEATURES.tvQrSignIn && (
           <View className='mb-4'>
             <ListGroup title={t("pairing.pair_with_phone_title")}>
@@ -165,7 +165,7 @@ function SettingsMobile() {
 
         <StorageSettings />
 
-        {/* Adafin: version, source, licences (adafin/about/). */}
+        {/* Adafin: version, source, licences (features/about/). */}
         <View className='mt-4'>
           <ListGroup>
             <ListItem

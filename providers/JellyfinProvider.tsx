@@ -21,17 +21,17 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
-import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import {
   PUSH_DEVICE_PATH,
   PUSH_REGISTRATION_TIMEOUT_MS,
 } from "@/constants/Notifications";
+import { SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import {
   type QuickConnectStatus,
   useQuickConnect,
 } from "@/hooks/useQuickConnect";
-import { SeerrApi, useSeerr } from "@/hooks/useSeerr";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { settingsAtom, useSettings } from "@/utils/atoms/settings";
 import {

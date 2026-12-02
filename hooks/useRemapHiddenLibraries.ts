@@ -3,11 +3,11 @@ import { useAtomValue } from "jotai";
 import isEqual from "lodash/isEqual";
 import { useEffect } from "react";
 import { HIDDEN_LIBRARY_ORIGINS_STORAGE_KEY } from "@/constants/Values";
-import { settingsAtom, useSettings } from "@/utils/atoms/settings";
 import {
   type HiddenViewOrigins,
   remapHiddenLibraries,
-} from "@/utils/library/hiddenLibraries";
+} from "@/features/watch/library/hiddenLibraries";
+import { settingsAtom, useSettings } from "@/utils/atoms/settings";
 import { storage } from "@/utils/mmkv";
 
 /**

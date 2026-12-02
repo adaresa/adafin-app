@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useCallback } from "react";
-import type { Track } from "@/components/video-player/controls/types";
+import type { Track } from "@/features/player/controls/types";
 import useRouter from "@/hooks/useAppRouter";
 import { tvSubtitleModalAtom } from "@/utils/atoms/tvSubtitleModal";
 import { store } from "@/utils/store";

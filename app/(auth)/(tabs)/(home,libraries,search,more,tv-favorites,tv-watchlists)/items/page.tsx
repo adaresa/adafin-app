@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { DetailItemContent } from "@/adafin/detail/video/DetailItemContent";
 import { Text } from "@/components/common/Text";
+import { DetailItemContent } from "@/features/detail/video/DetailItemContent";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 

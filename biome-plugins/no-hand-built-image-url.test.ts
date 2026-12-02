@@ -63,7 +63,7 @@ describe("no-hand-built-image-url", () => {
   it("covers every listed folder and excludes the builders", () => {
     const { files, entry } = pluginScope(PLUGIN);
     expect(files).toContain(
-      "{app,components,hooks,providers,utils,services}/**/*.{ts,tsx}",
+      "{app,components,design,features,hooks,providers,utils,services}/**/*.{ts,tsx}",
     );
     expect(entry.includes).toEqual(["**", "!utils/jellyfin/image/**"]);
   });

@@ -8,18 +8,18 @@ import Animated, {
 import { TouchableSeerrRouter } from "@/components/common/SeerrItemRouter";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
-import SeerrMediaIcon from "@/components/seerr/SeerrMediaIcon";
-import SeerrStatusIcon from "@/components/seerr/SeerrStatusIcon";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrCanRequest } from "@/hooks/useSeerrCanRequest";
+import SeerrMediaIcon from "@/features/seerr/SeerrMediaIcon";
+import SeerrStatusIcon from "@/features/seerr/SeerrStatusIcon";
 import type {
   MovieDetails,
   MovieResult,
   PersonCreditCast,
   TvDetails,
   TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrCanRequest } from "@/features/seerr/useSeerrCanRequest";
 
 interface Props extends ViewProps {
   item?: MovieResult | TvResult | MovieDetails | TvDetails | PersonCreditCast;

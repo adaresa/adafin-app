@@ -28,30 +28,24 @@ import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { SeerrRatings } from "@/components/Ratings";
-import { AwaitTitleButton } from "@/components/seerr/AwaitTitleButton";
-import Cast from "@/components/seerr/Cast";
-import DetailFacts from "@/components/seerr/DetailFacts";
-import RequestModal from "@/components/seerr/RequestModal";
-import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
-import { TVSeerrPage } from "@/components/seerr/tv";
-import SeerrSeasons from "@/components/series/SeerrSeasons";
-import { ItemActions } from "@/components/series/SeriesActions";
 import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import {
   BACKGROUND_IMAGE_TRANSITION,
   POSTER_ASPECT_RATIO,
 } from "@/constants/Values";
-import useRouter from "@/hooks/useAppRouter";
-import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrAutoRequest } from "@/hooks/useSeerrAutoRequest";
-import { useSeerrRequestOffer } from "@/hooks/useSeerrRequestOffer";
-import { writeErrorLog } from "@/utils/log";
-import { ANIME_KEYWORD_ID } from "@/utils/seerr/data";
-import { seerrTabGroupOrHome } from "@/utils/seerr/navigation";
-import { hasPermission, Permission } from "@/utils/seerr/permissions";
-import type { SeerrDetailRouteParams } from "@/utils/seerr/seriesRequest";
+import SeerrSeasons from "@/features/detail/SeerrSeasons";
+import { ItemActions } from "@/features/detail/SeriesActions";
+import { AwaitTitleButton } from "@/features/seerr/AwaitTitleButton";
+import Cast from "@/features/seerr/Cast";
+import DetailFacts from "@/features/seerr/DetailFacts";
+import { ANIME_KEYWORD_ID } from "@/features/seerr/data";
+import { seerrTabGroupOrHome } from "@/features/seerr/navigation";
+import { hasPermission, Permission } from "@/features/seerr/permissions";
+import RequestModal from "@/features/seerr/RequestModal";
+import { SeerrRequestIcon } from "@/features/seerr/SeerrRequestIcon";
+import type { SeerrDetailRouteParams } from "@/features/seerr/seriesRequest";
+import { TVSeerrPage } from "@/features/seerr/tv";
 import type {
   MediaRequest,
   MediaRequestBody,
@@ -59,13 +53,19 @@ import type {
   MovieResult,
   TvDetails,
   TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
 import {
   type IssueType,
   IssueTypeName,
   MediaRequestStatus,
   MediaType,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrAutoRequest } from "@/features/seerr/useSeerrAutoRequest";
+import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
+import useRouter from "@/hooks/useAppRouter";
+import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
+import { writeErrorLog } from "@/utils/log";
 import { createSubmission } from "@/utils/submission";
 
 // Mobile page component
@@ -261,8 +261,8 @@ const MobilePage: React.FC = () => {
     setRequestBody,
   ]);
 
-  // Covered by components/seerr/SeerrPage.test.tsx and
-  // hooks/useSeerrAutoRequest.test.tsx.
+  // Covered by features/seerr/SeerrPage.test.tsx and
+  // features/seerr/useSeerrAutoRequest.test.tsx.
   const isFocused = useIsFocused();
   useSeerrAutoRequest({
     enabled: autoRequest === "true" && mediaType === MediaType.TV,

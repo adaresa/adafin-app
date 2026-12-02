@@ -4,7 +4,6 @@ import type React from "react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
-import { ShowDetailScreen } from "@/adafin/detail/video/ShowDetailScreen";
 import { AddToFavorites } from "@/components/AddToFavorites";
 import {
   SingleItemDownloadedIcon,
@@ -19,16 +18,14 @@ import { Image } from "@/components/common/ServerImage";
 import { DownloadItems } from "@/components/DownloadItem";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
 import { SimilarItems } from "@/components/SimilarItems";
-import { NextUp } from "@/components/series/NextUp";
-import {
-  SeasonPicker,
-  seasonIndexAtom,
-} from "@/components/series/SeasonPicker";
-import { SeriesHeader } from "@/components/series/SeriesHeader";
-import { TVSeriesPage } from "@/components/series/TVSeriesPage";
-import { useSeriesQueries } from "@/components/series/useSeriesQueries";
-import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
+import { NextUp } from "@/features/detail/NextUp";
+import { SeasonPicker, seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { SeriesHeader } from "@/features/detail/SeriesHeader";
+import { TVSeriesPage } from "@/features/detail/TVSeriesPage";
+import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
+import { ShowDetailScreen } from "@/features/detail/video/ShowDetailScreen";
+import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
 import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -71,7 +68,7 @@ const page: React.FC = () => {
   const { startShuffle } = useShuffleQueue();
 
   // The series and its episodes, from the server or, offline, from the
-  // downloads. Covered by components/series/useSeriesQueries.test.tsx.
+  // downloads. Covered by features/detail/useSeriesQueries.test.tsx.
   const { item, allEpisodes, isLoading } = useSeriesQueries(
     seriesId,
     isOffline,

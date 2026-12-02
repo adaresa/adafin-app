@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import type { TrackMenuRow } from "@/features/player/trackMenu";
 import { clearMmkv } from "@/test-utils/mmkv";
-import type { TrackMenuRow } from "@/utils/subtitles/trackMenu";
 import {
   getSeriesTrackMemory,
   rememberSeriesTrackFromRow,

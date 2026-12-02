@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQuery } from "@tanstack/react-query";
-import { ADAFIN_CLIENT_NAME, ADAFIN_SOURCE_URL } from "@/adafin/identity";
+import { ADAFIN_CLIENT_NAME, ADAFIN_SOURCE_URL } from "@/constants/Identity";
 import { useSettings } from "@/utils/atoms/settings";
 import { markExpectedError } from "@/utils/errors";
 

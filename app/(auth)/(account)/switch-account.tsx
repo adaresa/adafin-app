@@ -1,3 +1,3 @@
-import { SwitchAccountScreen } from "@/adafin/shell/SwitchAccountScreen";
+import { SwitchAccountScreen } from "@/features/shell/SwitchAccountScreen";
 
 export default SwitchAccountScreen;

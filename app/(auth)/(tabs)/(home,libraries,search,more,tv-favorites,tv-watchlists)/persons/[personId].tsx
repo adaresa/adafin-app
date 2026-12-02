@@ -7,7 +7,6 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
-import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { Loader } from "@/components/Loader";
 import { MoviesTitleHeader } from "@/components/movies/MoviesTitleHeader";
 import { OverviewText } from "@/components/OverviewText";
@@ -16,6 +15,7 @@ import {
   ParallaxScrollView,
 } from "@/components/ParallaxPage";
 import { TVActorPage } from "@/components/persons/TVActorPage";
+import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";

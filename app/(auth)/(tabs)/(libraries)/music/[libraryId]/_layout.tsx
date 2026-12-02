@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
-import { MusicLibraryIdContext } from "@/components/music/MusicLibraryContext";
+import { MusicLibraryIdContext } from "@/features/music/MusicLibraryContext";
 
 const TAB_LABEL_FONT_SIZE = 13;
 const TAB_ITEM_HORIZONTAL_PADDING = 12;

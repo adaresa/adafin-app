@@ -1,4 +1,4 @@
-import { SIGNED_IN_USER } from "../../utils/seerr/routes";
+import { SIGNED_IN_USER } from "../../features/seerr/routes";
 import { urlFor } from "./fixtures";
 
 describe("urlFor", () => {

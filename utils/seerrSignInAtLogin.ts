@@ -1,7 +1,7 @@
 import { atom } from "jotai";
-import type { TestResult } from "@/hooks/useSeerr";
+import type { User as SeerrUser } from "@/features/seerr/types";
+import type { TestResult } from "@/features/seerr/useSeerr";
 import { writeErrorLog } from "@/utils/log";
-import type { User as SeerrUser } from "@/utils/seerr/types";
 import { store } from "@/utils/store";
 
 // How many password sign-ins are signing each user in to Seerr, only users

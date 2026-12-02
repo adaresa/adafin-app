@@ -18,13 +18,13 @@ import {
   type SavedServerAccount,
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
+import { CustomHeaderSheet } from "../features/settings/CustomHeaderSheet";
 import { AccountsSheet } from "./AccountsSheet";
 import { Text } from "./common/Text";
 import { ListGroup } from "./list/ListGroup";
 import { ListItem } from "./list/ListItem";
 import { PasswordEntryModal } from "./PasswordEntryModal";
 import { PINEntryModal } from "./PINEntryModal";
-import { CustomHeaderSheet } from "./settings/CustomHeaderSheet";
 
 interface PreviousServersListProps {
   onServerSelect: (server: SavedServer) => void;

@@ -27,21 +27,37 @@ import {
 } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { AutoSubtitleNotice } from "@/components/video-player/controls/AutoSubtitleNotice";
-import { Controls } from "@/components/video-player/controls/Controls";
-import { Controls as TVControls } from "@/components/video-player/controls/Controls.tv";
-import { PlayerProvider } from "@/components/video-player/controls/contexts/PlayerContext";
-import { VideoProvider } from "@/components/video-player/controls/contexts/VideoContext";
+import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
+import { AutoSubtitleNotice } from "@/features/player/controls/AutoSubtitleNotice";
+import { Controls } from "@/features/player/controls/Controls";
+import { Controls as TVControls } from "@/features/player/controls/Controls.tv";
+import { PlayerProvider } from "@/features/player/controls/contexts/PlayerContext";
+import { VideoProvider } from "@/features/player/controls/contexts/VideoContext";
 import {
   useAutoSubtitlesOnMute,
   useMuteState,
-} from "@/components/video-player/controls/hooks";
+} from "@/features/player/controls/hooks";
 import {
   PlaybackSpeedScope,
   updatePlaybackSpeedSettings,
-} from "@/components/video-player/controls/utils/playback-speed-settings";
-import { VideoPlayerView } from "@/components/video-player/VideoPlayerView";
-import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
+} from "@/features/player/controls/utils/playback-speed-settings";
+import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
+import {
+  isPlaceholderTick,
+  resolveSessionPositionTicks,
+  resolveStartTicks,
+} from "@/features/player/sessionPosition";
+import {
+  isLocalSubtitleIndex,
+  localSubtitleIndex,
+  toServerSubtitleIndex,
+} from "@/features/player/subtitleIndex";
+import {
+  applySubtitleStyle,
+  buildSubtitleStyle,
+} from "@/features/player/subtitleStyle";
+import { VideoPlayerView } from "@/features/player/VideoPlayerView";
+import { createVolumeStepper } from "@/features/player/volumeStepper";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -73,13 +89,6 @@ import {
   withDefaultBitrate,
 } from "@/utils/bitrate";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
-import { resolveRouteTrackIndexes } from "@/utils/directPlayer/routeTrackIndexes";
-import {
-  isPlaceholderTick,
-  resolveSessionPositionTicks,
-  resolveStartTicks,
-} from "@/utils/directPlayer/sessionPosition";
-import { createVolumeStepper } from "@/utils/directPlayer/volumeStepper";
 import { isExpectedError } from "@/utils/errors";
 import { withAcceptLanguageForUrl } from "@/utils/jellyfin/acceptLanguage";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
@@ -109,20 +118,11 @@ import {
   getEffectiveSubtitleMarginY,
   getEffectiveSubtitleScale,
 } from "@/utils/subtitles";
-import {
-  isLocalSubtitleIndex,
-  localSubtitleIndex,
-  toServerSubtitleIndex,
-} from "@/utils/subtitles/subtitleIndex";
-import {
-  applySubtitleStyle,
-  buildSubtitleStyle,
-} from "@/utils/subtitles/subtitleStyle";
 import { msToTicks, ticksToSeconds } from "@/utils/time";
 import { useVideoSession } from "@/utils/videoSession";
 import { generateDeviceProfile } from "../../../utils/profiles/native";
 
-// Spec: utils/directPlayer/directPlayerPage.test.tsx. It cannot sit next to
+// Spec: features/player/directPlayerPage.test.tsx. It cannot sit next to
 // this file, Expo Router turns everything under app/ into a route.
 export default function DirectPlayerPage() {
   const videoRef = useRef<MpvPlayerViewRef>(null);
@@ -1150,7 +1150,7 @@ export default function DirectPlayerPage() {
   ]);
 
   // Commands a server sends back to back each make a step: covered by
-  // utils/directPlayer/volumeStepper.test.ts.
+  // features/player/volumeStepper.test.ts.
   const remoteVolume = useMemo(
     () => createVolumeStepper(getSystemVolumeAsync, setSystemVolume),
     [],

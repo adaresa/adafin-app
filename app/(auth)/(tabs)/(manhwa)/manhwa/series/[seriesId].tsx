@@ -1,3 +1,3 @@
-import { SeriesDetailScreen } from "@/adafin/manhwa/library/SeriesDetailScreen";
+import { SeriesDetailScreen } from "@/features/manhwa/library/SeriesDetailScreen";
 
 export default SeriesDetailScreen;

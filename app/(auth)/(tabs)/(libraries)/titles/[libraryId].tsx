@@ -1,3 +1,3 @@
-import { WatchLibraryScreen } from "@/adafin/watch/WatchLibraryScreen";
+import { WatchLibraryScreen } from "@/features/watch/WatchLibraryScreen";
 
 export default WatchLibraryScreen;

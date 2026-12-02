@@ -2,7 +2,7 @@
  * What a fixture is, and where the capture reads and writes one: plain
  * functions, so they run under Jest as well as under Bun.
  */
-import { type AppRoute, SIGNED_IN_USER } from "../../utils/seerr/routes";
+import { type AppRoute, SIGNED_IN_USER } from "../../features/seerr/routes";
 import type { Shape } from "./shape";
 
 export interface Fixture {

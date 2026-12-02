@@ -2,15 +2,15 @@ import { useSegments } from "expo-router";
 import type React from "react";
 import { type PropsWithChildren } from "react";
 import { TouchableOpacity, type TouchableOpacityProps } from "react-native";
-import useRouter from "@/hooks/useAppRouter";
-import { seerrTabGroup } from "@/utils/seerr/navigation";
+import { seerrTabGroup } from "@/features/seerr/navigation";
 import type {
   MovieDetails,
   MovieResult,
   TvDetails,
   TvResult,
-} from "@/utils/seerr/types";
-import { MediaType, type PersonCreditCast } from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { MediaType, type PersonCreditCast } from "@/features/seerr/types";
+import useRouter from "@/hooks/useAppRouter";
 
 interface Props extends TouchableOpacityProps {
   result?: MovieResult | TvResult | MovieDetails | TvDetails | PersonCreditCast;

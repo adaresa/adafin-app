@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { SyncPlaySeed } from "@/utils/syncplay/types";
+import type { SyncPlaySeed } from "@/features/syncplay/types";
 
 /**
  * What the page behind the TV SyncPlay sheet can queue in a new group. Null

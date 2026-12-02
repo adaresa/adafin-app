@@ -1,5 +1,5 @@
+import type { User as SeerrUser } from "@/features/seerr/types";
 import { writeErrorLog } from "@/utils/log";
-import type { User as SeerrUser } from "@/utils/seerr/types";
 import type {
   SeerrApiKeySignIn,
   SeerrSignInAtLogin,

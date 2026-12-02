@@ -1,12 +1,12 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { tabRootHeaderOptions } from "@/adafin/shell/tabRootHeader";
 import {
   commonScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 
-// The Read tab. The screens live in adafin/read and adafin/manhwa/library;
+// The Read tab. The screens live in features/manhwa/read and features/manhwa/library;
 // these route files only place them. The reader is not here: it is full
 // screen, above the tabs, at app/(auth)/manhwa-reader. The anchor seeds the
 // library under a page reached from outside the tab, so it always has a back

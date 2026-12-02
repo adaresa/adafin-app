@@ -15,10 +15,10 @@ jest.mock("expo-router", () => ({
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: {} }),
 }));
-jest.mock("@/components/music/MiniPlayerBar", () => ({
+jest.mock("@/features/music/MiniPlayerBar", () => ({
   MiniPlayerBar: () => null,
 }));
-jest.mock("@/components/music/MusicPlaybackEngine", () => ({
+jest.mock("@/features/music/MusicPlaybackEngine", () => ({
   MusicPlaybackEngine: () => null,
 }));
 

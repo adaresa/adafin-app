@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react-native";
 import { measureRenders } from "reassure";
-import { MusicPlaybackEngine } from "@/components/music/MusicPlaybackEngine";
+import { MusicPlaybackEngine } from "@/features/music/MusicPlaybackEngine";
 import { MusicPlayerProvider } from "@/providers/MusicPlayerProvider";
 import { makeItems } from "@/test-utils/baseItems";
 import { storage } from "@/utils/mmkv";

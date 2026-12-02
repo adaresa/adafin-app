@@ -1,2 +1,2 @@
 // Adafin: Your requests, in the Search tab.
-export { RequestsScreen as default } from "@/adafin/search/RequestsScreen";
+export { RequestsScreen as default } from "@/features/search/RequestsScreen";

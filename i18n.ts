@@ -1,12 +1,12 @@
 import { getLocales } from "expo-localization";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { isShippedLanguage, shippedLanguage } from "./adafin/languages";
+import { isShippedLanguage, shippedLanguage } from "./utils/languages";
 import { readStoredAppLanguage } from "./utils/storedSettings";
 
 const _APP_LANGUAGES = [{ label: "English", value: "en" }];
 
-// Only the languages it ships (adafin/languages.ts).
+// Only the languages it ships (utils/languages.ts).
 export const APP_LANGUAGES = _APP_LANGUAGES.filter(({ value }) =>
   isShippedLanguage(value),
 );

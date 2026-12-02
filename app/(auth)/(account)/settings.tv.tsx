@@ -18,10 +18,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { bitrateOptions } from "@/components/BitrateSelector";
 import { Text } from "@/components/common/Text";
-import { TVPasswordEntryModal } from "@/components/login/TVPasswordEntryModal";
-import { TVPINEntryModal } from "@/components/login/TVPINEntryModal";
-import { stillWatchingPresetLabel } from "@/components/settings/stillWatchingPresetLabel";
-import { TVAutoQualitySettings } from "@/components/settings/TVAutoQualitySettings";
 import type { TVOptionItem } from "@/components/tv";
 import {
   TVBelowTabBar,
@@ -42,6 +38,10 @@ import {
   type StillWatchingPreset,
 } from "@/constants/StillWatching";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { stillWatchingPresetLabel } from "@/features/settings/stillWatchingPresetLabel";
+import { TVAutoQualitySettings } from "@/features/settings/TVAutoQualitySettings";
+import { TVPasswordEntryModal } from "@/features/sign-in/TVPasswordEntryModal";
+import { TVPINEntryModal } from "@/features/sign-in/TVPINEntryModal";
 import { useMediaPreferences } from "@/hooks/useMediaPreferences";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { useTVUserSwitchModal } from "@/hooks/useTVUserSwitchModal";

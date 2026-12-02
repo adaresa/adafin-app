@@ -21,6 +21,8 @@ const SOURCE_DIRS = [
   "app",
   "components",
   "constants",
+  "design",
+  "features",
   "hooks",
   "modules",
   "providers",

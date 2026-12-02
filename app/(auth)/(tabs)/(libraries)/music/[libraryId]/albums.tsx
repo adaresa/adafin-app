@@ -8,8 +8,8 @@ import { RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { MusicAlbumRowCard } from "@/components/music/MusicAlbumRowCard";
-import { useMusicLibraryId } from "@/components/music/MusicLibraryContext";
+import { MusicAlbumRowCard } from "@/features/music/MusicAlbumRowCard";
+import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;

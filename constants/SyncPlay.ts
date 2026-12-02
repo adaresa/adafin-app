@@ -3,7 +3,7 @@
  * and should move only when those do, or groups shared with Web clients drift.
  */
 
-import type { SyncPlayRepeatMode } from "@/utils/syncplay/types";
+import type { SyncPlayRepeatMode } from "@/features/syncplay/types";
 
 const TICKS_PER_SECOND = 10_000_000;
 

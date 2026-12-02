@@ -2,8 +2,9 @@
   "localesDir": "translations",
   "sourceLocale": "en",
   "srcDirs": [
-    "adafin",
     "app",
+    "design",
+    "features",
     "components",
     "hooks",
     "providers",

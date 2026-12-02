@@ -1,3 +1,3 @@
-import { FavoritesInWatch } from "@/adafin/shell/WatchPages";
+import { FavoritesInWatch } from "@/features/shell/WatchPages";
 
 export default FavoritesInWatch;

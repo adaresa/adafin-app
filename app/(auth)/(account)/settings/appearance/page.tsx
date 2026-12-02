@@ -1,6 +1,6 @@
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
+import { AppearanceSettings } from "@/features/settings/AppearanceSettings";
 
 export default function AppearancePage() {
   const insets = useSafeAreaInsets();

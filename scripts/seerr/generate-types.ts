@@ -15,7 +15,7 @@ import {
  * written by `bun run seerr:types` rather than by hand.
  */
 const generate = async (): Promise<void> => {
-  const pinPath = "utils/seerr/generated/pin.json";
+  const pinPath = "features/seerr/generated/pin.json";
   const pin = (await Bun.file(pinPath).json()) as Pin;
   const url = pinUrl(pin);
 
@@ -39,9 +39,9 @@ const generate = async (): Promise<void> => {
     "",
   ].join("\n");
 
-  await Bun.write("utils/seerr/generated/api.d.ts", header + types);
+  await Bun.write("features/seerr/generated/api.d.ts", header + types);
   await Bun.write(
-    "utils/seerr/generated/api-shapes.json",
+    "features/seerr/generated/api-shapes.json",
     `${JSON.stringify(declaredShapes(Bun.YAML.parse(source) as Schema), null, 1)}\n`,
   );
   await Bun.write(pinPath, `${JSON.stringify({ ...pin, sha256 }, null, 2)}\n`);

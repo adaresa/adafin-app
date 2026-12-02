@@ -1,4 +1,4 @@
-import { APP_ROUTES } from "../../utils/seerr/routes";
+import { APP_ROUTES } from "../../features/seerr/routes";
 import { type Fixture, fileNameFor, urlFor } from "./fixtures";
 import { shapeOf } from "./shape";
 
@@ -8,7 +8,7 @@ import { shapeOf } from "./shape";
  * The spec is a contract on the way in and documentation on the way back, so
  * the only way to know what a response carries is to ask a server. This calls
  * the routes the app reads and writes their shape, keys and types, under
- * `utils/seerr/__fixtures__/`. The contract test then compares those with what
+ * `features/seerr/__fixtures__/`. The contract test then compares those with what
  * the spec declares, without touching the network.
  *
  * Run it with:
@@ -20,7 +20,7 @@ import { shapeOf } from "./shape";
  * arguments, so they do not end up in a shell history.
  */
 
-const FIXTURES = "utils/seerr/__fixtures__";
+const FIXTURES = "features/seerr/__fixtures__";
 
 /**
  * Signs in the way the app does.
