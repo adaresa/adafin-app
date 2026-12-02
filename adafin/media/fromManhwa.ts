@@ -4,17 +4,17 @@
  * budget; the caller passes both, so the cards stay unaware of the source.
  */
 import type { TFunction } from "i18next";
+import { aspect } from "@/design/space";
 import {
   type Chapter,
   type ChapterStatus,
   chapterStatus,
-} from "@/adafin/manhwa/api/chapters";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+} from "@/features/manhwa/api/chapters";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
   manhwaReaderHref,
   manhwaSeriesHref,
-} from "@/adafin/manhwa/library/navigation";
-import { aspect } from "@/design/space";
+} from "@/features/manhwa/library/navigation";
 import {
   type CardImage,
   type CardModel,

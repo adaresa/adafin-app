@@ -1,19 +1,19 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { Chapter } from "@/adafin/manhwa/api/chapters";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
-import { downloadStatus } from "@/adafin/manhwa/downloads/downloadIndex";
-import type { SeriesRef } from "@/adafin/manhwa/downloads/downloads";
-import {
-  useDownloadEngineState,
-  useDownloadRecord,
-} from "@/adafin/manhwa/downloads/useDownloads";
 import {
   type ManhwaCardOptions,
   unitFromManhwaChapter,
 } from "@/adafin/media/fromManhwa";
 import { DownloadControl } from "@/design/components/DownloadControl";
 import { UnitRow } from "@/design/components/UnitRow";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
+import { downloadStatus } from "@/features/manhwa/downloads/downloadIndex";
+import type { SeriesRef } from "@/features/manhwa/downloads/downloads";
+import {
+  useDownloadEngineState,
+  useDownloadRecord,
+} from "@/features/manhwa/downloads/useDownloads";
 import { chapterControl } from "./presentation";
 
 /**

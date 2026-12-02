@@ -26,11 +26,6 @@ import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_SECTION_SHOWN,
 } from "@/adafin/constants";
-import { useManhwaContext } from "@/adafin/manhwa/library/queries";
-import {
-  manhwaLimiter,
-  manhwaTabVisibleAtom,
-} from "@/adafin/manhwa/session/state";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { mediaLabel, spoken } from "@/adafin/media/format";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
@@ -48,6 +43,11 @@ import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
 import { HomeRowSkeleton } from "@/features/home/HomeRow";
+import { useManhwaContext } from "@/features/manhwa/library/queries";
+import {
+  manhwaLimiter,
+  manhwaTabVisibleAtom,
+} from "@/features/manhwa/session/state";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useSeerr } from "@/hooks/useSeerr";

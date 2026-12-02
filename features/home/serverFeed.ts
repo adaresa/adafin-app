@@ -21,7 +21,7 @@
  * do for any item. An entry the app cannot read is skipped.
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { parseLibrary } from "@/adafin/manhwa/api/library";
+import { parseLibrary } from "@/features/manhwa/api/library";
 import {
   type HomeEntry,
   jellyfinTitleKey,

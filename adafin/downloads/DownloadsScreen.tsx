@@ -12,11 +12,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
-import { savedCoverUri } from "@/adafin/manhwa/downloads/downloads";
-import {
-  manhwaSessionAtom,
-  manhwaTabVisibleAtom,
-} from "@/adafin/manhwa/session/state";
 import type { CardImage, CardModel } from "@/adafin/media/cardModel";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -31,6 +26,11 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
+import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
+import {
+  manhwaSessionAtom,
+  manhwaTabVisibleAtom,
+} from "@/features/manhwa/session/state";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";

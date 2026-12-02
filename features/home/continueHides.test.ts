@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
-import type { KeyValueStorage } from "@/adafin/manhwa/progress/progressQueue";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
+import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 import {
   applyHides,
   ContinueHideStore,

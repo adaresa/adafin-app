@@ -3,7 +3,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
 import { serverKey } from "@/adafin/capabilities/parse";
 import { CONTINUE_HIDES_STORAGE_KEY } from "@/adafin/constants";
-import { useManhwaContext } from "@/adafin/manhwa/library/queries";
+import { useManhwaContext } from "@/features/manhwa/library/queries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";

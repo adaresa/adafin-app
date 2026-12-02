@@ -10,7 +10,7 @@ import { SMART_DOWNLOADS_STORAGE_KEY } from "@/adafin/constants";
 import {
   downloadSettingsAtom,
   setDownloadSettings,
-} from "@/adafin/manhwa/downloads/downloads";
+} from "@/features/manhwa/downloads/downloads";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 

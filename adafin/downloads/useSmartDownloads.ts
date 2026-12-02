@@ -28,18 +28,18 @@ import {
   SMART_DOWNLOAD_KEEP_EPISODES,
   SMART_DOWNLOAD_RECHECK_MS,
 } from "@/adafin/constants";
-import { fetchChapters } from "@/adafin/manhwa/api/chapters";
+import { fetchChapters } from "@/features/manhwa/api/chapters";
 import {
   currentOwner,
   downloadIndex,
   enqueueChapters,
   removeDownload,
-} from "@/adafin/manhwa/downloads/downloads";
-import { onProgressSettled } from "@/adafin/manhwa/progress/progressSync";
+} from "@/features/manhwa/downloads/downloads";
+import { onProgressSettled } from "@/features/manhwa/progress/progressSync";
 import {
   manhwaFeatureAtom,
   manhwaSessionAtom,
-} from "@/adafin/manhwa/session/state";
+} from "@/features/manhwa/session/state";
 import { useDownload } from "@/providers/DownloadProvider";
 import {
   getAllDownloadedItems,

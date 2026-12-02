@@ -12,11 +12,11 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type {
   DownloadRecord,
   FailReason,
-} from "@/adafin/manhwa/downloads/downloadIndex";
+} from "@/features/manhwa/downloads/downloadIndex";
 import type {
   Blocker,
   DownloadProgress,
-} from "@/adafin/manhwa/downloads/engine";
+} from "@/features/manhwa/downloads/engine";
 import type { DownloadedItem, JobStatus } from "@/providers/Downloads/types";
 
 export type HubEngine = "video" | "chapter";

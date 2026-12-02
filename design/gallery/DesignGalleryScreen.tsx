@@ -9,14 +9,14 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  useManhwaContext,
-  useManhwaLibrary,
-} from "@/adafin/manhwa/library/queries";
-import { manhwaLimiter } from "@/adafin/manhwa/session/state";
 import type { CardModel } from "@/adafin/media/cardModel";
 import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import { fromManhwaResume, fromManhwaSeries } from "@/adafin/media/fromManhwa";
+import {
+  useManhwaContext,
+  useManhwaLibrary,
+} from "@/features/manhwa/library/queries";
+import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { apiAtom } from "@/utils/atoms/api";
 import { tide } from "../colors";
 import { Button } from "../components/Button";

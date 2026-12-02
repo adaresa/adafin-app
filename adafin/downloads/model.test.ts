@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { DownloadRecord } from "@/adafin/manhwa/downloads/downloadIndex";
+import type { DownloadRecord } from "@/features/manhwa/downloads/downloadIndex";
 import type { DownloadedItem, JobStatus } from "@/providers/Downloads/types";
 import {
   chapterJob,

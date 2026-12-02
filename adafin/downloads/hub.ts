@@ -24,9 +24,9 @@ import {
   resumeDownload,
   retryAllDownloads,
   retryDownload,
-} from "@/adafin/manhwa/downloads/downloads";
-import { useDownloadRecords } from "@/adafin/manhwa/downloads/useDownloads";
-import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
+} from "@/features/manhwa/downloads/downloads";
+import { useDownloadRecords } from "@/features/manhwa/downloads/useDownloads";
+import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { processesAtom, useDownload } from "@/providers/DownloadProvider";
 import { removeDownloadedItem } from "@/providers/Downloads/database";
 import { deleteAllAssociatedFiles } from "@/providers/Downloads/fileOperations";

@@ -7,10 +7,6 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
 import type { TFunction } from "i18next";
-import {
-  manhwaReaderHref,
-  manhwaSeriesHref,
-} from "@/adafin/manhwa/library/navigation";
 import type { CardImage, CardModel, MediaKind } from "@/adafin/media/cardModel";
 import {
   chapterLabel,
@@ -25,6 +21,10 @@ import {
 } from "@/adafin/media/fromManhwa";
 import type { TideIconName } from "@/design/components/TideIcon";
 import { sizes } from "@/design/space";
+import {
+  manhwaReaderHref,
+  manhwaSeriesHref,
+} from "@/features/manhwa/library/navigation";
 import type { HeroEntry, HomeEntry, JellyfinEntry, ManhwaEntry } from "./feed";
 
 export interface HomeCardContext {

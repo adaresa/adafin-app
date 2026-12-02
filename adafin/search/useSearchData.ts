@@ -34,7 +34,7 @@ import {
   SEARCH_STALE_MS,
   SEARCH_WATCH_LIMIT,
 } from "@/adafin/constants";
-import { useManhwaLibrary } from "@/adafin/manhwa/library/queries";
+import { useManhwaLibrary } from "@/features/manhwa/library/queries";
 import { Endpoints, type SeerrApi, useSeerr } from "@/hooks/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/utils/atoms/api";

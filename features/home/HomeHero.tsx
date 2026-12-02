@@ -11,11 +11,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/adafin/constants";
-import { chapterStatus, fetchChapters } from "@/adafin/manhwa/api/chapters";
-import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
-import { unreadChapters } from "@/adafin/manhwa/downloads/selection";
-import { useDownloadActions } from "@/adafin/manhwa/downloads/useDownloadActions";
-import { useManhwaContext } from "@/adafin/manhwa/library/queries";
 import { AccountButton } from "@/adafin/shell/AccountButton";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
@@ -23,6 +18,11 @@ import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { FeaturedHero } from "@/design/components/FeaturedHero";
 import { layout } from "@/design/space";
+import { chapterStatus, fetchChapters } from "@/features/manhwa/api/chapters";
+import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
+import { unreadChapters } from "@/features/manhwa/downloads/selection";
+import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
+import { useManhwaContext } from "@/features/manhwa/library/queries";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
 

@@ -4,7 +4,6 @@
  * is tested.
  */
 import type { TFunction } from "i18next";
-import { formatBytes } from "@/adafin/manhwa/downloads/selection";
 import type { CardImage, CardModel } from "@/adafin/media/cardModel";
 import {
   chapterLabel,
@@ -15,6 +14,7 @@ import {
   timeLeft,
 } from "@/adafin/media/format";
 import type { DownloadStatus } from "@/design/components/downloadAccessibility";
+import { formatBytes } from "@/features/manhwa/downloads/selection";
 import type { HubJob, QueueRow, StorageUse, StoredTitle } from "./model";
 
 export interface QueueRowText {

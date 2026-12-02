@@ -1,7 +1,7 @@
 import i18next, { type TFunction } from "i18next";
-import type { Chapter } from "@/adafin/manhwa/api/chapters";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
-import type { DownloadRecord } from "@/adafin/manhwa/downloads/downloadIndex";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
+import type { DownloadRecord } from "@/features/manhwa/downloads/downloadIndex";
 import en from "@/translations/en.json";
 import {
   chapterControl,

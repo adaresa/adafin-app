@@ -6,7 +6,7 @@ import {
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// The Read tab. The screens live in adafin/read and adafin/manhwa/library;
+// The Read tab. The screens live in features/manhwa/read and features/manhwa/library;
 // these route files only place them. The reader is not here: it is full
 // screen, above the tabs, at app/(auth)/manhwa-reader. The anchor seeds the
 // library under a page reached from outside the tab, so it always has a back

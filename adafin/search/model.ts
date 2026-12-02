@@ -5,7 +5,7 @@
  * in your library". Pure, so the order is tested without a server.
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
   MediaStatus,
   MediaType,

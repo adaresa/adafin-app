@@ -27,15 +27,15 @@ import {
   HOME_STALE_MS,
   HOME_VIDEO_FETCH_LIMIT,
 } from "@/adafin/constants";
-import { parseLibrary } from "@/adafin/manhwa/api/library";
-import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
+import { parseLibrary } from "@/features/manhwa/api/library";
+import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import {
   manhwaRetryDelay,
   retryManhwaQuery,
   useManhwaContext,
-} from "@/adafin/manhwa/library/queries";
-import { useNewestPlace } from "@/adafin/manhwa/progress/places";
-import { manhwaTabVisibleAtom } from "@/adafin/manhwa/session/state";
+} from "@/features/manhwa/library/queries";
+import { useNewestPlace } from "@/features/manhwa/progress/places";
+import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";

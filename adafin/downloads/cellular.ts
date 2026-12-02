@@ -16,7 +16,7 @@
  * Pure decisions here; `useDownloadsHubLifecycle` applies them.
  */
 import type { NetInfoState } from "@react-native-community/netinfo";
-import { isMeteredNetwork } from "@/adafin/manhwa/downloads/downloads";
+import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
 import type { ParkReason, VideoRule } from "./model";
 
 export interface RuleInputs {

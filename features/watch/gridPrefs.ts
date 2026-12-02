@@ -4,7 +4,7 @@
  * device. Pure, plus two small MMKV helpers.
  */
 import { WATCH_GRID_STORAGE_KEY } from "@/adafin/constants";
-import type { KeyValueStorage } from "@/adafin/manhwa/progress/progressQueue";
+import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 import {
   type FilterByOption,
   SortByOption,

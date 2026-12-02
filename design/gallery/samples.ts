@@ -4,8 +4,6 @@
  */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
-import type { Chapter } from "@/adafin/manhwa/api/chapters";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
 import type { CardModel, UnitModel } from "@/adafin/media/cardModel";
 import { fromJellyfin, unitFromJellyfin } from "@/adafin/media/fromJellyfin";
 import {
@@ -13,6 +11,8 @@ import {
   fromManhwaSeries,
   unitFromManhwaChapter,
 } from "@/adafin/media/fromManhwa";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { SAMPLES, type SampleTitle, sampleArt } from "./sampleArt";
 
 const MINUTE = 600_000_000;

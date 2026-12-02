@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
   buildClientFeed,
   type HomeEntry,

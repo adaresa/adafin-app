@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { KeyValueStorage } from "@/adafin/manhwa/progress/progressQueue";
+import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 import { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
 import {
   DEFAULT_GRID_PREFS,

@@ -7,7 +7,7 @@
  * answering, so the reader offered steps and downloads for chapters that are
  * not on the device. Screens that must follow the real connection ask this.
  */
-import type { ManhwaAccess } from "@/adafin/manhwa/session/ManhwaSession";
+import type { ManhwaAccess } from "@/features/manhwa/session/ManhwaSession";
 
 export interface NetworkState {
   /** NetInfo's answer: any network at all. */

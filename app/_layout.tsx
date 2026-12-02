@@ -2,7 +2,7 @@
 import "@/utils/bootstrap";
 import "@/augmentations";
 // The manhwa progress background task is defined at load.
-import "@/adafin/manhwa/progress/backgroundTask";
+import "@/features/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import NetInfo from "@react-native-community/netinfo";

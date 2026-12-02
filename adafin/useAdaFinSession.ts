@@ -23,10 +23,9 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
-import { refreshCapabilities } from "./capabilities/refresh";
-import { useDownloadsLifecycle } from "./manhwa/downloads/useDownloads";
-import { useProgressSync } from "./manhwa/progress/useProgressSync";
-import { ManhwaSession } from "./manhwa/session/ManhwaSession";
+import { useDownloadsLifecycle } from "../features/manhwa/downloads/useDownloads";
+import { useProgressSync } from "../features/manhwa/progress/useProgressSync";
+import { ManhwaSession } from "../features/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
   manhwaFeatureAtom,
@@ -34,7 +33,8 @@ import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
   recordLastAccessAtom,
-} from "./manhwa/session/state";
+} from "../features/manhwa/session/state";
+import { refreshCapabilities } from "./capabilities/refresh";
 
 export const useAdaFinSession = (): boolean => {
   const api = useAtomValue(apiAtom);

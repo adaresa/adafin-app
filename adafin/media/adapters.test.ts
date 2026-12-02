@@ -1,8 +1,8 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import i18next, { type TFunction } from "i18next";
 import { PixelRatio } from "react-native";
-import type { Chapter } from "@/adafin/manhwa/api/chapters";
-import type { LibrarySeries } from "@/adafin/manhwa/api/library";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import en from "@/translations/en.json";
 import type { CardModel } from "./cardModel";
