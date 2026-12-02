@@ -4,7 +4,7 @@ import { getDefaultStore } from "jotai";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { stubReactNative } from "@/test-utils/reactNative";
 import { markExpectedError } from "@/utils/errors";
-import { logAndCaptureError, writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import {
   type PluginSettingsReader,
@@ -30,7 +30,7 @@ jest.mock("@/utils/atoms/api", () => ({
   userAtom: jest.requireActual("jotai").atom(null),
 }));
 
-const mockLogAndCaptureError = jest.mocked(logAndCaptureError);
+const mockWriteErrorLog = jest.mocked(writeErrorLog);
 const mockWriteInfoLog = jest.mocked(writeInfoLog);
 
 // Android TV: the only platform where ExoPlayer ships alongside a
@@ -379,7 +379,7 @@ describe("refreshing the plugin settings", () => {
   };
 
   beforeEach(() => {
-    mockLogAndCaptureError.mockClear();
+    mockWriteErrorLog.mockClear();
     clearMmkv();
     storage.setAny(PLUGIN_SETTINGS_KEY, stored);
     store.set(pluginSettingsAtom, stored);
@@ -395,7 +395,7 @@ describe("refreshing the plugin settings", () => {
   // a request is most likely to fail: the network is not back yet. Writing
   // "no plugin" over the stored copy dropped every admin lock and hid the tabs
   // the plugin turns on until the next refresh that got through. On Apple TV
-  // the tab that reappears takes the app down (Sentry REACT-NATIVE-H).
+  // the tab that reappears takes the app down.
   test.each(failuresThatSayNothing)(
     "keeps what is stored when %s",
     async (_case, failure) => {
@@ -409,20 +409,20 @@ describe("refreshing the plugin settings", () => {
     },
   );
 
-  // An unreachable server is not the app's fault and is not reported. A
+  // An unreachable server is not the app's fault and is not logged as one. A
   // failure that is not an HTTP one happened in the app, on an answer that
   // did arrive, and would repeat on every refresh unseen.
-  test("reports a failure only when it is not an HTTP one", async () => {
+  test("logs a failure only when it is not an HTTP one", async () => {
     await refreshAgainst(async () => {
       throw neverAnswered();
     });
-    expect(mockLogAndCaptureError).not.toHaveBeenCalled();
+    expect(mockWriteErrorLog).not.toHaveBeenCalled();
 
     const failure = new TypeError("not the plugin's config");
     await refreshAgainst(async () => {
       throw failure;
     });
-    expect(mockLogAndCaptureError).toHaveBeenCalledWith(
+    expect(mockWriteErrorLog).toHaveBeenCalledWith(
       "Refreshing plugin settings failed",
       failure,
     );
@@ -431,7 +431,8 @@ describe("refreshing the plugin settings", () => {
   // Something in front of the server can answer in its place with a 200 of
   // its own, a captive portal's login page or a JSON error. That is the
   // user's network, like an unreachable server: what is stored stands, and
-  // nothing is reported, on a refresh that runs at every foreground. The last
+  // the refresh does not count as failed, on a refresh that runs at every
+  // foreground. The last
   // case is the route every published plugin takes: the resolved one missing,
   // and the error in place of the stored configuration.
   test.each([
@@ -439,7 +440,7 @@ describe("refreshing the plugin settings", () => {
     ["a JSON error", { error: "Sign in" }, false],
     ["a JSON error past a missing resolved route", { error: "Sign in" }, true],
   ])(
-    "keeps what is stored and reports nothing when %s answers",
+    "keeps what is stored when %s answers",
     async (_case, answer, resolvedMissing) => {
       const inFront: PluginSettingsReader = {
         basePath: `https://in-front-${_case.length}.example`,
@@ -458,7 +459,10 @@ describe("refreshing the plugin settings", () => {
       expect(refreshed).toBeUndefined();
       expect(store.get(pluginSettingsAtom)).toEqual(stored);
       expect(storage.get(PLUGIN_SETTINGS_KEY)).toEqual(stored);
-      expect(mockLogAndCaptureError).not.toHaveBeenCalled();
+      expect(mockWriteErrorLog).not.toHaveBeenCalledWith(
+        "Refreshing plugin settings failed",
+        expect.anything(),
+      );
     },
   );
 

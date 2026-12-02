@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import type { ActiveDownload } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { deletePendingDownloadFiles } from "../fileOperations";
 import {
   finalizePendingDownload,
@@ -76,9 +76,7 @@ async function reEnqueue(
   } catch (error) {
     // Dropping the record permanently loses the download without any user
     // signal, so report it.
-    logAndCaptureError("Re-enqueueing interrupted download failed", error, {
-      itemType: record.item?.Type,
-    });
+    writeErrorLog("Re-enqueueing interrupted download failed", error);
     removePendingDownload(record.itemId);
     deletePendingDownloadFiles(record);
     return false;
@@ -119,7 +117,7 @@ export function useDownloadReconciliation({
       } catch (error) {
         // An empty list here makes the loop below misclassify every
         // in-flight download as lost or completed.
-        logAndCaptureError("Querying native downloads failed", error);
+        writeErrorLog("Querying native downloads failed", error);
       }
       const nativeByItemId = new Map(
         active

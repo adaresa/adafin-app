@@ -10,9 +10,9 @@ import {
 
 // What aapt2 printed when apktool rebuilt an APK that AGP 9 had shrunk.
 const AAPT2_ERRORS = [
-  "W: /tmp/decoded-apk/res/animator/m3_card_state_list_anim.xml:7: error: attribute state_dragged (aka com.fredrikburmester.streamyfin:state_dragged) not found.",
-  "W: /tmp/decoded-apk/res/color/m3_card_stroke_color.xml:9: error: attribute state_dragged (aka com.fredrikburmester.streamyfin:state_dragged) not found.",
-  "W: /tmp/decoded-apk/res/xml/m3_button_group_child_size_change.xml:4: error: attribute widthChange (aka com.fredrikburmester.streamyfin:widthChange) not found.",
+  "W: /tmp/decoded-apk/res/animator/m3_card_state_list_anim.xml:7: error: attribute state_dragged (aka com.kvaus.adafin:state_dragged) not found.",
+  "W: /tmp/decoded-apk/res/color/m3_card_stroke_color.xml:9: error: attribute state_dragged (aka com.kvaus.adafin:state_dragged) not found.",
+  "W: /tmp/decoded-apk/res/xml/m3_button_group_child_size_change.xml:4: error: attribute widthChange (aka com.kvaus.adafin:widthChange) not found.",
   "W: error: failed linking file resources.",
 ].join("\n");
 

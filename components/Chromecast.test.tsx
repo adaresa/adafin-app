@@ -22,7 +22,7 @@ jest.mock("@/modules/mpv-player/src/cast/CastModule", () => ({
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock("@/utils/log", () => ({ logAndCaptureError: jest.fn() }));
+jest.mock("@/utils/log", () => ({ writeErrorLog: jest.fn() }));
 /** The glyphs the button drew, latest last. */
 const mockIcons: { name: string; tintColor?: string }[] = [];
 jest.mock("./common/HeaderIcon", () => ({

@@ -13,7 +13,7 @@ import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getOrSetDeviceId } from "@/utils/device";
 import useDownloadHelper from "@/utils/download";
 import { estimateDownloadActivitySize } from "@/utils/downloadSize";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { redactCredentials } from "@/utils/redactCredentials";
 import { downloadAdditionalAssets } from "../additionalDownloads";
 import {
@@ -301,9 +301,7 @@ export function useDownloadOperations({
           return;
         }
 
-        logAndCaptureError("Failed to start download", error, {
-          itemType: item.Type,
-        });
+        writeErrorLog("Failed to start download", error);
         if (item.Id) {
           const record = getPendingDownload(item.Id);
           removePendingDownload(item.Id);

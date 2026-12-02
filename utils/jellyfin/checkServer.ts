@@ -1,7 +1,7 @@
 import type { PublicSystemInfo } from "@jellyfin/sdk/lib/generated-client";
 import escapeRegExp from "lodash/escapeRegExp";
 import { JELLYFIN_PRODUCT_NAME } from "@/constants/Jellyfin";
-import { REDACTED_SERVER } from "@/constants/Sentry";
+import { REDACTED_SERVER } from "@/constants/Logs";
 import {
   type CustomHeader,
   normalizeCustomHeaders,
@@ -14,7 +14,7 @@ import {
 } from "@/utils/secureCredentials";
 import { stripLegacyRoutePrefix } from "@/utils/serverUrl/legacyRoutePrefix";
 
-/** Thrown when the server answered but is older than Streamyfin supports. */
+/** Thrown when the server answered but is older than the app supports. */
 export class ServerTooOldError extends Error {
   constructor() {
     super("Server too old");
@@ -34,7 +34,7 @@ export interface CheckedServer {
  * hang the whole check. */
 export const PROBE_TIMEOUT_MS = 10_000;
 
-/** Streamyfin needs 10.10 or newer. Anything unparseable is given the benefit
+/** The app needs 10.10 or newer. Anything unparseable is given the benefit
  * of the doubt — a server that answers but reports an odd version string must
  * not be locked out. */
 function isSupportedVersion(version?: string | null): boolean {
@@ -66,13 +66,10 @@ const hostNameOf = (host: string): string => {
 /**
  * What a failed probe says for itself, fit to be a log message.
  *
- * A log message is mirrored into Sentry as a breadcrumb, and the scrubber on
- * the way there (utils/sentry.ts) knows a host by its scheme or as an IPv4
- * address and by nothing else. A platform's network error names the host in
- * words of its own ('Unable to resolve host "…"', "pretending to be “…”"),
- * so the name is taken out here, where it is known. Only the first line is
- * kept: a certificate error goes on to list the names the certificate is
- * for, which are the same server's.
+ * A platform's network error names the host in words of its own ('Unable to
+ * resolve host "…"', "pretending to be “…”"), so the name is taken out here,
+ * where it is known. Only the first line is kept: a certificate error goes on
+ * to list the names the certificate is for, which are the same server's.
  *
  * @param host The address as it is probed, without its scheme.
  */
@@ -118,9 +115,7 @@ export async function checkJellyfinServer(
       typedUrl: `${protocol}://${host}`,
     })),
   );
-  // The address goes with the entry as data, which stays in the log on the
-  // device, and not into the message, which is also a Sentry breadcrumb: an
-  // address typed without a scheme reads there as it was typed.
+  // The address goes with the entry as data, not into the message.
   const typed = { address: trimmed };
   writeInfoLog(
     `Server check: probing via ${protocols.join(", ")} (custom headers: ${
@@ -152,8 +147,7 @@ export async function checkJellyfinServer(
       );
       if (!response.ok) {
         // WARN, not ERROR: probe failures are routine (http probe against an
-        // https-only server, typos, offline) and must not become Sentry
-        // events — they stay in the local log and breadcrumb trail.
+        // https-only server, typos, offline).
         writeToLog(
           "WARN",
           `Server check: ${url} answered HTTP ${response.status}`,

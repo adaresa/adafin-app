@@ -9,7 +9,7 @@ import {
   useNetworkStatus,
 } from "@/providers/NetworkStatusProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import {
   clearOfflineProgress,
   getOfflineProgress,
@@ -181,7 +181,7 @@ export function useOfflineProgressSync() {
         }
       })
       .catch((error) => {
-        logAndCaptureError("Offline progress sync failed", error);
+        writeErrorLog("Offline progress sync failed", error);
       })
       .finally(() => {
         clearTimeout(timer);

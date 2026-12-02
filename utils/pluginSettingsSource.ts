@@ -69,7 +69,7 @@ const withoutResolvedRoute = new Map<string, number>();
  * An answer that arrived and is not the plugin's. Something in front of the
  * server sent it in the server's place, which is the user's network rather
  * than a fault of the app's: it fails like an unreachable server, and is
- * marked expected so it never becomes a Sentry event. Every refresh then fails
+ * marked expected. Every refresh then fails
  * the same way, so it is logged, with the route, the status and the kind of
  * body, never the body, which can name the person.
  */

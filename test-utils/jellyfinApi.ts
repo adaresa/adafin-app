@@ -51,7 +51,7 @@ export const makeApi = (...cannedResponse: [] | [unknown]) => {
   }
 
   const api = new Jellyfin({
-    clientInfo: { name: "streamyfin-tests", version: "0.0.0" },
+    clientInfo: { name: "adafin-tests", version: "0.0.0" },
     deviceInfo: { name: "test-device", id: "device-1" },
   }).createApi("https://jellyfin.example.com", "SECRET_TOKEN", axiosInstance);
 

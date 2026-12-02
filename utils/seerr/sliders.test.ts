@@ -63,7 +63,7 @@ describe("discoverRows", () => {
   });
 
   // The cache is kept on the device for a day, so a body stored before
-  // slidersOf read the response still reaches a render (REACT-NATIVE-8V).
+  // slidersOf read the response still reaches a render.
   test.each([
     ["a page", "<!DOCTYPE html><html></html>"],
     ["an empty body", ""],
@@ -98,7 +98,7 @@ describe("slidersOf", () => {
 });
 
 // What the server sends for a genres row, which a page answering 200 in its
-// place is not (REACT-NATIVE-WG).
+// place is not.
 describe("genresOf", () => {
   const drama = { id: 18, name: "Drama", backdrops: [] };
 
@@ -135,7 +135,7 @@ describe("loadDiscoverSliders", () => {
   // The query lives on after the Seerr client is gone, signed out of from
   // the settings while a retry waits. Undefined is the one value React Query
   // refuses, as a failure reported under the query's name
-  // (REACT-NATIVE-1N).
+  //.
   test("has no sliders, rather than undefined, without a client", async () => {
     expect(await loadDiscoverSliders(undefined)).toEqual([]);
   });

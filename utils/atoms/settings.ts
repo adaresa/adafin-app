@@ -34,7 +34,7 @@ import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
 import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
 import { isExpectedError } from "@/utils/errors";
-import { logAndCaptureError, writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import {
   coerceStillWatchingPreset,
   stillWatchingPresetFromEpisodeCount,
@@ -579,8 +579,6 @@ export type Settings = {
   openSubtitlesApiKey?: string;
   // TV-only: Inactivity timeout for auto-logout
   inactivityTimeout: InactivityTimeout;
-  /** Anonymous crash/error reporting via Sentry (on by default, opt-out). */
-  sentryEnabled: boolean;
 };
 
 export interface Lockable<T> {
@@ -760,8 +758,6 @@ export const defaultValues: Settings = {
   openSubtitlesEnabled: true,
   // TV-only: Inactivity timeout (disabled by default)
   inactivityTimeout: InactivityTimeout.Disabled,
-  // Crash reporting defaults on; the intro sheet and settings expose the opt-out
-  sentryEnabled: true,
 };
 
 type LegacySubtitleSettings = Partial<Settings> & {
@@ -942,7 +938,7 @@ const saveSettings = (settings: Settings) => {
     storage.set(SETTINGS_KEY, jsonValue);
   } catch (error) {
     // The user's change is silently lost when this fails.
-    logAndCaptureError("Saving settings failed", error);
+    writeErrorLog("Saving settings failed", error);
   }
 };
 
@@ -1006,7 +1002,7 @@ const loadPluginSettings = () => {
     );
   } catch (error) {
     // Without the plugin settings the server admin's policy is not applied.
-    logAndCaptureError("Loading plugin settings failed", error);
+    writeErrorLog("Loading plugin settings failed", error);
     return undefined;
   }
 };
@@ -1133,7 +1129,7 @@ export const useSettings = () => {
         // else broke while reading an answer that did arrive, and would
         // otherwise fail the same way on every refresh without a trace.
         if (!isAxiosError(error) && !isExpectedError(error)) {
-          logAndCaptureError("Refreshing plugin settings failed", error);
+          writeErrorLog("Refreshing plugin settings failed", error);
         }
         // Except at a sign-in: what is stored is then the previous account's,
         // kept only until this answer.

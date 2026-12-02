@@ -13,7 +13,6 @@ jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock("@/utils/log", () => ({
-  logAndCaptureError: jest.fn(),
   writeErrorLog: jest.fn(),
 }));
 

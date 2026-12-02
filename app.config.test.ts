@@ -85,8 +85,7 @@ const extraProguardRules = (tv: boolean): string[] =>
     );
 
 // With R8 on, Media3's exceptions are renamed, so the class name the players
-// add to a playback error's message came out as a letter or two in the logs
-// and in Sentry, which maps stack traces back but not message text.
+// add to a playback error's message came out as a letter or two in the logs.
 test.each([
   ["phone", false],
   ["TV", true],
@@ -156,8 +155,7 @@ test("loading the config leaves Node's module loader alone", () => {
 });
 
 // A repack rewrites the build number of the app and its extensions from the
-// config, "1" when it has none: an EAS build's number would be lost, and with
-// it the release Sentry files the build's crashes under.
+// config, "1" when it has none: an EAS build's number would be lost.
 test("takes the build number of the IPA a repack starts from", () => {
   const previous = process.env.REPACK_IOS_BUILD_NUMBER;
   process.env.REPACK_IOS_BUILD_NUMBER = "309";

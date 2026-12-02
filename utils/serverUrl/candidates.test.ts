@@ -37,7 +37,7 @@ describe("isHttpUrl", () => {
     expect(isHttpUrl("https://example.com/jellyfin")).toBe(true);
   });
 
-  // REACT-NATIVE-6C: these are the shapes a local URL was saved in.
+  // these are the shapes a local URL was saved in.
   test("rejects an address without its scheme", () => {
     expect(isHttpUrl("192.168.1.10")).toBe(false);
     expect(isHttpUrl("192.168.1.10:8096")).toBe(false);

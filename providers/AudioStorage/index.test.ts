@@ -431,7 +431,7 @@ describe("a track stored before an iOS update moved the app's container", () => 
   it("leaves every stored path alone on Android", () => {
     const { stubReactNative } = require("@/test-utils/reactNative");
     stubReactNative({ OS: "android" });
-    const app = "/data/user/0/com.fredrikburmester.streamyfin";
+    const app = "/data/user/0/com.kvaus.adafin";
     mockPaths.document = `file://${app}/files/`;
     mockPaths.cache = `file://${app}/cache/`;
     try {

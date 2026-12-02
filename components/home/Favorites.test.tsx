@@ -88,7 +88,7 @@ const flushQueryUpdates = () =>
 /** Renders the tab signed in, its rows loaded with ALIEN. */
 const renderSignedIn = async (Favorites: React.FC) => {
   const api = serverWithFavorite(ALIEN);
-  /** What the app's own query cache would have handed to Sentry. */
+  /** What the app's own query cache would have handed to its error handler. */
   const errors: Error[] = [];
   // No garbage collection timer nor retry: either keeps Jest from exiting.
   const client = new QueryClient({
@@ -138,7 +138,7 @@ describe.each([
   ["phone", PhoneFavorites],
   ["TV", TVFavorites],
 ])("Favorites on %s", (_platform, Favorites) => {
-  // REACT-NATIVE-KX: signing out from the settings tab cleared the api and
+  // signing out from the settings tab cleared the api and
   // the query cache while this tab stayed mounted. Its rows fetched again
   // with no api and threw "Cannot read property 'configuration' of null".
   it("asks nothing of the server once the session is signed out", async () => {

@@ -35,7 +35,7 @@ import {
   getHeadersForUrl,
   getJellyfinHeadersForUrl,
 } from "@/utils/customHeaders";
-import { logAndCaptureError, writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import type { ParkedVideo, ParkReason } from "./model";
@@ -239,9 +239,7 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
     return true;
   } catch (error) {
     // Back off the network, so the user can try again or cancel it.
-    logAndCaptureError("Resuming a parked download failed", error, {
-      itemType: record.item?.Type,
-    });
+    writeErrorLog("Resuming a parked download failed", error);
     removePendingDownload(itemId);
     dropProcess(itemId);
     write({ ...entries, [itemId]: { ...entry, reason: "user" } });

@@ -219,7 +219,7 @@ describe("a stored location after the app's container moved", () => {
 
   // Android's files directory does not move, so its locations are already current.
   it("leaves an Android location alone", () => {
-    const files = "file:///data/user/0/com.fredrikburmester.streamyfin/files/";
+    const files = "file:///data/user/0/com.kvaus.adafin/files/";
     expect(rebaseOntoDocuments(`${files}movie_1999.mp4`, files)).toBe(
       `${files}movie_1999.mp4`,
     );

@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import type { Bitrate } from "@/components/BitrateSelector";
 import { getActivePlayerType, settingsAtom } from "@/utils/atoms/settings";
 import { getStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { generateDeviceProfile } from "../utils/profiles/native";
 import { apiAtom, userAtom } from "./JellyfinProvider";
 
@@ -105,38 +105,14 @@ export const PlaySettingsProvider: React.FC<{ children: React.ReactNode }> = ({
 
         return data;
       } catch (error) {
-        // Callers treat null as "playback can't start" — without a report
+        // Callers treat null as "playback can't start": without a log line
         // this is a Play button that silently does nothing.
-        logAndCaptureError("Getting stream URL failed", error, {
-          itemType: newSettings?.item?.Type,
-          player: getActivePlayerType(settings),
-          bitrate: newSettings?.bitrate?.value,
-        });
+        writeErrorLog("Getting stream URL failed", error);
         return null;
       }
     },
     [api, user, settings, playSettings],
   );
-
-  // useEffect(() => {
-  //   const postCaps = async () => {
-  //     if (!api) return;
-  //     await getSessionApi(api).postFullCapabilities({
-  //       clientCapabilitiesDto: {
-  //         AppStoreUrl: "https://apps.apple.com/us/app/streamyfin/id6593660679",
-  //         DeviceProfile: native as any,
-  //         IconUrl:
-  //           "https://raw.githubusercontent.com/retardgerman/streamyfinweb/refs/heads/main/public/assets/images/icon_new_withoutBackground.png",
-  //         PlayableMediaTypes: ["Audio", "Video"],
-  //         SupportedCommands: ["Play"],
-  //         SupportsMediaControl: true,
-  //         SupportsPersistentIdentifier: true,
-  //       },
-  //     });
-  //   };
-
-  //   postCaps();
-  // }, [settings, api]);
 
   return (
     <PlaySettingsContext.Provider

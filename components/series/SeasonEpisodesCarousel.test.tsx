@@ -130,7 +130,7 @@ describe("SeasonEpisodesCarousel", () => {
     expect(mockRow).toEqual({ items: [EPISODE], loading: false });
   });
 
-  // REACT-NATIVE-1N: such an answer resolved the query with undefined, which
+  // such an answer resolved the query with undefined, which
   // React Query rejects as `["episodes","<season>",false] data is undefined`.
   it.each(NOT_A_LIST)(
     "shows no episodes when the first answer is %s",

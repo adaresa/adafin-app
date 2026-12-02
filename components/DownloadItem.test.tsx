@@ -4,7 +4,7 @@ import { toast } from "sonner-native";
 import { clearMmkv } from "@/test-utils/mmkv";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
 import { DownloadItems, DownloadSingleItem } from "./DownloadItem";
 import type { OptionGroup } from "./PlatformDropdown";
@@ -183,7 +183,7 @@ describe("DownloadSingleItem", () => {
     },
   );
 
-  // Sentry REACT-NATIVE-FX: the item page shows the download button for an
+  // the item page shows the download button for an
   // item the server lists no media source for. Confirming the sheet threw "No
   // api or user or item" where nobody caught it, so the user saw nothing
   // happen and the app reported an error of its own.
@@ -209,7 +209,7 @@ describe("DownloadSingleItem", () => {
     expect(writeToLog).toHaveBeenCalledWith("WARN", expect.any(String), {
       itemType: "Folder",
     });
-    expect(logAndCaptureError).not.toHaveBeenCalled();
+    expect(writeErrorLog).not.toHaveBeenCalled();
   });
 
   test("starts the download of an item that has a media source", async () => {

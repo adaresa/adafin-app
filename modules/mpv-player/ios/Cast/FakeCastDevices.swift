@@ -113,7 +113,7 @@ final class FakeCastDevices: TargetPort {
 enum RemoteTargets {
   static let fakeReceiversWarning = "Fake Cast receivers in place of the Cast SDK's: this is a tier 1 build"
 
-  /// Set by `STREAMYFIN_FAKE_CAST_DEVICES=1` at `pod install` for tier 1 builds (e2e/README.md); store
+  /// Set by `ADAFIN_FAKE_CAST_DEVICES=1` at `pod install` for tier 1 builds (e2e/README.md); store
   /// profiles refuse it.
   static let fakeDevices: Bool = {
     #if FAKE_CAST_DEVICES

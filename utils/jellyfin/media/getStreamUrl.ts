@@ -179,7 +179,7 @@ export const getStreamUrl = async ({
   // item with no stream (a Book, a Season, a folder) can be stopped whatever
   // route it took: a deep link, a remote Play command, a screen that still
   // shows a Play button. The server would answer with a 400; saying so
-  // without the round trip keeps it a user-facing outcome, not a Sentry event.
+  // without the round trip keeps it a user-facing outcome.
   if (!isPlayableItem(item)) {
     throw markExpectedError(
       new Error(`Item of type ${item.Type ?? "unknown"} cannot be played`),
@@ -215,8 +215,8 @@ export const getStreamUrl = async ({
     mediaSource = res.data.MediaSources?.[0];
     if (!mediaSource) {
       // A server-side negotiation outcome (profile can't be satisfied,
-      // transcoding disabled), not an app defect: expected keeps it out of
-      // Sentry while the player surfaces it to the user.
+      // transcoding disabled), not an app defect: the player surfaces it to
+      // the user.
       throw markExpectedError(
         new Error(
           `PlaybackInfo returned no media source for live channel (${res.data.ErrorCode ?? "no ErrorCode"})`,

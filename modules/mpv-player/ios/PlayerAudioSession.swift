@@ -6,7 +6,7 @@ import AVFoundation
 /// Every `AVAudioSession` call is a synchronous XPC round trip to the audio
 /// server, which answers in milliseconds until it does not: on the main
 /// thread `setCategory` and `setActive` blocked the app for 2 to 8 seconds
-/// (Sentry REACT-NATIVE-G7, E0, DZ, J4, HC). So nothing here runs on main.
+///. So nothing here runs on main.
 ///
 /// Only the thread moved. The session is still applied on every play(), as it
 /// was when the call was inline: other audio code in the process shares the
@@ -21,10 +21,10 @@ import AVFoundation
 final class PlayerAudioSession {
 	static let shared = PlayerAudioSession()
 
-	private let queue = DispatchQueue(label: "streamyfin.player.audio-session", qos: .userInitiated)
+	private let queue = DispatchQueue(label: "adafin.player.audio-session", qos: .userInitiated)
 	// Getters wait on the audio server too: on a queue of their own, a slow read
 	// never delays the changes playback waits for.
-	private let reads = DispatchQueue(label: "streamyfin.player.audio-session.reads", qos: .userInitiated)
+	private let reads = DispatchQueue(label: "adafin.player.audio-session.reads", qos: .userInitiated)
 
 	private init() {}
 

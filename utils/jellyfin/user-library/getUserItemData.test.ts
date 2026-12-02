@@ -32,7 +32,7 @@ describe("getUserItemData", () => {
     expect(api.mock.history.get).toHaveLength(0);
   });
 
-  // REACT-NATIVE-NY: resolved with, such an answer was cached and saved as
+  // resolved with, such an answer was cached and saved as
   // the series, and the series page threw reading it as one.
   test.each([
     [

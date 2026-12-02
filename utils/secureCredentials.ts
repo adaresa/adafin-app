@@ -8,7 +8,7 @@ import {
   secureCustomHeaderMetadata,
 } from "./customHeaders/secureValues";
 import type { CustomHeader } from "./customHeaders/types";
-import { logAndCaptureError } from "./log";
+import { writeErrorLog } from "./log";
 import { storage } from "./mmkv";
 import {
   deleteSeerrPassword,
@@ -643,7 +643,7 @@ export function makeServerHeadersReadableWhileLocked(): void {
     storage.set("previousServers", JSON.stringify(servers));
     deleteSecureCustomHeaderValues(replaced);
   } catch (error) {
-    logAndCaptureError("Moving the server header values failed", error);
+    writeErrorLog("Moving the server header values failed", error);
   }
 }
 
@@ -731,7 +731,7 @@ export async function migrateToMultiAccount(): Promise<void> {
   } catch (error) {
     // If parsing fails, reset to empty array. This destroys the user's saved
     // server list, so it must never happen silently.
-    logAndCaptureError(
+    writeErrorLog(
       "Saved-servers migration failed; resetting previousServers",
       error,
     );

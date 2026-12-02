@@ -73,7 +73,7 @@ export const SeerrSettings = () => {
   const loginToSeerrMutation = useMutation({
     mutationFn: async () => {
       // Everything thrown in this mutation is a user-facing outcome of what
-      // they typed (or didn't) — surfaced by onError's toast, never Sentry.
+      // they typed (or didn't), surfaced by onError's toast.
       if (!user?.Name)
         throw markExpectedError(
           new Error("Missing required information for login"),

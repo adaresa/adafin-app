@@ -4,7 +4,7 @@ import { atom } from "jotai";
 /**
  * A play queue: the items one Shuffle or Play All lined up, in play order.
  *
- * Streamyfin has no persistent play queue; "next episode" is normally derived
+ * The app has no persistent play queue; "next episode" is normally derived
  * on the fly from adjacent episodes (see `usePlaybackManager`). When the user
  * shuffles a series, or plays or shuffles a library, the whole ordered list
  * is stored here. Because it lives in the Jotai store it survives the

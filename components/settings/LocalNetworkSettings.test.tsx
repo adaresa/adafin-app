@@ -93,7 +93,7 @@ describe("LocalNetworkSettings", () => {
     mockRefreshUrlState.mockClear();
   });
 
-  // REACT-NATIVE-6C: a bare address nobody answers at (typed away from home,
+  // a bare address nobody answers at (typed away from home,
   // or without the port the server listens on) was stored as typed. On home
   // Wi-Fi it became the API base path and the app crashed at every launch.
   test.each(["192.168.1.10", "192.168.1.10:8096", "localhost:8096"])(

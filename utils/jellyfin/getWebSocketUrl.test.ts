@@ -28,7 +28,7 @@ describe("getWebSocketUrl", () => {
     expect(new URL(url!).pathname).toBe("/jellyfin/socket");
   });
 
-  // REACT-NATIVE-6C: a local address saved without its scheme became the base
+  // a local address saved without its scheme became the base
   // path, `new URL` threw inside WebSocketProvider's effect, and the app
   // crashed at every launch on home Wi-Fi.
   test.each(["192.168.1.10", "192.168.1.10:8096", ""])(

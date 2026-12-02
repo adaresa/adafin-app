@@ -485,7 +485,7 @@ describe("isGatewayBlockError — a page the content type does not announce", ()
   });
 });
 
-// REACT-NATIVE-2B: 25 users. Cloudflare answers a client that accepts JSON,
+// 25 users. Cloudflare answers a client that accepts JSON,
 // which axios does, with its 1xxx errors as a problem document instead of the
 // HTML page: the same refusal, in a shape the HTML check does not see.
 describe("isGatewayBlockError — Cloudflare's own error as JSON", () => {
@@ -599,7 +599,7 @@ describe("isGatewayBlockError — Cloudflare's own error as JSON", () => {
   });
 });
 
-// REACT-NATIVE-1N: the season's episodes answered with a 200 that had no
+// the season's episodes answered with a 200 that had no
 // Items, which a call site reading the body throws with the response
 // (utils/jellyfin/queryResult.ts).
 describe("isGatewayPageError", () => {
@@ -1195,7 +1195,7 @@ describe("describeHttpResponse", () => {
   });
 });
 
-// REACT-NATIVE-6B, 3C and S8. The app restores its query cache from disk for
+// The app restores its query cache from disk for
 // up to a day, so it keeps asking for ids an earlier session saw: a library
 // renamed or deleted has a new id or none. Replayed against Jellyfin 10.10.7,
 // 10.11.11 and 13.0.0, the answer means that once the request's own faults,

@@ -26,7 +26,6 @@ jest.mock("@/utils/atoms/api", () => ({
 }));
 jest.mock("@/utils/log", () => ({
   writeToLog: () => undefined,
-  logAndCaptureError: () => undefined,
   writeInfoLog: () => undefined,
   writeErrorLog: () => undefined,
   writeDebugLog: () => undefined,

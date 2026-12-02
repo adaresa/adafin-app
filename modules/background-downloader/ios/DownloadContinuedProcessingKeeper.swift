@@ -26,7 +26,7 @@
     private static let taskIdentifier = AdaFinIdentifiers.continuedProcessingTask
 
     private let queue = DispatchQueue(
-      label: "com.fredrikburmester.streamyfin.downloadkeeper"
+      label: "com.kvaus.adafin.downloadkeeper"
     )
     private var task: BGContinuedProcessingTask?
     private var isRegistered = false

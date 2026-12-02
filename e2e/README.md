@@ -57,11 +57,11 @@ the next starts. Only the target the module publishes (`getRemoteTarget`, `conne
 `onRemoteTargetChanged`) goes through them: no media plays, and the SDK's own Cast button
 still reads the real network.
 
-- **Android**: `./gradlew … -PstreamyfinFakeCastDevices=true`, or the variable as a prefix of
+- **Android**: `./gradlew … -PadafinFakeCastDevices=true`, or the variable as a prefix of
   one command, for example
-  `ORG_GRADLE_PROJECT_streamyfinFakeCastDevices=true bun run build:android:local`. It sets
+  `ORG_GRADLE_PROJECT_adafinFakeCastDevices=true bun run build:android:local`. It sets
   `BuildConfig.FAKE_CAST_DEVICES` in the mpv-player module, in every variant. Do not export it.
-- **iOS**: `STREAMYFIN_FAKE_CAST_DEVICES=1 pod install --project-directory=ios` from the
+- **iOS**: `ADAFIN_FAKE_CAST_DEVICES=1 pod install --project-directory=ios` from the
   repository root (the Podfile is the one `expo prebuild` writes in `ios/`), and the same prefix
   on `expo run:ios`, which may install the pods again, adds `FAKE_CAST_DEVICES` to the module's
   Swift conditions. Run `pod install --project-directory=ios` again without it before any other

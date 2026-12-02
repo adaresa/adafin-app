@@ -16,13 +16,11 @@ import {
   withFollow,
 } from "@/utils/notificationPreferences";
 import { reportDataError } from "@/utils/reportDataError";
-import * as Sentry from "@/utils/sentry";
 import { useMyNotifications } from "./useMyNotifications";
 
 const mockGet = jest.fn();
 const mockPut = jest.fn();
 const mockToastError = jest.mocked(toast.error);
-const mockCapture = jest.mocked(Sentry.captureException);
 
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
@@ -149,7 +147,6 @@ describe("the person's notification choices", () => {
     });
 
     await waitFor(() => expect(result.current.supported).toBe(false));
-    expect(mockCapture).not.toHaveBeenCalled();
   });
 
   it("are supported once the plugin answers", async () => {

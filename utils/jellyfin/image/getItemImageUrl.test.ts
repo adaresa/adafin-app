@@ -342,7 +342,7 @@ describe("getItemImageUrl people and answers that are not items", () => {
     expect(getItemImageUrl(api, { Id: "person-1" }, "primary")).toBeNull();
   });
 
-  // REACT-NATIVE-NY: a text answer reached the series page as its item, and
+  // a text answer reached the series page as its item, and
   // building the image threw "right operand of 'in' is not an object". An
   // object without an Id gave /Items/undefined/Images/Primary.
   test.each([

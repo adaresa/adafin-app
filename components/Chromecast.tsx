@@ -9,7 +9,7 @@ import {
   useCastMediaStatus,
   useCastState,
 } from "@/modules/mpv-player/src/cast";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { HeaderButton, type HeaderButtonProps } from "./common/HeaderButton";
 import { HeaderIcon } from "./common/HeaderIcon";
 
@@ -29,7 +29,7 @@ export function Chromecast(props: Props) {
     // Cast button for the receivers to show up.
     startCastDiscovery().catch((error) => {
       // Previously an unhandled rejection: cast devices just never appear.
-      logAndCaptureError("Chromecast discovery failed to start", error);
+      writeErrorLog("Chromecast discovery failed to start", error);
     });
   }, []);
 

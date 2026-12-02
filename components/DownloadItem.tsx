@@ -29,7 +29,7 @@ import { type Settings, useSettings } from "@/utils/atoms/settings";
 import { toDownloadBitrate } from "@/utils/bitrate";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 import { AudioTrackSelector } from "./AudioTrackSelector";
 import { type Bitrate, BitrateSelector } from "./BitrateSelector";
@@ -335,9 +335,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
             .value,
           audioMode: settings?.audioTranscodeMode,
         }).catch((error) => {
-          logAndCaptureError("Getting download stream URL failed", error, {
-            itemType: itemForDownload.Type,
-          });
+          writeErrorLog("Getting download stream URL failed", error);
           return null;
         });
 

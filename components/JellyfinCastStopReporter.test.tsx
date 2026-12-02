@@ -24,7 +24,7 @@ jest.mock("@/utils/cast/reportOrphanedReceiverStop", () => ({
   reportOrphanedReceiverStop: (input: unknown) => mockReport(input),
 }));
 jest.mock("@/utils/log", () => ({
-  logAndCaptureError: jest.fn(),
+  writeErrorLog: jest.fn(),
   writeInfoLog: jest.fn(),
 }));
 // The refresh itself is covered by its own spec; here only when it runs.

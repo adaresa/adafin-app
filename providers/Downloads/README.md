@@ -1,6 +1,6 @@
 # Downloads Module
 
-This module handles all download functionality for the Streamyfin app, including video downloads, subtitles, trickplay images, and cover images.
+This module handles all download functionality for the app, including video downloads, subtitles, trickplay images, and cover images.
 
 ## Architecture
 

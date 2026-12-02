@@ -124,7 +124,7 @@
       "disable": "Disable hero"
     },
     "intro": {
-      "welcome_to_streamyfin": "Welcome to Adafin",
+      "welcome": "Welcome to Adafin",
       "a_free_and_open_source_client_for_jellyfin": "A free and open-source client for Jellyfin.",
       "features_title": "Features",
       "features_description": "Adafin has a bunch of features and works with other software. You'll find them in the settings menu:",

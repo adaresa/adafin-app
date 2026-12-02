@@ -1,4 +1,4 @@
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 
 /**
  * Why a WebSocket failed, as far as it can be said without repeating what the
@@ -116,7 +116,7 @@ export const reportSocketFastRetriesExhausted = (
     );
     return;
   }
-  logAndCaptureError(
+  writeErrorLog(
     "WebSocket fast reconnects exhausted while server is reachable; slow retries continue",
     failure.cause,
   );

@@ -1,6 +1,6 @@
 /**
  * Jest `setupFilesAfterEnv` for the unit specs. Every module mocked here is a
- * boundary: it reaches native code, IO, the keychain, the network or Sentry,
+ * boundary: it reaches native code, IO, the keychain or the network,
  * and its callers do not depend on its result. App logic is never mocked here:
  * a spec opts in with one `jest.mock` from `test-utils/`. A spec about one of
  * these modules calls `jest.unmock`.
@@ -24,9 +24,6 @@ jest.mock(
 );
 jest.mock("i18next", () =>
   jest.requireActual("@/test-utils/i18next").identityI18nextModule(),
-);
-jest.mock("@/utils/sentry", () =>
-  jest.requireActual("@/test-utils/sentry").sentryModule(),
 );
 jest.mock(
   "@expo/react-native-action-sheet",

@@ -29,20 +29,14 @@ export const SENSITIVE_SETTING_KEYS: ReadonlySet<keyof Settings> = new Set([
 ] as const);
 
 /**
- * Settings an unlocked plugin default must never seed. Crash-report consent
- * can only change by explicit user action (or an admin lock): the intro sheet
- * is the opt-out surface and it is available before the first plugin sync
- * happens at login, so a deferred seed would silently re-enable reporting
- * over the user's explicit opt-out.
- *
- * Nor the secrets: the settings belong to the device, so a seeded key stayed
+ * Settings an unlocked plugin default must never seed: the secrets. The
+ * settings belong to the device, so a seeded key stayed
  * for every account signed in after the one it was served to. They apply at
  * read time instead, while the plugin serves them to whoever is signed in.
  */
-const NEVER_SEED_KEYS: ReadonlySet<keyof Settings> = new Set([
-  "sentryEnabled",
-  ...SENSITIVE_SETTING_KEYS,
-]);
+const NEVER_SEED_KEYS: ReadonlySet<keyof Settings> = new Set(
+  SENSITIVE_SETTING_KEYS,
+);
 
 /**
  * Effective settings, in precedence order:

@@ -1717,7 +1717,7 @@ const LibraryNotFound = () => {
 /**
  * The route answers any one-word link, so its id is checked before anything is
  * asked of the server: the music notification's link on Android reached it as
- * the library "notification.click" (Sentry REACT-NATIVE-EM and EN). Covered by
+ * the library "notification.click". Covered by
  * components/library/libraryPage.test.tsx.
  */
 const Page = () => {

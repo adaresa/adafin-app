@@ -127,7 +127,7 @@ test("a one-word link lands on the library screen with that word as its id", () 
 });
 
 describe("the music notification", () => {
-  // Sentry REACT-NATIVE-EM and EN: tapped while the app ran in the background,
+  // tapped while the app ran in the background,
   // it opened the library screen, which asked the server for the item
   // "notification.click".
   test("brings back a running app without taking it anywhere", async () => {

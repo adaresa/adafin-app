@@ -462,6 +462,6 @@ class CastModule : Module() {
     }
 
     private companion object {
-        const val TAG = "StreamyfinCast"
+        const val TAG = "AdafinCast"
     }
 }

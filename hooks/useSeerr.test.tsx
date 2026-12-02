@@ -40,7 +40,7 @@ const answering = (body: string) => {
 // What stands in front of a Seerr answers in its place, with a 200: a
 // proxy's login page, a URL that points at the web app rather than the API.
 // The body then reached Discover as the sliders and crashed its render
-// (Sentry REACT-NATIVE-8V).
+//.
 describe("SeerrApi.discoverSettings", () => {
   test("gives the sliders the server sends", async () => {
     const sliders = [

@@ -194,7 +194,7 @@ describe.each([
 ])("on a %s", (_platform, isTV) => {
   beforeEach(() => stubReactNative({ OS: "android", isTV }));
 
-  // Sentry REACT-NATIVE-EM and EN: the music notification's link reached this
+  // the music notification's link reached this
   // route as the library "notification.click", which was asked for as an item,
   // then as the parent of the filters.
   test("asks the server for nothing when the library id is not one", async () => {

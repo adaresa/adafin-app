@@ -83,7 +83,7 @@ describe("ServerUrlProvider", () => {
     expect(screen.getByText("local")).toBeTruthy();
   });
 
-  // REACT-NATIVE-6C: installs already hold a local address saved without its
+  // installs already hold a local address saved without its
   // scheme. Switching to it made it the API base path, which nothing can
   // parse, and the app crashed at every launch on home Wi-Fi.
   test.each(["192.168.1.10", "192.168.1.10:8096", "localhost:8096"])(

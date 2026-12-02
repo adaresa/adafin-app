@@ -381,7 +381,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
     private fun ensureMediaPlayback() {
         if (!backgroundPlaybackEnabled || mediaPlayback != null) return
-        mediaPlayback = MediaPlaybackController(context, mediaPlaybackTarget, "StreamyfinPlayer").also {
+        mediaPlayback = MediaPlaybackController(context, mediaPlaybackTarget, "AdafinPlayer").also {
             it.start()
         }
     }

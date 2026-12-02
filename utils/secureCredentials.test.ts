@@ -1,4 +1,4 @@
-jest.mock("./log", () => ({ logAndCaptureError: jest.fn() }));
+jest.mock("./log", () => ({ writeErrorLog: jest.fn() }));
 
 import * as SecureStore from "expo-secure-store";
 
@@ -57,7 +57,7 @@ describe("getCredentialOrForgetAccount", () => {
     expect(listedAccounts()).toEqual(["a"]);
   });
 
-  // REACT-NATIVE-2K: the account was on the list, its credential was not in
+  // the account was on the list, its credential was not in
   // the keychain, and every attempt to pick it failed with "No saved
   // credential found" while the tile stayed where it was.
   test("forgets an account that is listed without a credential", async () => {

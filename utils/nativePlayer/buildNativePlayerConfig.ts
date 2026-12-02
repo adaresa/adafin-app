@@ -51,7 +51,7 @@ import {
   getMpvAudioId,
 } from "@/utils/jellyfin/subtitleUtils";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { COMMON_SUBTITLE_LANGUAGES } from "@/utils/opensubtitles/api";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import { SEGMENT_SKIP_KEY, SEGMENT_SKIPPED_KEY } from "@/utils/segments";
@@ -571,9 +571,7 @@ export async function buildNativePlayerConfig(params: {
       } catch (error) {
         // Subtitles are optional: an unexpected failure here plays the stream
         // without sidecars, rather than not at all.
-        logAndCaptureError("NativePlayer subtitle linking failed", error, {
-          itemId: item.Id,
-        });
+        writeErrorLog("NativePlayer subtitle linking failed", error);
       }
     }
   }

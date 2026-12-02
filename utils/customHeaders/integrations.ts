@@ -1,5 +1,5 @@
 import { LEGACY_SEERR_HEADERS_NAME } from "@/constants/Seerr";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { normalizeCustomHeaders } from "./normalize";
 import {
@@ -44,7 +44,7 @@ function parseHeaderConfig(stored?: string): HeaderConfig {
     // session — this parser can run on every outgoing request.
     if (!reportedCorruptHeaderConfig) {
       reportedCorruptHeaderConfig = true;
-      logAndCaptureError("Custom-header config failed to parse", error);
+      writeErrorLog("Custom-header config failed to parse", error);
     }
     return { ...DEFAULT_CONFIG, customHeaders: [] };
   }
@@ -143,7 +143,7 @@ export function makeIntegrationHeadersReadableWhileLocked(): void {
       deleteSecureCustomHeaderValues(moved.replaced);
     }
   } catch (error) {
-    logAndCaptureError("Moving the integration header values failed", error);
+    writeErrorLog("Moving the integration header values failed", error);
   }
 }
 

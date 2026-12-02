@@ -68,7 +68,7 @@ internal class SdkChannelPort(
     }
 
     companion object {
-        private const val TAG = "StreamyfinCast"
+        private const val TAG = "AdafinCast"
         private const val SEND_REFUSED = "The receiver did not take the message"
 
         fun of(session: CastSession) = SdkChannelPort(

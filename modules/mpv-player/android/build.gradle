@@ -18,13 +18,13 @@ expoModule {
 }
 
 // Tier 1 builds only (e2e/README.md, "Fake Cast receivers"): fake receivers in place of the Cast SDK's.
-// Passed as -PstreamyfinFakeCastDevices=true, or ORG_GRADLE_PROJECT_streamyfinFakeCastDevices=true; no
+// Passed as -PadafinFakeCastDevices=true, or ORG_GRADLE_PROJECT_adafinFakeCastDevices=true; no
 // store build sets it.
-def fakeCastDevices = (findProperty("streamyfinFakeCastDevices") ?: "false").toString().toBoolean()
+def fakeCastDevices = (findProperty("adafinFakeCastDevices") ?: "false").toString().toBoolean()
 // A store build refuses them, whatever lingers in its environment: EAS names the profile it builds.
 def easBuildProfile = System.getenv("EAS_BUILD_PROFILE") ?: ""
 if (fakeCastDevices && easBuildProfile.startsWith("production")) {
-  throw new GradleException("streamyfinFakeCastDevices is set for the store profile '${easBuildProfile}': fake Cast receivers never ship")
+  throw new GradleException("adafinFakeCastDevices is set for the store profile '${easBuildProfile}': fake Cast receivers never ship")
 }
 
 android {
@@ -56,7 +56,7 @@ android {
       inputs.dir(nativeFixtures).withPropertyName("nativeSubtitleFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
       systemProperty "nativeSubtitleFixtures", nativeFixtures.absolutePath
       // What the build asked for, so FakeCastDevicesWiringTest can check BuildConfig against it.
-      systemProperty "streamyfinFakeCastDevices", fakeCastDevices.toString()
+      systemProperty "adafinFakeCastDevices", fakeCastDevices.toString()
     }
   }
   sourceSets {

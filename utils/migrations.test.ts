@@ -1,9 +1,8 @@
-// The log module reaches Sentry and MMKV, so it is stubbed with the surface
+// The log module reaches MMKV, so it is stubbed with the surface
 // this spec's module under test actually calls.
 const errors: string[] = [];
 jest.mock("@/utils/log", () => ({
   writeToLog: () => undefined,
-  logAndCaptureError: () => undefined,
   writeInfoLog: () => undefined,
   writeErrorLog: (message: string) => void errors.push(message),
   writeDebugLog: () => undefined,

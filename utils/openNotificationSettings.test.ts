@@ -2,7 +2,7 @@ import { Linking } from "react-native";
 import { openNotificationSettings } from "./openNotificationSettings";
 
 jest.mock("expo-application", () => ({
-  applicationId: "com.fredrikburmester.streamyfin",
+  applicationId: "com.kvaus.adafin",
 }));
 
 describe("opening the phone's notification settings", () => {
@@ -24,7 +24,7 @@ describe("opening the phone's notification settings", () => {
       [
         {
           key: "android.provider.extra.APP_PACKAGE",
-          value: "com.fredrikburmester.streamyfin",
+          value: "com.kvaus.adafin",
         },
       ],
     );

@@ -23,7 +23,7 @@ import type { makeApi } from "@/test-utils/jellyfinApi";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { JELLYFIN_CAST_NAMESPACE } from "@/utils/cast/jellyfinReceiver";
 import { isExpectedError } from "@/utils/errors";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { enterVideoSession } from "@/utils/videoSession";
 import { MusicPlayerProvider, useMusicPlayer } from "./MusicPlayerProvider";
@@ -385,7 +385,7 @@ beforeEach(() => {
   mockNative.setupDelayMs = 0;
   mockStream.delayMs = 0;
   mockNative.repeatModes = [];
-  (logAndCaptureError as jest.Mock).mockClear();
+  (writeErrorLog as jest.Mock).mockClear();
   getDefaultStore().set(userAtom, { Id: "user", ServerId: "server" });
   api.mock.reset();
   api.mock.onPost().reply(204);
@@ -1038,7 +1038,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
   });
 
   // Seen on an iPhone: an album cast before the phone ever played music has no
-  // native player, and a reset before setup rejects into Sentry.
+  // native player, and a reset before setup rejects.
   test("handing back a queue the phone never played resets nothing and logs nothing", async () => {
     await castAlbum();
     await receiverStatus("t2", "playing", 30);
@@ -1047,7 +1047,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
     await settle();
 
     expect(mockNative.calls).not.toContain("reset");
-    expect(logAndCaptureError).not.toHaveBeenCalled();
+    expect(writeErrorLog).not.toHaveBeenCalled();
     expect(player.currentTrack?.Id).toBe("t2");
   });
 
@@ -1066,7 +1066,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
 
     expect(mockNative.calls).toEqual(["reset"]);
     expect(nativeIds()).toEqual([]);
-    expect(logAndCaptureError).not.toHaveBeenCalled();
+    expect(writeErrorLog).not.toHaveBeenCalled();
   });
 
   // The reattach of a restored queue ends with a live service: the reset of a
@@ -1084,7 +1084,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
     });
 
     expect(mockNative.calls).toEqual(["setupPlayer", "reset"]);
-    expect(logAndCaptureError).not.toHaveBeenCalled();
+    expect(writeErrorLog).not.toHaveBeenCalled();
   });
 
   // Seen on an iPhone: the app went to the background, the TV played on, and
@@ -1690,7 +1690,7 @@ describe("MusicPlayerProvider and a Cast session", () => {
 });
 
 describe("MusicPlayerProvider and the native queue", () => {
-  // Sentry REACT-NATIVE-AW. Playback starts on one track and the rest of the
+  // Playback starts on one track and the rest of the
   // queue is added in the background, a network round trip per track, so the
   // native queue is shorter than the one on screen for a while. Tapping a row
   // further down asked the native side to insert at the row's index.
@@ -2435,7 +2435,7 @@ describe("MusicPlayerProvider native player setup", () => {
   });
 
   // Starting while the app is backgrounded is an expected outcome on Android:
-  // it belongs in the local log and never in Sentry.
+  // it is logged as expected.
   test("a start refused for the background is logged as an expected error", async () => {
     mockNative.setupError = nativeError(
       "android_cannot_setup_player_in_background",
@@ -2444,7 +2444,7 @@ describe("MusicPlayerProvider native player setup", () => {
 
     await run((p) => p.playQueue([TRACK]));
 
-    const logged = (logAndCaptureError as jest.Mock).mock.calls;
+    const logged = (writeErrorLog as jest.Mock).mock.calls;
     expect(logged).toHaveLength(1);
     expect(isExpectedError(logged[0][1])).toBe(true);
   });
@@ -2455,7 +2455,7 @@ describe("MusicPlayerProvider native player setup", () => {
 
     await run((p) => p.playQueue([TRACK]));
 
-    const logged = (logAndCaptureError as jest.Mock).mock.calls;
+    const logged = (writeErrorLog as jest.Mock).mock.calls;
     expect(logged).toHaveLength(1);
     expect(isExpectedError(logged[0][1])).toBe(false);
   });

@@ -99,7 +99,7 @@ describe("custom links", () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
-  // Sentry REACT-NATIVE-CE: the address is whatever the admin typed, and one
+  // the address is whatever the admin typed, and one
   // without a scheme was handed to the in-app browser, whose rejection nothing
   // caught. The tap did nothing at all.
   it("says so when a link has no scheme, without guessing one", async () => {
@@ -298,8 +298,8 @@ describe("useMenuLinks", () => {
   });
 
   // A server with its web client turned off (hostwebclient=false) has no
-  // config.json. The request was retried three times and each opening of
-  // More sent a Sentry event; the custom links page it replaced caught it.
+  // config.json, and the request was retried three times on each opening of
+  // More.
   it("gives no links, once and without an error, when the server has no web config", async () => {
     mockGetConfig.mockRejectedValue(httpError(404));
     const onError = jest.fn();

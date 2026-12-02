@@ -34,8 +34,7 @@ function wikidataError(message: string, retryAfterMs?: number): WikidataError {
   error.retryAfterMs = retryAfterMs;
   // The badge is decoration and Wikidata is a third party the user can't do
   // anything about: 429s are Wikimedia throttling by design, 403s its UA
-  // policy. Failures still propagate for React Query's Retry-After retry —
-  // they just never become Sentry events.
+  // policy. Failures still propagate for React Query's Retry-After retry.
   return markExpectedError(error);
 }
 
