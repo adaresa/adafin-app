@@ -1,7 +1,7 @@
 import { lacksMediaSource } from "./downloadRequest";
 
 describe("lacksMediaSource", () => {
-  // Sentry REACT-NATIVE-FX: the server lists no media source for an item it
+  // the server lists no media source for an item it
   // cannot play (a folder, a photo, a book), the download sheet opened all the
   // same, and confirming it threw "No api or user or item".
   test("turns down a single item the server gave no media source for", () => {

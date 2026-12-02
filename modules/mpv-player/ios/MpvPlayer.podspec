@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name             = 'MpvPlayer'
   s.version          = '1.0.0'
-  s.summary          = 'MPV-based video player for Streamyfin (Expo module)'
-  s.author           = 'Streamyfin'
-  s.homepage         = 'https://github.com/streamyfin/streamyfin'
+  s.summary          = 'MPV-based video player for Adafin (Expo module)'
+  s.author           = 'Adafin'
+  s.homepage         = 'https://github.com/adaresa/adafin-app'
   s.platforms        = { :ios => '15.1', :tvos => '15.1' }
   s.source           = { git: '' }
   s.static_framework = true
@@ -15,13 +15,13 @@ Pod::Spec.new do |s|
   # simulator), so this is the same pod the app linked through the library.
   s.ios.dependency 'google-cast-sdk', '~> 4.8'
 
-  # Tier 1 builds only (e2e/README.md, "Fake Cast receivers"): `STREAMYFIN_FAKE_CAST_DEVICES=1 pod install`
+  # Tier 1 builds only (e2e/README.md, "Fake Cast receivers"): `ADAFIN_FAKE_CAST_DEVICES=1 pod install`
   # compiles fake receivers in place of the Cast SDK's. No store build sets it.
-  fake_cast_devices = ENV['STREAMYFIN_FAKE_CAST_DEVICES'] == '1'
+  fake_cast_devices = ENV['ADAFIN_FAKE_CAST_DEVICES'] == '1'
   # A store build refuses them, whatever lingers in its environment: EAS names the profile it builds.
   eas_build_profile = ENV['EAS_BUILD_PROFILE'].to_s
   if fake_cast_devices && eas_build_profile.start_with?('production')
-    raise "STREAMYFIN_FAKE_CAST_DEVICES is set for the store profile '#{eas_build_profile}': fake Cast receivers never ship"
+    raise "ADAFIN_FAKE_CAST_DEVICES is set for the store profile '#{eas_build_profile}': fake Cast receivers never ship"
   end
   # The define stays in the Pods configuration until `pod install` runs again, and an archive
   # skips the check above: a tier 1 install refuses any archive (Xcode archives with ACTION=install).
@@ -31,7 +31,7 @@ Pod::Spec.new do |s|
       name: 'Refuse fake Cast receivers in an archive',
       execution_position: :before_compile,
       always_out_of_date: '1',
-      script: 'if [ "$ACTION" = "install" ]; then echo "error: fake Cast receivers never ship: run pod install again without STREAMYFIN_FAKE_CAST_DEVICES"; exit 1; fi'
+      script: 'if [ "$ACTION" = "install" ]; then echo "error: fake Cast receivers never ship: run pod install again without ADAFIN_FAKE_CAST_DEVICES"; exit 1; fi'
     }
   end
 

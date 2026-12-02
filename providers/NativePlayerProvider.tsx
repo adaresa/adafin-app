@@ -137,7 +137,7 @@ import {
   resolveAudioSwitch,
   type SubtitleSelectablePlayer,
 } from "@/utils/jellyfin/subtitleUtils";
-import { logAndCaptureError, writeErrorLog, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import { applyLoadEvent } from "@/utils/nativePlayer/applyLoadEvent";
 import { applyProgressTick } from "@/utils/nativePlayer/applyProgressTick";
 import {
@@ -390,7 +390,7 @@ const mapSearchResults = (
  * Waits, briefly, for a native player that is closing to be gone. On iOS the
  * module keeps its session until the cross-dissolve of the closing player has
  * ended, a few hundred ms after onDismiss tore the JS session down, and
- * refuses a new player until then (Sentry REACT-NATIVE-BR). Android drops it
+ * refuses a new player until then. Android drops it
  * within the pass that emits onDismiss. Past the wait the present goes ahead,
  * and a refusal then is reported as before.
  */
@@ -1335,9 +1335,7 @@ const NativePlayerProviderInner: React.FC<{
           !requestedOver.offline &&
           !requestedOver.cachedToEnd,
       }).catch((error) => {
-        logAndCaptureError("NativePlayer config build failed", error, {
-          offline: req.offline,
-        });
+        writeErrorLog("NativePlayer config build failed", error);
         return null;
       });
       // A newer play took over while this one's stream failed: not a
@@ -1430,7 +1428,7 @@ const NativePlayerProviderInner: React.FC<{
       // player. Closed any other way (the close button, an error, the sleep
       // timer) the request is dropped: presenting would reopen a player that
       // was just closed, and iOS refuses it while that one still fades out
-      // (Sentry REACT-NATIVE-BR).
+      //.
       const continuesAfterStreamEnd = (closed: NativeSession | null) =>
         closed !== null &&
         lastDismissalRef.current?.session === closed &&
@@ -1549,9 +1547,7 @@ const NativePlayerProviderInner: React.FC<{
             replace: !!options.replace,
           });
         } else {
-          logAndCaptureError("NativePlayer present/load failed", error, {
-            replace: !!options.replace,
-          });
+          writeErrorLog("NativePlayer present/load failed", error);
         }
         const outcome = resolveFailedPresentation({
           sessionIsCurrent: sessionRef.current === session,
@@ -2662,9 +2658,7 @@ const NativePlayerProviderInner: React.FC<{
         playAdjacentItem(session, next).then(onSwapSettled, (error) => {
           // A swap that throws would otherwise leave the session marked as
           // advanced, and every later countdown on it ignored.
-          logAndCaptureError("NativePlayer next episode swap failed", error, {
-            itemId: next.Id,
-          });
+          writeErrorLog("NativePlayer next episode swap failed", error);
           onSwapSettled();
         });
       }),
@@ -2776,13 +2770,7 @@ const NativePlayerProviderInner: React.FC<{
       }),
 
       addNativePlayerListener("onError", (payload) => {
-        const session = sessionRef.current;
-        logAndCaptureError("NativePlayer playback error", payload.error, {
-          container: session?.stream?.mediaSource?.Container,
-          transcoding: !!session?.stream?.mediaSource?.TranscodingUrl,
-          offline: session?.offline,
-          itemType: session?.item?.Type,
-        });
+        writeErrorLog("NativePlayer playback error", payload.error);
       }),
 
       addNativePlayerListener("onPlaybackEnded", (payload) => {

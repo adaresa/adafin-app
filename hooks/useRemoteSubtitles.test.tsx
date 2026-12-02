@@ -119,7 +119,7 @@ describe("useRemoteSubtitles — who may search on the server", () => {
     expect(mockSearchRemoteSubtitles).toHaveBeenCalledTimes(1);
   });
 
-  // REACT-NATIVE-7M: the request went out, came back 403, was reported, and
+  // the request went out, came back 403, was reported, and
   // the screen blamed a missing subtitle provider.
   test("does not ask the server for a user who may not, and says why", async () => {
     mockUser = withoutPermission;

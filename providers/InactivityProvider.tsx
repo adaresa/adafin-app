@@ -48,7 +48,7 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
   const { logout } = useJellyfin();
   // Only a signed-in user can be signed out. On the login screen the sign-out
   // tore down the server the form was signing in to, and the next Log in
-  // threw "API not initialized" (REACT-NATIVE-104).
+  // threw "API not initialized".
   const userId = useAtomValue(userAtom)?.Id;
   // The local settings load after the first render; until then the timeout
   // is not known, only a plugin lock restored with the session.

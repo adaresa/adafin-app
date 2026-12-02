@@ -167,7 +167,7 @@ it("adds an episode to a stored database that lacks its series", () => {
 // path that names another app's directory.
 it("leaves every stored path alone on Android", () => {
   require("@/test-utils/reactNative").stubReactNative({ OS: "android" });
-  const files = "file:///data/user/0/com.fredrikburmester.streamyfin/files/";
+  const files = "file:///data/user/0/com.kvaus.adafin/files/";
   const other = "file:///data/user/0/com.other.app/files/some_movie_1999.mp4";
   jest.requireMock("expo-file-system").Paths.document.uri = files;
   storage.set(

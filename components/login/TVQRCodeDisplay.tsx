@@ -28,7 +28,7 @@ interface TVQRCodeDisplayProps {
 
 /**
  * The TV side of Quick Connect: the code, and a QR code a phone scans to
- * approve it, with the Streamyfin app or with the camera and the server's web
+ * approve it, with this app or with the camera and the server's web
  * client. The TV then signs in by itself; no password crosses the network.
  */
 export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({

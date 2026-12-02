@@ -1,5 +1,5 @@
-import { SEERR_REPORT_THROTTLE_MS } from "@/constants/Sentry";
-import { markErrorReported, markExpectedError } from "@/utils/errors";
+import { SEERR_REPORT_THROTTLE_MS } from "@/constants/Logs";
+import { markExpectedError } from "@/utils/errors";
 
 /**
  * Whether a Seerr answer is one it gives in the normal course of business,
@@ -46,18 +46,12 @@ interface SeerrFailure {
 }
 
 /**
- * Settles, for one failed Seerr response, who reports it, and marks the
- * error accordingly, because the error goes on from the interceptor into
- * React Query, whose own handler (utils/reportDataError.ts) reports whatever
- * reaches it unmarked:
- * - an expected answer is marked expected, and nobody reports it
+ * Settles, for one failed Seerr response, whether it is logged:
+ * - an expected answer is marked expected, and not logged
  * - a repeat of a failure handed to `report` less than
  *   SEERR_REPORT_THROTTLE_MS ago (a retry is a new error object for the same
- *   failure) is marked reported: its twin was already dealt with
- * - anything else goes to `report`, which is expected to mark it
- *
- * Leaving the first two unmarked is what made a missing rating an issue, and
- * every other Seerr failure two.
+ *   failure) is dropped: its twin was already logged
+ * - anything else goes to `report`
  */
 export const settleSeerrFailure = <T extends SeerrFailure>(
   error: T,
@@ -73,10 +67,7 @@ export const settleSeerrFailure = <T extends SeerrFailure>(
   }
   const key = `${status}|${path}`;
   const last = recentSeerrReports.get(key);
-  if (last !== undefined && now - last < SEERR_REPORT_THROTTLE_MS) {
-    markErrorReported(error);
-    return;
-  }
+  if (last !== undefined && now - last < SEERR_REPORT_THROTTLE_MS) return;
   recentSeerrReports.set(key, now);
   report(error);
 };

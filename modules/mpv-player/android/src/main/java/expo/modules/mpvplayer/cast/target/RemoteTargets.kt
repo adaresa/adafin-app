@@ -9,11 +9,11 @@ import expo.modules.mpvplayer.cast.engine.mainLooperSchedule
 
 /** Gives the shared hub its port, once per Cast context: every module instance and the debug probe come through here. */
 object RemoteTargets {
-    /** Set by `-PstreamyfinFakeCastDevices=true` for tier 1 builds (e2e/README.md); store profiles refuse it. */
+    /** Set by `-PadafinFakeCastDevices=true` for tier 1 builds (e2e/README.md); store profiles refuse it. */
     val fakeDevices: Boolean = BuildConfig.FAKE_CAST_DEVICES
 
     const val FAKE_RECEIVERS_WARNING = "Fake Cast receivers in place of the Cast SDK's: this is a tier 1 build"
-    private const val TAG = "StreamyfinCast"
+    private const val TAG = "AdafinCast"
 
     private var installedFor: CastContext? = null
 

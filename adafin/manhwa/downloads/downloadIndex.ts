@@ -242,10 +242,6 @@ export const downloadStatus = (
   return "none";
 };
 
-/** Whether the chapter can be read from disk. */
-export const isReadableOffline = (record: DownloadRecord | undefined) =>
-  Boolean(record?.copy);
-
 /**
  * What the server's chapter list says about a downloaded chapter: its
  * current number, page count and hash, its reading progress, and whether the

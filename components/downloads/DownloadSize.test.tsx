@@ -36,7 +36,7 @@ describe("DownloadSize", () => {
     expect(screen.getByText((3072).bytesToReadable())).toBeTruthy();
   });
 
-  // REACT-NATIVE-4N: every header render re-ran an effect that added the
+  // every header render re-ran an effect that added the
   // sizes up again and set state, which is where React gave up with "Maximum
   // update depth exceeded" when something kept re-rendering the header.
   test("a render with the same items does not add them up again", async () => {

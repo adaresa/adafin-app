@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { makeApi } from "@/test-utils/jellyfinApi";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import {
   getStudioItems,
   nextStartIndex,
@@ -141,7 +141,7 @@ describe("searchPeople", () => {
     api.mock.onGet().reply(500);
 
     expect(await searchPeople({ api, query: "tom" })).toEqual([]);
-    expect(logAndCaptureError).toHaveBeenCalledTimes(1);
+    expect(writeErrorLog).toHaveBeenCalledTimes(1);
   });
 
   test("stays quiet when the next keystroke aborts the request", async () => {
@@ -157,7 +157,7 @@ describe("searchPeople", () => {
     });
 
     expect(people).toEqual([]);
-    expect(logAndCaptureError).not.toHaveBeenCalled();
+    expect(writeErrorLog).not.toHaveBeenCalled();
   });
 });
 
@@ -226,7 +226,7 @@ describe("searchStudios", () => {
     api.mock.onGet().reply(500);
 
     expect(await searchStudios({ api, query: "pix" })).toEqual([]);
-    expect(logAndCaptureError).toHaveBeenCalledTimes(1);
+    expect(writeErrorLog).toHaveBeenCalledTimes(1);
   });
 });
 

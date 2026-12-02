@@ -12,14 +12,12 @@ import { toast } from "sonner-native";
 import { MOST_AWAITED_TITLES } from "@/constants/Notifications";
 import type { AwaitedTitle } from "@/utils/awaitedTitles";
 import { reportDataError } from "@/utils/reportDataError";
-import * as Sentry from "@/utils/sentry";
 import { AWAITED_TITLES_QUERY, useAwaitedTitles } from "./useAwaitedTitles";
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 const mockDelete = jest.fn();
 const mockToastError = jest.mocked(toast.error);
-const mockCapture = jest.mocked(Sentry.captureException);
 
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
@@ -97,7 +95,7 @@ const later = <T,>() => {
   return { promise, resolve, reject };
 };
 
-// The cache and errors wired as the root layout wires them, so what reaches Sentry shows.
+// The cache and errors wired as the root layout wires them.
 const reportingClient = () =>
   new QueryClient({
     queryCache: new QueryCache({
@@ -182,11 +180,10 @@ describe("the titles the person waits for", () => {
     const { result } = await renderHook(() => useAwaitedTitles(), { wrapper });
 
     await waitFor(() => expect(result.current.supported).toBe(false));
-    expect(mockCapture).not.toHaveBeenCalled();
   });
 
   // The plugin refuses a title that is already here, or one more than it keeps, on purpose:
-  // the person is told, and Sentry has no defect to hear about.
+  // the person is told.
   it.each([409, 400])(
     "send a refusal on purpose (%i) to nobody",
     async (status) => {
@@ -199,7 +196,6 @@ describe("the titles the person waits for", () => {
       });
 
       expect(mockToastError).toHaveBeenCalled();
-      expect(mockCapture).not.toHaveBeenCalled();
     },
   );
 

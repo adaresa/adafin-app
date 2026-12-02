@@ -12,11 +12,10 @@ jest.mock("@/utils/atoms/api", () => ({
   apiAtom: jest.requireActual("jotai").atom(null),
   userAtom: jest.requireActual("jotai").atom(null),
 }));
-// The log module reaches Sentry and MMKV, so it is stubbed with the surface
+// The log module reaches MMKV, so it is stubbed with the surface
 // settings.ts and what it imports actually call.
 jest.mock("@/utils/log", () => ({
   writeToLog: () => undefined,
-  logAndCaptureError: () => undefined,
   writeInfoLog: () => undefined,
   writeErrorLog: () => undefined,
   writeDebugLog: () => undefined,

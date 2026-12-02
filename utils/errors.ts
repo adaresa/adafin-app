@@ -8,12 +8,11 @@ import { JELLYFIN_ID_PATTERN } from "@/constants/Jellyfin";
 
 /**
  * Marks errors that are user-facing outcomes rather than app defects — a
- * wrong password, a denied permission — so the global React Query error
- * reporting in app/_layout.tsx doesn't send them to Sentry. The underlying
- * technical failure should already have been logged (writeErrorLog /
- * logAndCaptureError) before the marked error is thrown for the UI.
+ * wrong password, a denied permission — so a caller can tell them apart. The
+ * underlying technical failure should already have been logged before the
+ * marked error is thrown for the UI.
  */
-const EXPECTED_ERROR = Symbol.for("streamyfin.expectedError");
+const EXPECTED_ERROR = Symbol.for("adafin.expectedError");
 
 export const markExpectedError = <T>(error: T): T => {
   if (error !== null && typeof error === "object") {
@@ -21,25 +20,6 @@ export const markExpectedError = <T>(error: T): T => {
   }
   return error;
 };
-
-/**
- * Marks errors that have already been sent to Sentry (by logAndCaptureError)
- * so the global React Query handler doesn't report them a second time when
- * they're rethrown into a query/mutation.
- */
-const REPORTED_ERROR = Symbol.for("streamyfin.reportedError");
-
-export const markErrorReported = <T>(error: T): T => {
-  if (error !== null && typeof error === "object") {
-    (error as Record<symbol, unknown>)[REPORTED_ERROR] = true;
-  }
-  return error;
-};
-
-export const isErrorReported = (error: unknown): boolean =>
-  error !== null &&
-  typeof error === "object" &&
-  (error as Record<symbol, unknown>)[REPORTED_ERROR] === true;
 
 // expo/fetch rejects a cancelled request with a plain Error whose message
 // carries the native exception name, not with an AbortError — without this
@@ -118,8 +98,8 @@ const carriesHttpAnswer = (error: Error): boolean => {
 /**
  * True for requests that never got a usable HTTP response — the server is
  * unreachable (LAN-only server while roaming, DNS failure, timeout) or its
- * proxy could not reach it. That is the user's environment, not an app bug,
- * so it must never become a Sentry event. Covers axios errors, React Native's
+ * proxy could not reach it. That is the user's environment, not an app bug.
+ * Covers axios errors, React Native's
  * fetch TypeError and expo/fetch's "fetch failed".
  */
 export const isConnectivityError = (error: unknown): boolean => {
@@ -151,7 +131,8 @@ const isHtmlDocument = (body: unknown): boolean =>
   typeof body === "string" &&
   HTML_DOCUMENT_START.test(body.slice(0, HTML_SNIFF_CHARS));
 
-// Labelled as a page or starting as one, see isGatewayBlockError for why both.
+// Labelled as a page or starting as one: a gateway does not always label its
+// page, and sometimes labels it wrong.
 const isHtmlPage = (response: AxiosResponse): boolean =>
   HTML_CONTENT_TYPE.test(String(response.headers?.["content-type"] ?? "")) ||
   isHtmlDocument(response.data);
@@ -163,50 +144,6 @@ export const isPlainObject = (
   typeof value === "object" &&
   value !== null &&
   Object.getPrototypeOf(value) === Object.prototype;
-
-// The `type` of the problem document (RFC 9457) Cloudflare sends for one of
-// its 1xxx errors to a client that accepts JSON, which axios does: the page
-// of Cloudflare's documentation for that error. The whole value is matched,
-// host included, so a path that only resembles it on another host is not
-// taken for it.
-const CLOUDFLARE_ERROR_TYPE =
-  /^https:\/\/developers\.cloudflare\.com\/(?:[\w-]+\/)*cloudflare-1xxx-errors\/error-1\d{3}\/?$/;
-
-// What axios makes of that document. A body left as text is not looked into:
-// axios parses every JSON body the app asks for.
-const isCloudflareErrorDocument = (body: unknown): boolean =>
-  isPlainObject(body) &&
-  typeof body.type === "string" &&
-  CLOUDFLARE_ERROR_TYPE.test(body.type);
-
-/**
- * True for a 403 that a gateway in front of the server sent in the server's
- * place: a WAF rule, Cloudflare Access, a geo block. Told apart by the body,
- * which is the gateway's HTML page; Jellyfin and Seerr refuse with JSON,
- * plain text or nothing at all, and the app asks neither for HTML. Once such
- * a block is up every route answers the same way, and none of it is
- * something the app can act on.
- *
- * The page is recognised by its content type, or, since a gateway does not
- * always label its page and sometimes labels it wrong, by the body starting
- * as an HTML document. The body is only looked at here: it never goes onto
- * an event, as an error page can name the user's server.
- *
- * Cloudflare sends the same refusal as JSON to a client that accepts it, and
- * that one is recognised by the `type` it names itself with. Nothing else
- * about a JSON 403 counts, the `Server: cloudflare` header least of all:
- * every answer of a server behind Cloudflare carries it, the server's own
- * refusals included.
- *
- * Only 403: a 404 or a 500 with an HTML body can still be the app asking for
- * the wrong path, which is worth a report.
- */
-export const isGatewayBlockError = (error: unknown): boolean => {
-  if (!isAxiosError(error) || error.response?.status !== 403) return false;
-  return (
-    isHtmlPage(error.response) || isCloudflareErrorDocument(error.response.data)
-  );
-};
 
 /**
  * True for a page that a gateway answered with in the server's place, under
@@ -226,18 +163,6 @@ export const isGatewayPageError = (error: unknown): boolean => {
   const { status } = error.response;
   return status >= 200 && status < 300 && isHtmlPage(error.response);
 };
-
-/**
- * True for a failure that comes from where the user is and what stands
- * between them and their server, rather than from the app: no answer, a
- * gateway that could not reach the server, or a gateway that refused the
- * request itself or answered it with a page of its own. Logged locally,
- * never reported.
- */
-export const isEnvironmentError = (error: unknown): boolean =>
-  isConnectivityError(error) ||
-  isGatewayBlockError(error) ||
-  isGatewayPageError(error);
 
 export const isExpectedError = (error: unknown): boolean =>
   error !== null &&
@@ -281,10 +206,8 @@ export type HttpErrorDescription = {
 };
 
 /**
- * The route-level identity of a failed HTTP request, for grouping: an
- * AxiosError is constructed inside axios, so its stack trace has no app
- * frames and Sentry would otherwise file every HTTP failure in the app — any
- * endpoint, any status, any call site — under one issue. Null when the
+ * The route-level identity of a failed HTTP request: method, templated path
+ * and status. Null when the
  * error isn't an HTTP response (not axios, or no response at all).
  */
 export const describeHttpError = (
@@ -400,7 +323,7 @@ const SERVER_PRODUCT =
   /^([A-Za-z][A-Za-z0-9_-]{0,31})(?=$|[\s/(,;])(?:\/(\d{1,5}(?:\.\d{1,5}){0,2})(?![.\d:/]))?/;
 
 // What stands in for a header that was sent and is not repeated, in the
-// brackets utils/sentry's scrubber marks its own cuts with. That a header was
+// brackets the log's other redactions use. That a header was
 // there is half of what it had to say: Kestrel always names itself, so a
 // Server header that is anything else is a proxy's, and one that is missing
 // is a proxy that strips it. Leaving both out made the two read the same.
@@ -465,12 +388,11 @@ const describeContentType = (header: unknown): string | undefined => {
  * problem details, Seerr with a JSON message, a proxy with its own Server
  * header and an HTML page.
  *
- * This goes to Sentry as context, so the body is described and not quoted.
- * A body is text written by a machine the app knows nothing about: a proxy
- * names the host it could not reach, a gateway its zone, a server the path or
- * the name it did not find. utils/sentry's scrubDeep only knows a host by its
- * scheme or as an IPv4 address, and nothing knows a title or a user name, so
- * no cut of that text is safe to send. What is sent instead is the kind of
+ * The log is exportable, so the body is described and not quoted. A body is
+ * text written by a machine the app knows nothing about: a proxy names the
+ * host it could not reach, a gateway its zone, a server the path or the name
+ * it did not find, and nothing knows a title or a user name, so no cut of
+ * that text is safe to keep. What is kept instead is the kind of
  * body, its length, the field names of a JSON object, and the text itself
  * only when it is one of FIXED_RESPONSE_REASONS. An HTML page counts as one
  * under any content type, since a proxy does not always label its page.
@@ -669,10 +591,9 @@ const namesParent = (id: string): boolean => {
  * (skipsParentLookup), or one that carries a fault of its own
  * (carriesItemsQueryFault).
  *
- * Every other 400 and 404 is still reported: a 4xx on one route is what an
- * app bug looks like (SERVER_WIDE_CLIENT_STATUSES in constants/Sentry.ts). A
- * series' 404 among them: Jellyfin sends it for any id that is not a series
- * the user can see, the id of an episode included.
+ * Every other 400 and 404 is not: a 4xx on one route is what an app bug
+ * looks like. A series' 404 among them: Jellyfin sends it for any id that is
+ * not a series the user can see, the id of an episode included.
  */
 export const isStaleIdError = (error: unknown): boolean => {
   if (!isAxiosError(error)) return false;

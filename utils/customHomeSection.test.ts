@@ -139,7 +139,7 @@ describe("an items section", () => {
     expect(mockWriteToLog).not.toHaveBeenCalled();
   });
 
-  // Sentry REACT-NATIVE-1M: the parentId is whatever the admin typed in the
+  // the parentId is whatever the admin typed in the
   // plugin, and Jellyfin refuses anything that is not a GUID with a 400. The
   // phone home then also waited forever on its first two sections.
   test("asks for nothing when its library is not an id", async () => {

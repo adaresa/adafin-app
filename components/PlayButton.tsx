@@ -54,7 +54,7 @@ import { castNotStartedMessage } from "@/utils/cast/receiverLoadErrorMessage";
 import { autoBitrateOn } from "@/utils/cast/remoteQuality";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
 import { resolveMaxStreamingBitrate } from "@/utils/jellyfin/maxStreamingBitrate";
-import { logAndCaptureError, writeErrorLog } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import type { PlayRequest } from "@/utils/nativePlayer/playRequest";
 import { formatDuration, runtimeTicksToMinutes } from "@/utils/time";
 import { Button } from "./Button";
@@ -213,7 +213,7 @@ export const useCastOrDevicePlay = () => {
                       showExpandedControls();
                     }
                   } catch (e) {
-                    logAndCaptureError("Chromecast playback failed", e);
+                    writeErrorLog("Chromecast playback failed", e);
                     Alert.alert(
                       t("player.client_error"),
                       t("player.chromecast_playback_failed"),

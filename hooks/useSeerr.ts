@@ -20,7 +20,7 @@ import {
   customHeadersVersionAtom,
   getIntegrationHeaders,
 } from "@/utils/customHeaders";
-import { logAndCaptureError, writeErrorLog, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import { settleSeerrFailure } from "@/utils/seerr/errorReporting";
 import { episodeStillUrl, tmdbImageUrl } from "@/utils/seerr/images";
 import {
@@ -635,16 +635,11 @@ export class SeerrApi {
           // captured are marked instead, so that React Query's own error
           // handler does not report what this one passed over.
           settleSeerrFailure(error, () =>
-            logAndCaptureError("Seerr response error", error, {
-              status,
-              // Relative URLs escape the scheme-anchored scrubber, and search
-              // requests put the user's typed query in the query string.
-              url: path,
-            }),
+            writeErrorLog("Seerr response error", error),
           );
         } else {
           // No response = connectivity; routine when away from the server,
-          // so keep it out of Sentry but in the local log trail.
+          // so a warning, not an error.
           writeToLog("WARN", `Seerr unreachable: ${error.toString()}`);
         }
         if (error.response) {
@@ -690,7 +685,7 @@ export class SeerrApi {
         return config;
       },
       (error) => {
-        logAndCaptureError("Seerr request setup failed", error);
+        writeErrorLog("Seerr request setup failed", error);
         // Without re-rejecting, axios would proceed with an undefined config
         // and fail somewhere unrelated.
         return Promise.reject(error);

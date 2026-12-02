@@ -1,8 +1,6 @@
 /**
- * The languages Adafin is shown in. Upstream's other catalogues stay in the
- * repository so Crowdin updates keep merging, but they still say "Streamyfin",
- * so they are not offered or followed from the device. Add a language here
- * once its strings are renamed.
+ * The languages Adafin is shown in. To add one, add its catalogue to
+ * `translations/` and `i18n.ts`, then list it here.
  */
 export const SHIPPED_LANGUAGES: readonly string[] = ["en"];
 

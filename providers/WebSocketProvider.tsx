@@ -34,7 +34,7 @@ import {
   reportSocketFastRetriesExhausted,
 } from "@/utils/jellyfin/socketFailure";
 import { SocketLifecycle } from "@/utils/jellyfin/socketLifecycle";
-import { logAndCaptureError, writeErrorLog } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 
 // Query keys that depend on the set of library items and should be refreshed
 // when the server reports that the library changed (items added/removed/updated).
@@ -190,9 +190,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       try {
         handler(message.Data, message);
       } catch (error) {
-        logAndCaptureError("WebSocket message handler threw", error, {
-          messageType: message.MessageType,
-        });
+        writeErrorLog("WebSocket message handler threw", error);
       }
     }
   }, []);
@@ -215,7 +213,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     const url = getWebSocketUrl(api.basePath, api.accessToken, deviceId);
     // Not an http(s) base path: go without live updates rather than throw out
     // of this effect, which would unmount every provider below the root. The
-    // address stays out of the message, which becomes a Sentry breadcrumb.
+    // address stays out of the message.
     if (!url) {
       writeErrorLog("WebSocket: server address is not an http(s) URL");
       return;
@@ -315,7 +313,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         // Pub/sub: deliver to every subscriber without coalescing.
         dispatchMessage(message);
       } catch (error) {
-        logAndCaptureError("Error parsing WebSocket message", error);
+        writeErrorLog("Error parsing WebSocket message", error);
       }
     };
     setWs(newWebSocket);
@@ -481,8 +479,8 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
           );
           return;
         }
-        // logAndCaptureError describes the response on the event itself.
-        logAndCaptureError("Posting session capabilities failed", error);
+        // writeErrorLog describes the response on the event itself.
+        writeErrorLog("Posting session capabilities failed", error);
       }
     };
 

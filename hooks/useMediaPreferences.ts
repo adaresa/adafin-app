@@ -23,10 +23,10 @@ import {
 import { buildUserConfigurationPayload } from "@/utils/jellyfin/userConfiguration";
 
 /**
- * The settings that are not really Streamyfin's own: they mirror fields of the
+ * The settings that are not really the app's own: they mirror fields of the
  * Jellyfin user profile.
  *
- * Streamyfin keeps a local copy because it resolves tracks client-side — for
+ * The app keeps a local copy because it resolves tracks client-side — for
  * offline downloads, on the item page before any stream is negotiated, and
  * across three playback engines — none of which can wait on the server's
  * PlaybackInfo answer. jellyfin-web needs no local copy because it does no

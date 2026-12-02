@@ -53,7 +53,7 @@ const guideApi = () => {
 };
 
 const renderGuide = async (seed?: (client: QueryClient) => void) => {
-  /** What the app's own query cache would have handed to Sentry. */
+  /** What the app's own query cache would have handed to its error handler. */
   const errors: Error[] = [];
   // No garbage collection timer nor retry: either keeps Jest from exiting.
   const client = new QueryClient({
@@ -77,7 +77,7 @@ const renderGuide = async (seed?: (client: QueryClient) => void) => {
 };
 
 describe("LiveTvGuidePage", () => {
-  // Sentry REACT-NATIVE-FG: the guide mounted before the api was restored and
+  // the guide mounted before the api was restored and
   // handed the null api to the SDK, which threw "Cannot read property
   // 'configuration' of null".
   test("does not ask for the channels before the api is there", async () => {

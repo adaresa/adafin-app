@@ -9,9 +9,9 @@ import org.junit.Assume.assumeFalse
 import org.junit.Test
 
 // A store build must reach the real receivers: the fake ones exist only when the build asked for
-// them with -PstreamyfinFakeCastDevices=true, which Gradle also hands the tests as a system property.
+// them with -PadafinFakeCastDevices=true, which Gradle also hands the tests as a system property.
 class FakeCastDevicesWiringTest {
-    private val askedForFakes = System.getProperty("streamyfinFakeCastDevices") == "true"
+    private val askedForFakes = System.getProperty("adafinFakeCastDevices") == "true"
     private val schedule: (Long, () -> Unit) -> (() -> Unit) = { _, _ -> {} }
 
     @Test

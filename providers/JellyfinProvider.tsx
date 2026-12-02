@@ -51,12 +51,7 @@ import {
   migrateLegacyServerAddress,
 } from "@/utils/jellyfin/legacyServerAddress";
 import { endsSession } from "@/utils/jellyfin/sessionExpiry";
-import {
-  logAndCaptureError,
-  writeErrorLog,
-  writeInfoLog,
-  writeToLog,
-} from "@/utils/log";
+import { writeErrorLog, writeInfoLog, writeToLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { inRegistrationOrder } from "@/utils/pushRegistration";
@@ -108,7 +103,6 @@ const describeRequestError = (error: unknown): string => {
 
 // Re-exported so the many importers of the atoms from here keep working.
 export { apiAtom, userAtom };
-export const wsAtom = atom<WebSocket | null>(null);
 export const cacheVersionAtom = atom<number>(0);
 // Set by a login flow that wants the account saved: the protection picker
 // shows AFTER the session is authorized (the login screen unmounts on
@@ -611,9 +605,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         }
       } catch (error) {
         // Wrong credentials and unreachable servers are the user's input and
-        // environment, not app defects — log them as WARN locally. Nothing
-        // here reaches Sentry directly; unexpected errors rethrown below are
-        // reported once by the global mutation handler.
+        // environment, not app defects, so they are logged as WARN.
         writeToLog(
           axios.isAxiosError(error) &&
             (!error.response || error.response.status === 401)
@@ -623,8 +615,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         );
         if (axios.isAxiosError(error)) {
           // What's thrown from here is only a translated message for the
-          // login form, so it's marked expected to keep it out of Sentry's
-          // global mutation handler.
+          // login form, so it's marked expected.
           switch (error.response?.status) {
             case 401:
               throw markExpectedError(
@@ -1109,7 +1100,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       } catch (e) {
         // A failure here silently drops the user into an unauthenticated
         // state at launch, so it must be visible in crash reports.
-        logAndCaptureError("Jellyfin startup initialization failed", e);
+        writeErrorLog("Jellyfin startup initialization failed", e);
       } finally {
         setInitialLoaded(true);
       }

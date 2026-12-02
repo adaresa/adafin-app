@@ -29,7 +29,7 @@ describe("canSearchServerSubtitles", () => {
     ).toBe(true);
   });
 
-  // REACT-NATIVE-7M: the permission is off by default, and the search was
+  // the permission is off by default, and the search was
   // offered and sent anyway, to come back as a 403.
   test("a user without it may not", () => {
     expect(

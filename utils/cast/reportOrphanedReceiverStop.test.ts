@@ -30,7 +30,7 @@ const receiverSession = (overrides: Record<string, unknown> = {}) => ({
 
 const phoneSession = {
   Id: "session-phone",
-  Client: "Streamyfin",
+  Client: "Adafin",
   UserId: "user-1",
   DeviceName: "Android",
   DeviceId: "phone-1",

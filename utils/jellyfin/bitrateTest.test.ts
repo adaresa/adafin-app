@@ -465,7 +465,7 @@ describe("a detection", () => {
     const axiosInstance = axios.create();
     const lan = Object.assign(
       new Jellyfin({
-        clientInfo: { name: "streamyfin-tests", version: "0.0.0" },
+        clientInfo: { name: "adafin-tests", version: "0.0.0" },
         deviceInfo: { name: "test-device", id: "device-1" },
       }).createApi("http://192.168.1.20:8096", "SECRET_TOKEN", axiosInstance),
       { mock: new MockAdapter(axiosInstance) },

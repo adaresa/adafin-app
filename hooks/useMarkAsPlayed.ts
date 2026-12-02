@@ -1,7 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { useHaptic } from "./useHaptic";
 import { usePlaybackManager } from "./usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgressCache";
@@ -55,10 +55,7 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
       } catch (error) {
         // The optimistic update is rolled back, so without a report this
         // user action fails with zero trace anywhere.
-        logAndCaptureError("Marking item played/unplayed failed", error, {
-          played,
-          itemCount: itemIds.length,
-        });
+        writeErrorLog("Marking item played/unplayed failed", error);
         for (const { queries } of previousQueriesByItemId) {
           for (const [queryKey, data] of queries) {
             queryClient.setQueryData(queryKey, data);

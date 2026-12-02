@@ -135,25 +135,10 @@ export const updateNativePlayerNextEpisode = (
 ): Promise<void> =>
   NativePlayerNativeModule?.updateNextEpisode(next) ?? Promise.resolve();
 
-export const updateNativePlayerChapters = (
-  chapters: NativePlayerChapter[],
-): Promise<void> =>
-  NativePlayerNativeModule?.updateChapters(chapters) ?? Promise.resolve();
-
-export const updateNativePlayerTrickplay = (
-  trickplay: NativePlayerTrickplay | null,
-): Promise<void> =>
-  NativePlayerNativeModule?.updateTrickplay(trickplay) ?? Promise.resolve();
-
 export const updateNativePlayerTrackMenus = (
   menus: NativePlayerTrackMenus,
 ): Promise<void> =>
   NativePlayerNativeModule?.updateTrackMenus(menus) ?? Promise.resolve();
-
-export const updateNativePlayerMetadata = (
-  metadata: NativePlayerMetadata,
-): Promise<void> =>
-  NativePlayerNativeModule?.updateMetadata(metadata) ?? Promise.resolve();
 
 export const updateNativePlayerEpisodeList = (
   episodes: NativePlayerEpisodeListItem[],
@@ -198,12 +183,6 @@ export const nativePlayerSeekTo = (positionSec: number): Promise<void> =>
 export const nativePlayerSetSpeed = (speed: number): Promise<void> =>
   NativePlayerNativeModule?.setSpeed(speed) ?? Promise.resolve();
 
-export const nativePlayerGetCurrentPosition = (): Promise<number> =>
-  NativePlayerNativeModule?.getCurrentPosition() ?? Promise.resolve(0);
-
-export const nativePlayerGetDuration = (): Promise<number> =>
-  NativePlayerNativeModule?.getDuration() ?? Promise.resolve(0);
-
 export const nativePlayerGetSubtitleTracks = (): Promise<SubtitleTrack[]> =>
   NativePlayerNativeModule?.getSubtitleTracks() ?? Promise.resolve([]);
 
@@ -213,11 +192,5 @@ export const nativePlayerSetSubtitleTrack = (mpvId: number): Promise<void> =>
 export const nativePlayerDisableSubtitles = (): Promise<void> =>
   NativePlayerNativeModule?.disableSubtitles() ?? Promise.resolve();
 
-export const nativePlayerGetAudioTracks = (): Promise<AudioTrack[]> =>
-  NativePlayerNativeModule?.getAudioTracks() ?? Promise.resolve([]);
-
 export const nativePlayerSetAudioTrack = (mpvId: number): Promise<void> =>
   NativePlayerNativeModule?.setAudioTrack(mpvId) ?? Promise.resolve();
-
-export const nativePlayerGetTechnicalInfo = (): Promise<TechnicalInfo> =>
-  NativePlayerNativeModule?.getTechnicalInfo() ?? Promise.resolve({});

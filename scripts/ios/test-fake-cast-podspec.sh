@@ -11,7 +11,7 @@ failures=0
 
 # Each case sets the variables it reads and inherits neither from the shell.
 spec() {
-  env -u STREAMYFIN_FAKE_CAST_DEVICES -u EAS_BUILD_PROFILE "$@" pod ipc spec "$podspec"
+  env -u ADAFIN_FAKE_CAST_DEVICES -u EAS_BUILD_PROFILE "$@" pod ipc spec "$podspec"
 }
 
 fail() {
@@ -39,7 +39,7 @@ plain=$(spec)
 [ "$(read_spec conditions <<<"$plain")" = '$(inherited)' ] || fail "a plain install compiles FAKE_CAST_DEVICES"
 [ -z "$(read_spec phase <<<"$plain")" ] || fail "a plain install carries the archive refusal"
 
-fake=$(spec STREAMYFIN_FAKE_CAST_DEVICES=1)
+fake=$(spec ADAFIN_FAKE_CAST_DEVICES=1)
 [ "$(read_spec conditions <<<"$fake")" = '$(inherited) FAKE_CAST_DEVICES' ] || fail "a tier 1 install does not compile FAKE_CAST_DEVICES"
 script=$(read_spec script <<<"$fake")
 if [ -z "$script" ]; then
@@ -60,7 +60,7 @@ fi
 store_profiles=$(ruby -rjson -e 'puts JSON.parse(File.read("eas.json"))["build"].keys.select { |k| k.start_with?("production") }')
 [ -n "$store_profiles" ] || fail "eas.json names no store profile"
 for profile in $store_profiles; do
-  if store=$(spec EAS_BUILD_PROFILE="$profile" STREAMYFIN_FAKE_CAST_DEVICES=1 2>&1); then
+  if store=$(spec EAS_BUILD_PROFILE="$profile" ADAFIN_FAKE_CAST_DEVICES=1 2>&1); then
     fail "the $profile profile takes the fake receivers"
   elif [[ "$store" != *"is set for the store profile '$profile'"* ]]; then
     fail "the $profile profile failed for another reason: $store"

@@ -1,7 +1,7 @@
 /**
  * The address a TV puts in its sign-in QR code: the Quick Connect page of the
  * server's web client, which reads `?code=` and fills the code in. A phone
- * camera alone can finish the pairing there, and the Streamyfin app reads the
+ * camera alone can finish the pairing there, and this app reads the
  * code back from it to approve it with the phone's own session.
  *
  * The server id, when the TV has it, lets the app tell a TV on another server

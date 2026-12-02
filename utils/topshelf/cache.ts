@@ -1,29 +1,6 @@
-import type { Api } from "@jellyfin/sdk";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { Platform } from "react-native";
 import { clearTopShelfCache, writeTopShelfCache } from "@/modules";
-import {
-  buildTVDiscoveryPayload,
-  type TVDiscoveryPayload,
-} from "@/utils/tvDiscovery/payload";
-
-export function updateTopShelfCache({
-  api,
-  sections,
-}: {
-  api: Api | null | undefined;
-  sections: Array<{ title: string; items: BaseItemDto[] | undefined }>;
-}): void {
-  if (Platform.OS !== "ios" || !Platform.isTV) return;
-
-  const payload = buildTVDiscoveryPayload({ api, sections });
-  if (!payload) {
-    clearTopShelfCacheSafely();
-    return;
-  }
-
-  writeTopShelfPayload(payload, api?.accessToken || undefined);
-}
+import { type TVDiscoveryPayload } from "@/utils/tvDiscovery/payload";
 
 export function writeTopShelfPayload(
   payload: TVDiscoveryPayload,

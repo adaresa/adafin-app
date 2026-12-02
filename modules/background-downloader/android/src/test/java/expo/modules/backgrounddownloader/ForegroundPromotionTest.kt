@@ -18,7 +18,7 @@ class ForegroundPromotionTest {
     demote = { demotions++ }
   )
 
-  // Sentry REACT-NATIVE-9V: a start command that returned without calling startForeground()
+  // a start command that returned without calling startForeground()
   // killed the process. Each one is a separate promise to the system, so each one is answered.
   @Test
   fun answersEveryStartCommand() {

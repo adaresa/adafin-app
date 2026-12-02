@@ -104,7 +104,7 @@ import {
   isImageBasedSubtitle,
   resolveAudioSwitch,
 } from "@/utils/jellyfin/subtitleUtils";
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import {
   getEffectiveSubtitleMarginY,
   getEffectiveSubtitleScale,
@@ -421,9 +421,7 @@ export default function DirectPlayerPage() {
         setItem(fetchedItem);
         setItemStatus({ isLoading: false, isError: false });
       } catch (error) {
-        logAndCaptureError("Failed to fetch item for player", error, {
-          offline,
-        });
+        writeErrorLog("Failed to fetch item for player", error);
         setItemStatus({ isLoading: false, isError: true });
       }
     };
@@ -633,23 +631,14 @@ export default function DirectPlayerPage() {
           if (!res) {
             // Without flipping isError this path used to leave the loading
             // spinner up forever.
-            logAndCaptureError("getStreamUrl returned no stream", null, {
-              itemType: item.Type,
-              player: getActivePlayerType(settings),
-            });
+            writeErrorLog("getStreamUrl returned no stream", null);
             setStreamStatus({ isLoading: false, isError: true });
             return null;
           }
           const { mediaSource, sessionId, url, requiredHttpHeaders } = res;
 
           if (!sessionId || !mediaSource || !url) {
-            logAndCaptureError("Stream response incomplete", null, {
-              itemType: item.Type,
-              player: getActivePlayerType(settings),
-              hasSessionId: !!sessionId,
-              hasMediaSource: !!mediaSource,
-              hasUrl: !!url,
-            });
+            writeErrorLog("Stream response incomplete", null);
             Alert.alert(
               t("player.error"),
               t("player.failed_to_get_stream_url"),
@@ -665,11 +654,7 @@ export default function DirectPlayerPage() {
         return result;
       } catch (error) {
         if (!current || isPlaybackStoppedRef.current) return null;
-        logAndCaptureError("Failed to fetch stream", error, {
-          itemType: item?.Type,
-          player: getActivePlayerType(settings),
-          offline,
-        });
+        writeErrorLog("Failed to fetch stream", error);
         if (isExpectedError(error)) {
           // The server itself declined to produce a stream (NoCompatibleStream
           // and friends), or the item has none to give (a Book or a Season
@@ -1828,30 +1813,10 @@ export default function DirectPlayerPage() {
                     t("player.error"),
                     t("player.an_error_occurred_while_playing_the_video"),
                   );
-                  // Attach the negotiation and decode facts that make a
-                  // player error diagnosable; the native probe is
-                  // best-effort and must never block or swallow the error
-                  // path — a wedged player may never settle the promise, so
-                  // it races a timeout.
-                  void (async () => {
-                    const technical = await Promise.race([
-                      getTechnicalInfo().catch(() => ({})),
-                      new Promise<Record<string, never>>((resolve) =>
-                        setTimeout(() => resolve({}), 2000),
-                      ),
-                    ]);
-                    logAndCaptureError(
-                      "Video playback error",
-                      e.nativeEvent?.error ?? e.nativeEvent,
-                      {
-                        playMethod,
-                        transcodeReasons,
-                        container: stream?.mediaSource?.Container,
-                        offline,
-                        technical,
-                      },
-                    );
-                  })();
+                  writeErrorLog(
+                    "Video playback error",
+                    e.nativeEvent?.error ?? e.nativeEvent,
+                  );
                 }}
                 onTracksReady={() => {
                   setTracksReady(true);

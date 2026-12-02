@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import { OFFLINE_PROGRESS_SYNC_TIMEOUT_MS } from "@/constants/Downloads";
 import { clearMmkv } from "@/test-utils/mmkv";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import {
   getOfflineProgress,
   markOfflineProgress,
@@ -345,7 +345,7 @@ describe("useOfflineProgressSync", () => {
     await renderHook(() => useOfflineProgressSync());
     await flush();
 
-    expect(logAndCaptureError).toHaveBeenCalledWith(
+    expect(writeErrorLog).toHaveBeenCalledWith(
       "Offline progress sync failed",
       expect.objectContaining({ message: "corrupt downloads record" }),
     );

@@ -13,53 +13,6 @@ const BackgroundTaskModule = !Platform.isTV ? BackgroundTask : null;
 export const BACKGROUND_FETCH_TASK = "background-fetch";
 export const BACKGROUND_FETCH_TASK_SESSIONS = "background-fetch-sessions";
 
-export async function registerBackgroundFetchAsync(): Promise<boolean> {
-  if (!BackgroundTaskModule) {
-    console.log(
-      "BackgroundTask module not available (TV platform or not supported)",
-    );
-    return false;
-  }
-
-  try {
-    // Check if task is already registered
-    const isRegistered = await TaskManager.isTaskRegisteredAsync(
-      BACKGROUND_FETCH_TASK,
-    );
-    if (isRegistered) {
-      console.log("Background fetch task already registered");
-      return true;
-    }
-
-    await BackgroundTaskModule!.unregisterTaskAsync(BACKGROUND_FETCH_TASK);
-    const minimumInterval = Platform.OS === "android" ? 600 : 900;
-    await BackgroundTaskModule!.registerTaskAsync(BACKGROUND_FETCH_TASK, {
-      minimumInterval,
-    });
-    console.log("Successfully registered background fetch task");
-    return true;
-  } catch (error) {
-    // Log error but don't throw - background fetch is not critical
-    console.warn("Failed to register background fetch task:", error);
-    writeErrorLog("Error registering background fetch task", error);
-    return false;
-  }
-}
-
-export async function unregisterBackgroundFetchAsync(): Promise<boolean> {
-  if (!BackgroundTaskModule) return false;
-  try {
-    await BackgroundTaskModule!.unregisterTaskAsync(BACKGROUND_FETCH_TASK);
-    console.log("Successfully unregistered background fetch task");
-    return true;
-  } catch (error) {
-    // Log error but don't throw - unregistering is not critical
-    console.warn("Failed to unregister background fetch task:", error);
-    writeErrorLog("Error unregistering background fetch task", error);
-    return false;
-  }
-}
-
 // Registration and unregistration must not interleave: a slow earlier call
 // would otherwise land after a later one decided the opposite.
 let sessionsTaskChain: Promise<unknown> = Promise.resolve();

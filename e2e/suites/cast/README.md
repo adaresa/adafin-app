@@ -77,7 +77,7 @@ the cast goes from the app while it runs:
 ```sh
 adb logcat -c
 adb shell am broadcast -n com.fredrikburmester.streamyfin/expo.modules.mpvplayer.cast.engine.CastEngineProbeReceiver -a expo.modules.mpvplayer.CAST_ENGINE_PROBE
-adb logcat -v time -s CastEngine:I CastEngineProbe:I ReceiverChannelHub:I StreamyfinCast:W
+adb logcat -v time -s CastEngine:I CastEngineProbe:I ReceiverChannelHub:I AdafinCast:W
 ```
 
 The broadcast needs the `DUMP` permission, which `adb shell` has. The log then reads:
@@ -153,7 +153,7 @@ the whole one to show up, since iOS lists receivers one at a time:
 ```sh
 adb logcat -c
 adb shell am broadcast -n com.fredrikburmester.streamyfin/expo.modules.mpvplayer.cast.target.CastTargetProbeReceiver -a expo.modules.mpvplayer.CAST_TARGET_PROBE --es device "'<name>'"
-adb logcat -v time -s CastTargetProbe:I StreamyfinCast:W
+adb logcat -v time -s CastTargetProbe:I AdafinCast:W
 ```
 
 The name goes through two shells, the computer's then the phone's: the double quotes are the

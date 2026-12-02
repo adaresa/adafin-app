@@ -18,8 +18,6 @@ import {
   describeHttpResponse,
   isAbortLikeError,
   isConnectivityError,
-  isEnvironmentError,
-  isGatewayBlockError,
   isGatewayPageError,
   isGatewayStatus,
   isStaleIdError,
@@ -237,7 +235,6 @@ describe("isConnectivityError — expo/fetch", () => {
     ],
   ])("a request that got no answer is connectivity: %j", (nativeMessage) => {
     expect(isConnectivityError(fetchError(nativeMessage))).toBe(true);
-    expect(isEnvironmentError(fetchError(nativeMessage))).toBe(true);
   });
 
   test.each([
@@ -354,252 +351,7 @@ describe("isGatewayStatus", () => {
   });
 });
 
-// One user behind a Cloudflare WAF rule: 24 events across 9 issues in two
-// minutes, every Jellyfin route answering 403 with Cloudflare's HTML page.
-describe("isGatewayBlockError", () => {
-  test("a 403 with an HTML page is the gateway's refusal", () => {
-    expect(
-      isGatewayBlockError(
-        httpError(403, {
-          headers: { "content-type": "text/html; charset=UTF-8" },
-          data: "<!DOCTYPE html><title>Attention Required!</title>",
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  test("a 403 the server sent itself is not", () => {
-    expect(
-      isGatewayBlockError(
-        httpError(403, {
-          headers: { "content-type": "application/json; charset=utf-8" },
-        }),
-      ),
-    ).toBe(false);
-    expect(
-      isGatewayBlockError(
-        httpError(403, { headers: { "content-type": "text/plain" } }),
-      ),
-    ).toBe(false);
-    // Jellyfin refuses with an empty body and no content type.
-    expect(isGatewayBlockError(httpError(403))).toBe(false);
-  });
-
-  // An HTML 404 or 500 can be the app asking a proxy for a path that is not
-  // there, which is the app's bug to hear about.
-  test("an HTML page under another status is still reported", () => {
-    const html = { headers: { "content-type": "text/html" } };
-    expect(isGatewayBlockError(httpError(404, html))).toBe(false);
-    expect(isGatewayBlockError(httpError(500, html))).toBe(false);
-  });
-
-  test("is false for anything that is not an HTTP response", () => {
-    expect(isGatewayBlockError(httpError(undefined))).toBe(false);
-    expect(isGatewayBlockError(new Error("403"))).toBe(false);
-    expect(isGatewayBlockError("403")).toBe(false);
-  });
-});
-
-// A gateway does not always say what it sends. Going by the header alone, a
-// page sent without one, or under the wrong one, was reported as the
-// server's refusal.
-describe("isGatewayBlockError — a page the content type does not announce", () => {
-  const PAGE = "<!DOCTYPE html><html><head><title>Access denied</title></head>";
-  const blocked = (data: unknown, contentType?: string, status = 403) =>
-    isGatewayBlockError(
-      httpError(status, {
-        headers: contentType ? { "content-type": contentType } : {},
-        data,
-      }),
-    );
-
-  test("an HTML page with no content type is the gateway's refusal", () => {
-    expect(blocked(PAGE)).toBe(true);
-  });
-
-  test("an HTML page under a wrong content type is the gateway's refusal", () => {
-    expect(blocked(PAGE, "text/plain")).toBe(true);
-    expect(blocked(PAGE, "application/octet-stream")).toBe(true);
-  });
-
-  test("whitespace or a byte order mark before the page does not hide it", () => {
-    expect(blocked(`\n\n  \t${PAGE}`)).toBe(true);
-    expect(blocked(`﻿${PAGE}`)).toBe(true);
-    expect(blocked(`﻿\r\n${PAGE}`)).toBe(true);
-  });
-
-  test("a page that opens with its html tag, in any case", () => {
-    expect(blocked("<html><body>403 Forbidden</body></html>")).toBe(true);
-    expect(blocked('<HTML lang="en"><BODY>Forbidden')).toBe(true);
-    expect(blocked("<!doctype html>\n<html>")).toBe(true);
-    expect(
-      blocked('<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN"><html>'),
-    ).toBe(true);
-  });
-
-  // What Jellyfin and Seerr refuse with.
-  test("a JSON body is the server's refusal", () => {
-    expect(blocked('{"message":"Forbidden"}')).toBe(false);
-    expect(blocked('{"message":"Forbidden"}', "application/json")).toBe(false);
-    expect(blocked('"Forbidden"', "application/json")).toBe(false);
-  });
-
-  test("a plain-text body is the server's refusal", () => {
-    expect(blocked("Forbidden")).toBe(false);
-    expect(blocked("Forbidden", "text/plain")).toBe(false);
-  });
-
-  test("an empty body is the server's refusal", () => {
-    expect(blocked("")).toBe(false);
-    expect(blocked(undefined)).toBe(false);
-    expect(blocked(null)).toBe(false);
-  });
-
-  test("a body axios parsed into an object is the server's refusal", () => {
-    expect(blocked({ message: "Forbidden" })).toBe(false);
-    expect(blocked({ html: PAGE })).toBe(false);
-    expect(blocked([PAGE])).toBe(false);
-  });
-
-  test("an HTML page under another status is still reported", () => {
-    expect(blocked(PAGE, undefined, 404)).toBe(false);
-    expect(blocked(PAGE, undefined, 500)).toBe(false);
-    expect(blocked(PAGE, "text/plain", 400)).toBe(false);
-  });
-
-  // The body is a document, not a text that mentions one.
-  test("markup that is not the start of an HTML document does not count", () => {
-    expect(blocked("Forbidden <html>")).toBe(false);
-    expect(blocked("<?xml version='1.0'?><error>Forbidden</error>")).toBe(
-      false,
-    );
-    expect(blocked("<htmlish>Forbidden</htmlish>")).toBe(false);
-    expect(blocked("<!doctype htmlx>")).toBe(false);
-  });
-
-  // Only the start of the body is read, however large the page.
-  test("a page that starts beyond the first characters is not searched for", () => {
-    expect(blocked(`${" ".repeat(100)}${PAGE}`)).toBe(true);
-    expect(blocked(`${" ".repeat(5_000)}${PAGE}`)).toBe(false);
-    expect(blocked(`${PAGE}${"x".repeat(2_000_000)}`)).toBe(true);
-  });
-});
-
-// REACT-NATIVE-2B: 25 users. Cloudflare answers a client that accepts JSON,
-// which axios does, with its 1xxx errors as a problem document instead of the
-// HTML page: the same refusal, in a shape the HTML check does not see.
-describe("isGatewayBlockError — Cloudflare's own error as JSON", () => {
-  const CLOUDFLARE_ERRORS =
-    "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors";
-  // What axios makes of the body the events carried.
-  const cloudflareProblem = (code = 1000) => ({
-    type: `${CLOUDFLARE_ERRORS}/error-${code}/`,
-    title: `Error ${code}: DNS points to prohibited IP`,
-    status: 403,
-    detail: "The domain's DNS records point to a prohibited IP address.",
-  });
-  const blocked = (data: unknown, status = 403) =>
-    isGatewayBlockError(
-      httpError(status, {
-        headers: {
-          "content-type": "application/json; charset=utf-8",
-          server: "cloudflare",
-        },
-        data,
-      }),
-    );
-
-  test("a 403 with Cloudflare's problem document is the gateway's refusal", () => {
-    expect(blocked(cloudflareProblem())).toBe(true);
-    expect(
-      isEnvironmentError(httpError(403, { data: cloudflareProblem() })),
-    ).toBe(true);
-  });
-
-  // 1006 to 1009 are bans by address and country, 1010 and 1020 the zone's
-  // own firewall rules: what the HTML page says, when the HTML page is sent.
-  test.each([1003, 1006, 1009, 1010, 1020])(
-    "error %i is recognised the same way",
-    (code) => {
-      expect(blocked(cloudflareProblem(code))).toBe(true);
-    },
-  );
-
-  test("the document is known by its type, with or without the last slash", () => {
-    expect(blocked({ type: `${CLOUDFLARE_ERRORS}/error-1000` })).toBe(true);
-    expect(blocked({ type: `${CLOUDFLARE_ERRORS}/error-1000/` })).toBe(true);
-  });
-
-  // Every 403 of a server behind Cloudflare carries its Server header: the
-  // header says who relayed the answer, not who gave it.
-  test("a 403 of the server's own that came through Cloudflare is not", () => {
-    // Jellyfin: ASP.NET problem details.
-    expect(
-      blocked({
-        type: "https://tools.ietf.org/html/rfc9110#section-15.5.4",
-        title: "Forbidden",
-        status: 403,
-        traceId: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00",
-      }),
-    ).toBe(false);
-    // Seerr.
-    expect(
-      blocked({
-        message: "You do not have permission to access this endpoint",
-      }),
-    ).toBe(false);
-    expect(blocked(undefined)).toBe(false);
-    expect(blocked("")).toBe(false);
-    expect(blocked("Forbidden")).toBe(false);
-  });
-
-  test("a body that only resembles the document is not", () => {
-    // The words without the type.
-    expect(
-      blocked({
-        title: "Error 1000: DNS points to prohibited IP",
-        status: 403,
-      }),
-    ).toBe(false);
-    // Another page of Cloudflare's documentation.
-    expect(
-      blocked({
-        type: "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-520/",
-      }),
-    ).toBe(false);
-    expect(blocked({ type: "https://developers.cloudflare.com/" })).toBe(false);
-    // The same path on a host that is not Cloudflare's.
-    expect(
-      blocked({
-        type: "https://example.com/cloudflare-1xxx-errors/error-1000/",
-      }),
-    ).toBe(false);
-    expect(
-      blocked({
-        type: "https://developers.cloudflare.com.example.com/cloudflare-1xxx-errors/error-1000/",
-      }),
-    ).toBe(false);
-    // A number that is not one of the 1xxx errors.
-    expect(blocked({ type: `${CLOUDFLARE_ERRORS}/error-520/` })).toBe(false);
-    expect(blocked({ type: `${CLOUDFLARE_ERRORS}/error-10000/` })).toBe(false);
-    // A type that is not text.
-    expect(blocked({ type: [`${CLOUDFLARE_ERRORS}/error-1000/`] })).toBe(false);
-    expect(blocked({ type: 1000 })).toBe(false);
-    // A list of documents, or one nested in something else.
-    expect(blocked([cloudflareProblem()])).toBe(false);
-    expect(blocked({ error: cloudflareProblem() })).toBe(false);
-  });
-
-  // Only 403, as for the HTML page: 1015 is Cloudflare's rate limit, sent as
-  // a 429, which can be the app asking too often.
-  test("the document under another status is still reported", () => {
-    expect(blocked(cloudflareProblem(1015), 429)).toBe(false);
-    expect(blocked(cloudflareProblem(), 404)).toBe(false);
-    expect(blocked(cloudflareProblem(), 500)).toBe(false);
-  });
-});
-
-// REACT-NATIVE-1N: the season's episodes answered with a 200 that had no
+// the season's episodes answered with a 200 that had no
 // Items, which a call site reading the body throws with the response
 // (utils/jellyfin/queryResult.ts).
 describe("isGatewayPageError", () => {
@@ -630,7 +382,6 @@ describe("isGatewayPageError", () => {
     expect(page("Sign in <html>")).toBe(false);
   });
 
-  // A page with an error status is isGatewayBlockError's to judge.
   test("a page under an error status is not", () => {
     expect(page(PAGE, "text/html", 403)).toBe(false);
     expect(page(PAGE, "text/html", 404)).toBe(false);
@@ -641,36 +392,6 @@ describe("isGatewayPageError", () => {
     expect(isGatewayPageError(httpError(undefined))).toBe(false);
     expect(isGatewayPageError(new Error(PAGE))).toBe(false);
     expect(isGatewayPageError(PAGE)).toBe(false);
-  });
-});
-
-describe("isEnvironmentError", () => {
-  test("covers an unreachable server and a gateway's refusal or page", () => {
-    expect(isEnvironmentError(httpError(undefined))).toBe(true);
-    expect(isEnvironmentError(httpError(530))).toBe(true);
-    expect(
-      isEnvironmentError(
-        httpError(403, { headers: { "content-type": "text/html" } }),
-      ),
-    ).toBe(true);
-    expect(
-      isEnvironmentError(
-        httpError(403, { data: "<!DOCTYPE html><html><body>Blocked" }),
-      ),
-    ).toBe(true);
-    expect(
-      isEnvironmentError(
-        httpError(200, { data: "<!DOCTYPE html><html><body>Sign in" }),
-      ),
-    ).toBe(true);
-  });
-
-  test("leaves the answers of the server itself alone", () => {
-    expect(isEnvironmentError(httpError(403))).toBe(false);
-    expect(isEnvironmentError(httpError(404))).toBe(false);
-    expect(isEnvironmentError(httpError(500))).toBe(false);
-    expect(isEnvironmentError(httpError(200, { data: "" }))).toBe(false);
-    expect(isEnvironmentError(new Error("boom"))).toBe(false);
   });
 });
 
@@ -841,8 +562,7 @@ describe("describeHttpResponse", () => {
     });
 
     // Cloudflare answers a client that accepts JSON, which axios does, with
-    // problem details of its own, and they carry the zone. Not an HTML page,
-    // so isGatewayBlockError does not see it and the failure is reported.
+    // problem details of its own, and they carry the zone.
     test("Cloudflare's own problem details name the field, not the zone", () => {
       const result = described(
         {
@@ -1195,7 +915,7 @@ describe("describeHttpResponse", () => {
   });
 });
 
-// REACT-NATIVE-6B, 3C and S8. The app restores its query cache from disk for
+// The app restores its query cache from disk for
 // up to a day, so it keeps asking for ids an earlier session saw: a library
 // renamed or deleted has a new id or none. Replayed against Jellyfin 10.10.7,
 // 10.11.11 and 13.0.0, the answer means that once the request's own faults,

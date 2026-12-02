@@ -34,7 +34,7 @@ import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
 import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
 import { isExpectedError } from "@/utils/errors";
-import { logAndCaptureError, writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import {
   coerceStillWatchingPreset,
   stillWatchingPresetFromEpisodeCount,
@@ -57,15 +57,9 @@ import {
   SENSITIVE_SETTING_KEYS,
 } from "./settingsOverrides";
 
-const _STREAMYFIN_PLUGIN_ID = "1e9e5d386e6746158719e98a5c34f004";
 const STREAMYFIN_PLUGIN_SETTINGS = PLUGIN_SETTINGS_KEY;
 
 export type DownloadQuality = "original" | "high" | "low";
-
-export type DownloadOption = {
-  label: string;
-  value: DownloadQuality;
-};
 
 export const ScreenOrientationEnum: Record<
   (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock],
@@ -92,21 +86,6 @@ export const ScreenOrientationEnum: Record<
   [ScreenOrientation.OrientationLock.UNKNOWN]:
     "home.settings.other.orientations.UNKNOWN",
 };
-
-export const DownloadOptions: DownloadOption[] = [
-  {
-    label: "Original quality",
-    value: "original",
-  },
-  {
-    label: "High quality",
-    value: "high",
-  },
-  {
-    label: "Small file size",
-    value: "low",
-  },
-];
 
 export type LibraryOptions = {
   display: "row" | "list";
@@ -421,7 +400,6 @@ export type HomeHeroMediaType = "movie" | "tv";
 export type Settings = {
   home?: Home | null;
   deviceProfile?: "Expo" | "Native" | "Old";
-  mediaListCollectionIds?: string[];
   preferedLanguage?: string;
   searchEngine: "Marlin" | "Jellyfin" | "Streamystats";
   /** Video player backend. Defaults to MPV when unset (see getActiveVideoPlayer). */
@@ -431,7 +409,6 @@ export type Settings = {
   streamyStatsMovieRecommendations?: boolean;
   streamyStatsSeriesRecommendations?: boolean;
   streamyStatsPromotedWatchlists?: boolean;
-  downloadQuality?: DownloadOption;
   /** iOS only: show a Lock Screen / Dynamic Island Live Activity while a download runs. */
   showDownloadLiveActivity: boolean;
   defaultBitrate?: Bitrate;
@@ -458,7 +435,6 @@ export type Settings = {
    * a volume key press should never interrupt playback.
    */
   subtitlesOnMuteAllowRestart: boolean;
-  showHomeTitles: boolean;
   defaultVideoOrientation: (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock];
   forwardSkipTime: number;
   rewindSkipTime: number;
@@ -522,7 +498,6 @@ export type Settings = {
   enableDoubleTapToSeek: boolean;
   hideVolumeSlider: boolean;
   hideBrightnessSlider: boolean;
-  usePopularPlugin: boolean;
   mergeNextUpAndContinueWatching: boolean;
   /** Home row of episodes about to air, from every TV library. Off by default. */
   showUpcomingOnHome: boolean;
@@ -579,8 +554,6 @@ export type Settings = {
   openSubtitlesApiKey?: string;
   // TV-only: Inactivity timeout for auto-logout
   inactivityTimeout: InactivityTimeout;
-  /** Anonymous crash/error reporting via Sentry (on by default, opt-out). */
-  sentryEnabled: boolean;
 };
 
 export interface Lockable<T> {
@@ -638,7 +611,6 @@ const withoutSignIns = (
 export const defaultValues: Settings = {
   home: null,
   deviceProfile: "Expo",
-  mediaListCollectionIds: [],
   preferedLanguage: undefined,
   searchEngine: "Jellyfin",
   // videoPlayer intentionally undefined — resolved at runtime via
@@ -648,7 +620,6 @@ export const defaultValues: Settings = {
   streamyStatsMovieRecommendations: false,
   streamyStatsSeriesRecommendations: false,
   streamyStatsPromotedWatchlists: false,
-  downloadQuality: DownloadOptions[0],
   showDownloadLiveActivity: true,
   defaultBitrate: AUTO_BITRATE,
   autoBitrateRatio: DETECTED_BITRATE_RATIO,
@@ -670,7 +641,6 @@ export const defaultValues: Settings = {
   rememberSubtitleSelections: true,
   subtitlesOnMute: true,
   subtitlesOnMuteAllowRestart: false,
-  showHomeTitles: true,
   defaultVideoOrientation: ScreenOrientation.OrientationLock.DEFAULT,
   forwardSkipTime: 30,
   rewindSkipTime: 10,
@@ -728,7 +698,6 @@ export const defaultValues: Settings = {
   enableDoubleTapToSeek: false,
   hideVolumeSlider: false,
   hideBrightnessSlider: false,
-  usePopularPlugin: true,
   mergeNextUpAndContinueWatching: false,
   showUpcomingOnHome: false,
   hiddenHomeHeroSections: [],
@@ -760,8 +729,6 @@ export const defaultValues: Settings = {
   openSubtitlesEnabled: true,
   // TV-only: Inactivity timeout (disabled by default)
   inactivityTimeout: InactivityTimeout.Disabled,
-  // Crash reporting defaults on; the intro sheet and settings expose the opt-out
-  sentryEnabled: true,
 };
 
 type LegacySubtitleSettings = Partial<Settings> & {
@@ -942,7 +909,7 @@ const saveSettings = (settings: Settings) => {
     storage.set(SETTINGS_KEY, jsonValue);
   } catch (error) {
     // The user's change is silently lost when this fails.
-    logAndCaptureError("Saving settings failed", error);
+    writeErrorLog("Saving settings failed", error);
   }
 };
 
@@ -1006,7 +973,7 @@ const loadPluginSettings = () => {
     );
   } catch (error) {
     // Without the plugin settings the server admin's policy is not applied.
-    logAndCaptureError("Loading plugin settings failed", error);
+    writeErrorLog("Loading plugin settings failed", error);
     return undefined;
   }
 };
@@ -1133,7 +1100,7 @@ export const useSettings = () => {
         // else broke while reading an answer that did arrive, and would
         // otherwise fail the same way on every refresh without a trace.
         if (!isAxiosError(error) && !isExpectedError(error)) {
-          logAndCaptureError("Refreshing plugin settings failed", error);
+          writeErrorLog("Refreshing plugin settings failed", error);
         }
         // Except at a sign-in: what is stored is then the previous account's,
         // kept only until this answer.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * i18n key checker for Streamyfin.
+ * i18n key checker.
  *
  * Detects:
  *   - MISSING keys: a static `t("a.b.c")` / `i18nKey="a.b.c"` referenced in the code
@@ -8,12 +8,12 @@
  *     the app renders the raw key. Always fails CI.
  *   - UNUSED (dead) keys: a key in the source locale that is referenced nowhere in the
  *     code, neither statically nor via a detected dynamic prefix (`t(`a.b.${x}`)`).
- *     These are dead weight that also clutter every locale on Crowdin.
+ *     These are dead weight.
  *
  * Dynamic usage is handled conservatively:
  *   - `t(`prefix.${x}`)`  -> every key starting with `prefix.` is considered used.
  *   - `t(`${x}`)`         -> fully dynamic, reported for manual review, never used to
- *                            whitelist keys (in Streamyfin these are user-defined section
+ *                            whitelist keys (in this app these are user-defined section
  *                            titles, not translation keys).
  *   - Edge cases the static scan cannot see can be allow-listed in the config file.
  *
@@ -22,7 +22,7 @@
  *   bun scripts/check-i18n-keys.ts --unused=warn  # exit 1 only on missing; unused = warning
  *   bun scripts/check-i18n-keys.ts --unused=off   # ignore unused entirely
  *   bun scripts/check-i18n-keys.ts --json         # machine-readable output
- *   bun scripts/check-i18n-keys.ts --fix-unused   # remove dead keys from en.json (Crowdin syncs the rest)
+ *   bun scripts/check-i18n-keys.ts --fix-unused   # remove dead keys from en.json
  */
 
 import {
@@ -205,7 +205,7 @@ const missing = [...usedStatic]
 // Known limitation: only keys seen in a static t("…") / i18nKey="…" / t(`…`) call are
 // validated for MISSING. A key stored as a bare string constant and resolved via t(variable)
 // counts as USED (via literalUsed → not flagged unused) but its existence in en.json is not
-// checked here — static analysis can't resolve which key a runtime variable holds. Streamyfin
+// checked here — static analysis can't resolve which key a runtime variable holds. The app's
 // keys are static literals in practice; revisit if dynamic key constants become common.
 
 // ---- optional fix: strip dead keys from the source locale (en.json) ----
@@ -222,13 +222,11 @@ const removeKey = (obj: LocaleTree, parts: string[]): void => {
   if (Object.keys(child).length === 0) delete obj[head];
 };
 if (FIX_UNUSED && unused.length) {
-  // Only edit the SOURCE locale (en.json). Crowdin owns the target locales and removes
-  // the keys from them automatically on the next sync once they disappear from the source.
   const data = JSON.parse(readFileSync(sourcePath, "utf8")) as LocaleTree;
   for (const key of unused) removeKey(data, key.split("."));
   writeFileSync(sourcePath, `${JSON.stringify(data, null, 2)}\n`);
   console.log(
-    `🧹 Removed ${unused.length} dead key(s) from ${config.sourceLocale}.json (Crowdin will sync the other locales).`,
+    `🧹 Removed ${unused.length} dead key(s) from ${config.sourceLocale}.json`,
   );
 }
 

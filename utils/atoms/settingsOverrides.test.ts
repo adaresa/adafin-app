@@ -181,20 +181,6 @@ describe("pendingPluginDefaults", () => {
     expect(pending).toEqual({});
   });
 
-  test("never seeds consent keys, even on the first sync", () => {
-    // The crash-report opt-out lives on the intro sheet, which is available
-    // before the first plugin sync runs at login. Seeding the admin default
-    // after the fact silently re-enabled reporting over that opt-out — the
-    // user's toggle turned itself back on. Consent only moves by explicit
-    // user action; an admin enforces it with a lock instead.
-    const pending = pendingPluginDefaults(
-      plugin({ sentryEnabled: { locked: false, value: true } }),
-      {},
-      identity,
-    );
-    expect(pending).toEqual({});
-  });
-
   // Seeded, a key lands in the settings, which belong to the device and
   // outlive the account it was served to. It applies at read time instead,
   // for as long as the plugin serves it to whoever is signed in.
@@ -211,14 +197,10 @@ describe("pendingPluginDefaults", () => {
 describe("pluginRefreshOverlay", () => {
   test("writes the defaults the admin declared and records them", () => {
     const result = pluginRefreshOverlay(
-      plugin({
-        sentryEnabled: { locked: false, value: true },
-        forwardSkipTime: { locked: false, value: 45 },
-      }),
+      plugin({ forwardSkipTime: { locked: false, value: 45 } }),
       {},
       identity,
     );
-    // sentryEnabled is never seeded, so only the skip time moves.
     expect(result).toEqual({
       overlay: { forwardSkipTime: 45 },
       applied: { forwardSkipTime: 45 },

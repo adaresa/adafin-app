@@ -30,7 +30,7 @@ const SERVER = "https://jellyfin.example";
  */
 const jellyfin = () =>
   new Jellyfin({
-    clientInfo: { name: "streamyfin-tests", version: "0.0.0" },
+    clientInfo: { name: "adafin-tests", version: "0.0.0" },
     deviceInfo: { name: "test-device", id: "device-1" },
   });
 

@@ -86,12 +86,7 @@ import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useNotificationRegistration } from "@/hooks/useNotificationRegistration";
 import { useNotificationSettingsLink } from "@/hooks/useNotificationSettingsLink";
 import { usePushRegistration } from "@/hooks/usePushRegistration";
-import { effectiveSettingsAtom, settingsAtom } from "@/utils/atoms/settings";
-import {
-  applySentryConsent,
-  initializeSentryIfConsented,
-  wrapRootIfSentryEnabled,
-} from "@/utils/sentry";
+import { settingsAtom } from "@/utils/atoms/settings";
 import { store as jotaiStore, store } from "@/utils/store";
 import "react-native-reanimated";
 import {
@@ -108,20 +103,6 @@ export const unstable_settings = { anchor: "(auth)/(tabs)" };
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
   strict: false,
-});
-
-// Crash reporting is on by default; this is a no-op if the user opted out
-// (or a server admin locked it off). After startup, consent tracks the
-// effective settings, so the switch, plugin-pushed defaults, and admin locks
-// all take effect immediately.
-initializeSentryIfConsented();
-jotaiStore.sub(effectiveSettingsAtom, () => {
-  // Ignore changes until the persisted settings hydrate; before that the
-  // effective value is just defaults and would override a stored opt-out.
-  if (jotaiStore.get(settingsAtom) === null) return;
-  applySentryConsent(
-    jotaiStore.get(effectiveSettingsAtom).sentryEnabled !== false,
-  );
 });
 
 if (!Platform.isTV) {
@@ -239,12 +220,10 @@ function RootLayout() {
   );
 }
 
-// The profiler only mounts where a Sentry client can exist — an ordinary dev
-// build never initializes one, and wrap would only warn about it there.
-export default wrapRootIfSentryEnabled(RootLayout);
+export default RootLayout;
 
 // Render-phase crashes anywhere in the tree get a retry screen instead of a
-// blank app, and the error reaches Sentry with its component stack.
+// blank app.
 export { RouteErrorBoundary as ErrorBoundary } from "@/components/RouteErrorBoundary";
 
 // Set up online manager for network-aware query behavior
@@ -468,22 +447,6 @@ function Layout() {
                                         />
                                         <Stack.Screen
                                           name='(auth)/tv-series-season-modal'
-                                          options={{
-                                            headerShown: false,
-                                            presentation: "transparentModal",
-                                            animation: "fade",
-                                          }}
-                                        />
-                                        <Stack.Screen
-                                          name='tv-account-action-modal'
-                                          options={{
-                                            headerShown: false,
-                                            presentation: "transparentModal",
-                                            animation: "fade",
-                                          }}
-                                        />
-                                        <Stack.Screen
-                                          name='tv-account-select-modal'
                                           options={{
                                             headerShown: false,
                                             presentation: "transparentModal",

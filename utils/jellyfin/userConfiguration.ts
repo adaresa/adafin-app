@@ -1,5 +1,5 @@
 /**
- * Mapping between Streamyfin's local settings and the Jellyfin user profile.
+ * Mapping between the app's local settings and the Jellyfin user profile.
  *
  * Types-only imports so the mapping is unit-testable: the hook that uses it
  * pulls in the Jellyfin SDK, react-query and jotai, which is more than a test
@@ -9,7 +9,7 @@ import type { UserConfiguration } from "@jellyfin/sdk/lib/generated-client/model
 import type { Settings } from "@/utils/atoms/settings";
 
 /**
- * Translate a Streamyfin settings patch into a Jellyfin user-configuration
+ * Translate an app settings patch into a Jellyfin user-configuration
  * patch.
  *
  * Only fields present in `update` are emitted in the payload. Omitted keys

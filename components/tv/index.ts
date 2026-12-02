@@ -32,8 +32,6 @@ export type { TVFilterButtonProps } from "./TVFilterButton";
 export { TVFilterButton } from "./TVFilterButton";
 export type { TVFocusablePosterProps } from "./TVFocusablePoster";
 export { TVFocusablePoster } from "./TVFocusablePoster";
-export type { TVLanguageCardProps } from "./TVLanguageCard";
-export { TVLanguageCard } from "./TVLanguageCard";
 export type { TVMetadataBadgesProps } from "./TVMetadataBadges";
 export { TVMetadataBadges } from "./TVMetadataBadges";
 export type { TVNavBarProps, TVNavBarTab } from "./TVNavBar";
@@ -58,16 +56,11 @@ export type { TVSeriesSeasonCardProps } from "./TVSeriesSeasonCard";
 export { TVSeriesSeasonCard } from "./TVSeriesSeasonCard";
 export type { TVSkipSegmentCardProps } from "./TVSkipSegmentCard";
 export { TVSkipSegmentCard } from "./TVSkipSegmentCard";
-export type { TVSubtitleResultCardProps } from "./TVSubtitleResultCard";
-export { TVSubtitleResultCard } from "./TVSubtitleResultCard";
 export type { TVTabButtonProps } from "./TVTabButton";
 export { TVTabButton } from "./TVTabButton";
 export type { TVTechnicalDetailsProps } from "./TVTechnicalDetails";
 export { TVTechnicalDetails } from "./TVTechnicalDetails";
-export { TVThemeMusicIndicator } from "./TVThemeMusicIndicator";
 // Subtitle sheet components
-export type { TVTrackCardProps } from "./TVTrackCard";
-export { TVTrackCard } from "./TVTrackCard";
 // User switching
 export type { TVUserCardProps } from "./TVUserCard";
 export { TVUserCard } from "./TVUserCard";

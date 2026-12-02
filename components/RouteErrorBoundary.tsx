@@ -1,8 +1,7 @@
 import type { ErrorBoundaryProps } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, View } from "react-native";
-import * as Sentry from "@/utils/sentry";
 
 /**
  * Fallback UI for render-phase crashes, exported as `ErrorBoundary` from
@@ -14,10 +13,6 @@ import * as Sentry from "@/utils/sentry";
 export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
 
   return (
     <View

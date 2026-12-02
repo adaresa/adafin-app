@@ -3,7 +3,7 @@ import { getLibraryApi, getUserDataApi } from "@jellyfin/sdk/lib/utils/api";
 import { AxiosError } from "axios";
 import { useAtomValue } from "jotai";
 import { useDownload } from "@/providers/DownloadProvider";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { isQueuedSave } from "@/utils/offlineProgressQueue";
 import { apiAtom, userAtom } from "../providers/JellyfinProvider";
 import { useNetworkStatus } from "./useNetworkStatus";
@@ -64,7 +64,7 @@ export const useTwoWaySync = () => {
         if (error instanceof AxiosError && error.response?.status === 404) {
           return "missing";
         }
-        logAndCaptureError(
+        writeErrorLog(
           "Fetching remote item during playback sync failed",
           error,
         );
@@ -137,10 +137,7 @@ export const useTwoWaySync = () => {
       } catch (error) {
         // Offline watch progress silently never reaches the server when
         // this fails, so report it.
-        logAndCaptureError(
-          "Pushing offline playback state to server failed",
-          error,
-        );
+        writeErrorLog("Pushing offline playback state to server failed", error);
         // The write never reached the server, so the caller must not treat
         // this as a successful update.
         return "failed";

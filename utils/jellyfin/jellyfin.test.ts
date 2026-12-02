@@ -1,7 +1,7 @@
 import { isBaseItemDto, isJellyfinItem, refetchUnlessItem } from "./jellyfin";
 
 // What answers 200 in the server's place reaches these checks unchecked: a
-// proxy's sign-in page is a string (Sentry REACT-NATIVE-NY).
+// proxy's sign-in page is a string.
 const NOT_ITEMS: [string, unknown][] = [
   ["a page", "<!doctype html><html></html>"],
   ["an empty body", ""],

@@ -19,7 +19,7 @@ import {
   SEARCH_RESULT_LIMIT,
 } from "@/constants/Search";
 import { isAbortLikeError } from "@/utils/errors";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { honoursExcludedPersonTypes } from "./serverVersion";
 
 /** What a studio's page lists, and so what a studio must have to be found. */
@@ -45,7 +45,7 @@ const emptyOnFailure = async (
     return await request();
   } catch (error) {
     if (!isAbortLikeError(error)) {
-      logAndCaptureError(message, error);
+      writeErrorLog(message, error);
     }
     return [];
   }

@@ -275,7 +275,7 @@ describe("usePlayMedia", () => {
   });
 
   // The native player is tried first when it is on; an unplayable item must
-  // not get that far either (it was the second Sentry event per tap).
+  // not get that far either.
   test("does not hand an unplayable item to the native player", async () => {
     mockNativeChromeActive = true;
 

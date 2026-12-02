@@ -68,7 +68,7 @@ describe("classifyDownloadError — the user's environment", () => {
     expect(classifyDownloadError(error)).toEqual(environment);
   });
 
-  // REACT-NATIVE-GM: iOS words its errors in the user's language, and no list
+  // iOS words its errors in the user's language, and no list
   // of words covers that. Pinned so that it is not taken for covered: it
   // needs the NSURLError code from the native side.
   test("the same iOS error in another language is still reported", () => {
@@ -83,7 +83,7 @@ describe("classifyDownloadError — the user's environment", () => {
 // tested there; what is tested here is that the status is read out of every
 // wording and handed to it.
 describe("classifyDownloadError — HTTP statuses", () => {
-  // REACT-NATIVE-7Q: a session that ended, once per queued episode.
+  // a session that ended, once per queued episode.
   test.each(refusals(401, "Unauthorized"))(
     "a 401 is a session that ended, as it is everywhere else: %j",
     (error) => {

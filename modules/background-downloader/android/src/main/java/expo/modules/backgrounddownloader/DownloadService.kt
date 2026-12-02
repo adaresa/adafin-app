@@ -19,7 +19,7 @@ class DownloadService : Service() {
   private val NOTIFICATION_ID = 1001
   private val CHANNEL_ID = "download_channel"
 
-  private val WAKE_LOCK_TAG = "Streamyfin::DownloadWakeLock"
+  private val WAKE_LOCK_TAG = "Adafin::DownloadWakeLock"
 
   private val binder = DownloadServiceBinder()
   private var activeDownloadCount = 0

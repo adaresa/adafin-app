@@ -90,7 +90,7 @@ describe("InactivityProvider", () => {
   // The login screen resets the count only on the icons it focuses: past a
   // minute in its forms the sign-out ran there, tore down the server the form
   // was signing in to, and the next Log in threw "API not initialized"
-  // (Sentry REACT-NATIVE-104).
+  //.
   test("signs nobody out on the login screen", async () => {
     await renderProvider();
     await loadSettings();

@@ -9,11 +9,7 @@ import { act, render, waitFor } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import type { makeApi } from "@/test-utils/jellyfinApi";
-import {
-  describeHttpError,
-  describeHttpResponse,
-  isEnvironmentError,
-} from "@/utils/errors";
+import { describeHttpError, describeHttpResponse } from "@/utils/errors";
 import { queryDehydrateOptions } from "@/utils/queryPersistence";
 import { SeasonEpisodesCarousel } from "./SeasonEpisodesCarousel";
 
@@ -66,25 +62,22 @@ const JSON_TYPE = { "content-type": "application/json; charset=utf-8" };
 // What can answer the request with a 200 in place of Jellyfin, which always
 // sends Items: a captive portal or a proxy's sign-in page (axios hands a page
 // over as a string), an empty body, JSON of another shape, JSON null. Each
-// with the shape the app's reporting gives it, and whether it is the user's
-// network rather than something to report.
+// with the shape describeHttpResponse gives it.
 const NOT_A_LIST: [
   name: string,
   body: unknown,
   headers: Record<string, string>,
   bodyKind: string,
-  environment: boolean,
 ][] = [
   [
     "a proxy's sign-in page",
     "<!DOCTYPE html><html><head><title>Sign in</title></head></html>",
     { "content-type": "text/html; charset=utf-8" },
     "html",
-    true,
   ],
-  ["an empty body", "", {}, "empty", false],
-  ["JSON without Items", { TotalRecordCount: 0 }, JSON_TYPE, "json", false],
-  ["JSON null", "null", JSON_TYPE, "empty", false],
+  ["an empty body", "", {}, "empty"],
+  ["JSON without Items", { TotalRecordCount: 0 }, JSON_TYPE, "json"],
+  ["JSON null", "null", JSON_TYPE, "empty"],
 ];
 
 /** Lets the fetch in flight settle, and the row draw what it left. */
@@ -130,7 +123,7 @@ describe("SeasonEpisodesCarousel", () => {
     expect(mockRow).toEqual({ items: [EPISODE], loading: false });
   });
 
-  // REACT-NATIVE-1N: such an answer resolved the query with undefined, which
+  // such an answer resolved the query with undefined, which
   // React Query rejects as `["episodes","<season>",false] data is undefined`.
   it.each(NOT_A_LIST)(
     "shows no episodes when the first answer is %s",
@@ -151,7 +144,7 @@ describe("SeasonEpisodesCarousel", () => {
   // which #1031 fixed by keeping the last list while a refetch runs.
   it.each(NOT_A_LIST)(
     "keeps the episodes on screen when a refetch answers with %s",
-    async (_name, body, headers, bodyKind, environment) => {
+    async (_name, body, headers, bodyKind) => {
       api.mock
         .onGet(EPISODES_ROUTE)
         .replyOnce(200, SEASON, JSON_TYPE)
@@ -170,8 +163,8 @@ describe("SeasonEpisodesCarousel", () => {
       // What the app writes to disk: never an empty list for the episodes.
       const written = dehydrate(client, queryDehydrateOptions).queries;
       expect(written.map((query) => query.state.data)).not.toContainEqual([]);
-      // The query fails with the answer itself, for the app's reporting to
-      // describe by its route and body, or leave out as the user's network.
+      // The query fails with the answer itself, described by its route and
+      // body.
       expect(onError).toHaveBeenCalledTimes(1);
       const [error] = onError.mock.calls[0];
       expect(describeHttpError(error)).toEqual({
@@ -180,7 +173,6 @@ describe("SeasonEpisodesCarousel", () => {
         status: 200,
       });
       expect(describeHttpResponse(error)?.bodyKind).toBe(bodyKind);
-      expect(isEnvironmentError(error)).toBe(environment);
     },
   );
 });

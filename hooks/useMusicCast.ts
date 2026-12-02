@@ -24,7 +24,7 @@ import {
   receiverNameFor,
 } from "@/utils/cast/jellyfinReceiver";
 import { castNotStartedMessage } from "@/utils/cast/receiverLoadErrorMessage";
-import { logAndCaptureError, writeErrorLog } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 
 interface UseMusicCastOptions {
   api: Api | null;
@@ -113,7 +113,7 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
         showExpandedControls();
         return true;
       } catch (error) {
-        logAndCaptureError("Casting music queue failed", error);
+        writeErrorLog("Casting music queue failed", error);
         // The caller starts a cast and moves on, so nothing else would tell
         // the user the queue never reached the TV.
         Alert.alert(

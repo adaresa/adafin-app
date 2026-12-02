@@ -65,7 +65,7 @@ import { isAbortLikeError } from "@/utils/errors";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { isSeerrQuery } from "@/utils/seerr/queries";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
@@ -274,7 +274,7 @@ export function SearchPage() {
         // Aborted requests are routine; anything else used to render as
         // "no results" with no trace of the failure.
         if (!isAbortLikeError(error)) {
-          logAndCaptureError("Search request failed", error);
+          writeErrorLog("Search request failed", error);
         }
         return [];
       }
@@ -313,7 +313,7 @@ export function SearchPage() {
         return (searchApi.data.Items as BaseItemDto[]) || [];
       } catch (error) {
         if (!isAbortLikeError(error)) {
-          logAndCaptureError("Music search request failed", error);
+          writeErrorLog("Music search request failed", error);
         }
         return [];
       }

@@ -20,7 +20,3 @@ export function syncTvRecommendations(json: string): boolean {
 export function clearTvRecommendations(): boolean {
   return TvRecommendationsModule?.clearRecommendations() ?? false;
 }
-
-export function refreshTvRecommendations(): boolean {
-  return TvRecommendationsModule?.refreshRecommendations() ?? false;
-}

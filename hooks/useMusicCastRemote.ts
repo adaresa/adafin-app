@@ -20,7 +20,7 @@ import {
   type MusicRepeatMode,
   toJellyfinRepeatMode,
 } from "@/utils/jellyfin/playbackModes";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 
 /** What the music player shows while the receiver plays the queue it was sent. */
 export interface MusicCastRemoteView {
@@ -263,7 +263,7 @@ export const useMusicCastRemote = ({
       try {
         return await action();
       } catch (error) {
-        logAndCaptureError(`Cast music ${label} failed`, error);
+        writeErrorLog(`Cast music ${label} failed`, error);
         return undefined;
       }
     },

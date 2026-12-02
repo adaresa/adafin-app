@@ -37,7 +37,7 @@ describe("queryResultItems", () => {
     expect(queryResultItems(response)).toEqual([]);
   });
 
-  // REACT-NATIVE-1N. Jellyfin always sends Items, an empty list included, so
+  // Jellyfin always sends Items, an empty list included, so
   // a 200 without a list is something else answering in its place.
   test.each([
     ["an HTML page", "<!DOCTYPE html><html><head><title>Sign in</title>"],

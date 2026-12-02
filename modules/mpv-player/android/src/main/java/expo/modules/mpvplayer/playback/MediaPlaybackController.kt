@@ -553,7 +553,7 @@ class MediaPlaybackController(
         if (!stallWatchArmed) armStallWatch()
         try {
             val wl = wakeLock ?: (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "streamyfin:playback")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "adafin:playback")
                 .apply { setReferenceCounted(false) }
                 .also { wakeLock = it }
             if (!wl.isHeld) wl.acquire()
@@ -577,7 +577,7 @@ class MediaPlaybackController(
     internal fun createWifiLock(): WifiManager.WifiLock? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
-        return wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "streamyfin:playback")
+        return wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "adafin:playback")
             .apply { setReferenceCounted(false) }
     }
 

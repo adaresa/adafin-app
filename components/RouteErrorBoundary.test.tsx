@@ -3,10 +3,6 @@ import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { useState } from "react";
 import { Text } from "react-native";
 
-const mockCaptureException = jest.fn();
-jest.mock("@/utils/sentry", () => ({
-  captureException: (error: unknown) => mockCaptureException(error),
-}));
 // Only the layout's stand-in renders here; these would load the providers.
 jest.mock("@/components/tv/TVNavBar", () => ({ TVNavBar: () => null }));
 // The unit config maps expo-router to a stub with no navigators, and this
@@ -66,7 +62,6 @@ const renderTabs = () =>
 
 beforeEach(() => {
   mockBroken = true;
-  mockCaptureException.mockClear();
   // React logs every error a boundary catches, with its component stack.
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -84,9 +79,6 @@ test("shows a crashed screen's error in that screen and keeps the tab bar", asyn
   expect(screen.getByText("common.something_went_wrong")).toBeTruthy();
   expect(screen.getByText("The library failed to load")).toBeTruthy();
   expect(screen.getByText("Tab bar 0")).toBeTruthy();
-  expect(mockCaptureException).toHaveBeenCalledWith(
-    expect.objectContaining({ message: "The library failed to load" }),
-  );
 });
 
 test("renders the crashed screen again on retry and leaves the rest as it was", async () => {

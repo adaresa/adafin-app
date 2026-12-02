@@ -13,7 +13,7 @@ import type {
   DownloadStartedEvent,
 } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
-import { logAndCaptureError, writeToLog } from "@/utils/log";
+import { writeErrorLog, writeToLog } from "@/utils/log";
 import {
   classifyDownloadError,
   downloadFailureReason,
@@ -263,9 +263,7 @@ export function useDownloadEventHandlers({
           // the worst silent failures the app has, so always report it.
           // (`record` from the top of the handler — the pending store may
           // already have been cleared by finalizePendingDownload.)
-          logAndCaptureError("Handling download completion failed", error, {
-            itemType: record.item?.Type,
-          });
+          writeErrorLog("Handling download completion failed", error);
           removePendingDownload(itemId);
           updateProcess(itemId, { status: "error" });
           clearSpeedData(itemId);
@@ -295,9 +293,7 @@ export function useDownloadEventHandlers({
         if (errorClass.kind === "environment") {
           writeToLog("WARN", "Download failed (user environment)", event.error);
         } else {
-          logAndCaptureError("Download failed", errorClass.detail, {
-            itemType: record.item?.Type,
-          });
+          writeErrorLog("Download failed", errorClass.detail);
         }
 
         removePendingDownload(itemId);

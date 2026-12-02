@@ -5,7 +5,7 @@ import { buildTrackMenus } from "./buildNativePlayerConfig";
 // Settings pull in the auth provider and the router; no menu label reads them.
 
 // Track resolution belongs to the config build, not to the menus, and loading
-// it starts the logger (MMKV, and a Sentry timer that keeps Jest alive). So
+// it starts the logger (MMKV). So
 // does the bitrate the stream is asked at.
 jest.mock("./resolveTrackIndexes", () => ({}));
 jest.mock("@/utils/jellyfin/maxStreamingBitrate", () => ({}));

@@ -23,13 +23,13 @@ describe("isJellyfinId", () => {
     expect(isJellyfinId(" {f137a2dd-21bb-c1b9-9aa5-c0f6bf02a805} ")).toBe(true);
   });
 
-  // Sentry REACT-NATIVE-EM and EN: the music notification opens the app with
+  // the music notification opens the app with
   // trackplayer://notification.click, and the library route was handed its host.
   test("refuses the music notification's link", () => {
     expect(isJellyfinId("notification.click")).toBe(false);
   });
 
-  // Sentry REACT-NATIVE-1M: a home section's parentId is whatever the admin
+  // a home section's parentId is whatever the admin
   // typed in the plugin, a library's name for instance.
   test("refuses what an admin could type instead of an id", () => {
     expect(isJellyfinId("Movies")).toBe(false);

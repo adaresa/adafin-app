@@ -59,7 +59,6 @@ export {
   isNativePlayerSyncPlayAvailable,
   loadNativePlayerStream,
   MpvPlayerView,
-  nativePlayerGetAudioTracks,
   nativePlayerGetSubtitleTracks,
   nativePlayerPause,
   nativePlayerPlay,
@@ -98,6 +97,5 @@ export { clearTopShelfCache, writeTopShelfCache } from "./top-shelf-cache";
 // TV recommendations (Android TV)
 export {
   clearTvRecommendations,
-  refreshTvRecommendations,
   syncTvRecommendations,
 } from "./tv-recommendations";

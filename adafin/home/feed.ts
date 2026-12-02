@@ -76,13 +76,6 @@ export interface HomeFeed {
   recentlyAdded: HomeEntry[];
 }
 
-export const EMPTY_FEED: HomeFeed = {
-  hero: [],
-  continue: [],
-  newForYou: [],
-  recentlyAdded: [],
-};
-
 /** What the device's merge reads from Jellyfin. */
 export interface VideoSources {
   /** Movies and episodes in progress (`/UserItems/Resume`). */

@@ -1,5 +1,5 @@
 {
-  "name": "streamyfin",
+  "name": "adafin",
   "main": "./index",
   "version": "1.0.0",
   "scripts": {
@@ -124,7 +124,6 @@
   "devDependencies": {
     "@babel/core": "7.29.13",
     "@biomejs/biome": "2.6.7",
-    "@expo/repack-app": "0.10.4",
     "@react-native-tvos/config-tv": "0.1.7",
     "@react-native/jest-preset": "0.88.1",
     "@testing-library/react-native": "14.1.0",

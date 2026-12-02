@@ -401,7 +401,7 @@ jest.mock("@/utils/syncplay/queueDisplay", () => ({
 const api: ReturnType<typeof makeApi> = jest.requireMock(
   "@/providers/JellyfinProvider",
 ).apiAtom.init;
-const log: { logAndCaptureError: jest.Mock; writeToLog: jest.Mock } =
+const log: { writeErrorLog: jest.Mock; writeToLog: jest.Mock } =
   jest.requireMock("@/utils/log");
 const { warmUpcomingSubtitles }: { warmUpcomingSubtitles: jest.Mock } =
   jest.requireMock("@/utils/nativePlayer/warmUpcomingSubtitles");
@@ -557,7 +557,7 @@ beforeEach(() => {
   nativePlayerMock.updateNativePlayerTrackMenus.mockClear();
   api.mock.reset();
   api.mock.onAny().reply(200, {});
-  log.logAndCaptureError.mockClear();
+  log.writeErrorLog.mockClear();
   mockEngine = "mpv";
   mockDefaultPlaySettings.mockClear();
   warmUpcomingSubtitles.mockClear();
@@ -568,7 +568,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// Sentry REACT-NATIVE-BR: every event carried replace: true, so each was a
+// every event carried replace: true, so each was a
 // swap whose player went away while its stream was negotiating. The swap
 // fell through to a fresh present(), which iOS refuses while the closing
 // player is still fading out.
@@ -610,8 +610,8 @@ describe("a swap the player closes under", () => {
         await swap.done;
       });
 
-      // The Sentry event: "NativePlayer present/load failed", replace: true.
-      expect(log.logAndCaptureError).not.toHaveBeenCalled();
+      // Logged as "NativePlayer present/load failed".
+      expect(log.writeErrorLog).not.toHaveBeenCalled();
       expect(mockNative.presented).toHaveLength(1);
       // Nor a load into the player that is on its way out.
       expect(mockNative.loaded).toHaveLength(0);
@@ -695,7 +695,7 @@ describe("a swap whose stream ended under it", () => {
     await startClosing("playbackEnded");
     await releaseNegotiations();
     // Not while the closing player still holds the module, which iOS
-    // refuses (Sentry REACT-NATIVE-BR).
+    // refuses.
     expect(mockNative.presented).toHaveLength(1);
 
     finishClosing();
@@ -709,7 +709,7 @@ describe("a swap whose stream ended under it", () => {
       "https://jellyfin.example.com/Videos/item-1/stream?PlaySessionId=play-session-1",
       "https://jellyfin.example.com/Videos/item-2/stream?PlaySessionId=play-session-2",
     ]);
-    expect(log.logAndCaptureError).not.toHaveBeenCalled();
+    expect(log.writeErrorLog).not.toHaveBeenCalled();
     expect(serverReports()).toEqual([
       "start play-session-1",
       "stop play-session-1",
@@ -738,7 +738,7 @@ describe("a swap whose stream ended under it", () => {
 
     expect(mockNative.presented).toHaveLength(1);
     expect(mockNative.loaded).toHaveLength(0);
-    expect(log.logAndCaptureError).not.toHaveBeenCalled();
+    expect(log.writeErrorLog).not.toHaveBeenCalled();
   });
 });
 
@@ -1028,7 +1028,7 @@ describe("an episode picked while its item is still being fetched", () => {
       "https://jellyfin.example.com/Videos/item-1/stream?PlaySessionId=play-session-1",
       "https://jellyfin.example.com/Videos/item-2/stream?PlaySessionId=play-session-2",
     ]);
-    expect(log.logAndCaptureError).not.toHaveBeenCalled();
+    expect(log.writeErrorLog).not.toHaveBeenCalled();
   });
 });
 
@@ -1052,7 +1052,7 @@ test("a play waits for a player that is still closing", async () => {
   await settle();
 
   expect(mockNative.presented).toHaveLength(2);
-  expect(log.logAndCaptureError).not.toHaveBeenCalled();
+  expect(log.writeErrorLog).not.toHaveBeenCalled();
 });
 
 describe("Auto during playback", () => {

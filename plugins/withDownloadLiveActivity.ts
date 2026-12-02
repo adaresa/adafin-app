@@ -24,7 +24,7 @@ interface AppExtensionConfig {
 }
 
 function getBundleIdentifier(config: ExpoConfig): string {
-  return config.ios?.bundleIdentifier || "com.fredrikburmester.streamyfin";
+  return config.ios?.bundleIdentifier || "com.kvaus.adafin";
 }
 
 function getAppGroupIdentifier(config: ExpoConfig): string {

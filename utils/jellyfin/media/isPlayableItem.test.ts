@@ -29,7 +29,7 @@ describe("isPlayableItem", () => {
   // The three kinds production actually sent to the player: a Book from a
   // home row (REACT-NATIVE-54/5H, Android), a Season on Apple TV (same
   // issues) and a plugin Channel opened from the libraries tab
-  // (REACT-NATIVE-6V).
+  //.
   test.each<BaseItemKind>(["Book", "Season", "Channel"])(
     "a %s cannot be played",
     (type) => {

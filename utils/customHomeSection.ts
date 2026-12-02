@@ -63,7 +63,7 @@ const isBindableParentId = (value: unknown): boolean =>
 /**
  * What a section shows when the parentId it would send is not an id: nothing,
  * and nothing is asked. The admin types the parentId into the plugin, which
- * passes on whatever it holds (Sentry REACT-NATIVE-1M), and Jellyfin answers
+ * passes on whatever it holds, and Jellyfin answers
  * one it cannot read with a 400. An empty page also lets the phone home load
  * the sections it holds back until its first two have loaded. Logged once per
  * server, account and section.

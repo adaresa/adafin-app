@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { TVLibraries } from "./TVLibraries";
 
 jest.mock("@/providers/JellyfinProvider", () =>
@@ -79,7 +79,7 @@ describe("TVLibraries", () => {
     );
     expect(screen.getByText("Live TV")).toBeTruthy();
     expect(screen.queryByText(/live_tv\.tabs\.channels/)).toBeNull();
-    expect(logAndCaptureError).toHaveBeenCalledWith(
+    expect(writeErrorLog).toHaveBeenCalledWith(
       "Failed to count the Live TV channels",
       expect.anything(),
     );

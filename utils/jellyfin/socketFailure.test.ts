@@ -1,7 +1,7 @@
 const mockReported: [string, unknown][] = [];
 const mockLogged: [string, string, unknown][] = [];
 jest.mock("@/utils/log", () => ({
-  logAndCaptureError: (message: string, error: unknown) => {
+  writeErrorLog: (message: string, error: unknown) => {
     mockReported.push([message, error]);
   },
   writeToLog: (level: string, message: string, data: unknown) => {
@@ -20,7 +20,7 @@ beforeEach(() => {
   mockLogged.length = 0;
 });
 
-// REACT-NATIVE-6: 43 users, typically 42 seconds after a cold start, which
+// 43 users, typically 42 seconds after a cold start, which
 // is six sockets failing in a row while HTTP works: a reverse proxy that
 // does not forward the upgrade.
 describe("describeSocketFailure — a proxy that refuses the upgrade", () => {

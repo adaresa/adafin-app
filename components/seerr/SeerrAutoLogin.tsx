@@ -123,8 +123,8 @@ export const SeerrAutoLogin: React.FC = () => {
       } catch (e) {
         // Silent on purpose: this runs unprompted at launch, so a failure
         // belongs in the log rather than as a toast over the home screen.
-        // WARN keeps it out of Sentry too — server-side failures are already
-        // captured once by the SeerrApi response interceptor.
+        // WARN: the SeerrApi response interceptor already logs a server-side
+        // failure as an error.
         writeToLog(
           "WARN",
           `Seerr auto-login failed: ${e instanceof Error ? e.message : e}`,
@@ -146,5 +146,3 @@ export const SeerrAutoLogin: React.FC = () => {
 
   return null;
 };
-
-export default SeerrAutoLogin;

@@ -78,7 +78,7 @@ class MediaSessionController(
         override fun onTaskRemoved() = this@MediaSessionController.onTaskRemoved()
     }
 
-    private val controller = MediaPlaybackController(context, target, "StreamyfinNativePlayer")
+    private val controller = MediaPlaybackController(context, target, "AdafinNativePlayer")
 
     fun start() = controller.start()
     fun updatePlaybackState() = controller.updatePlaybackState()

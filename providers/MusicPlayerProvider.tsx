@@ -51,7 +51,7 @@ import {
   toJellyfinRepeatMode,
   toPlaybackOrder,
 } from "@/utils/jellyfin/playbackModes";
-import { logAndCaptureError } from "@/utils/log";
+import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import {
   editNativeQueue,
@@ -1285,7 +1285,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
       } catch (error) {
         // Tapping a track just stops spinning when this fails. Android refuses
         // the setup while the app is backgrounded: an expected outcome.
-        logAndCaptureError(
+        writeErrorLog(
           "Loading music queue failed",
           (error as { code?: string } | null)?.code ===
             "android_cannot_setup_player_in_background"
@@ -1324,7 +1324,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
     queueGenerationRef.current += 1;
     if (playerReadyRef.current) {
       TrackPlayer?.reset().catch((error: unknown) =>
-        logAndCaptureError("Resetting the player after a cast ended", error),
+        writeErrorLog("Resetting the player after a cast ended", error),
       );
     } else {
       // A reattach still in flight ends with a live service: reset behind it.
@@ -1606,7 +1606,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         }
       } catch (error) {
         // Tapping play on an album does nothing at all when this fails.
-        logAndCaptureError("Fetching album tracks for playback failed", error);
+        writeErrorLog("Fetching album tracks for playback failed", error);
       }
     },
     [api, user?.Id, playQueue],
@@ -1631,10 +1631,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         }
       } catch (error) {
         // Tapping play on a playlist does nothing at all when this fails.
-        logAndCaptureError(
-          "Fetching playlist tracks for playback failed",
-          error,
-        );
+        writeErrorLog("Fetching playlist tracks for playback failed", error);
       }
     },
     [api, user?.Id, playQueue],

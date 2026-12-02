@@ -18,7 +18,6 @@ jest.mock("@/modules/mpv-player/src/cast/CastModule", () => ({
   CastNative: require("@/test-utils/cast").castDoubleModule(() => mockCast),
 }));
 jest.mock("@/utils/log", () => ({
-  logAndCaptureError: jest.fn(),
   writeErrorLog: jest.fn(),
 }));
 

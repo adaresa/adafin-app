@@ -31,7 +31,7 @@ const clients: QueryClient[] = [];
 const mutationErrors: unknown[] = [];
 
 // The app's client, as far as persistence goes: mutations wait for the network,
-// and a failed one reaches the cache level handler that reports to Sentry.
+// and a failed one reaches the cache level error handler.
 const newClient = () => {
   const client = new QueryClient({
     mutationCache: new MutationCache({
@@ -93,8 +93,8 @@ const quit = async (
 };
 
 // The next launch: restore, mount, then the network comes back. That online
-// event is what resumes paused mutations on a mounted client, and it is the
-// path in the Sentry stack, so nothing here resumes them by hand.
+// event is what resumes paused mutations on a mounted client, so nothing here
+// resumes them by hand.
 const relaunch = async (disk: Persister) => {
   const client = newClient();
   await persistQueryClientRestore({
@@ -136,7 +136,7 @@ describe("queryDehydrateOptions", () => {
     expect(dehydrate(client, queryDehydrateOptions).mutations).toEqual([]);
   });
 
-  // Sentry REACT-NATIVE-EV: the restored mutation has no mutationFn, so
+  // the restored mutation has no mutationFn, so
   // resuming it threw "No mutationFn found".
   test("a mutation started offline is not replayed after a restart", async () => {
     const disk = newDisk();
@@ -259,7 +259,6 @@ describe("which query families are persisted", () => {
     "components/home/Home.tsx",
     "components/home/Home.tv.tsx",
     "components/home/HomeHeroCarousel.tsx",
-    "components/library/Libraries.tsx",
     "components/library/LibraryItemCard.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/suggestions.tsx",
     "app/(auth)/(tabs)/(libraries)/music/[libraryId]/artists.tsx",

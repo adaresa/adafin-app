@@ -12,7 +12,7 @@ import {
   toReceiverDeviceName,
 } from "@/utils/cast/jellyfinReceiver";
 import { reportOrphanedReceiverStop } from "@/utils/cast/reportOrphanedReceiverStop";
-import { logAndCaptureError, writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 
 interface LastCast {
   deviceName?: string;
@@ -118,7 +118,7 @@ export function JellyfinCastStopReporter() {
           }
         })
         .catch((reportError) => {
-          logAndCaptureError(
+          writeErrorLog(
             "Cast: reporting the receiver stop failed",
             reportError,
           );
@@ -129,7 +129,7 @@ export function JellyfinCastStopReporter() {
           }
           // After the report, which may be what writes the receiver's last position.
           void refreshProgressRef.current().catch((refreshError) => {
-            logAndCaptureError(
+            writeErrorLog(
               "Cast: reading the resume points again failed",
               refreshError,
             );

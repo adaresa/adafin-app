@@ -1,8 +1,4 @@
-/**
- * Adafin's own tunable values, kept beside our
- * code rather than in upstream's `constants/` so upstream merges never touch
- * them.
- */
+/** Adafin's own tunable values, beside its code. */
 
 /** Where a server publishes its Adafin features, under the Jellyfin URL. */
 export const CAPABILITIES_PATH = "/adafin/v1/capabilities";
