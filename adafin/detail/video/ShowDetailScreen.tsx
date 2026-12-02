@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TideText } from "@/adafin/design/components/TideText";
 import { UnitSeparator } from "@/adafin/design/components/UnitRow";
 import { aspect, layout, sizes } from "@/adafin/design/space";
+import { useRequestSheet } from "@/adafin/search/useRequestSheet";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { Loader } from "@/components/Loader";
@@ -52,6 +53,7 @@ import {
 } from "./presentation";
 import { showPlayTarget } from "./seasons";
 import { useSeasonEpisodes } from "./useSeasonEpisodes";
+import { useSeriesRequest } from "./useSeriesRequest";
 import { useVideoMore } from "./useVideoMore";
 import { VideoBatchDownloadControl } from "./VideoDownload";
 
@@ -199,6 +201,14 @@ function ShowDetail({
     ? seasonLabel(t, season.Name, season.IndexNumber ?? season.Name)
     : undefined;
 
+  // Upstream's "Request more" (#2406) opens M13's request sheet in place
+  // of its jump to the Seerr page.
+  const requestTarget = useSeriesRequest(item, offline);
+  const { open: openRequest, sheet: requestSheet } = useRequestSheet();
+  const requestMore = useCallback(() => {
+    if (requestTarget) openRequest(requestTarget);
+  }, [requestTarget, openRequest]);
+
   const more = useVideoMore({
     item,
     season:
@@ -206,6 +216,7 @@ function ShowDetail({
         ? { name: seasonName, episodes }
         : undefined,
     allEpisodes,
+    onRequestMore: requestTarget ? requestMore : undefined,
   });
 
   const headerRight = useCallback(
@@ -385,6 +396,7 @@ function ShowDetail({
         ) : null}
       </ScrollView>
       {more.overlays}
+      {requestSheet}
     </View>
   );
 }

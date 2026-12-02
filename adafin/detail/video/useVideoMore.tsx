@@ -37,6 +37,8 @@ interface Options {
   allEpisodes?: BaseItemDto[];
   /** Film or episode page: quality, version, audio, subtitles. */
   playbackGroups?: OptionGroup[];
+  /** Series page: opens the Seerr request sheet for the missing seasons. */
+  onRequestMore?: () => void;
 }
 
 /**
@@ -50,6 +52,7 @@ export function useVideoMore({
   season,
   allEpisodes,
   playbackGroups,
+  onRequestMore,
 }: Options): { action: DetailAction; overlays: ReactNode } {
   const { t } = useTranslation();
   const router = useRouter();
@@ -74,6 +77,7 @@ export function useVideoMore({
     remotePlayable: canPlayInRemoteSession(item),
     seasonEpisodes: season?.episodes,
     shuffleCount,
+    seerrRequest: Boolean(onRequestMore),
   });
 
   const run = useCallback(
@@ -104,6 +108,9 @@ export function useVideoMore({
         case "shuffle":
           if (allEpisodes) startShuffle(allEpisodes, { isOffline });
           return;
+        case "requestMore":
+          if (onRequestMore) afterMenu(onRequestMore);
+          return;
         case "watchlist":
           afterMenu(() => watchlistRef.current?.open(item));
           return;
@@ -112,7 +119,16 @@ export function useVideoMore({
           return;
       }
     },
-    [item, t, router, markSeason, allEpisodes, startShuffle, isOffline],
+    [
+      item,
+      t,
+      router,
+      markSeason,
+      allEpisodes,
+      startShuffle,
+      isOffline,
+      onRequestMore,
+    ],
   );
 
   const label = useCallback(
@@ -132,6 +148,8 @@ export function useVideoMore({
           });
         case "shuffle":
           return t("adafin.detail.menu.shuffle");
+        case "requestMore":
+          return t("seerr.request_more");
         case "watchlist":
           return t("adafin.detail.menu.watchlist");
         case "remoteSession":

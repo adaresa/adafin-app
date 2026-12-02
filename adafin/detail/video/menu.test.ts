@@ -64,6 +64,19 @@ describe("videoMenuEntries", () => {
     ).toEqual([]);
   });
 
+  test("asks Seerr for more seasons of a show it can request, online", () => {
+    const show = { ...base, item: { Type: "Series" as const } };
+    expect(videoMenuEntries({ ...show, seerrRequest: true })).toEqual([
+      "requestMore",
+    ]);
+    expect(videoMenuEntries({ ...show, seerrRequest: false })).toEqual([]);
+    expect(
+      videoMenuEntries({ ...show, seerrRequest: true, offline: true }),
+    ).toEqual([]);
+    // A film's page has nothing more to ask for.
+    expect(videoMenuEntries({ ...base, seerrRequest: true })).toEqual([]);
+  });
+
   test("offers another session to administrators who keep the button", () => {
     expect(videoMenuEntries({ ...base, isAdmin: true })).toEqual([
       "remoteSession",
@@ -77,7 +90,7 @@ describe("videoMenuEntries", () => {
     expect(videoMenuEntries(base)).toEqual([]);
   });
 
-  test("keeps one order: trailer, show, season, shuffle, watchlist, session", () => {
+  test("keeps one order: trailer, show, season, shuffle, request, watchlist, session", () => {
     expect(
       videoMenuEntries({
         ...base,
@@ -96,6 +109,24 @@ describe("videoMenuEntries", () => {
       "series",
       "seasonPlayed",
       "shuffle",
+      "watchlist",
+      "remoteSession",
+    ]);
+    expect(
+      videoMenuEntries({
+        ...base,
+        item: { Type: "Series", RemoteTrailers: [{ Url: "https://e.com/t" }] },
+        seasonEpisodes: [{ UserData: {} }],
+        shuffleCount: 3,
+        seerrRequest: true,
+        watchlists: true,
+        isAdmin: true,
+      }),
+    ).toEqual([
+      "trailer",
+      "seasonPlayed",
+      "shuffle",
+      "requestMore",
       "watchlist",
       "remoteSession",
     ]);

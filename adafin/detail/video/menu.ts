@@ -17,6 +17,11 @@ export type VideoMenuEntry =
   | "seasonUnplayed"
   /** Plays the show's episodes in random order (upstream's header button). */
   | "shuffle"
+  /**
+   * Asks Seerr for the seasons the library lacks (upstream's "Request more"
+   * on a library series, #2406), in the request sheet.
+   */
+  | "requestMore"
   /** Streamystats watchlists (upstream's header button). */
   | "watchlist"
   /** Sends Play to another session (upstream's header button, admins). */
@@ -36,6 +41,8 @@ export interface VideoMenuContext {
   seasonEpisodes?: readonly { UserData?: { Played?: boolean | null } | null }[];
   /** Series page: how many episodes a shuffle would queue. */
   shuffleCount?: number;
+  /** Series page: Seerr can be asked for this show (`useSeriesRequest`). */
+  seerrRequest?: boolean;
 }
 
 /** The first trailer link, as upstream's trailer button opens it. */
@@ -58,6 +65,9 @@ export const videoMenuEntries = (
   }
   // One episode is no shuffle.
   if ((context.shuffleCount ?? 0) > 1) entries.push("shuffle");
+  if (!offline && item.Type === "Series" && context.seerrRequest) {
+    entries.push("requestMore");
+  }
   if (!offline && context.watchlists) entries.push("watchlist");
   if (
     !offline &&
