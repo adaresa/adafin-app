@@ -245,32 +245,22 @@ export const useCastOrDevicePlay = () => {
   );
 };
 
-export const PlayButton: React.FC<Props> = ({
-  item,
-  selectedOptions,
-  colors,
-  disabled,
-}: Props) => {
+/**
+ * Adafin: what pressing Play does, as a hook (M11), so the detail template's
+ * own button starts playback the same way: the resume question, the
+ * downloaded-copy question, then the Chromecast question. PlayButton calls it;
+ * on a merge, upstream changes to the button's press flow land here.
+ */
+export const usePlayButtonPress = (
+  item: BaseItemDto | undefined,
+  selectedOptions: SelectedOptions,
+) => {
   const isOffline = useOfflineMode();
-  const client = useCastClient();
   const { t } = useTranslation();
   const { showModal, hideModal } = useGlobalModal();
-
-  const [globalColorAtom] = useAtom(itemThemeColorAtom);
-
-  // Use colors prop if provided, otherwise fallback to global atom
-  const effectiveColors = colors || globalColorAtom;
-
-  const startWidth = useSharedValue(0);
-  const targetWidth = useSharedValue(0);
-  const endColor = useSharedValue(effectiveColors);
-  const startColor = useSharedValue(effectiveColors);
-  const widthProgress = useSharedValue(0);
-  const colorChangeProgress = useSharedValue(0);
   const { settings } = useSettings();
   const lightHapticFeedback = useHaptic("light");
   const playMedia = usePlayMedia();
-  const { enabled: inSyncPlayGroup } = useSyncPlay();
 
   const castOrDevice = useCastOrDevicePlay();
 
@@ -443,6 +433,34 @@ export const PlayButton: React.FC<Props> = ({
 
     void startPlayback(0);
   }, [item, lightHapticFeedback, startPlayback, t, settings.showResumeDialog]);
+
+  return onPress;
+};
+
+export const PlayButton: React.FC<Props> = ({
+  item,
+  selectedOptions,
+  colors,
+  disabled,
+}: Props) => {
+  const isOffline = useOfflineMode();
+  const client = useCastClient();
+  const { t } = useTranslation();
+
+  const [globalColorAtom] = useAtom(itemThemeColorAtom);
+
+  // Use colors prop if provided, otherwise fallback to global atom
+  const effectiveColors = colors || globalColorAtom;
+
+  const startWidth = useSharedValue(0);
+  const targetWidth = useSharedValue(0);
+  const endColor = useSharedValue(effectiveColors);
+  const startColor = useSharedValue(effectiveColors);
+  const widthProgress = useSharedValue(0);
+  const colorChangeProgress = useSharedValue(0);
+  const { enabled: inSyncPlayGroup } = useSyncPlay();
+
+  const onPress = usePlayButtonPress(item, selectedOptions);
 
   const derivedTargetWidth = useDerivedValue(() => {
     if (!item?.RunTimeTicks) return 0;

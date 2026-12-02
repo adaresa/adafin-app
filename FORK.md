@@ -105,11 +105,19 @@ same change as the code.
 | `app/(auth)/(account)/settings/plugins/streamystats/page.tsx` | M10: the movie, series and promoted-watchlist recommendation switches removed (their state and save code untouched) | The phone's Home has no Streamystats rows; TV's Home still reads the settings |
 | `translations/en.json`, `scripts/i18n-keys.config.json` | M10: `adafin.read.*`, `adafin.watch.*`, Home's menu words; the keys of the removed switches and of the old Manhwa library removed; `adafin.watch.titles_count_one` allow-listed | The new screens' text |
 | `CLAUDE.md`, `.claude/learned-facts/flashlist-estimated-layouts-mislead-position.md` | M10: the stale positions FlashList keeps after `initialScrollIndex` | Found behind the "9 pages left" card |
+| `components/PlayButton.tsx` | M11: the press flow (resume question, downloaded-copy question, then `useCastOrDevicePlay`) moved, unchanged, into an exported hook `usePlayButtonPress(item, selectedOptions)`, which the button calls | The detail template's own Play button starts playback the same way. On a merge, upstream changes to the button's `onPress`, `startPlayback` or `handleNormalPlayFlow` land in the hook |
+| `components/MediaSourceButton.tsx` | M11: the menu's groups (quality, version, audio, subtitles, and the effect that takes the first source) moved, unchanged, into an exported hook `useMediaOptionGroups`, which the button calls | The template's More menu offers the same choices. Upstream changes to the groups land in the hook |
+| `components/DownloadItem.tsx` | M11: an optional `renderTrigger` on `DownloadItems` and `DownloadSingleItem`, given the button's state (`none`, `queued`, `downloading`, `done`), its progress and its press; without it the round button draws as before | The template draws Tide's download control over upstream's download sheet and queue |
+| `components/PlayInRemoteSession.tsx` | M11: the session list's modal moved, unchanged, into an exported `PlayInRemoteSessionModal({ item, visible, onClose })`, which the button renders | The More menu's "Play on another device" opens it |
+| `app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/items/page.tsx` | M11: renders `DetailItemContent` (`adafin/detail/video/`) instead of `ItemContent` | A film or an episode on the phone gets the detail template; any other item, and TV, still get `ItemContent` |
+| `app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/series/[id].tsx` | M11: the default export is `ShowDetailScreen` on the phone, upstream's page on TV (its code untouched) | The show page on the template; `(saved)/series/[id].tsx` re-exports it, so Downloads follows |
+| `components/series/seriesPage.test.tsx`, `components/DownloadItem.test.tsx` | M11: the series page spec renders the template (stubs for its hooks and the show API, a 20 s timeout for the cold import; the backdrop is looked up among hidden elements); specs for `renderTrigger` | The route's new page; the new prop |
+| `translations/en.json` | M11: `adafin.detail.*`; `adafin.manhwa.chapter_status.*` and `description_hint` removed with the old series page | The template's text |
 
 New files: `FORK.md`, `adafin/identity.ts`, `adafin/languages.ts`, `adafin/scripts/check-fork.ts`,
 `modules/background-downloader/ios/AdaFin.swift`, `modules/adafin-file-attributes/` (iOS only), everything else
 under `adafin/`, the route files under `app/(auth)/(tabs)/(manhwa)/`, `app/(auth)/(tabs)/(saved)/`, `app/(auth)/(tabs)/(libraries)/favorites/`, `watchlists/` and `titles/`, the account stack's own files (`app/(auth)/(account)/_layout.tsx`, `account.tsx`, `switch-account.tsx`, `download-settings.tsx`), `app/(auth)/manhwa-reader/` and
-`app/(auth)/(account)/settings/about/` (the design gallery's among them), and the draft
+`app/(auth)/(account)/settings/about/` (the design gallery's among them), `adafin/detail/` (M11), and the draft
 `docs/app-store-listing.md`. The privacy policy and support pages live on adafin.app (repository
 adaresa/adafin-site).
 
@@ -446,6 +454,56 @@ the phone's Watch route renders `WatchScreen`, `(libraries)/titles/[libraryId].t
   reading, before the library refetches.
 - **The status bar's backdrop** under Home's and Read's heroes fades in from `FEATURED_HERO_TEXT_REACH`, before
   the hero's title reaches the clock (it started 120 pt too late and the title ran under the clock).
+
+## Detail pages (M11)
+
+Design brief §4.4, Direction A's "Show detail" and "Manhwa detail" frames (one template), with B's blurred artwork
+where there is no backdrop. Code in `adafin/detail/`; the manhwa series page
+(`adafin/manhwa/library/SeriesDetailScreen.tsx`) is rebuilt on it. TV keeps upstream's pages (`TVSeriesPage`,
+`ItemContent.tv`).
+
+- **The template** (`DetailHero`, `DetailPrimary`, `DetailActions`, `DetailOverview`, `UnitsHeader`,
+  `useDetailHeader`), top to bottom: the artwork fading into the page with the poster overlapping it (the one
+  shadow); the kind marker, the title in New York 28 and one meta line; the primary button with the progress line
+  and bar and, for manhwa, the release line; up to four actions, glyph over a word, which become a list from the
+  accessibility text sizes; the overview in three lines and "more"; the units under a New York header; extras.
+  The navigation bar is transparent over the hero on both platforms (upstream made it so on iOS only), with
+  upstream's scrim, and keeps Cast and SyncPlay on the right. Text follows Dynamic Type (`TideText`); images
+  appear without a fade under Reduce Motion.
+- **Shows** (`ShowDetailScreen`, the phone's `/series/[id]`): Resume or Play names the episode in progress, else
+  Jellyfin's Next Up for the show (under upstream's Next up row's key), else upstream's series target
+  (`getSeriesPlaybackTarget`, the first unwatched: on `root` that was S1 E1 of a show watched from season 3), and
+  starts it through upstream's press flow with the settings' default tracks. "12 of 18 episodes watched" counts episodes with a file. Actions: Download (every episode, upstream's
+  sheet), Watched (the show), Favorite, More. Units: the season's episodes as M7 unit rows with upstream's
+  download flow behind Tide's control; the season picker is the header's title (upstream's `PlatformDropdown`:
+  the system menu on iOS, a sheet on Android), the season's count and download control at its right. The seasons
+  and episodes queries are `SeasonPicker`'s, under its keys, and the season on screen is still remembered in its
+  `seasonIndexAtom` (`useSeasonEpisodes`). It waits for the Play target before picking a season, so a show opens
+  on the season Play starts in. A tap on an episode opens its page, a long press upstream's item sheet (watched,
+  unwatched, favourite; offline, delete). Then cast (`ItemPeopleSections`) and similar shows. Offline (from
+  Downloads) the page is built from the downloads, as before.
+- **Films and episodes** (`VideoItemDetail`, through `DetailItemContent` in `items/page`): Play's choices
+  (`usePlayOptions`: quality, version, audio and subtitles from the defaults, a download's pinned tracks offline,
+  Jellyfin 12's per-version resume point) are `ItemContent`'s state, moved with the page shell. Actions: Download
+  (upstream's sheet), Watched, Favorite, More. An episode's poster opens its show; its units are upstream's "More
+  from this season" carousel. A film has no units: its technical details stand in. Then credits, cast,
+  collections, similar. Other item types (Live TV programs, music videos, books, folders) keep `ItemContent`.
+- **More** (`useVideoMore`, its rules in `menu.ts`): Watch trailer, Go to show, Mark the season watched or
+  unwatched, Shuffle, Add to a watchlist, Play on another device (administrators), then on a film or an episode
+  Quality, Version, Audio and Subtitles (on iOS submenus reading "Audio: English").
+- **Episode and season pages**: an episode keeps its own page, on the template (Home, Downloads and the player's
+  links land there). Upstream has no season page: a season link opens the show on that season, unchanged.
+- **Manhwa**: the cover blurred behind the hero; Resume · Chapter 52 with "page 14 of 63", or Start reading, at
+  the device's newest place (`useNewestPlace`, M10's rule); "51 of 53 chapters read" and "2 new · Chapters 53,
+  54". Actions: Next 5 (the next five unread with the size check; the control shows the series' downloads) and
+  More (all unread, every chapter, remove the read ones: the old header menu). No Read or Favorite action: the
+  bridge has neither (brief §1, no dead ends). Chapters as unit rows: the cover on its blurred copy stands in for
+  a thumbnail (decision 7), pages, status ("New" in accent, "Read", "N pages left", "Updated edition"), the one
+  download control (waiting for Wi-Fi in amber), the chapter's download menu on a long press or the control.
+  Newest first or From Ch. 1, remembered (`DETAIL_CHAPTER_ORDER_STORAGE_KEY`); Find a chapter; pull to refresh;
+  offline from the downloads with the banner. The reader, its next chapter and offline reading are unchanged.
+- **Not carried over**: the show page's Next up card row (the primary button plays that episode); each episode
+  row's overview (it is on the episode's page); the Play button tinted from the artwork.
 
 ## Compliance (App Store, M6)
 

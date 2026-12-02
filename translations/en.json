@@ -1621,19 +1621,12 @@
       "start_reading": "Start reading",
       "release_single": "New · Chapter {{number}}",
       "release_multiple": "{{count}} new · Chapters {{numbers}}",
-      "description_hint": "Shows or hides the full description",
       "chapters": "Chapters",
       "chapter": "Chapter",
       "chapter_number": "Chapter {{number}}",
       "chapter_search_placeholder": "Find a chapter",
       "no_chapters": "This title has no chapters yet.",
       "no_chapter_results": "No chapter matches that number.",
-      "chapter_status": {
-        "read": "Read",
-        "in_progress": "In progress",
-        "new": "New",
-        "unread": "Unread"
-      },
       "status": {
         "ongoing": "Ongoing",
         "ended": "Completed",
@@ -1866,6 +1859,46 @@
       "titles_count": "{{count}} titles",
       "titles_count_one": "{{count}} title",
       "grid_empty": "Nothing matches these filters"
+    },
+    "detail": {
+      "more": "more",
+      "less": "less",
+      "more_action": "More",
+      "more_options": "More options",
+      "download": "Download",
+      "download_next": "Next {{count}}",
+      "favorite": "Favorite",
+      "favorite_hint": "Add to favorites",
+      "unfavorite_hint": "Remove from favorites",
+      "resume": "Resume",
+      "play": "Play",
+      "resume_at": "Resume · {{where}}",
+      "play_at": "Play · {{where}}",
+      "episode_short": "S{{season}} E{{episode}}",
+      "episode_short_only": "E{{episode}}",
+      "seasons_count_one": "{{count}} season",
+      "seasons_count": "{{count}} seasons",
+      "episodes_count_one": "{{count}} episode",
+      "episodes_count": "{{count}} episodes",
+      "chapters_count_one": "{{count}} chapter",
+      "chapters_count": "{{count}} chapters",
+      "episodes_watched_one": "{{watched}} of {{count}} episode watched",
+      "episodes_watched": "{{watched}} of {{count}} episodes watched",
+      "page_of": "page {{page}} of {{pages}}",
+      "season_picker": "{{season}}, choose a season",
+      "open_series": "Open {{series}}",
+      "newest_first": "Newest first",
+      "from_first": "From Ch. 1",
+      "chapter_order": "Chapter order: {{order}}",
+      "menu": {
+        "trailer": "Watch trailer",
+        "series": "Go to show",
+        "season_played": "Mark {{season}} as watched",
+        "season_unplayed": "Mark {{season}} as unwatched",
+        "shuffle": "Shuffle",
+        "watchlist": "Add to a watchlist",
+        "remote_session": "Play on another device"
+      }
     }
   }
 }

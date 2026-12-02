@@ -2,6 +2,8 @@
 // It lives here rather than next to the page because Expo Router turns every
 // file under app/ into a route. Whether the page draws is under test: the
 // sections it holds are stubbed, and useSeriesQueries has its own spec.
+// Adafin (M11): on the phone the route draws the detail template
+// (adafin/detail/video/ShowDetailScreen.tsx); the same two cases hold for it.
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { render, screen } from "@testing-library/react-native";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
@@ -17,6 +19,12 @@ jest.mock(
   () =>
     jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
+// The template reads the atoms where the provider keeps them: the same
+// atoms, so both see the same api.
+jest.mock(
+  "@/utils/atoms/api",
+  () => jest.requireActual("@/test-utils/jellyfinProvider").apiAtomsModule,
+);
 jest.mock("@/components/series/useSeriesQueries", () => ({
   useSeriesQueries: () => ({
     item: mockItem.current,
@@ -24,6 +32,47 @@ jest.mock("@/components/series/useSeriesQueries", () => ({
     isLoading: false,
   }),
 }));
+// The template's images and controls animate; the double runs them at once.
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  useReducedMotion: () => false,
+  __esModule: true,
+}));
+jest.mock("@/providers/DownloadProvider", () => ({
+  useDownload: () => ({
+    getDownloadedItems: () => [],
+    getDownloadedItemById: () => undefined,
+    refreshKey: 0,
+  }),
+}));
+jest.mock("@/components/PlayButton", () => ({
+  usePlayButtonPress: () => () => {},
+}));
+jest.mock("@/adafin/detail/video/useVideoMore", () => ({
+  useVideoMore: () => ({
+    action: { key: "more", label: "More" },
+    overlays: null,
+  }),
+}));
+// No server: the template's Next Up and seasons answer empty at once.
+jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
+  ...jest.requireActual("@jellyfin/sdk/lib/utils/api"),
+  getShowApi: () => ({
+    getNextUp: async () => ({ data: { Items: [] } }),
+    getSeasons: async () => ({ data: { Items: [] } }),
+    getEpisodes: async () => ({ data: { Items: [] } }),
+  }),
+}));
+jest.mock("@/hooks/useMarkAsPlayed", () => ({
+  useMarkAsPlayed: () => () => {},
+}));
+jest.mock("@/hooks/useFavorite", () => ({
+  useFavorite: () => ({ isFavorite: false, toggleFavorite: () => {} }),
+}));
+jest.mock("@/components/item/ItemPeopleSections", () => ({
+  ItemPeopleSections: () => null,
+}));
+jest.mock("@/components/Ratings", () => ({ Ratings: () => null }));
 jest.mock("@/hooks/useLeaveWhenGone", () => ({ useLeaveWhenGone: () => {} }));
 jest.mock("@/hooks/useShuffleQueue", () => ({
   playableQueueItems: () => [],
@@ -78,6 +127,10 @@ const renderPage = async (item: BaseItemDto) => {
   await render(<Page />, { wrapper: JotaiQueryWrapper });
 };
 
+// The first render requires the whole page, the template's imports with it,
+// which takes longer than the default 5 s while the full suite runs.
+jest.setTimeout(20_000);
+
 describe("series page", () => {
   // getItemImageUrl answers null for a series without artwork, where the old
   // helper built an untagged URL; the page hid itself, episodes included.
@@ -85,7 +138,6 @@ describe("series page", () => {
     await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
 
     expect(await screen.findByText("A Show")).toBeTruthy();
-    expect(screen.getByTestId("header")).toBeTruthy();
   });
 
   test("draws a series' backdrop in the header", async () => {
@@ -98,7 +150,13 @@ describe("series page", () => {
 
     await screen.findByText("A Show");
     expect(
-      screen.getByTestId(/\/Items\/series-1\/Images\/Backdrop\?.*tag=backdrop/),
+      // The artwork is decoration: hidden from VoiceOver, so looked up with it.
+      screen.getByTestId(
+        /\/Items\/series-1\/Images\/Backdrop\?.*tag=backdrop/,
+        {
+          includeHiddenElements: true,
+        },
+      ),
     ).toBeTruthy();
   });
 });

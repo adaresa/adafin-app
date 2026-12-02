@@ -978,3 +978,57 @@ describe("DownloadItems, sending one episode of a season", () => {
     );
   });
 });
+
+// Adafin (M11): the detail template draws its own control from the same
+// state and press.
+describe("DownloadItems drawn by the caller", () => {
+  const drawn = jest.fn();
+  const renderDrawn = (items: BaseItemDto[]) =>
+    render(
+      <DownloadItems
+        items={items}
+        MissingDownloadIconComponent={() => <></>}
+        DownloadedIconComponent={() => <></>}
+        renderTrigger={(trigger) => {
+          drawn(trigger);
+          return null;
+        }}
+      />,
+    );
+  const last = () => drawn.mock.calls.at(-1)?.[0];
+
+  test("is given nothing downloaded, with the round button left out", async () => {
+    await renderDrawn([MOVIE]);
+
+    expect(last()).toMatchObject({ status: "none", progress: 0 });
+    expect(mockIconsShown.downloads ?? 0).toBe(0);
+  });
+
+  test("is given a download in progress as a share", async () => {
+    mockProcesses = [{ item: MOVIE, progress: 40 }];
+    await renderDrawn([MOVIE]);
+
+    expect(last()).toMatchObject({ status: "downloading", progress: 0.4 });
+  });
+
+  test("is given a finished download", async () => {
+    mockDownloadedItems = [{ item: MOVIE }];
+    await renderDrawn([MOVIE]);
+
+    expect(last()).toMatchObject({ status: "done" });
+  });
+
+  test("gets the button's press, which opens the sheet", async () => {
+    jest.mocked(getDownloadStreamUrl).mockResolvedValue({
+      url: "http://server/download",
+      sessionId: null,
+      mediaSource: MEDIA_SOURCE,
+    });
+    await renderDrawn([MOVIE]);
+
+    await act(async () => last().onPress());
+    await confirmDownload();
+
+    expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
+  });
+});
