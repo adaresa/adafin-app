@@ -1,4 +1,4 @@
-import { MANHWA_REQUESTS_BUILT } from "@/adafin/constants";
+import { MANHWA_REQUESTS_BUILT } from "@/constants/Manhwa";
 import { manhwaRequestsOn, type SearchOffer, searchSections } from "./gating";
 import { addRecent, removeRecent } from "./recent";
 

@@ -1,4 +1,4 @@
-import { MANHWA_PAGE_RETRY_DELAYS_MS } from "@/adafin/constants";
+import { MANHWA_PAGE_RETRY_DELAYS_MS } from "@/constants/Manhwa";
 import type { ReaderPage } from "@/features/manhwa/reader/pages";
 import {
   DownloadIndex,

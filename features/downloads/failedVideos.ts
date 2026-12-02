@@ -8,11 +8,11 @@ import type {
   BaseItemDto,
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import type { Bitrate } from "@/components/BitrateSelector";
 import {
   FAILED_VIDEO_DOWNLOADS_LIMIT,
   FAILED_VIDEO_DOWNLOADS_STORAGE_KEY,
-} from "@/adafin/constants";
-import type { Bitrate } from "@/components/BitrateSelector";
+} from "@/constants/DownloadsHub";
 import type { JobStatus } from "@/providers/Downloads/types";
 import { storage } from "@/utils/mmkv";
 import type { FailedVideo } from "./model";

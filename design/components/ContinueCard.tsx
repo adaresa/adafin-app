@@ -1,5 +1,5 @@
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import type { CardModel } from "@/adafin/media/cardModel";
+import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
 import { CardImage } from "./CardImage";
 import { BadgeOverlay, DownloadedOverlay, useCardPress } from "./cardParts";

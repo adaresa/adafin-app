@@ -13,8 +13,6 @@ import { isAxiosError } from "axios";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect } from "react";
 import { Platform } from "react-native";
-import { capabilitySeerrUrlAtom } from "@/adafin/capabilities/atoms";
-import { withCapabilitySeerrUrl } from "@/adafin/capabilities/seerr";
 import {
   BITRATE_DETECTION_TTL_MS,
   DETECTED_BITRATE_RATIO,
@@ -33,6 +31,8 @@ import {
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
 import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
+import { capabilitySeerrUrlAtom } from "@/utils/capabilities/atoms";
+import { withCapabilitySeerrUrl } from "@/utils/capabilities/seerr";
 import { isExpectedError } from "@/utils/errors";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";

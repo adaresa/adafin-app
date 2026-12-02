@@ -3,7 +3,7 @@
 import "tsx/cjs";
 import { execFileSync } from "node:child_process";
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { ADAFIN_FEATURES } from "./adafin/features";
+import { ADAFIN_FEATURES } from "./constants/Features";
 
 // Build metadata, injected into `extra.build` and read at runtime via
 // expo-constants (see utils/version.ts). Sources in priority order:
@@ -62,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]);
 
     // The camera only scans a TV's sign-in QR code, which is off
-    // (adafin/features.ts). Turning it back on also takes expo-camera out of
+    // (constants/Features.ts). Turning it back on also takes expo-camera out of
     // package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
       config.plugins?.push([

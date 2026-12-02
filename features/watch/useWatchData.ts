@@ -14,11 +14,8 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
-import {
-  HOME_STALE_MS,
-  WATCH_SHELF_LIMIT,
-  WATCH_UP_NEXT_LIMIT,
-} from "@/adafin/constants";
+import { HOME_STALE_MS } from "@/constants/Home";
+import { WATCH_SHELF_LIMIT, WATCH_UP_NEXT_LIMIT } from "@/constants/Watch";
 import { type HomeEntry, mergeContinue } from "@/features/home/feed";
 import {
   fetchNextUp,

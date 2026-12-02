@@ -3,7 +3,7 @@
  * §3.3), read defensively: an entry without an id or title is skipped, a
  * field of the wrong type takes its empty value, unknown fields are ignored.
  */
-import { resolveReference } from "@/adafin/capabilities/parse";
+import { resolveReference } from "@/utils/capabilities/parse";
 
 export interface ResumeTarget {
   bookId: string;

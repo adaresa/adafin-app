@@ -16,10 +16,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ADAFIN_CLIENT_NAME } from "../identity";
+import { ADAFIN_CLIENT_NAME } from "../constants/Identity";
 import { buildLicenseDocument, serialize } from "./licenses";
 
-const ROOT = join(import.meta.dir, "..", "..");
+const ROOT = join(import.meta.dir, "..");
 const problems: string[] = [];
 
 const readJson = (path: string) =>
@@ -213,13 +213,13 @@ for (const [field, value] of Object.entries(identityFields)) {
 }
 
 // The Jellyfin server's subtitle policy matches the client name exactly, so a
-// change here is a server change too (adafin/identity.ts).
+// change here is a server change too (constants/Identity.ts).
 if (expo.name !== APP_NAME) {
   problems.push(`app.json expo.name: "${expo.name}", expected "${APP_NAME}"`);
 }
 if (ADAFIN_CLIENT_NAME !== APP_NAME) {
   problems.push(
-    `adafin/identity.ts ADAFIN_CLIENT_NAME: "${ADAFIN_CLIENT_NAME}", expected "${APP_NAME}"`,
+    `constants/Identity.ts ADAFIN_CLIENT_NAME: "${ADAFIN_CLIENT_NAME}", expected "${APP_NAME}"`,
   );
 }
 

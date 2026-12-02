@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
-import { clampFraction } from "@/adafin/media/cardModel";
+import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { useTideHaptic } from "../haptics";
 import { duration, easing } from "../motion";

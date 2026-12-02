@@ -1,4 +1,4 @@
-import { CAPABILITIES_TIMEOUT_MS } from "@/adafin/constants";
+import { CAPABILITIES_TIMEOUT_MS } from "@/constants/Capabilities";
 import { getJellyfinHeaders } from "@/utils/customHeaders";
 import { writeToLog } from "@/utils/log";
 import { store } from "@/utils/store";

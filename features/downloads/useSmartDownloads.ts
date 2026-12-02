@@ -27,7 +27,7 @@ import {
   SMART_DOWNLOAD_KEEP_CHAPTERS,
   SMART_DOWNLOAD_KEEP_EPISODES,
   SMART_DOWNLOAD_RECHECK_MS,
-} from "@/adafin/constants";
+} from "@/constants/DownloadsHub";
 import { fetchChapters } from "@/features/manhwa/api/chapters";
 import {
   currentOwner,

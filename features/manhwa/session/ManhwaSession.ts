@@ -19,7 +19,7 @@ import {
   MANHWA_REQUEST_TIMEOUT_MS,
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import type { Limiter } from "./limiter";
 
 export const SESSION_HEADER = "X-Manhwa-Session";

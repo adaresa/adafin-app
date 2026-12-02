@@ -3,10 +3,10 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
   DETAIL_HERO_MIN_HEIGHT,
   DETAIL_POSTER_WIDTH,
-} from "@/adafin/constants";
-import type { CardImage } from "@/adafin/media/cardModel";
+} from "@/constants/Detail";
 import { aspect } from "@/design/space";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import type { CardImage } from "@/utils/media/cardModel";
 import { storage } from "@/utils/mmkv";
 
 const image = (

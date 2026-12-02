@@ -12,8 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MANHWA_READER_TOGGLE_BAND } from "@/adafin/constants";
-import type { ManhwaCardOptions } from "@/adafin/media/fromManhwa";
+import { MANHWA_READER_TOGGLE_BAND } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { useTideHaptic } from "@/design/haptics";
 import { ChapterDownloadControl } from "@/features/detail/manhwa/ChapterRow";
@@ -24,6 +23,7 @@ import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { type ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { ChaptersSheet } from "./ChaptersSheet";
 import { type ChapterSource, chapterEnd } from "./chapterEnd";

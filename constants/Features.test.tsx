@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 // The real flags: test-utils/unitSetup.ts turns every one on for upstream's specs.
-jest.unmock("@/adafin/features");
+jest.unmock("@/constants/Features");
 
 // Neither module is linked into the app while its feature is off, so on a
 // device requiring its JS would throw: here it fails the spec instead.
@@ -57,7 +57,7 @@ jest.mock("@/providers/SyncPlayProvider", () => ({
 
 describe("features Adafin turns off", () => {
   test("both are off in this build", () => {
-    const { ADAFIN_FEATURES } = jest.requireActual("@/adafin/features");
+    const { ADAFIN_FEATURES } = jest.requireActual("@/constants/Features");
 
     expect(ADAFIN_FEATURES).toEqual({
       tvQrSignIn: false,

@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
-import type { CardImage } from "@/adafin/media/cardModel";
 import { Image } from "@/components/common/ServerImage";
+import type { CardImage } from "@/utils/media/cardModel";
 import { tide, withAlpha } from "../colors";
 
 /** How far the artwork is blurred and how much of it shows. */

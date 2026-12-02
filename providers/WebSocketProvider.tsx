@@ -16,7 +16,7 @@ import { AppState, type AppStateStatus, Platform } from "react-native";
 import {
   ADAFIN_APP_STORE_URL,
   ADAFIN_CLIENT_ICON_URL,
-} from "@/adafin/identity";
+} from "@/constants/Identity";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useNetworkStatus } from "@/providers/NetworkStatusProvider";

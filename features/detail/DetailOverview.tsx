@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { DETAIL_OVERVIEW_LINES } from "@/adafin/constants";
+import { DETAIL_OVERVIEW_LINES } from "@/constants/Detail";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 

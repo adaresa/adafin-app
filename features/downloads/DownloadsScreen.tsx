@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
-import type { CardImage, CardModel } from "@/adafin/media/cardModel";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -39,6 +38,7 @@ import {
   getItemImageUrl,
   getRelatedPosterUrl,
 } from "@/utils/jellyfin/image/getItemImageUrl";
+import type { CardImage, CardModel } from "@/utils/media/cardModel";
 import { storage } from "@/utils/mmkv";
 import { type DownloadsHub, useDownloadsHub } from "./hub";
 import {

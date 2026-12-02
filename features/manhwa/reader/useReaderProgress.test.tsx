@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { MANHWA_PROGRESS_SETTLE_MS } from "@/adafin/constants";
+import { MANHWA_PROGRESS_SETTLE_MS } from "@/constants/Manhwa";
 import type { ReaderPage } from "./pages";
 import { useReaderProgress } from "./useReaderProgress";
 

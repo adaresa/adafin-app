@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
-import { MANHWA_PROGRESS_SETTLE_MS } from "@/adafin/constants";
+import { MANHWA_PROGRESS_SETTLE_MS } from "@/constants/Manhwa";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { knownPlaces } from "@/features/manhwa/progress/places";

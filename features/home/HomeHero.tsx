@@ -10,8 +10,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/adafin/constants";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
+import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { FeaturedHero } from "@/design/components/FeaturedHero";

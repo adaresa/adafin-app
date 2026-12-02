@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { clampFraction } from "@/adafin/media/cardModel";
+import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { glass } from "../glass";
 import { hairline, layout } from "../space";

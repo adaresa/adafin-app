@@ -1,9 +1,9 @@
 import { useAtomValue } from "jotai";
 import { useEffect, useRef } from "react";
-import { capabilitySeerrUrlAtom } from "@/adafin/capabilities/atoms";
 import { SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import { capabilitySeerrUrlAtom } from "@/utils/capabilities/atoms";
 import { getIntegrationHeaders } from "@/utils/customHeaders";
 import { writeInfoLog, writeToLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";

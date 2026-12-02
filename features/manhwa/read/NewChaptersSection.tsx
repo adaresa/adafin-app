@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { READ_NEW_CHAPTERS_SHOWN } from "@/adafin/constants";
-import type { CardImage as CardImageModel } from "@/adafin/media/cardModel";
-import { chapterNumbers, newBadgeLabel, spoken } from "@/adafin/media/format";
+import { READ_NEW_CHAPTERS_SHOWN } from "@/constants/Manhwa";
 import { hairline, layout, sizes } from "@/design";
 import { CardImage } from "@/design/components/CardImage";
 import { NewBadge } from "@/design/components/NewBadge";
@@ -17,6 +15,8 @@ import {
   type NewChapterGroupId,
   newChapterTime,
 } from "@/features/manhwa/library/newChapters";
+import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
+import { chapterNumbers, newBadgeLabel, spoken } from "@/utils/media/format";
 
 const GROUP_LABEL: Record<NewChapterGroupId, string> = {
   today: "adafin.read.today",

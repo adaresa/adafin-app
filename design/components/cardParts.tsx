@@ -5,8 +5,8 @@
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import type { CardModel } from "@/adafin/media/cardModel";
 import useRouter from "@/hooks/useAppRouter";
+import type { CardModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { NewBadge } from "./NewBadge";
 import { ProgressBar } from "./ProgressBar";

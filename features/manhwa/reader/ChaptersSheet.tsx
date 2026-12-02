@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { ManhwaCardOptions } from "@/adafin/media/fromManhwa";
 import { ChapterRow } from "@/features/detail/manhwa/ChapterRow";
 import { UnitsSheet } from "@/features/detail/UnitsSheet";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { SeriesRef } from "@/features/manhwa/downloads/downloads";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 
 /** A chapter with a read still queued on the device shows that read. */
 const withQueuedRead = (chapter: Chapter): Chapter => {

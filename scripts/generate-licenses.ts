@@ -3,7 +3,7 @@
  * Settings → About → Open-source licences (see `licenses.ts`).
  *
  *   bun run licenses                                  write it
- *   bun adafin/scripts/generate-licenses.ts --check   fail if it is stale
+ *   bun scripts/generate-licenses.ts --check   fail if it is stale
  *
  * `bun run guards` runs the same staleness check.
  *
@@ -17,7 +17,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { buildLicenseDocument, serialize } from "./licenses";
 
-const ROOT = path.join(import.meta.dir, "..", "..");
+const ROOT = path.join(import.meta.dir, "..");
 const OUTPUT = path.join(ROOT, "features/about/licenses.generated.json");
 const SUPPORT_FILES = path.join(ROOT, "ios/Pods/Target Support Files");
 
@@ -47,7 +47,7 @@ if (check) {
   const current = existsSync(OUTPUT) ? readFileSync(OUTPUT, "utf8") : "";
   if (current.replace(/\r\n/g, "\n") !== output) {
     console.error(
-      `${relative} is out of date: run \`bun adafin/scripts/generate-licenses.ts\` and commit it.`,
+      `${relative} is out of date: run \`bun scripts/generate-licenses.ts\` and commit it.`,
     );
     process.exit(1);
   }

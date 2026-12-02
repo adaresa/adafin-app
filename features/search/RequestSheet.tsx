@@ -2,8 +2,6 @@ import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { mediaLabel } from "@/adafin/media/format";
-import { SEERR_POSTER_SIZE } from "@/adafin/media/fromSeerr";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -28,6 +26,8 @@ import {
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
+import { mediaLabel } from "@/utils/media/format";
+import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import {
   type RequestState,
   sheetAction,

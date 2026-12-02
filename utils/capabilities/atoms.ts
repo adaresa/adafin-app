@@ -6,7 +6,7 @@
  * not import settings, the providers or anything that does.
  */
 import { atom } from "jotai";
-import { CAPABILITIES_STORAGE_KEY } from "@/adafin/constants";
+import { CAPABILITIES_STORAGE_KEY } from "@/constants/Capabilities";
 import { apiAtom } from "@/utils/atoms/api";
 import { storage } from "@/utils/mmkv";
 import {

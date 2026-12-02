@@ -12,10 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
-import { READ_SORT_STORAGE_KEY } from "@/adafin/constants";
-import type { CardModel } from "@/adafin/media/cardModel";
-import { fromManhwaResume, fromManhwaSeries } from "@/adafin/media/fromManhwa";
+import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
@@ -55,6 +52,9 @@ import { manhwaRequestsOn } from "@/features/search/gating";
 import { AccountButton } from "@/features/shell/AccountButton";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
+import type { CardModel } from "@/utils/media/cardModel";
+import { fromManhwaResume, fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
 import { NewChaptersSection } from "./NewChaptersSection";
 import {

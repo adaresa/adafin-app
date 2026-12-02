@@ -15,7 +15,7 @@
  *   keeps resume data.
  * - **Cancel**: the files the start wrote are deleted with the record.
  */
-import { PARKED_VIDEO_DOWNLOADS_STORAGE_KEY } from "@/adafin/constants";
+import { PARKED_VIDEO_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import { BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { deletePendingDownloadFiles } from "@/providers/Downloads/fileOperations";

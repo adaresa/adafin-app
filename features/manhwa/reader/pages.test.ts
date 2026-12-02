@@ -1,7 +1,7 @@
 import {
   MANHWA_PAGE_RETRY_DELAYS_MS,
   MANHWA_UNKNOWN_PAGE_RATIO,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import {
   type ItemLayout,
   nearChapterEnd,

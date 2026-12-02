@@ -33,7 +33,7 @@ import {
   SEARCH_MORE_LIMIT,
   SEARCH_STALE_MS,
   SEARCH_WATCH_LIMIT,
-} from "@/adafin/constants";
+} from "@/constants/Search";
 import { useManhwaLibrary } from "@/features/manhwa/library/queries";
 import { seerrQueryString } from "@/features/seerr/search";
 import {

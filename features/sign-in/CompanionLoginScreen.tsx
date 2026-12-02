@@ -19,10 +19,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { ADAFIN_FEATURES } from "@/adafin/features";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { PinInput } from "@/components/inputs/PinInput";
+import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NO_KEYBOARD_TOOLBAR } from "@/constants/Keyboard";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -48,7 +48,7 @@ type ScreenState =
 type ExpoCameraModule = typeof import("expo-camera");
 
 // Adafin: expo-camera is not linked while TV QR sign-in is off
-// (adafin/features.ts); the screen then offers only typing the code.
+// (constants/Features.ts); the screen then offers only typing the code.
 const ExpoCamera: ExpoCameraModule | null =
   Platform.isTV || !ADAFIN_FEATURES.tvQrSignIn ? null : require("expo-camera");
 

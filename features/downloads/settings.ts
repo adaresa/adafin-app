@@ -6,7 +6,7 @@
  * downloads has its own key.
  */
 import { atom } from "jotai";
-import { SMART_DOWNLOADS_STORAGE_KEY } from "@/adafin/constants";
+import { SMART_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import {
   downloadSettingsAtom,
   setDownloadSettings,

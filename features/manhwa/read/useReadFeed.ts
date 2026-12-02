@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import {
   READ_NEW_CHAPTERS_DATED,
   READ_NEW_CHAPTERS_STALE_MS,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import { applyHides } from "@/features/home/continueHides";
 import {
   type HeroEntry,

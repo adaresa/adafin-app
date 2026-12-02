@@ -14,13 +14,15 @@
 import {
   CAPABILITIES_PATH,
   CAPABILITIES_SCHEMA,
-  HOME_FEED_API_VERSION,
+} from "@/constants/Capabilities";
+import { HOME_FEED_API_VERSION } from "@/constants/Home";
+import {
   MANHWA_API_VERSION,
   MANHWA_CONCURRENCY_DEFAULT,
   MANHWA_CONCURRENCY_MAX,
   MANHWA_CONCURRENCY_MIN,
   MANHWA_REQUESTS_API_VERSION,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 
 export interface ManhwaFeature {
   api: number;

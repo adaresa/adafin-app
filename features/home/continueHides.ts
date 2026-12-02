@@ -12,7 +12,7 @@
  *
  * Pure rules plus a small store on MMKV, in memory in tests.
  */
-import { CONTINUE_HIDES_LIMIT } from "@/adafin/constants";
+import { CONTINUE_HIDES_LIMIT } from "@/constants/Home";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 import type { HomeEntry } from "./feed";
 

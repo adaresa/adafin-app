@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import type { CardModel, UnitModel } from "@/adafin/media/cardModel";
+import type { CardModel, UnitModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { hairline, layout, sizes } from "../space";
 import { CardImage } from "./CardImage";

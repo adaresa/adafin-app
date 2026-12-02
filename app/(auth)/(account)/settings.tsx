@@ -4,12 +4,12 @@ import { useAtom } from "jotai";
 import { useEffect } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ADAFIN_FEATURES } from "@/adafin/features";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
 import { AppLanguageSelector } from "@/features/settings/AppLanguageSelector";
 import { QuickConnect } from "@/features/settings/QuickConnect";
@@ -93,7 +93,7 @@ function SettingsMobile() {
 
         {/* On every phone: Quick Connect needs no local network access.
             Covered by features/sign-in/companionLoginEntry.test.tsx.
-            Adafin: off with TV QR sign-in (adafin/features.ts). */}
+            Adafin: off with TV QR sign-in (constants/Features.ts). */}
         {ADAFIN_FEATURES.tvQrSignIn && (
           <View className='mb-4'>
             <ListGroup title={t("pairing.pair_with_phone_title")}>

@@ -10,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { CardModel } from "@/adafin/media/cardModel";
 import { tide, withAlpha } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import {
@@ -18,6 +17,7 @@ import {
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import type { CardModel } from "@/utils/media/cardModel";
 import {
   cardsFor,
   continueCard,

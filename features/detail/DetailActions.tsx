@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { DETAIL_ACTIONS_LIST_SCALE } from "@/adafin/constants";
+import { DETAIL_ACTIONS_LIST_SCALE } from "@/constants/Detail";
 import { tide } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";

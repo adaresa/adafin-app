@@ -34,7 +34,7 @@ import {
   manhwaTabVisibleAtom,
   recordLastAccessAtom,
 } from "../features/manhwa/session/state";
-import { refreshCapabilities } from "./capabilities/refresh";
+import { refreshCapabilities } from "../utils/capabilities/refresh";
 
 export const useAdaFinSession = (): boolean => {
   const api = useAtomValue(apiAtom);

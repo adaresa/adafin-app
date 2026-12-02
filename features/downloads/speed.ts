@@ -4,7 +4,7 @@
  * jumping with each progress event (native sends video's every 500 ms,
  * chapters move a page at a time). Pure, with the clock passed in.
  */
-import { DOWNLOAD_SPEED_WINDOW_MS } from "@/adafin/constants";
+import { DOWNLOAD_SPEED_WINDOW_MS } from "@/constants/DownloadsHub";
 
 interface Sample {
   at: number;

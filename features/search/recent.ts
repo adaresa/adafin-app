@@ -8,7 +8,7 @@ import { atom } from "jotai";
 import {
   SEARCH_RECENT_LIMIT,
   SEARCH_RECENT_STORAGE_KEY,
-} from "@/adafin/constants";
+} from "@/constants/Search";
 import { storage } from "@/utils/mmkv";
 import { normalizeTitle } from "./model";
 

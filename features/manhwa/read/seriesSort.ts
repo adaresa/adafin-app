@@ -1,5 +1,5 @@
 /** Read's All series order (M10): last read first, or A to Z. Pure. */
-import { READ_SORT_STORAGE_KEY } from "@/adafin/constants";
+import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 

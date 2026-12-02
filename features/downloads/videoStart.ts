@@ -13,8 +13,8 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { Paths } from "expo-file-system";
-import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/adafin/constants";
 import type { Bitrate } from "@/components/BitrateSelector";
+import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/constants/Manhwa";
 import type { Settings } from "@/utils/atoms/settings";
 import { toDownloadBitrate } from "@/utils/bitrate";
 import { estimateDownloadActivitySize } from "@/utils/downloadSize";

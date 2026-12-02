@@ -19,19 +19,12 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
-import { serverKey } from "@/adafin/capabilities/parse";
+import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import {
   MY_REQUESTS_PREVIEW,
   SEARCH_DEBOUNCE_MS,
   SEARCH_SECTION_SHOWN,
-} from "@/adafin/constants";
-import type { CardModel } from "@/adafin/media/cardModel";
-import { mediaLabel, spoken } from "@/adafin/media/format";
-import { fromJellyfin } from "@/adafin/media/fromJellyfin";
-import { fromManhwaSeries } from "@/adafin/media/fromManhwa";
-import { fromSeerr, seerrKey, seerrYear } from "@/adafin/media/fromSeerr";
-import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+} from "@/constants/Search";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { Chip } from "@/design/components/Chip";
@@ -53,8 +46,15 @@ import { AccountButton } from "@/features/shell/AccountButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
+import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import type { CardModel } from "@/utils/media/cardModel";
+import { mediaLabel, spoken } from "@/utils/media/format";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
+import { fromManhwaSeries } from "@/utils/media/fromManhwa";
+import { fromSeerr, seerrKey, seerrYear } from "@/utils/media/fromSeerr";
 import { manhwaRequestsOn, searchSections } from "./gating";
 import {
   type SearchScope,

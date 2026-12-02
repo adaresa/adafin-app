@@ -14,7 +14,7 @@ import { Platform } from "react-native";
 import {
   MANHWA_PROGRESS_TASK,
   MANHWA_PROGRESS_TASK_INTERVAL_MINUTES,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import { writeInfoLog } from "@/utils/log";
 import { flushProgressInBackground } from "./progressSync";
 

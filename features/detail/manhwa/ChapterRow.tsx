@@ -1,9 +1,5 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  type ManhwaCardOptions,
-  unitFromManhwaChapter,
-} from "@/adafin/media/fromManhwa";
 import { DownloadControl } from "@/design/components/DownloadControl";
 import { UnitRow } from "@/design/components/UnitRow";
 import type { Chapter } from "@/features/manhwa/api/chapters";
@@ -14,6 +10,10 @@ import {
   useDownloadEngineState,
   useDownloadRecord,
 } from "@/features/manhwa/downloads/useDownloads";
+import {
+  type ManhwaCardOptions,
+  unitFromManhwaChapter,
+} from "@/utils/media/fromManhwa";
 import { chapterControl } from "./presentation";
 
 /**

@@ -11,7 +11,7 @@ import {
   MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES,
   MANHWA_DOWNLOADS_STORAGE_KEY,
   MANHWA_REQUEST_TIMEOUT_MS,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { ProgressEntry } from "@/features/manhwa/progress/progressQueue";

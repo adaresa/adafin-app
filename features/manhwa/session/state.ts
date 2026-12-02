@@ -7,13 +7,13 @@
  * tab is drawn on a cold start before the first exchange answers.
  */
 import { atom } from "jotai";
-import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
-import { serverKey } from "@/adafin/capabilities/parse";
 import {
   MANHWA_ACCESS_STORAGE_KEY,
   MANHWA_CONCURRENCY_DEFAULT,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
+import { serverKey } from "@/utils/capabilities/parse";
 import { storage } from "@/utils/mmkv";
 import { Limiter } from "./limiter";
 import type { ManhwaAccess, ManhwaSession } from "./ManhwaSession";

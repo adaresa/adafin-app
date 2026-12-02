@@ -2,12 +2,12 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { unitFromJellyfin } from "@/adafin/media/fromJellyfin";
 import { UnitRow } from "@/design/components/UnitRow";
 import { sizes } from "@/design/space";
 import { useItemActionSheet } from "@/hooks/useItemActionSheet";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom } from "@/utils/atoms/api";
+import { unitFromJellyfin } from "@/utils/media/fromJellyfin";
 import { VideoDownloadControl } from "./VideoDownload";
 
 /**

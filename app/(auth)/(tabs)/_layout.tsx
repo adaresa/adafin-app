@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
-import { useAdaFinSession } from "@/adafin/useAdaFinSession";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
 import { useOfflineStart } from "@/features/shell/offlineStart";
 import { tabBarStyle } from "@/features/shell/tabBar";
+import { useAdaFinSession } from "@/hooks/useAdaFinSession";
 import useRouter from "@/hooks/useAppRouter";
 import {
   isAtTabRoot,

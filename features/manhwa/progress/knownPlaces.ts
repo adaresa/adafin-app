@@ -13,7 +13,7 @@
  * One place per series and account, the newest read of any of its chapters.
  * Pure rules plus a small store on MMKV, in memory in tests.
  */
-import { MANHWA_KNOWN_PLACES_LIMIT } from "@/adafin/constants";
+import { MANHWA_KNOWN_PLACES_LIMIT } from "@/constants/Manhwa";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type {
   KeyValueStorage,

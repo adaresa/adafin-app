@@ -3,7 +3,7 @@
  * `GET <komga>/series/{id}/books?deleted=false&size=500&sort=metadata.numberSort,asc&page=n`,
  * paged until `last`, as the web hub's `komgaPages` does.
  */
-import { MANHWA_CHAPTER_PAGE_SIZE } from "@/adafin/constants";
+import { MANHWA_CHAPTER_PAGE_SIZE } from "@/constants/Manhwa";
 
 export interface Chapter {
   id: string;

@@ -10,7 +10,7 @@ import {
   runtime,
   ticksToMinutes,
   timeLeft,
-} from "@/adafin/media/format";
+} from "@/utils/media/format";
 
 /** "S2 E4", or "E4" for an episode without a season. */
 export const episodeShort = (

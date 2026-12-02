@@ -12,9 +12,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { WATCH_GRID_PAGE_SIZE } from "@/adafin/constants";
-import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
+import { WATCH_GRID_PAGE_SIZE } from "@/constants/Watch";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
@@ -34,6 +33,7 @@ import {
   sortOptionsFor,
   useFilterOptions,
 } from "@/utils/atoms/filters";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { storage } from "@/utils/mmkv";
 import {
   DEFAULT_GRID_PREFS,

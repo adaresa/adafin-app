@@ -18,7 +18,7 @@ import {
   HOME_NEW_LIMIT,
   HOME_NEW_MAX_AGE_DAYS,
   HOME_RECENT_LIMIT,
-} from "@/adafin/constants";
+} from "@/constants/Home";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

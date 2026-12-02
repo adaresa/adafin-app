@@ -17,7 +17,7 @@
  * - Everything the engine touches comes through `EngineDeps`, so it runs in
  *   tests without a device.
  */
-import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/adafin/constants";
+import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/constants/Manhwa";
 import type { ReaderPage } from "@/features/manhwa/reader/pages";
 import { pageRetryDelay } from "@/features/manhwa/reader/pages";
 import type { ChapterFiles } from "./chapterFiles";

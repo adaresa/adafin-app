@@ -11,8 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { CardModel } from "@/adafin/media/cardModel";
-import { fromJellyfin } from "@/adafin/media/fromJellyfin";
 import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
@@ -30,6 +28,8 @@ import {
   WATCH_FAVORITES_HREF,
   WATCH_WATCHLISTS_HREF,
 } from "@/features/shell/routes";
+import type { CardModel } from "@/utils/media/cardModel";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { useWatchData } from "./useWatchData";
 import { watchLibraryHref } from "./WatchLibraryScreen";
 

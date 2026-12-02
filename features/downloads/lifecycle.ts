@@ -20,7 +20,7 @@ import { toast } from "sonner-native";
 import {
   VIDEO_FAILURE_NETWORK_WINDOW_MS,
   WIFI_GUARD_SETTLE_MS,
-} from "@/adafin/constants";
+} from "@/constants/DownloadsHub";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
 import { BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";

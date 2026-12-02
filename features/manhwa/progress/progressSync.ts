@@ -8,14 +8,14 @@
  * is ready (`useProgressSync`). Each attempt reads the session, server and
  * account when it runs, never when it was scheduled.
  */
-import { serverKey } from "@/adafin/capabilities/parse";
+
+import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import {
   MANHWA_BACKGROUND_SESSION_WAIT_MS,
   MANHWA_PROGRESS_STORAGE_KEY,
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
-} from "@/adafin/constants";
-import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+} from "@/constants/Manhwa";
 import {
   ManhwaHttpError,
   ManhwaUnavailableError,
@@ -26,6 +26,7 @@ import {
   manhwaSessionAtom,
 } from "@/features/manhwa/session/state";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { serverKey } from "@/utils/capabilities/parse";
 import { getOrSetDeviceId } from "@/utils/device";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";

@@ -12,7 +12,7 @@ import {
   MANHWA_READER_PAGES_AHEAD,
   MANHWA_READER_PAGES_BEHIND,
   MANHWA_UNKNOWN_PAGE_RATIO,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 
 export interface ReaderPage {
   /** 1-based, as the server numbers them. */

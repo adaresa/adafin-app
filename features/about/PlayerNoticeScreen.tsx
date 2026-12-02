@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ADAFIN_SOURCE_URL } from "@/adafin/identity";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { ADAFIN_SOURCE_URL } from "@/constants/Identity";
 import useRouter from "@/hooks/useAppRouter";
 import { licenseDocument, licenseHref } from "./licenseData";
 

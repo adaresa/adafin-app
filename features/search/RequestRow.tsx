@@ -1,6 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { mediaLabel, spoken } from "@/adafin/media/format";
-import { SEERR_POSTER_SIZE } from "@/adafin/media/fromSeerr";
 import { aspect } from "@/design/space";
 import {
   type MediaRequest,
@@ -9,6 +7,8 @@ import {
   type TvDetails,
 } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
+import { mediaLabel, spoken } from "@/utils/media/format";
+import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import type { RequestTarget } from "./RequestSheet";
 import { ResultRow } from "./ResultRow";
 import { requestRowState } from "./requestStatus";

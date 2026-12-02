@@ -2,23 +2,23 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image } from "@/components/common/ServerImage";
 import {
   DETAIL_HERO_BLUR_RADIUS,
   DETAIL_HERO_MIN_HEIGHT,
   DETAIL_POSTER_OVERLAP,
   DETAIL_POSTER_WIDTH,
-} from "@/adafin/constants";
-import type {
-  CardImage as CardImageModel,
-  MediaKind,
-} from "@/adafin/media/cardModel";
-import { Image } from "@/components/common/ServerImage";
+} from "@/constants/Detail";
 import { tide, withAlpha } from "@/design/colors";
 import { CardImage, useAdmittedSource } from "@/design/components/CardImage";
 import { KindMarker } from "@/design/components/KindMarker";
 import { TideText } from "@/design/components/TideText";
 import { duration } from "@/design/motion";
 import { elevation, layout } from "@/design/space";
+import type {
+  CardImage as CardImageModel,
+  MediaKind,
+} from "@/utils/media/cardModel";
 
 /**
  * The fade from the artwork into the page: a scrim under the status

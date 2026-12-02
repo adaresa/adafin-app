@@ -4,7 +4,7 @@ import {
   GRID_LARGE_TEXT_SCALE,
   GRID_MIN_CELL,
   GRID_MIN_CELL_LARGE_TEXT,
-} from "@/adafin/constants";
+} from "@/constants/Watch";
 import { layout } from "./space";
 
 /**

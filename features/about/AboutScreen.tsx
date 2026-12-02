@@ -2,15 +2,15 @@ import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "@/components/common/Text";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
 import {
   ADAFIN_PRIVACY_POLICY_URL,
   ADAFIN_SOURCE_URL,
   ADAFIN_SUPPORT_URL,
   UPSTREAM_PROJECT,
-} from "@/adafin/identity";
-import { Text } from "@/components/common/Text";
-import { ListGroup } from "@/components/list/ListGroup";
-import { ListItem } from "@/components/list/ListItem";
+} from "@/constants/Identity";
 import useRouter from "@/hooks/useAppRouter";
 import { getVersionInfo } from "@/utils/version";
 import { aboutHrefs, licenseHref } from "./licenseData";

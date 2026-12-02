@@ -4,7 +4,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { MANHWA_KNOWN_PLACES_STORAGE_KEY } from "@/adafin/constants";
+import { MANHWA_KNOWN_PLACES_STORAGE_KEY } from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";

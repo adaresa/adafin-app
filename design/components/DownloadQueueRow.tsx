@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import type { CardModel } from "@/adafin/media/cardModel";
+import type { CardModel } from "@/utils/media/cardModel";
 import { glass } from "../glass";
 import { layout } from "../space";
 import { CardImage } from "./CardImage";

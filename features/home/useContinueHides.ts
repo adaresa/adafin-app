@@ -1,10 +1,10 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
-import { serverKey } from "@/adafin/capabilities/parse";
-import { CONTINUE_HIDES_STORAGE_KEY } from "@/adafin/constants";
+import { CONTINUE_HIDES_STORAGE_KEY } from "@/constants/Home";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
+import { serverKey } from "@/utils/capabilities/parse";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import {

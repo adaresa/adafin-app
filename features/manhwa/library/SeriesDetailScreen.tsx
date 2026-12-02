@@ -13,15 +13,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  DETAIL_CHAPTER_ORDER_STORAGE_KEY,
-  MANHWA_DOWNLOAD_NEXT_COUNT,
-} from "@/adafin/constants";
-import {
-  fromManhwaSeries,
-  type ManhwaCardOptions,
-} from "@/adafin/media/fromManhwa";
 import { Loader } from "@/components/Loader";
+import { DETAIL_CHAPTER_ORDER_STORAGE_KEY } from "@/constants/Detail";
+import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { DownloadControl } from "@/design/components/DownloadControl";
 import { TideIcon } from "@/design/components/TideIcon";
@@ -72,6 +66,10 @@ import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import {
+  fromManhwaSeries,
+  type ManhwaCardOptions,
+} from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
 import { manhwaReaderHref } from "./navigation";
 import {

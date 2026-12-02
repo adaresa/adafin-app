@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { clampFraction } from "@/adafin/media/cardModel";
+import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { duration, easing } from "../motion";
 import { sizes } from "../space";

@@ -4,13 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 // throw (the tab crashed on open). `bun run guards` checks this.
 import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
-import { serverKey } from "@/adafin/capabilities/parse";
 import {
   MANHWA_LIBRARY_REFRESH_MS,
   MANHWA_QUERY_RETRIES,
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
-} from "@/adafin/constants";
+} from "@/constants/Manhwa";
 import { fetchChapters } from "@/features/manhwa/api/chapters";
 import { parseLibrary } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
@@ -22,6 +21,7 @@ import {
   manhwaSessionAtom,
 } from "@/features/manhwa/session/state";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { serverKey } from "@/utils/capabilities/parse";
 
 /** Only "temporarily unavailable" is worth retrying; the rest is definite. */
 export const retryManhwaQuery = (failureCount: number, error: unknown) =>

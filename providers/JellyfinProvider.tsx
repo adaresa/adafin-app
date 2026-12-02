@@ -21,7 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
-import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import {
   PUSH_DEVICE_PATH,
   PUSH_REGISTRATION_TIMEOUT_MS,

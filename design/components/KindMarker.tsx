@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import type { MediaKind } from "@/adafin/media/cardModel";
+import type { MediaKind } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { sizes } from "../space";
 import type { TypeStyle } from "../type";

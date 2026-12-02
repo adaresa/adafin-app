@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { DOWNLOAD_SPEED_REFRESH_MS } from "@/adafin/constants";
+import { DOWNLOAD_SPEED_REFRESH_MS } from "@/constants/DownloadsHub";
 import type { HubJob } from "./model";
 import { SpeedMeter, secondsLeft } from "./speed";
 

@@ -1,7 +1,7 @@
 import { type Api, Jellyfin } from "@jellyfin/sdk";
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { atom } from "jotai";
-import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import { getDeviceName, getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import { storage } from "@/utils/mmkv";

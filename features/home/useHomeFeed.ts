@@ -17,8 +17,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
-import { currentCapabilitiesAtom } from "@/adafin/capabilities/atoms";
-import type { HomeFeature } from "@/adafin/capabilities/parse";
 import {
   HOME_FEED_TIMEOUT_MS,
   HOME_NEXT_UP_CUTOFF_DAYS,
@@ -26,7 +24,7 @@ import {
   HOME_RECENTLY_PLAYED_LIMIT,
   HOME_STALE_MS,
   HOME_VIDEO_FETCH_LIMIT,
-} from "@/adafin/constants";
+} from "@/constants/Home";
 import { parseLibrary } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import {
@@ -39,6 +37,8 @@ import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
+import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
+import type { HomeFeature } from "@/utils/capabilities/parse";
 import { applyHides } from "./continueHides";
 import {
   buildClientFeed,

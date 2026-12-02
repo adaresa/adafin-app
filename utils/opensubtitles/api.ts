@@ -5,7 +5,7 @@
  * This is a fallback for when the Jellyfin server doesn't have a subtitle provider configured.
  */
 
-import { ADAFIN_CLIENT_NAME } from "@/adafin/identity";
+import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import { APP_VERSION } from "@/utils/version";
 
 const OPENSUBTITLES_API_URL = "https://api.opensubtitles.com/api/v1";

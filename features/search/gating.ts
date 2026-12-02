@@ -4,8 +4,8 @@
  * section (§1, no dead ends). Pure, so every combination is tested.
  */
 
-import type { Capabilities } from "@/adafin/capabilities/parse";
-import { MANHWA_REQUESTS_BUILT } from "@/adafin/constants";
+import { MANHWA_REQUESTS_BUILT } from "@/constants/Manhwa";
+import type { Capabilities } from "@/utils/capabilities/parse";
 
 export interface SearchOffer {
   /** Signed in to Seerr (the advertised or configured one). */
