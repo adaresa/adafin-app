@@ -26,10 +26,6 @@ import { ItemImage } from "@/components/common/ItemImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
-import { episodeRowState } from "@/components/series/episodeRowState";
-import { seasonIndexAtom } from "@/components/series/SeasonPicker";
-import { TVEpisodeList } from "@/components/series/TVEpisodeList";
-import { TVSeriesHeader } from "@/components/series/TVSeriesHeader";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import { TVButton } from "@/components/tv/TVButton";
 import { TVCastCrewText } from "@/components/tv/TVCastCrewText";
@@ -39,6 +35,10 @@ import {
   TV_DETAIL_POSTER_WIDTH_RATIO,
 } from "@/constants/TVDetailLayout";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { episodeRowState } from "@/features/detail/episodeRowState";
+import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { TVEpisodeList } from "@/features/detail/TVEpisodeList";
+import { TVSeriesHeader } from "@/features/detail/TVSeriesHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";

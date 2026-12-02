@@ -6,11 +6,11 @@ import { atom, useAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
+import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import {
   SeasonDropdown,
   type SeasonIndexState,
-} from "@/components/series/SeasonDropdown";
-import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
+} from "@/features/detail/SeasonDropdown";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -27,18 +27,21 @@ import {
   replacementSeason,
 } from "@/utils/seasonSelection";
 import { runtimeTicksToSeconds } from "@/utils/time";
-import { buildItemCards, type CardData } from "../cards/CardData";
-import { CardListRow } from "../cards/CardListRow";
-import { CardPill } from "../cards/CardPill";
-import { useItemCardBehavior } from "../cards/useItemCardBehavior";
+import { buildItemCards, type CardData } from "../../components/cards/CardData";
+import { CardListRow } from "../../components/cards/CardListRow";
+import { CardPill } from "../../components/cards/CardPill";
+import { useItemCardBehavior } from "../../components/cards/useItemCardBehavior";
 import {
   SeasonDownloadedIcon,
   SeasonDownloadIcon,
-} from "../common/DownloadIcons";
-import { Text } from "../common/Text";
-import { DownloadItems, DownloadSingleItem } from "../DownloadItem";
-import { Loader } from "../Loader";
-import { PlayedStatus } from "../PlayedStatus";
+} from "../../components/common/DownloadIcons";
+import { Text } from "../../components/common/Text";
+import {
+  DownloadItems,
+  DownloadSingleItem,
+} from "../../components/DownloadItem";
+import { Loader } from "../../components/Loader";
+import { PlayedStatus } from "../../components/PlayedStatus";
 import { episodeRowState } from "./episodeRowState";
 
 type Props = {

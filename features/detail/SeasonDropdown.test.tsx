@@ -10,7 +10,7 @@ jest.mock("react-i18next", () =>
 
 // The closed menu, then the options as their labels; the menu itself is not
 // under test.
-jest.mock("../PlatformDropdown", () => ({
+jest.mock("../../components/PlatformDropdown", () => ({
   PlatformDropdown: ({
     groups,
     trigger,

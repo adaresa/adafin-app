@@ -23,13 +23,13 @@ import { scheduleOnUI } from "react-native-worklets";
 import { Text } from "@/components/common/Text";
 import { ParallaxScrollContext } from "@/components/ParallaxPage";
 import SeerrStatusIcon from "@/components/seerr/SeerrStatusIcon";
-import { SeerrEpisodeRow } from "@/components/series/SeerrEpisodeRow";
 import { ParallaxPageColors, SheetColors } from "@/constants/Colors";
 import {
   SEERR_SEASON_BAND_FADE,
   SEERR_SEASON_FADE_HEIGHT,
   SEERR_SEASON_HEADER_HEIGHT,
 } from "@/constants/Seerr";
+import { SeerrEpisodeRow } from "@/features/detail/SeerrEpisodeRow";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useSeerrPublicSettings } from "@/hooks/useSeerrPublicSettings";
 import { formatSeerrDate, seerrLocaleTag } from "@/utils/seerr/dates";
@@ -41,7 +41,7 @@ import type {
 } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { stickyHeaderOffset } from "@/utils/stickyHeader";
-import { Loader } from "../Loader";
+import { Loader } from "../../components/Loader";
 
 // The header of an open season while it is not pinned: one object, so the
 // style is not sent again on every frame of the scroll.

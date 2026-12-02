@@ -4,7 +4,7 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
+import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { pendingIdleCallbacks } from "@/test-utils/idleCallback";
 
 const mockPeopleByItem: Record<string, BaseItemPerson[]> = {
@@ -46,7 +46,7 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
 const MockCastAndCrew = ({ item }: { item: BaseItemDto }) => (
   <Text>{item.People?.map((person) => person.Name).join(", ")}</Text>
 );
-jest.mock("@/components/series/CastAndCrew", () => ({
+jest.mock("@/features/detail/CastAndCrew", () => ({
   CastAndCrew: (props: { item: BaseItemDto }) => MockCastAndCrew(props),
 }));
 // Labelled apart from the names the cast row shows, so each section is found

@@ -1,9 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { Text } from "../common/Text";
-import { ItemCredits } from "../item/ItemCredits";
-import { Ratings } from "../Ratings";
+import { Text } from "../../components/common/Text";
+import { Ratings } from "../../components/Ratings";
+import { ItemCredits } from "./ItemCredits";
 import { ItemActions } from "./SeriesActions";
 
 interface Props {

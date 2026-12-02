@@ -51,10 +51,10 @@ jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
     animatedStyle: {},
   }),
 }));
-jest.mock("@/components/series/TVSeriesHeader", () => ({
+jest.mock("@/features/detail/TVSeriesHeader", () => ({
   TVSeriesHeader: () => null,
 }));
-jest.mock("@/components/series/TVEpisodeList", () => ({
+jest.mock("@/features/detail/TVEpisodeList", () => ({
   TVEpisodeList: () => null,
 }));
 jest.mock("@/components/TVSimilarItems", () => ({

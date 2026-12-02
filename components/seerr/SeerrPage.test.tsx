@@ -77,7 +77,7 @@ jest.mock("@/components/seerr/RequestModal", () => {
     }),
   };
 });
-jest.mock("@/components/series/SeerrSeasons", () => ({
+jest.mock("@/features/detail/SeerrSeasons", () => ({
   __esModule: true,
   default: () => null,
 }));
@@ -89,7 +89,7 @@ jest.mock("@/components/seerr/Cast", () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock("@/components/series/SeriesActions", () => ({
+jest.mock("@/features/detail/SeriesActions", () => ({
   ItemActions: () => null,
 }));
 jest.mock("@/components/seerr/AwaitTitleButton", () => ({

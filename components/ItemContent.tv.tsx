@@ -32,7 +32,6 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { GenreTags } from "@/components/GenreTags";
-import { TVEpisodeList } from "@/components/series/TVEpisodeList";
 import { TVSyncPlayButton } from "@/components/syncplay/TVSyncPlayButton";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import {
@@ -61,6 +60,7 @@ import {
 } from "@/constants/TVDetailLayout";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVEpisodeList } from "@/features/detail/TVEpisodeList";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";

@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { seasonLabel } from "@/utils/seasonLabel";
 import { findRememberedSeason } from "@/utils/seasonSelection";
-import { Text } from "../common/Text";
-import { PlatformDropdown } from "../PlatformDropdown";
+import { Text } from "../../components/common/Text";
+import { PlatformDropdown } from "../../components/PlatformDropdown";
 
 type Props = {
   item: BaseItemDto;

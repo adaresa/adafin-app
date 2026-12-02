@@ -3,7 +3,7 @@
 // file under app/ into a route. Whether the page draws is under test: the
 // sections it holds are stubbed, and useSeriesQueries has its own spec.
 // Adafin (M11): on the phone the route draws the detail template
-// (adafin/detail/video/ShowDetailScreen.tsx); the same two cases hold for it.
+// (features/detail/video/ShowDetailScreen.tsx); the same two cases hold for it.
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { render, screen } from "@testing-library/react-native";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
@@ -25,7 +25,7 @@ jest.mock(
   "@/utils/atoms/api",
   () => jest.requireActual("@/test-utils/jellyfinProvider").apiAtomsModule,
 );
-jest.mock("@/components/series/useSeriesQueries", () => ({
+jest.mock("@/features/detail/useSeriesQueries", () => ({
   useSeriesQueries: () => ({
     item: mockItem.current,
     allEpisodes: [],
@@ -48,7 +48,7 @@ jest.mock("@/providers/DownloadProvider", () => ({
 jest.mock("@/components/PlayButton", () => ({
   usePlayButtonPress: () => () => {},
 }));
-jest.mock("@/adafin/detail/video/useVideoMore", () => ({
+jest.mock("@/features/detail/video/useVideoMore", () => ({
   useVideoMore: () => ({
     action: { key: "more", label: "More" },
     overlays: null,
@@ -56,7 +56,7 @@ jest.mock("@/adafin/detail/video/useVideoMore", () => ({
 }));
 // No server: the template's Next Up and seasons answer empty at once.
 // Seerr's "Request more" (its own spec: useSeriesRequest.test.tsx).
-jest.mock("@/adafin/detail/video/useSeriesRequest", () => ({
+jest.mock("@/features/detail/video/useSeriesRequest", () => ({
   useSeriesRequest: () => undefined,
 }));
 jest.mock("@/adafin/search/useRequestSheet", () => ({
@@ -76,7 +76,7 @@ jest.mock("@/hooks/useMarkAsPlayed", () => ({
 jest.mock("@/hooks/useFavorite", () => ({
   useFavorite: () => ({ isFavorite: false, toggleFavorite: () => {} }),
 }));
-jest.mock("@/components/item/ItemPeopleSections", () => ({
+jest.mock("@/features/detail/ItemPeopleSections", () => ({
   ItemPeopleSections: () => null,
 }));
 jest.mock("@/components/Ratings", () => ({ Ratings: () => null }));
@@ -102,7 +102,7 @@ jest.mock("@/components/ParallaxPage", () => {
     ),
   };
 });
-jest.mock("@/components/series/SeriesHeader", () => {
+jest.mock("@/features/detail/SeriesHeader", () => {
   const { Text: MockText } = jest.requireActual("react-native");
   return {
     SeriesHeader: ({ item }: { item: BaseItemDto }) => (
@@ -110,13 +110,13 @@ jest.mock("@/components/series/SeriesHeader", () => {
     ),
   };
 });
-jest.mock("@/components/series/NextUp", () => ({ NextUp: () => null }));
-jest.mock("@/components/series/SeasonPicker", () => ({
+jest.mock("@/features/detail/NextUp", () => ({ NextUp: () => null }));
+jest.mock("@/features/detail/SeasonPicker", () => ({
   SeasonPicker: () => null,
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
-jest.mock("@/components/series/TVSeriesPage", () => ({
+jest.mock("@/features/detail/TVSeriesPage", () => ({
   TVSeriesPage: () => null,
 }));
 jest.mock("@/components/AddToFavorites", () => ({

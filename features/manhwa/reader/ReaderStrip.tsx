@@ -13,10 +13,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MANHWA_READER_TOGGLE_BAND } from "@/adafin/constants";
-import { ChapterDownloadControl } from "@/adafin/detail/manhwa/ChapterRow";
 import type { ManhwaCardOptions } from "@/adafin/media/fromManhwa";
 import { tide } from "@/design/colors";
 import { useTideHaptic } from "@/design/haptics";
+import { ChapterDownloadControl } from "@/features/detail/manhwa/ChapterRow";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { type SeriesRef } from "@/features/manhwa/downloads/downloads";

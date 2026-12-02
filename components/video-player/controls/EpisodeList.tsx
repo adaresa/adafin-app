@@ -12,7 +12,7 @@ import { Loader } from "@/components/Loader";
 import {
   SeasonDropdown,
   type SeasonIndexState,
-} from "@/components/series/SeasonDropdown";
+} from "@/features/detail/SeasonDropdown";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";

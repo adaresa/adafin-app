@@ -34,14 +34,14 @@ import DetailFacts from "@/components/seerr/DetailFacts";
 import RequestModal from "@/components/seerr/RequestModal";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
-import SeerrSeasons from "@/components/series/SeerrSeasons";
-import { ItemActions } from "@/components/series/SeriesActions";
 import { SeerrIssueColors, SheetColors } from "@/constants/Colors";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
 import {
   BACKGROUND_IMAGE_TRANSITION,
   POSTER_ASPECT_RATIO,
 } from "@/constants/Values";
+import SeerrSeasons from "@/features/detail/SeerrSeasons";
+import { ItemActions } from "@/features/detail/SeriesActions";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useSeerr } from "@/hooks/useSeerr";

@@ -18,25 +18,6 @@ import {
   MANHWA_DOWNLOAD_NEXT_COUNT,
 } from "@/adafin/constants";
 import {
-  type DetailAction,
-  DetailActions,
-} from "@/adafin/detail/DetailActions";
-import { DetailHero } from "@/adafin/detail/DetailHero";
-import { DetailOverview } from "@/adafin/detail/DetailOverview";
-import { DetailPrimary } from "@/adafin/detail/DetailPrimary";
-import { ChapterRow } from "@/adafin/detail/manhwa/ChapterRow";
-import {
-  type ChapterOrder,
-  manhwaMeta,
-  manhwaPrimary,
-  manhwaProgress,
-  orderChapters,
-  releaseLine,
-  seriesControl,
-} from "@/adafin/detail/manhwa/presentation";
-import { UnitsHeader } from "@/adafin/detail/UnitsHeader";
-import { useDetailHeader } from "@/adafin/detail/useDetailHeader";
-import {
   fromManhwaSeries,
   type ManhwaCardOptions,
 } from "@/adafin/media/fromManhwa";
@@ -47,6 +28,25 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { UnitSeparator } from "@/design/components/UnitRow";
 import { layout, radii } from "@/design/space";
+import {
+  type DetailAction,
+  DetailActions,
+} from "@/features/detail/DetailActions";
+import { DetailHero } from "@/features/detail/DetailHero";
+import { DetailOverview } from "@/features/detail/DetailOverview";
+import { DetailPrimary } from "@/features/detail/DetailPrimary";
+import { ChapterRow } from "@/features/detail/manhwa/ChapterRow";
+import {
+  type ChapterOrder,
+  manhwaMeta,
+  manhwaPrimary,
+  manhwaProgress,
+  orderChapters,
+  releaseLine,
+  seriesControl,
+} from "@/features/detail/manhwa/presentation";
+import { UnitsHeader } from "@/features/detail/UnitsHeader";
+import { useDetailHeader } from "@/features/detail/useDetailHeader";
 import { type Chapter, filterChapters } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { offlineChapters } from "@/features/manhwa/downloads/downloadIndex";

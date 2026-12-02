@@ -49,7 +49,7 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
 }));
 // The rows and their menus are not what is under test; an episode shows up
 // as its name.
-jest.mock("../cards/useItemCardBehavior", () => ({
+jest.mock("../../components/cards/useItemCardBehavior", () => ({
   useItemCardBehavior: ({ cards }: { cards: unknown[] }) => ({
     cards,
     handlePress: () => {},
@@ -57,7 +57,7 @@ jest.mock("../cards/useItemCardBehavior", () => ({
     actionSheet: null,
   }),
 }));
-jest.mock("../cards/CardListRow", () => ({
+jest.mock("../../components/cards/CardListRow", () => ({
   CardListRow: ({ card }: { card: { title?: string } }) => {
     const { Text: RowText } = jest.requireActual("react-native");
     const { useEffect } = jest.requireActual("react");
@@ -67,7 +67,7 @@ jest.mock("../cards/CardListRow", () => ({
     return <RowText>{card.title}</RowText>;
   },
 }));
-jest.mock("../Loader", () => ({
+jest.mock("../../components/Loader", () => ({
   Loader: () => {
     const { useEffect } = jest.requireActual("react");
     useEffect(() => {
@@ -76,7 +76,7 @@ jest.mock("../Loader", () => ({
     return null;
   },
 }));
-jest.mock("../DownloadItem", () => ({
+jest.mock("../../components/DownloadItem", () => ({
   DownloadItems: ({
     items,
     DownloadedIconComponent,
@@ -114,11 +114,13 @@ jest.mock("@/components/common/HeaderIcon", () => ({
     return null;
   },
 }));
-jest.mock("../PlayedStatus", () => ({ PlayedStatus: () => null }));
+jest.mock("../../components/PlayedStatus", () => ({
+  PlayedStatus: () => null,
+}));
 jest.mock("@/components/syncplay/SyncPlayQueueButton", () => ({
   SyncPlayQueueButton: () => null,
 }));
-jest.mock("../PlatformDropdown", () => ({
+jest.mock("../../components/PlatformDropdown", () => ({
   PlatformDropdown: ({ trigger }: { trigger: React.ReactNode }) => trigger,
 }));
 let mockRequestMore: (() => void) | undefined;

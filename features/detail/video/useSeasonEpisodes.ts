@@ -3,8 +3,8 @@ import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
-import { episodeRowState } from "@/components/series/episodeRowState";
-import { seasonIndexAtom } from "@/components/series/SeasonPicker";
+import { episodeRowState } from "@/features/detail/episodeRowState";
+import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
