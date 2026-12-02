@@ -51,7 +51,7 @@ debugging in that area.
 Navigation:
 - `native-bottom-tabs-userouter-conflict` | useRouter() at provider level causes tab switches; use static router import
 - `introsheet-rendering-location` | IntroSheet in IntroSheetProvider affects native bottom tabs via nav state hooks
-- `intro-modal-trigger-location` | Trigger in Home.tsx, not tabs _layout.tsx
+- `intro-modal-trigger-location` | Trigger in Home (phone: adafin/home/useHomeLifecycle.ts since M9), not tabs _layout.tsx
 - `expo-router-top-tabs-runtime-peers` | js-top-tabs requires react-native-tab-view (+ pager-view) at runtime; no import shows it, removing them crashes on launch
 - `shared-route-from-outside-tabs-lands-in-first-group` | a shared route pushed from outside the tabs opens in the alphabetically first tab group; keep `(home)` first
 - `foreign-link-lands-on-library-route` | the library route is /[libraryId], so an unknown one-word link opens it with that word as the id; the music notification's trackplayer://notification.click did, and app/+native-intent.ts drops it

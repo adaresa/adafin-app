@@ -1810,7 +1810,40 @@
       "in_watch": "In Watch",
       "download_settings": "Downloads settings",
       "log_out_title": "Log out?",
-      "log_out_message": "You can sign in again from the sign-in screen."
+      "log_out_message": "You can sign in again from the sign-in screen.",
+      "profiles": "Profiles on this server",
+      "profile_current": "{{name}}, signed in",
+      "profile_switch": "Switch to {{name}}",
+      "profile_switch_failed_title": "Couldn't switch",
+      "profile_switch_failed_message": "Sign in as {{name}} from Switch user or server."
+    },
+    "home": {
+      "continue": "Continue",
+      "new_for_you": "New for you",
+      "recently_added": "Recently added",
+      "featured": "Featured",
+      "hero_new_episode": "New episode",
+      "hero_new_episodes": "{{count}} new episodes",
+      "hero_new_chapter": "New chapter",
+      "hero_new_chapters": "{{count}} new chapters",
+      "hero_continue_watching": "Continue watching",
+      "hero_continue_reading": "Continue reading",
+      "hero_episode_out": "{{position}} is out",
+      "resume": "Resume",
+      "resume_at": "Resume · {{where}}",
+      "play": "Play",
+      "play_at": "Play · {{where}}",
+      "read_at": "Read · {{where}}",
+      "open": "Open",
+      "add_favorite": "Add to favorites",
+      "remove_favorite": "Remove from favorites",
+      "download_new_chapters": "Download the new chapters",
+      "download_next_chapters": "Download the next chapters",
+      "empty_title": "Nothing to pick up yet",
+      "empty_message": "What you start watching or reading shows up here, with anything new in it.",
+      "empty_action": "Browse Watch",
+      "downloaded_videos": "Episodes and films on this device",
+      "downloaded_chapters": "Chapters on this device"
     }
   }
 }

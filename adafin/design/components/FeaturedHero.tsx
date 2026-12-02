@@ -1,13 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CardImage, MediaKind } from "@/adafin/media/cardModel";
 import { Image } from "@/components/common/ServerImage";
 import { tide, withAlpha } from "../colors";
+import { duration } from "../motion";
 import { layout } from "../space";
 import { AdafinMark } from "./AdafinMark";
 import { Button } from "./Button";
+import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
 import { GlassScene } from "./GlassScene";
 import { KindMarker } from "./KindMarker";
@@ -87,6 +90,9 @@ export function FeaturedHero({
 }: FeaturedHeroProps) {
   const insets = useSafeAreaInsets();
   const topInset = safeAreaTop ? insets.top : 0;
+  const reduceMotion = useReducedMotion();
+  // A manhwa cover waits for its slot of the bridge's request budget.
+  const { source } = useAdmittedSource(image);
   return (
     // A glass scene with the artwork as its backdrop: the round glass
     // buttons blur the art on Android too.
@@ -100,9 +106,9 @@ export function FeaturedHero({
           accessibilityRole={onPress ? "button" : undefined}
           accessibilityLabel={`${eyebrow}, ${title}, ${meta}`}
         >
-          {image.uri ? (
+          {source ? (
             <Image
-              source={{ uri: image.uri, headers: image.headers }}
+              source={source}
               placeholder={
                 image.blurhash ? { blurhash: image.blurhash } : undefined
               }
@@ -110,6 +116,7 @@ export function FeaturedHero({
               contentFit='cover'
               contentPosition='top'
               cachePolicy='memory-disk'
+              transition={reduceMotion ? 0 : duration.base}
             />
           ) : null}
           <LinearGradient

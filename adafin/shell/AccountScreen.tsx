@@ -19,6 +19,7 @@ import { useSettings } from "@/utils/atoms/settings";
 import { getPreviousServers } from "@/utils/secureCredentials";
 import { showsWatchlists } from "@/utils/tvTabs";
 import { AccountAvatar } from "./AccountButton";
+import { ProfilesRow } from "./ProfilesRow";
 import {
   ABOUT_HREF,
   DOWNLOAD_SETTINGS_HREF,
@@ -125,6 +126,8 @@ export function AccountScreen() {
           {serverLine(api?.basePath, savedName)}
         </TideText>
       </View>
+
+      <ProfilesRow />
 
       <Group>
         <Row
