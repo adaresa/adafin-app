@@ -19,6 +19,7 @@ import { Platform } from "react-native";
 import { RECEIVER_MAX_QUEUE_ITEMS } from "@/constants/Cast";
 import { DEFAULT_MUSIC_NORMALIZATION_MODE } from "@/constants/Music";
 import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
+import { queueWindow } from "@/features/casting/jellyfinReceiver";
 import {
   editNativeQueue,
   nativeIndexOf,
@@ -46,7 +47,6 @@ import {
   setMusicNormalizationTrack,
 } from "@/services/MusicNormalization";
 import { settingsAtom } from "@/utils/atoms/settings";
-import { queueWindow } from "@/utils/cast/jellyfinReceiver";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { markExpectedError } from "@/utils/errors";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";

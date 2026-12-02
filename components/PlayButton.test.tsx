@@ -93,7 +93,7 @@ jest.mock("@/utils/atoms/primaryColor", () => ({
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
 }));
-jest.mock("@/utils/cast/jellyfinReceiver", () => ({
+jest.mock("@/features/casting/jellyfinReceiver", () => ({
   castToJellyfinReceiver: (...args: unknown[]) => mockCast(...args),
   currentReceiverName: async () => "Living Room TV",
   receiverNameFor: () => "Living Room TV",

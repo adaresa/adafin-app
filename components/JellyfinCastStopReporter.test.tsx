@@ -20,7 +20,7 @@ jest.mock("@/providers/JellyfinProvider", () => ({
   userAtom: jest.requireActual("jotai").atom({ Id: "user-1" }),
 }));
 const mockReport = jest.fn(async (_input: unknown) => true);
-jest.mock("@/utils/cast/reportOrphanedReceiverStop", () => ({
+jest.mock("@/features/casting/reportOrphanedReceiverStop", () => ({
   reportOrphanedReceiverStop: (input: unknown) => mockReport(input),
 }));
 jest.mock("@/utils/log", () => ({

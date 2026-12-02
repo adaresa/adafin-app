@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type {
   ReceiverLoadError,
   ReceiverLoadOutcome,
-} from "@/utils/cast/jellyfinReceiver";
+} from "@/features/casting/jellyfinReceiver";
 
 /** User-facing text for a load error the Jellyfin receiver sent back. */
 export const receiverLoadErrorMessage = (

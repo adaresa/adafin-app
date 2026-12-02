@@ -6,6 +6,7 @@ import {
   MUSIC_CAST_PROGRESS_TICK_MS,
   RECEIVER_MAX_QUEUE_ITEMS,
 } from "@/constants/Cast";
+import { JELLYFIN_CAST_NAMESPACE } from "@/features/casting/jellyfinReceiver";
 import {
   NO_REMOTE_TARGET,
   type RemoteTarget,
@@ -21,7 +22,6 @@ import {
 } from "@/test-utils/cast";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { clearMmkv } from "@/test-utils/mmkv";
-import { JELLYFIN_CAST_NAMESPACE } from "@/utils/cast/jellyfinReceiver";
 import { isExpectedError } from "@/utils/errors";
 import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";

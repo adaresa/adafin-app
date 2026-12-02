@@ -8,6 +8,13 @@ import {
   RECEIVER_MAX_QUEUE_ITEMS,
 } from "@/constants/Cast";
 import {
+  castToJellyfinReceiver,
+  currentReceiverName,
+  queueWindow,
+  receiverNameFor,
+} from "@/features/casting/jellyfinReceiver";
+import { castNotStartedMessage } from "@/features/casting/receiverLoadErrorMessage";
+import {
   CastState,
   PlayServicesState,
   playServicesState,
@@ -17,13 +24,6 @@ import {
   useCastDevice,
   useCastState,
 } from "@/modules/mpv-player/src/cast";
-import {
-  castToJellyfinReceiver,
-  currentReceiverName,
-  queueWindow,
-  receiverNameFor,
-} from "@/utils/cast/jellyfinReceiver";
-import { castNotStartedMessage } from "@/utils/cast/receiverLoadErrorMessage";
 import { writeErrorLog } from "@/utils/log";
 
 interface UseMusicCastOptions {

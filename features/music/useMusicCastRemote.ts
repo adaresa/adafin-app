@@ -3,19 +3,19 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MUSIC_CAST_PROGRESS_TICK_MS } from "@/constants/Cast";
 import {
-  CastMediaPlayerState,
-  useCastClient,
-  useCastDevice,
-  useCastMediaStatus,
-} from "@/modules/mpv-player/src/cast";
-import {
   type JellyfinCastSession,
   parseReceiverCustomData,
   queueOnJellyfinReceiver,
   receiverNameFor,
   receiverPositionInItem,
   sendJellyfinCastCommand,
-} from "@/utils/cast/jellyfinReceiver";
+} from "@/features/casting/jellyfinReceiver";
+import {
+  CastMediaPlayerState,
+  useCastClient,
+  useCastDevice,
+  useCastMediaStatus,
+} from "@/modules/mpv-player/src/cast";
 import {
   type MusicRepeatMode,
   toJellyfinRepeatMode,

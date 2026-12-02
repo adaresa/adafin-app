@@ -92,7 +92,7 @@ data class ReceiverCustomData(
 )
 
 /**
- * The Jellyfin receiver's protocol (F007D354, receiver 1.3.2), as utils/cast/jellyfinReceiver.ts
+ * The Jellyfin receiver's protocol (F007D354, receiver 1.3.2), as features/casting/jellyfinReceiver.ts
  * speaks it: both replay e2e/fixtures/receiver-protocol, so they cannot drift apart.
  */
 object ReceiverProtocol {

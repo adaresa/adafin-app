@@ -1,5 +1,10 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
+import {
+  receiverNameFor,
+  toReceiverDeviceName,
+} from "@/features/casting/jellyfinReceiver";
+import { reportOrphanedReceiverStop } from "@/features/casting/reportOrphanedReceiverStop";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import {
   onCastSessionEvent,
@@ -7,11 +12,6 @@ import {
   useCastMediaStatus,
 } from "@/modules/mpv-player/src/cast";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import {
-  receiverNameFor,
-  toReceiverDeviceName,
-} from "@/utils/cast/jellyfinReceiver";
-import { reportOrphanedReceiverStop } from "@/utils/cast/reportOrphanedReceiverStop";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
 
 interface LastCast {
