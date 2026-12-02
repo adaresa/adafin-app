@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { useLocalSearchParams } from "expo-router";
-import { memo, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -21,7 +21,7 @@ import { tide } from "@/adafin/design/colors";
 import { DownloadControl } from "@/adafin/design/components/DownloadControl";
 import { TideIcon } from "@/adafin/design/components/TideIcon";
 import { TideText } from "@/adafin/design/components/TideText";
-import { UnitRow, UnitSeparator } from "@/adafin/design/components/UnitRow";
+import { UnitSeparator } from "@/adafin/design/components/UnitRow";
 import { layout, radii } from "@/adafin/design/space";
 import {
   type DetailAction,
@@ -30,9 +30,9 @@ import {
 import { DetailHero } from "@/adafin/detail/DetailHero";
 import { DetailOverview } from "@/adafin/detail/DetailOverview";
 import { DetailPrimary } from "@/adafin/detail/DetailPrimary";
+import { ChapterRow } from "@/adafin/detail/manhwa/ChapterRow";
 import {
   type ChapterOrder,
-  chapterControl,
   manhwaMeta,
   manhwaPrimary,
   manhwaProgress,
@@ -44,10 +44,7 @@ import { UnitsHeader } from "@/adafin/detail/UnitsHeader";
 import { useDetailHeader } from "@/adafin/detail/useDetailHeader";
 import { type Chapter, filterChapters } from "@/adafin/manhwa/api/chapters";
 import type { LibrarySeries } from "@/adafin/manhwa/api/library";
-import {
-  downloadStatus,
-  offlineChapters,
-} from "@/adafin/manhwa/downloads/downloadIndex";
+import { offlineChapters } from "@/adafin/manhwa/downloads/downloadIndex";
 import {
   isChapterRead,
   offlineSeries,
@@ -58,17 +55,19 @@ import { unreadChapters } from "@/adafin/manhwa/downloads/selection";
 import { useDownloadActions } from "@/adafin/manhwa/downloads/useDownloadActions";
 import {
   useDownloadEngineState,
-  useDownloadRecord,
   useDownloadRecords,
   useManhwaOffline,
 } from "@/adafin/manhwa/downloads/useDownloads";
-import { useNewestPlace } from "@/adafin/manhwa/progress/places";
+import { offlineResume } from "@/adafin/manhwa/progress/offlineResume";
+import {
+  useKnownPlaces,
+  useNewestPlace,
+} from "@/adafin/manhwa/progress/places";
 import { queuedProgress } from "@/adafin/manhwa/progress/progressSync";
 import { manhwaLimiter } from "@/adafin/manhwa/session/state";
 import {
   fromManhwaSeries,
   type ManhwaCardOptions,
-  unitFromManhwaChapter,
 } from "@/adafin/media/fromManhwa";
 import { Loader } from "@/components/Loader";
 import { useActionSheet } from "@/hooks/useActionSheet";
@@ -91,93 +90,16 @@ const isRead = (chapter: Chapter) => {
     : chapter.progress?.completed === true;
 };
 
+const withOfflineResume = (
+  series: LibrarySeries | undefined,
+  chapters: readonly Chapter[],
+  place: Parameters<typeof offlineResume>[2],
+) => (series ? offlineResume(series, chapters, place) : undefined);
+
 const readOrder = (): ChapterOrder =>
   storage.getString(DETAIL_CHAPTER_ORDER_STORAGE_KEY) === "oldest"
     ? "oldest"
     : "newest";
-
-/**
- * One chapter on the series page (design brief §4.4 slot 6): the M7 unit
- * row with the cover standing in for a thumbnail (decision 7: the blurred
- * cover until the bridge serves first pages), pages and status ("New" in
- * accent, "Read", "N pages left"), and the one download control. A tap opens
- * the reader, which picks its own resume place; a long press or a press on
- * the control opens the chapter's download menu (download, cancel, retry,
- * remove), as before.
- */
-const ChapterRow = memo(function ChapterRow({
-  chapter,
-  series,
-  seriesRef,
-  cardOptions,
-  onOpen,
-  onMenu,
-}: {
-  chapter: Chapter;
-  series: LibrarySeries;
-  seriesRef: SeriesRef;
-  cardOptions: ManhwaCardOptions;
-  onOpen: (bookId: string) => void;
-  onMenu: (series: SeriesRef, chapter: Chapter) => void;
-}) {
-  const { t } = useTranslation();
-  const record = useDownloadRecord(chapter.id);
-  const status = downloadStatus(record);
-  const unit = useMemo(() => {
-    const base = unitFromManhwaChapter(chapter, series, {
-      ...cardOptions,
-      downloaded: Boolean(record?.copy),
-    });
-    if (status !== "stale") return base;
-    const stale = t("adafin.downloads.status.stale");
-    return {
-      ...base,
-      statusLabel: base.statusLabel ? `${base.statusLabel} · ${stale}` : stale,
-      accessibilityLabel: `${base.accessibilityLabel}, ${stale}`,
-    };
-  }, [chapter, series, cardOptions, record?.copy, status, t]);
-
-  return (
-    <UnitRow
-      unit={unit}
-      onPress={() => onOpen(chapter.id)}
-      onLongPress={() => onMenu(seriesRef, chapter)}
-      trailing={
-        <ChapterDownloadControl
-          bookId={chapter.id}
-          onPress={() => onMenu(seriesRef, chapter)}
-        />
-      }
-    />
-  );
-});
-
-/**
- * A chapter's download control. It alone follows the engine's pages, so a
- * page landing redraws one ring, not every row's artwork.
- */
-function ChapterDownloadControl({
-  bookId,
-  onPress,
-}: {
-  bookId: string;
-  onPress: () => void;
-}) {
-  const record = useDownloadRecord(bookId);
-  const { blocker, progress } = useDownloadEngineState();
-  const control = chapterControl(
-    downloadStatus(record),
-    blocker,
-    progress(bookId),
-  );
-  return (
-    <DownloadControl
-      status={control.status}
-      progress={control.progress}
-      onPress={onPress}
-    />
-  );
-}
 
 /**
  * The actions row's download control, showing the series' downloads. It
@@ -231,6 +153,9 @@ export const SeriesDetailScreen: React.FC = () => {
   // The device's newest read wins over a library that has not caught up
   // (M10's rule for Home and Read): Resume opens where you just were.
   const newestPlace = useNewestPlace({ server, userId });
+  // Offline there is no library entry: the downloads' series resumes from
+  // the device's places and the progress the chapters carried (M14).
+  const places = useKnownPlaces({ server, userId });
   useDetailHeader();
 
   const offlineList = useMemo(
@@ -244,9 +169,21 @@ export const SeriesDetailScreen: React.FC = () => {
       librarySeries
         ? newestPlace(librarySeries)
         : offline && seriesId
-          ? offlineSeries(records, seriesId)
+          ? withOfflineResume(
+              offlineSeries(records, seriesId),
+              offlineList,
+              places.get(seriesId),
+            )
           : undefined,
-    [librarySeries, newestPlace, offline, seriesId, records],
+    [
+      librarySeries,
+      newestPlace,
+      offline,
+      seriesId,
+      records,
+      offlineList,
+      places,
+    ],
   );
   const chapterList = offline ? offlineList : chapters.data;
 

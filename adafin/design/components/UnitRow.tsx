@@ -21,6 +21,11 @@ export interface UnitRowProps {
   onPress?: (unit: CardModel) => void;
   /** Mark watched or read, and the rest of the unit's menu. */
   onLongPress?: (unit: CardModel) => void;
+  /**
+   * The unit open right now (the reader's Chapters sheet, M14): drawn on
+   * accentSoft with an accent edge, and read out as selected.
+   */
+  current?: boolean;
 }
 
 /**
@@ -35,13 +40,15 @@ export function UnitRow({
   trailing,
   onPress,
   onLongPress,
+  current,
 }: UnitRowProps) {
   const { fontScale } = useWindowDimensions();
   const press = useCardPress(unit, onPress);
   const line2 = [unit.detail, unit.statusLabel].filter(Boolean);
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, current && styles.current]}>
+      {current ? <View style={styles.currentEdge} /> : null}
       <PressableScale
         style={styles.main}
         onPress={press}
@@ -49,6 +56,7 @@ export function UnitRow({
         disabled={!press && !onLongPress}
         accessibilityRole={press ? "button" : undefined}
         accessibilityLabel={unit.accessibilityLabel}
+        accessibilityState={current ? { selected: true } : undefined}
       >
         <View style={styles.thumb}>
           <CardImage image={unit.wide} placeholder={unit.rowTitle}>
@@ -72,7 +80,9 @@ export function UnitRow({
               {unit.statusLabel ? (
                 <TideText
                   variant='secondary'
-                  color={unit.status === "new" ? "accentText" : "text2"}
+                  color={
+                    current || unit.status === "new" ? "accentText" : "text2"
+                  }
                 >
                   {unit.statusLabel}
                 </TideText>
@@ -108,6 +118,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: THUMB_GAP,
+  },
+  current: { backgroundColor: tide.accentSoft },
+  currentEdge: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: tide.accent,
   },
   thumb: { width: sizes.unitThumbWidth },
   text: { flex: 1, minWidth: 0 },

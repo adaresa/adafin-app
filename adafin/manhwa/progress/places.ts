@@ -10,6 +10,7 @@ import type { LibrarySeries } from "@/adafin/manhwa/api/library";
 import { manhwaQueryKeys } from "@/adafin/manhwa/api/queryKeys";
 import { storage } from "@/utils/mmkv";
 import {
+  type KnownPlace,
   KnownPlaces,
   type NextChapter,
   newestBySeries,
@@ -36,12 +37,36 @@ export interface PlacesScope {
  * next one when the series' chapter list is in the cache. A new function
  * whenever the reader records a place.
  */
-export const useNewestPlace = ({ server, userId }: PlacesScope) => {
-  const queryClient = useQueryClient();
+/**
+ * The device's newest place per series: the places kept by the reader and
+ * any read still in the progress queue. A new map whenever the reader
+ * records a place.
+ */
+export const useKnownPlaces = ({
+  server,
+  userId,
+}: PlacesScope): ReadonlyMap<string, KnownPlace> => {
   const version = useSyncExternalStore(
     knownPlaces.subscribe,
     () => knownPlaces.version,
   );
+  return useMemo(() => {
+    // `version` changes when the reader records a place.
+    void version;
+    const queued = progressQueue
+      .pending()
+      .map((entry) => placeFromEntry(entry))
+      .filter((place) => place !== undefined);
+    return newestBySeries([...knownPlaces.all(), ...queued], {
+      serverKey: server,
+      userId,
+    });
+  }, [version, server, userId]);
+};
+
+export const useNewestPlace = ({ server, userId }: PlacesScope) => {
+  const queryClient = useQueryClient();
+  const places = useKnownPlaces({ server, userId });
 
   const nextChapter = useCallback(
     (seriesId: string, bookId: string): NextChapter | undefined => {
@@ -57,19 +82,6 @@ export const useNewestPlace = ({ server, userId }: PlacesScope) => {
     },
     [queryClient, server, userId],
   );
-
-  const places = useMemo(() => {
-    // `version` changes when the reader records a place.
-    void version;
-    const queued = progressQueue
-      .pending()
-      .map((entry) => placeFromEntry(entry))
-      .filter((place) => place !== undefined);
-    return newestBySeries([...knownPlaces.all(), ...queued], {
-      serverKey: server,
-      userId,
-    });
-  }, [version, server, userId]);
 
   return useCallback(
     (series: LibrarySeries): LibrarySeries =>
