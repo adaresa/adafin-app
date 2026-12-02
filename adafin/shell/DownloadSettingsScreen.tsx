@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DownloadSettings } from "@/adafin/downloads/DownloadSettings";
 import { tide } from "@/design/colors";
+import { DownloadSettings } from "@/features/downloads/DownloadSettings";
 
 /**
  * The account sheet's Downloads settings: the unified ones (the cellular rule

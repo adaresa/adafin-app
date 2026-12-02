@@ -82,7 +82,7 @@ export const MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES = 500 * 1024 * 1024;
 export const MANHWA_DOWNLOAD_NEXT_COUNT = 5;
 
 /**
- * Smart downloads (`adafin/downloads/`) keep this many unfinished units after
+ * Smart downloads (`features/downloads/`) keep this many unfinished units after
  * the furthest finished one downloaded: the next 2 episodes, the next 5
  * chapters.
  */

@@ -2,14 +2,14 @@ import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { Platform } from "react-native";
-import { useDownload } from "@/providers/DownloadProvider";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   buildOfflineSeriesFromEpisodes,
   downloadsKeyPart,
   getDownloadedEpisodesForSeries,
   keepThroughDownloadRefresh,
-} from "@/utils/downloads/offline-series";
+} from "@/features/downloads/offline-series";
+import { useDownload } from "@/providers/DownloadProvider";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { isJellyfinItem, refetchUnlessItem } from "@/utils/jellyfin/jellyfin";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 

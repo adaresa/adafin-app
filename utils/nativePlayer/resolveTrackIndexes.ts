@@ -1,9 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import type { Settings } from "@/utils/atoms/settings";
 import {
   type DownloadedTrackIndexes,
   recordedTracks,
-} from "@/utils/downloads/recordedTracks";
+} from "@/features/downloads/recordedTracks";
+import type { Settings } from "@/utils/atoms/settings";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 

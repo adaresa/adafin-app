@@ -7,12 +7,12 @@ import { View, type ViewStyle } from "react-native";
 import type { CardData } from "@/components/cards/CardData";
 import { CardPill } from "@/components/cards/CardPill";
 import { CardRow } from "@/components/cards/CardRow";
+import { getDownloadedEpisodesBySeasonId } from "@/features/downloads/offline-series";
 import useRouter from "@/hooks/useAppRouter";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
-import { getDownloadedEpisodesBySeasonId } from "@/utils/downloads/offline-series";
 import { queryResultItems } from "@/utils/jellyfin/queryResult";
 
 interface Props {

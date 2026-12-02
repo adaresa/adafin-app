@@ -11,17 +11,17 @@ import {
   SeasonDropdown,
   type SeasonIndexState,
 } from "@/features/detail/SeasonDropdown";
-import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
-import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
-import { useDownload } from "@/providers/DownloadProvider";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
   getDownloadedEpisodesForSeason,
   keepThroughDownloadRefresh,
-} from "@/utils/downloads/offline-series";
+} from "@/features/downloads/offline-series";
+import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
+import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
+import { useDownload } from "@/providers/DownloadProvider";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import {
   findRememberedSeason,
   replacementSeason,

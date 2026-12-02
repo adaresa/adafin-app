@@ -5,14 +5,14 @@ import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { episodeRowState } from "@/features/detail/episodeRowState";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
-import { useDownload } from "@/providers/DownloadProvider";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
   getDownloadedEpisodesForSeason,
   keepThroughDownloadRefresh,
-} from "@/utils/downloads/offline-series";
+} from "@/features/downloads/offline-series";
+import { useDownload } from "@/providers/DownloadProvider";
+import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   findRememberedSeason,
   replacementSeason,

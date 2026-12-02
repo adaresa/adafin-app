@@ -39,6 +39,11 @@ import { episodeRowState } from "@/features/detail/episodeRowState";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { TVEpisodeList } from "@/features/detail/TVEpisodeList";
 import { TVSeriesHeader } from "@/features/detail/TVSeriesHeader";
+import {
+  buildOfflineSeasons,
+  downloadsKeyPart,
+  getDownloadedEpisodesForSeason,
+} from "@/features/downloads/offline-series";
 import useRouter from "@/hooks/useAppRouter";
 import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";
@@ -51,11 +56,6 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { tvSeriesSeasonModalAtom } from "@/utils/atoms/tvSeriesSeasonModal";
-import {
-  buildOfflineSeasons,
-  downloadsKeyPart,
-  getDownloadedEpisodesForSeason,
-} from "@/utils/downloads/offline-series";
 import { scaleSize } from "@/utils/scaleSize";
 import { seasonHeading, seasonLabel } from "@/utils/seasonLabel";
 import { replacementSeason } from "@/utils/seasonSelection";
