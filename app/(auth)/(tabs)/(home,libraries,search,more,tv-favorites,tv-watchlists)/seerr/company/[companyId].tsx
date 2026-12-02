@@ -3,18 +3,18 @@ import { useMemo } from "react";
 import { Platform } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import SeerrPoster from "@/components/posters/SeerrPoster";
-import ParallaxSlideShow from "@/components/seerr/ParallaxSlideShow";
-import { TVSeerrTitlesHeading } from "@/components/seerr/tv/TVSeerrTitlesHeading";
-import { TVSeerrTitlesPage } from "@/components/seerr/tv/TVSeerrTitlesPage";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrDiscoverTitles } from "@/hooks/useSeerrDiscoverTitles";
-import { COMPANY_LOGO_IMAGE_FILTER } from "@/utils/seerr/data";
+import { COMPANY_LOGO_IMAGE_FILTER } from "@/features/seerr/data";
+import ParallaxSlideShow from "@/features/seerr/ParallaxSlideShow";
+import { TVSeerrTitlesHeading } from "@/features/seerr/tv/TVSeerrTitlesHeading";
+import { TVSeerrTitlesPage } from "@/features/seerr/tv/TVSeerrTitlesPage";
 import {
   DiscoverSliderType,
   type MovieResult,
   type TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrDiscoverTitles } from "@/features/seerr/useSeerrDiscoverTitles";
 
 export default function SeerrCompanyPage() {
   const local = useLocalSearchParams();

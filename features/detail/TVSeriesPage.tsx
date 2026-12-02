@@ -25,7 +25,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemImage } from "@/components/common/ItemImage";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSimilarItems } from "@/components/TVSimilarItems";
 import { TVButton } from "@/components/tv/TVButton";
 import { TVCastCrewText } from "@/components/tv/TVCastCrewText";
@@ -44,8 +43,9 @@ import {
   downloadsKeyPart,
   getDownloadedEpisodesForSeason,
 } from "@/features/downloads/offline-series";
+import { SeerrRequestIcon } from "@/features/seerr/SeerrRequestIcon";
+import { useSeerrSeriesRequest } from "@/features/seerr/useSeerrSeriesRequest";
 import useRouter from "@/hooks/useAppRouter";
-import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";

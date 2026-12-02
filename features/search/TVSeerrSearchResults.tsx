@@ -8,8 +8,12 @@ import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { useSeerr } from "@/hooks/useSeerr";
-import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
+import type {
+  MovieResult,
+  PersonResult,
+  TvResult,
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 
 const SCALE_PADDING = 20;
 

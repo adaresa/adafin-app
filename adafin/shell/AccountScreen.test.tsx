@@ -29,7 +29,7 @@ jest.mock("@/providers/JellyfinProvider", () => ({
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
 }));
-jest.mock("@/hooks/useSeerr", () => ({
+jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: mockSeerrApi }),
 }));
 jest.mock("@/utils/secureCredentials", () => ({

@@ -39,7 +39,7 @@ jest.mock("@/utils/atoms/settings", () => {
     useSettings: () => ({ ...settingsModule.useSettings(), ...handles }),
   };
 });
-jest.mock("@/hooks/useSeerr", () => {
+jest.mock("@/features/seerr/useSeerr", () => {
   const seerr = {
     clearAllSeerrData: async () => {},
     seerrUser: undefined,

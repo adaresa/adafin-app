@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { SheetColors } from "@/constants/Colors";
-import type { SeasonWithEpisodes } from "@/utils/seerr/types";
+import type { SeasonWithEpisodes } from "@/features/seerr/types";
 
 type Episode = NonNullable<SeasonWithEpisodes["episodes"]>[number];
 

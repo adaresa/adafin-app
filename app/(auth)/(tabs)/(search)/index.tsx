@@ -32,10 +32,6 @@ import {
   getItemNavigation,
   TouchableItemRouter,
 } from "@/components/common/TouchableItemRouter";
-import {
-  SeerrIndexPage,
-  SeerrSearchSort,
-} from "@/components/seerr/SeerrIndexPage";
 import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
 import { LoadingSkeleton } from "@/features/search/LoadingSkeleton";
 import { SearchItemWrapper } from "@/features/search/SearchItemWrapper";
@@ -53,8 +49,21 @@ import {
   sortSeerrResults,
 } from "@/features/search/searchSort";
 import { TVSearchPage } from "@/features/search/TVSearchPage";
+import { isSeerrQuery } from "@/features/seerr/queries";
+import {
+  SeerrIndexPage,
+  SeerrSearchSort,
+} from "@/features/seerr/SeerrIndexPage";
+import { searchSeerr } from "@/features/seerr/search";
+import { loadDiscoverSliders } from "@/features/seerr/sliders";
+import type {
+  MovieResult,
+  PersonResult,
+  TvResult,
+} from "@/features/seerr/types";
+import { MediaType } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
-import { useSeerr } from "@/hooks/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
@@ -66,11 +75,6 @@ import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import { writeErrorLog } from "@/utils/log";
-import { isSeerrQuery } from "@/utils/seerr/queries";
-import { searchSeerr } from "@/utils/seerr/search";
-import { loadDiscoverSliders } from "@/utils/seerr/sliders";
-import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
-import { MediaType } from "@/utils/seerr/types";
 import { createStreamystatsApi } from "@/utils/streamystats";
 
 const exampleSearches = [

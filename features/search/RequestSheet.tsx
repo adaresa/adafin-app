@@ -12,22 +12,22 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, elevation, hairline, radii, sizes } from "@/design/space";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrRequestOffer } from "@/hooks/useSeerrRequestOffer";
-import { useSeerrSeasonRequest } from "@/hooks/useSeerrSeasonRequest";
-import { hasPermission, Permission } from "@/utils/seerr/permissions";
-import { seasonQuotaText } from "@/utils/seerr/quota";
+import { hasPermission, Permission } from "@/features/seerr/permissions";
+import { seasonQuotaText } from "@/features/seerr/quota";
 import {
   type RequestOutcome,
   sendSeerrRequest,
-} from "@/utils/seerr/requestFlow";
-import type { SeasonBadge } from "@/utils/seerr/seasons";
+} from "@/features/seerr/requestFlow";
+import type { SeasonBadge } from "@/features/seerr/seasons";
 import {
   type MediaRequestBody,
   MediaType,
   type MovieDetails,
   type TvDetails,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
+import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
 import {
   type RequestState,
   sheetAction,

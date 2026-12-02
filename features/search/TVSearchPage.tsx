@@ -5,20 +5,20 @@ import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
-import { TVDiscover } from "@/components/seerr/discover/TVDiscover";
 import { TV_SKELETON } from "@/constants/Colors";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { TvSearchView } from "@/modules/tv-search";
-import { apiAtom } from "@/providers/JellyfinProvider";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { scaleSize } from "@/utils/scaleSize";
+import { TVDiscover } from "@/features/seerr/discover/TVDiscover";
 import type {
   DiscoverSlider,
   MovieResult,
   PersonResult,
   TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { TvSearchView } from "@/modules/tv-search";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { scaleSize } from "@/utils/scaleSize";
 import { TVSearchSection } from "./TVSearchSection";
 import {
   type TVSearchSortButtons,

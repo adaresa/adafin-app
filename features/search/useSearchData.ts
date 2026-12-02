@@ -35,18 +35,18 @@ import {
   SEARCH_WATCH_LIMIT,
 } from "@/adafin/constants";
 import { useManhwaLibrary } from "@/features/manhwa/library/queries";
-import { Endpoints, type SeerrApi, useSeerr } from "@/hooks/useSeerr";
-import { useServerVersion } from "@/hooks/useServerVersion";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { searchPeople } from "@/utils/jellyfin/search";
-import { seerrQueryString } from "@/utils/seerr/search";
+import { seerrQueryString } from "@/features/seerr/search";
 import {
   MediaType,
   type MovieDetails,
   type RequestResultsResponse,
   type Results,
   type TvDetails,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { Endpoints, type SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
+import { useServerVersion } from "@/hooks/useServerVersion";
+import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { searchPeople } from "@/utils/jellyfin/search";
 import {
   isSeerrTitle,
   mergeWatch,

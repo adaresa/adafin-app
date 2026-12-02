@@ -6,13 +6,13 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { OverviewText } from "@/components/OverviewText";
 import SeerrPoster from "@/components/posters/SeerrPoster";
-import ParallaxSlideShow from "@/components/seerr/ParallaxSlideShow";
-import { TVSeerrPersonPage } from "@/components/seerr/tv/TVSeerrPersonPage";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrPerson } from "@/hooks/useSeerrPerson";
-import { seerrLocaleTag } from "@/utils/seerr/dates";
-import { birthLine, roleKey } from "@/utils/seerr/person";
+import { seerrLocaleTag } from "@/features/seerr/dates";
+import ParallaxSlideShow from "@/features/seerr/ParallaxSlideShow";
+import { birthLine, roleKey } from "@/features/seerr/person";
+import { TVSeerrPersonPage } from "@/features/seerr/tv/TVSeerrPersonPage";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrPerson } from "@/features/seerr/useSeerrPerson";
 
 export default function SeerrPersonPage() {
   const { personId } = useLocalSearchParams() as { personId: string };

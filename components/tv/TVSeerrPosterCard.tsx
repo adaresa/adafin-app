@@ -2,15 +2,15 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useMemo } from "react";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVSeerrBadges } from "@/components/tv/TVSeerrBadges";
-import { useSeerr } from "@/hooks/useSeerr";
-import { canRequest } from "@/utils/seerr/requests";
+import { canRequest } from "@/features/seerr/requests";
 import type {
   MovieDetails,
   MovieResult,
   PersonCreditCast,
   TvDetails,
   TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 
 export interface TVSeerrPosterCardProps {
   /** A search or Discover result, a person's role, or details with a type. */

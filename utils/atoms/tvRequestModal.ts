@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { MediaRequestBody, MediaType } from "@/utils/seerr/types";
+import type { MediaRequestBody, MediaType } from "@/features/seerr/types";
 
 export type TVRequestModalState = {
   requestBody: MediaRequestBody;

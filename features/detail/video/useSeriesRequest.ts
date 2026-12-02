@@ -1,10 +1,10 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useMemo } from "react";
 import type { RequestTarget } from "@/features/search/RequestSheet";
+import { canRequestTv } from "@/features/seerr/requests";
+import { seerrSeriesPageParams } from "@/features/seerr/seriesRequest";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
-import { useSeerr } from "@/hooks/useSeerr";
-import { canRequestTv } from "@/utils/seerr/requests";
-import { seerrSeriesPageParams } from "@/utils/seerr/seriesRequest";
 
 /**
  * What a library show asks Seerr for when it offers "Request more": the

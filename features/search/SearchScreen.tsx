@@ -48,13 +48,13 @@ import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import type { MediaRequest } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
-import { useSeerr } from "@/hooks/useSeerr";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import type { MediaRequest } from "@/utils/seerr/types";
 import { manhwaRequestsOn, searchSections } from "./gating";
 import {
   type SearchScope,

@@ -7,7 +7,7 @@
       "!ios",
       "!android",
       "!Streamyfin.app",
-      "!utils/seerr/generated",
+      "!features/seerr/generated",
       "!expo-env.d.ts",
       "!modules/**/android/build",
       "!.expo",
@@ -73,7 +73,7 @@
         "**/TV*.tsx",
         "**/*.tv.tsx",
         "components/tv/**",
-        "components/seerr/tv/**",
+        "features/seerr/tv/**",
         "features/seerr/tv/**"
       ],
       "plugins": ["./biome-plugins/tv-no-hardcoded-font-size.grit"]

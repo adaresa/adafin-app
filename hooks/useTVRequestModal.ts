@@ -1,7 +1,7 @@
 import { useCallback } from "react";
+import type { MediaRequestBody, MediaType } from "@/features/seerr/types";
 import useRouter from "@/hooks/useAppRouter";
 import { tvRequestModalAtom } from "@/utils/atoms/tvRequestModal";
-import type { MediaRequestBody, MediaType } from "@/utils/seerr/types";
 import { store } from "@/utils/store";
 
 interface ShowRequestModalParams {

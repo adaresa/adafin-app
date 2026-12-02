@@ -9,7 +9,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
-import type { MovieDetails, TvDetails } from "@/utils/seerr/types";
+import type { MovieDetails, TvDetails } from "@/features/seerr/types";
 
 interface Props extends ViewProps {
   item: BaseItemDto | MovieDetails | TvDetails;

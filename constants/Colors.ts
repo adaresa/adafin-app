@@ -1,6 +1,6 @@
 // Values from Tide's tokens (design/colors.ts).
 import { tide, withAlpha } from "@/design/colors";
-import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
+import type { SeerrStatusTone } from "@/features/seerr/statusBadge";
 
 export const Colors = {
   primary: tide.accent,

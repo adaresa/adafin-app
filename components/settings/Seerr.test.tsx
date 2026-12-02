@@ -43,7 +43,7 @@ jest.mock("@/utils/atoms/settings", () => ({
 jest.mock("@/hooks/useIntegrationHeaders", () => ({
   useIntegrationHeaders: () => ({ headers: {}, resolveOptions: {} }),
 }));
-jest.mock("@/hooks/useSeerr", () => ({
+jest.mock("@/features/seerr/useSeerr", () => ({
   SeerrApi: jest.fn().mockImplementation(() => ({
     test: async () => ({ isValid: true, requiresPass: true }),
     login: (username: string, password: string) =>

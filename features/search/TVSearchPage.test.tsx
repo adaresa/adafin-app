@@ -21,7 +21,7 @@ jest.mock("@/components/tv/TVPosterCard", () => {
 });
 // The native search field and the Discover rows are not what is under test.
 jest.mock("@/modules/tv-search", () => ({ TvSearchView: () => null }));
-jest.mock("@/components/seerr/discover/TVDiscover", () => ({
+jest.mock("@/features/seerr/discover/TVDiscover", () => ({
   TVDiscover: () => null,
 }));
 jest.mock("./TVSeerrSearchResults", () => ({

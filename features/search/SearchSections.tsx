@@ -12,7 +12,7 @@ import { TideText } from "@/design/components/TideText";
 import { aspect, layout, radii } from "@/design/space";
 import { HomeRow } from "@/features/home/HomeRow";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
-import { useSeerr } from "@/hooks/useSeerr";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import { type SeerrTitle } from "./model";
 import { RESULT_ROW_IMAGE_WIDTH, ResultSeparator } from "./ResultRow";
 import { titleRequestState } from "./requestStatus";

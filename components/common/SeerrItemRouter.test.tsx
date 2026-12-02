@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
+import { MediaType, type TvResult } from "@/features/seerr/types";
 import { appRouter } from "@/test-utils/stubModules";
-import { MediaType, type TvResult } from "@/utils/seerr/types";
 import { TouchableSeerrRouter } from "./SeerrItemRouter";
 
 let mockSegments = ["(auth)", "(tabs)", "(more)"];

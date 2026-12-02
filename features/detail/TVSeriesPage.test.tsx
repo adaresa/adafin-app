@@ -5,7 +5,7 @@ import { tvSeriesSeasonModalAtom } from "@/utils/atoms/tvSeriesSeasonModal";
 import { TVSeriesPage } from "./TVSeriesPage";
 
 let mockRequestMore: (() => void) | undefined;
-jest.mock("@/hooks/useSeerrSeriesRequest", () => ({
+jest.mock("@/features/seerr/useSeerrSeriesRequest", () => ({
   useSeerrSeriesRequest: () => mockRequestMore,
 }));
 

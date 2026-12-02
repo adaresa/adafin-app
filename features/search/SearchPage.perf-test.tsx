@@ -38,7 +38,7 @@ jest.mock("@/hooks/useTVItemActionModal", () => ({
 jest.mock("@/hooks/useServerVersion", () => ({
   useServerVersion: () => "10.9.0",
 }));
-jest.mock("@/hooks/useSeerr", () => ({
+jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: undefined }),
 }));
 

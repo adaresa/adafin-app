@@ -127,7 +127,7 @@ let mockRequestMore: (() => void) | undefined;
 const mockUseSeerrSeriesRequest = jest.fn(
   (_item: unknown): (() => void) | undefined => mockRequestMore,
 );
-jest.mock("@/hooks/useSeerrSeriesRequest", () => ({
+jest.mock("@/features/seerr/useSeerrSeriesRequest", () => ({
   useSeerrSeriesRequest: (item: unknown) => mockUseSeerrSeriesRequest(item),
 }));
 

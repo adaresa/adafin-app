@@ -1,4 +1,4 @@
-import type { User as SeerrUser } from "@/utils/seerr/types";
+import type { User as SeerrUser } from "@/features/seerr/types";
 import type { QuickConnectSteps } from "./seerrQuickConnect";
 
 import {

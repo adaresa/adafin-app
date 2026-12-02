@@ -9,7 +9,7 @@ import {
   type MediaRequest,
   MediaRequestStatus,
   MediaStatus,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
 
 export type RequestState =
   /** Nothing asked for yet: Request. */

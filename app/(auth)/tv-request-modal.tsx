@@ -13,22 +13,22 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/components/common/Text";
-import { TVRequestOptionRow } from "@/components/seerr/tv/TVRequestOptionRow";
-import { TVToggleOptionRow } from "@/components/seerr/tv/TVToggleOptionRow";
 import { TVButton, TVOptionSelector } from "@/components/tv";
 import type { TVOptionItem } from "@/components/tv/TVOptionSelector";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import useRouter from "@/hooks/useAppRouter";
-import { useSeerr } from "@/hooks/useSeerr";
-import { tvRequestModalAtom } from "@/utils/atoms/tvRequestModal";
-import { canRequestForOthers, requestTagIds } from "@/utils/seerr/requests";
-import { rootFolderLabel } from "@/utils/seerr/rootFolder";
+import { canRequestForOthers, requestTagIds } from "@/features/seerr/requests";
+import { rootFolderLabel } from "@/features/seerr/rootFolder";
+import { TVRequestOptionRow } from "@/features/seerr/tv/TVRequestOptionRow";
+import { TVToggleOptionRow } from "@/features/seerr/tv/TVToggleOptionRow";
 import type {
   MediaRequestBody,
   QualityProfile,
   RootFolder,
   ServarrTag as Tag,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import useRouter from "@/hooks/useAppRouter";
+import { tvRequestModalAtom } from "@/utils/atoms/tvRequestModal";
 import { store } from "@/utils/store";
 import { createSubmission } from "@/utils/submission";
 

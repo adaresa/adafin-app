@@ -5,12 +5,12 @@
  */
 import type { TFunction } from "i18next";
 import { aspect } from "@/design/space";
-import type { SeerrApi } from "@/hooks/useSeerr";
 import {
   MediaType,
   type MovieResult,
   type TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { CardModel } from "./cardModel";
 import { mediaLabel, spoken } from "./format";
 

@@ -8,11 +8,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, useWindowDimensions } from "react-native";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import { tide } from "@/design/colors";
+import { seerrTabGroup } from "@/features/seerr/navigation";
+import { MediaType } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
-import { useSeerr } from "@/hooks/useSeerr";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
-import { seerrTabGroup } from "@/utils/seerr/navigation";
-import { MediaType } from "@/utils/seerr/types";
 import { RequestSheet, type RequestTarget } from "./RequestSheet";
 
 /** TMDB's poster size the full Seerr page is handed. */

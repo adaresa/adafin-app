@@ -6,7 +6,7 @@ import {
   type MovieResult,
   type Results,
   type TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
 import {
   MatchRank,
   matchRank,

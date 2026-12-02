@@ -4,14 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useMemo } from "react";
 import { View, type ViewProps } from "react-native";
-import { useSeerr } from "@/hooks/useSeerr";
 import type {
   MovieDetails,
   MovieResult,
   TvDetails,
   TvResult,
-} from "@/utils/seerr/types";
-import { MediaType } from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { MediaType } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import { AwardsBadge } from "./AwardsBadge";
 import { Badge } from "./Badge";
 

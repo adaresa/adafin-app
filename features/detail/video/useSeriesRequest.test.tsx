@@ -1,14 +1,14 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { renderHook } from "@testing-library/react-native";
-import { Permission } from "@/utils/seerr/permissions";
-import { MediaType } from "@/utils/seerr/types";
+import { Permission } from "@/features/seerr/permissions";
+import { MediaType } from "@/features/seerr/types";
 import { useSeriesRequest } from "./useSeriesRequest";
 
 let mockSeerrApi: object | undefined = {};
 let mockSeerrUser: { permissions: number } | undefined;
 let mockConnected = true;
 
-jest.mock("@/hooks/useSeerr", () => ({
+jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: mockSeerrApi, seerrUser: mockSeerrUser }),
 }));
 jest.mock("@/hooks/useNetworkStatus", () => ({

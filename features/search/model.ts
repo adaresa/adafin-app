@@ -12,7 +12,7 @@ import {
   type MovieResult,
   type Results,
   type TvResult,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
 
 /** What the scope chips choose. */
 export type SearchScope = "all" | "watch" | "read";

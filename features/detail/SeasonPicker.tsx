@@ -17,8 +17,8 @@ import {
   getDownloadedEpisodesForSeason,
   keepThroughDownloadRefresh,
 } from "@/features/downloads/offline-series";
+import { useSeerrSeriesRequest } from "@/features/seerr/useSeerrSeriesRequest";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
-import { useSeerrSeriesRequest } from "@/hooks/useSeerrSeriesRequest";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";

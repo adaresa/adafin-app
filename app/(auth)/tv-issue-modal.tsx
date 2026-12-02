@@ -14,13 +14,13 @@ import { Text } from "@/components/common/Text";
 import { TVButton, TVOptionCard } from "@/components/tv";
 import { TVSettingsTextInput } from "@/components/tv/settings/TVSettingsTextInput";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { IssueType, IssueTypeName } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
-import { useSeerr } from "@/hooks/useSeerr";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { tvIssueModalAtom } from "@/utils/atoms/tvIssueModal";
 import { writeErrorLog } from "@/utils/log";
 import { scaleSize } from "@/utils/scaleSize";
-import { IssueType, IssueTypeName } from "@/utils/seerr/types";
 import { store } from "@/utils/store";
 import { createSubmission } from "@/utils/submission";
 

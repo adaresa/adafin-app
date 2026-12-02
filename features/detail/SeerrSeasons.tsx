@@ -22,7 +22,6 @@ import Animated, {
 import { scheduleOnUI } from "react-native-worklets";
 import { Text } from "@/components/common/Text";
 import { ParallaxScrollContext } from "@/components/ParallaxPage";
-import SeerrStatusIcon from "@/components/seerr/SeerrStatusIcon";
 import { ParallaxPageColors, SheetColors } from "@/constants/Colors";
 import {
   SEERR_SEASON_BAND_FADE,
@@ -30,16 +29,20 @@ import {
   SEERR_SEASON_HEADER_HEIGHT,
 } from "@/constants/Seerr";
 import { SeerrEpisodeRow } from "@/features/detail/SeerrEpisodeRow";
-import { useSeerr } from "@/hooks/useSeerr";
-import { useSeerrPublicSettings } from "@/hooks/useSeerrPublicSettings";
-import { formatSeerrDate, seerrLocaleTag } from "@/utils/seerr/dates";
-import { seasonsWithStatus, unrequestedSeasons } from "@/utils/seerr/seasons";
+import { formatSeerrDate, seerrLocaleTag } from "@/features/seerr/dates";
+import SeerrStatusIcon from "@/features/seerr/SeerrStatusIcon";
+import {
+  seasonsWithStatus,
+  unrequestedSeasons,
+} from "@/features/seerr/seasons";
 import type {
   MediaRequestBody,
   MovieDetails,
   TvDetails,
-} from "@/utils/seerr/types";
-import { MediaType } from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { MediaType } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { useSeerrPublicSettings } from "@/features/seerr/useSeerrPublicSettings";
 import { stickyHeaderOffset } from "@/utils/stickyHeader";
 import { Loader } from "../../components/Loader";
 

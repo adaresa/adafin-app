@@ -2,13 +2,13 @@ import { useTranslation } from "react-i18next";
 import { mediaLabel, spoken } from "@/adafin/media/format";
 import { SEERR_POSTER_SIZE } from "@/adafin/media/fromSeerr";
 import { aspect } from "@/design/space";
-import { useSeerr } from "@/hooks/useSeerr";
 import {
   type MediaRequest,
   MediaType,
   type MovieDetails,
   type TvDetails,
-} from "@/utils/seerr/types";
+} from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
 import type { RequestTarget } from "./RequestSheet";
 import { ResultRow } from "./ResultRow";
 import { requestRowState } from "./requestStatus";
