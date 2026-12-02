@@ -50,7 +50,11 @@ export function WatchlistsInWatch() {
           ...pageHeader(t("watchlists.title")),
           headerRight: streamystatsEnabled
             ? () => (
-                <HeaderButton onPress={() => router.push("/watchlists/create")}>
+                <HeaderButton
+                  onPress={() => router.push("/watchlists/create")}
+                  accessibilityRole='button'
+                  accessibilityLabel={t("watchlists.create_new")}
+                >
                   <HeaderIcon name='add' />
                 </HeaderButton>
               )

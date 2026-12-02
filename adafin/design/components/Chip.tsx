@@ -44,6 +44,7 @@ export function Chip({
           name={icon}
           size={16}
           color={selected ? tide.accentText : tide.text2}
+          scaleWithText={FIXED_SHAPE_MAX_FONT_SCALE}
         />
       ) : null}
       <TideText

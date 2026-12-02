@@ -25,7 +25,10 @@ const PAGES: ReaderPage[] = Array.from({ length: 10 }, (_, index) => ({
 }));
 
 // The hook's callbacks only touch refs and timers, so no act() is needed.
-const setup = (openedAt: number) => {
+const setup = (
+  openedAt: number,
+  nextChapter?: { bookId: string; number: string; pages: number },
+) => {
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -39,6 +42,7 @@ const setup = (openedAt: number) => {
         pages: PAGES,
         openedAt,
         chapterNumber: "52",
+        nextChapter,
       }),
     { wrapper },
   );
@@ -143,6 +147,18 @@ describe("useReaderProgress", () => {
     const { at } = mockRemember.mock.calls[0][0];
     expect(new Date(at).toISOString()).toBe(
       mockRecordProgress.mock.calls[0][0].modified,
+    );
+  });
+
+  // M15: Continue moves on from a finished chapter without the chapter list.
+  test("keeps the next chapter with the place when the reader knows it", async () => {
+    const next = { bookId: "BOOK2", number: "53", pages: 12 };
+    const { result } = await setup(1, next);
+    result.current.onUserScroll();
+    result.current.onPosition(10);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(mockRemember).toHaveBeenCalledWith(
+      expect.objectContaining({ bookId: "BOOK1", page: 10, next }),
     );
   });
 });

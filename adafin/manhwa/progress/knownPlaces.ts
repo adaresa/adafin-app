@@ -35,6 +35,11 @@ export interface KnownPlace {
   pages: number;
   /** When it was read, ms since the epoch (the device's clock). */
   at: number;
+  /**
+   * The chapter after this one, as the reader's server list had it (M15): a
+   * finished chapter moves Continue on even when that list is not cached.
+   */
+  next?: NextChapter;
 }
 
 /** The chapter after a finished one, when the chapter list is at hand. */
@@ -81,20 +86,36 @@ export const newestBySeries = (
     }
     const before = newest.get(place.seriesId);
     if (!before || place.at > before.at) {
-      // A place without a number takes one the same chapter's older place had.
-      const number =
-        place.number ??
-        (before?.bookId === place.bookId ? before.number : undefined);
-      newest.set(place.seriesId, number ? { ...place, number } : place);
-    } else if (
-      !before.number &&
-      place.number &&
-      place.bookId === before.bookId
-    ) {
-      newest.set(place.seriesId, { ...before, number: place.number });
+      // A place without a number or a next chapter takes the ones the same
+      // chapter's older place had.
+      const same = before?.bookId === place.bookId ? before : undefined;
+      const number = place.number ?? same?.number;
+      const next = place.next ?? same?.next;
+      newest.set(place.seriesId, {
+        ...place,
+        ...(number ? { number } : {}),
+        ...(next ? { next } : {}),
+      });
+    } else if (place.bookId === before.bookId) {
+      const number = before.number ?? place.number;
+      const next = before.next ?? place.next;
+      if (number !== before.number || next !== before.next) {
+        newest.set(place.seriesId, {
+          ...before,
+          ...(number ? { number } : {}),
+          ...(next ? { next } : {}),
+        });
+      }
     }
   }
   return newest;
+};
+
+/** Whether `target` is a later chapter than `place`, when both numbers say. */
+const isAfter = (target: { number: string }, place: KnownPlace) => {
+  const a = Number.parseFloat(target.number);
+  const b = Number.parseFloat(place.number ?? "");
+  return !Number.isNaN(a) && !Number.isNaN(b) && a > b;
 };
 
 /**
@@ -103,9 +124,10 @@ export const newestBySeries = (
  * rule: a tie goes to the device), and then:
  *
  * - a chapter in progress becomes the resume target at its page;
- * - a finished chapter moves the target to the next one when it is known,
- *   else leaves the library's target, unless that is the finished chapter
- *   itself (a lagging library), which then shows as finished;
+ * - a finished chapter moves the target to the next one when it is known
+ *   (the cached chapter list, else the next chapter the reader kept with the
+ *   place), else shows the finished chapter itself: the library's target is
+ *   older than the device's read, so it never stands in (M15);
  * - `lastReadAt` becomes the device's time, which orders Continue.
  */
 export const withNewestPlace = (
@@ -134,7 +156,7 @@ export const withNewestPlace = (
       },
     };
   }
-  const next = nextChapter?.(series.id, place.bookId);
+  const next = nextChapter?.(series.id, place.bookId) ?? place.next;
   if (next) {
     return {
       ...series,
@@ -147,14 +169,33 @@ export const withNewestPlace = (
       },
     };
   }
-  if (resume?.bookId === place.bookId) {
-    return {
-      ...series,
-      lastReadAt,
-      resume: { ...resume, page: place.pages, pages: place.pages },
-    };
+  // A library already past the finished chapter (it heard of the read first)
+  // keeps its target.
+  if (resume && resume.bookId !== place.bookId && isAfter(resume, place)) {
+    return { ...series, lastReadAt };
   }
-  return { ...series, lastReadAt };
+  const number =
+    place.number ?? (resume?.bookId === place.bookId ? resume.number : "");
+  return {
+    ...series,
+    lastReadAt,
+    resume: {
+      bookId: place.bookId,
+      number,
+      page: place.pages,
+      pages: place.pages,
+    },
+  };
+};
+
+const isNextChapter = (value: unknown): value is NextChapter => {
+  if (typeof value !== "object" || value === null) return false;
+  const next = value as Record<string, unknown>;
+  return (
+    typeof next.bookId === "string" &&
+    typeof next.number === "string" &&
+    typeof next.pages === "number"
+  );
 };
 
 const isPlace = (value: unknown): value is KnownPlace => {
@@ -167,7 +208,8 @@ const isPlace = (value: unknown): value is KnownPlace => {
     typeof place.bookId === "string" &&
     typeof place.page === "number" &&
     typeof place.pages === "number" &&
-    typeof place.at === "number"
+    typeof place.at === "number" &&
+    (place.next === undefined || isNextChapter(place.next))
   );
 };
 

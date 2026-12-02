@@ -225,6 +225,18 @@ describe("fromManhwa", () => {
   const admit = jest.fn((load: () => Promise<unknown>) => load());
   const options = () => ({ t, imageHeaders: () => headers, admit });
 
+  test("a finished chapter with nothing after it reads as read", () => {
+    const card = fromManhwaSeries(
+      {
+        ...series,
+        resume: { bookId: "B52", number: "52", page: 63, pages: 63 },
+      },
+      options(),
+    );
+    expect(card.subtitle).toBe("Chapter 52 · Read");
+    expect(card.progress?.fraction).toBe(1);
+  });
+
   test("a series in progress reads its chapter and pages left", () => {
     const card = fromManhwaSeries(series, options());
     expect(shape(card)).toEqual({

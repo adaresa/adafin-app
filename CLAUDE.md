@@ -56,6 +56,7 @@ Navigation:
 - `shared-route-from-outside-tabs-lands-in-first-group` | a shared route pushed from outside the tabs opens in the alphabetically first tab group; keep `(home)` first
 - `foreign-link-lands-on-library-route` | the library route is /[libraryId], so an unknown one-word link opens it with that word as the id; the music notification's trackplayer://notification.click did, and app/+native-intent.ts drops it
 - `hidden-tab-copy-wins-a-duplicate-url` | a page copied out of a hidden tab group still loses its URL to the hidden copy from every tab and link, and native tabs send that to Home; move it, never copy it
+- `native-tabs-md-icon-writes-a-png-per-render` | on Android an `md` tab icon is rendered to a new PNG file and re-sent to the bar on every tab-layout render; give tab icons a static `src` PNG
 
 UI and headers:
 - `macos-header-buttons-fix` | macOS Catalyst: use RNGH LegacyPressable, not RN TouchableOpacity or the new RNGH Pressable
@@ -77,6 +78,7 @@ State and data:
 - `unobserved-query-reports-its-first-failure` | a query whose key changed under it has no observer left, so React Query cancels its retries and its first failure goes to Sentry; one failing request and an instant event in the breadcrumbs is that
 - `expo-file-write-is-async` | File.write returns a promise in expo-file-system 58; a rename right after it races and loses the file. Use writeSync before moving the folder
 - `polling-query-rewrites-persisted-cache` | a persisted query with `refetchInterval` re-serializes the whole persisted cache every tick, even when its data never changes (`withoutRedundantSaves` only skips the ticks of queries that are not persisted); enable it only while a consumer is focused, with `gcTime: 0`
+- `download-progress-rerenders-every-consumer` | video progress replaces `processesAtom` every 500 ms; `useDownload()` hands out `processes` through a getter so only its readers re-render (define it with `Object.defineProperty`, Babel's spread flattens a literal getter)
 
 Native modules:
 - `exoplayer-loadcontrol-time-not-bytes` | prioritize=true is the stuck-buffer fix; the 256MB heap needs a 96MiB byte target (min 5s/max 30s) + 3s back buffer: the forward buffer holds min(bitrate × 30s, 96MiB) but never less than bitrate × 5s, plus bitrate × 3s behind (75MB forward at 20Mbps, ~150MB in all at 150Mbps), where the old setup filled bitrate × 20s and OOM'd a ~100Mbps DV remux (loader → error_code_io_unspecified, or an unrelated thread kills the process); constants duplicated in ExoPlayerView.kt AND ExoPlayerEngine.kt, keep in lockstep

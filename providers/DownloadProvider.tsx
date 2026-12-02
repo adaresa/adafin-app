@@ -1,12 +1,14 @@
 import * as Application from "expo-application";
 import { Directory, Paths } from "expo-file-system";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useStore } from "jotai";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useReducer,
+  useRef,
 } from "react";
 import { Platform } from "react-native";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -163,8 +165,45 @@ function useDownloadProvider() {
   };
 }
 
+type DownloadContextValue = ReturnType<typeof useDownloadProvider>;
+
+/**
+ * Adafin (M15): a video download's progress events arrive twice a second and
+ * replace `processes`. When the context carried them, every `useDownload()`
+ * consumer re-rendered on each one, the tab screens that stay mounted among
+ * them: an idle app with a download running kept the JS thread busy. The
+ * context value is now stable, and `processes` is read through a getter that
+ * subscribes only the components that read it while rendering.
+ */
 export function useDownload() {
   const context = useContext(DownloadContext);
+  const store = useStore();
+  const readsProcesses = useRef(false);
+  readsProcesses.current = false;
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+
+  useEffect(
+    () =>
+      store.sub(processesAtom, () => {
+        if (readsProcesses.current) rerender();
+      }),
+    [store],
+  );
+
+  const tracked = useMemo(() => {
+    if (!context) return null;
+    // defineProperty, not a getter in an object literal: Babel's spread
+    // helper reads such a getter once and stores the value.
+    const value = { ...context };
+    Object.defineProperty(value, "processes", {
+      enumerable: true,
+      get() {
+        readsProcesses.current = true;
+        return store.get(processesAtom);
+      },
+    });
+    return value;
+  }, [context, store]);
 
   if (Platform.isTV) {
     return {
@@ -196,14 +235,42 @@ export function useDownload() {
     throw new Error("useDownload must be used within a DownloadProvider");
   }
 
-  return context;
+  return tracked as DownloadContextValue;
 }
+
+/** A value's functions as stable forwarders to the latest render's ones. */
+const useStableFunctions = <T extends object>(value: T): Partial<T> => {
+  const latest = useRef(value);
+  latest.current = value;
+  return useMemo(() => {
+    const forwarders: Record<string, unknown> = {};
+    for (const [key, member] of Object.entries(latest.current)) {
+      if (typeof member !== "function") continue;
+      forwarders[key] = (...args: unknown[]) =>
+        (latest.current as Record<string, (...a: unknown[]) => unknown>)[key](
+          ...args,
+        );
+    }
+    return forwarders as Partial<T>;
+  }, []);
+};
 
 export function DownloadProvider({ children }: { children: React.ReactNode }) {
   const downloadUtils = useDownloadProvider();
+  const functions = useStableFunctions(downloadUtils);
+  const { downloadedItems, refreshKey, APP_CACHE_DOWNLOAD_DIRECTORY } =
+    downloadUtils;
+
+  // Adafin (M15): a new value only when the data consumers render changes;
+  // `processes` is read live through `useDownload()`, never from here.
+  const value = useMemo(
+    () => ({ ...downloadUtils, ...functions }),
+    // The rest of downloadUtils is functions (forwarded) and processes (read live).
+    [downloadedItems, refreshKey, APP_CACHE_DOWNLOAD_DIRECTORY, functions],
+  );
 
   return (
-    <DownloadContext.Provider value={downloadUtils}>
+    <DownloadContext.Provider value={value}>
       {children}
     </DownloadContext.Provider>
   );

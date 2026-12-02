@@ -77,7 +77,11 @@ const pageProgress = (
   where,
   left:
     page > 0 && pages > 0
-      ? pagesLeft(t, Math.max(0, pages - page))
+      ? // A finished chapter with nothing known after it (M15): "Read",
+        // not "0 pages left".
+        page >= pages
+        ? t("adafin.media.read")
+        : pagesLeft(t, pages - page)
       : t("adafin.media.next_up"),
 });
 

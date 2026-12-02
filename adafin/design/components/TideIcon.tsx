@@ -5,7 +5,12 @@
  * here exists in iOS 16 (the deployment target is 16.4).
  */
 import { SymbolView } from "expo-symbols";
-import type { StyleProp, ViewStyle } from "react-native";
+import {
+  Platform,
+  type StyleProp,
+  useWindowDimensions,
+  type ViewStyle,
+} from "react-native";
 import { tide } from "../colors";
 
 const ICONS = {
@@ -64,6 +69,11 @@ export interface TideIconProps {
   size?: number;
   color?: string;
   style?: StyleProp<ViewStyle>;
+  /**
+   * For a glyph inside a line of text: grow with the text size, as far as
+   * the text next to it does (true: no cap; a number: that multiplier).
+   */
+  scaleWithText?: boolean | number;
 }
 
 /** A decorative glyph: the control around it carries the label. */
@@ -72,14 +82,28 @@ export function TideIcon({
   size = 22,
   color = tide.text,
   style,
+  scaleWithText,
 }: TideIconProps) {
+  // Android draws the glyph as text in a size × size box, and that text grows
+  // with the system font size: at 1.5× it spilled out of its box and was cut
+  // off (M15). The glyph is asked for at size / fontScale, which the font
+  // scale brings back to size, and the box keeps its own size. Controls that
+  // should grow with the text size their icons themselves.
+  const { fontScale } = useWindowDimensions();
+  const scale = !scaleWithText
+    ? 1
+    : scaleWithText === true
+      ? fontScale
+      : Math.min(fontScale, scaleWithText);
+  const side = size * Math.max(1, scale);
+  const android = Platform.OS === "android" && fontScale > 0;
   return (
     <SymbolView
       name={ICONS[name]}
-      size={size}
+      size={android ? side / fontScale : side}
       tintColor={color}
       resizeMode='scaleAspectFit'
-      style={style}
+      style={android ? [{ width: side, height: side }, style] : style}
       accessibilityElementsHidden
       importantForAccessibility='no-hide-descendants'
     />
