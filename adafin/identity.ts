@@ -1,7 +1,7 @@
-/**
- * What Adafin calls itself to the outside world. Upstream's call sites read
- * these instead of their own literals.
- */
+/** What Adafin calls itself to the outside world. */
+
+/** The URL scheme the app registers (`app.json` `expo.scheme`). */
+export const ADAFIN_URL_SCHEME = "adafin";
 
 /**
  * The client name Jellyfin records for this app's sessions and devices.

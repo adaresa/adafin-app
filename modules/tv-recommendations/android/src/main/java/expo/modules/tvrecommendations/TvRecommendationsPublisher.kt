@@ -21,6 +21,8 @@ import java.security.MessageDigest
 internal object TvRecommendationsPublisher {
   private const val TAG = "TvRecommendations"
   private const val PREFS_NAME = "StreamyfinTvRecommendations"
+  // The scheme app.json registers (ADAFIN_URL_SCHEME in adafin/identity.ts).
+  private const val APP_LINK = "adafin://"
   private const val KEY_PAYLOAD = "payload"
   private const val KEY_CHANNEL_ID_PREFIX = "channelId_"
   private const val KEY_PROGRAM_IDS = "programIds"
@@ -344,7 +346,7 @@ internal object TvRecommendationsPublisher {
         val updated = Channel.Builder()
           .setType(TvContractCompat.Channels.TYPE_PREVIEW)
           .setDisplayName(displayName)
-          .setAppLinkIntentUri(buildIntentUri(context, "streamyfin://"))
+          .setAppLinkIntentUri(buildIntentUri(context, APP_LINK))
           .build()
 
         try {
@@ -380,7 +382,7 @@ internal object TvRecommendationsPublisher {
     val channel = Channel.Builder()
       .setType(TvContractCompat.Channels.TYPE_PREVIEW)
       .setDisplayName(displayName)
-      .setAppLinkIntentUri(buildIntentUri(context, "streamyfin://"))
+      .setAppLinkIntentUri(buildIntentUri(context, APP_LINK))
       .build()
 
     val channelUri = try {

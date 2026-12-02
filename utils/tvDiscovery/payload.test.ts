@@ -1,6 +1,8 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import i18next from "i18next";
+import { ADAFIN_URL_SCHEME } from "@/adafin/identity";
+import appJson from "@/app.json";
 import { buildTVDiscoveryPayload, type TVDiscoveryItem } from "./payload";
 
 beforeAll(() =>
@@ -29,8 +31,14 @@ const tileFor = (item: BaseItemDto): TVDiscoveryItem => {
   return tile;
 };
 
-const PLAY = "streamyfin://topshelf/play";
-const DETAILS = "streamyfin://topshelf/item";
+// Tiles open the app through the scheme it registers; any other one opens
+// nothing.
+const PLAY = `${appJson.expo.scheme}://topshelf/play`;
+const DETAILS = `${appJson.expo.scheme}://topshelf/item`;
+
+test("tile links use the scheme the app registers", () => {
+  expect(ADAFIN_URL_SCHEME).toBe(appJson.expo.scheme);
+});
 
 describe("buildTVDiscoveryPayload: what Play does on a tile", () => {
   test("an episode plays straight from the tile", () => {
