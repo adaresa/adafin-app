@@ -149,6 +149,7 @@ jest.mock("@/hooks/useOrientation", () => ({
 jest.mock("@/hooks/usePlaybackManager", () => ({
   usePlaybackManager: () => ({
     reportPlaybackProgress: mockReportProgress,
+    reportRemotePlaybackProgress: mockReportProgress,
     saveLocalPlaybackProgress: () => {},
     nextItem: null,
     previousItem: null,
@@ -504,6 +505,7 @@ describe("direct player stop report", () => {
     expect(mockReportProgress).toHaveBeenCalledTimes(1);
     expect(mockReportProgress).toHaveBeenCalledWith(
       expect.objectContaining({ PositionTicks: RESUME_TICKS }),
+      expect.anything(),
     );
   });
 

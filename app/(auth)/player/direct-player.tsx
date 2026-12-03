@@ -41,6 +41,7 @@ import {
   PlaybackSpeedScope,
   updatePlaybackSpeedSettings,
 } from "@/features/player/controls/utils/playback-speed-settings";
+import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
 import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
 import {
   isPlaceholderTick,
@@ -302,14 +303,48 @@ export default function DirectPlayerPage() {
   // Mirror the progress reporter instead: it closes over connectivity and the
   // api, and a handler captured while either was different would keep
   // reporting through the stale one for the rest of playback.
-  const reportProgressRef = useRef(playbackManager.reportPlaybackProgress);
+  const reportRemoteProgressRef = useRef(
+    playbackManager.reportRemotePlaybackProgress,
+  );
   const saveLocalProgressRef = useRef(
     playbackManager.saveLocalPlaybackProgress,
   );
   useEffect(() => {
-    reportProgressRef.current = playbackManager.reportPlaybackProgress;
+    reportRemoteProgressRef.current =
+      playbackManager.reportRemotePlaybackProgress;
     saveLocalProgressRef.current = playbackManager.saveLocalPlaybackProgress;
   });
+
+  // Progress and the stop go to the server one after the other, in the order
+  // they happened: sent side by side, a heartbeat still on its way could land
+  // after the stop and mark the item playing again. The queue tells playback
+  // sessions apart by object, one per PlaySessionId (the item id for a
+  // download), and drops the progress of a session it has stopped.
+  const reportQueue = useRef(new NativePlaybackReportQueue()).current;
+  const reportSessionsRef = useRef(new Map<string, object>());
+  const reportSessionFor = useCallback((key: string) => {
+    let session = reportSessionsRef.current.get(key);
+    if (!session) {
+      session = {};
+      reportSessionsRef.current.set(key, session);
+    }
+    return session;
+  }, []);
+
+  /** Saves progress to a download at once, and queues it for the server. */
+  const reportProgress = useCallback(
+    (info: PlaybackProgressInfo) => {
+      saveLocalProgressRef.current(info);
+      const key = info.PlaySessionId || info.ItemId;
+      if (!key) return;
+      reportQueue
+        .enqueue(reportSessionFor(key), "progress", info, (snapshot, signal) =>
+          reportRemoteProgressRef.current(snapshot, signal),
+        )
+        .catch(() => {});
+    },
+    [reportQueue, reportSessionFor],
+  );
 
   const { audioIndex, subtitleIndex } = resolveRouteTrackIndexes({
     audioIndex: audioIndexStr,
@@ -757,19 +792,30 @@ export default function DirectPlayerPage() {
     });
     if (!api || !isConnected) return;
     reportedStopKeyRef.current = stopKey;
+    const playbackStopInfo = {
+      ItemId: item.Id,
+      MediaSourceId: mediaSourceId,
+      PositionTicks: currentTimeInTicks,
+      PlaySessionId: stream.sessionId || undefined,
+      // No LiveStreamId: releaseLiveStream gives the stream back when the
+      // player unmounts or the stream changes. Named here, it is released
+      // a second time, and a channel's stream is shared, so that cuts it
+      // from under another device on the channel.
+    };
+    const session = reportSessionFor(stopKey);
+    // The same item played again later is a new session for the queue.
+    reportSessionsRef.current.delete(stopKey);
     try {
-      await getSessionApi(api).reportPlaybackStopped({
-        playbackStopInfo: {
-          ItemId: item.Id,
-          MediaSourceId: mediaSourceId,
-          PositionTicks: currentTimeInTicks,
-          PlaySessionId: stream.sessionId || undefined,
-          // No LiveStreamId: releaseLiveStream gives the stream back when the
-          // player unmounts or the stream changes. Named here, it is released
-          // a second time, and a channel's stream is shared, so that cuts it
-          // from under another device on the channel.
-        },
-      });
+      await reportQueue.enqueue(
+        session,
+        "stop",
+        playbackStopInfo,
+        (info, signal) =>
+          getSessionApi(api).reportPlaybackStopped(
+            { playbackStopInfo: info },
+            { signal },
+          ),
+      );
     } catch (error) {
       // Un-mark the session so a later teardown path can retry: e.g. a failed
       // report from a WebSocket remote-stop (player still mounted) must not
@@ -784,7 +830,16 @@ export default function DirectPlayerPage() {
         error instanceof Error ? error.message : String(error),
       );
     }
-  }, [api, item, mediaSourceId, stream, getSessionPositionTicks, isConnected]);
+  }, [
+    api,
+    item,
+    mediaSourceId,
+    stream,
+    getSessionPositionTicks,
+    isConnected,
+    reportQueue,
+    reportSessionFor,
+  ]);
 
   const stop = useCallback(() => {
     // Update URL with final playback position before stopping
@@ -904,11 +959,18 @@ export default function DirectPlayerPage() {
     // instead of casting so a gap between the item and its stream can't reject.
     const progressInfo = currentPlayStateInfo();
     if (!progressInfo) return;
-    void reportProgressRef.current(progressInfo);
+    reportProgress(progressInfo);
     // isPlaying is what makes a transition land here: currentPlayStateInfo
     // reads the play state through a ref, so its identity does not change
     // when the user pauses or resumes.
-  }, [currentPlayStateInfo, isPlaying, item?.Id, stream, hasPlaybackStarted]);
+  }, [
+    currentPlayStateInfo,
+    isPlaying,
+    item?.Id,
+    stream,
+    hasPlaybackStarted,
+    reportProgress,
+  ]);
 
   // What onProgress holds its intervals with stays on the JS thread, in refs.
   // A shared value written from JS is applied later, on the UI thread, while
@@ -1009,12 +1071,13 @@ export default function DirectPlayerPage() {
 
       const progressInfo = currentPlayStateInfo();
       if (!progressInfo) return;
-      void reportProgressRef.current(progressInfo);
+      reportProgress(progressInfo);
     },
     [
       // Depend on the builder itself rather than re-listing what it reads: it
       // also covers the mute state.
       currentPlayStateInfo,
+      reportProgress,
       item?.Id,
       itemId,
       currentAudioIndex,

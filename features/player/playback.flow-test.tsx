@@ -136,18 +136,6 @@ test("a film played from its page plays the server's stream and reports where it
   );
 });
 
-/**
- * Leaves the player once its last progress report is answered. The player
- * sends progress and the stop as separate requests, in no set order: a report
- * still on its way can reach the server after the stop and mark the item
- * playing again. That race is the app's (reported, not pinned here); these
- * tests check what leaving does.
- */
-const leave = async () => {
-  await network.idle();
-  await route.back();
-};
-
 test("leaving the player stops the session and leaves the resume point on the server", async () => {
   await playFromItemPage(movie.id);
   fakePlayer.durationSeconds = lengthOf(movie);
@@ -155,7 +143,7 @@ test("leaving the player stops the session and leaves the resume point on the se
   await nowPlaying(movie.id);
   await fakePlayer.playTo(24);
 
-  await leave();
+  await route.back();
 
   await onServer(async () =>
     expect((await userData(movie.id)).PlaybackPositionTicks).toBe(
@@ -167,6 +155,35 @@ test("leaving the player stops the session and leaves the resume point on the se
     const [left] = await appSessions();
     expect(left?.NowPlayingItem).toBeUndefined();
   });
+});
+
+test("a progress report still on its way when the player is left does not outlast the stop", async () => {
+  await playFromItemPage(movie.id);
+  fakePlayer.durationSeconds = lengthOf(movie);
+  await fakePlayer.start();
+  await nowPlaying(movie.id);
+  await fakePlayer.playTo(14);
+  await network.idle();
+  // The 20 s heartbeat is slow to get through.
+  const heartbeat = network.hold((url) =>
+    url.includes("/Sessions/Playing/Progress"),
+  );
+  await fakePlayer.playTo(24);
+  await heartbeat.held;
+
+  await route.back();
+  // Whatever left meanwhile has its answer before the heartbeat lands.
+  await network.idle({ exceptHeld: true });
+  await heartbeat.release();
+  await network.idle();
+
+  await onServer(async () => {
+    const [left] = await appSessions();
+    expect(left?.NowPlayingItem).toBeUndefined();
+  });
+  expect((await userData(movie.id)).PlaybackPositionTicks).toBe(
+    24 * SECOND_TICKS,
+  );
 });
 
 test("a film left part-way on another device plays on from there", async () => {
@@ -191,7 +208,7 @@ test("an episode watched to its end is played, and the next one is up", async ()
   await nowPlaying(firstEpisode.id);
   await fakePlayer.playTo(fakePlayer.durationSeconds, 2);
 
-  await leave();
+  await route.back();
 
   await onServer(async () =>
     expect((await userData(firstEpisode.id)).Played).toBe(true),
