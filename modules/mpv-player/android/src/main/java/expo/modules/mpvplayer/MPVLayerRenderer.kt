@@ -65,6 +65,17 @@ class MPVLayerRenderer(
         const val MPV_FORMAT_DOUBLE = 5
         const val MPV_FORMAT_NODE = 6
 
+        // Options that keep mpv's built-in scripts from loading (see startOwned).
+        private val BUILTIN_SCRIPTS_OFF = listOf(
+            "ytdl" to "no",
+            "load-stats-overlay" to "no",
+            "load-console" to "no",
+            "load-commands" to "no",
+            "load-select" to "no",
+            "load-context-menu" to "no",
+            "load-positioning" to "no",
+        )
+
         // One worker for every renderer: only one player is alive at a time,
         // and a daemon thread never keeps the process from exiting.
         private val surfaceSizeExecutor = Executors.newSingleThreadExecutor { task ->
@@ -338,6 +349,14 @@ class MPVLayerRenderer(
             // Important: Start with force-window=no, will be set to yes when surface is attached
             mpv?.setOptionString("force-window", "no")
             mpv?.setOptionString("keep-open", "always")
+
+            // mpv's built-in Lua scripts: the app draws its own controls and
+            // drives none of them, but each one starts its own thread and Lua
+            // state on every play. ytdl_hook would only ever try to run a
+            // yt-dlp that Android does not have.
+            for ((option, value) in BUILTIN_SCRIPTS_OFF) {
+                mpv?.setOptionString(option, value)
+            }
 
             mpv.initialize()
 
