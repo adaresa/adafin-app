@@ -35,11 +35,18 @@ class Device:
     platform: str
 
 
+def default_sdk() -> Path:
+    """Where Android Studio puts the SDK when no variable names it."""
+    if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk"
+    return Path.home() / "Library/Android/sdk"
+
+
 def adb_path() -> Path:
     for variable in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
         if os.environ.get(variable):
             return Path(os.environ[variable]) / "platform-tools" / "adb"
-    return Path.home() / "Library/Android/sdk/platform-tools/adb"
+    return default_sdk() / "platform-tools" / "adb"
 
 
 def emulator_path() -> Path:

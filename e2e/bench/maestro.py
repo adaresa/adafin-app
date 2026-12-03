@@ -22,12 +22,16 @@ JDK_CANDIDATES = (
     Path("/opt/homebrew/opt/openjdk@17"),
     Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"),
     Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home"),
+    Path("C:/Program Files/Android/Android Studio/jbr"),
 )
 
 
 def maestro_path() -> Path:
     found = shutil.which("maestro")
-    return Path(found) if found else Path.home() / ".maestro" / "bin" / "maestro"
+    if found:
+        return Path(found)
+    # The release zip unpacks to ~/.maestro, as the official installer does; Windows runs its .bat.
+    return Path.home() / ".maestro" / "bin" / ("maestro.bat" if sys.platform == "win32" else "maestro")
 
 
 def resolve_java_home(env: dict[str, str], candidates: list[Path] | tuple[Path, ...] = JDK_CANDIDATES) -> str | None:
@@ -35,7 +39,7 @@ def resolve_java_home(env: dict[str, str], candidates: list[Path] | tuple[Path, 
     if env.get("JAVA_HOME"):
         return env["JAVA_HOME"]
     for candidate in candidates:
-        if (Path(candidate) / "bin" / "java").exists():
+        if any((Path(candidate) / "bin" / java).exists() for java in ("java", "java.exe")):
             return str(candidate)
     return None
 
