@@ -1,7 +1,9 @@
 // Spec for app/(auth)/player/direct-player.tsx. It lives here rather than next
 // to the page because Expo Router turns every file under app/ into a route.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import i18next from "i18next";
+import type { ReactNode } from "react";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import type { MpvPlayerViewProps } from "@/modules";
 import type { makeApi } from "@/test-utils/jellyfinApi";
@@ -58,6 +60,15 @@ const mockPlayer = {
   disableSubtitles: jest.fn(async () => {}),
 };
 let mockPlayerProps: MpvPlayerViewProps | null = null;
+
+// What the page the play came from holds: empty unless a test fills it.
+let queryClient = new QueryClient();
+beforeEach(() => {
+  queryClient = new QueryClient();
+});
+const withQueryClient = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
 /** How many MPV views have mounted: each one loads its source from scratch. */
 let mockPlayerMounts = 0;
 /** What the page handed the controls: the shared position and its handlers. */
@@ -318,7 +329,7 @@ const startReports = () =>
 
 /** Opens the player and waits until MPV has been handed the stream. */
 const openPlayer = async () => {
-  await render(<DirectPlayerPage />);
+  await render(<DirectPlayerPage />, { wrapper: withQueryClient });
   await waitFor(() => expect(screen.getByTestId("mpv-view")).toBeTruthy());
   await waitFor(() => expect(startReports()).toHaveLength(1));
 };
@@ -444,6 +455,26 @@ describe("direct player stop report", () => {
     screen.unmount();
     await waitFor(() => expect(stopReports()).toHaveLength(sessions));
     jest.restoreAllMocks();
+  });
+
+  // The item page's full copy of the item: the stream request goes out
+  // without asking the server for the item again.
+  test("plays from the item the page already fetched", async () => {
+    queryClient.setQueryData(["item", "item-1", []], {
+      Id: "item-1",
+      Type: "Episode",
+      RunTimeTicks: RUNTIME_TICKS,
+      UserData: { PlaybackPositionTicks: RESUME_TICKS },
+      MediaSources: [{ Id: "source-1" }],
+    });
+
+    await openPlayer();
+
+    expect(
+      api.mock.history.get.filter((request) =>
+        /\/Items\/item-1/.test(request.url ?? ""),
+      ),
+    ).toHaveLength(0);
   });
 
   // Jellyfin clears the resume point of an item stopped below its minimum
@@ -970,7 +1001,7 @@ describe("direct player subtitles", () => {
 
   /** Opens the player and lets MPV announce its track list. */
   const openWithTracks = async () => {
-    await render(<DirectPlayerPage />);
+    await render(<DirectPlayerPage />, { wrapper: withQueryClient });
     await waitFor(() => expect(screen.getByTestId("mpv-view")).toBeTruthy());
     await act(async () => {
       mockPlayerProps?.onTracksReady?.({ nativeEvent: {} } as Parameters<
@@ -1149,7 +1180,7 @@ describe("a player left while its stream is negotiated", () => {
   // The live stream the server opened for it came back after the page was
   // gone: nothing closed it, and it held its tuner until the server reaped it.
   test("closes the live stream that comes back after it", async () => {
-    await render(<DirectPlayerPage />);
+    await render(<DirectPlayerPage />, { wrapper: withQueryClient });
     await waitFor(() => expect(mockStreamHold.release).toBeDefined());
     screen.unmount();
 

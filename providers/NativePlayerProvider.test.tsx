@@ -2,7 +2,9 @@ import type {
   BaseItemDto,
   MediaStream,
 } from "@jellyfin/sdk/lib/generated-client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { localSubtitleFileName } from "@/features/player/externalSubtitles";
 import type { NativePlayerEvents } from "@/modules/mpv-player";
 import { CACHE, fakeFiles } from "@/test-utils/fileSystem";
@@ -439,11 +441,18 @@ const Probe = () => {
   return null;
 };
 
+// What the page the play came from holds: empty unless a test fills it.
+let queryClient = new QueryClient();
+const withQueryClient = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+
 const mount = async () => {
   const view = await render(
     <NativePlayerProvider>
       <Probe />
     </NativePlayerProvider>,
+    { wrapper: withQueryClient },
   );
   await settle();
   return view;
@@ -529,6 +538,7 @@ const start = async (request: () => Promise<unknown>) => {
 
 beforeEach(() => {
   stubReactNative();
+  queryClient = new QueryClient();
   mockNative.session = null;
   mockNative.listeners.clear();
   mockNative.presented = [];
@@ -566,6 +576,30 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe("a play from an item page", () => {
+  test("hands the builder the item the page fetched, so it goes straight to PlaybackInfo", async () => {
+    const pageItem = {
+      Id: "film-1",
+      Type: "Movie",
+      MediaSources: [{ Id: "source-film-1" }],
+    };
+    queryClient.setQueryData(["item", "film-1", []], pageItem);
+    await mount();
+
+    await open("film-1");
+
+    expect(mockNegotiation.params[0]).toMatchObject({ item: pageItem });
+  });
+
+  test("leaves the item to the builder when the page holds none", async () => {
+    await mount();
+
+    await open("film-1");
+
+    expect(mockNegotiation.params[0]).toMatchObject({ item: undefined });
+  });
 });
 
 // every event carried replace: true, so each was a
