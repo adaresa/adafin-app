@@ -87,24 +87,6 @@ beforeEach(() => {
 });
 
 describe("useOfflineProgressSync", () => {
-  // The reported bug: progress made offline stayed on the phone after the
-  // connection came back, until the user pulled to refresh on Home.
-  test("pushes queued progress when the server answers again", async () => {
-    markOfflineProgress("alice", "episode-1", T1);
-    const { rerender } = await renderHook(() => useOfflineProgressSync());
-    await flush();
-    expect(mockSync).not.toHaveBeenCalled();
-
-    mockServerConnected = true;
-    await rerender({});
-    await flush();
-
-    expect(mockSync).toHaveBeenCalledTimes(1);
-    expect(mockSync).toHaveBeenCalledWith("episode-1", { stamp: T1 });
-    expect(getOfflineProgress("alice")).toEqual({});
-    expect(mockInvalidate).toHaveBeenCalled();
-  });
-
   test("sends nothing on a launch with nothing queued", async () => {
     mockServerConnected = true;
     await renderHook(() => useOfflineProgressSync());

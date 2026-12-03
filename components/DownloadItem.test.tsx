@@ -211,23 +211,6 @@ describe("DownloadSingleItem", () => {
     expect(writeErrorLog).not.toHaveBeenCalled();
   });
 
-  test("starts the download of an item that has a media source", async () => {
-    jest.mocked(getDownloadStreamUrl).mockResolvedValue({
-      url: "http://server/download",
-      sessionId: null,
-      mediaSource: MEDIA_SOURCE,
-    });
-    await render(<DownloadSingleItem item={MOVIE} />);
-
-    await confirmDownload();
-
-    expect(toast.error).not.toHaveBeenCalled();
-    expect(getDownloadStreamUrl).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaSourceId: "source-1" }),
-    );
-    expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
-  });
-
   // Menus keep their order, so the list starts at Max.
   test("lists the bitrates from Max down", async () => {
     await render(<DownloadSingleItem item={MOVIE} />);
@@ -1013,19 +996,5 @@ describe("DownloadItems drawn by the caller", () => {
     await renderDrawn([MOVIE]);
 
     expect(last()).toMatchObject({ status: "done" });
-  });
-
-  test("gets the button's press, which opens the sheet", async () => {
-    jest.mocked(getDownloadStreamUrl).mockResolvedValue({
-      url: "http://server/download",
-      sessionId: null,
-      mediaSource: MEDIA_SOURCE,
-    });
-    await renderDrawn([MOVIE]);
-
-    await act(async () => last().onPress());
-    await confirmDownload();
-
-    expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
   });
 });

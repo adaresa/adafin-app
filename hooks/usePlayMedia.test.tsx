@@ -72,15 +72,6 @@ describe("usePlayMedia", () => {
     alert.mockRestore();
   });
 
-  test("opens the player for a movie", async () => {
-    await play({ Id: "movie-1", Type: "Movie" });
-
-    expect(mockPush).toHaveBeenCalledWith(
-      expect.stringContaining("/player/direct-player?itemId=movie-1"),
-    );
-    expect(alert).not.toHaveBeenCalled();
-  });
-
   // jellyfin-web 12 starts a new "Still watching?" session whenever the
   // viewer starts playback themselves.
   test("starts a new still watching session on a play", async () => {

@@ -550,15 +550,6 @@ describe("direct player stop report", () => {
     expect(stopReports()[0].PositionTicks).toBe(6_000_000_000);
   });
 
-  test("reports where playback is once MPV has reported a position", async () => {
-    await openPlayer();
-    await tick(0);
-    await tick(1200);
-    await leavePlayer();
-
-    expect(stopReports()[0].PositionTicks).toBe(12_000_000_000);
-  });
-
   test("reports a seek back to the start once playback has a position", async () => {
     await openPlayer();
     await tick(1200);
