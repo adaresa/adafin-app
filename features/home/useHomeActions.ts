@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useCastOrDevicePlay } from "@/components/PlayButton";
 import useRouter from "@/hooks/useAppRouter";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
@@ -48,5 +48,5 @@ export const useHomeActions = () => {
     [play, open],
   );
 
-  return { play, open, run };
+  return useMemo(() => ({ play, open, run }), [play, open, run]);
 };

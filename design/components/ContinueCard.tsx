@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
@@ -25,7 +26,7 @@ export interface ContinueCardProps {
  * chapter; the title with what's left on the right; the kind glyph and
  * where you are; then the bar under the text.
  */
-export function ContinueCard({
+export const ContinueCard = memo(function ContinueCard({
   card,
   width = sizes.continueWidth,
   onPress,
@@ -99,7 +100,7 @@ export function ContinueCard({
       {body}
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   lines: {
