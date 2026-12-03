@@ -1,8 +1,12 @@
+import { type QueryClient, useIsRestoring } from "@tanstack/react-query";
+import { useEffect } from "react";
 import {
   MANHWA_LIBRARY_REFRESH_MS,
   MANHWA_LIBRARY_STALE_MS,
 } from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
+import { markManhwaListsStale } from "@/features/manhwa/api/queryKeys";
+import { onAppForeground } from "@/utils/onAppForeground";
 
 /**
  * How the library stays fresh on a screen. Read polls it once a minute while
@@ -41,3 +45,22 @@ export const chaptersBehindLibrary = ({
   libraryCount !== undefined &&
   libraryAt > chaptersAt &&
   libraryCount > chapters.length;
+
+/**
+ * Marks every library and chapter list stale, without asking for any, when the
+ * app comes back: at launch, once the persisted cache is restored, and at each
+ * return to the foreground. They are fresh for minutes otherwise, and a read on
+ * another device may have happened while the app was away; the next screen to
+ * show one asks again. At launch it waits for the restore, which puts the
+ * persisted answers back as fresh and would undo an earlier mark.
+ */
+export const useStaleManhwaListsOnReturn = (
+  queryClient: QueryClient | undefined,
+) => {
+  const restoring = useIsRestoring();
+  useEffect(() => {
+    if (!queryClient || restoring) return;
+    void markManhwaListsStale(queryClient);
+    return onAppForeground(() => void markManhwaListsStale(queryClient));
+  }, [queryClient, restoring]);
+};
