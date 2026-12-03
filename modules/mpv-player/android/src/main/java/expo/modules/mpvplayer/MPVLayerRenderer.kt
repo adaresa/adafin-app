@@ -65,6 +65,17 @@ class MPVLayerRenderer(
         const val MPV_FORMAT_DOUBLE = 5
         const val MPV_FORMAT_NODE = 6
 
+        // Options that keep mpv's built-in scripts from loading (see startOwned).
+        private val BUILTIN_SCRIPTS_OFF = listOf(
+            "ytdl" to "no",
+            "load-stats-overlay" to "no",
+            "load-console" to "no",
+            "load-commands" to "no",
+            "load-select" to "no",
+            "load-context-menu" to "no",
+            "load-positioning" to "no",
+        )
+
         // One worker for every renderer: only one player is alive at a time,
         // and a daemon thread never keeps the process from exiting.
         private val surfaceSizeExecutor = Executors.newSingleThreadExecutor { task ->
@@ -113,11 +124,8 @@ class MPVLayerRenderer(
     @Volatile private var activeOwnershipToken: Any? = null
 
     // This renderer's own mpv handle. Per-instance (not singleton) — each
-    // player screen gets a fresh mpv handle and drops the reference on stop.
-    // We intentionally do NOT call a destroy() equivalent: libmpv 1.0's
-    // nativeDestroy has an internal use-after-free we can't fix from Kotlin,
-    // so we mirror Findroid and let the JVM GC + native finalization path
-    // reclaim resources. Only one player is alive at a time in this app.
+    // player screen gets a fresh mpv handle, and stop() destroys it on its
+    // teardown thread (see MPVLib). Only one player is alive at a time.
     @Volatile private var mpv: MPVLib? = null
 
     /** Retained across mpv re-creation; see setMute. */
@@ -342,6 +350,14 @@ class MPVLayerRenderer(
             mpv?.setOptionString("force-window", "no")
             mpv?.setOptionString("keep-open", "always")
 
+            // mpv's built-in Lua scripts: the app draws its own controls and
+            // drives none of them, but each one starts its own thread and Lua
+            // state on every play. ytdl_hook would only ever try to run a
+            // yt-dlp that Android does not have.
+            for ((option, value) in BUILTIN_SCRIPTS_OFF) {
+                mpv?.setOptionString(option, value)
+            }
+
             mpv.initialize()
 
             // Re-apply the retained mute flag: a fresh instance always starts
@@ -451,8 +467,8 @@ class MPVLayerRenderer(
         // decoder — synchronous JNI work that can block for hundreds of ms
         // on TV hardware. Running it on the main thread produced a visible
         // delay/stutter between pressing "exit" and the confirm alert
-        // appearing. The local `m` keeps the MPVLib instance alive for the
-        // lifetime of this thread even though we've already nulled `mpv`.
+        // appearing. The local `m` is the handle this thread destroys last;
+        // `mpv` is already null, so no new call reaches it.
         Thread {
             // Drop force-window BEFORE issuing stop. With keep-open=always +
             // force-window=yes, mpv tears down the decoder at stop time but
@@ -489,6 +505,15 @@ class MPVLayerRenderer(
             } finally {
                 sink?.release()
                 activeToken?.let(MpvOwnership::release)
+            }
+            // Last: free the core. Without this every play kept a whole mpv
+            // (about 75 MB of native heap and its script threads on a phone).
+            // After the ownership release, so the next player does not wait
+            // for the shutdown; the decoders are already released by "stop".
+            try {
+                m.destroy()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error destroying mpv: ${e.message}")
             }
         }.also { it.isDaemon = true }.start()
     }

@@ -102,8 +102,8 @@ class MpvPlayerModule : Module() {
                 view.pause()
             }
 
-            // Stop playback and release the MediaCodec decoder + demuxer.
-            // Does not synchronously tear down the native mpv handle (see
+            // Stop playback, release the MediaCodec decoder + demuxer and
+            // destroy the native mpv handle, on a background thread (see
             // MPVLib / MpvPlayerView.destroy docs). Call before navigating
             // away from the player screen to avoid OOM during screen
             // transitions on low-RAM devices.
