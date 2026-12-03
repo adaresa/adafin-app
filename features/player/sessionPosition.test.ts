@@ -1,5 +1,6 @@
 import {
   isPlaceholderTick,
+  needsResumeSeek,
   resolveSessionPositionTicks,
   resolveStartTicks,
 } from "./sessionPosition";
@@ -88,5 +89,26 @@ describe("resolveStartTicks", () => {
     expect(resolveStartTicks("", 900)).toBe(900);
     expect(resolveStartTicks("1200invalid", 900)).toBe(900);
     expect(resolveStartTicks("-5", null)).toBe(0);
+  });
+});
+
+describe("needsResumeSeek", () => {
+  // The source already started MPV there: a second seek only cost time.
+  test("skips the seek when MPV was started at the resume point", () => {
+    expect(needsResumeSeek(RESUME_TICKS, 1158)).toBe(false);
+  });
+
+  test("seeks when MPV was started somewhere else", () => {
+    expect(needsResumeSeek(RESUME_TICKS, 0)).toBe(true);
+    expect(needsResumeSeek(RESUME_TICKS, 600)).toBe(true);
+  });
+
+  test("seeks when the source's start is not known", () => {
+    expect(needsResumeSeek(RESUME_TICKS, undefined)).toBe(true);
+  });
+
+  test("never seeks a session that starts at the beginning", () => {
+    expect(needsResumeSeek(0, undefined)).toBe(false);
+    expect(needsResumeSeek(0, 0)).toBe(false);
   });
 });

@@ -122,7 +122,10 @@ export const usePlaybackManager = ({
       !!item?.Id &&
       !!item?.SeriesId &&
       (item?.Type === "Episode" || item?.Type === "Audio"),
-    staleTime: 0,
+    // The player page and its controls both ask for this item's neighbours,
+    // the controls a moment later: with no stale time their mount asked the
+    // server again for the same list.
+    staleTime: 60 * 1000,
   });
 
   /**

@@ -1,3 +1,4 @@
+import { Jellyfin } from "@jellyfin/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
@@ -8,6 +9,8 @@ import { SIGN_OUT_SESSION_END_TIMEOUT_MS } from "@/constants/Jellyfin";
 import { PUSH_DEVICE_PATH } from "@/constants/Notifications";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { clearSecureStore } from "@/test-utils/secureStore";
+import { apiAtom } from "@/utils/atoms/api";
+import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import * as endSession from "@/utils/jellyfin/endSession";
 import { sessionEndsSettled } from "@/utils/jellyfin/endSession";
 import * as legacyServerAddress from "@/utils/jellyfin/legacyServerAddress";
@@ -181,6 +184,9 @@ const saveAccount = (
 beforeEach(() => {
   clearMmkv();
   clearSecureStore();
+  // As at a launch with nothing stored: an Api a test left behind was made
+  // before this test's adapter, and the provider keeps one for the session.
+  store.set(apiAtom, null);
   server = new MockAdapter(axios);
   // The launch check of the restored session.
   server.onGet(`${SERVER}/Users/Me`).reply(200, USER);
@@ -659,6 +665,45 @@ describe("JellyfinProvider launch", () => {
 
     await waitFor(() => expect(sessionEnds()).toHaveLength(1));
     expect(tokenOf(sessionEnds()[0])).toBe(TOKEN);
+  });
+
+  // Each new Api restarts what is keyed on it, such as the WebSocket and its
+  // capabilities post: building a second one at launch sent that twice.
+  it("keeps the Api made for the stored session before it mounted", async () => {
+    signedInAtLaunch();
+    const launchApi = createApiWithCustomHeaders(
+      new Jellyfin({
+        clientInfo: { name: "test", version: "1" },
+        deviceInfo: { name: "test", id: "device" },
+      }),
+      SERVER,
+      TOKEN,
+    );
+    store.set(apiAtom, launchApi);
+    await renderProvider();
+
+    await launchChecked();
+
+    expect(store.get(apiAtom)).toBe(launchApi);
+  });
+
+  it("replaces an Api made for another session", async () => {
+    signedInAtLaunch();
+    const staleApi = createApiWithCustomHeaders(
+      new Jellyfin({
+        clientInfo: { name: "test", version: "1" },
+        deviceInfo: { name: "test", id: "device" },
+      }),
+      SERVER,
+      OTHER_TOKEN,
+    );
+    store.set(apiAtom, staleApi);
+    await renderProvider();
+
+    await launchChecked();
+
+    expect(store.get(apiAtom)).not.toBe(staleApi);
+    expect(store.get(apiAtom)?.accessToken).toBe(TOKEN);
   });
 
   it("still refreshes the picture of a saved account", async () => {

@@ -985,12 +985,16 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         const storedUser = getUserFromStorage();
 
         if (serverUrl && token) {
-          const apiInstance = createApiWithCustomHeaders(
-            jellyfin,
-            serverUrl,
-            token,
-          );
-          setApi(apiInstance);
+          // apiAtom already holds an Api for the stored session, made when the
+          // module loaded. Replacing it with an equal one restarted everything
+          // keyed on the Api at launch: the WebSocket and its capabilities
+          // post, and the session-expiry interceptor.
+          const launchApi = store.get(apiAtom);
+          const apiInstance =
+            launchApi?.basePath === serverUrl && launchApi.accessToken === token
+              ? launchApi
+              : createApiWithCustomHeaders(jellyfin, serverUrl, token);
+          if (apiInstance !== launchApi) setApi(apiInstance);
 
           if (storedUser?.Id) {
             setUser(storedUser);

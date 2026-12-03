@@ -1,5 +1,6 @@
 import { RESOLVED_SETTINGS_RETRY_MS } from "@/constants/Plugin";
 import type { PluginLockableSettings } from "@/utils/atoms/settings";
+import { storage } from "@/utils/mmkv";
 import {
   LEGACY_CONFIG_PATH,
   type PluginSettingsReader,
@@ -117,6 +118,29 @@ describe("readPluginSettings", () => {
     expect(again.asked).toEqual([LEGACY_CONFIG_PATH]);
   });
 
+  // A launch starts with nothing in memory: the route was asked, and refused,
+  // at every one of them.
+  test("remembers the missing route across launches", async () => {
+    const first = server(
+      { [LEGACY_CONFIG_PATH]: { settings: resolvedSettings } },
+      "https://relaunched.example",
+    );
+    await readPluginSettings(first.api);
+
+    // A new start of the module, on the same stored values.
+    let relaunched: typeof readPluginSettings = readPluginSettings;
+    jest.isolateModules(() => {
+      jest.doMock("@/utils/mmkv", () => ({ storage }));
+      relaunched = require("@/utils/pluginSettingsSource").readPluginSettings;
+    });
+    const again = server(
+      { [LEGACY_CONFIG_PATH]: { settings: resolvedSettings } },
+      "https://relaunched.example",
+    );
+    expect(await relaunched(again.api)).toEqual(resolvedSettings);
+    expect(again.asked).toEqual([LEGACY_CONFIG_PATH]);
+  });
+
   // A plugin updated while the app runs serves the route after a while.
   test("asks for the resolved route again after a while", async () => {
     jest.useFakeTimers({ now: new Date("2026-10-15T20:00:00Z") });
@@ -190,6 +214,21 @@ describe("readPluginSettings", () => {
 
     expect(await readPluginSettings(api)).toBeUndefined();
     expect(asked).toEqual([RESOLVED_SETTINGS_PATH, LEGACY_CONFIG_PATH]);
+  });
+
+  // Each launch and foreground asked both routes of a server without the
+  // plugin. The stored configuration is still asked, so a plugin installed
+  // since is found at once.
+  test("asks a server without the plugin for the stored configuration only, after that", async () => {
+    const { api, asked } = server({});
+    await readPluginSettings(api);
+
+    expect(await readPluginSettings(api)).toBeUndefined();
+    expect(asked).toEqual([
+      RESOLVED_SETTINGS_PATH,
+      LEGACY_CONFIG_PATH,
+      LEGACY_CONFIG_PATH,
+    ]);
   });
 
   test("a server that cannot be reached has not said it has no plugin", async () => {

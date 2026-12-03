@@ -1,4 +1,4 @@
-import { msToTicks } from "@/utils/time";
+import { msToTicks, ticksToSeconds } from "@/utils/time";
 
 /**
  * Whether a progress tick from the MPV view precedes any position MPV has
@@ -65,4 +65,21 @@ export function resolveStartTicks(
   return Number.isInteger(fromUrl) && fromUrl >= 0
     ? fromUrl
     : (resumeTicks ?? 0);
+}
+
+/**
+ * Whether a resumed session still needs a seek once MPV knows its tracks.
+ *
+ * MPV is told where to start (the source's `startPosition`, mpv's `start`), so
+ * a seek to the same place only restarts the demuxer: on Android it held a
+ * resumed play's first frame back by about 0.6 s. A seek is left for a source
+ * that started anywhere else, or whose start is not known.
+ */
+export function needsResumeSeek(
+  resumeTicks: number,
+  sourceStartSec: number | undefined,
+): boolean {
+  if (!(resumeTicks > 0)) return false;
+  if (sourceStartSec === undefined) return true;
+  return ticksToSeconds(resumeTicks) !== sourceStartSec;
 }

@@ -1,3 +1,4 @@
+import { useIsRestoring } from "@tanstack/react-query";
 import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { type RefObject, useEffect, useRef } from "react";
@@ -48,10 +49,15 @@ export const useHomeLifecycle = (
     );
   }, []);
 
+  // Not while the persisted cache is coming back: restoring it after this
+  // would put back, as fresh, the answers this marks stale. A launch mounts
+  // Home in its first commit, whose effects run before the restore starts.
+  const isRestoring = useIsRestoring();
   useEffect(() => {
+    if (isRestoring) return;
     if (isConnected && !wasConnected.current) invalidateCache();
     wasConnected.current = isConnected;
-  }, [isConnected, invalidateCache]);
+  }, [isConnected, invalidateCache, isRestoring]);
 
   const segments = useSegments() as string[];
   useEffect(
