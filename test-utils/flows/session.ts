@@ -14,12 +14,14 @@ import {
   getShowApi,
   getUserDataApi,
 } from "@jellyfin/sdk/lib/utils/api";
+import axios from "axios";
 import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
+import { testerAdapter } from "./network";
 import { type FlowAccount, flowServer } from "./server";
 
 export interface SignedIn {
@@ -33,24 +35,31 @@ const client = (deviceId: string) =>
     deviceInfo: { name: "Flow test", id: deviceId },
   });
 
-/** Signs `account` in under `deviceId` with the SDK, as the app's client. */
+/**
+ * Signs `account` in under `deviceId` with the SDK, as the app's client: over
+ * the phone's network by default, or, for a device of the test's own
+ * (`tester`), whatever the phone's network does.
+ */
 export const signIn = async (
   account: FlowAccount,
   {
     url = flowServer().url,
     deviceId = getOrSetDeviceId(),
-  }: { url?: string; deviceId?: string } = {},
+    tester = false,
+  }: { url?: string; deviceId?: string; tester?: boolean } = {},
 ): Promise<SignedIn> => {
   const jellyfin = client(deviceId);
-  const auth = await getAuthenticationApi(
-    createApiWithCustomHeaders(jellyfin, url),
-  ).authenticateUserByName({
+  const api = (token?: string) =>
+    tester
+      ? jellyfin.createApi(url, token, axios.create({ adapter: testerAdapter }))
+      : createApiWithCustomHeaders(jellyfin, url, token);
+  const auth = await getAuthenticationApi(api()).authenticateUserByName({
     authenticateUserByName: { Username: account.name, Pw: account.password },
   });
   const token = auth.data.AccessToken;
   const user = auth.data.User;
   if (!token || !user) throw new Error(`No session for ${account.name}`);
-  return { api: createApiWithCustomHeaders(jellyfin, url, token), user };
+  return { api: api(token), user };
 };
 
 /** Ends a session on the server. */
@@ -86,7 +95,10 @@ const elsewhere = async <T>(
   work: (session: SignedIn) => Promise<T>,
   account: FlowAccount = flowServer().users.root,
 ): Promise<T> => {
-  const session = await signIn(account, { deviceId: "flow-test-observer" });
+  const session = await signIn(account, {
+    deviceId: "flow-test-observer",
+    tester: true,
+  });
   try {
     return await work(session);
   } finally {

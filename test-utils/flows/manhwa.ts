@@ -2,6 +2,7 @@
  * The reading service of the flow test server, reached as another device of
  * the reader would: through the bridge's exchange and the front's gate.
  */
+import { testerFetch } from "./network";
 import { type FlowAccount, flowServer } from "./server";
 import { signIn, signOut } from "./session";
 
@@ -9,7 +10,7 @@ const request = async (
   path: string,
   init: RequestInit & { headers: Record<string, string> },
 ) => {
-  const response = await fetch(flowServer().url + path, {
+  const response = await testerFetch(flowServer().url + path, {
     ...init,
     credentials: "omit",
   });
@@ -24,7 +25,10 @@ const withReadingSession = async <T>(
   work: (headers: Record<string, string>) => Promise<T>,
   account: FlowAccount = flowServer().users.root,
 ): Promise<T> => {
-  const jellyfin = await signIn(account, { deviceId: "flow-test-reader" });
+  const jellyfin = await signIn(account, {
+    deviceId: "flow-test-reader",
+    tester: true,
+  });
   const origin = { Origin: flowServer().url };
   try {
     const exchanged = await request("/manhwa-auth/native/exchange", {
@@ -60,7 +64,7 @@ export const setChapterRead = (bookId: string, page: number) =>
 export const resetReading = () =>
   withReadingSession(async (headers) => {
     for (const book of flowServer().manhwa.books) {
-      await fetch(
+      await testerFetch(
         `${flowServer().url}/manhwa/api/v1/books/${book.id}/read-progress`,
         { method: "DELETE", headers, credentials: "omit" },
       );

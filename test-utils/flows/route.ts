@@ -51,6 +51,8 @@ export const expoRouterModule = {
   ...unitModule,
   Stack: { Screen: () => null },
   useLocalSearchParams: () => state.params,
+  // The screen under test is the one on top.
+  useIsFocused: () => true,
   usePreventRemove: (held: boolean, onRemove?: Removal) => {
     state.removal = { held, onRemove };
   },

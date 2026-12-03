@@ -9,6 +9,8 @@
  */
 import { configure } from "@testing-library/react-native";
 import axios from "axios";
+import { backgroundDownloaderModule } from "./downloader";
+import { appAdapter, appFetch, installNetwork, network } from "./network";
 import { FLOW_WAIT_MS, flowServer } from "./server";
 
 jest.unmock("@/utils/serverUrl/probes/jellyfin");
@@ -22,16 +24,16 @@ jest.mock("react-native-reanimated", () => {
 jest.mock("react-native-worklets", () =>
   jest.requireActual("react-native-worklets/src/mock"),
 );
-// The app's own native modules that are required at import load as empty
-// ones, where jest-expo looks a native module up. The optional ones (Cast,
-// the presented player) stay absent, which the app reads as unavailable. A
-// flow that uses a module gives it a double of its own.
+// The app's own native modules that are required at import load, where
+// jest-expo looks a native module up. The optional ones (Cast, the presented
+// player) stay absent, which the app reads as unavailable. The video view is
+// mocked by the flows that play (`player.tsx`).
 const nativeModules = (
   globalThis as { expo: { modules: Record<string, object> } }
 ).expo.modules;
-for (const name of ["BackgroundDownloader", "MpvPlayer"]) {
-  nativeModules[name] ??= {};
-}
+nativeModules.MpvPlayer ??= {};
+// Video downloads go over the test's network, to the fake disk.
+nativeModules.BackgroundDownloader = backgroundDownloaderModule;
 // The player controls' native parts: hardware keys, which never fire here,
 // and the natively drawn slider.
 jest.mock(
@@ -77,9 +79,19 @@ for (const [name, value] of Object.entries(node)) {
     configurable: true,
   });
 }
-axios.defaults.adapter = jest
-  .requireActual("axios/dist/node/axios.cjs")
-  .getAdapter("http");
+// The app's requests go through the phone's network (`network.ts`), which
+// the test can take away.
+installNetwork(
+  globalThis.fetch,
+  jest.requireActual("axios/dist/node/axios.cjs").getAdapter("http"),
+);
+globalThis.fetch = appFetch as typeof fetch;
+axios.defaults.adapter = appAdapter;
+jest.mock(
+  "@react-native-community/netinfo",
+  () => jest.requireActual("@/test-utils/flows/network").netInfoModule,
+);
+afterEach(() => network.reset());
 
 // Answers come over the network: waits are bounded by a server, not a render.
 configure({ asyncUtilTimeout: FLOW_WAIT_MS });

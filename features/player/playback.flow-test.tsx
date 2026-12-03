@@ -9,6 +9,7 @@ import ItemPage from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorit
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import { router } from "@/test-utils/expoRouter";
 import { renderWithSession } from "@/test-utils/flows/app";
+import { testerFetch } from "@/test-utils/flows/network";
 import { fakePlayer } from "@/test-utils/flows/player";
 import { route } from "@/test-utils/flows/route";
 import { flowServer, onServer } from "@/test-utils/flows/server";
@@ -114,7 +115,7 @@ test("a film played from its page plays the server's stream and reports where it
   // The player was handed a stream of this film that the server serves.
   const source = fakePlayer.source();
   expect(source.url).toContain(movie.id);
-  const stream = await fetch(source.url, {
+  const stream = await testerFetch(source.url, {
     headers: { ...source.headers, Range: "bytes=0-1023" },
   });
   expect([200, 206]).toContain(stream.status);
