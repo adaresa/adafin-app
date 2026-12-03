@@ -7,18 +7,13 @@ import dev.jdtech.mpv.MPVLib as LibMPV
  * Per-instance wrapper around the dev.jdtech.mpv.MPVLib class.
  *
  * libmpv 1.0 exposes an instance-based API: each `LibMPV.create(ctx)` returns
- * a fresh, independent handle. Each player creates its own MPVLib instance
- * (Findroid pattern) and on teardown we simply drop the reference. We do NOT
- * call `LibMPV.destroy()` — its native implementation has an internal
- * use-after-free on libmpv 1.0 that we cannot fix from Kotlin. Letting the
- * GC reach the JVM-level finalizer (or never reaching it, since the native
- * handle lives in process-global state until exit) is strictly safer than
- * crashing.
- *
- * Trade-off: mpv's native footprint (decoder + demuxer cache) for one player
- * stays allocated until the next player's allocation displaces it in scudo's
- * arena. On a TV app where the player is the dominant memory consumer and
- * only one player is alive at a time, this is acceptable.
+ * a fresh, independent handle, and each player creates its own (Findroid
+ * pattern). The player destroys it when it closes ([destroy]): a handle that
+ * is only dropped is never freed, since libmpv holds it in native state, and
+ * every play then kept a whole mpv core (about 75 MB of native heap and its
+ * Lua script threads on a phone, Dec 2026). libmpv's destroy has no guard of
+ * its own against a call on another thread, so every call here goes through
+ * [MpvHandleGuard] and does nothing once the handle is gone.
  */
 class MPVLib private constructor(private val instance: LibMPV) {
 
@@ -34,6 +29,8 @@ class MPVLib private constructor(private val instance: LibMPV) {
     }
 
     private val observers = MpvObservers<EventObserver>()
+
+    private val guard = MpvHandleGuard()
 
     // Library event observer that forwards LibMPV callbacks to our observers.
     private val libObserver = object : LibMPV.EventObserver {
@@ -61,59 +58,68 @@ class MPVLib private constructor(private val instance: LibMPV) {
     fun removeObserver(observer: EventObserver) = observers.remove(observer)
 
     fun initialize() {
-        instance.init()
+        guard.use(Unit) { instance.init() }
     }
 
     fun attachSurface(surface: android.view.Surface) {
-        instance.attachSurface(surface)
+        guard.use(Unit) { instance.attachSurface(surface) }
     }
 
     fun detachSurface() {
-        instance.detachSurface()
+        guard.use(Unit) { instance.detachSurface() }
     }
 
     fun command(cmd: Array<String>) {
-        instance.command(cmd)
+        guard.use(Unit) { instance.command(cmd) }
     }
 
     fun setOptionString(name: String, value: String): Int {
-        return instance.setOptionString(name, value)
+        return guard.use(MPV_ERROR_UNINITIALIZED) { instance.setOptionString(name, value) }
     }
 
     fun getPropertyInt(name: String): Int? = try {
-        instance.getPropertyInt(name)
+        guard.use(null) { instance.getPropertyInt(name) }
     } catch (e: Exception) { null }
 
     fun getPropertyDouble(name: String): Double? = try {
-        instance.getPropertyDouble(name)
+        guard.use(null) { instance.getPropertyDouble(name) }
     } catch (e: Exception) { null }
 
     fun getPropertyBoolean(name: String): Boolean? = try {
-        instance.getPropertyBoolean(name)
+        guard.use(null) { instance.getPropertyBoolean(name) }
     } catch (e: Exception) { null }
 
     fun getPropertyString(name: String): String? = try {
-        instance.getPropertyString(name)
+        guard.use(null) { instance.getPropertyString(name) }
     } catch (e: Exception) { null }
 
     fun setPropertyInt(name: String, value: Int) {
-        instance.setPropertyInt(name, value)
+        guard.use(Unit) { instance.setPropertyInt(name, value) }
     }
 
     fun setPropertyDouble(name: String, value: Double) {
-        instance.setPropertyDouble(name, value)
+        guard.use(Unit) { instance.setPropertyDouble(name, value) }
     }
 
     fun setPropertyBoolean(name: String, value: Boolean) {
-        instance.setPropertyBoolean(name, value)
+        guard.use(Unit) { instance.setPropertyBoolean(name, value) }
     }
 
     fun setPropertyString(name: String, value: String) {
-        instance.setPropertyString(name, value)
+        guard.use(Unit) { instance.setPropertyString(name, value) }
     }
 
     fun observeProperty(name: String, format: Int) {
-        instance.observeProperty(name, format)
+        guard.use(Unit) { instance.observeProperty(name, format) }
+    }
+
+    /**
+     * Frees the native handle: mpv's core, decoders, demuxer cache and script
+     * threads. Blocks until mpv has shut down, so call it off the main thread,
+     * after the last command. Safe to call more than once.
+     */
+    fun destroy() {
+        guard.destroy { instance.destroy() }
     }
 
     companion object {
@@ -133,6 +139,9 @@ class MPVLib private constructor(private val instance: LibMPV) {
             lib.addObserver(wrapper.libObserver)
             return wrapper
         }
+
+        // mpv_error MPV_ERROR_UNINITIALIZED: what a call on a destroyed handle returns.
+        const val MPV_ERROR_UNINITIALIZED = -3
 
         // MPV Event IDs (kept here so observers can reference them without
         // holding a reference to an instance).
