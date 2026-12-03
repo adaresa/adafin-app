@@ -14,7 +14,7 @@ import {
  * @param runTimeTicks - The video duration in ticks (1 tick = 100 nanoseconds)
  * @returns Estimated file size in bytes (with 10% overhead), or undefined if duration is invalid
  */
-export function estimateDownloadSize(
+function estimateDownloadSize(
   bitrateValue: number,
   runTimeTicks?: number | null,
 ): number | undefined {

@@ -181,4 +181,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export { CARD_HEIGHT, CARD_WIDTH };
+export { CARD_HEIGHT };

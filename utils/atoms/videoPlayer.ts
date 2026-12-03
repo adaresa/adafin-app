@@ -18,7 +18,7 @@ export enum VideoPlayer {
  * `videoPlayer: ExoPlayer` preference (e.g. MMKV roaming) must fall back
  * to MPV rather than crash on requireNativeView().
  */
-export const isExoPlayerSupported =
+const isExoPlayerSupported =
   Platform.OS === "android" && Platform.isTV === true;
 
 /**

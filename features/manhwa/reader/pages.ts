@@ -76,7 +76,7 @@ export const parsePages = (body: unknown): ReaderPage[] => {
  * Height over width of a page: the decoded image's when known, else the
  * server's, else the stand-in.
  */
-export const pageRatio = (page: ReaderPage, measured?: number): number => {
+const pageRatio = (page: ReaderPage, measured?: number): number => {
   if (measured && Number.isFinite(measured) && measured > 0) return measured;
   if (page.width && page.height) return page.height / page.width;
   return MANHWA_UNKNOWN_PAGE_RATIO;

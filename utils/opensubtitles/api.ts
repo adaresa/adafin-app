@@ -79,7 +79,7 @@ export interface OpenSubtitlesDownloadResponse {
   reset_time_utc: string;
 }
 
-export class OpenSubtitlesApiError extends Error {
+class OpenSubtitlesApiError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
@@ -246,7 +246,6 @@ export class OpenSubtitlesApi {
  * Convert ISO 639-2B (3-letter) to ISO 639-1 (2-letter) language code
  * Exported for external use
  */
-export { toIso6391 };
 
 /**
  * Common subtitle languages for display

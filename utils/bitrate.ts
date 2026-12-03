@@ -60,7 +60,7 @@ export const liveTvBitrateRequest = <T extends BitrateRequest | undefined>(
     : request;
 
 /** Told by its key: Auto has no bitrate of its own, and neither has Max. */
-export const isAutoBitrate = (bitrate?: Pick<Bitrate, "key"> | null) =>
+const isAutoBitrate = (bitrate?: Pick<Bitrate, "key"> | null) =>
   bitrate?.key === AUTO_BITRATE_KEY;
 
 /** A quality without a bitrate that is not Auto sets no cap. */

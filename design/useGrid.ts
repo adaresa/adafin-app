@@ -12,7 +12,7 @@ import { layout } from "./space";
  * as fit at the narrowest cell, at least two. Each cell gets its width from
  * here: a cell sized by its image grew past the screen (the M2 library).
  */
-export const gridLayout = (
+const gridLayout = (
   contentWidth: number,
   fontScale: number,
   gap: number = layout.cardGap,

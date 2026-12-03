@@ -96,7 +96,7 @@ interface LegacyServerCredential {
 /**
  * Encode server URL to valid secure store key (legacy, for migration).
  */
-export function serverUrlToKey(serverUrl: string): string {
+function serverUrlToKey(serverUrl: string): string {
   const encoded = btoa(serverUrl).replace(/[^a-zA-Z0-9]/g, "_");
   return `${CREDENTIAL_KEY_PREFIX}${encoded}`;
 }

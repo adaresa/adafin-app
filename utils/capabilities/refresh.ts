@@ -17,7 +17,7 @@ type Fetch = typeof fetch;
  * gateway headers the user configured for this server (Cloudflare Access and
  * friends), without which the request would never reach it.
  */
-export const fetchCapabilities = async (
+const fetchCapabilities = async (
   serverUrl: string,
   fetchImpl: Fetch = fetch,
 ): Promise<CapabilitiesOutcome> => {

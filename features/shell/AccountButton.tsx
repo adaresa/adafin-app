@@ -12,10 +12,10 @@ import { getUserImageUrl } from "@/utils/jellyfin/image/getUserImageUrl";
 import { ACCOUNT_HREF } from "./routes";
 
 /** The avatar's drawn circle; HeaderButton's hit slop makes the target 44. */
-export const ACCOUNT_AVATAR_SIZE = 30;
+const ACCOUNT_AVATAR_SIZE = 30;
 
 /** The signed-in user's picture, or null when they have none. */
-export const useAccountImageUrl = (width: number) => {
+const useAccountImageUrl = (width: number) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   if (!api?.basePath || !user?.Id) return null;

@@ -66,7 +66,7 @@ const getCodecProfile = (platform: PlatformType): CodecProfile => {
  * - AVPlayer on iOS
  * - ExoPlayer on Android
  */
-export const generateTrackPlayerProfile = (
+const generateTrackPlayerProfile = (
   options: TrackPlayerProfileOptions = {},
 ): DeviceProfile => {
   const platform = (options.platform || Platform.OS) as PlatformType;

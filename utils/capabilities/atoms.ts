@@ -35,7 +35,7 @@ const loadCache = (): CapabilitiesCache => {
 };
 
 /** Read from disk at start-up, so a cold start draws the last known tabs. */
-export const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
+const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
 
 /**
  * The cache with one outcome applied. A transient failure changes nothing:

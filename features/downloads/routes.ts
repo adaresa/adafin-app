@@ -6,7 +6,7 @@
 import type { Href } from "expo-router";
 import type { StoredTitle } from "./model";
 
-export const downloadsManhwaSeriesHref = (seriesId: string) =>
+const downloadsManhwaSeriesHref = (seriesId: string) =>
   ({
     pathname: "/(auth)/(tabs)/(saved)/manhwa/series/[seriesId]",
     params: { seriesId, offline: "true" },

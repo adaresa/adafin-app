@@ -125,7 +125,7 @@ export function getDownloadsDatabase(): DownloadsDatabase {
  * Save the downloads database to storage
  * PERFORMANCE: Updates cache and invalidates derived caches
  */
-export function saveDownloadsDatabase(db: DownloadsDatabase): void {
+function saveDownloadsDatabase(db: DownloadsDatabase): void {
   storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
   // Update the cache with the new database
   cachedDb = db;

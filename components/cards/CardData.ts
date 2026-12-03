@@ -58,7 +58,7 @@ export type CardSlots = {
 };
 
 /** Breathing room above/below the cards so their shadow isn't clipped. */
-export const CARD_VERTICAL_PADDING = 6;
+const CARD_VERTICAL_PADDING = 6;
 
 /**
  * Card geometry — the single source of truth for every kind of row, so a card

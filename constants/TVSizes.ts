@@ -54,7 +54,7 @@ export const TV_TOP_TAB_BAR_CLEARANCE = 70;
 /**
  * Base gap/spacing values in pixels.
  */
-export const TVGaps = {
+const TVGaps = {
   /** Gap between items in horizontal lists */
   item: 24,
 

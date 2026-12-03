@@ -158,7 +158,7 @@ const EXCLUDED_COLLECTIONS = new Set([
  * across all of them, or the visible ones when the app hides some or the user
  * keeps some out of "latest" on the server.
  */
-export const latestParents = (
+const latestParents = (
   views: readonly BaseItemDto[] | undefined,
   hidden: readonly string[],
   excludes: readonly string[],

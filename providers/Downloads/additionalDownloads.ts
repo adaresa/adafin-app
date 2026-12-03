@@ -147,7 +147,7 @@ export async function downloadSubtitles(
  * Downloads and saves the cover image for an item
  * @returns Path to the saved image, or undefined if failed
  */
-export async function downloadCoverImage(
+async function downloadCoverImage(
   item: BaseItemDto,
   api: Api,
   saveImageFn: (itemId: string, url?: string) => Promise<void>,
@@ -183,7 +183,7 @@ export async function downloadCoverImage(
  * Downloads and saves the series primary image for an episode
  * @returns Path to the saved image, or undefined if failed
  */
-export async function downloadSeriesImage(
+async function downloadSeriesImage(
   item: BaseItemDto,
   saveSeriesImageFn: (item: BaseItemDto) => Promise<void>,
 ): Promise<void> {
@@ -201,7 +201,7 @@ export async function downloadSeriesImage(
 /**
  * Fetches intro and credit segments for an item
  */
-export async function fetchSegments(
+async function fetchSegments(
   itemId: string,
   api: Api,
 ): Promise<Partial<SegmentBuckets>> {

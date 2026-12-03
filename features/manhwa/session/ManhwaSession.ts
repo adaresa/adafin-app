@@ -100,7 +100,7 @@ export type ExchangeOutcome =
   | { kind: "failed" };
 
 /** What one exchange answer means. `body` is the raw response text. */
-export const classifyExchange = (
+const classifyExchange = (
   status: number,
   body: string,
   retryAfter: string | null,
@@ -139,7 +139,7 @@ export const classifyExchange = (
   return { kind: "failed" };
 };
 
-export const accessForForbidden = (reason: string): ManhwaAccess =>
+const accessForForbidden = (reason: string): ManhwaAccess =>
   reason === "profile_not_enabled"
     ? { state: "not_enabled" }
     : { state: "denied", reason };

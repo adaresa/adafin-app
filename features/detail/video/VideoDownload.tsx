@@ -21,7 +21,7 @@ const STATUS: Record<DownloadItemsTrigger["status"], DownloadStatus> = {
 };
 
 /** A download trigger's state, drawn as Tide's one download control. */
-export const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
+const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
   <DownloadControl
     status={STATUS[trigger.status]}
     progress={trigger.progress}

@@ -13,7 +13,7 @@ import { ProgressBar } from "./ProgressBar";
 import { TideIcon } from "./TideIcon";
 
 /** A bar shows only for something started and not finished. */
-export const showsProgressBar = (card: CardModel): boolean => {
+const showsProgressBar = (card: CardModel): boolean => {
   const fraction = card.progress?.fraction ?? 0;
   return fraction > 0 && fraction < 1;
 };
