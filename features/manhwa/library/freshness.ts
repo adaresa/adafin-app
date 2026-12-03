@@ -1,5 +1,5 @@
 import { type QueryClient, useIsRestoring } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   MANHWA_LIBRARY_REFRESH_MS,
   MANHWA_LIBRARY_STALE_MS,
@@ -45,6 +45,32 @@ export const chaptersBehindLibrary = ({
   libraryCount !== undefined &&
   libraryAt > chaptersAt &&
   libraryCount > chapters.length;
+
+/**
+ * Asks for a chapter list again when it is behind the library, at most once
+ * per library answer. A failed ask leaves the list's time where it was, so the
+ * list stays behind; without the memory, each end of a fetch would start the
+ * next one, retries and all, for as long as the page is open. The next
+ * library answer allows one more ask.
+ */
+export const useCatchUpWithLibrary = ({
+  behind,
+  libraryAt,
+  fetching,
+  refetch,
+}: {
+  behind: boolean;
+  libraryAt: number;
+  fetching: boolean;
+  refetch: () => Promise<unknown>;
+}) => {
+  const askedFor = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!behind || fetching || askedFor.current === libraryAt) return;
+    askedFor.current = libraryAt;
+    void refetch().catch(() => undefined);
+  }, [behind, fetching, libraryAt, refetch]);
+};
 
 /**
  * Marks every library and chapter list stale, without asking for any, when the

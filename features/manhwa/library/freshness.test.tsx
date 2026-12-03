@@ -15,6 +15,7 @@ import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import {
   chaptersBehindLibrary,
   libraryFreshness,
+  useCatchUpWithLibrary,
   useStaleManhwaListsOnReturn,
 } from "./freshness";
 
@@ -141,5 +142,43 @@ describe("useStaleManhwaListsOnReturn", () => {
 
     expect(stale()).toBe(true);
     queryClient.clear();
+  });
+});
+
+describe("useCatchUpWithLibrary", () => {
+  type Props = { behind: boolean; libraryAt: number; fetching: boolean };
+
+  const setup = (refetch: jest.Mock) =>
+    renderHook((props: Props) => useCatchUpWithLibrary({ ...props, refetch }), {
+      initialProps: { behind: true, libraryAt: 2_000, fetching: false },
+    });
+
+  test("a refetch that fails is not asked again until the library answers again", async () => {
+    const refetch = jest.fn().mockRejectedValue(new Error("bridge 503"));
+    const { rerender } = await setup(refetch);
+    expect(refetch).toHaveBeenCalledTimes(1);
+
+    // The fetch runs and fails: the list's time does not move, it stays behind.
+    for (let round = 0; round < 3; round++) {
+      await rerender({ behind: true, libraryAt: 2_000, fetching: true });
+      await rerender({ behind: true, libraryAt: 2_000, fetching: false });
+    }
+    expect(refetch).toHaveBeenCalledTimes(1);
+
+    // A new library answer that still counts more chapters allows one more ask.
+    await rerender({ behind: true, libraryAt: 3_000, fetching: false });
+    expect(refetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("a list that is not behind, or already fetching, is not asked", async () => {
+    const refetch = jest.fn().mockResolvedValue(undefined);
+    const { rerender } = await renderHook(
+      (props: Props) => useCatchUpWithLibrary({ ...props, refetch }),
+      { initialProps: { behind: false, libraryAt: 2_000, fetching: false } },
+    );
+    await rerender({ behind: true, libraryAt: 2_000, fetching: true });
+    expect(refetch).not.toHaveBeenCalled();
+    await rerender({ behind: true, libraryAt: 2_000, fetching: false });
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

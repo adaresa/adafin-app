@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 // throw (the tab crashed on open). `bun run guards` checks this.
 import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
-import { useEffect } from "react";
 import {
   MANHWA_CHAPTERS_STALE_MS,
   MANHWA_QUERY_RETRIES,
@@ -21,6 +20,7 @@ import { useReconcileDownloads } from "@/features/manhwa/downloads/useDownloads"
 import {
   chaptersBehindLibrary,
   libraryFreshness,
+  useCatchUpWithLibrary,
 } from "@/features/manhwa/library/freshness";
 import { ManhwaUnavailableError } from "@/features/manhwa/session/ManhwaSession";
 import {
@@ -107,17 +107,19 @@ export const useManhwaChapters = (
     retryDelay: manhwaRetryDelay,
     staleTime: MANHWA_CHAPTERS_STALE_MS,
   });
-  const behind = chaptersBehindLibrary({
-    chapters: query.data,
-    chaptersAt: query.dataUpdatedAt,
-    libraryCount: library?.data?.find((entry) => entry.id === seriesId)
-      ?.chapters,
-    libraryAt: library?.dataUpdatedAt ?? 0,
+  const libraryAt = library?.dataUpdatedAt ?? 0;
+  useCatchUpWithLibrary({
+    behind: chaptersBehindLibrary({
+      chapters: query.data,
+      chaptersAt: query.dataUpdatedAt,
+      libraryCount: library?.data?.find((entry) => entry.id === seriesId)
+        ?.chapters,
+      libraryAt,
+    }),
+    libraryAt,
+    fetching: query.isFetching,
+    refetch: query.refetch,
   });
-  const { refetch, isFetching } = query;
-  useEffect(() => {
-    if (behind && !isFetching) void refetch();
-  }, [behind, isFetching, refetch]);
   // Every load of a chapter list checks this series' downloads against it.
   useReconcileDownloads(seriesId, query.data, undefined);
   return query;
