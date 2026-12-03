@@ -9,7 +9,7 @@ import ItemPage from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorit
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import { router } from "@/test-utils/expoRouter";
 import { renderWithSession } from "@/test-utils/flows/app";
-import { testerFetch } from "@/test-utils/flows/network";
+import { network, testerFetch } from "@/test-utils/flows/network";
 import { fakePlayer } from "@/test-utils/flows/player";
 import { route } from "@/test-utils/flows/route";
 import { flowServer, onServer } from "@/test-utils/flows/server";
@@ -136,6 +136,18 @@ test("a film played from its page plays the server's stream and reports where it
   );
 });
 
+/**
+ * Leaves the player once its last progress report is answered. The player
+ * sends progress and the stop as separate requests, in no set order: a report
+ * still on its way can reach the server after the stop and mark the item
+ * playing again. That race is the app's (reported, not pinned here); these
+ * tests check what leaving does.
+ */
+const leave = async () => {
+  await network.idle();
+  await route.back();
+};
+
 test("leaving the player stops the session and leaves the resume point on the server", async () => {
   await playFromItemPage(movie.id);
   fakePlayer.durationSeconds = lengthOf(movie);
@@ -143,7 +155,7 @@ test("leaving the player stops the session and leaves the resume point on the se
   await nowPlaying(movie.id);
   await fakePlayer.playTo(24);
 
-  await route.back();
+  await leave();
 
   await onServer(async () =>
     expect((await userData(movie.id)).PlaybackPositionTicks).toBe(
@@ -179,7 +191,7 @@ test("an episode watched to its end is played, and the next one is up", async ()
   await nowPlaying(firstEpisode.id);
   await fakePlayer.playTo(fakePlayer.durationSeconds, 2);
 
-  await route.back();
+  await leave();
 
   await onServer(async () =>
     expect((await userData(firstEpisode.id)).Played).toBe(true),
