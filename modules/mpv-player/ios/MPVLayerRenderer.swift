@@ -771,11 +771,15 @@ final class MPVLayerRenderer {
                 self.setProperty(name: "demuxer-max-back-bytes", value: "\(maxBackBytes)MiB")
             }
 
-            // Set start position
+            // `start` outlives a loadfile, so every load sets it. From the
+            // beginning it is "none", not "0": any start value makes mpv seek
+            // before the first frame, and on a Matroska stream that seek
+            // fetches the index from the end of the file first, two extra
+            // HTTP range requests (each a new connection) before anything plays.
             if let startPos = startPosition, startPos > 0 {
                 self.setProperty(name: "start", value: String(format: "%.2f", startPos))
             } else {
-                self.setProperty(name: "start", value: "0")
+                self.setProperty(name: "start", value: "none")
             }
             // Until the first time-pos arrives the file is where it was told
             // to start. The duration event emits this cache as the position,
