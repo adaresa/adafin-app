@@ -186,6 +186,25 @@ test("a progress report still on its way when the player is left does not outlas
   );
 });
 
+test("a progress tick after the player is left does not reach the server after the stop", async () => {
+  await playFromItemPage(movie.id);
+  fakePlayer.durationSeconds = lengthOf(movie);
+  await fakePlayer.start();
+  await nowPlaying(movie.id);
+  await fakePlayer.playTo(14);
+  await network.idle();
+
+  await route.back();
+  // The player still ticks between the stop and its unmount.
+  await fakePlayer.playTo(34);
+  await network.idle();
+
+  await onServer(async () => {
+    const [left] = await appSessions();
+    expect(left?.NowPlayingItem).toBeUndefined();
+  });
+});
+
 test("a film left part-way on another device plays on from there", async () => {
   await setUserData([movie.id], {
     PlaybackPositionTicks: 24 * SECOND_TICKS,

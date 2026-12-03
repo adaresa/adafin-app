@@ -318,32 +318,22 @@ export default function DirectPlayerPage() {
   // Progress and the stop go to the server one after the other, in the order
   // they happened: sent side by side, a heartbeat still on its way could land
   // after the stop and mark the item playing again. The queue tells playback
-  // sessions apart by object, one per PlaySessionId (the item id for a
-  // download), and drops the progress of a session it has stopped.
+  // sessions apart by object: the stream, which only a new negotiation (a new
+  // start, an in-place switch) replaces. Once the stop has closed a stream,
+  // any progress still reported for it is dropped.
   const reportQueue = useRef(new NativePlaybackReportQueue()).current;
-  const reportSessionsRef = useRef(new Map<string, object>());
-  const reportSessionFor = useCallback((key: string) => {
-    let session = reportSessionsRef.current.get(key);
-    if (!session) {
-      session = {};
-      reportSessionsRef.current.set(key, session);
-    }
-    return session;
-  }, []);
 
   /** Saves progress to a download at once, and queues it for the server. */
   const reportProgress = useCallback(
-    (info: PlaybackProgressInfo) => {
+    (session: Stream, info: PlaybackProgressInfo) => {
       saveLocalProgressRef.current(info);
-      const key = info.PlaySessionId || info.ItemId;
-      if (!key) return;
       reportQueue
-        .enqueue(reportSessionFor(key), "progress", info, (snapshot, signal) =>
+        .enqueue(session, "progress", info, (snapshot, signal) =>
           reportRemoteProgressRef.current(snapshot, signal),
         )
         .catch(() => {});
     },
-    [reportQueue, reportSessionFor],
+    [reportQueue],
   );
 
   const { audioIndex, subtitleIndex } = resolveRouteTrackIndexes({
@@ -802,12 +792,9 @@ export default function DirectPlayerPage() {
       // a second time, and a channel's stream is shared, so that cuts it
       // from under another device on the channel.
     };
-    const session = reportSessionFor(stopKey);
-    // The same item played again later is a new session for the queue.
-    reportSessionsRef.current.delete(stopKey);
     try {
       await reportQueue.enqueue(
-        session,
+        stream,
         "stop",
         playbackStopInfo,
         (info, signal) =>
@@ -838,7 +825,6 @@ export default function DirectPlayerPage() {
     getSessionPositionTicks,
     isConnected,
     reportQueue,
-    reportSessionFor,
   ]);
 
   const stop = useCallback(() => {
@@ -958,8 +944,8 @@ export default function DirectPlayerPage() {
     // reportPlaybackProgress dereferences its argument immediately. Read it
     // instead of casting so a gap between the item and its stream can't reject.
     const progressInfo = currentPlayStateInfo();
-    if (!progressInfo) return;
-    reportProgress(progressInfo);
+    if (!progressInfo || !stream) return;
+    reportProgress(stream, progressInfo);
     // isPlaying is what makes a transition land here: currentPlayStateInfo
     // reads the play state through a ref, so its identity does not change
     // when the user pauses or resumes.
@@ -1070,8 +1056,8 @@ export default function DirectPlayerPage() {
       lastProgressReportTimeRef.current = now;
 
       const progressInfo = currentPlayStateInfo();
-      if (!progressInfo) return;
-      reportProgress(progressInfo);
+      if (!progressInfo || !stream) return;
+      reportProgress(stream, progressInfo);
     },
     [
       // Depend on the builder itself rather than re-listing what it reads: it
