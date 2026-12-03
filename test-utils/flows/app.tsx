@@ -9,6 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useAdaFinSession } from "@/hooks/useAdaFinSession";
 import { JellyfinProvider, useJellyfin } from "@/providers/JellyfinProvider";
 import { NetworkStatusProvider } from "@/providers/NetworkStatusProvider";
+import { WebSocketProvider } from "@/providers/WebSocketProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import { store } from "@/utils/store";
 import { type SignedIn, startSignedIn } from "./session";
@@ -69,9 +70,11 @@ export const renderWithSession = async (screen: ReactElement | null = null) => {
     <Providers client={client}>
       <JellyfinProvider>
         <NetworkStatusProvider>
-          <Handle />
-          <SignedInShell shell={shell} />
-          {screen}
+          <WebSocketProvider>
+            <Handle />
+            <SignedInShell shell={shell} />
+            {screen}
+          </WebSocketProvider>
         </NetworkStatusProvider>
       </JellyfinProvider>
     </Providers>,
@@ -100,7 +103,7 @@ export const renderSignedIn = async (
     ...rendered,
     session: session as SignedIn,
     end: async () => {
-      rendered.view.unmount();
+      await rendered.view.unmount();
       await session.end();
     },
   };

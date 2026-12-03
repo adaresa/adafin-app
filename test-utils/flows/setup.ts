@@ -32,6 +32,38 @@ const nativeModules = (
 for (const name of ["BackgroundDownloader", "MpvPlayer"]) {
   nativeModules[name] ??= {};
 }
+// The player controls' native parts: hardware keys, which never fire here,
+// and the natively drawn slider.
+jest.mock(
+  "expo-key-event",
+  () => jest.requireActual("@/test-utils/playerControlsNative").keyEventModule,
+);
+jest.mock(
+  "react-native-awesome-slider",
+  () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
+);
+// A phone held upright that never turns.
+jest.mock("@/packages/expo-screen-orientation", () => {
+  const actual = jest.requireActual("expo-screen-orientation");
+  return {
+    Orientation: actual.Orientation,
+    OrientationLock: actual.OrientationLock,
+    getOrientationAsync: async () => actual.Orientation.PORTRAIT_UP,
+    addOrientationChangeListener: () => ({ remove: () => {} }),
+    lockAsync: async () => {},
+    unlockAsync: async () => {},
+  };
+});
+// The poster's colours behind a detail page: one plain colour.
+nativeModules.ImageColors ??= {
+  getColors: async () => ({
+    platform: "ios",
+    background: "#000000",
+    primary: "#000000",
+    secondary: "#000000",
+    detail: "#000000",
+  }),
+};
 
 const node = (globalThis as { __nodeNetwork?: Record<string, unknown> })
   .__nodeNetwork;

@@ -49,10 +49,14 @@ afterEach(async () => {
 test("Watch shows each library as a shelf, with how many titles it holds and the titles", async () => {
   app = await renderSignedIn(<WatchScreen />);
 
-  await screen.findByText(/^Movies/);
-  expect(screen.getByRole("button", { name: /^Movies, 2,/ })).toBeTruthy();
+  // Each shelf loads on its own.
+  expect(
+    await screen.findByRole("button", { name: /^Movies, 2,/ }),
+  ).toBeTruthy();
   expect(cardTitles(/^Movies/).sort()).toEqual(["Flow Movie", "Flow Short"]);
-  expect(screen.getByRole("button", { name: /^Shows, 1,/ })).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: /^Shows, 1,/ }),
+  ).toBeTruthy();
   expect(cardTitles(/^Shows/)).toEqual(["Flow Show"]);
 });
 

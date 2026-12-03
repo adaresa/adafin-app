@@ -1,6 +1,7 @@
 /**
  * The flow tests' Jest environment: jest-expo's, plus Node's own networking kept
- * aside. Expo replaces `fetch` with its native one, which Jest stubs, so
+ * aside. Expo replaces `fetch` with its native one, which Jest stubs, and React
+ * Native's WebSocket is a stub too, so
  * `test-utils/flows/setup.ts` puts these back once the presets have run.
  */
 // jest-expo ships this environment untyped; only its `global` is used here.
@@ -22,6 +23,8 @@ export default class FlowEnvironment extends ExpoEnvironment {
       FormData: globalThis.FormData,
       AbortController: globalThis.AbortController,
       AbortSignal: globalThis.AbortSignal,
+      // The session socket, which React Native's own is a stub of here.
+      WebSocket: globalThis.WebSocket,
     };
   }
 }

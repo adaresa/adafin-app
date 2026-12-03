@@ -17,7 +17,7 @@ import {
 } from "@/features/manhwa/session/state";
 import { Login } from "@/features/sign-in/Login";
 import { renderWithSession } from "@/test-utils/flows/app";
-import { flowServer } from "@/test-utils/flows/server";
+import { flowServer, onServer } from "@/test-utils/flows/server";
 import { appSessions } from "@/test-utils/flows/session";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -161,6 +161,6 @@ describe("signing out", () => {
     expect(store.get(manhwaSessionAtom)).toBeNull();
     expect(store.get(manhwaTabVisibleAtom)).toBe(false);
     // The server end is not awaited by sign-out; it lands shortly after.
-    await waitFor(async () => expect(await appSessions()).toHaveLength(0));
+    await onServer(async () => expect(await appSessions()).toHaveLength(0));
   });
 });

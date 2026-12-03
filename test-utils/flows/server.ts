@@ -8,6 +8,26 @@ import { join } from "node:path";
 /** How long a flow waits for the server to answer before it fails. */
 export const FLOW_WAIT_MS = 15_000;
 
+/**
+ * Asks the server until `check` passes, as `waitFor` does for the screen. For
+ * what the server holds: `waitFor` wraps each try in React's `act`, and a
+ * request in flight then overlaps the next render's.
+ */
+export const onServer = async <T>(
+  check: () => Promise<T>,
+  { timeout = FLOW_WAIT_MS, interval = 250 } = {},
+): Promise<T> => {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, interval));
+    }
+  }
+};
+
 export interface FlowAccount {
   readonly name: string;
   readonly password: string;
