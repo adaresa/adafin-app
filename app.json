@@ -22,7 +22,8 @@
         "UISupportsTrueScreenSizeOnMac": true,
         "NSSupportsLiveActivities": true,
         "NSSupportsLiveActivitiesFrequentUpdates": true,
-        "AVInitialRouteSharingPolicy": "LongFormAudio"
+        "AVInitialRouteSharingPolicy": "LongFormAudio",
+        "CADisableMinimumFrameDurationOnPhone": true
       },
       "config": {
         "usesNonExemptEncryption": false
