@@ -28,6 +28,7 @@ import { RESOLVED_SETTINGS_RETRY_MS } from "@/constants/Plugin";
 import type { PluginLockableSettings } from "@/utils/atoms/settings";
 import { isPlainObject, markExpectedError } from "@/utils/errors";
 import { writeErrorLog } from "@/utils/log";
+import { storage } from "@/utils/mmkv";
 
 /** What applies to the caller, resolved and redacted by the server. */
 export const RESOLVED_SETTINGS_PATH = "/Streamyfin/v1/config/resolved";
@@ -57,13 +58,44 @@ const isMissingRoute = (error: unknown): boolean =>
   (error as { response?: { status?: number } } | undefined)?.response
     ?.status === 404;
 
+/** Where {@link withoutResolvedRoute} is kept between launches. */
+export const WITHOUT_RESOLVED_ROUTE_KEY = "pluginSettings.withoutResolvedRoute";
+
 /**
  * The servers whose plugin answered 404 for the resolved route and then served
  * its stored configuration, by address, with when to ask again. Not asked at
- * every refresh, nor at every sign in, which builds a new `Api`; asked again
- * after a while, which finds a plugin updated in the meantime.
+ * every refresh, nor at every sign in, which builds a new `Api`, nor at every
+ * launch, which asked it once more each time; asked again after a while, which
+ * finds a plugin updated in the meantime.
  */
-const withoutResolvedRoute = new Map<string, number>();
+const withoutResolvedRoute = {
+  read(): Record<string, number> {
+    try {
+      const stored = storage.getString(WITHOUT_RESOLVED_ROUTE_KEY);
+      const parsed: unknown = stored ? JSON.parse(stored) : {};
+      return isPlainObject(parsed) ? (parsed as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  },
+  get(basePath: string): number | undefined {
+    const retryAt = this.read()[basePath];
+    return typeof retryAt === "number" ? retryAt : undefined;
+  },
+  set(basePath: string, retryAt: number) {
+    const now = Date.now();
+    // Only what is still to wait for: an address left behind drops out.
+    const kept = Object.fromEntries(
+      Object.entries(this.read()).filter(
+        ([, at]) => typeof at === "number" && at > now,
+      ),
+    );
+    storage.set(
+      WITHOUT_RESOLVED_ROUTE_KEY,
+      JSON.stringify({ ...kept, [basePath]: retryAt }),
+    );
+  },
+};
 
 /**
  * An answer that arrived and is not the plugin's. Something in front of the

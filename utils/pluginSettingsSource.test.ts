@@ -1,5 +1,6 @@
 import { RESOLVED_SETTINGS_RETRY_MS } from "@/constants/Plugin";
 import type { PluginLockableSettings } from "@/utils/atoms/settings";
+import { storage } from "@/utils/mmkv";
 import {
   LEGACY_CONFIG_PATH,
   type PluginSettingsReader,
@@ -114,6 +115,29 @@ describe("readPluginSettings", () => {
       "https://same.example",
     );
     expect(await readPluginSettings(again.api)).toEqual(resolvedSettings);
+    expect(again.asked).toEqual([LEGACY_CONFIG_PATH]);
+  });
+
+  // A launch starts with nothing in memory: the route was asked, and refused,
+  // at every one of them.
+  test("remembers the missing route across launches", async () => {
+    const first = server(
+      { [LEGACY_CONFIG_PATH]: { settings: resolvedSettings } },
+      "https://relaunched.example",
+    );
+    await readPluginSettings(first.api);
+
+    // A new start of the module, on the same stored values.
+    let relaunched: typeof readPluginSettings = readPluginSettings;
+    jest.isolateModules(() => {
+      jest.doMock("@/utils/mmkv", () => ({ storage }));
+      relaunched = require("@/utils/pluginSettingsSource").readPluginSettings;
+    });
+    const again = server(
+      { [LEGACY_CONFIG_PATH]: { settings: resolvedSettings } },
+      "https://relaunched.example",
+    );
+    expect(await relaunched(again.api)).toEqual(resolvedSettings);
     expect(again.asked).toEqual([LEGACY_CONFIG_PATH]);
   });
 
