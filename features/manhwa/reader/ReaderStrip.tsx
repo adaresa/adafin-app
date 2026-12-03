@@ -1,7 +1,6 @@
 import NetInfo from "@react-native-community/netinfo";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useQueryClient } from "@tanstack/react-query";
-import { Image as ExpoImage } from "expo-image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
@@ -25,7 +24,6 @@ import { type ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { onAppForeground } from "@/utils/onAppForeground";
-import { perfRequest } from "@/utils/perf/trace";
 import { ChaptersSheet } from "./ChaptersSheet";
 import { type ChapterSource, chapterEnd } from "./chapterEnd";
 import { EndOfChapter } from "./EndOfChapter";
@@ -40,6 +38,7 @@ import {
   readingPosition,
   resumePage,
 } from "./pages";
+import { pageToDiskCache } from "./prefetch";
 import { type PageFailure, probePage } from "./probe";
 import { chapterPagesQuery } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
@@ -183,19 +182,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
   );
 
   const loader = useMemo(
-    () =>
-      new PageLoader(manhwaLimiter, async (url) => {
-        const headers = session?.imageHeaders(url);
-        if (!headers) return false;
-        // Disk only: a prefetched page is not decoded until it is drawn.
-        const done = perfRequest("page", url);
-        const cached = await ExpoImage.prefetch(url, {
-          cachePolicy: "disk",
-          headers,
-        }).catch(() => false);
-        done(cached ? "cached" : "failed");
-        return cached;
-      }),
+    () => new PageLoader(manhwaLimiter, pageToDiskCache(session)),
     [session],
   );
   useEffect(() => () => loader.close(), [loader]);

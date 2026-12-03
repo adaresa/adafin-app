@@ -63,6 +63,7 @@ import {
   useNewestPlace,
 } from "@/features/manhwa/progress/places";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import { usePrefetchChapterStart } from "@/features/manhwa/reader/prefetch";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
@@ -189,6 +190,16 @@ export const SeriesDetailScreen: React.FC = () => {
     () => orderChapters(filterChapters(chapterList ?? [], query), order),
     [chapterList, query, order],
   );
+
+  // What Read opens, loaded while the page is read: its page list and the
+  // page it opens at. Not for a downloaded chapter, nor offline.
+  const openTarget = series
+    ? manhwaPrimary(t, series, chapterList?.[0])?.target
+    : undefined;
+  const openDownloaded = records.some(
+    (record) => record.bookId === openTarget?.bookId && record.copy,
+  );
+  usePrefetchChapterStart(openTarget, !offline && !openDownloaded);
 
   const cardOptions = useMemo<ManhwaCardOptions>(
     () => ({
