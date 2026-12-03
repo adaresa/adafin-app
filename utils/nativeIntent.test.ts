@@ -1,4 +1,4 @@
-import { redirectSystemPath } from "./nativeIntent";
+import { LAUNCH_PATH, redirectSystemPath } from "./nativeIntent";
 
 // The music notification on Android opens the app with this link
 // (react-native-track-player's MusicService), and Expo Router used to send it
@@ -34,13 +34,25 @@ describe("redirectSystemPath", () => {
 
   test("passes the app's own links through untouched", () => {
     for (const path of [
-      "adafin:///",
-      "adafin://",
       "adafin://topshelf/item?id=f137a2dd21bbc1b99aa5c0f6bf02a805",
       "adafin://topshelf/play?id=f137a2dd21bbc1b99aa5c0f6bf02a805",
       "/(auth)/(tabs)/(home)",
     ]) {
       expect(redirectSystemPath({ path, initial: true })).toBe(path);
+      expect(redirectSystemPath({ path, initial: false })).toBe(path);
+    }
+  });
+
+  // The root path is the tabs group's own index: opening there made the tabs
+  // layout redirect to Home, mounting it twice.
+  test("starts a launch from the home screen on Home", () => {
+    for (const path of ["adafin:///", "adafin://", "/", ""]) {
+      expect(redirectSystemPath({ path, initial: true })).toBe(LAUNCH_PATH);
+    }
+  });
+
+  test("leaves the root link alone in a running app", () => {
+    for (const path of ["adafin:///", "adafin://", "/"]) {
       expect(redirectSystemPath({ path, initial: false })).toBe(path);
     }
   });

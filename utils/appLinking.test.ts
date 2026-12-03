@@ -158,6 +158,24 @@ describe("the music notification", () => {
   });
 });
 
+describe("a launch from the home screen", () => {
+  // The root path is the tabs group's own index. The tabs layout redirected
+  // from it to Home, and the redirect mounted the layout a second time.
+  test("opens on Home, not on the tabs group's index", async () => {
+    jest.mocked(Linking.getInitialURL).mockResolvedValueOnce(null);
+    const linking = appLinking();
+
+    const launchedWith = await linking.getInitialURL?.();
+
+    expect(landing(linking, launchedWith).map(({ name }) => name)).toEqual([
+      "__root",
+      "(auth)/(tabs)",
+      "(home)",
+      "index",
+    ]);
+  });
+});
+
 describe("the app's own links", () => {
   test("still open their screen in a running app", async () => {
     const navigate = await openWhileRunning(TOP_SHELF_LINK);
