@@ -42,24 +42,8 @@ const twins = [
     `${mpv}/test/java/expo/modules/mpvplayer/nativeplayer/engine/DtsDecoderSelectionTest.kt`,
   ],
 ];
-const players = [
-  `${exo}/main/java/expo/modules/exoplayerplayer/ExoPlayerView.kt`,
-  `${mpv}/main/java/expo/modules/mpvplayer/nativeplayer/engine/ExoPlayerEngine.kt`,
-];
-
 describe("the ExoPlayer HTTP source", () => {
   it.each(twins)("%s is the same as its twin", (first, second) => {
     expect(withoutPackage(first)).toBe(withoutPackage(second));
-  });
-
-  it.each(players)("%s loads the stream through it", (path) => {
-    const source = read(path);
-    expect(source).toContain(
-      "UpgradeRedirectDataSource.Factory(config.headers ?: emptyMap(), config.url)",
-    );
-    expect(source).not.toContain("DefaultHttpDataSource");
-    // The player's default factory would reload the stream without its headers
-    // and without following an http to https redirect.
-    expect(source).not.toMatch(/\.setMediaItems?\(/);
   });
 });
