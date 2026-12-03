@@ -46,10 +46,36 @@ const listeners = new Set<Listener>();
 /** The app's requests still waiting for an answer. */
 const inFlight = new Set<Promise<unknown>>();
 
-/** Counts `request` as in flight until it settles. */
-const tracked = <T>(request: Promise<T>): Promise<T> => {
+interface Hold {
+  matches: (url: string) => boolean;
+  caught: boolean;
+  catch: () => void;
+  release: () => void;
+  released: Promise<void>;
+}
+
+const holds: Hold[] = [];
+
+/** The app's requests a hold keeps back. */
+const heldBack = new Set<Promise<unknown>>();
+
+/**
+ * Sends the app's request to `url` with `send`, counted as in flight until it
+ * settles; a hold that matches it first keeps it back until released.
+ */
+const tracked = <T>(url: string, send: () => Promise<T>): Promise<T> => {
+  const hold = holds.find((each) => !each.caught && each.matches(url));
+  if (hold) {
+    hold.caught = true;
+    hold.catch();
+  }
+  const request = hold ? hold.released.then(send) : send();
   inFlight.add(request);
-  const done = () => inFlight.delete(request);
+  if (hold) heldBack.add(request);
+  const done = () => {
+    inFlight.delete(request);
+    heldBack.delete(request);
+  };
   request.then(done, done);
   return request;
 };
@@ -114,17 +140,44 @@ export const network = {
    * Waits until none of the app's requests is waiting for an answer, those
    * started meanwhile included. The app fires some without awaiting them (the
    * startup token check): end a session on the server only after this, or the
-   * answer comes back to a test that is over.
+   * answer comes back to a test that is over. With `exceptHeld`, requests a
+   * hold keeps back are not waited for.
    */
-  async idle() {
-    while (inFlight.size > 0) {
-      await Promise.allSettled([...inFlight]);
+  async idle({ exceptHeld = false } = {}) {
+    const waiting = () =>
+      [...inFlight].filter((request) => !exceptHeld || !heldBack.has(request));
+    for (let left = waiting(); left.length > 0; left = waiting()) {
+      await Promise.allSettled(left);
     }
   },
-  /** Back on Wi-Fi with no cookies kept; call in `afterEach`. */
+  /**
+   * Holds back the next app request whose URL matches, as a slow network
+   * would, until `release()`. `caught` settles once one is held.
+   */
+  hold(matches: (url: string) => boolean) {
+    let release = () => {};
+    let caught = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hold: Hold = {
+      matches,
+      caught: false,
+      catch: () => caught(),
+      release: () => release(),
+      released,
+    };
+    const held = new Promise<void>((resolve) => {
+      caught = resolve;
+    });
+    holds.push(hold);
+    return { held, release: async () => act(async () => hold.release()) };
+  },
+  /** Back on Wi-Fi with no cookies kept or requests held; call in `afterEach`. */
   reset() {
     current = WIFI;
     jar.clear();
+    for (const hold of holds.splice(0)) hold.release();
   },
 };
 
@@ -204,7 +257,7 @@ export const appFetch: Fetch = async (input, init) => {
   const headers = new Headers(init?.headers);
   const cookie = cookieFor(url);
   if (cookie && !headers.has("Cookie")) headers.set("Cookie", cookie);
-  const response = await tracked(
+  const response = await tracked(url, () =>
     required(nodeFetch)(input, { ...init, headers }),
   );
   keepCookies(url, response.headers.getSetCookie());
@@ -222,7 +275,7 @@ export const appAdapter: AxiosAdapter = async (config) => {
   const keep = (lines: unknown) =>
     keepCookies(url, Array.isArray(lines) ? (lines as string[]) : []);
   try {
-    const response = await tracked(required(nodeAdapter)(config));
+    const response = await tracked(url, () => required(nodeAdapter)(config));
     keep(response.headers["set-cookie"]);
     return response;
   } catch (error) {

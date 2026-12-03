@@ -193,11 +193,9 @@ test("offline, Downloads opens the film, it plays from the phone, and its progre
   );
 });
 
-// Known bug: leaving the player offline reports no stop (the report needs a
-// connection) and saves nothing to the download, so the phone keeps the last
-// 10 s heartbeat rather than where the film was left. Passes while the bug is
-// there; turn it into a plain test once it is fixed.
-test.failing("offline, leaving the player keeps where the film was left", async () => {
+// Offline there is no stop to report, so the download itself keeps where the
+// film was left, not the last 10 s heartbeat.
+test("offline, leaving the player keeps where the film was left", async () => {
   await playOffline(24);
 
   expect(keptOnPhone()).toBe(24 * SECOND_TICKS);

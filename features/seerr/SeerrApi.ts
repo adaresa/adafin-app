@@ -64,6 +64,9 @@ const POSTER_PLACEHOLDER =
     require("@/assets/images/seerr-poster-placeholder.png"),
   )?.uri ?? "";
 
+/** Who the session belongs to: answered while Seerr knows the session. */
+const AUTH_ME = "/auth/me";
+
 export const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
@@ -597,6 +600,14 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
+  /** Whether Seerr still knows this session; unanswered counts as known. */
+  private knowsSession(): Promise<boolean> {
+    return this.axios.get(Endpoints.API_V1 + AUTH_ME).then(
+      () => true,
+      (error: AxiosError) => !error.response,
+    );
+  }
+
   private setInterceptors() {
     this.axios.interceptors.response.use(
       async (response) => {
@@ -609,7 +620,7 @@ export class SeerrApi {
         }
         return response;
       },
-      (error: AxiosError) => {
+      async (error: AxiosError) => {
         const status = error.response?.status;
         const path = error.config?.url?.split("?")[0];
         if (error.response) {
@@ -636,7 +647,13 @@ export class SeerrApi {
         }
         // Only a read refused means the session is gone: a request past the
         // quota is refused with a 403 too, and signed the user out of Seerr.
-        if (endsSeerrSession(status, error.config?.method, path)) {
+        // Right after a sign-in Seerr can refuse a read while the session is
+        // still being saved, so the session ends only once Seerr refuses it
+        // too: /auth/me's own refusal comes back through here.
+        if (
+          endsSeerrSession(status, error.config?.method, path) &&
+          (path?.endsWith(AUTH_ME) || !(await this.knowsSession()))
+        ) {
           clearSeerrStorageData();
         }
         return Promise.reject(error);
