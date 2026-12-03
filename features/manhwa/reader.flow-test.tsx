@@ -6,7 +6,9 @@
  * (`test-utils/flows/images.ts`), and reads are checked on the server.
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
+import { Platform } from "react-native";
+import type { Chapter } from "@/features/manhwa/api/chapters";
 import { SeriesDetailScreen } from "@/features/manhwa/library/SeriesDetailScreen";
 import { ReadScreen } from "@/features/manhwa/read/ReadScreen";
 import { ReaderScreen } from "@/features/manhwa/reader/ReaderScreen";
@@ -28,6 +30,7 @@ import { route } from "@/test-utils/flows/route";
 import { flowServer, onServer } from "@/test-utils/flows/server";
 import { startSignedIn } from "@/test-utils/flows/session";
 import { clearMmkv } from "@/test-utils/mmkv";
+import { emitAppState, stubReactNative } from "@/test-utils/reactNative";
 
 jest.mock(
   "expo-router",
@@ -183,6 +186,45 @@ test("a chapter left part-way on another device opens where it was left", async 
   await openReader(firstChapter.id);
 
   await waitFor(() => expect(readerPage()).toBe(3));
+});
+
+/** The series page, which a test can leave and open again in one app. */
+let setVisible: (visible: boolean) => void = () => {};
+const SeriesPage = () => {
+  const [visible, set] = useState(true);
+  setVisible = set;
+  return visible ? <SeriesDetailScreen /> : null;
+};
+
+test("a read on another device shows on the series page once the app comes back", async () => {
+  // Routes the app's foreground listeners through emitAppState.
+  stubReactNative({ OS: Platform.OS as "ios" | "android" });
+  // One query cache across both visits to the series page, as in the app.
+  route.open({ seriesId });
+  const { client } = await show(<SeriesPage />);
+  /** The page the series page's chapter list holds for chapter 1. */
+  const listedPage = () =>
+    client
+      .getQueryCache()
+      .findAll({ predicate: ({ queryKey }) => queryKey[3] === "chapters" })
+      .flatMap(({ state }) => (state.data as Chapter[] | undefined) ?? [])
+      .find((chapter) => chapter.id === firstChapter.id)?.progress?.page;
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("button", { name: /^adafin\.media\.chapter, / }),
+    ).toHaveLength(books.length),
+  );
+  expect(listedPage()).toBeUndefined();
+  await act(async () => setVisible(false));
+
+  // Read part-way elsewhere while the app was in the background.
+  await setChapterRead(firstChapter.id, 3);
+  await act(async () => emitAppState("active"));
+  await act(async () => setVisible(true));
+
+  // The chapter list, fresh for minutes otherwise, is asked again, so the
+  // chapter opens where the other device left it.
+  await waitFor(() => expect(listedPage()).toBe(3));
 });
 
 type Rendered = {
