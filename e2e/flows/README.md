@@ -1,13 +1,13 @@
 # Flow tests
 
-The app's main flows (sign-in, Home, the libraries, and next playback, downloads,
-the manhwa reader and Seerr) run against a local copy of the server stack: the
+The app's main flows (sign-in, Home, the libraries, playback, downloads and offline
+play, the manhwa reader and offline reading, and Seerr requests) run against a local copy of the server stack: the
 production images of Jellyfin, Komga, Seerr and Caddy, and the manhwa bridge copied from
 the server repository.
 
 ```sh
 bun run e2e:flows:up     # reset and seed the server, about 30 s
-bun run test:flows       # the flow tests, *.flow-test.ts(x), about 15 s
+bun run test:flows       # the flow tests, *.flow-test.ts(x), about 35 s
 bun run e2e:flows:down   # stop it and remove its volumes
 ```
 
@@ -31,7 +31,9 @@ bridge. Ports move with `FLOWS_PORT`, `FLOWS_JELLYFIN_PORT`, `FLOWS_SEERR_PORT` 
 `FLOWS_KOMGA_PORT`.
 
 It holds two films, a show with three episodes and a manhwa series with three chapters,
-all generated test patterns. The bridge lets in the Jellyfin profile `root` only, so
+all generated test patterns. Jellyfin keeps a resume point from 5 s on
+(`MinResumeDurationSeconds`, 300 s by default, which the short clips would never reach).
+The bridge lets in the Jellyfin profile `root` only, so
 `root` is the reader; `viewer` is a profile the bridge refuses. Passwords are in
 `server.py`: throwaway values of this stack.
 
@@ -42,3 +44,31 @@ native code, storage and the keychain are doubles (`test-utils/flows/setup.ts`).
 signed in with `renderSignedIn` (`test-utils/flows/app.tsx`), set what another device
 would have left with `test-utils/flows/session.ts` and `manhwa.ts`, and leave the server
 as you found it: the files share one server and run one at a time.
+
+The phone around the app is made of doubles, each in `test-utils/flows/`:
+
+| Double | What it stands for |
+| --- | --- |
+| `network.ts` | The phone's connection: NetInfo, a switch that takes it away (`network.goOffline()`), and the cookies the phone's HTTP stack keeps per server, which Seerr's session needs. The test's own reads (`testerFetch`) always get through. |
+| `player.tsx` | The native video view: it records what it was given and plays on when told (`fakePlayer.playTo(seconds)`), with the clock moved on to match. |
+| `downloader.ts` | The background downloader: each transfer is fetched over the phone's network onto the disk. |
+| `fileSystem.ts` | expo-file-system, in memory, with what was written kept for the test to read (`disk`). |
+| `images.ts` | expo-image's disk cache: `Image.prefetch` fetches each page with its headers. |
+| `route.ts` | expo-router: the route's params, where a press went, leaving with back, and the header's search field. |
+
+Wait for what the server records with `onServer` (`server.ts`), not `waitFor`: an
+asynchronous `waitFor` wraps each try in `act`, and renders overlap. Await every
+`unmount()`: in React Native Testing Library 14 it returns a promise.
+
+The Seerr flow needs the internet: Seerr looks titles up on TMDB, and the flow says so
+when it cannot.
+
+## The native player on a device
+
+`maestro/native-player.yml` signs in on an Android emulator, plays a film on the real
+player for twenty seconds, and checks the resume point the server recorded. It needs
+Maestro, a release build of the app on the emulator and the server up:
+
+```sh
+bun run e2e:flows:player   # e2e/bench/maestro.py --flows, on the one emulator running
+```
