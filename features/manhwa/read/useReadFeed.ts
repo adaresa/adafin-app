@@ -59,7 +59,8 @@ export interface ReadFeed {
 
 export const useReadFeed = (): ReadFeed => {
   const { session, feature, server, userId, ready } = useManhwaContext();
-  const library = useManhwaLibrary();
+  // Read is where new chapters show: it polls while in front.
+  const library = useManhwaLibrary({ poll: true });
   const series = useNewestLibrary(library.data, { server, userId });
   const { hides } = useContinueHides();
 

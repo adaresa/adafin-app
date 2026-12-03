@@ -1,8 +1,8 @@
-import { Image as ExpoImage } from "expo-image";
 import { type ReactNode, useEffect, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { Image } from "@/components/common/ServerImage";
+import { admitImage } from "@/utils/media/admitImage";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { duration } from "../motion";
@@ -46,13 +46,8 @@ export const useAdmittedSource = (image: CardImageModel) => {
     }
     setAdmitted(false);
     let cancelled = false;
-    // Prefetch is used for its place in the queue: a miss still lets the
-    // image try on its own, so a picture never depends on the prefetch.
-    admit(() =>
-      ExpoImage.prefetch(uri, { cachePolicy: "disk", headers }).catch(
-        () => false,
-      ),
-    ).finally(() => {
+    // Once per address, and without a slot when it is on disk already.
+    void admitImage(uri, headers, admit).finally(() => {
       if (!cancelled) setAdmitted(true);
     });
     return () => {

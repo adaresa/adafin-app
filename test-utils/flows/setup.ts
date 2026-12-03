@@ -62,8 +62,11 @@ jest.mock(
 // expo-image's disk cache, filled over the test's network (`images.ts`).
 jest.mock("expo-image", () => {
   const actual = jest.requireActual("expo-image");
-  const { prefetch } = jest.requireActual("@/test-utils/flows/images");
+  const { prefetch, getCachePathAsync } = jest.requireActual(
+    "@/test-utils/flows/images",
+  );
   actual.Image.prefetch = prefetch;
+  actual.Image.getCachePathAsync = getCachePathAsync;
   return actual;
 });
 // A phone held upright that never turns.

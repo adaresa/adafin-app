@@ -3,7 +3,8 @@
  * image over the phone's network (`network.ts`) with the headers it is given
  * and answers whether every one came back as an image, as the native cache
  * does. Every attempt is kept for the test to read, from the moment it starts,
- * with whether the phone was offline then. `setup.ts` installs it.
+ * with whether the phone was offline then. `Image.getCachePathAsync` finds an
+ * image once a fetch of it came back. `setup.ts` installs both.
  */
 import { appFetch, network } from "./network";
 
@@ -19,6 +20,8 @@ export interface CachedImage {
 }
 
 const fetched: CachedImage[] = [];
+/** The images a fetch brought back, as the disk cache keeps them. */
+const onDisk = new Set<string>();
 
 type PrefetchOptions =
   | string
@@ -36,7 +39,9 @@ const prefetchOne = async (url: string, headers: Record<string, string>) => {
       contentType,
       bytes: body.byteLength,
     });
-    return response.ok && Boolean(contentType?.startsWith("image/"));
+    const cached = response.ok && Boolean(contentType?.startsWith("image/"));
+    if (cached) onDisk.add(url);
+    return cached;
   } catch {
     return false;
   }
@@ -56,11 +61,16 @@ export const prefetch = async (
   return results.every(Boolean);
 };
 
+/** `Image.getCachePathAsync`: where an image is on disk, if it is. */
+export const getCachePathAsync = async (url: string): Promise<string | null> =>
+  onDisk.has(url) ? `/cache/images/${encodeURIComponent(url)}` : null;
+
 export const imageCache = {
   /** Every fetch into the cache started so far, in order. */
   fetched: () => [...fetched],
   /** Empties it; call in `afterEach`. */
   clear() {
     fetched.length = 0;
+    onDisk.clear();
   },
 };

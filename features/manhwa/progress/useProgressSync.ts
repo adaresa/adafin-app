@@ -3,6 +3,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useContext, useEffect } from "react";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
+import { useStaleManhwaListsOnReturn } from "@/features/manhwa/library/freshness";
 import { manhwaAccessAtom } from "@/features/manhwa/session/state";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { registerProgressTask } from "./backgroundTask";
@@ -15,7 +16,9 @@ import { flushProgress, onProgressSettled } from "./progressSync";
  * run (`backgroundTask.ts`) once a session has worked. When the server keeps a
  * different read than the one sent (409, 400, 404, 403), that series' chapter
  * list and the library are refetched so the screens show the server's copy.
- * Mounted once, by `useAdaFinSession`.
+ * A launch, once the cache is restored, and each return to the foreground
+ * mark every library and chapter list stale (`useStaleManhwaListsOnReturn`). Mounted once, by
+ * `useAdaFinSession`.
  */
 export const useProgressSync = () => {
   // Read softly: the tabs layout also renders in specs without a client, and
@@ -43,6 +46,8 @@ export const useProgressSync = () => {
       stopNetInfo();
     };
   }, []);
+
+  useStaleManhwaListsOnReturn(queryClient);
 
   useEffect(
     () =>

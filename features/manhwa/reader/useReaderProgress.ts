@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { MANHWA_PROGRESS_SETTLE_MS } from "@/constants/Manhwa";
+import type { Chapter } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { knownPlaces } from "@/features/manhwa/progress/places";
@@ -29,9 +30,42 @@ interface Options {
 }
 
 /**
+ * A chapter list with one chapter's read where the reader left it, as Komga
+ * keeps it: the last page completes the chapter, any other page leaves it in
+ * progress. The rest of the list, and the list itself when the chapter is not
+ * in it, stay as they are.
+ */
+export const withReadProgress = (
+  chapters: Chapter[] | undefined,
+  read: { bookId: string; page: number; pagesCount: number; readDate: string },
+): Chapter[] | undefined => {
+  if (!chapters?.some((chapter) => chapter.id === read.bookId)) {
+    return chapters;
+  }
+  return chapters.map((chapter) =>
+    chapter.id === read.bookId
+      ? {
+          ...chapter,
+          progress: {
+            page: read.page,
+            completed: read.page >= read.pagesCount,
+            readDate: read.readDate,
+          },
+        }
+      : chapter,
+  );
+};
+
+/**
  * Turns the reader's position into progress writes: a position is recorded
  * once it has held for MANHWA_PROGRESS_SETTLE_MS, and at once when the reader
  * closes, the chapter changes or the app goes to the background.
+ *
+ * Each write also goes into the cached chapter list at once, so the series
+ * page shows where the reader left without asking the server again. On close,
+ * after the last write is answered, only the library is asked again, and only
+ * when something was written. A write the server refuses refetches both
+ * (`useProgressSync`).
  *
  * Nothing is written until the reader is known to be where it says: either
  * the list has reached the page it opened at, or the user has scrolled. A
@@ -51,6 +85,7 @@ export const useReaderProgress = ({
   const queryClient = useQueryClient();
   const state = useRef({
     armed: false,
+    wrote: false,
     current: openedAt,
     recorded: openedAt,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -82,7 +117,9 @@ export const useReaderProgress = ({
     const page = pages[s.current - 1];
     if (!page || !scope.serverKey || !scope.userId) return;
     s.recorded = s.current;
+    s.wrote = true;
     const now = Date.now();
+    const modified = new Date(now).toISOString();
     // Kept after the queue sends it: the library can lag behind.
     if (seriesId) {
       knownPlaces.remember({
@@ -102,11 +139,28 @@ export const useReaderProgress = ({
       seriesId,
       position: s.current,
       pagesCount: pages.length,
-      modified: new Date(now).toISOString(),
+      modified,
       href: page.fileName,
       mediaType: page.mediaType,
     });
-  }, []);
+    const chaptersKey = manhwaQueryKeys.chapters(
+      scope.serverKey,
+      scope.userId,
+      seriesId,
+    );
+    // Keeps the list's own time: it is no newer than the server's answer.
+    queryClient.setQueryData<Chapter[]>(
+      chaptersKey,
+      (chapters) =>
+        withReadProgress(chapters, {
+          bookId,
+          page: s.current,
+          pagesCount: pages.length,
+          readDate: modified,
+        }),
+      { updatedAt: queryClient.getQueryState(chaptersKey)?.dataUpdatedAt },
+    );
+  }, [queryClient]);
 
   const onPosition = useCallback(
     (position: number) => {
@@ -132,17 +186,12 @@ export const useReaderProgress = ({
     return () => {
       subscription.remove();
       commit();
-      // One refresh per chapter read, once its last write has been answered,
-      // so the chapter list and Continue Reading show where the reader left.
-      const { scope, seriesId } = latest.current;
+      if (!state.current.wrote) return;
+      // One library refresh per chapter read, once its last write has been
+      // answered, so the series' read count and new chapters catch up. The
+      // chapter list already holds the read.
+      const { scope } = latest.current;
       void flushProgress().finally(() => {
-        void queryClient.invalidateQueries({
-          queryKey: manhwaQueryKeys.chapters(
-            scope.serverKey,
-            scope.userId,
-            seriesId,
-          ),
-        });
         void queryClient.invalidateQueries({
           queryKey: manhwaQueryKeys.library(scope.serverKey, scope.userId),
         });

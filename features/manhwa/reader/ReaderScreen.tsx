@@ -96,7 +96,7 @@ export const ReaderScreen: React.FC = () => {
   const { session, feature, access, generation, server, userId } =
     useManhwaContext();
   const library = useManhwaLibrary();
-  const chapters = useManhwaChapters(seriesId || undefined);
+  const chapters = useManhwaChapters(seriesId || undefined, library);
   const pages = useChapterPages(bookId);
   // Performance trace: where the tap's wait for the first page stands.
   useEffect(() => perfStep("reader.firstPage", "screen"), []);

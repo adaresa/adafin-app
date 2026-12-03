@@ -5,15 +5,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import {
-  MANHWA_LIBRARY_REFRESH_MS,
+  MANHWA_CHAPTERS_STALE_MS,
   MANHWA_QUERY_RETRIES,
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
 } from "@/constants/Manhwa";
 import { fetchChapters } from "@/features/manhwa/api/chapters";
-import { parseLibrary } from "@/features/manhwa/api/library";
+import {
+  type LibrarySeries,
+  parseLibrary,
+} from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { useReconcileDownloads } from "@/features/manhwa/downloads/useDownloads";
+import {
+  chaptersBehindLibrary,
+  libraryFreshness,
+  useCatchUpWithLibrary,
+} from "@/features/manhwa/library/freshness";
 import { ManhwaUnavailableError } from "@/features/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
@@ -52,9 +60,15 @@ export const useManhwaContext = () => {
   };
 };
 
-export const useManhwaLibrary = () => {
+/**
+ * The library. `poll` is for Read, where new chapters show: it asks once a
+ * minute while in front. Elsewhere the cached answer serves for minutes
+ * (`libraryFreshness`).
+ */
+export const useManhwaLibrary = ({ poll = false }: { poll?: boolean } = {}) => {
   const { session, feature, server, userId, ready } = useManhwaContext();
   const focused = useIsFocused();
+  const { staleTime, refetchInterval } = libraryFreshness({ poll, focused });
   return useQuery({
     queryKey: manhwaQueryKeys.library(server, userId),
     queryFn: async ({ signal }) => {
@@ -64,13 +78,21 @@ export const useManhwaLibrary = () => {
     enabled: ready,
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,
-    // Once a minute while the library is in front, as the web hub does.
-    refetchInterval: focused ? MANHWA_LIBRARY_REFRESH_MS : false,
+    staleTime,
+    refetchInterval,
     refetchIntervalInBackground: false,
   });
 };
 
-export const useManhwaChapters = (seriesId: string | undefined) => {
+/**
+ * A series' chapters. Fresh for minutes, and asked again when `library`, the
+ * screen's own library query, was asked since and counts more chapters than
+ * the list holds.
+ */
+export const useManhwaChapters = (
+  seriesId: string | undefined,
+  library?: { data?: LibrarySeries[]; dataUpdatedAt: number },
+) => {
   const { session, feature, server, userId, ready } = useManhwaContext();
   const query = useQuery({
     queryKey: manhwaQueryKeys.chapters(server, userId, seriesId ?? ""),
@@ -83,6 +105,20 @@ export const useManhwaChapters = (seriesId: string | undefined) => {
     enabled: ready && Boolean(seriesId),
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,
+    staleTime: MANHWA_CHAPTERS_STALE_MS,
+  });
+  const libraryAt = library?.dataUpdatedAt ?? 0;
+  useCatchUpWithLibrary({
+    behind: chaptersBehindLibrary({
+      chapters: query.data,
+      chaptersAt: query.dataUpdatedAt,
+      libraryCount: library?.data?.find((entry) => entry.id === seriesId)
+        ?.chapters,
+      libraryAt,
+    }),
+    libraryAt,
+    fetching: query.isFetching,
+    refetch: query.refetch,
   });
   // Every load of a chapter list checks this series' downloads against it.
   useReconcileDownloads(seriesId, query.data, undefined);
