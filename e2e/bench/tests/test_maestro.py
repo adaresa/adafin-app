@@ -124,6 +124,44 @@ class DeviceChoiceTests(unittest.TestCase):
         discover.assert_not_called()
         self.assertIn("R58M12ABCDE", run.call_args[0][0])
 
+    def test_flows_passes_the_flow_server_to_the_flow(self):
+        flows = {"SERVER_URL": "http://10.0.2.2:18400", "PASSWORD": "secret"}
+        with mock.patch("flows.maestro_env.flows_env", return_value=flows), mock.patch("bench.maestro.run_flow", return_value=0) as run, redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(["--flow", "f.yml", "--device", "emulator-5554", "--flows", "--env", "SERVER_URL=http://x"]), 0)
+        command = run.call_args[0][0]
+        self.assertIn("SERVER_URL=http://x", command)
+        self.assertIn("PASSWORD=secret", command)
+        self.assertNotIn("secret", out.getvalue())
+
+
+class FlowsEnvTests(unittest.TestCase):
+    def test_reads_the_seeded_server(self):
+        import json
+        import tempfile
+
+        from flows.maestro_env import flows_env
+
+        server = {
+            "url": "http://127.0.0.1:18400",
+            "emulator": {"url": "http://10.0.2.2:18400"},
+            "users": {"root": {"name": "root", "password": "pw", "id": "u1"}},
+            "movies": {"Flow Movie": {"id": "m1"}},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "server.json"
+            path.write_text(json.dumps(server), encoding="utf-8")
+            env = flows_env(path)
+        self.assertEqual(
+            env,
+            {"SERVER_URL": "http://10.0.2.2:18400", "HOST_SERVER_URL": "http://127.0.0.1:18400", "USERNAME": "root", "PASSWORD": "pw", "USER_ID": "u1", "MOVIE_ID": "m1"},
+        )
+
+    def test_a_missing_server_says_how_to_start_it(self):
+        from flows.maestro_env import flows_env
+
+        with self.assertRaisesRegex(RuntimeError, "e2e:flows:up"):
+            flows_env(Path("does-not-exist.json"))
+
 
 if __name__ == "__main__":
     unittest.main()
