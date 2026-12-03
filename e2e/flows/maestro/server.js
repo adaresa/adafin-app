@@ -15,10 +15,13 @@ function signIn() {
 }
 
 function call(method, path, token) {
-  var response = http.request(HOST_SERVER_URL + path, {
+  var options = {
     method: method,
     headers: { Authorization: `${AUTH}, Token="${token}"` },
-  });
+  };
+  // Maestro's HTTP client refuses a POST without a body.
+  if (method === "POST") options.body = "";
+  var response = http.request(HOST_SERVER_URL + path, options);
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
   return response;
 }
