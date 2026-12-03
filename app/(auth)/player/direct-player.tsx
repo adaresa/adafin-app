@@ -47,6 +47,7 @@ import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue
 import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
 import {
   isPlaceholderTick,
+  needsResumeSeek,
   resolveSessionPositionTicks,
   resolveStartTicks,
 } from "@/features/player/sessionPosition";
@@ -262,6 +263,8 @@ export default function DirectPlayerPage() {
     settings.defaultBitrate,
   );
   const initialSeekDoneRef = useRef(false);
+  // Where the loaded source started MPV, for the resume seek.
+  const sourceStartRef = useRef<number | undefined>(undefined);
 
   /** Position MPV is told to start from, see resolveStartTicks. */
   const startTicks = useMemo(
@@ -415,7 +418,9 @@ export default function DirectPlayerPage() {
 
     const ticks = initialPlaybackTicksRef.current;
 
-    if (ticks > 0) {
+    // MPV started from the source's startPosition: seeking there again
+    // only held the first frame back.
+    if (needsResumeSeek(ticks, sourceStartRef.current)) {
       videoRef.current.seekTo(ticksToSeconds(ticks));
     }
   }, [tracksReady]);
@@ -1220,6 +1225,10 @@ export default function DirectPlayerPage() {
     settings.mpvDemuxerMaxBackBytes,
     settings.mpvVoDriver,
   ]);
+
+  useEffect(() => {
+    sourceStartRef.current = videoSource?.startPosition;
+  }, [videoSource?.startPosition]);
 
   // Commands a server sends back to back each make a step: covered by
   // features/player/volumeStepper.test.ts.
