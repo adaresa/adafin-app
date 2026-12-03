@@ -7,6 +7,11 @@ module.exports = {
   ...base,
   testEnvironment: "<rootDir>/test-utils/flows/environment.ts",
   testMatch: ["**/*.flow-test.ts?(x)"],
+  moduleNameMapper: {
+    ...base.moduleNameMapper,
+    // A disk that keeps what is written to it (`test-utils/flows/fileSystem.ts`).
+    "^expo-file-system$": "<rootDir>/test-utils/flows/fileSystemModule.ts",
+  },
   setupFilesAfterEnv: [
     ...base.setupFilesAfterEnv,
     "<rootDir>/test-utils/flows/setup.ts",

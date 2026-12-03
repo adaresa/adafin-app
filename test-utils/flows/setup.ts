@@ -10,6 +10,7 @@
 import { configure } from "@testing-library/react-native";
 import axios from "axios";
 import { backgroundDownloaderModule } from "./downloader";
+import { disk } from "./fileSystem";
 import { appAdapter, appFetch, installNetwork, network } from "./network";
 import { FLOW_WAIT_MS, flowServer } from "./server";
 
@@ -19,7 +20,21 @@ jest.unmock("@/constants/Features");
 // double, plus what whole screens reach beyond the unit specs.
 jest.mock("react-native-reanimated", () => {
   const { reanimatedModule } = jest.requireActual("@/test-utils/reanimated");
-  return { ...reanimatedModule, useReducedMotion: () => false };
+  // Entering and exiting animations, which only native runs: each builder
+  // step hands back the same animation.
+  const layoutAnimation = () => {
+    const animation: Record<string, unknown> = {};
+    for (const step of ["duration", "delay", "easing", "springify"]) {
+      animation[step] = () => animation;
+    }
+    return animation;
+  };
+  return {
+    ...reanimatedModule,
+    useReducedMotion: () => false,
+    FadeIn: layoutAnimation(),
+    FadeOut: layoutAnimation(),
+  };
 });
 jest.mock("react-native-worklets", () =>
   jest.requireActual("react-native-worklets/src/mock"),
@@ -32,7 +47,7 @@ const nativeModules = (
   globalThis as { expo: { modules: Record<string, object> } }
 ).expo.modules;
 nativeModules.MpvPlayer ??= {};
-// Video downloads go over the test's network, to the fake disk.
+// Video downloads go over the test's network, to the test's disk.
 nativeModules.BackgroundDownloader = backgroundDownloaderModule;
 // The player controls' native parts: hardware keys, which never fire here,
 // and the natively drawn slider.
@@ -44,6 +59,13 @@ jest.mock(
   "react-native-awesome-slider",
   () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
 );
+// expo-image's disk cache, filled over the test's network (`images.ts`).
+jest.mock("expo-image", () => {
+  const actual = jest.requireActual("expo-image");
+  const { prefetch } = jest.requireActual("@/test-utils/flows/images");
+  actual.Image.prefetch = prefetch;
+  return actual;
+});
 // A phone held upright that never turns.
 jest.mock("@/packages/expo-screen-orientation", () => {
   const actual = jest.requireActual("expo-screen-orientation");
@@ -91,7 +113,10 @@ jest.mock(
   "@react-native-community/netinfo",
   () => jest.requireActual("@/test-utils/flows/network").netInfoModule,
 );
-afterEach(() => network.reset());
+afterEach(() => {
+  network.reset();
+  disk.clear();
+});
 
 // Answers come over the network: waits are bounded by a server, not a render.
 configure({ asyncUtilTimeout: FLOW_WAIT_MS });

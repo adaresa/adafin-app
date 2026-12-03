@@ -70,3 +70,15 @@ export const resetReading = () =>
       );
     }
   });
+
+/** Where the server says the reader got to in `bookId`: the page, or nothing. */
+export const readProgress = (bookId: string) =>
+  withReadingSession(async (headers) => {
+    const response = await request(`/manhwa/api/v1/books/${bookId}`, {
+      headers,
+    });
+    const book = (await response.json()) as {
+      readProgress?: { page: number; completed: boolean } | null;
+    };
+    return book.readProgress ?? undefined;
+  });

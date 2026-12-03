@@ -49,6 +49,8 @@ export const route = {
 
 export const expoRouterModule = {
   ...unitModule,
+  // Plain values the router re-exports from React Navigation.
+  DarkTheme: jest.requireActual("@react-navigation/native").DarkTheme,
   Stack: { Screen: () => null },
   useLocalSearchParams: () => state.params,
   // The screen under test is the one on top.

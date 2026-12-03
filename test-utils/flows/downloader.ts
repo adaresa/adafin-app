@@ -2,10 +2,10 @@
  * The native video downloader (`modules/background-downloader`) for the flow
  * tests: it downloads what the app enqueues, one transfer at a time as the
  * native one does, over the phone's network (`network.ts`), and sends the
- * same events. The bytes are counted, not kept: the file lands on the fake
- * disk (`test-utils/fileSystem.ts`) with no content. `setup.ts` installs it.
+ * same events. The file lands on the test's disk (`fileSystem.ts`).
+ * `setup.ts` installs it.
  */
-import { fakeFiles } from "@/test-utils/fileSystem";
+import { disk } from "./fileSystem";
 import { appFetch } from "./network";
 
 type Listener = (event: Record<string, unknown>) => void;
@@ -52,6 +52,7 @@ const transfer = async (job: Transfer) => {
     const total = Number(response.headers.get("content-length")) || 0;
     job.total = total || undefined;
     const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -60,6 +61,7 @@ const transfer = async (job: Transfer) => {
         return;
       }
       job.bytes += value.byteLength;
+      chunks.push(value);
       emit("onDownloadProgress", {
         taskId: job.taskId,
         bytesWritten: job.bytes,
@@ -68,7 +70,7 @@ const transfer = async (job: Transfer) => {
         itemId: job.itemId,
       });
     }
-    fakeFiles.add(`file://${job.destination}`);
+    disk.write(job.destination, Buffer.concat(chunks));
     job.state = "done";
     emit("onDownloadComplete", {
       taskId: job.taskId,
@@ -170,6 +172,5 @@ export const fakeDownloader = {
     backgroundDownloaderModule.cancelAllDownloads();
     await this.settled();
     transfers.length = 0;
-    fakeFiles.clear();
   },
 };
