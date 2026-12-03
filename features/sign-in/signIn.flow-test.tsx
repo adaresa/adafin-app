@@ -17,6 +17,7 @@ import {
 } from "@/features/manhwa/session/state";
 import { Login } from "@/features/sign-in/Login";
 import { renderWithSession } from "@/test-utils/flows/app";
+import { network } from "@/test-utils/flows/network";
 import { flowServer, onServer } from "@/test-utils/flows/server";
 import { appSessions } from "@/test-utils/flows/session";
 import { clearMmkv } from "@/test-utils/mmkv";
@@ -55,6 +56,8 @@ let signedIn: Awaited<ReturnType<typeof renderWithSession>> | undefined;
 afterEach(async () => {
   // Every test leaves the server with no session of the app's device.
   if (signedIn && store.get(userAtom)) {
+    // The startup token check is answered before the session ends.
+    await network.idle();
     await act(() => signedIn?.jellyfin().logout());
   }
   signedIn = undefined;

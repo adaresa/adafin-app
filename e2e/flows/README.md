@@ -58,7 +58,10 @@ The phone around the app is made of doubles, each in `test-utils/flows/`:
 
 Wait for what the server records with `onServer` (`server.ts`), not `waitFor`: an
 asynchronous `waitFor` wraps each try in `act`, and renders overlap. Await every
-`unmount()`: in React Native Testing Library 14 it returns a promise.
+`unmount()`: in React Native Testing Library 14 it returns a promise. End a session on the
+server only once the app's requests are answered (`network.idle()`, which `startSignedIn`'s
+`end` does): the app checks its token at startup without awaiting it, and an answer that
+comes back after the test fails the run with "Cannot log after tests are done".
 
 The Seerr flow needs the internet: Seerr looks titles up on TMDB, and the flow says so
 when it cannot.

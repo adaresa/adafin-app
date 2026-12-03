@@ -21,7 +21,7 @@ import { getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
-import { testerAdapter } from "./network";
+import { network, testerAdapter } from "./network";
 import { type FlowAccount, flowServer } from "./server";
 
 export interface SignedIn {
@@ -85,6 +85,8 @@ export const startSignedIn = async (
     end: async () => {
       store.set(apiAtom, null);
       store.set(userAtom, null);
+      // What the app still has in flight is answered before the session ends.
+      await network.idle();
       await signOut(session);
     },
   };

@@ -43,6 +43,17 @@ const NONE: NetState = {
 let current = WIFI;
 const listeners = new Set<Listener>();
 
+/** The app's requests still waiting for an answer. */
+const inFlight = new Set<Promise<unknown>>();
+
+/** Counts `request` as in flight until it settles. */
+const tracked = <T>(request: Promise<T>): Promise<T> => {
+  inFlight.add(request);
+  const done = () => inFlight.delete(request);
+  request.then(done, done);
+  return request;
+};
+
 /** The phone's cookies, by origin: name to value. */
 const jar = new Map<string, Map<string, string>>();
 
@@ -99,6 +110,17 @@ export const network = {
   goOffline: () => switchTo(NONE),
   /** The phone is back on Wi-Fi. */
   goOnline: () => switchTo(WIFI),
+  /**
+   * Waits until none of the app's requests is waiting for an answer, those
+   * started meanwhile included. The app fires some without awaiting them (the
+   * startup token check): end a session on the server only after this, or the
+   * answer comes back to a test that is over.
+   */
+  async idle() {
+    while (inFlight.size > 0) {
+      await Promise.allSettled([...inFlight]);
+    }
+  },
   /** Back on Wi-Fi with no cookies kept; call in `afterEach`. */
   reset() {
     current = WIFI;
@@ -182,7 +204,9 @@ export const appFetch: Fetch = async (input, init) => {
   const headers = new Headers(init?.headers);
   const cookie = cookieFor(url);
   if (cookie && !headers.has("Cookie")) headers.set("Cookie", cookie);
-  const response = await required(nodeFetch)(input, { ...init, headers });
+  const response = await tracked(
+    required(nodeFetch)(input, { ...init, headers }),
+  );
   keepCookies(url, response.headers.getSetCookie());
   return response;
 };
@@ -198,7 +222,7 @@ export const appAdapter: AxiosAdapter = async (config) => {
   const keep = (lines: unknown) =>
     keepCookies(url, Array.isArray(lines) ? (lines as string[]) : []);
   try {
-    const response = await required(nodeAdapter)(config);
+    const response = await tracked(required(nodeAdapter)(config));
     keep(response.headers["set-cookie"]);
     return response;
   } catch (error) {
