@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { MANHWA_PROGRESS_SETTLE_MS } from "@/constants/Manhwa";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import type { ReaderPage } from "./pages";
-import { useReaderProgress } from "./useReaderProgress";
+import { useReaderProgress, withReadProgress } from "./useReaderProgress";
 
 // The queue and its network side are covered in progressQueue.test.ts; here
 // only what the reader hands it matters.
@@ -28,8 +30,8 @@ const PAGES: ReaderPage[] = Array.from({ length: 10 }, (_, index) => ({
 const setup = (
   openedAt: number,
   nextChapter?: { bookId: string; number: string; pages: number },
+  client = new QueryClient(),
 ) => {
-  const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -160,5 +162,102 @@ describe("useReaderProgress", () => {
     expect(mockRemember).toHaveBeenCalledWith(
       expect.objectContaining({ bookId: "BOOK1", page: 10, next }),
     );
+  });
+
+  test("a write goes into the cached chapter list at once, keeping the list's time", async () => {
+    const client = new QueryClient();
+    const key = manhwaQueryKeys.chapters(
+      SCOPE.serverKey,
+      SCOPE.userId,
+      "SERIES1",
+    );
+    client.setQueryData<Chapter[]>(key, [chapter("BOOK1"), chapter("BOOK2")], {
+      updatedAt: 1_000,
+    });
+    const { result } = await setup(1, undefined, client);
+    result.current.onUserScroll();
+    result.current.onPosition(6);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+
+    const [read, other] = client.getQueryData<Chapter[]>(key) ?? [];
+    expect(read.progress).toEqual({
+      page: 6,
+      completed: false,
+      readDate: mockRecordProgress.mock.calls[0][0].modified,
+    });
+    expect(other.progress).toBeUndefined();
+    expect(client.getQueryState(key)?.dataUpdatedAt).toBe(1_000);
+    client.clear();
+  });
+
+  test("closing after a write asks for the library again, never the chapter list", async () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    const { result, unmount } = await setup(1, undefined, client);
+    result.current.onUserScroll();
+    result.current.onPosition(4);
+    await unmount();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(
+      [manhwaQueryKeys.library(SCOPE.serverKey, SCOPE.userId)],
+    );
+    client.clear();
+  });
+
+  test("closing without a write asks the server for nothing", async () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    const { result, unmount } = await setup(1, undefined, client);
+    result.current.onPosition(1);
+    await unmount();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(invalidate).not.toHaveBeenCalled();
+    client.clear();
+  });
+});
+
+const chapter = (id: string, progress?: Chapter["progress"]): Chapter => ({
+  id,
+  number: id,
+  numberSort: 1,
+  pagesCount: 10,
+  ...(progress ? { progress } : {}),
+});
+
+describe("withReadProgress", () => {
+  const readDate = "2026-12-03T10:00:00.000Z";
+
+  test("the last page completes the chapter", () => {
+    const [read] =
+      withReadProgress([chapter("BOOK1")], {
+        bookId: "BOOK1",
+        page: 10,
+        pagesCount: 10,
+        readDate,
+      }) ?? [];
+    expect(read.progress).toEqual({ page: 10, completed: true, readDate });
+  });
+
+  test("reading a finished chapter again puts it back in progress, as Komga does", () => {
+    const finished = chapter("BOOK1", { page: 10, completed: true });
+    const [read] =
+      withReadProgress([finished], {
+        bookId: "BOOK1",
+        page: 3,
+        pagesCount: 10,
+        readDate,
+      }) ?? [];
+    expect(read.progress).toEqual({ page: 3, completed: false, readDate });
+  });
+
+  test("a list without the chapter, or no list, is left as it is", () => {
+    const list = [chapter("BOOK2")];
+    const read = { bookId: "BOOK1", page: 3, pagesCount: 10, readDate };
+    expect(withReadProgress(list, read)).toBe(list);
+    expect(withReadProgress(undefined, read)).toBeUndefined();
   });
 });
