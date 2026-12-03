@@ -7,6 +7,7 @@ import {
   RepeatMode,
 } from "@jellyfin/sdk/lib/generated-client";
 import { getLibraryApi, getSessionApi } from "@jellyfin/sdk/lib/utils/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams, usePreventRemove } from "expo-router";
@@ -28,6 +29,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
+import { cachedPlayItem } from "@/features/player/cachedPlayItem";
 import { AutoSubtitleNotice } from "@/features/player/controls/AutoSubtitleNotice";
 import { Controls } from "@/features/player/controls/Controls";
 import { Controls as TVControls } from "@/features/player/controls/Controls.tv";
@@ -131,6 +133,7 @@ export default function DirectPlayerPage() {
   const videoRef = useRef<MpvPlayerViewRef>(null);
   const user = useAtomValue(userAtom);
   const api = useAtomValue(apiAtom);
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const router = useRouter();
   const { settings, updateSettings } = useSettings();
@@ -434,11 +437,15 @@ export default function DirectPlayerPage() {
             setItemStatus({ isLoading: false, isError: false });
             return;
           }
-          const res = await getLibraryApi(api).getItem({
-            itemId,
-            userId: user?.Id,
-          });
-          fetchedItem = res.data;
+          // The page the play came from usually holds the item already.
+          fetchedItem =
+            cachedPlayItem(queryClient, itemId) ??
+            (
+              await getLibraryApi(api).getItem({
+                itemId,
+                userId: user?.Id,
+              })
+            ).data;
         }
         setItem(fetchedItem);
         setItemStatus({ isLoading: false, isError: false });
@@ -464,7 +471,7 @@ export default function DirectPlayerPage() {
       livePositionStreamRef.current = null;
       fetchItemData();
     }
-  }, [itemId, offline, api, user?.Id, progress]);
+  }, [itemId, offline, api, user?.Id, progress, queryClient]);
 
   // Lock orientation based on user settings
   useEffect(() => {
@@ -944,7 +951,7 @@ export default function DirectPlayerPage() {
     // reportPlaybackProgress dereferences its argument immediately. Read it
     // instead of casting so a gap between the item and its stream can't reject.
     const progressInfo = currentPlayStateInfo();
-    if (!progressInfo || !stream) return;
+    if (!progressInfo) return;
     reportProgress(stream, progressInfo);
     // isPlaying is what makes a transition land here: currentPlayStateInfo
     // reads the play state through a ref, so its identity does not change
@@ -1056,7 +1063,7 @@ export default function DirectPlayerPage() {
       lastProgressReportTimeRef.current = now;
 
       const progressInfo = currentPlayStateInfo();
-      if (!progressInfo || !stream) return;
+      if (!progressInfo) return;
       reportProgress(stream, progressInfo);
     },
     [

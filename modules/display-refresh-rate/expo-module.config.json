@@ -1,0 +1,6 @@
+{
+  "name": "display-refresh-rate",
+  "version": "1.0.0",
+  "platforms": ["android"],
+  "android": {}
+}

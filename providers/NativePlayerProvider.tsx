@@ -9,6 +9,7 @@ import {
   getSessionApi,
   getShowApi,
 } from "@jellyfin/sdk/lib/utils/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useAtomValue } from "jotai";
 import type React from "react";
@@ -45,6 +46,7 @@ import {
   buildTrackMenus,
   type NativePlayerSessionSeed,
 } from "@/features/player/buildNativePlayerConfig";
+import { cachedPlayItem } from "@/features/player/cachedPlayItem";
 import {
   PlaybackSpeedScope,
   updatePlaybackSpeedSettings,
@@ -490,6 +492,7 @@ const NativePlayerProviderInner: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
   const api = useAtomValue(apiAtom);
+  const queryClient = useQueryClient();
   const user = useAtomValue(userAtom);
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();
@@ -1664,11 +1667,15 @@ const NativePlayerProviderInner: React.FC<{
         warmedSubtitleItemIdsRef.current.clear();
       }
       return beginSession(req, {
+        // The page the play came from usually holds the item already: the
+        // builder then goes straight to PlaybackInfo. Offline reads the
+        // downloads database, as before.
+        item: req.offline ? undefined : cachedPlayItem(queryClient, req.itemId),
         replace: sessionRef.current !== null,
         isCurrent: options?.isCurrent,
       });
     },
-    [beginSession],
+    [beginSession, queryClient],
   );
 
   /**
