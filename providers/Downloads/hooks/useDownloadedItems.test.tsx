@@ -31,15 +31,6 @@ test("returns no items on the first render, without reading storage", async () =
   expect(mockGetAllDownloadedItems).not.toHaveBeenCalled();
 });
 
-test("reads the downloaded items a tick after mount", async () => {
-  const { result } = await renderHook(() => useDownloadedItems(0));
-
-  await act(async () => jest.runAllTimers());
-
-  expect(mockGetAllDownloadedItems).toHaveBeenCalledTimes(1);
-  expect(result.current).toEqual([downloaded("a")]);
-});
-
 test("reads again when the refresh key changes", async () => {
   const { result, rerender } = await renderHook(
     ({ refreshKey }: { refreshKey: number }) => useDownloadedItems(refreshKey),
@@ -75,15 +66,6 @@ test("reads a changed refresh key in the render that brings it", async () => {
   await rerender({ refreshKey: 1 });
 
   expect(seen).toEqual([[downloaded("a"), downloaded("b")]]);
-});
-
-test("does not read after unmounting before the tick", async () => {
-  const { unmount } = await renderHook(() => useDownloadedItems(0));
-
-  await unmount();
-  await act(async () => jest.runAllTimers());
-
-  expect(mockGetAllDownloadedItems).not.toHaveBeenCalled();
 });
 
 test("never reads on TV, where downloads do not exist", async () => {

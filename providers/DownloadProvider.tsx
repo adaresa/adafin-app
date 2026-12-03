@@ -29,7 +29,7 @@ import type { JobStatus } from "./Downloads/types";
 import { apiAtom } from "./JellyfinProvider";
 
 export const processesAtom = atom<JobStatus[]>([]);
-export const downloadsRefreshAtom = atom<number>(0);
+const downloadsRefreshAtom = atom<number>(0);
 
 const DownloadContext = createContext<ReturnType<
   typeof useDownloadProvider

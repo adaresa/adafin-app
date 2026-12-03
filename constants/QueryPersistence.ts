@@ -20,10 +20,9 @@ export const PERSISTED_QUERY_FAMILIES: readonly string[] = [
   // preferences and the languages to pick from.
   "authUser",
   "cultures",
-  // The Libraries tab: the list, each library's header and its count.
+  // The Libraries tab: the list and each library's header.
   "user-views",
   "library",
-  "library-count",
   "library-data",
   // Music browsing, which the cache is the only offline source for.
   "music-latest",

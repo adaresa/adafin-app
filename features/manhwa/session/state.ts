@@ -47,15 +47,13 @@ const loadLastAccess = (): Record<string, LastAccess> => {
   }
 };
 
-export const lastAccessAtom = atom<Record<string, LastAccess>>(
-  loadLastAccess(),
-);
+const lastAccessAtom = atom<Record<string, LastAccess>>(loadLastAccess());
 
-export const accessKey = (serverUrl: string, userId: string) =>
+const accessKey = (serverUrl: string, userId: string) =>
   `${serverKey(serverUrl)}|${userId}`;
 
 /** The definite answers are remembered; a transient one changes nothing. */
-export const lastAccessFor = (access: ManhwaAccess): LastAccess | undefined => {
+const lastAccessFor = (access: ManhwaAccess): LastAccess | undefined => {
   switch (access.state) {
     case "ready":
     case "unlinked":

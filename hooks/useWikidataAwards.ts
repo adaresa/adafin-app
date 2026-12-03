@@ -140,7 +140,7 @@ interface SparqlBinding {
   isOscar?: { value?: string };
 }
 
-export async function fetchWikidataAwards(
+async function fetchWikidataAwards(
   imdbId: string,
 ): Promise<WikidataAwards | null> {
   const entityId = await findEntityId(imdbId);

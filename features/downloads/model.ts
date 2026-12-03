@@ -162,10 +162,7 @@ export const videoJob = (process: JobStatus, rule: VideoRule): HubJob => {
 };
 
 /** A video download the hub took off the network. */
-export const parkedVideoJob = (
-  parked: ParkedVideo,
-  rule: VideoRule,
-): HubJob => ({
+const parkedVideoJob = (parked: ParkedVideo, rule: VideoRule): HubJob => ({
   key: `video:${parked.itemId}`,
   engine: "video",
   unitId: parked.itemId,
@@ -183,7 +180,7 @@ export const parkedVideoJob = (
   item: parked.item,
 });
 
-export const failedVideoJob = (failed: FailedVideo): HubJob => ({
+const failedVideoJob = (failed: FailedVideo): HubJob => ({
   key: `video:${failed.itemId}`,
   engine: "video",
   unitId: failed.itemId,
@@ -297,7 +294,7 @@ const STATE_ORDER: Record<HubState, number> = {
   done: 3,
 };
 
-export const sortQueue = (jobs: readonly HubJob[]): HubJob[] =>
+const sortQueue = (jobs: readonly HubJob[]): HubJob[] =>
   [...jobs].sort(
     (a, b) =>
       STATE_ORDER[a.state] - STATE_ORDER[b.state] ||

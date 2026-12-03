@@ -20,7 +20,7 @@ export type PageFailure =
   /** 403: the reading service refuses this title. */
   | { kind: "no_access" };
 
-export const classifyPageStatus = (status: number): PageFailure => {
+const classifyPageStatus = (status: number): PageFailure => {
   if (status === 404) return { kind: "chapter_changed" };
   if (status === 403) return { kind: "no_access" };
   return { kind: "retry" };

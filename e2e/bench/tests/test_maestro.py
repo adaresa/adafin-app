@@ -29,8 +29,10 @@ class BuildCommandTests(unittest.TestCase):
     def test_default_maestro_path_is_the_user_install(self):
         from unittest import mock
 
-        with mock.patch("bench.maestro.shutil.which", return_value=None):
+        with mock.patch("bench.maestro.shutil.which", return_value=None), mock.patch("bench.maestro.sys.platform", "darwin"):
             self.assertEqual(maestro_path(), Path.home() / ".maestro" / "bin" / "maestro")
+        with mock.patch("bench.maestro.shutil.which", return_value=None), mock.patch("bench.maestro.sys.platform", "win32"):
+            self.assertEqual(maestro_path(), Path.home() / ".maestro" / "bin" / "maestro.bat")
         with mock.patch("bench.maestro.shutil.which", return_value="/usr/local/bin/maestro"):
             self.assertEqual(maestro_path(), Path("/usr/local/bin/maestro"))
 
@@ -67,6 +69,16 @@ class JavaHomeTests(unittest.TestCase):
             (jdk / "bin" / "java").touch()
             found = resolve_java_home({}, candidates=[Path(tmp) / "missing", jdk])
         self.assertEqual(found, str(jdk))
+
+    # Windows JDKs, Android Studio's among them, ship java.exe.
+    def test_finds_a_windows_jdk(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            jdk = Path(tmp) / "jbr"
+            (jdk / "bin").mkdir(parents=True)
+            (jdk / "bin" / "java.exe").touch()
+            self.assertEqual(resolve_java_home({}, candidates=[jdk]), str(jdk))
 
     def test_returns_none_without_any_jdk(self):
         self.assertIsNone(resolve_java_home({}, candidates=[Path("/nonexistent/jdk")]))

@@ -26,7 +26,7 @@ export const readStoredSettings = (): Record<string, unknown> => {
   }
 };
 
-export const readStoredPluginSettings = (): Record<
+const readStoredPluginSettings = (): Record<
   string,
   { locked?: boolean; value?: unknown } | undefined
 > => {

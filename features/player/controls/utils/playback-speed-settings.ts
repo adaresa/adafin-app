@@ -21,7 +21,7 @@ interface ClearConflictingSettingsResult {
  * - "media" scope: clears show-specific settings
  * - "show" scope: clears media-specific settings
  */
-export const clearConflictingSettings = (
+const clearConflictingSettings = (
   scope: PlaybackSpeedScope,
   item: BaseItemDto | undefined,
   perMedia: Settings["playbackSpeedPerMedia"],

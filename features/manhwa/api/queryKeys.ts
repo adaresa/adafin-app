@@ -3,7 +3,7 @@
  * session ending can drop them all, and carries the server and user, so one
  * account never sees another's progress from the cache.
  */
-export const MANHWA_QUERY_ROOT = "adafin-manhwa";
+const MANHWA_QUERY_ROOT = "adafin-manhwa";
 
 export const manhwaQueryKeys = {
   library: (server: string, userId: string) =>

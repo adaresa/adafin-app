@@ -1,5 +1,5 @@
 /** Stands for every title that does not start with a letter. */
-export const NON_LETTER = "#";
+const NON_LETTER = "#";
 
 /** The alphabet picker's entries, in the order jellyfin-web shows them. */
 export const ALPHABET: readonly string[] = [

@@ -7,7 +7,7 @@ import type { ServerProbe } from "../types";
 // Public, unauthenticated Jellyfin endpoint; `ProductName` confirms the service.
 
 /** Checks that public system information identifies a Jellyfin server. */
-export const isJellyfinServerInfo = (data: unknown): data is PublicSystemInfo =>
+const isJellyfinServerInfo = (data: unknown): data is PublicSystemInfo =>
   typeof data === "object" &&
   data !== null &&
   !Array.isArray(data) &&

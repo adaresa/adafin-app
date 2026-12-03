@@ -24,9 +24,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
-import { recordedTracks } from "@/features/downloads/recordedTracks";
+import { adjacentItemRoute } from "@/features/player/adjacentItemRoute";
 import ContinueWatchingOverlay from "@/features/player/controls/ContinueWatchingOverlay";
-import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -40,10 +39,6 @@ import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { hasChapterMarkers } from "@/utils/chapters";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { SEGMENT_SKIP_KEY, useSegments } from "@/utils/segments";
 import {
@@ -618,63 +613,20 @@ export const Controls: FC<Props> = ({
       }
       stillWatchingArmedRef.current = false;
       lightHapticFeedback();
-      // What plays now, as the player and its menus resolve it: a download
-      // opens with no track in its route and plays the ones its record names.
-      const previousIndexes = routeTrackSelection({
-        audioIndex,
-        subtitleIndex,
-        offline,
-        downloaded: downloadedItem?.userData,
-      });
-
-      // Offline the next episode plays its own file, which can be another
-      // version than the server's first, with the tracks its download recorded.
-      const nextDownload =
-        offline && item.Id ? getDownloadedItemById(item.Id) : undefined;
-      const {
-        mediaSource: newMediaSource,
-        audioIndex: defaultAudioIndex,
-        subtitleIndex: defaultSubtitleIndex,
-        carried,
-      } = getDefaultPlaySettings(
-        nextDownload?.mediaSource
-          ? { ...item, MediaSources: [nextDownload.mediaSource] }
-          : item,
-        settings,
-        {
-          indexes: previousIndexes,
-          source: mediaSource ?? undefined,
-          offline,
-        },
-      );
-      // What does not carry over is what the download recorded.
-      const recorded = recordedTracks(nextDownload?.userData);
-      const nextAudioIndex =
-        recorded && !carried?.audio
-          ? recorded.audioStreamIndex
-          : defaultAudioIndex;
-      const nextSubtitleIndex =
-        recorded && !carried?.subtitle
-          ? recorded.subtitleStreamIndex
-          : defaultSubtitleIndex;
-
       // Use setParams instead of replace to avoid unmounting/remounting the player,
       // which would create a new MPV native view and crash with "mp_initialize already initialized".
-      router.setParams({
-        ...(offline && { offline: "true" }),
-        itemId: item.Id ?? "",
-        audioIndex: nextAudioIndex?.toString() ?? "",
-        subtitleIndex: nextSubtitleIndex?.toString() ?? "",
-        mediaSourceId: newMediaSource?.Id ?? "",
-        bitrateValue: bitrateValue?.toString(),
-        playbackPosition:
-          getAdjacentStartTicks(
-            item,
-            newMediaSource,
-            offline,
-            serverVersion,
-          )?.toString() ?? "",
-      });
+      router.setParams(
+        adjacentItemRoute({
+          item,
+          settings,
+          route: { audioIndex, subtitleIndex, bitrateValue },
+          offline,
+          playing: { mediaSource, downloaded: downloadedItem?.userData },
+          nextDownload:
+            offline && item.Id ? getDownloadedItemById(item.Id) : undefined,
+          serverVersion,
+        }),
+      );
     },
     [
       settings,

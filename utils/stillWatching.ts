@@ -9,9 +9,7 @@ import { hasMeaningfulSettingValue } from "@/utils/atoms/settingsOverrides";
 
 const MS_PER_MINUTE = 60_000;
 
-export const isStillWatchingPreset = (
-  value: unknown,
-): value is StillWatchingPreset =>
+const isStillWatchingPreset = (value: unknown): value is StillWatchingPreset =>
   STILL_WATCHING_PRESET_ORDER.includes(value as StillWatchingPreset);
 
 /**

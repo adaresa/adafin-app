@@ -98,7 +98,7 @@ export const AccessStateView: React.FC<{
   }
 };
 
-export const UnavailableView: React.FC<{
+const UnavailableView: React.FC<{
   onRetry: () => void;
   busy?: boolean;
 }> = ({ onRetry, busy }) => {

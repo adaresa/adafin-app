@@ -96,7 +96,7 @@ interface LegacyServerCredential {
 /**
  * Encode server URL to valid secure store key (legacy, for migration).
  */
-export function serverUrlToKey(serverUrl: string): string {
+function serverUrlToKey(serverUrl: string): string {
   const encoded = btoa(serverUrl).replace(/[^a-zA-Z0-9]/g, "_");
   return `${CREDENTIAL_KEY_PREFIX}${encoded}`;
 }
@@ -208,18 +208,6 @@ export async function deleteAccountCredential(
 
   // Remove account from previousServers
   removeAccountFromServer(serverUrl, userId);
-}
-
-/**
- * Check if credentials exist for a specific account.
- */
-export async function hasAccountCredential(
-  serverUrl: string,
-  userId: string,
-): Promise<boolean> {
-  const key = credentialKey(serverUrl, userId);
-  const stored = await SecureStore.getItemAsync(key);
-  return stored !== null;
 }
 
 /**

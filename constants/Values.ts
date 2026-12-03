@@ -44,12 +44,12 @@ export const HIDDEN_LIBRARY_ORIGINS_STORAGE_KEY = "hiddenLibraryOrigins";
 /**
  * Duration of the transition animation for poster cards, in milliseconds.
  */
-export const POSTER_IMAGE_TRANSITION_DURATION = 150;
+const POSTER_IMAGE_TRANSITION_DURATION = 150;
 
 /**
  * Duration of the transition animation for background images, in milliseconds.
  */
-export const BACKGROUND_IMAGE_TRANSITION_DURATION = 300;
+const BACKGROUND_IMAGE_TRANSITION_DURATION = 300;
 
 // The fade plays when an image arrives from the network. One already cached
 // shows at once, so a page opened again or a card scrolled back into view does

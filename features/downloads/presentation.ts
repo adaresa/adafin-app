@@ -154,7 +154,7 @@ export const queueRowText = (t: TFunction, row: QueueRow): QueueRowText => {
 };
 
 /** "3 episodes · 6.2 GB", "23 chapters · 412 MB", "Movie · 4.1 GB". */
-export const titleSubtitle = (t: TFunction, title: StoredTitle): string => {
+const titleSubtitle = (t: TFunction, title: StoredTitle): string => {
   const size = formatBytes(title.bytes);
   switch (title.kind) {
     case "show":

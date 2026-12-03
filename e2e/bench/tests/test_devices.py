@@ -39,8 +39,10 @@ class AndroidTests(unittest.TestCase):
             self.assertEqual(adb_path(), Path("/opt/sdk/platform-tools/adb"))
         with mock.patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": "/other"}):
             self.assertEqual(adb_path(), Path("/other/platform-tools/adb"))
-        with mock.patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": ""}):
+        with mock.patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": ""}), mock.patch("bench.devices.sys.platform", "darwin"):
             self.assertEqual(adb_path(), Path.home() / "Library/Android/sdk/platform-tools/adb")
+        with mock.patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": "", "LOCALAPPDATA": "/appdata"}), mock.patch("bench.devices.sys.platform", "win32"):
+            self.assertEqual(adb_path(), Path("/appdata/Android/Sdk/platform-tools/adb"))
 
 
 class SimulatorTests(unittest.TestCase):

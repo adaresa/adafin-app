@@ -10,7 +10,7 @@ import {
 export { enableTVMenuKeyInterception } from "./useTVBackPress";
 
 /** Every tab group: the phone bar's, and the TV bar's (utils/tvTabs.ts). */
-export const TAB_ROUTES = [
+const TAB_ROUTES = [
   "(home)",
   "(search)",
   "(libraries)",

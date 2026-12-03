@@ -32,7 +32,7 @@ const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
  * What sits top right over the artwork, as on every tab root: Cast and
  * SyncPlay while they are in use, then the account sheet's avatar.
  */
-export function HomeTopActions() {
+function HomeTopActions() {
   return (
     <HeaderButtonGroup>
       {Chromecast ? <Chromecast.Chromecast /> : null}

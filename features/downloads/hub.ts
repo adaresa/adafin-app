@@ -106,7 +106,7 @@ const diskSpace = () => {
   }
 };
 
-export const isRecordStarted = (
+const isRecordStarted = (
   record: Parameters<typeof isChapterRead>[0],
 ): boolean => {
   const queued = queuedProgress(record.bookId);

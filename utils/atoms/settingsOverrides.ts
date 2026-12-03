@@ -161,7 +161,7 @@ export const pluginRefreshOverlay = (
  * Jellyseerr, and their names now. Earlier builds stored them under the old
  * names, and the plugin still sends them so for the apps already in the field.
  */
-export const LEGACY_SEERR_SETTINGS = [
+const LEGACY_SEERR_SETTINGS = [
   ["jellyseerrServerUrl", "seerrServerUrl"],
   ["jellyseerrApiKey", "seerrApiKey"],
   ["autoLoginJellyseerr", "autoLoginSeerr"],

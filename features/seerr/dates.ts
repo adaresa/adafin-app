@@ -1,5 +1,5 @@
 /** How a Seerr page writes a date: "May 1, 2024". */
-export const SEERR_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+const SEERR_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "long",
   day: "numeric",

@@ -2,7 +2,7 @@
  * The languages Adafin is shown in. To add one, add its catalogue to
  * `translations/` and `i18n.ts`, then list it here.
  */
-export const SHIPPED_LANGUAGES: readonly string[] = ["en"];
+const SHIPPED_LANGUAGES: readonly string[] = ["en"];
 
 export const isShippedLanguage = (language: string): boolean =>
   SHIPPED_LANGUAGES.includes(language);

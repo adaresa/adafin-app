@@ -472,7 +472,7 @@ export type AutoSubtitleTrackIdentity = {
   isForced: boolean;
 };
 
-export const subtitleTrackIdentity = (
+const subtitleTrackIdentity = (
   sub: MediaStream,
 ): AutoSubtitleTrackIdentity => ({
   language: sub.Language ?? null,

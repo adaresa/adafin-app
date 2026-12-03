@@ -100,7 +100,7 @@ function deleteSidecars(
 /**
  * Delete a video file and all associated files (subtitles, trickplay, etc.)
  */
-export function deleteVideoFile(filePath: string): void {
+function deleteVideoFile(filePath: string): void {
   try {
     const videoFile = new File(filePathToUri(filePath));
     if (videoFile.exists) {

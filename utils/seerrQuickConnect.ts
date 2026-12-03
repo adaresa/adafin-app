@@ -141,7 +141,7 @@ export const seerrPasswordNeeded = (
 ): boolean => quickConnectEnabled !== true || signInFailed;
 
 /** The two clients wired into the four steps. */
-export const quickConnectSteps = (
+const quickConnectSteps = (
   seerr: SeerrApi,
   api: Api,
   stillCurrent: () => boolean,

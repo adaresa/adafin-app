@@ -63,7 +63,7 @@ const safe = (segment: string) => segment.replace(/[^A-Za-z0-9._-]/g, "_");
 const ownerSegments = (owner: string) => owner.split("|").map(safe);
 
 /** The store's root. Not created until something is downloaded. */
-export const storeRoot = (): Directory =>
+const storeRoot = (): Directory =>
   Platform.OS === "ios"
     ? new Directory(
         Paths.document.parentDirectory,

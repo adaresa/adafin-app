@@ -1177,11 +1177,11 @@ function useProtectedRoute(user: UserDto | null, loaded = false) {
   }, [user, segments, loaded]);
 }
 
-export function getTokenFromStorage(): string | null {
+function getTokenFromStorage(): string | null {
   return storage.getString("token") || null;
 }
 
-export function getUserFromStorage(): UserDto | null {
+function getUserFromStorage(): UserDto | null {
   const userStr = storage.getString("user");
   if (userStr) {
     try {

@@ -38,7 +38,7 @@ const mobileBadgeBase: ViewStyle = {
  * watched items, or items with no unplayed count, so it is safe to mount
  * unconditionally as an overlay.
  */
-export const UnplayedCountBadge: React.FC<{ item: BaseItemDto }> = React.memo(
+const UnplayedCountBadge: React.FC<{ item: BaseItemDto }> = React.memo(
   ({ item }) => {
     if (!isAggregateType(item)) return null;
     if (item.UserData?.Played) return null;
