@@ -28,6 +28,7 @@
     "i18n:fix-unused": "bun scripts/check-i18n-keys.ts --fix-unused",
     "test:unit": "jest",
     "test:coverage": "jest --coverage",
+    "test:flows": "jest --config jest.flows.config.js",
     "e2e:smoke": "python3 e2e/bench/maestro.py --flow e2e/suites/cast/flows/smoke-launch.yml",
     "e2e:setup": "python3 e2e/suites/syncplay/setup.py",
     "e2e:seed": "python3 e2e/suites/syncplay/seed.py",

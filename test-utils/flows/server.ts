@@ -1,0 +1,72 @@
+/**
+ * The flow tests' server, as `e2e/flows/server.py` seeded it: its addresses,
+ * test accounts and the ids of what it holds.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** How long a flow waits for the server to answer before it fails. */
+export const FLOW_WAIT_MS = 15_000;
+
+export interface FlowAccount {
+  readonly name: string;
+  readonly password: string;
+  readonly id: string;
+}
+
+export interface FlowItem {
+  readonly id: string;
+  readonly runTimeTicks?: number;
+}
+
+export interface FlowServer {
+  /** Jellyfin behind the front, with the capability document, the manhwa bridge and Komga. */
+  readonly url: string;
+  /** The same Jellyfin on its own port: a stock server, no capability document. */
+  readonly stockUrl: string;
+  readonly seerrUrl: string;
+  readonly serverId: string;
+  readonly version: string;
+  readonly users: { readonly root: FlowAccount; readonly viewer: FlowAccount };
+  readonly libraries: Readonly<Record<string, string>>;
+  readonly movies: Readonly<Record<string, FlowItem>>;
+  readonly series: { readonly name: string; readonly id: string };
+  readonly episodes: readonly (FlowItem & {
+    readonly name: string;
+    readonly index: number;
+  })[];
+  readonly manhwa: {
+    readonly seriesId: string;
+    readonly title: string;
+    readonly books: readonly {
+      readonly id: string;
+      readonly number: string;
+      readonly pages: number;
+    }[];
+  };
+}
+
+const SERVER_FILE = join(
+  __dirname,
+  "..",
+  "..",
+  "e2e",
+  "flows",
+  ".state",
+  "server.json",
+);
+
+let cached: FlowServer | undefined;
+
+/** The seeded server; throws with the command to run when there is none. */
+export const flowServer = (): FlowServer => {
+  if (cached) return cached;
+  try {
+    cached = JSON.parse(readFileSync(SERVER_FILE, "utf8")) as FlowServer;
+  } catch {
+    throw new Error(
+      "No flow test server: start it with `bun run e2e:flows:up`, then run `bun run test:flows`.",
+    );
+  }
+  return cached;
+};
