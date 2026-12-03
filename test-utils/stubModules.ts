@@ -35,11 +35,6 @@ export const wifiSsidModule = {
   openLocationSettings: () => {},
 };
 
-/** `@/providers/InactivityProvider` without the idle timer. */
-export const inactivityModule = {
-  useInactivity: () => ({ resetInactivityTimer: () => {} }),
-};
-
 /** `expo` without the native MPV module that `codecSupport` probes. */
 export const expoWithoutNativeModule = {
   requireOptionalNativeModule: () => null,

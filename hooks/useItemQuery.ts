@@ -6,13 +6,6 @@ import { Platform } from "react-native";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
-// Helper to exclude specific fields
-export const excludeFields = (fieldsToExclude: ItemFields[]) => {
-  return Object.values(ItemFields).filter(
-    (field) => !fieldsToExclude.includes(field),
-  );
-};
-
 type ExtraQueryOptions = {
   gcTime?: number;
   staleTime?: number;

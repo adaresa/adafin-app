@@ -211,18 +211,6 @@ export async function deleteAccountCredential(
 }
 
 /**
- * Check if credentials exist for a specific account.
- */
-export async function hasAccountCredential(
-  serverUrl: string,
-  userId: string,
-): Promise<boolean> {
-  const key = credentialKey(serverUrl, userId);
-  const stored = await SecureStore.getItemAsync(key);
-  return stored !== null;
-}
-
-/**
  * Add or update an account in a server's accounts list.
  */
 export function addAccountToServer(
