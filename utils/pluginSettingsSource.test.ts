@@ -216,6 +216,21 @@ describe("readPluginSettings", () => {
     expect(asked).toEqual([RESOLVED_SETTINGS_PATH, LEGACY_CONFIG_PATH]);
   });
 
+  // Each launch and foreground asked both routes of a server without the
+  // plugin. The stored configuration is still asked, so a plugin installed
+  // since is found at once.
+  test("asks a server without the plugin for the stored configuration only, after that", async () => {
+    const { api, asked } = server({});
+    await readPluginSettings(api);
+
+    expect(await readPluginSettings(api)).toBeUndefined();
+    expect(asked).toEqual([
+      RESOLVED_SETTINGS_PATH,
+      LEGACY_CONFIG_PATH,
+      LEGACY_CONFIG_PATH,
+    ]);
+  });
+
   test("a server that cannot be reached has not said it has no plugin", async () => {
     // The two must not look the same to the caller. Refreshing runs on every
     // foreground, so treating a flaky network as "no plugin here" would unlock
