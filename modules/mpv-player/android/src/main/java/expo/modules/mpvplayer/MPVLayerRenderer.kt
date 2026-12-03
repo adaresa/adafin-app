@@ -281,10 +281,11 @@ class MPVLayerRenderer(
             // Hardware decoder codecs (shared)
             mpv?.setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
 
-            // Pause on initial cache fill (shared default). The actual
-            // cache mode, cache-secs, and demuxer cache sizes come from
-            // user preferences and are applied per-load in load().
-            mpv?.setOptionString("cache-pause-initial", "yes")
+            // No cache-pause-initial, as on iOS: it held the first frame
+            // until a second of stream was buffered (about 0.4 s on the
+            // emulator). A real underrun still pauses for the cache
+            // (cache-pause, on by default). Cache mode, cache-secs and the
+            // demuxer cache sizes come from the user's settings in load().
 
             // Hardware decode path + TV-only memory options. Demuxer cache
             // sizes and cache-secs are NOT set here — they come from user
@@ -634,9 +635,8 @@ class MPVLayerRenderer(
         val savedAid = getCurrentAudioTrack()
         val savedSid = getCurrentSubtitleTrack()
 
-        // Full reload at the cached position. With keep-open=always +
-        // cache-pause-initial=yes, mpv seeks to the position and holds on the
-        // first decoded frame, so a paused frame reappears.
+        // Full reload at the cached position. mpv seeks there and shows the
+        // first decoded frame even while paused, so a paused frame reappears.
         load(
             VideoLoadConfig(
                 url = url,
