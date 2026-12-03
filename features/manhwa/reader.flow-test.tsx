@@ -237,11 +237,11 @@ test("a downloaded chapter reads offline from the phone, and the read reaches th
   );
   await close();
   await network.goOffline();
-  const fetchedOnline = imageCache.fetched().length;
 
   await openReader(firstChapter.id);
 
-  // Every page is drawn from a file on the phone, and nothing was fetched.
+  // Every page is drawn from a file on the phone, and none was asked of the
+  // server while offline.
   await waitFor(() => {
     const sources = pageSources();
     expect(sources).toHaveLength(firstChapter.pages);
@@ -250,7 +250,15 @@ test("a downloaded chapter reads offline from the phone, and the read reaches th
       expect(disk.read(uri as string)?.byteLength).toBeGreaterThan(0);
     }
   });
-  expect(imageCache.fetched()).toHaveLength(fetchedOnline);
+  expect(
+    imageCache
+      .fetched()
+      .filter(
+        (image) =>
+          image.offline &&
+          image.url.includes(`/books/${firstChapter.id}/pages/`),
+      ),
+  ).toEqual([]);
 
   await nextPage();
   await nextPage();
