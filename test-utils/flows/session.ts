@@ -11,6 +11,7 @@ import type {
 import {
   getAuthenticationApi,
   getSessionApi,
+  getShowApi,
   getUserDataApi,
 } from "@jellyfin/sdk/lib/utils/api";
 import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
@@ -143,3 +144,29 @@ export const appSessions = (): Promise<SessionInfoDto[]> =>
     });
     return data;
   });
+
+/** What the server holds for `account` and this item: progress, played. */
+export const userData = (
+  itemId: string,
+  account: FlowAccount = flowServer().users.root,
+) =>
+  elsewhere(async ({ api, user }) => {
+    const { data } = await getUserDataApi(api).getItemUserData({
+      itemId,
+      userId: user.Id,
+    });
+    return data;
+  }, account);
+
+/** The episode the server offers next in a show, for `account`. */
+export const nextUp = (
+  seriesId: string,
+  account: FlowAccount = flowServer().users.root,
+) =>
+  elsewhere(async ({ api, user }) => {
+    const { data } = await getShowApi(api).getNextUp({
+      userId: user.Id,
+      seriesId,
+    });
+    return data.Items?.[0];
+  }, account);

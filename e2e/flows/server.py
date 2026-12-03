@@ -198,6 +198,11 @@ def seed_jellyfin():
         jellyfin("/Startup/Complete", "POST")
     admin = jellyfin("/Users/AuthenticateByName", "POST", {"Username": ADMIN, "Pw": PASSWORD})
     token = admin["AccessToken"]
+    # Jellyfin keeps no resume point in an item shorter than this (300 s by default),
+    # and the test clips run under a minute.
+    configuration = jellyfin("/System/Configuration", token=token)
+    configuration["MinResumeDurationSeconds"] = 5
+    jellyfin("/System/Configuration", "POST", configuration, token)
     viewer = jellyfin("/Users/New", "POST", {"Name": VIEWER, "Password": PASSWORD}, token)
     for user in (admin["User"], viewer):
         policy = dict(user.get("Policy") or {})
