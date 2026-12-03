@@ -14,10 +14,29 @@ type Removal = (event: {
   repeat: () => void;
 }) => void;
 
+interface HeaderSearchBarOptions {
+  onChangeText?: (event: { nativeEvent: { text: string } }) => void;
+  onSearchButtonPress?: (event: { nativeEvent: { text: string } }) => void;
+}
+
 const state: {
   params: Record<string, string>;
   removal?: { held: boolean; onRemove?: Removal };
-} = { params: {} };
+  /** What the screen last set on its header, as `navigation.setOptions` merges it. */
+  header: { headerSearchBarOptions?: HeaderSearchBarOptions };
+} = { params: {}, header: {} };
+
+const navigation = {
+  setOptions: (options: object) => {
+    state.header = { ...state.header, ...options };
+  },
+  addListener: () => () => {},
+  removeListener: () => {},
+  getState: () => ({ routes: [] }),
+  reset: () => {},
+  isFocused: () => true,
+  canGoBack: () => false,
+};
 
 export const route = {
   /** Opens the screen on `params`, as the route's search params. */
@@ -41,9 +60,19 @@ export const route = {
       }
     });
   },
+  /** Types into the header's search field, the system's own on iOS. */
+  async search(text: string) {
+    const options = state.header.headerSearchBarOptions;
+    if (!options?.onChangeText)
+      throw new Error("No search field in the header");
+    await act(async () => {
+      options.onChangeText?.({ nativeEvent: { text } });
+    });
+  },
   reset() {
     state.params = {};
     state.removal = undefined;
+    state.header = {};
   },
 };
 
@@ -52,6 +81,7 @@ export const expoRouterModule = {
   // Plain values the router re-exports from React Navigation.
   DarkTheme: jest.requireActual("@react-navigation/native").DarkTheme,
   Stack: { Screen: () => null },
+  useNavigation: () => navigation,
   useLocalSearchParams: () => state.params,
   // The screen under test is the one on top.
   useIsFocused: () => true,
