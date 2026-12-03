@@ -151,8 +151,10 @@ test("leaving the player stops the session and leaves the resume point on the se
     ),
   );
   expect(fakePlayer.calls()).toContain("destroy");
-  const [left] = await appSessions();
-  expect(left?.NowPlayingItem).toBeUndefined();
+  await onServer(async () => {
+    const [left] = await appSessions();
+    expect(left?.NowPlayingItem).toBeUndefined();
+  });
 });
 
 test("a film left part-way on another device plays on from there", async () => {
