@@ -140,7 +140,7 @@ export const SeriesDetailScreen: React.FC = () => {
   const { showActionSheetWithOptions } = useActionSheet();
   const { session, access, server, userId } = useManhwaContext();
   const library = useManhwaLibrary();
-  const chapters = useManhwaChapters(seriesId);
+  const chapters = useManhwaChapters(seriesId, library);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<ChapterOrder>(readOrder);
   const records = useDownloadRecords();

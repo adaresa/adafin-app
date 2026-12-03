@@ -1,0 +1,43 @@
+import {
+  MANHWA_LIBRARY_REFRESH_MS,
+  MANHWA_LIBRARY_STALE_MS,
+} from "@/constants/Manhwa";
+import type { Chapter } from "@/features/manhwa/api/chapters";
+
+/**
+ * How the library stays fresh on a screen. Read polls it once a minute while
+ * in front, where new chapters show; every other screen uses the cached answer
+ * for minutes and never polls.
+ */
+export const libraryFreshness = ({
+  poll,
+  focused,
+}: {
+  poll: boolean;
+  focused: boolean;
+}): { staleTime: number; refetchInterval: number | false } => ({
+  staleTime: poll ? MANHWA_LIBRARY_REFRESH_MS : MANHWA_LIBRARY_STALE_MS,
+  refetchInterval: poll && focused ? MANHWA_LIBRARY_REFRESH_MS : false,
+});
+
+/**
+ * Whether a cached chapter list is behind the library: the library, asked
+ * since, counts more chapters than the list holds. The list is then asked
+ * again however fresh it is, so a new chapter the library shows is on the
+ * series page too. Asked once: the answer is newer than the library after.
+ */
+export const chaptersBehindLibrary = ({
+  chapters,
+  chaptersAt,
+  libraryCount,
+  libraryAt,
+}: {
+  chapters: readonly Chapter[] | undefined;
+  chaptersAt: number;
+  libraryCount: number | undefined;
+  libraryAt: number;
+}): boolean =>
+  chapters !== undefined &&
+  libraryCount !== undefined &&
+  libraryAt > chaptersAt &&
+  libraryCount > chapters.length;

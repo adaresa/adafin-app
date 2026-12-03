@@ -25,8 +25,21 @@ export const MANHWA_RETRY_MAX_MS = 30_000;
 /** How many times a library or chapter query is retried while unavailable. */
 export const MANHWA_QUERY_RETRIES = 3;
 
-/** The library refreshes this often while its screen is in front, as the web hub does. */
+/**
+ * The library refreshes this often while Read is in front, as the web hub
+ * does; that is where new chapters show. Read also counts a library this old
+ * as stale when it opens.
+ */
 export const MANHWA_LIBRARY_REFRESH_MS = 60_000;
+
+/**
+ * How long the library and a chapter list count as fresh everywhere else: the
+ * series page, the reader and Search use the cached answer and ask again only
+ * after this. A return to the foreground marks both stale at once, so a read
+ * on another device shows when the next screen opens.
+ */
+export const MANHWA_LIBRARY_STALE_MS = 5 * 60_000;
+export const MANHWA_CHAPTERS_STALE_MS = 5 * 60_000;
 
 /** Komga's page size for a chapter list, as the web hub asks. */
 export const MANHWA_CHAPTER_PAGE_SIZE = 500;

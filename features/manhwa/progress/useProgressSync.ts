@@ -2,7 +2,10 @@ import NetInfo from "@react-native-community/netinfo";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useContext, useEffect } from "react";
-import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
+import {
+  manhwaQueryKeys,
+  markManhwaListsStale,
+} from "@/features/manhwa/api/queryKeys";
 import { manhwaAccessAtom } from "@/features/manhwa/session/state";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { registerProgressTask } from "./backgroundTask";
@@ -15,7 +18,10 @@ import { flushProgress, onProgressSettled } from "./progressSync";
  * run (`backgroundTask.ts`) once a session has worked. When the server keeps a
  * different read than the one sent (409, 400, 404, 403), that series' chapter
  * list and the library are refetched so the screens show the server's copy.
- * Mounted once, by `useAdaFinSession`.
+ * Each return to the foreground also marks every library and chapter list
+ * stale, without asking for any: they are fresh for minutes otherwise, and a
+ * read on another device happened while the app was away. Mounted once, by
+ * `useAdaFinSession`.
  */
 export const useProgressSync = () => {
   // Read softly: the tabs layout also renders in specs without a client, and
@@ -43,6 +49,11 @@ export const useProgressSync = () => {
       stopNetInfo();
     };
   }, []);
+
+  useEffect(() => {
+    if (!queryClient) return;
+    return onAppForeground(() => void markManhwaListsStale(queryClient));
+  }, [queryClient]);
 
   useEffect(
     () =>
