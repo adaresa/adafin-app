@@ -944,7 +944,7 @@ export default function DirectPlayerPage() {
     // reportPlaybackProgress dereferences its argument immediately. Read it
     // instead of casting so a gap between the item and its stream can't reject.
     const progressInfo = currentPlayStateInfo();
-    if (!progressInfo || !stream) return;
+    if (!progressInfo) return;
     reportProgress(stream, progressInfo);
     // isPlaying is what makes a transition land here: currentPlayStateInfo
     // reads the play state through a ref, so its identity does not change
@@ -1056,7 +1056,7 @@ export default function DirectPlayerPage() {
       lastProgressReportTimeRef.current = now;
 
       const progressInfo = currentPlayStateInfo();
-      if (!progressInfo || !stream) return;
+      if (!progressInfo) return;
       reportProgress(stream, progressInfo);
     },
     [
