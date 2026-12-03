@@ -1,0 +1,62 @@
+# Device smoke flow for the native player, against the flow test server (`bun run e2e:flows:up`):
+# signs in, opens a film, plays it on the real player for a while, leaves it, and checks that
+# the server recorded where it was left. Needs a release build of the app (a debug build is a
+# dev client waiting for Metro) and an Android emulator, which reaches the server at 10.0.2.2.
+# Run with: python3 e2e/bench/maestro.py --flows --flow e2e/flows/maestro/native-player.yml
+# The device speaks English here: the sign-in fields and the Play button are found by text.
+appId: com.kvaus.adafin
+---
+# The film starts from its beginning, whatever an earlier run left.
+- runScript:
+    file: server.js
+    env:
+      STEP: reset
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: login-server-url
+    timeout: 60000
+- tapOn:
+    id: login-server-url
+- inputText: ${SERVER_URL}
+- tapOn:
+    id: login-connect
+- extendedWaitUntil:
+    visible: Username
+    timeout: 30000
+- tapOn: Username
+- inputText: ${USERNAME}
+- tapOn: Password
+- inputText: ${PASSWORD}
+- hideKeyboard:
+    optional: true
+- tapOn: Log in
+- extendedWaitUntil:
+    visible:
+      id: intro-done
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: intro-done
+    optional: true
+# The film's page, by the app's own link.
+- openLink: adafin://items/page?id=${MOVIE_ID}
+- extendedWaitUntil:
+    visible: Play
+    timeout: 30000
+- tapOn: Play
+# About twenty seconds on the player: past the server's least resume point, and two
+# progress reports.
+- extendedWaitUntil:
+    visible: "never shown: the flow waits its full time here"
+    timeout: 20000
+    optional: true
+- back
+- runScript:
+    file: server.js
+    env:
+      STEP: check
+- assertTrue: ${output.positionSeconds >= 10}

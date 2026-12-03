@@ -1,0 +1,104 @@
+/**
+ * Flow: Home, against the flow test server (`bun run e2e:flows:up`, then
+ * `bun run test:flows`). The phone Home renders whole, from the server's
+ * answers; what the user watched or read elsewhere is set on the server first.
+ */
+import { screen, waitFor } from "@testing-library/react-native";
+import { HomeScreen } from "@/features/home/HomeScreen";
+import { renderSignedIn } from "@/test-utils/flows/app";
+import { resetReading, setChapterRead } from "@/test-utils/flows/manhwa";
+import { cardTitles } from "@/test-utils/flows/screen";
+import { flowServer } from "@/test-utils/flows/server";
+import {
+  resetVideoUserData,
+  setDateAdded,
+  setUserData,
+} from "@/test-utils/flows/session";
+import { clearMmkv } from "@/test-utils/mmkv";
+
+jest.mock(
+  "@/providers/GlobalModalProvider",
+  () => jest.requireActual("@/test-utils/appProviders").globalModalModule,
+);
+jest.mock("@/providers/IntroSheetProvider", () => ({
+  useIntroSheet: () => ({ showIntro: () => {} }),
+}));
+// Downloads are their own flow; here nothing is downloaded.
+jest.mock(
+  "@/providers/DownloadProvider",
+  () => jest.requireActual("@/test-utils/appProviders").downloadModule,
+);
+
+const server = flowServer();
+const SECOND_TICKS = 10_000_000;
+const HOUR_MS = 60 * 60 * 1000;
+const hoursAgo = (hours: number) =>
+  new Date(Date.now() - hours * HOUR_MS).toISOString();
+
+const CONTINUE = "adafin.home.continue";
+const RECENTLY_ADDED = "adafin.home.recently_added";
+
+let app: Awaited<ReturnType<typeof renderSignedIn>> | undefined;
+let restoreDates: (() => Promise<void>) | undefined;
+
+beforeEach(async () => {
+  await resetVideoUserData();
+  await resetReading();
+});
+
+afterEach(async () => {
+  await app?.end();
+  app = undefined;
+  await restoreDates?.();
+  restoreDates = undefined;
+  clearMmkv();
+});
+
+test("a first visit shows what the server recently added, and nothing to continue", async () => {
+  app = await renderSignedIn(<HomeScreen />);
+
+  await screen.findByText(RECENTLY_ADDED);
+  expect(cardTitles(RECENTLY_ADDED).sort()).toEqual([
+    "Flow Movie",
+    "Flow Short",
+    "Flow Show",
+  ]);
+  expect(screen.queryByText(CONTINUE)).toBeNull();
+});
+
+test("Continue holds what was left unfinished on other devices, newest first: a chapter, the next episode, a film", async () => {
+  await setUserData([server.movies["Flow Movie"].id], {
+    PlaybackPositionTicks: 24 * SECOND_TICKS,
+    LastPlayedDate: hoursAgo(3),
+  });
+  await setUserData([server.episodes[0].id], {
+    Played: true,
+    LastPlayedDate: hoursAgo(2),
+  });
+  // Both later episodes arrived after the show was watched. Said here, not
+  // left to the seed: the server dates them from the files it keeps between
+  // resets, so "after you watched" would otherwise depend on the clock.
+  const [, crossing, departure] = server.episodes;
+  restoreDates = await setDateAdded([crossing.id, departure.id], hoursAgo(1));
+  await setChapterRead(server.manhwa.books[0].id, 2);
+
+  app = await renderSignedIn(<HomeScreen />);
+
+  // The chapter needs the manhwa session first, so the row fills in stages.
+  await waitFor(() =>
+    expect(cardTitles(CONTINUE)).toEqual([
+      "Flow Manhwa",
+      "Flow Show",
+      "Flow Movie",
+    ]),
+  );
+  // The show's card offers its next episode, not the one watched.
+  expect(
+    screen.getByLabelText(/^Flow Show, .*, Crossing, adafin\.media\.next_up$/),
+  ).toBeTruthy();
+  // The featured hero leads with what is new in a title being watched: the
+  // show's two episodes that arrived after the one watched.
+  expect(
+    screen.getByLabelText(/^adafin\.home\.hero_new_episodes, Flow Show/),
+  ).toBeTruthy();
+});
