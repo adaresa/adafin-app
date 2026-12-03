@@ -14,6 +14,25 @@ export interface SeerrRequest {
   requestedBy: { id: number; displayName?: string; jellyfinUsername?: string };
 }
 
+/**
+ * Waits until Seerr knows the session it just handed out. Right after a
+ * sign-in, about one request in a hundred still finds no session behind the
+ * cookie and is refused with a 403; `/auth/me` answering says it is there.
+ */
+const sessionTaken = async (seerrUrl: string, cookie: string) => {
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    const me = await testerFetch(`${seerrUrl}/api/v1/auth/me`, {
+      headers: { Cookie: cookie },
+    });
+    if (me.ok) return;
+    if (Date.now() > deadline) {
+      throw new Error(`Seerr does not know its new session: ${me.status}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+};
+
 /** Runs `work` with a Seerr session of the administrator, signed out after. */
 const asAdmin = async <T>(
   work: (
@@ -42,6 +61,7 @@ const asAdmin = async <T>(
     return response;
   };
   try {
+    await sessionTaken(seerrUrl, cookie);
     return await work(call);
   } finally {
     await call("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
