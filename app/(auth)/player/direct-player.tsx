@@ -303,8 +303,12 @@ export default function DirectPlayerPage() {
   // api, and a handler captured while either was different would keep
   // reporting through the stale one for the rest of playback.
   const reportProgressRef = useRef(playbackManager.reportPlaybackProgress);
+  const saveLocalProgressRef = useRef(
+    playbackManager.saveLocalPlaybackProgress,
+  );
   useEffect(() => {
     reportProgressRef.current = playbackManager.reportPlaybackProgress;
+    saveLocalProgressRef.current = playbackManager.saveLocalPlaybackProgress;
   });
 
   const { audioIndex, subtitleIndex } = resolveRouteTrackIndexes({
@@ -735,7 +739,7 @@ export default function DirectPlayerPage() {
   const reportedStopKeyRef = useRef<string | null>(null);
 
   const reportPlaybackStopped = useCallback(async () => {
-    if (!item?.Id || !stream || !api || !isConnected) return;
+    if (!item?.Id || !stream) return;
     // Leaving the player reports "stopped" twice: once from the remove guard
     // (via stop()) and once from the unmount cleanup backstop. Dedupe
     // per session — not a plain boolean, since the component survives in-place
@@ -743,8 +747,16 @@ export default function DirectPlayerPage() {
     // have no PlaySessionId, so fall back to the item id.
     const stopKey = stream.sessionId || item.Id;
     if (reportedStopKeyRef.current === stopKey) return;
-    reportedStopKeyRef.current = stopKey;
     const currentTimeInTicks = getSessionPositionTicks();
+    // A download keeps where it was left, whether or not the stop can reach
+    // the server: offline, that is what syncs back once it answers. Without
+    // it the download keeps the last heartbeat, up to 10 s earlier.
+    saveLocalProgressRef.current({
+      ItemId: item.Id,
+      PositionTicks: currentTimeInTicks,
+    });
+    if (!api || !isConnected) return;
+    reportedStopKeyRef.current = stopKey;
     try {
       await getSessionApi(api).reportPlaybackStopped({
         playbackStopInfo: {

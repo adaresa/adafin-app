@@ -149,6 +149,7 @@ jest.mock("@/hooks/useOrientation", () => ({
 jest.mock("@/hooks/usePlaybackManager", () => ({
   usePlaybackManager: () => ({
     reportPlaybackProgress: mockReportProgress,
+    saveLocalPlaybackProgress: () => {},
     nextItem: null,
     previousItem: null,
   }),
