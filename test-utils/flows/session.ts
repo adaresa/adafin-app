@@ -10,6 +10,8 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import {
   getAuthenticationApi,
+  getItemUpdateApi,
+  getLibraryApi,
   getSessionApi,
   getShowApi,
   getUserDataApi,
@@ -145,6 +147,39 @@ export const resetVideoUserData = (
       await getUserDataApi(api).markUnplayedItem({ itemId, userId: user.Id });
     }
   }, account);
+};
+
+/**
+ * Says the server added these items at `date`, as the administrator edits
+ * them. What is "new since you watched" is read from it, and Jellyfin takes it
+ * from the files, which the seed keeps between resets: a test that depends on
+ * it sets it. Returns what puts the dates back; call it in `afterEach`.
+ */
+export const setDateAdded = async (
+  itemIds: readonly string[],
+  date: string,
+): Promise<() => Promise<void>> => {
+  const setTo = (dates: ReadonlyMap<string, string>) =>
+    elsewhere(async ({ api, user }) => {
+      const before = new Map<string, string>();
+      for (const [itemId, dateCreated] of dates) {
+        // The whole item, as the server's metadata editor sends it back.
+        const { data: item } = await getLibraryApi(api).getItem({
+          itemId,
+          userId: user.Id,
+        });
+        before.set(itemId, item.DateCreated ?? dateCreated);
+        await getItemUpdateApi(api).updateItem({
+          itemId,
+          baseItemDto: { ...item, DateCreated: dateCreated },
+        });
+      }
+      return before;
+    });
+  const before = await setTo(new Map(itemIds.map((id) => [id, date])));
+  return async () => {
+    await setTo(before);
+  };
 };
 
 /**

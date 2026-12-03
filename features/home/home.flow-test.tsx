@@ -9,7 +9,11 @@ import { renderSignedIn } from "@/test-utils/flows/app";
 import { resetReading, setChapterRead } from "@/test-utils/flows/manhwa";
 import { cardTitles } from "@/test-utils/flows/screen";
 import { flowServer } from "@/test-utils/flows/server";
-import { resetVideoUserData, setUserData } from "@/test-utils/flows/session";
+import {
+  resetVideoUserData,
+  setDateAdded,
+  setUserData,
+} from "@/test-utils/flows/session";
 import { clearMmkv } from "@/test-utils/mmkv";
 
 jest.mock(
@@ -35,6 +39,7 @@ const CONTINUE = "adafin.home.continue";
 const RECENTLY_ADDED = "adafin.home.recently_added";
 
 let app: Awaited<ReturnType<typeof renderSignedIn>> | undefined;
+let restoreDates: (() => Promise<void>) | undefined;
 
 beforeEach(async () => {
   await resetVideoUserData();
@@ -44,6 +49,8 @@ beforeEach(async () => {
 afterEach(async () => {
   await app?.end();
   app = undefined;
+  await restoreDates?.();
+  restoreDates = undefined;
   clearMmkv();
 });
 
@@ -68,6 +75,11 @@ test("Continue holds what was left unfinished on other devices, newest first: a 
     Played: true,
     LastPlayedDate: hoursAgo(2),
   });
+  // Both later episodes arrived after the show was watched. Said here, not
+  // left to the seed: the server dates them from the files it keeps between
+  // resets, so "after you watched" would otherwise depend on the clock.
+  const [, crossing, departure] = server.episodes;
+  restoreDates = await setDateAdded([crossing.id, departure.id], hoursAgo(1));
   await setChapterRead(server.manhwa.books[0].id, 2);
 
   app = await renderSignedIn(<HomeScreen />);
@@ -85,7 +97,7 @@ test("Continue holds what was left unfinished on other devices, newest first: a 
     screen.getByLabelText(/^Flow Show, .*, Crossing, adafin\.media\.next_up$/),
   ).toBeTruthy();
   // The featured hero leads with what is new in a title being watched: the
-  // show's episodes after the one watched.
+  // show's two episodes that arrived after the one watched.
   expect(
     screen.getByLabelText(/^adafin\.home\.hero_new_episodes, Flow Show/),
   ).toBeTruthy();
