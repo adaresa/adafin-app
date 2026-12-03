@@ -50,4 +50,5 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
   "settings/about/player": { key: "adafin.about.player_title" },
   "settings/about/license": null,
   "settings/about/design-gallery": null,
+  "settings/about/perf-trace": { text: "Performance trace" },
 };

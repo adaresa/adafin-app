@@ -17,6 +17,7 @@ import { liveTvBitrateRequest } from "@/utils/bitrate";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
+import { perfBegin } from "@/utils/perf/trace";
 import { resetStillWatchingSession } from "@/utils/stillWatching";
 
 interface PlayMediaOptions {
@@ -102,6 +103,10 @@ export const usePlayMedia = () => {
         return;
       }
 
+      // Performance trace: the wait for the first frame starts at the tap.
+      perfBegin("player.firstFrame", {
+        resume: Boolean(req.playbackPositionTicks),
+      });
       // Moved from PlayButton.goToPlayer: a fresh play starts a new "Still
       // watching?" session and cancels any active shuffle queue.
       resetStillWatchingSession();

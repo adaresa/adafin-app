@@ -1,7 +1,7 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Loader } from "@/components/Loader";
@@ -43,6 +43,7 @@ import useRouter from "@/hooks/useAppRouter";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { readsFromServer } from "@/utils/network/connectivity";
 import { useDeviceOnline } from "@/utils/network/useDeviceOnline";
+import { perfStep } from "@/utils/perf/trace";
 import { type ChapterSource } from "./chapterEnd";
 import { type ReaderPage } from "./pages";
 import { useChapterPages } from "./queries";
@@ -97,6 +98,11 @@ export const ReaderScreen: React.FC = () => {
   const library = useManhwaLibrary();
   const chapters = useManhwaChapters(seriesId || undefined);
   const pages = useChapterPages(bookId);
+  // Performance trace: where the tap's wait for the first page stands.
+  useEffect(() => perfStep("reader.firstPage", "screen"), []);
+  useEffect(() => {
+    if (pages.isSuccess) perfStep("reader.firstPage", "pageList");
+  }, [pages.isSuccess]);
   const [failure, setFailure] = useState<ChapterFailure | null>(null);
   const [reloads, setReloads] = useState(0);
   const { showActionSheetWithOptions } = useActionSheet();

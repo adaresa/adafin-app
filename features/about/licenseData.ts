@@ -30,6 +30,8 @@ export const aboutHrefs = {
   player: { pathname: "/settings/about/player" },
   /** Tide's component gallery, development builds only. */
   designGallery: { pathname: "/settings/about/design-gallery" },
+  /** The performance trace's results, measuring builds only. */
+  perfTrace: { pathname: "/settings/about/perf-trace" },
 } as const;
 
 export interface ResolvedLicense {

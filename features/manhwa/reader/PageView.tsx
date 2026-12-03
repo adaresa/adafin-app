@@ -10,6 +10,7 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { Neutral } from "@/features/manhwa/library/styles";
+import { perfEnd, perfStep } from "@/utils/perf/trace";
 import type { PageLoader } from "./pageLoader";
 import { pageRetryDelay, type ReaderPage, statusTops } from "./pages";
 import type { PageFailure } from "./probe";
@@ -132,8 +133,10 @@ export const PageView = memo(function PageView({
     // The page itself is near or on screen: it goes ahead of prefetches.
     void loader.load(uri, "high").then((result) => {
       if (cancelled) return;
-      if (result === "cached") setStatus("ready");
-      else if (result === "failed") void fail();
+      if (result === "cached") {
+        perfStep("reader.firstPage", "pageCached");
+        setStatus("ready");
+      } else if (result === "failed") void fail();
       // "dropped": the app went to the background; the epoch brings it back.
     });
     return () => {
@@ -195,6 +198,11 @@ export const PageView = memo(function PageView({
           style={{ width, height }}
           accessibilityIgnoresInvertColors
           onLoad={(event) => {
+            // Performance trace: the first page drawn ends the tap's wait.
+            perfEnd("reader.firstPage", {
+              page: page.number,
+              local: Boolean(localUri),
+            });
             const { width: w, height: h } = event.source;
             if (!(page.width && page.height) && w > 0 && h > 0) {
               onMeasured(page.number, h / w);

@@ -41,7 +41,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_WRITE_DEBUG": "1"
+        "EXPO_PUBLIC_WRITE_DEBUG": "1",
+        "EXPO_PUBLIC_PERF_TRACE": "1"
       }
     },
     "preview_tv": {

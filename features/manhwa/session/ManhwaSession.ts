@@ -20,6 +20,7 @@ import {
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
 } from "@/constants/Manhwa";
+import { perfRequest } from "@/utils/perf/trace";
 import type { Limiter } from "./limiter";
 
 export const SESSION_HEADER = "X-Manhwa-Session";
@@ -245,6 +246,7 @@ export class ManhwaSession {
   async #exchangeOnce(): Promise<ExchangeOutcome> {
     const token = this.#options.token();
     if (!token) return { kind: "forbidden", reason: "no_token" };
+    const done = perfRequest("manhwa", this.exchangeUrl);
     try {
       const response = await this.#fetch(this.exchangeUrl, {
         method: "POST",
@@ -261,12 +263,14 @@ export class ManhwaSession {
         await response.text(),
         response.headers.get("Retry-After"),
       );
+      done(response.status);
       if (outcome.kind === "session" && this.#disposed) {
         // Signed out while this was in flight: end the session it opened.
         void this.#postLogout(outcome.sessionId);
       }
       return outcome;
     } catch {
+      done("error");
       return { kind: "retry" };
     }
   }
@@ -321,8 +325,9 @@ export class ManhwaSession {
       const forward = () => controller.abort();
       if (outer?.aborted) controller.abort();
       outer?.addEventListener?.("abort", forward);
+      const done = perfRequest("manhwa", url);
       try {
-        return await this.#fetch(url, {
+        const response = await this.#fetch(url, {
           ...init,
           headers: {
             ...this.#options.gatewayHeaders?.(url),
@@ -332,7 +337,10 @@ export class ManhwaSession {
           credentials: "omit",
           signal: controller.signal,
         });
+        done(response.status);
+        return response;
       } catch (error) {
+        done("error");
         if (outer?.aborted) throw error;
         throw new ManhwaUnavailableError(undefined, undefined);
       } finally {
@@ -374,7 +382,13 @@ export class ManhwaSession {
       },
     });
     if (!response.ok) throw new ManhwaHttpError(response.status);
-    return (await response.json()) as T;
+    // The body streams after the headers: still the network.
+    const done = perfRequest("manhwa", url);
+    try {
+      return (await response.json()) as T;
+    } finally {
+      done("body");
+    }
   }
 
   /**

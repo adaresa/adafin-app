@@ -175,6 +175,8 @@ import {
   type SubtitleSelectablePlayer,
 } from "@/utils/jellyfin/subtitleUtils";
 import { writeErrorLog, writeToLog } from "@/utils/log";
+import { perfPlayerProgress } from "@/utils/perf/player";
+import { perfStep } from "@/utils/perf/trace";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import {
   fetchAndParseSegments,
@@ -1517,6 +1519,7 @@ const NativePlayerProviderInner: React.FC<{
             syncRef.current.notifyBuffering(true);
           }
           sessionRef.current = session;
+          perfStep("player.firstFrame", "present");
           await loadNativePlayerStream(built.config);
         } else {
           // iOS refuses a new player while the one that closed is still
@@ -1537,6 +1540,7 @@ const NativePlayerProviderInner: React.FC<{
             lockOrientation(currentSettings.defaultVideoOrientation);
           }
           sessionRef.current = session;
+          perfStep("player.firstFrame", "present");
           await presentNativePlayer(built.config);
         }
       } catch (error) {
@@ -2410,6 +2414,7 @@ const NativePlayerProviderInner: React.FC<{
           );
           return;
         }
+        perfStep("player.firstFrame", "load");
         if (session.localSubtitle?.active) {
           // The swap's loadfile dropped the sub-added sidecar — re-attach it
           // (selection re-applies on onTracksReady) and restore its menu
@@ -2422,6 +2427,8 @@ const NativePlayerProviderInner: React.FC<{
       addNativePlayerListener("onProgress", (payload) => {
         const session = sessionRef.current;
         if (!session || session.awaitingLoad) return;
+        // Performance trace: the first frame, worked out from the clock.
+        if (!payload.trackingOnly) perfPlayerProgress(payload.position);
         // A seek's own tick carries its target, not what the cache holds.
         if (!payload.trackingOnly && payload.duration > 0) {
           session.cachedToEnd =
@@ -2465,6 +2472,7 @@ const NativePlayerProviderInner: React.FC<{
           session.isReady = payload.isReadyToSeek;
         }
         if (typeof payload.isLoading === "boolean") {
+          if (!payload.isLoading) perfStep("player.firstFrame", "fileLoaded");
           session.isBuffering = payload.isLoading;
           if (syncRef.current.enabled)
             syncBufferingReporter.update(payload.isLoading, session.isReady);

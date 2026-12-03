@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import { tide, withAlpha } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/design/components/FeaturedHero";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import type { CardModel } from "@/utils/media/cardModel";
+import { perfHomeShown } from "@/utils/perf/startup";
 import {
   cardsFor,
   continueCard,
@@ -73,6 +75,12 @@ export function HomeScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const { feed } = home;
+  // Performance trace: a cold start ends when the first rows are drawn.
+  useEffect(() => {
+    if (PERF_TRACE_ENABLED && !home.loading && !offline) {
+      requestAnimationFrame(perfHomeShown);
+    }
+  }, [home.loading, offline]);
 
   const hero = useMemo(
     () =>

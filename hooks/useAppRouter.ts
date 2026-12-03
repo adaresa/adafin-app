@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { perfNavigation } from "@/utils/perf/trace";
 
 /**
  * Drop-in replacement for expo-router's useRouter that automatically
@@ -56,6 +57,7 @@ export function useAppRouter() {
           return;
         pushInFlightRef.current = true;
       }
+      perfNavigation(href);
       try {
         if (typeof href === "string") {
           router.push(href as any);
