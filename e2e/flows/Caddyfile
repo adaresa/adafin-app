@@ -1,0 +1,60 @@
+# The production Caddyfile's app routes (adafin repo, stacks/jellyfin/Caddyfile), over plain
+# HTTP on the loopback. Keep the manhwa and capability routes in step with it.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	# The Android emulator reaches the host as 10.0.2.2. The bridge accepts writes from one
+	# origin only, so that address is rewritten to it, as production does for its other names.
+	@emulator_origin header Origin http://10.0.2.2:{$FLOWS_PORT}
+	request_header @emulator_origin Origin http://127.0.0.1:{$FLOWS_PORT}
+
+	handle /manhwa/api/logout {
+		@logout_post method POST
+		handle @logout_post {
+			rewrite * /manhwa-auth/logout
+			reverse_proxy bridge:8080
+		}
+		handle {
+			respond 405
+		}
+	}
+	@manhwa_auth path /manhwa-auth/native/exchange /manhwa-auth/link /manhwa-auth/status /manhwa-auth/logout /manhwa-auth/catalog /manhwa-auth/search /manhwa-auth/request /manhwa-auth/browse /manhwa-auth/details /manhwa-auth/metrics /manhwa-auth/v1/library /manhwa-auth/v1/cover
+	handle @manhwa_auth {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy bridge:8080
+	}
+	handle /adafin/v1/capabilities {
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy bridge:8080
+	}
+	handle /manhwa/* {
+		route {
+			request_header -X-Manhwa-Key
+			request_header -X-API-Key
+			forward_auth bridge:8080 {
+				uri /check
+				copy_headers X-Manhwa-Key>X-API-Key
+			}
+			reverse_proxy komga:25600 {
+				header_up -Authorization
+				header_up -X-Manhwa-Session
+				header_up -Cookie
+				header_up -X-Auth-Token
+				header_up -X-Emby-Token
+				header_up -X-Manhwa-Key
+				header_down -Set-Cookie
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy jellyfin:8096
+	}
+}

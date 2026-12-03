@@ -33,6 +33,8 @@
     "e2e:seed": "python3 e2e/suites/syncplay/seed.py",
     "e2e:enrich": "python3 e2e/suites/syncplay/enrich.py",
     "e2e:down": "python3 e2e/suites/syncplay/teardown.py",
+    "e2e:flows:up": "python3 e2e/flows/server.py up",
+    "e2e:flows:down": "python3 e2e/flows/server.py down",
     "e2e:bench:test": "python3 -m unittest discover -s e2e -t e2e",
     "test": "bun run typecheck && bun run test:unit && bun run e2e:bench:test && bun run lint && bun run format && bun run i18n:check && bun run guards && bun run doctor",
     "seerr:types": "bun run scripts/seerr/generate-types.ts",
