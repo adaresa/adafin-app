@@ -4,11 +4,16 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { AxiosAdapter } from "axios";
+import { type AxiosAdapter, AxiosError } from "axios";
 import type React from "react";
 import { toast } from "sonner-native";
+import {
+  SEERR_COOKIES_STORAGE_KEY,
+  SEERR_USER_STORAGE_KEY,
+} from "@/constants/Seerr";
 import { DiscoverSliderType } from "@/features/seerr/types";
 import { writeToLog } from "@/utils/log";
+import { storage } from "@/utils/mmkv";
 import {
   Endpoints,
   SeerrApi,
@@ -245,5 +250,57 @@ describe("useSeerrImageCache", () => {
 
     await waitFor(() => expect(result.current).toBe(api));
     expect(api.cacheImages).toBe(false);
+  });
+});
+
+// A Seerr that answers each path with its status, 200 for any other.
+const answeringWith = (statuses: Record<string, number>) => {
+  const api = new SeerrApi("https://seerr.example");
+  api.axios.defaults.adapter = async (config) => {
+    const path = (config.url ?? "").split("?")[0];
+    const status = statuses[path] ?? 200;
+    const response = { data: {}, status, statusText: "", headers: {}, config };
+    if (status >= 400) {
+      throw new AxiosError(
+        `Request failed with status code ${status}`,
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        null,
+        response,
+      );
+    }
+    return response;
+  };
+  return api;
+};
+
+// Right after a sign-in Seerr can refuse a read with a 403 while the session
+// is still being saved; the same cookie works a moment later.
+describe("a read refused with a 403", () => {
+  const signedIn = () => {
+    storage.setAny(SEERR_USER_STORAGE_KEY, { id: 1 });
+    storage.setAny(SEERR_COOKIES_STORAGE_KEY, ["connect.sid=s%3Aabc"]);
+  };
+  const discover = `${Endpoints.API_V1}${Endpoints.DISCOVER_MOVIES}`;
+  const me = `${Endpoints.API_V1}/auth/me`;
+
+  test("keeps the session while Seerr still knows it", async () => {
+    signedIn();
+    const api = answeringWith({ [discover]: 403, [me]: 200 });
+
+    await expect(api.axios.get(discover)).rejects.toThrow("403");
+
+    expect(storage.get(SEERR_USER_STORAGE_KEY)).toEqual({ id: 1 });
+    expect(storage.get(SEERR_COOKIES_STORAGE_KEY)).toBeDefined();
+  });
+
+  test("ends it once Seerr refuses the session too", async () => {
+    signedIn();
+    const api = answeringWith({ [discover]: 403, [me]: 403 });
+
+    await expect(api.axios.get(discover)).rejects.toThrow("403");
+
+    expect(storage.get(SEERR_USER_STORAGE_KEY)).toBeUndefined();
+    expect(storage.get(SEERR_COOKIES_STORAGE_KEY)).toBeUndefined();
   });
 });
