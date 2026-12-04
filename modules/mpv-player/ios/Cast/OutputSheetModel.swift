@@ -1,8 +1,7 @@
 import Foundation
 
-// The output sheet as a value: what it shows follows from the target state and from the screen that
-// opened it, so both platforms draw the same sheet and the tests read it without a UI. The same model as
-// OutputSheetModel.kt.
+// The output sheet as a value, from the target state and the screen that opened it: both platforms
+// draw the same sheet and tests read it without a UI. Same model as OutputSheetModel.kt.
 
 /// Whether discovery can run: Android needs Play Services; iOS always can.
 enum PlayServicesStatus: Equatable {
@@ -13,7 +12,6 @@ enum ThisDeviceKind: Equatable {
   case phone, tablet
 }
 
-/// The AirPlay row, with the name of the route in use when there is one.
 struct AirPlayInput: Equatable {
   let activeRoute: String?
 }
@@ -26,11 +24,8 @@ struct OutputSheetInput {
   var playServices: PlayServicesStatus
   var airPlay: AirPlayInput?
   var thisDevice: ThisDeviceKind
-  /// What plays on this device, nil when nothing does.
   var playingHere: String?
-  /// What the receiver plays, nil when it plays nothing or names nothing.
   var receiverTitle: String?
-  /// Something plays on the receiver, with a title or without.
   var receiverPlaying = false
   /// "Change" asked for the list over a connected target.
   var showingList: Bool
@@ -67,7 +62,6 @@ struct ConnectedPanel: Equatable {
   let videoOut: Bool
   let volume: Double?
   let muted: Bool
-  /// The receiver has a level to set: the volume row is drawn.
   let showsVolume: Bool
   /// The row takes a change: not while the session reconnects, as the hub sends none until it is back.
   let canSetVolume: Bool
@@ -75,9 +69,8 @@ struct ConnectedPanel: Equatable {
   let canMute: Bool
   let reconnecting: Bool
   let receiverTitle: String?
-  /// The receiver plays something: the end action reads "Stop playback" and the remote is offered.
-  /// Otherwise it reads "Disconnect"; both close the receiver app, which the session that launched it
-  /// does at its end whatever it asks.
+  /// The receiver plays something: the end action reads "Stop playback" and the remote is offered;
+  /// otherwise "Disconnect". Both close the receiver app.
   let canStop: Bool
 }
 
@@ -86,9 +79,8 @@ enum OutputSheetState: Equatable {
   case connected(ConnectedPanel)
 }
 
-/// The receiver's media status as the sheet reads it. A suspended session loses its media client until it resumes,
-/// and the resumed client reports nothing until the receiver sends: the last status heard stands in meanwhile, so the
-/// panel keeps what the receiver plays. Main thread only, like the module that holds it.
+/// The receiver's media status for the sheet. A suspended session loses its media client, and the resumed
+/// one reports nothing until the receiver sends: the last status stands in. Main thread only.
 struct LastHeardStatus<T> {
   private var held: T?
 
@@ -107,9 +99,8 @@ struct LastHeardStatus<T> {
   }
 }
 
-// GCKErrorCode, from the google-cast-sdk reference: network, timeout, device not connected, network not
-// reachable, disconnected, and the receiver app gone when the SDK rejoins it (when resumed, for join, when
-// reconnecting): that connection was lost, nothing failed to start. Then the receiver app not found or not running.
+// GCKErrorCode (google-cast-sdk reference): network, timeout, device not connected, network not reachable,
+// disconnected, and the receiver app gone on a rejoin (a lost connection); then receiver app not found or not running.
 private let networkCodes: Set<Int> = [1, 2, 14, 17, 92, 105, 106, 107]
 private let receiverCodes: Set<Int> = [20, 21, 104]
 
@@ -150,7 +141,6 @@ func outputSheetState(_ input: OutputSheetInput) -> OutputSheetState {
   case .available:
     let devices = withTargets(input.devices, snapshot)
     if devices.isEmpty { rows.append(.status(input.searchTimedOut ? .noDevices : .searching)) }
-    // The local order, case left out.
     for device in devices.sorted(by: { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) {
       rows.append(.device(id: device.id, name: device.name, videoOut: device.videoOut, status: status(of: device, input)))
     }

@@ -3,25 +3,21 @@ import ExpoModulesCore
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import GoogleCast
 
-/// The Cast SDK, owned by the module: context, discovery, session, custom channels and the
-/// media status, published to JS as the events and records of Cast.types.ts. SDK calls run
-/// on the main thread; the synchronous getters answer from caches the listeners keep current.
+/// The Cast SDK, owned by the module, published to JS as the events and records of Cast.types.ts. SDK
+/// calls run on main; the synchronous getters answer from caches the listeners keep current.
 public class CastModule: Module {
   private var listener: CastListener?
-  // The hub holds the SDK channel of each namespace and its listeners weakly: the module keeps the
-  // relay of what JS asked to hear, so that a session end lets go of exactly that.
+  // The hub holds channels and listeners weakly: the module keeps JS's relays, so a session end drops exactly those.
   private let hub = ReceiverChannelHub.shared
   private var jsChannels: [String: (relay: ReceiverRelay, subscription: ReceiverSubscription)] = [:]
-  // The caches are written on the main thread and read by the synchronous getters from
-  // the JS thread; Swift collections are not safe to read while they are replaced.
+  // Caches are written on main and read by the synchronous getters from the JS thread.
   private let cacheLock = NSLock()
   private var cachedState: String?
   private var cachedSession: [String: Any?]?
   private var observedClient: GCKRemoteMediaClient?
   // What the output sheet reads of the receiver through a suspension, which drops the media client.
   private var heardStatus = LastHeardStatus<GCKMediaStatus>()
-  // The target hub outlives the module, like the channel hub: it holds the port, the devices and the
-  // target state, and holds the module's relay weakly.
+  // The target hub outlives the module, like the channel hub, and holds the module's relay weakly.
   private let remoteTargets = RemoteTargetHub.shared
   private var targetRelay: TargetRelay?
 
@@ -139,7 +135,6 @@ public class CastModule: Module {
       let anchorView = (options["anchorTag"] as? NSNumber).flatMap {
         self.appContext?.findView(withTag: $0.intValue, ofType: UIView.self)
       }
-      // Held by the presenter only while the sheet is up.
       return presenter.present(
         anchor: Self.anchorRect(options["anchor"]), anchorView: anchorView, playingHere: options["playingHere"] as? String
       ) {
@@ -151,8 +146,7 @@ public class CastModule: Module {
       OutputPickerPresenter.shared.dismiss()
     }.runOnQueue(.main)
 
-    // The hub adds the namespace's channel to every session it is given, a resume included, so
-    // the relay hears the receiver from the next session on as well.
+    // The hub adds the channel to every session, a resume included, so the relay hears later sessions too.
     AsyncFunction("addChannel") { (namespace: String) -> [String: Any] in
       self.ensureListening()
       if self.jsChannels[namespace] == nil {
@@ -181,8 +175,7 @@ public class CastModule: Module {
       }
     }.runOnQueue(.main)
 
-    // Each transport call names the session JS meant it for: the current one may have
-    // changed between the JS check and this main-queue run.
+    // Each call names the session JS meant: the current one may have changed before this main-queue run.
     AsyncFunction("getMediaStatus") { (sessionId: String?) -> [String: Any?]? in
       CastRecords.mediaStatus(self.ownSession(sessionId)?.remoteMediaClient?.mediaStatus)
     }.runOnQueue(.main)
@@ -208,8 +201,7 @@ public class CastModule: Module {
     CastContextBootstrap.initializeIfNeeded()
     guard listener == nil else { return }
     let context = GCKCastContext.sharedInstance()
-    // Before the module's own listener and before a present session is announced: whatever JS
-    // sends on hearing of a session finds the hub attached to it.
+    // Before the module's listener and any session announcement: JS reacting to a session finds the hub on it.
     GoogleCastChannelBinding.install()
     let listener = CastListener(module: self)
     self.listener = listener
@@ -226,8 +218,7 @@ public class CastModule: Module {
     if let session = context.sessionManager.currentCastSession {
       observe(session)
       updateSession(session)
-      // A session resumed by the SDK before JS listened (a relaunch) is announced like a
-      // resume, or the hooks would never see it.
+      // A session the SDK resumed before JS listened (a relaunch) is announced as resumed, or hooks miss it.
       emitSession("resumed", session, error: nil)
     }
   }
@@ -268,8 +259,7 @@ public class CastModule: Module {
       "sessionId": session.sessionID,
       "error": CastMapping.sessionEndError(error),
     ]
-    // A disconnect without stop ends without an error too, and may leave the TV playing: the stop reporter
-    // checks the receiver for it instead of taking the end for a closed receiver.
+    // A disconnect without stop ends without error and may leave the TV playing: the stop reporter checks.
     if event == "ended" && remoteTargets.disconnectedWithoutStop { payload["withoutStop"] = true }
     sendEvent("onSessionEvent", payload)
   }
@@ -315,7 +305,6 @@ public class CastModule: Module {
     OutputPickerPresenter.shared.refresh()
   }
 
-  /// The button's frame in window points, as JS measures it.
   private static func anchorRect(_ anchor: Any?) -> CGRect? {
     guard let frame = anchor as? [String: Any],
       let x = (frame["x"] as? NSNumber)?.doubleValue, let y = (frame["y"] as? NSNumber)?.doubleValue,
@@ -363,8 +352,7 @@ private final class ReceiverRelay: ReceiverBusListener {
   func receiverBusDidLose(sessionId: String?, ended: Bool) {}
 }
 
-/// The SDK delegates, in one object the module owns; every callback lands on the main thread. The
-/// device list comes through the target hub's port.
+/// The SDK delegates, one module-owned object; callbacks land on main, devices come through the hub's port.
 private class CastListener: NSObject, GCKSessionManagerListener, GCKRemoteMediaClientListener {
   private weak var module: CastModule?
 

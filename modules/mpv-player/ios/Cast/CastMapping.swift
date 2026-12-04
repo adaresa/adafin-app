@@ -5,8 +5,7 @@ import Foundation
 enum CastMapping {
   static let receiverAppIdKey = "StreamyfinCastReceiverAppId"
   static let defaultReceiverAppId = "F007D354"
-  /// Lets the SDK present its expanded controls when the user taps the playing media in the Cast
-  /// dialog or the mini controller, as react-native-google-cast set it.
+  /// Lets the SDK present its expanded controls on a tap on the playing media in the Cast dialog or mini controller.
   static let useDefaultExpandedMediaControls = true
 
   /// GCKCastState: noDevicesAvailable 0, notConnected 1, connecting 2, connected 3.
@@ -44,9 +43,8 @@ enum CastMapping {
     }
   }
 
-  /// Something plays on the receiver, with a title or without. Not once it stopped: a stop from the TV keeps the
-  /// idle media and its metadata, and the output sheet would offer to stop it again. GCKMediaPlayerState: playing 2
-  /// to loading 5.
+  /// Something plays on the receiver (playing 2 to loading 5), not once stopped: a stop from the TV keeps the
+  /// idle media, and the sheet would offer to stop it again.
   static func isPlaying(_ playerState: Int) -> Bool {
     (2...5).contains(playerState)
   }
@@ -62,9 +60,8 @@ enum CastMapping {
     trackTypes.contains(1)
   }
 
-  /// Nil only when the session ended without an error, which the SDK reports for a stop
-  /// asked from this phone; that stop also closes the receiver app. Any other end may leave
-  /// the TV playing, and the stop reporter checks on it.
+  /// Nil only for an end without error, as for a stop asked from this phone, which also closes the receiver
+  /// app. Any other end may leave the TV playing, and the stop reporter checks.
   static func sessionEndError(_ error: Error?) -> String? {
     guard let error = error as NSError? else { return nil }
     return "\(error.domain) \(error.code): \(error.localizedDescription)"

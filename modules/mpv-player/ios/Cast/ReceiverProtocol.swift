@@ -78,24 +78,20 @@ struct ReceiverCustomData {
   var liveStreamId: String? = nil
 }
 
-/// The Jellyfin receiver's protocol (F007D354, receiver 1.3.2), as features/casting/jellyfinReceiver.ts
-/// speaks it: both replay e2e/fixtures/receiver-protocol, so they cannot drift apart. No SDK import
-/// and no platform guard, so scripts/ios/test-receiver-protocol.sh compiles it alone.
+/// The Jellyfin receiver's protocol (F007D354, receiver 1.3.2), as jellyfinReceiver.ts speaks it: both
+/// replay e2e/fixtures/receiver-protocol. No SDK import, so test-receiver-protocol.sh compiles it alone.
 enum ReceiverProtocol {
   static let namespace = "urn:x-cast:com.connectsdk"
   static let fallbackName = "Chromecast"
   static let fallbackIdLength = 8
-  /// The cap sent when the user picked none: the receiver keeps the last cap it was given for as
-  /// long as its app runs, so a message without one would leave an earlier cast's cap in place.
-  /// Same value as RECEIVER_UNCAPPED_BITRATE in constants/Cast.ts.
+  /// Sent with no cap picked (the receiver keeps its last cap while its app runs); RECEIVER_UNCAPPED_BITRATE in constants/Cast.ts.
   static let uncappedBitrate: Int64 = 120_000_000
   static let ticksPerSecond = 10_000_000.0
 
   /// A playlist, an artist or a genre sent first plays through its children, as any folder does.
   private static let containerTypes: Set<String> = ["Playlist", "MusicArtist", "MusicGenre"]
 
-  /// JavaScript's `\s` (the receiver cleans its name with it), as UTF-16 code units: Foundation's
-  /// and ICU's whitespace classes differ from it, so the set is written out.
+  /// JavaScript's `\s` (the receiver cleans its name with it) as UTF-16 units: Foundation's differs.
   private static let jsWhitespace: Set<UInt16> = Set(
     [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF]
       + Array(0x2000...0x200A)
@@ -124,8 +120,7 @@ enum ReceiverProtocol {
     return message
   }
 
-  /// A guide program is not playable itself, and the receiver has no lookup from a program to its
-  /// channel: its channel plays instead, live, with none of the program's stream picks.
+  /// A guide program isn't playable on the receiver: its channel plays instead, live, without the program's stream picks.
   static func toReceiverRequest(_ request: ReceiverPlayRequest) -> ReceiverPlayRequest {
     guard request.items.count == 1, let first = request.items.first, first.type == "Program", let channelId = first.channelId else {
       return request
@@ -176,9 +171,8 @@ enum ReceiverProtocol {
     String(decoding: receiverName.utf16.filter { isAsciiWord($0) || jsWhitespace.contains($0) }, as: UTF16.self)
   }
 
-  /// The name to hand the receiver. It keeps only ASCII letters, digits, `_` and whitespace, then
-  /// calls btoa() on the rest, so a whitespace above U+00FF (which btoa refuses) becomes a plain
-  /// space, and a name with no ASCII letter or digit falls back to "Chromecast" and the id's tail.
+  /// The name to hand the receiver. It keeps ASCII letters, digits, `_` and whitespace, then btoa()s the rest:
+  /// whitespace above U+00FF becomes a space, and a name with no letter or digit becomes "Chromecast" + id tail.
   static func receiverNameFor(_ device: ReceiverDevice?) -> String? {
     guard let device else { return nil }
     let units = (device.friendlyName ?? "").utf16.map { jsWhitespace.contains($0) && $0 > 0xFF ? 0x20 : $0 }
@@ -223,17 +217,14 @@ enum ReceiverProtocol {
     return nil
   }
 
-  /// Swift's integer initializers trap outside their range, where Kotlin's `toInt()` and `toLong()`
-  /// saturate: a value from the receiver is clamped the same way rather than crashing the app.
+  /// Swift's integer initializers trap out of range where Kotlin's saturate: clamp the same way.
   private static func clampedInt64(_ value: Double) -> Int64 {
     if value >= Double(Int64.max) { return .max }
     if value <= Double(Int64.min) { return .min }
     return Int64(value)
   }
 
-  /// A Seek position in whole seconds, exactly as JavaScript's Math.round (half up): adding 0.5 first
-  /// rounds the sum too, which takes 0.49999999999999994 to 1. JSON has no NaN or infinity, so those go
-  /// as null, as JSON.stringify writes them; anything but a number is sent as it is.
+  /// Whole seconds as JavaScript's Math.round (not +0.5, which rounds 0.49999999999999994 to 1); NaN and infinity as null.
   private static func wholeSeconds(_ value: Any) -> Any {
     guard let number = value as? NSNumber, !isBoolean(number) else { return value }
     let position = number.doubleValue
@@ -268,8 +259,7 @@ enum ReceiverProtocol {
     )
   }
 
-  /// Where the receiver is in the item, in seconds, from its media status currentTime. A stream it
-  /// cannot seek in itself (transcoded music, live TV) runs from the position it was loaded at.
+  /// Seconds into the item; a stream the receiver can't seek itself (transcoded music, live TV) runs from its load position.
   static func positionInItem(currentTime: Double, customData: ReceiverCustomData) -> Double {
     guard customData.canClientSeek == false else { return currentTime }
     return currentTime + Double(customData.startPositionTicks ?? 0) / ticksPerSecond
@@ -281,10 +271,7 @@ enum ReceiverProtocol {
   }
 }
 
-/// A request holding a container, refused before anything is sent: the receiver plays children it
-/// picks itself, and startIndex counts in its own list of them, so no item id tells that load from
-/// the media the TV already plays. Callers send the items to play instead, as music does with its
-/// tracks.
+/// A container would play children the receiver picks, no item id telling that load apart: send the items instead.
 struct ReceiverContainerRefused: Error, CustomStringConvertible {
   let item: ReceiverItem
 
@@ -293,12 +280,10 @@ struct ReceiverContainerRefused: Error, CustomStringConvertible {
   }
 }
 
-/// How a load ended.
 enum ReceiverLoadOutcome {
   case loaded
   case failed(ReceiverLoadError, ReceiverMessage)
   case timedOut
-  /// A newer load replaced this one before it settled.
   case superseded
 
   var wireName: String {
@@ -311,10 +296,8 @@ enum ReceiverLoadOutcome {
   }
 }
 
-/// Settles one PlayNow from what the receiver reports, the first event winning. Sending only means
-/// the message left the phone: the load counts once the receiver has a media session for it under a
-/// play session it did not have before (every load gets a new one, which tells a recast of the item
-/// already playing from the media it replaces). The caller owns the clock and calls `timeOut()`.
+/// Settles one PlayNow from the receiver's reports, the first event winning: the load counts once the receiver has media
+/// under a new play session (every load gets one). The caller owns the clock and calls `timeOut()`.
 final class ReceiverLoadTracker {
   private let itemId: String?
   private let previousPlaySessionId: String?

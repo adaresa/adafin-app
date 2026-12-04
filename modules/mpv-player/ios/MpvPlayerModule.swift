@@ -18,14 +18,10 @@ public class MpvPlayerModule: Module {
   public func definition() -> ModuleDefinition {
     Name("MpvPlayer")
 
-    // Defines event names that the module can send to JavaScript.
     Events("onChange", "onNativeLog")
 
-    // Bridge the native player's Logger into the JS app log. Logger posts
-    // "LoggerNotification" for every entry but, until now, nothing listened:
-    // its file lives in NSTemporaryDirectory() while Settings → Logs exports
-    // the JS log from MMKV, so mpv errors and audio-route diagnostics never
-    // reached a QA log export. Observed only while JS has a listener.
+    // Bridges the native Logger into the JS app log, which Settings → Logs exports; its own file sits in
+    // NSTemporaryDirectory(). Observed only while JS has a listener.
     OnStartObserving {
       guard self.nativeLogObserver == nil else { return }
       self.nativeLogObserver = NotificationCenter.default.addObserver(
@@ -44,48 +40,28 @@ public class MpvPlayerModule: Module {
       }
     }
 
-    // Defines a JavaScript synchronous function that runs the native code on the JavaScript thread.
     Function("hello") {
       return "Hello from MPV Player! 👋"
     }
 
-    /// Whether this device has a hardware AV1 decoder.
-    ///
-    /// Apple silicon only gained AV1 decode with A17 Pro / M3, so no Apple TV
-    /// shipped to date can decode it in hardware (Apple TV 4K 3rd gen is A15).
-    /// When VideoToolbox refuses the codec, mpv falls back to dav1d software
-    /// decode, whose `yuv420p10le` output has to be converted and uploaded per
-    /// frame before `vo_avfoundation` can enqueue it into the
-    /// AVSampleBufferDisplayLayer — on tvOS that stalls, and the display-layer
-    /// recovery in MPVLayerRenderer then retries the same failing hardware path.
-    ///
-    /// The JS device profile calls this to decide whether to advertise AV1 as
-    /// direct-play to Jellyfin, so unsupported devices get a transcode instead
-    /// of a hang. Querying VideoToolbox rather than hardcoding `Platform.isTV`
-    /// means a future AV1-capable Apple TV keeps direct play automatically.
+    /// Whether this device has a hardware AV1 decoder (none on Apple TV yet): without it mpv's dav1d output
+    /// stalls the display layer on tvOS, so JS advertises AV1 direct play only on a yes from VideoToolbox.
     Function("supportsAv1HardwareDecode") { () -> Bool in
       return VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1)
     }
 
-    // Defines a JavaScript function that always returns a Promise and whose native code
-    // is by default dispatched on the different thread than the JavaScript runtime runs on.
     AsyncFunction("setValueAsync") { (value: String) in
-      // Send an event to JavaScript.
       self.sendEvent("onChange", [
         "value": value
       ])
     }
 
-    // Enables the module to be used as a native view. Definition components that are accepted as part of the
-    // view definition: Prop, Events.
     View(MpvPlayerView.self) {
-      // All video load options are passed via a single "source" prop
       Prop("source") { (view: MpvPlayerView, source: [String: Any]?) in
         guard let source = source,
               let urlString = source["url"] as? String,
               let videoURL = URL(string: urlString) else { return }
 
-        // Parse cache config if provided
         let cacheConfig = source["cacheConfig"] as? [String: Any]
 
         let config = VideoLoadConfig(
@@ -109,8 +85,7 @@ public class MpvPlayerModule: Module {
       Prop("backgroundPlayback") { (view: MpvPlayerView, enabled: Bool?) in
         view.setBackgroundPlayback(enabled ?? false)
       }
-      // Android only. On iOS the presented player sets its own skip times, and
-      // only the JS player, which is going away, passes these.
+      // Android only: on iOS the presented player sets its own skip times.
       Prop("sessionSkipSeconds") { (_: MpvPlayerView, _: [String: Any]?) in }
       Prop("liveStream") { (_: MpvPlayerView, _: Bool?) in }
 
@@ -118,10 +93,8 @@ public class MpvPlayerModule: Module {
         view.loadPendingVideo()
       }
 
-      // Now Playing metadata for iOS Control Center and Lock Screen
       Prop("nowPlayingMetadata") { (view: MpvPlayerView, metadata: [String: Any]?) in
         guard let metadata = metadata else { return }
-        // Convert Any values to String, filtering out nil/null values
         var stringMetadata: [String: String] = [:]
         for (key, value) in metadata {
           if let stringValue = value as? String {
@@ -136,63 +109,51 @@ public class MpvPlayerModule: Module {
         }
       }
 
-      // Async function to play video
       AsyncFunction("play") { (view: MpvPlayerView) in
         view.play()
       }
       
-      // Async function to pause video
       AsyncFunction("pause") { (view: MpvPlayerView) in
         view.pause()
       }
 
-      // Synchronously destroy mpv instance + decoder before navigating
-      // away from the player screen (cross-platform; matches Android).
+      // Destroys mpv and its decoder synchronously before leaving the player screen.
       AsyncFunction("destroy") { (view: MpvPlayerView) in
         view.destroy()
       }
 
-      // Async function to seek to position
       AsyncFunction("seekTo") { (view: MpvPlayerView, position: Double) in
         view.seekTo(position: position)
       }
       
-      // Async function to seek by offset
       AsyncFunction("seekBy") { (view: MpvPlayerView, offset: Double) in
         view.seekBy(offset: offset)
       }
       
-      // Async function to set playback speed
       AsyncFunction("setSpeed") { (view: MpvPlayerView, speed: Double) in
         view.setSpeed(speed: speed)
       }
 
-      // Async function to mute the player without touching device volume
       AsyncFunction("setMute") { (view: MpvPlayerView, muted: Bool) in
         view.setMute(muted: muted)
       }
       
-      // Function to get current speed
       AsyncFunction("getSpeed") { (view: MpvPlayerView) -> Double in
         return view.getSpeed()
       }
       
-      // Function to check if paused
       AsyncFunction("isPaused") { (view: MpvPlayerView) -> Bool in
         return view.isPaused()
       }
       
-      // Function to get current position
       AsyncFunction("getCurrentPosition") { (view: MpvPlayerView) -> Double in
         return view.getCurrentPosition()
       }
       
-      // Function to get duration
       AsyncFunction("getDuration") { (view: MpvPlayerView) -> Double in
         return view.getDuration()
       }
 
-      // Picture in Picture functions
       AsyncFunction("startPictureInPicture") { (view: MpvPlayerView) in
         view.startPictureInPicture()
       }
@@ -209,10 +170,8 @@ public class MpvPlayerModule: Module {
         return view.isPictureInPictureActive()
       }
       
-      // Subtitle functions
-      // Track/info getters resolve via completion so the blocking mpv reads
-      // never run on the main thread (vo_create deadlock → watchdog kill;
-      // see MPVLayerRenderer.onQueue).
+      // Getters resolve via completion so the blocking mpv reads never run on main (vo_create deadlock,
+      // watchdog kill; see MPVLayerRenderer.onQueue).
       AsyncFunction("getSubtitleTracks") { (view: MpvPlayerView, promise: Promise) in
         view.getSubtitleTracks { promise.resolve($0) }
       }
@@ -233,7 +192,6 @@ public class MpvPlayerModule: Module {
         view.addSubtitleFile(url: url, select: select)
       }
       
-      // Subtitle positioning functions
       AsyncFunction("setSubtitlePosition") { (view: MpvPlayerView, position: Int) in
         view.setSubtitlePosition(position)
       }
@@ -278,7 +236,6 @@ public class MpvPlayerModule: Module {
         view.setSubtitleAssOverride(mode)
       }
 
-      // Audio track functions
       AsyncFunction("getAudioTracks") { (view: MpvPlayerView, promise: Promise) in
         view.getAudioTracks { promise.resolve($0) }
       }
@@ -291,7 +248,6 @@ public class MpvPlayerModule: Module {
         view.getCurrentAudioTrack { promise.resolve($0) }
       }
 
-      // Video scaling functions
       AsyncFunction("setZoomedToFill") { (view: MpvPlayerView, zoomed: Bool) in
         view.setZoomedToFill(zoomed)
       }
@@ -300,12 +256,10 @@ public class MpvPlayerModule: Module {
         return view.isZoomedToFill()
       }
 
-      // Technical info function
       AsyncFunction("getTechnicalInfo") { (view: MpvPlayerView, promise: Promise) in
         view.getTechnicalInfo { promise.resolve($0) }
       }
 
-      // Defines events that the view can send to JavaScript
       Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
     }
   }

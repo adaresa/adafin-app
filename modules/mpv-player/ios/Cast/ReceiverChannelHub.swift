@@ -1,6 +1,5 @@
 import Foundation
 
-/// Hears the receiver's bus through the hub.
 protocol ReceiverBusListener: AnyObject {
   func receiverBusDidReceive(_ raw: String)
 
@@ -16,8 +15,7 @@ protocol ReceiverChannelPort: AnyObject {
   var sessionId: String? { get }
   var isConnected: Bool { get }
 
-  /// False when the SDK refused, which leaves the namespace free for the next attach. The channel
-  /// connects after it is added, and `onConnected` says when.
+  /// False when the SDK refused, leaving the namespace free. The channel connects later: `onConnected` says when.
   func register(namespace: String, onMessage: @escaping (String) -> Void, onConnected: @escaping () -> Void) -> Bool
   func unregister(namespace: String)
   func isChannelConnected(namespace: String) -> Bool
@@ -39,10 +37,8 @@ final class ReceiverSubscription {
   }
 }
 
-/// The SDK takes one generic channel per namespace and per session, while the JS relay of CastModule
-/// and the native Cast engine both listen to the receiver: the hub adds that one channel and hands
-/// every message to all of them. It follows the session through suspends, resumes and ends, holds
-/// its listeners weakly, and runs on the main thread only.
+/// The SDK takes one generic channel per namespace and session, while CastModule's JS relay and the Cast
+/// engine both listen: the hub adds it once and fans messages out. Weak listeners, main thread only.
 final class ReceiverChannelHub {
   static let shared = ReceiverChannelHub()
   static let noSessionError = "No Cast session to send on"
@@ -66,8 +62,7 @@ final class ReceiverChannelHub {
   private var lastSessionId: String?
   private var lastToken = 0
 
-  // Bumped on every attach and detach: a callback registered on an earlier port, or on the same
-  // port before a resume, still holds the old value and is dropped.
+  // Bumped on every attach and detach: a callback from an earlier port, or from before a resume, is dropped.
   private var generation = 0
 
   func attach(_ port: ReceiverChannelPort) {
@@ -178,9 +173,8 @@ final class ReceiverChannelHub {
     notifyLost(sessionId: sessionId, ended: ended)
   }
 
-  // An iOS resume hands back the suspended session object, which keeps the channels added to it and
-  // refuses a second one for a namespace (iPhone simulator, 15/11): a port the hub lets go takes its
-  // channels off first. An ended session's are gone with it, and the removal does nothing there.
+  // An iOS resume hands back the suspended object, which keeps its channels and refuses a second one per
+  // namespace: a port the hub lets go takes its channels off first.
   private func releaseChannels(of port: ReceiverChannelPort) {
     registered.forEach { port.unregister(namespace: $0) }
   }

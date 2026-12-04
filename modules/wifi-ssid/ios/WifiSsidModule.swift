@@ -8,9 +8,8 @@ import UIKit
 
 public class WifiSsidModule: Module {
   #if !os(tvOS)
-  // NWPathMonitor reports whether the active path uses Wi-Fi WITHOUT requiring
-  // the wifi-info entitlement, so we can tell "on Wi-Fi but can't read the SSID"
-  // apart from "not connected to Wi-Fi" even when fetchCurrent returns nil.
+  // NWPathMonitor tells Wi-Fi use without the wifi-info entitlement, so "on Wi-Fi, no SSID" differs from
+  // "not on Wi-Fi" even when fetchCurrent returns nil.
   private let pathMonitor = NWPathMonitor()
   private let monitorQueue = DispatchQueue(label: "expo.modules.wifissid.pathmonitor")
   private let lock = NSLock()

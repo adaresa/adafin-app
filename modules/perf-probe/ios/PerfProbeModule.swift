@@ -13,13 +13,11 @@ public class PerfProbeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("PerfProbe")
 
-    // Milliseconds since the kernel started this process.
     Function("msSinceProcessStart") { () -> Double in
       processAgeMs()
     }
 
-    // iOS may launch the app ahead of the user's tap ("prewarming"); the
-    // process age of such a launch is not the user's wait.
+    // iOS may prewarm a launch ahead of the user's tap: that process age is not the user's wait.
     Function("isPrewarmed") { () -> Bool in
       ProcessInfo.processInfo.environment["ActivePrewarm"] == "1"
     }
@@ -68,13 +66,9 @@ private func footprintBytes() -> Double {
 }
 
 /**
- Counts frames on the main run loop with CADisplayLink. A tick that comes
- later than one frame interval means the main thread missed frames; each
- interval it skipped counts as one dropped frame. The interval is the one the
- ticks actually arrive at (their median gap), not `link.duration`: on a
- 120 Hz screen without CADisableMinimumFrameDurationOnPhone the link runs at
- 60 Hz while `duration` says 120, and every frame would count as dropped.
- Only touched on main.
+ Counts frames on main with CADisplayLink: a tick later than one frame interval missed frames, one per
+ interval skipped. The interval is the ticks' median gap, not `link.duration`, which says 120 Hz on
+ screens where the link runs at 60 (no CADisableMinimumFrameDurationOnPhone). Main only.
  */
 private final class FrameCounter: NSObject {
   private var link: CADisplayLink?

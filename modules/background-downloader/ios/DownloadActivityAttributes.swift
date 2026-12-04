@@ -1,10 +1,6 @@
 import Foundation
 
-/// The state of the download the Live Activity is tracking.
-///
-/// Deliberately outside the `os(iOS)` guard below: `BackgroundDownloaderModule` names this type in
-/// its (unguarded) helper signatures, and that module also compiles for tvOS, where ActivityKit does
-/// not exist. The enum itself has no ActivityKit dependency.
+/// The tracked download's state, outside the `os(iOS)` guard: the tvOS build names it too.
 public enum DownloadActivityState: String, Codable, Hashable {
   case downloading
   case completed
@@ -15,32 +11,19 @@ public enum DownloadActivityState: String, Codable, Hashable {
 #if os(iOS)
   import ActivityKit
 
-  /// Shared between two targets:
-  ///   • the app, via the `BackgroundDownloader` pod (this whole `ios/` dir is `source_files`)
-  ///   • the `StreamyfinDownloadActivity` widget extension, which `plugins/withDownloadLiveActivity.ts`
-  ///     adds to its Sources build phase by path
-  ///
-  /// ActivityKit matches activities on the *unqualified* type name, so it does not matter that the
-  /// two targets compile it into different Swift modules — but the declaration must stay identical.
-  ///
-  /// The per-download fields (title, poster, …) deliberately live in `ContentState`, not in the
-  /// static attributes: iOS only allows `Activity.request` while the app is foregrounded, and
-  /// queued downloads start from background wake-ups. The one activity is therefore created for the
-  /// first download and *rebound* to each subsequent one via `activity.update`, which has no
-  /// foreground restriction — possible only if everything episode-specific is mutable.
+  /// Shared by the app and the widget extension (added by path in `withDownloadLiveActivity.ts`): ActivityKit
+  /// matches the unqualified type name, so both must stay identical. Per-download fields live in
+  /// `ContentState`, as the one activity is rebound to each download (`Activity.request` is foreground-only).
   @available(iOS 16.1, *)
   public struct DownloadActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
-      /// Jellyfin item id of the download currently bound to the activity; how a restored process
-      /// re-adopts its activity after a cold relaunch.
+      /// The bound download's item id; how a relaunched process re-adopts its activity.
       public var itemId: String
       public var title: String
       public var subtitle: String
-      /// File name inside the App Group container. The extension cannot read the app's Documents
-      /// directory, so the poster is staged into the shared container before the download starts.
+      /// File name in the App Group container: the extension can't read Documents, so JS stages the poster there.
       public var posterFileName: String?
-      /// Fraction of the transfer that is genuinely done, `0...1`. Frozen while iOS suspends us —
-      /// the ETA countdown in the UI is what keeps moving. Never inflate this.
+      /// Fraction genuinely done, 0...1, frozen while suspended (the countdown keeps moving). Never inflate it.
       public var progress: Double
       public var bytesDownloaded: Int64
       /// `0` when the server sent no `Content-Length` (transcoding) and no estimate exists either.
@@ -48,14 +31,9 @@ public enum DownloadActivityState: String, Codable, Hashable {
       public var speedBytesPerSec: Double
       public var queuedCount: Int
       public var state: DownloadActivityState
-      /// Interval start for the system-rendered, self-advancing progress bar — anchored so that
-      /// "now" at push time equals the measured `progress`. `ProgressView(timerInterval:)` and
-      /// `Text(timerInterval:)` are the only primitives iOS animates while the app is suspended;
-      /// everything else freezes at the last pushed value.
+      /// Start of the self-advancing bar, anchored so push time equals `progress`; timer views animate while suspended.
       public var progressBarStartDate: Date?
-      /// Projected completion time, derived from the smoothed speed with a pessimistic haircut so
-      /// the projection under-promises. `nil` until a speed estimate exists — the UI then falls
-      /// back to the static measured bar.
+      /// Projected completion from the smoothed speed with a haircut; nil until a speed exists (measured bar then).
       public var projectedEndDate: Date?
 
       public init(
@@ -87,9 +65,7 @@ public enum DownloadActivityState: String, Codable, Hashable {
       }
     }
 
-    /// Localized strings, resolved in JS so translations stay single-sourced in `translations/*.json`.
-    /// Keyed by `DownloadActivityState.rawValue`. Identical for every download, hence the only
-    /// field that may stay immutable.
+    /// Strings resolved in JS, keyed by `DownloadActivityState.rawValue`; the same for every download.
     public var labels: [String: String]
 
     public init(labels: [String: String]) {
@@ -101,9 +77,7 @@ public enum DownloadActivityState: String, Codable, Hashable {
     }
   }
 
-  /// Resolves the App Group container both targets share. The identifier is written into each
-  /// target's Info.plist by `plugins/withDownloadLiveActivity.ts`, mirroring how
-  /// `plugins/withTVOSTopShelf.ts` passes `StreamyfinAppGroupIdentifier` to the Top Shelf extension.
+  /// The App Group container both targets share; `withDownloadLiveActivity.ts` writes its id to each Info.plist.
   public enum DownloadActivitySharedContainer {
     public static let infoPlistKey = "StreamyfinDownloadsAppGroupIdentifier"
 

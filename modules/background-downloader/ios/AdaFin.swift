@@ -1,14 +1,9 @@
 import Foundation
 
-/// Adafin: identifiers that iOS matches against the app's own configuration,
-/// derived from the bundle identifier instead of upstream's literals, so a
-/// renamed build keeps background downloads working.
-///
-/// - `urlSession` must be the same string where the session is created and
-///   where `handleEventsForBackgroundURLSession` recognises it.
-/// - `continuedProcessingTask` must equal the `<bundleId>.downloads` entry that
-///   `plugins/withDownloadLiveActivity.ts` writes to
-///   `BGTaskSchedulerPermittedIdentifiers`, or iOS refuses to register it.
+/// Identifiers iOS matches against the app's configuration, derived from the bundle id so a renamed
+/// build keeps background downloads working. `urlSession` must match where
+/// `handleEventsForBackgroundURLSession` recognises it; `continuedProcessingTask` must equal the
+/// `<bundleId>.downloads` entry `withDownloadLiveActivity.ts` writes to `BGTaskSchedulerPermittedIdentifiers`.
 enum AdaFinIdentifiers {
   static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.kvaus.adafin"
   static let urlSession = "\(bundleIdentifier).backgrounddownloader"
@@ -17,10 +12,8 @@ enum AdaFinIdentifiers {
   static let allowsCellularDefaultsKey = "adafin.downloads.allowsCellular"
 }
 
-/// Adafin: a finished download is media the user can fetch again from their
-/// own server, so it stays out of iCloud and iTunes backups (Apple's data
-/// storage guidelines). Set per file: the files sit in Documents next to the
-/// MMKV store, which should keep being backed up.
+/// A finished download can be fetched again from the server, so it stays out of iCloud and iTunes
+/// backups. Set per file: Documents also holds the MMKV store, which stays backed up.
 enum AdaFinBackupExclusion {
   static func exclude(_ url: URL) {
     var url = url

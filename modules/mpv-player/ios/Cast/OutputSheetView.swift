@@ -12,8 +12,7 @@ private let selectedRowColor = Color.white.opacity(0.12)
 private let captionColor = Color.white.opacity(0.6)
 private let failureColor = Color(red: 1, green: 105 / 255, blue: 97 / 255)
 
-/// Side by side at the usual text sizes; one above the other at the accessibility ones, where a row has no
-/// width left for its texts.
+/// Side by side at the usual text sizes; stacked at the accessibility ones, where a row has no width left.
 private func rowLayout(_ size: DynamicTypeSize, spacing: CGFloat) -> AnyLayout {
   size.isAccessibilitySize
     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: spacing))
@@ -23,7 +22,6 @@ private func nameLines(_ size: DynamicTypeSize) -> Int {
   size.isAccessibilitySize ? 4 : 2
 }
 
-/// The controller's state for SwiftUI.
 final class OutputSheetStore: ObservableObject {
   @Published private(set) var state: OutputSheetState
 

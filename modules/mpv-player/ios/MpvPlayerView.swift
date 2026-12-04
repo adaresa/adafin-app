@@ -5,14 +5,8 @@ import ExpoModulesCore
 import MediaPlayer
 import UIKit
 
-// This view will be used as a native component. Make sure to inherit from `ExpoView`
-// to apply the proper styling (e.g. border radius and shadows).
-//
-// The view is a thin host over MPVPlayerEngine (PlayerEngine.swift), which owns
-// the display layer, renderer, PiP, Now Playing and the audio session. The
-// presented native player (NativePlayer/) shares the same engine; this view's
-// job is only RN embedding: layer hosting, layout, and mapping engine delegate
-// callbacks 1:1 onto the JS EventDispatchers.
+// A thin RN host over MPVPlayerEngine (PlayerEngine.swift), which the presented native player shares:
+// it hosts the layer, lays it out and maps the engine's delegate calls onto the JS events.
 class MpvPlayerView: ExpoView {
 	private let engine: PlayerEngine = MPVPlayerEngine()
 	private var videoContainer: UIView!
@@ -39,8 +33,7 @@ class MpvPlayerView: ExpoView {
 		addSubview(videoContainer)
 
 		engine.delegate = self
-		// Off until the backgroundPlayback prop turns it on: a clip shown in
-		// the app must not take the audio session or arm picture in picture.
+		// Off until the backgroundPlayback prop turns it on: a clip must not take the audio session or arm PiP.
 		engine.backgroundPlayback = false
 		engine.displayLayer.frame = bounds
 		engine.displayLayer.contentsScale = contentScaleFactor
@@ -58,8 +51,6 @@ class MpvPlayerView: ExpoView {
 		} catch {
 			onError(["error": "Failed to start renderer: \(error.localizedDescription)"])
 		}
-		// Pause-on-background for tvOS now lives in MPVPlayerEngine so the
-		// presented native player gets it too.
 	}
 
 	override func layoutSubviews() {
@@ -79,8 +70,6 @@ class MpvPlayerView: ExpoView {
 		engine.setPictureInPictureHostVisible(window != nil)
 	}
 
-	// MARK: - Now Playing Info
-
 	func setNowPlayingMetadata(_ metadata: [String: String], artworkHeaders: [String: String]? = nil) {
 		engine.setNowPlayingMetadata(metadata, artworkHeaders: artworkHeaders)
 	}
@@ -89,9 +78,7 @@ class MpvPlayerView: ExpoView {
 		engine.loadVideo(config: config)
 	}
 
-	/// The source prop's config, loaded once every prop of the update is in
-	/// (OnViewDidUpdateProps): props apply in no fixed order, and the load has
-	/// to know whether this view plays in the background.
+	/// The source prop's config, loaded in OnViewDidUpdateProps: props apply in any order, and the load needs backgroundPlayback.
 	private var pendingLoad: VideoLoadConfig?
 
 	func setPendingLoad(_ config: VideoLoadConfig) {
@@ -108,7 +95,6 @@ class MpvPlayerView: ExpoView {
 		engine.backgroundPlayback = enabled
 	}
 
-	// Convenience method for simple loads
 	func loadVideo(url: URL, headers: [String: String]? = nil) {
 		loadVideo(config: VideoLoadConfig(url: url, headers: headers))
 	}
@@ -121,9 +107,7 @@ class MpvPlayerView: ExpoView {
 		engine.pause()
 	}
 
-	/// Synchronously stop and destroy the mpv instance + decoder before the
-	/// next screen mounts. See MPVPlayerEngine.destroy() for the full
-	/// remount/restart rationale.
+	/// Stops and destroys mpv synchronously before the next screen mounts; see MPVPlayerEngine.destroy().
 	func destroy() {
 		engine.destroy()
 	}
@@ -160,8 +144,6 @@ class MpvPlayerView: ExpoView {
 		return engine.getDuration()
 	}
 
-	// MARK: - Picture in Picture
-
 	func startPictureInPicture() {
 		engine.startPictureInPicture()
 	}
@@ -178,10 +160,7 @@ class MpvPlayerView: ExpoView {
 		return engine.isPictureInPictureActive()
 	}
 
-	// MARK: - Subtitle Controls
-
-	/// Completion fires on the mpv work queue (see MPVLayerRenderer.onQueue —
-	/// the blocking reads must never run on this view's main thread).
+	/// Completion fires on the mpv work queue: the blocking reads never run on main (MPVLayerRenderer.onQueue).
 	func getSubtitleTracks(completion: @escaping ([[String: Any]]) -> Void) {
 		engine.getSubtitleTracks(completion: completion)
 	}
@@ -202,9 +181,6 @@ class MpvPlayerView: ExpoView {
 		engine.addSubtitleFile(url: url, select: select)
 	}
 
-	// MARK: - Audio Track Controls
-
-	/// Completion fires on the mpv work queue (see getSubtitleTracks).
 	func getAudioTracks(completion: @escaping ([[String: Any]]) -> Void) {
 		engine.getAudioTracks(completion: completion)
 	}
@@ -216,8 +192,6 @@ class MpvPlayerView: ExpoView {
 	func getCurrentAudioTrack(completion: @escaping (Int) -> Void) {
 		engine.getCurrentAudioTrack(completion: completion)
 	}
-
-	// MARK: - Subtitle Positioning
 
 	func setSubtitlePosition(_ position: Int) {
 		engine.setSubtitlePosition(position)
@@ -263,8 +237,6 @@ class MpvPlayerView: ExpoView {
 		engine.setSubtitleAssOverride(mode)
 	}
 
-	// MARK: - Video Scaling
-
 	func setZoomedToFill(_ zoomed: Bool) {
 		engine.setZoomedToFill(zoomed)
 	}
@@ -273,9 +245,6 @@ class MpvPlayerView: ExpoView {
 		return engine.isZoomedToFill()
 	}
 
-	// MARK: - Technical Info
-
-	/// Completion fires on the mpv work queue (see getSubtitleTracks).
 	func getTechnicalInfo(completion: @escaping ([String: Any]) -> Void) {
 		engine.getTechnicalInfo(completion: completion)
 	}
@@ -287,8 +256,6 @@ class MpvPlayerView: ExpoView {
 		engine.shutdown()
 	}
 }
-
-// MARK: - PlayerEngineDelegate
 
 extension MpvPlayerView: PlayerEngineDelegate {
 	func engine(_ engine: TransportEngine, didLoad config: VideoLoadConfig) {
@@ -342,9 +309,7 @@ extension MpvPlayerView: PlayerEngineDelegate {
 	}
 
 	func engineDidReachEnd(_ engine: TransportEngine) {
-		// EOF is only consumed by the presented native player (auto-advance /
-		// auto-close). The RN-embedded player's JS layer derives end-of-video
-		// from onProgress, so this is intentionally a no-op here.
+		// Only the presented native player uses EOF; the embedded player's JS derives it from onProgress.
 	}
 }
 
@@ -355,11 +320,9 @@ import AVKit
 import CoreMedia
 
 extension MpvPlayerView {
-	/// Creates a CMFormatDescription with HDR metadata for display criteria
 	private func createHDRFormatDescription(hdrMode: HDRMode) -> CMFormatDescription? {
 		var formatDescription: CMFormatDescription?
 
-		// Build extensions dictionary for HDR color properties
 		var extensions: [String: Any] = [
 			kCMFormatDescriptionExtension_FullRangeVideo as String: true
 		]
@@ -379,8 +342,7 @@ extension MpvPlayerView {
 			return nil
 		}
 
-		// Create a video format description with HDR extensions
-		// Using HEVC codec type and 4K resolution as typical HDR parameters
+		// HEVC at 4K: typical HDR parameters.
 		let status = CMVideoFormatDescriptionCreate(
 			allocator: kCFAllocatorDefault,
 			codecType: kCMVideoCodecType_HEVC,
@@ -393,7 +355,6 @@ extension MpvPlayerView {
 		return status == noErr ? formatDescription : nil
 	}
 
-	/// Sets the preferred display criteria for HDR content on tvOS
 	func setDisplayCriteria(for hdrMode: HDRMode, fps: Float) {
 		guard #available(tvOS 17.0, *) else {
 			print("🎬 HDR: AVDisplayCriteria requires tvOS 17.0+")
@@ -425,7 +386,6 @@ extension MpvPlayerView {
 		)
 	}
 
-	/// Resets display criteria when playback ends
 	func resetDisplayCriteria() {
 		guard #available(tvOS 17.0, *) else { return }
 		guard let window = self.window else { return }

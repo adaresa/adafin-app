@@ -1,6 +1,5 @@
 import Foundation
 
-/// Hears the target state and the receivers through the hub.
 protocol RemoteTargetListener: AnyObject {
   func remoteTargetDidChange(_ snapshot: RemoteTargetSnapshot)
   func remoteTargetDevicesDidChange(_ devices: [TargetDevice])
@@ -9,10 +8,8 @@ protocol RemoteTargetListener: AnyObject {
 /// What a port tells the hub: the SDK's session events, under the names the module emits, and what discovery sees.
 protocol TargetPortEvents: AnyObject {
   func sessionEvent(_ event: String, device: TargetDevice?, error: String?)
-  /// The same, with the SDK's status code for `error` when the SDK gave one.
   func sessionEvent(_ event: String, device: TargetDevice?, error: String?, code: Int?)
   func devicesChanged(_ devices: [TargetDevice])
-  /// The receiver's volume, 0 to 1, and its mute, as the SDK reports them for the current session.
   func volumeChanged(level: Double, muted: Bool)
 }
 
@@ -24,8 +21,7 @@ extension TargetPortEvents {
   func volumeChanged(level: Double, muted: Bool) {}
 }
 
-/// The receivers as the hub reaches them: the Cast SDK (GoogleCastTargetPort), or the fake ones a
-/// tier 1 build asks for. Main thread only, like the SDK.
+/// The receivers as the hub reaches them: the Cast SDK, or a tier 1 build's fakes. Main thread only.
 protocol TargetPort: AnyObject {
   /// A session already running when the port starts is reported as resumed.
   func start(events: TargetPortEvents)
@@ -41,17 +37,13 @@ protocol TargetPort: AnyObject {
   func setMuted(_ muted: Bool)
 }
 
-/// Where playback goes, for the whole process: the module publishes it to JS, and native callers
-/// (the debug probe) read and drive it without JS in between. The hub reaches the receivers through
-/// one port at a time and holds its listeners weakly. Main thread only; `snapshot` and `devices`
-/// can be read from any thread.
+/// Where playback goes, process-wide, for the module and native callers. One port at a time, listeners held
+/// weakly. Main thread only; `snapshot` and `devices` read from any thread.
 final class RemoteTargetHub {
   static let shared = RemoteTargetHub()
   /// The app's own discovery request: the module, for JS.
   static let appDiscovery = "app"
-  /// The debug probe's.
   static let probeDiscovery = "probe"
-  /// The output sheet's, while it is open.
   static let sheetDiscovery = "sheet"
 
   private struct Listener {
@@ -72,9 +64,8 @@ final class RemoteTargetHub {
 
   var snapshot: RemoteTargetSnapshot { locked { publishedSnapshot } }
   var devices: [TargetDevice] { locked { publishedDevices } }
-  /// True after a disconnect that asked to keep the receiver playing, until a connection after its end; the module
-  /// marks the end it brings. The receiver keeps playing only when this session joined it: the session that
-  /// launched the receiver app stops it at its end whatever it asks, on both SDKs (bench, 04/11).
+  /// True after a disconnect that asked to keep the receiver playing, until a connection after its end.
+  /// Only a session that joined the receiver leaves it playing: the one that launched it stops it.
   private(set) var disconnectedWithoutStop = false
   // The receiver that disconnect left, until its end comes: a connection back to it meanwhile leaves the mark to
   // that end, since the receiver may still play the session it ends; one to another receiver ends it with a stop.
@@ -90,7 +81,7 @@ final class RemoteTargetHub {
     machine = RemoteTargetMachine()
     publish()
     updateDevices([])
-    // The devices come from discovery, as before the hub: a port lists none until it is asked to look.
+    // A port lists no devices until it is asked to look.
     port.start(events: PortEvents(hub: self, port: port))
     if !discoveryOwners.isEmpty { port.startDiscovery() }
   }
@@ -112,13 +103,11 @@ final class RemoteTargetHub {
     }
     let current = snapshot
     let held = current.target?.id == deviceId && (current.phase == .connecting || current.phase == .connected)
-    // The receiver already there asks nothing, unless a switch is taking its session away, or its session is lost:
-    // the port then ends that session and starts the receiver anew.
+    // The held receiver asks nothing, unless a switch takes its session or the session is lost (then anew).
     if held && !machine.isSwitching && !current.reconnecting { return true }
     // Announced before the port is asked: its first event can come back inside connect.
     if machine.connectRequested(device) { publish() }
-    // While another device is connected, the port ends that session before this one starts: the
-    // Android SDK does it on route selection, the iOS port asks for it.
+    // Over another connected device the port ends that session first: Android on route selection, iOS itself.
     port.connect(device)
     return true
   }

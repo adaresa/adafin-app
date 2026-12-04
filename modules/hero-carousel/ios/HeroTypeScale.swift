@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Turns the font scale cap the app sends into the Dynamic Type size the cards
-/// stop at. SwiftUI caps text by size only, so the cap becomes the size whose
-/// Caption 1 text (the subtitle and synopsis, the card text that follows
-/// Dynamic Type) comes closest to it. Compose applies the same number as is.
+/// The Dynamic Type size the cards stop at for the app's font scale cap: SwiftUI caps by size only, so
+/// the size whose Caption 1 (subtitle, synopsis) comes closest. Compose uses the number as is.
 enum HeroTypeScale {
   /// Caption 1 in points at each Dynamic Type size, from Apple's Human
   /// Interface Guidelines. 12 at the default size, Large.
@@ -14,9 +12,8 @@ enum HeroTypeScale {
     (.accessibility4, 37), (.accessibility5, 43),
   ]
 
-  /// The largest size the cards follow under `maxFontScale`. Without a cap,
-  /// or with one that is not positive, they follow the system's. A scale
-  /// halfway between two sizes takes the smaller one.
+  /// The largest size the cards follow under `maxFontScale`: the system's without a positive cap; a scale
+  /// halfway between two sizes takes the smaller.
   static func maxDynamicTypeSize(for maxFontScale: Double?) -> DynamicTypeSize {
     guard let maxFontScale, maxFontScale > 0 else { return .accessibility5 }
     let base = 12.0

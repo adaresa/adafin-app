@@ -3,12 +3,10 @@ import MediaPlayer
 import UIKit
 import AVFoundation
 
-/// Simple manager for Now Playing info and remote commands.
-/// Stores all state internally and updates Now Playing when ready.
+/// Now Playing info and remote commands; updates Now Playing once it has enough state.
 class MPVNowPlayingManager {
     static let shared = MPVNowPlayingManager()
     
-    // State
     private var title: String?
     private var artist: String?
     private var albumTitle: String?
@@ -24,9 +22,7 @@ class MPVNowPlayingManager {
     
     private init() {}
 
-    /// The lock screen and Control Center skip by the interval they show, so
-    /// the player's skip times go to both. Values that are not a positive
-    /// number keep the previous interval.
+    /// The lock screen and Control Center skip by the interval they show. A non-positive value keeps the last.
     func setSkipIntervals(forward: Double, backward: Double) {
         if forward.isFinite, forward > 0 { skipForwardSeconds = forward }
         if backward.isFinite, backward > 0 { skipBackwardSeconds = backward }
@@ -34,8 +30,6 @@ class MPVNowPlayingManager {
         cc.skipForwardCommand.preferredIntervals = [NSNumber(value: skipForwardSeconds)]
         cc.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipBackwardSeconds)]
     }
-    
-    // MARK: - Remote Commands
     
     func setupRemoteCommands(
         playHandler: @escaping () -> Void,
@@ -105,9 +99,6 @@ class MPVNowPlayingManager {
         print("[NowPlaying] Remote commands cleaned up")
     }
     
-    // MARK: - State Updates (call these whenever data changes)
-    
-    /// Set metadata (title, artist, artwork URL)
     func setMetadata(title: String?, artist: String?, albumTitle: String?, artworkUrl: String?, artworkHeaders: [String: String]? = nil) {
         self.title = title
         self.artist = artist
@@ -115,7 +106,6 @@ class MPVNowPlayingManager {
         
         print("[NowPlaying] Metadata: \(title ?? "nil")")
         
-        // Load artwork async
         artworkTask?.cancel()
         if let urlString = artworkUrl, let url = URL(string: urlString) {
             var request = URLRequest(url: url)
@@ -135,7 +125,6 @@ class MPVNowPlayingManager {
         refresh()
     }
     
-    /// Update playback state (position, duration, playing)
     func updatePlayback(position: TimeInterval, duration: TimeInterval, isPlaying: Bool) {
         self.position = position
         self.duration = duration
@@ -143,7 +132,6 @@ class MPVNowPlayingManager {
         refresh()
     }
     
-    /// Clear everything
     func clear() {
         artworkTask?.cancel()
         title = nil
@@ -157,9 +145,6 @@ class MPVNowPlayingManager {
         print("[NowPlaying] Cleared")
     }
     
-    // MARK: - Private
-    
-    /// Refresh Now Playing info if we have enough data
     private func refresh() {
         guard duration > 0 else {
             print("[NowPlaying] refresh skipped - duration is 0")

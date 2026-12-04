@@ -4,8 +4,7 @@ import UIKit
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import GoogleCast
 
-/// The SDK's own Cast button: it shows the connection state and opens the system Cast
-/// dialog. It stays until the output sheet of the remote playback work replaces it.
+/// The SDK's own Cast button: it shows the connection state and opens the system Cast dialog.
 class CastButtonView: ExpoView {
   private static let side: CGFloat = 24
   private let button = GCKUICastButton(frame: CGRect(x: 0, y: 0, width: side, height: side))

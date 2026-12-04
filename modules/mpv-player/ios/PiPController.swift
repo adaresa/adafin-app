@@ -23,7 +23,6 @@ final class PiPController: NSObject {
     
     weak var delegate: PiPControllerDelegate?
     
-    // Timebase for PiP progress tracking
     private var timebase: CMTimebase?
     
     var isPictureInPictureActive: Bool {
@@ -42,7 +41,6 @@ final class PiPController: NSObject {
     }
     
     private func setupTimebase() {
-        // Create a timebase for tracking playback time
         var newTimebase: CMTimebase?
         let status = CMTimebaseCreateWithSourceClock(
             allocator: kCFAllocatorDefault,
@@ -55,7 +53,6 @@ final class PiPController: NSObject {
             CMTimebaseSetTime(tb, time: .zero)
             CMTimebaseSetRate(tb, rate: 0) // Start paused
             
-            // Set the control timebase on the display layer
             sampleBufferDisplayLayer?.controlTimebase = tb
         }
     }
@@ -85,10 +82,8 @@ final class PiPController: NSObject {
             type: "Info")
     }
 
-    /// Enable/disable auto-PiP ("swipe up while playing").
-    ///
-    /// AVKit permits one inline auto-start owner. Transfer that eligibility
-    /// explicitly so an outgoing player cannot block the visible one.
+    /// Enables auto-PiP (swipe up while playing). AVKit allows one inline auto-start owner: hand it over
+    /// explicitly so an outgoing player can't block the visible one.
     func setAutoStartEnabled(_ enabled: Bool) {
         #if !os(tvOS)
         guard let pipController else { return }
@@ -116,9 +111,7 @@ final class PiPController: NSObject {
                 + "layerReady=\(sampleBufferDisplayLayer?.isReadyForMoreMediaData ?? false) "
                 + "hasTimebase=\(sampleBufferDisplayLayer?.controlTimebase != nil)",
             type: "Info")
-        // The silent one: AVKit only lets PiP begin once it considers the
-        // source eligible, and there is no callback for "never became
-        // possible" — so log the refusal rather than returning into the void.
+        // AVKit starts PiP only once the source is possible, with no callback when it never becomes so: log it.
         guard pipController.isPictureInPicturePossible else {
             Logger.shared.log(
                 "PiP: start aborted — isPictureInPicturePossible == false", type: "Error")
@@ -158,7 +151,6 @@ final class PiPController: NSObject {
         }
     }
     
-    /// Updates the playback rate on the timebase (1.0 = playing, 0.0 = paused)
     func setPlaybackRate(_ rate: Float) {
         if let tb = timebase {
             CMTimebaseSetRate(tb, rate: Float64(rate))
@@ -175,8 +167,6 @@ final class PiPController: NSObject {
         pipController = nil
     }
 }
-
-// MARK: - AVPictureInPictureControllerDelegate
 
 extension PiPController: AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
@@ -204,8 +194,6 @@ extension PiPController: AVPictureInPictureControllerDelegate {
         delegate?.pipController(self, restoreUserInterfaceForPictureInPictureStop: completionHandler)
     }
 }
-
-// MARK: - AVPictureInPictureSampleBufferPlaybackDelegate
 
 extension PiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
     

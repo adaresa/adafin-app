@@ -4,15 +4,9 @@ import WidgetKit
 
 private let brandTint = Color(red: 0.576, green: 0.200, blue: 0.918)  // #9333EA
 
-/// Live Activity for the active download.
-///
-/// Text is deliberately kept to values that need no translation — byte counts are formatted by
-/// Foundation against the user's locale, and the only prose (the state label) is passed in from JS,
-/// which already has the app's i18n catalog.
-///
-/// There is intentionally no time remaining. An ETA has to be derived from a speed average, and
-/// download throughput is spiky enough that dividing into it produced a figure that jumped around
-/// constantly. A percentage is measured rather than predicted, so it only ever moves forward.
+/// Live Activity for the active download. Text needs no translation: byte counts are formatted for the
+/// locale and the state label comes from JS. No time remaining: an ETA from a spiky speed average jumped
+/// around, while a measured percentage only moves forward.
 struct DownloadActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: DownloadActivityAttributes.self) { context in
@@ -57,8 +51,6 @@ struct DownloadActivityWidget: Widget {
   }
 }
 
-// MARK: - Lock Screen
-
 private struct LockScreenView: View {
   let context: ActivityViewContext<DownloadActivityAttributes>
 
@@ -87,9 +79,8 @@ private struct LockScreenView: View {
 
         HStack {
           if context.state.state == .downloading {
-            // Instant swap instead of the default fade — this line changes on every 1s update,
-            // and a fade per second reads as flicker. numericText is wrong here: the string mixes
-            // units and separators, not a single rolling number.
+            // Instant swap, not a fade: the line changes every second and a fade reads as flicker. Not numericText:
+            // the string mixes units and separators.
             Text(transferredText(for: context))
               .font(.caption2)
               .foregroundStyle(.secondary)
@@ -104,15 +95,11 @@ private struct LockScreenView: View {
   }
 }
 
-// MARK: - Pieces
-
 private struct ProgressBar: View {
   let context: ActivityViewContext<DownloadActivityAttributes>
 
   var body: some View {
-    // The timer-driven bar is one of the two primitives iOS animates while the app is suspended —
-    // it keeps advancing toward the projected completion with no process running. Without a
-    // projection (no speed sample yet, or a terminal state) fall back to the measured bar.
+    // The timer-driven bar advances while the app is suspended; without a projection, the measured bar.
     if let interval = projectionInterval(for: context) {
       ProgressView(timerInterval: interval, countsDown: false) {
         EmptyView()
@@ -140,10 +127,8 @@ private struct PercentLabel: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
-        // Measured percent, not a countdown — the owner's call. It freezes while the app is
-        // suspended (no self-updating percent primitive exists); the timer-driven bar beside it
-        // is what keeps advancing, and the stale treatment covers a projection that expires.
-        // numericText rolls the digits in place instead of fading the whole label every update.
+        // Measured percent, not a countdown; it freezes while suspended, the bar beside it keeps moving.
+        // numericText rolls the digits instead of fading the label.
         Text(percentText(for: context))
           .font(.caption.weight(.semibold))
           .monospacedDigit()
@@ -208,8 +193,7 @@ private struct PosterView: View {
     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
   }
 
-  /// The extension has no access to the app's Documents directory, so posters are staged into the
-  /// shared App Group container before the activity starts.
+  /// The extension can't read Documents: posters are staged in the App Group container.
   private func loadPoster() -> UIImage? {
     guard let url = DownloadActivitySharedContainer.posterURL(fileName: fileName) else {
       return nil
@@ -218,11 +202,8 @@ private struct PosterView: View {
   }
 }
 
-// MARK: - Formatting
-
-/// True when the last pushed update has passed its stale date while still claiming to download —
-/// i.e. the app has been suspended and the numbers are frozen, not current. The transfer itself
-/// usually continues out-of-process; this treatment just stops a frozen 16% from looking live.
+/// Past its stale date while still downloading: the app is suspended and the numbers frozen, so the
+/// stale look keeps a frozen 16% from looking live.
 private func isProgressStale(_ context: ActivityViewContext<DownloadActivityAttributes>) -> Bool {
   context.isStale && context.state.state == .downloading
 }
@@ -232,9 +213,8 @@ private func progressTint(for context: ActivityViewContext<DownloadActivityAttri
   return isProgressStale(context) ? brandTint.opacity(0.4) : brandTint
 }
 
-/// Interval driving the self-advancing bar and countdown, when the last update carried a
-/// completion projection. Once the end passes, the pair parks at full / 0:00 — the stale
-/// treatment is what keeps that from looking confident.
+/// The self-advancing bar's interval, when the last update carried a projection. Past its end the bar
+/// parks full, and the stale look keeps that from looking confident.
 private func projectionInterval(
   for context: ActivityViewContext<DownloadActivityAttributes>
 ) -> ClosedRange<Date>? {

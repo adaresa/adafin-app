@@ -4,15 +4,13 @@ import UIKit
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import GoogleCast
 
-/// The Cast context, created once at launch and before any JS runs: the SDK resumes a saved
-/// session on its own, and the module's listeners have to find the context there.
+/// The Cast context, created at launch before any JS: the SDK resumes a saved session on its own.
 enum CastContextBootstrap {
   static func initializeIfNeeded() {
     guard !GCKCastContext.isSharedInstanceInitialized() else { return }
     let receiverId = CastMapping.receiverAppId(fromInfoPlist: Bundle.main.infoDictionary ?? [:])
     let options = GCKCastOptions(discoveryCriteria: GCKDiscoveryCriteria(applicationID: receiverId))
-    // A stop from this phone closes the receiver app too, as Android does; the stop reporter
-    // relies on it to tell a user's stop from a lost connection.
+    // A stop from this phone closes the receiver app too, as on Android: the stop reporter relies on it.
     options.stopReceiverApplicationWhenEndingSession = true
     options.startDiscoveryAfterFirstTapOnCastButton = true
     options.suspendSessionsWhenBackgrounded = true
@@ -41,7 +39,7 @@ public class CastAppDelegate: ExpoAppDelegateSubscriber {
       let holdMs = hold > 0 ? hold : CastTargetProbe.connectedHoldMs
       let next = UserDefaults.standard.string(forKey: CastTargetProbe.thenArgument)
       let back = UserDefaults.standard.bool(forKey: CastTargetProbe.backArgument)
-      // Absent means stop, as the probe always did.
+      // Absent means stop.
       let stop = UserDefaults.standard.object(forKey: CastTargetProbe.stopArgument) == nil
         || UserDefaults.standard.bool(forKey: CastTargetProbe.stopArgument)
       let volume = UserDefaults.standard.object(forKey: CastTargetProbe.volumeArgument) == nil

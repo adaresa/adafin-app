@@ -1,24 +1,19 @@
 import Foundation
 
-/// A Cast receiver as the port uses it: the device it reaches, and how to start a session on it.
 struct CastTargetRoute {
   let device: TargetDevice
   /// False when the SDK would not start the session.
   let startSession: () -> Bool
 }
 
-/// The SDK's current session: connected, launching, or suspended.
 struct RunningTargetSession {
   let device: TargetDevice?
   let connected: Bool
-  /// Lost and not being reconnected: the SDK tries it again only when the app comes back to the front or relaunches.
+  /// Lost and not being reconnected: the SDK retries only when the app returns to the front or relaunches.
   var suspended = false
 }
 
-/// The Cast SDK as the hub sees it. The SDK calls come in as closures so that the standalone check
-/// can stand in for the discovery and session managers, and `make()` wires the real ones. Like the
-/// module before it, the port hears the SDK's device list from the start, discovery or not. Main
-/// thread only.
+/// The Cast SDK as the hub sees it, as closures the standalone check fakes (`make()` wires the real ones). Main thread only.
 final class GoogleCastTargetPort: TargetPort {
   static let receiverGone = "The receiver is no longer on the network"
   static let startRefused = "The Cast SDK did not start the session"
@@ -26,8 +21,7 @@ final class GoogleCastTargetPort: TargetPort {
   static let disconnectRefused = "The Cast SDK did not end the session"
   static let endNeverCame = "The Cast SDK never ended the session it was asked to end"
 
-  /// The receiver's level, or none for a fixed-volume session: a Google TV whose sound the TV sets through
-  /// HDMI-CEC reports 0 there, which is no level a sender can set.
+  /// The receiver's level, or none for a fixed-volume session: a Google TV on HDMI-CEC reports 0, no level.
   static func reportedLevel(_ level: Double, muted: Bool, fixedVolume: Bool) -> (Double, Bool)? {
     fixedVolume ? nil : (level, muted)
   }
@@ -39,7 +33,6 @@ final class GoogleCastTargetPort: TargetPort {
   private let watchSessions: (((String, TargetDevice?, String?, Int?) -> Void)?) -> Void
   private let watchDevices: ((() -> Void)?) -> Void
   private let discovery: (_ on: Bool) -> Void
-  /// The current session's receiver volume and mute, nil without a session.
   private let sessionVolume: () -> (Double, Bool)?
   private let setSessionVolume: (Double) -> Void
   private let setSessionMuted: (Bool) -> Void
@@ -48,22 +41,17 @@ final class GoogleCastTargetPort: TargetPort {
   private let schedule: (Double, @escaping () -> Void) -> (() -> Void)
   private var events: TargetPortEvents?
   private var discovering = false
-  // The receiver a switch is waiting to start, once the SDK reports the end of the session before it.
+  // The receiver a switch starts once the SDK reports the end of the session before it.
   private var pendingSwitch: TargetDevice?
-  // The receiver of a lost session asked again: the hub follows that session's resumption, but not its end, after
-  // which the receiver starts anew.
+  // A lost session's receiver asked again: the hub follows its resumption, but after its end it starts anew.
   private var restarting: TargetDevice?
   // A start that waited on an end, its receiver missing from the SDK's device list since.
   private var awaitingRoute: TargetDevice?
-  // Bounds the wait for the end a start waits on, then for its receiver to show again: neither comes for sure.
+  // Bounds the wait for the end a start waits on, then for its receiver to show again.
   private var cancelWait: (() -> Void)?
   // Set from a suspension for as long as the SDK may end that lost session by itself (suspendedOwnEndMs).
   private var cancelOwnEnd: (() -> Void)?
-  // A session ended before it was up, a launch or a suspended session reconnecting, which the hub was told ended at
-  // once. Ending it then reaches no receiver: a suspended session's Stop was lost, the TV went on playing and the app
-  // could not connect to it again (iPhone, Wi-Fi cut, 14/11), and a launch goes on and leaves the receiver app open
-  // (bench, 04/11, Android). The session is ended once it is up instead, as the Android port does. Its events stay
-  // away from the hub until that end.
+  // A session ended before it was up reaches no receiver: it is ended once up, as on Android, its events kept from the hub.
   private var endedEarly: EndedEarly?
 
   /// `stopWhenUp` is the stop asked, nil once none is due: sent already, or a switch ends the session.
@@ -109,7 +97,7 @@ final class GoogleCastTargetPort: TargetPort {
     }
     watchVolume { [weak self] level, muted in self?.events?.volumeChanged(level: level, muted: muted) }
     reportDevices()
-    // A session that was there before the port (a JS reload, the SDK's own reconnection at launch).
+    // A session from before the port (a JS reload, the SDK's own reconnection at launch).
     if let session = runningSession() {
       events.sessionEvent(session.connected ? "resumed" : "resuming", device: session.device, error: nil)
       // A connected session has had its receiver's status; one still resuming reports it when it comes.
@@ -167,25 +155,21 @@ final class GoogleCastTargetPort: TargetPort {
       endWait()
     }
     if let early = endedEarly, early.device.id == device.id {
-      // Asked again before it was up, the session goes on and the hub follows it again; asked again while it is
-      // being ended, it starts again once that end comes, as for a switch back.
+      // Asked again before it was up, the session goes on; asked while being ended, it starts again after the end.
       if early.stopWhenUp != nil { endedEarly = nil } else { switching = true }
     }
     if let running = runningSession() {
       if running.device?.id == device.id {
-        // Asked back while a switch ends its session: start it again once that end comes. A lost session asked again
-        // keeps its restart, and the SDK its time to end it; the end a deferred Stop asked has no wait of its own, so
-        // this start gives up if that end never comes.
+        // Asked back while a switch ends its session: start it again after that end. A lost session keeps its
+        // restart; the end a deferred Stop asked has no wait of its own, so this start gives up without it.
         if switching {
           pendingSwitch = device
           if running.suspended { restarting = device }
           if cancelWait == nil && cancelOwnEnd == nil { waitForEnd() }
           return
         }
-        // A lost session is not on its way: after the receiver restarted it never came back, and the row stayed
-        // Connecting (bench, 15/11). The receiver starts anew once that session is gone.
+        // A lost session doesn't come back after a receiver restart: start anew once it is gone.
         if running.suspended { waitForLostSession(then: device) }
-        // Otherwise that receiver's session is already there, or on its way.
         return
       }
       // The end a switch asked for is under way: only the receiver that starts after it changes.
@@ -197,8 +181,7 @@ final class GoogleCastTargetPort: TargetPort {
         waitForLostSession(then: device)
         return
       }
-      // The SDK starts no session while one is established (GCKSessionManager.startSession(with:)
-      // answers NO): end it, and start this receiver once the SDK reports the end.
+      // The SDK starts no session while one is established (startSession(with:) answers NO): end it first.
       pendingSwitch = device
       askEnd(stopPlayback: true, then: device)
       return
@@ -228,10 +211,7 @@ final class GoogleCastTargetPort: TargetPort {
     events?.sessionEvent("ended", device: nil, error: nil)
   }
 
-  // The SDK ends a session it lost by itself, 26 to 28 s after the suspension. Asked to end it before then, it reported
-  // the end under way, suspended the session again and kept it, the row Connecting for 5 min with the TV back
-  // (Chromecast unplugged, 15/11). A request over a lost session waits for that end, or for its resumption, and asks
-  // the end itself only once the SDK had that time: after a receiver restart, the SDK kept one for minutes.
+  // The SDK ends a lost session itself 26 to 28 s after the suspension; ending it earlier keeps it suspended for minutes.
   private func waitForLostSession(then device: TargetDevice) {
     pendingSwitch = device
     if runningSession()?.device?.id == device.id { restarting = device }
@@ -259,8 +239,7 @@ final class GoogleCastTargetPort: TargetPort {
     endedEarly?.stopWhenUp = nil
   }
 
-  // `stopDue` is the Stop an early-ended session had due before this end: taking the end is no end yet, so the Stop
-  // is due again if the end never comes.
+  // `stopDue`: the Stop an early-ended session had due, due again if this end never comes.
   private func waitForEnd(stopDue: Bool? = nil) {
     cancelWait?()
     cancelWait = schedule(RemoteTargetConstants.sessionEndWaitMs) { [weak self] in
@@ -278,8 +257,7 @@ final class GoogleCastTargetPort: TargetPort {
     cancelWait = nil
   }
 
-  // A start that waited on an end: the SDK's device list can miss its receiver for a few seconds then, so the start
-  // waits for the list to show it again.
+  // After an end the SDK's device list can miss the receiver for a few seconds: wait for it to show again.
   private func startAfterEnd(_ device: TargetDevice) {
     guard !routes().contains(where: { $0.device.id == device.id }) else { return startSession(on: device) }
     awaitingRoute = device
@@ -316,23 +294,20 @@ final class GoogleCastTargetPort: TargetPort {
     if !endedEarlyOwn && !restartingOwn {
       events?.sessionEvent(event, device: device, error: error, code: code)
     }
-    // Back before the SDK ended it, the lost session holds the receiver a start waited on: it stays if it is the one
-    // asked last, otherwise the switch ends it as from a session that is up, bounded. After the hub heard it is back.
+    // Back before the SDK ended it, the lost session holds the receiver a start waited on: it stays if asked
+    // last, otherwise the switch ends it, bounded. After the hub heard it is back.
     if backBeforeItsOwnEnd, !endedEarlyOwn, cancelWait == nil, let next = pendingSwitch {
       if next.id == device?.id { pendingSwitch = nil } else { askEnd(stopPlayback: true, then: next) }
       return
     }
-    // No read here: a session that joins a receiver app starts before the receiver's first status, and its
-    // volume reads 0 until then (bench, 04/11). The level comes with didReceiveDeviceVolume.
-    // The session a switch ended is gone: the receiver asked for meanwhile can start now.
+    // No volume read here: a joining session reads 0 until the receiver's first status. A switch's ended session frees the next.
     guard event == "ended" || event == "startFailed", let next = pendingSwitch else { return }
     pendingSwitch = nil
     endWait()
     startAfterEnd(next)
   }
 
-  // The time the SDK may end a lost session in by itself runs from its suspension, until that session is back or gone.
-  // True when the session came back within that time.
+  // The SDK's own-end window runs from the suspension until back or gone; true when it came back in time.
   private func followOwnEnd(_ event: String) -> Bool {
     let waitingOwnEnd = cancelOwnEnd != nil
     switch event {
@@ -356,8 +331,7 @@ final class GoogleCastTargetPort: TargetPort {
     return false
   }
 
-  // Whether the event is the lost session's a connection back to its receiver waits on, which the hub does not hear:
-  // its resumption is that connection, but its end would read as that connection's failure.
+  // The lost session a reconnection waits on: its resumption is that connection, its end would read as a failure.
   private func restartingEvent(_ event: String, device: TargetDevice?) -> Bool {
     guard let restarting, device == nil || device?.id == restarting.id else { return false }
     switch event {
@@ -376,8 +350,7 @@ final class GoogleCastTargetPort: TargetPort {
     }
   }
 
-  // Whether the event is the early-ended session's, which the hub no longer follows; once that session is up, it is
-  // ended with the stop asked.
+  // Whether the event belongs to the early-ended session the hub no longer follows; once up it is ended.
   private func endedEarlyEvent(_ event: String, device: TargetDevice?) -> Bool {
     guard let early = endedEarly else { return false }
     if let device, device.id != early.device.id { return false }
@@ -416,8 +389,7 @@ extension GoogleCastTargetPort {
     )
   }
 
-  /// The shared context's discovery and session managers. The SDK holds its listeners weakly: the
-  /// closures keep them.
+  /// The shared context's discovery and session managers. The SDK holds its listeners weakly: the closures keep them.
   static func make() -> GoogleCastTargetPort {
     let context = GCKCastContext.sharedInstance()
     let discoveryManager = context.discoveryManager
@@ -463,7 +435,6 @@ extension GoogleCastTargetPort {
       },
       setSessionVolume: { level in sessionManager.currentCastSession?.setDeviceVolume(Float(level)) },
       setSessionMuted: { muted in sessionManager.currentCastSession?.setDeviceMuted(muted) },
-      // The volume comes through the session manager's listener, which watchSessions installs.
       watchVolume: { relay in volumeRelay = relay },
       schedule: mainQueueSchedule
     )
@@ -498,10 +469,7 @@ extension CastTargetProbe {
   private static var current: CastTargetProbe?
   private static var waitingForActive: NSObjectProtocol?
 
-  /// One probe at a time, on the app's hub, its timers on the main queue. Debug builds log through
-  /// Logger, which prints each line with its type: the console reads [CastTargetProbe]. `then` names a
-  /// second receiver, asked once the first one is connected: a switch inside one process, where every
-  /// relaunch would first meet the SDK resuming its session.
+  /// One probe at a time on the app's hub; `then` names a second receiver, asked once the first connects.
   static func run(
     deviceName: String, keep: Bool, holdMs: Double, then next: String? = nil, back: Bool = false, stop: Bool = true,
     volume: Double? = nil, mute: Bool? = nil, sheet: Bool = false
@@ -547,8 +515,7 @@ extension CastTargetProbe {
 }
 #endif
 
-/// The same event names and errors as the module's own listener, which onSessionEvent publishes; an
-/// error comes with the SDK's code. The receiver's volume reaches `volume`.
+/// The module's event names and errors, an error with the SDK's code; the receiver's volume goes to `volume`.
 private final class TargetSessionListener: NSObject, GCKSessionManagerListener {
   private let report: (String, TargetDevice?, String?, Int?) -> Void
   private let volume: (Double, Bool) -> Void

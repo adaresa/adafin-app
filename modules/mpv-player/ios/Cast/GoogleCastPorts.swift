@@ -3,9 +3,8 @@ import Foundation
 #if os(iOS) && !targetEnvironment(macCatalyst)
 import GoogleCast
 
-/// One Cast session object's receiver channels, as the hub sees them: a generic channel per
-/// namespace, added to this object. A resume hands back the same object to a new port, so the
-/// hub takes a port's channels off before it lets the port go.
+/// One Cast session object's receiver channels, a generic channel per namespace. A resume hands the same
+/// object to a new port, so the hub takes a port's channels off before letting it go.
 final class GoogleCastChannelPort: ReceiverChannelPort {
   private weak var session: GCKCastSession?
   let sessionId: String?
@@ -70,8 +69,7 @@ private final class ChannelDelegate: NSObject, GCKGenericChannelDelegate {
   }
 }
 
-/// Ties the shared hub to the SDK's sessions, once per process. The session manager holds its
-/// listeners weakly, so the binding keeps its own for good.
+/// Ties the shared hub to the SDK's sessions, once per process; the manager holds listeners weakly.
 enum GoogleCastChannelBinding {
   private static var listener: SessionListener?
 
@@ -87,8 +85,7 @@ enum GoogleCastChannelBinding {
     }
   }
 
-  // A resume hands back the object that was suspended, with the channels added to it before
-  // (iPhone simulator, 15/11): each start and resume still hands the hub a port of its own.
+  // A resume hands back the suspended object with its channels; each start and resume still gets its own port.
   private final class SessionListener: NSObject, GCKSessionManagerListener {
     private let hub: ReceiverChannelHub
 
@@ -114,8 +111,7 @@ enum GoogleCastChannelBinding {
   }
 }
 
-/// The session manager as the engine sees it: the current session, and what happens to sessions. The
-/// manager holds its listeners weakly; the engine holds this source.
+/// The session manager as the engine sees it; the manager holds listeners weakly, the engine holds this.
 final class GoogleCastSessionSource: NSObject, CastSessionSource, GCKSessionManagerListener {
   weak var listener: CastSessionListener?
   private let manager = GCKCastContext.sharedInstance().sessionManager
@@ -164,7 +160,6 @@ final class GoogleCastSessionPort: CastSessionPort {
 
   var isConnected: Bool { session.connectionState == .connected }
 
-  // A new remote media client gets a new port.
   var media: CastMediaPort? {
     guard let client = session.remoteMediaClient else { return nil }
     if let port = mediaPort, port.client === client { return port }
@@ -204,7 +199,7 @@ final class GoogleCastMediaPort: NSObject, CastMediaPort, GCKRemoteMediaClientLi
     }
   }
 
-  // The receiver writes its customData on the media information, not on the status (spec §3.2).
+  // The receiver writes its customData on the media information, not on the status.
   var status: CastMediaSnapshot? {
     guard let status = client.mediaStatus else { return nil }
     let info = status.mediaInformation
@@ -274,8 +269,7 @@ private let mainQueueDelivery: CastEngine.Delivery = { delayMs, run in
 }
 
 extension CastEngine {
-  /// The engine for this device on the shared receiver channel hub, its timers on the main queue.
-  /// Nil until the Cast context exists.
+  /// The engine for this device on the shared hub, timers on main; nil until the Cast context exists.
   static func make(server: ReceiverServer) -> CastEngine? {
     CastContextBootstrap.initializeIfNeeded()
     guard GCKCastContext.isSharedInstanceInitialized() else { return nil }
@@ -294,8 +288,7 @@ extension CastEngine {
 extension CastEngineProbe {
   private static var current: CastEngineProbe?
 
-  /// One probe at a time on the app's hub. Debug builds log through Logger, which prints each line
-  /// with its type, so the console reads [CastEngine], [CastEngineProbe] and [ReceiverChannelHub].
+  /// One probe at a time on the app's hub; logs as [CastEngine], [CastEngineProbe] and [ReceiverChannelHub].
   static func arm() {
     guard current?.isActive != true else { return }
     ReceiverChannelHub.shared.log = { Logger.shared.log($0, type: "ReceiverChannelHub") }

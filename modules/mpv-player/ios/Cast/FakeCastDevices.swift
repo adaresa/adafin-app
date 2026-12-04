@@ -1,8 +1,7 @@
 import Foundation
 
-/// Two receivers that exist only in a tier 1 build (e2e/README.md, "Fake Cast receivers"): they connect
-/// and end on timers, through the states a real receiver walks the hub through, so the flows that pick
-/// a target run without one. RemoteTargets installs them only when the build asked for them.
+/// Two receivers that exist only in a tier 1 build (e2e/README.md): they walk the hub through a real
+/// receiver's states on timers, so the flows that pick a target run without one.
 final class FakeCastDevices: TargetPort {
   static let notOnTheBench = "Not one of the fake receivers"
   static let devices = [
@@ -123,7 +122,6 @@ enum RemoteTargets {
     #endif
   }()
 
-  /// The fake receivers in a build that asked for them, said out loud, and the Cast SDK everywhere else.
   static func portFor(
     fake: Bool, real: () -> TargetPort, schedule: @escaping (Double, @escaping () -> Void) -> (() -> Void),
     warn: (String) -> Void
