@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { memo, type ReactNode, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -135,7 +135,7 @@ export interface HomeHeroProps {
  * action and a follow or download button. It never moves by itself, so
  * there is nothing for Reduce Motion to stop.
  */
-export function HomeHero({
+export const HomeHero = memo(function HomeHero({
   pages,
   favoriteSeriesIds,
   onAction,
@@ -238,7 +238,7 @@ export function HomeHero({
       accessibilityLabel={t("adafin.home.featured")}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   topBar: {

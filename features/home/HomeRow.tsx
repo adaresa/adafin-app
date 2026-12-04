@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { type ComponentType, memo, useCallback } from "react";
 import { FlatList, type ListRenderItem, StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
 import { ContinueCard } from "@/design/components/ContinueCard";
@@ -17,6 +17,12 @@ const GAP: Record<HomeRowShape, number> = {
   continue: layout.landscapeGap,
   poster: layout.cardGap,
 };
+/** One separator component per shape: a new one each render remounts them. */
+const SEPARATOR: Record<HomeRowShape, ComponentType> = {
+  continue: () => <View style={{ width: GAP.continue }} />,
+  poster: () => <View style={{ width: GAP.poster }} />,
+};
+const keyOf = (card: CardModel) => card.id;
 /** Placeholders a skeleton row draws: more than a phone shows at once. */
 const SKELETON_CARDS = 4;
 
@@ -42,7 +48,7 @@ export interface HomeRowProps {
  * fixed widths, so the list lays out without measuring and scrolls smoothly.
  * A row with no cards is not drawn (no dead ends).
  */
-export function HomeRow({
+export const HomeRow = memo(function HomeRow({
   title,
   count,
   caption,
@@ -90,11 +96,11 @@ export function HomeRow({
       <FlatList
         horizontal
         data={cards}
-        keyExtractor={(card) => card.id}
+        keyExtractor={keyOf}
         renderItem={renderItem}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.content}
-        ItemSeparatorComponent={() => <View style={{ width: gap }} />}
+        ItemSeparatorComponent={SEPARATOR[shape]}
         getItemLayout={(_, index) => ({
           length: width + gap,
           offset: (width + gap) * index,
@@ -108,7 +114,7 @@ export function HomeRow({
       />
     </View>
   );
-}
+});
 
 /** A row's shape while it loads: the header's place and grey cards. */
 export function HomeRowSkeleton({ shape }: { shape: HomeRowShape }) {

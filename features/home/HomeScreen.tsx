@@ -37,6 +37,7 @@ import { useHomeActions } from "./useHomeActions";
 import { useHomeCardContext } from "./useHomeCardContext";
 import { useHomeFeed } from "./useHomeFeed";
 import { useHomeLifecycle } from "./useHomeLifecycle";
+import { useSharedModels } from "./useSharedModels";
 
 const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
@@ -82,52 +83,64 @@ export function HomeScreen() {
     }
   }, [home.loading, offline]);
 
-  const hero = useMemo(
-    () =>
-      feed.hero
-        .map((entry) => heroModel(entry, context))
-        .filter((model): model is HeroModel => model !== undefined),
-    [feed.hero, context],
+  // A refetch rebuilds the feed (its "new" is measured from the answers'
+  // time); the models that came out the same stay the same objects, so only
+  // the cards whose data changed draw again.
+  const hero = useSharedModels(
+    useMemo(
+      () =>
+        feed.hero
+          .map((entry) => heroModel(entry, context))
+          .filter((model): model is HeroModel => model !== undefined),
+      [feed.hero, context],
+    ),
   );
-  const continueCards = useMemo(
-    () => cardsFor(feed.continue, continueCard, context),
-    [feed.continue, context],
+  const continueCards = useSharedModels(
+    useMemo(
+      () => cardsFor(feed.continue, continueCard, context),
+      [feed.continue, context],
+    ),
   );
-  const newCards = useMemo(
-    () => cardsFor(feed.newForYou, newCard, context),
-    [feed.newForYou, context],
+  const newCards = useSharedModels(
+    useMemo(
+      () => cardsFor(feed.newForYou, newCard, context),
+      [feed.newForYou, context],
+    ),
   );
-  const recentCards = useMemo(
-    () => cardsFor(feed.recentlyAdded, recentCard, context),
-    [feed.recentlyAdded, context],
+  const recentCards = useSharedModels(
+    useMemo(
+      () => cardsFor(feed.recentlyAdded, recentCard, context),
+      [feed.recentlyAdded, context],
+    ),
   );
-  const continueByKey = useMemo(
-    () => new Map<string, HomeEntry>(feed.continue.map((e) => [e.key, e])),
-    [feed.continue],
-  );
+  // Read at the tap, so the row's handlers outlive a refetch.
+  const continueByKey = useRef(new Map<string, HomeEntry>());
+  useEffect(() => {
+    continueByKey.current = new Map(feed.continue.map((e) => [e.key, e]));
+  }, [feed.continue]);
 
   // Continue resumes: a video plays where it was left (or on the Chromecast,
   // asked first); a chapter opens the reader at its page (the card's route).
   // A long press offers the title's page and Remove from Continue.
   const resume = useCallback(
     (card: CardModel) => {
-      const entry = continueByKey.get(card.id);
+      const entry = continueByKey.current.get(card.id);
       if (entry?.source === "jellyfin") {
         actions.play(entry.play ?? entry.item);
       } else if (card.route) {
         actions.open(card.route);
       }
     },
-    [continueByKey, actions],
+    [actions],
   );
   const continueMenu = useContinueMenu({ open: actions.open, row: "continue" });
   const openMenu = useCallback(
     (card: CardModel) => {
-      const entry = continueByKey.get(card.id);
+      const entry = continueByKey.current.get(card.id);
       if (entry) continueMenu(entry, card.title);
       else if (card.route) actions.open(card.route);
     },
-    [continueByKey, continueMenu, actions],
+    [continueMenu, actions],
   );
 
   const refresh = useCallback(async () => {

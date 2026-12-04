@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
@@ -22,7 +23,7 @@ export interface PosterCardProps {
  * line under it (two with larger text) and one secondary line: the
  * subtitle, or the kind marker.
  */
-export function PosterCard({
+export const PosterCard = memo(function PosterCard({
   card,
   width = sizes.posterWidth,
   onPress,
@@ -76,7 +77,7 @@ export function PosterCard({
       {body}
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   title: { marginTop: 8 },
