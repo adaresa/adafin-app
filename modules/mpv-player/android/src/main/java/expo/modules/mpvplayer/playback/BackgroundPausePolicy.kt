@@ -1,13 +1,10 @@
 package expo.modules.mpvplayer.playback
 
 /**
- * Whether a player pauses when its activity stops. The screen turning off stops the activity
- * too, and playing on through that is what the media playback service is for. Leaving the app
- * with the screen on (Home, another app) is leaving the video: it played on hidden, held there
- * by the service and the wake lock. On TV leaving or the box going to standby always pauses, as
- * tvOS does and the TV quality guidelines ask: nobody listens to a film behind the launcher.
- * That holds without background playback too, which the TV player runs without. A phone player
- * without it (the subtitle preview) is left to its own lifecycle.
+ * Whether a player pauses when its activity stops. The screen turning off stops it too, and playing
+ * through that is what the service is for; leaving the app with the screen on is leaving the video.
+ * TV always pauses, as tvOS and the TV quality guidelines do. A phone player without background
+ * playback (the subtitle preview) keeps its own lifecycle.
  */
 internal fun shouldPauseOnActivityStop(
     isTelevision: Boolean,
@@ -19,10 +16,7 @@ internal fun shouldPauseOnActivityStop(
 ): Boolean = !inPictureInPicture && !changingConfigurations && !dismissing &&
     (isTelevision || (backgroundPlayback && screenInteractive))
 
-/**
- * The picture in picture window was closed: its activity stays stopped behind it, and the video
- * played on with no window to show it.
- */
+/** A closed picture in picture window leaves its activity stopped, and the video playing unseen. */
 internal fun shouldPauseOnPictureInPictureEnd(
     inPictureInPicture: Boolean,
     activityStopped: Boolean,

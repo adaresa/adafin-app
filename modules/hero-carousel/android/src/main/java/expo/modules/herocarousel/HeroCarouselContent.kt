@@ -2,7 +2,6 @@ package expo.modules.herocarousel
 
 import android.graphics.Bitmap
 import android.os.Build
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -10,8 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,14 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +51,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,11 +65,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -93,13 +80,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 
-/**
- * Jetpack Compose twin of `HeroCarouselView.swift`. Same payload, same
- * geometry, same card design; the paging mechanics differ where the platform
- * offers something better (see [HeroPager]).
- */
+/** The Compose twin of `HeroCarouselView.swift`: same payload, geometry and card; the paging differs (see [HeroPager]). */
 
-private object HeroLayout {
+internal object HeroLayout {
   /** Horizontal inset of the snapped card. Neighbors peek through it. */
   val PageMargin = 36.dp
   val CardSpacing = 12.dp
@@ -118,11 +101,7 @@ private object HeroLayout {
   val LabelButtonGap = 8.dp
 }
 
-/**
- * `Modifier.blur` is a no-op below Android 12, so the glass panel falls back
- * to a heavier flat tint there instead of drawing an unblurred copy of the
- * backdrop behind its own text.
- */
+/** `Modifier.blur` is a no-op below Android 12: the glass panel gets a heavier flat tint there instead. */
 private val BlurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 private val PlaceholderBrush = Brush.linearGradient(
@@ -141,15 +120,10 @@ private val PanelSheenBrush = Brush.verticalGradient(
   listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.04f))
 )
 
-/** iOS `.destructive` red, so both platforms flag the same row the same way. */
-private val DestructiveColor = Color(0xFFFF453A)
-
 private val TextPrimary = Color.White
 private val TextSecondary = Color.White.copy(alpha = 0.9f)
 private val TextTertiary = Color.White.copy(alpha = 0.75f)
-private val HairlineColor = Color.White.copy(alpha = 0.15f)
-
-// MARK: - Root
+internal val HairlineColor = Color.White.copy(alpha = 0.15f)
 
 @Composable
 internal fun HeroCarouselRoot(
@@ -157,19 +131,14 @@ internal fun HeroCarouselRoot(
   onItemPress: (String) -> Unit,
   onFilterToggle: (String) -> Unit
 ) {
-  // The app is dark themed; force a dark scheme so the filter menu renders
-  // dark regardless of the system setting (iOS forces `colorScheme` too).
+  // Dark whatever the system setting, so the filter menu is too (iOS forces `colorScheme` as well).
   MaterialTheme(colorScheme = HeroColorScheme) {
     Box(Modifier.fillMaxSize()) {
       if (payload.items.isEmpty()) {
-        // Loading / no-data placeholder: a faint card skeleton where the
-        // hero will appear.
         HeroSkeleton()
       } else {
-        // The cards follow the payload's font scale cap; the filter menu,
-        // outside, keeps the system's size. They also drop MaterialTheme's
-        // 24sp bodyLarge line height: on the cards' 10 to 12sp text it made
-        // each chip about half again as tall as on iOS, and grew with the font.
+        // The cards follow the payload's font scale cap; the filter menu keeps the system's. They drop
+        // MaterialTheme's 24sp line height, which made the 10 to 12sp chips half again as tall as on iOS.
         val density = LocalDensity.current
         CompositionLocalProvider(
           LocalDensity provides Density(
@@ -186,18 +155,13 @@ internal fun HeroCarouselRoot(
         }
       }
 
-      // Overlaid here rather than inside a card for two reasons: neighbour
-      // cards peek in at the edges, so a per-card button would show a second
-      // half-clipped copy in the slivers; and filtering down to zero items
-      // must not strand the user without a way to undo it, so the button has
-      // to outlive the carousel and sit over the empty-state skeleton too.
+      // Over the carousel, not in a card: neighbours' slivers would show half-clipped copies, and
+      // filtering down to zero items must leave a way back over the skeleton.
       if (payload.filterSections.isNotEmpty()) {
         HeroFilterMenu(
           sections = payload.filterSections,
           label = payload.filterLabel,
           onToggle = onFilterToggle,
-          // On the snapped card's top-right content corner, in the label
-          // chip's row.
           modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(top = HeroLayout.CardPadding, end = HeroLayout.PageMargin + HeroLayout.CardPadding)
@@ -214,13 +178,9 @@ private val HeroColorScheme = darkColorScheme(
   onSurfaceVariant = Color.White.copy(alpha = 0.7f)
 )
 
-// MARK: - Pager
-
 /**
- * Wrap-around paging without the sentinel-clone dance the SwiftUI side needs:
- * a pager over `Int.MAX_VALUE` pages that indexes items modulo their count
- * starts in the middle and can be swiped either way forever, so there is no
- * teleport to hide and no scroll-idle phase to wait for.
+ * Wrap-around paging without SwiftUI's sentinel clones: `Int.MAX_VALUE` pages indexed modulo the
+ * count, starting in the middle, so there is no teleport to hide.
  */
 @Composable
 private fun HeroPager(
@@ -232,9 +192,7 @@ private fun HeroPager(
   val pagerState = rememberPagerState(initialPage = infiniteStartPage(count)) {
     if (count > 1) Int.MAX_VALUE else count
   }
-  // Data changed under us (e.g. pull-to-refresh dropped a slide): the page
-  // index means a different item now, so go back to the start. Same count is
-  // left alone — a refresh that returns the same slides keeps the position.
+  // A new count means the page index names another item: back to the start. Same count keeps the position.
   LaunchedEffect(count) { pagerState.scrollToPage(infiniteStartPage(count)) }
 
   val scope = rememberCoroutineScope()
@@ -246,8 +204,7 @@ private fun HeroPager(
       modifier = Modifier
         .fillMaxWidth()
         .weight(1f),
-      // Insets the pages so the snapped card sits centered with a neighbor
-      // sliver on each side, matching iOS `contentMargins`.
+      // A neighbour sliver on each side, as iOS `contentMargins`.
       contentPadding = PaddingValues(horizontal = HeroLayout.PageMargin),
       pageSpacing = HeroLayout.CardSpacing,
       beyondViewportPageCount = 1,
@@ -260,8 +217,7 @@ private fun HeroPager(
           headers = headers,
           cardWidth = maxWidth,
           cardHeight = maxHeight,
-          // A lambda, not a value: read inside the draw phase so a swipe
-          // re-runs the layer instead of recomposing three cards per frame.
+          // A lambda read in the draw phase, so a swipe does not recompose three cards per frame.
           pageOffset = { pagerState.offsetForPage(page) },
           onPress = { onItemPress(item.id) }
         )
@@ -277,8 +233,7 @@ private fun HeroPager(
           .fillMaxWidth()
           .height(HeroLayout.DotsArea)
       ) { index ->
-        // Scrubbing fires selections faster than a page animation settles;
-        // the previous fly-through is dropped rather than queued.
+        // Scrubbing outpaces the page animation: drop the previous fly-through.
         scrollJob?.cancel()
         scrollJob = scope.launch {
           pagerState.animateScrollToPage(nearestPage(pagerState.currentPage, index, count))
@@ -298,16 +253,9 @@ private fun nearestPage(currentPage: Int, index: Int, count: Int): Int {
   return currentPage + delta
 }
 
-/**
- * How far [page] sits from the settled position, in pages: 0 when snapped,
- * +1 one page to the right, -1 one page to the left. Matches the sign of
- * SwiftUI's `ScrollTransitionPhase.value` so both platforms pan the backdrop
- * the same way.
- */
+/** [page]'s distance from the snap, in pages (+1 right), with the sign of SwiftUI's `ScrollTransitionPhase.value`. */
 private fun PagerState.offsetForPage(page: Int): Float =
   ((currentPage - page) + currentPageOffsetFraction) * -1f
-
-// MARK: - Card
 
 @Composable
 private fun HeroCard(
@@ -359,8 +307,7 @@ private fun HeroCard(
     Column(Modifier.fillMaxSize().padding(HeroLayout.CardPadding)) {
       val label = item.label
       if (!label.isNullOrEmpty()) {
-        // Ends short of the filter button, which shares this row on the
-        // snapped card: a long label is cut instead of running under it.
+        // Ends short of the filter button sharing this row on the snapped card.
         HeroLabelChip(
           label = label,
           iconName = item.labelIcon,
@@ -382,10 +329,8 @@ private fun HeroCard(
 }
 
 /**
- * The card art, drawn wider than the card so the parallax pan never exposes
- * an edge. Also used — offset and blurred — as the material behind the info
- * panel, which is why it takes the card's geometry rather than filling its
- * parent.
+ * The card art, wider than the card so the parallax never shows an edge. Takes the card's geometry
+ * because the info panel draws it too, offset and blurred, as its material.
  */
 @Composable
 private fun HeroBackdrop(
@@ -414,8 +359,7 @@ private fun HeroBackdrop(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier
-          // `requiredWidth`, not `width`: the overflow is the point, and a
-          // plain width would be coerced back to the card's bounds.
+          // `width` would be coerced back to the card's bounds.
           .requiredWidth(cardWidth + HeroLayout.Parallax * 2)
           .fillMaxHeight()
           .graphicsLayer {
@@ -459,18 +403,13 @@ private fun HeroLabelChip(label: String, iconName: String?, modifier: Modifier =
   }
 }
 
-/**
- * The SF Symbol names JS sends are the payload's one iOS-shaped field. Rather
- * than teach JS about two icon sets, the mapping to Material icons lives here.
- */
+/** JS sends SF Symbol names, the payload's one iOS-shaped field. */
 private fun sfSymbolIcon(name: String?): ImageVector? = when (name) {
   "play.fill" -> Icons.Filled.PlayArrow
   "forward.fill" -> Icons.Filled.FastForward
   "sparkles" -> Icons.Filled.AutoAwesome
   else -> null
 }
-
-// MARK: - Info panel
 
 @Composable
 private fun HeroInfoPanel(
@@ -490,12 +429,8 @@ private fun HeroInfoPanel(
       .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
   ) {
     if (BlurSupported) {
-      // SwiftUI's `.ultraThinMaterial` samples whatever is behind it; Compose
-      // has no such material, so the panel re-draws the card art blurred.
-      // The wrapper takes the panel's size (`matchParentSize` keeps it out of
-      // the measure pass) and the copy is pinned by the card's bottom-left
-      // corner — 12dp out and 12dp down from the panel's — so the blur lines
-      // up with the art it is standing on, parallax included.
+      // Compose has no `.ultraThinMaterial`: the card art again, blurred, pinned by the card's
+      // bottom-left corner (one padding out and down) so it lines up with the art, parallax included.
       Box(Modifier.matchParentSize()) {
         HeroBackdrop(
           image = backdrop,
@@ -577,7 +512,6 @@ private fun HeroInfoPanel(
         }
       }
 
-      // Full panel width so the chips never get squeezed by the poster column.
       HeroBadges(item)
 
       val progress = item.progress
@@ -588,10 +522,7 @@ private fun HeroInfoPanel(
   }
 }
 
-/**
- * Shows the title immediately and swaps in the logo artwork once loaded, so
- * items without a logo image still get a readable heading.
- */
+/** The title until the logo loads, so an item without a logo still has a heading. */
 @Composable
 private fun HeroLogo(url: String?, headers: Map<String, String>, title: String) {
   val logo = rememberHeroImage(url, headers)
@@ -621,8 +552,7 @@ private fun HeroLogo(url: String?, headers: Map<String, String>, title: String) 
 private fun HeroBadges(item: HeroItem) {
   if (item.communityRating == null && item.badges.isEmpty()) return
   Row(
-    // Chips render at full size and the rare overflow clips at the panel edge
-    // instead of every chip degrading into "...".
+    // Full-size chips; a rare overflow clips at the panel edge rather than every chip ellipsizing.
     modifier = Modifier
       .fillMaxWidth()
       .clipToBounds()
@@ -699,192 +629,7 @@ private fun HeroProgressBar(progress: Float) {
   }
 }
 
-// MARK: - Page dots
-
-/**
- * Tappable and scrubbable: touching down jumps to the nearest dot's page,
- * dragging across the strip flies through the carousel.
- */
-@Composable
-private fun HeroPageDots(
-  count: Int,
-  activeIndex: Int,
-  modifier: Modifier = Modifier,
-  onSelect: (Int) -> Unit
-) {
-  val haptics = LocalHapticFeedback.current
-  // Read through a holder rather than capturing: keying the gesture detector
-  // on the active index would tear down a scrub in progress every time the
-  // page it selects lands.
-  val currentActiveIndex = rememberUpdatedState(activeIndex)
-
-  Box(modifier, contentAlignment = Alignment.Center) {
-    Row(
-      modifier = Modifier
-        .fillMaxHeight()
-        .padding(horizontal = 12.dp)
-        .pointerInput(count) {
-          awaitEachGesture {
-            var lastIndex = currentActiveIndex.value
-            val step = size.width / count.toFloat()
-
-            fun selectAt(x: Float) {
-              if (step <= 0f) return
-              val index = (x / step).toInt().coerceIn(0, count - 1)
-              if (index != lastIndex) {
-                lastIndex = index
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onSelect(index)
-              }
-            }
-
-            // Not consumed: the RN scroll view wrapping the hero still wins
-            // vertical pans that start on the dots.
-            val down = awaitFirstDown(requireUnconsumed = false)
-            selectAt(down.position.x)
-            do {
-              val event = awaitPointerEvent()
-              for (change in event.changes) {
-                if (change.pressed) {
-                  selectAt(change.position.x)
-                }
-              }
-            } while (event.changes.any { it.pressed })
-          }
-        },
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-    ) {
-      repeat(count) { index ->
-        val active = index == activeIndex
-        val width by animateDpAsState(
-          targetValue = if (active) 18.dp else 6.dp,
-          animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f),
-          label = "heroDotWidth"
-        )
-        val alpha by animateFloatAsState(
-          targetValue = if (active) 0.9f else 0.3f,
-          animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f),
-          label = "heroDotAlpha"
-        )
-        Box(
-          Modifier
-            .width(width)
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = alpha))
-        )
-      }
-    }
-  }
-}
-
-// MARK: - Filter menu
-
-/**
- * Glass button in the card's top-right corner, mirroring the label chip on
- * the left. Opens a dropdown whose rows carry a checkmark when enabled, which
- * is how the SwiftUI `Toggle` rows read on iOS.
- */
-@Composable
-private fun HeroFilterMenu(
-  sections: List<HeroFilterSection>,
-  label: String,
-  onToggle: (String) -> Unit,
-  modifier: Modifier = Modifier
-) {
-  var expanded by remember { mutableStateOf(false) }
-
-  Box(modifier) {
-    Box(
-      modifier = Modifier
-        .size(HeroLayout.FilterButtonSize)
-        .clip(CircleShape)
-        .background(Color.Black.copy(alpha = 0.45f))
-        .border(0.5.dp, HairlineColor, CircleShape)
-        .clickable { expanded = true },
-      contentAlignment = Alignment.Center
-    ) {
-      Icon(
-        imageVector = Icons.Filled.FilterList,
-        contentDescription = label.takeIf { it.isNotEmpty() },
-        tint = Color.White.copy(alpha = 0.95f),
-        modifier = Modifier.size(17.dp)
-      )
-    }
-
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      sections.forEachIndexed { sectionIndex, section ->
-        if (sectionIndex > 0) {
-          HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-        }
-        val title = section.title
-        if (!title.isNullOrEmpty()) {
-          Text(
-            text = title,
-            color = Color.White.copy(alpha = 0.6f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-          )
-        }
-        for (option in section.options) {
-          DropdownMenuItem(
-            text = {
-              Text(
-                text = option.label,
-                color = if (option.destructive) DestructiveColor else Color.White
-              )
-            },
-            trailingIcon = {
-              // A destructive row is a one-way action, not a filter: it is
-              // only ever reachable while the thing it turns off is on, so a
-              // checkmark would say nothing.
-              if (!option.destructive && option.enabled) {
-                Icon(
-                  imageVector = Icons.Filled.Check,
-                  contentDescription = null,
-                  tint = Color.White
-                )
-              }
-            },
-            onClick = {
-              expanded = false
-              // The caller owns the state; this only reports the intent.
-              onToggle(option.key)
-            }
-          )
-        }
-      }
-    }
-  }
-}
-
-// MARK: - Skeleton
-
-@Composable
-private fun HeroSkeleton() {
-  val shape = RoundedCornerShape(HeroLayout.CardCorner)
-  Column(Modifier.fillMaxSize()) {
-    Box(
-      Modifier
-        .fillMaxWidth()
-        .weight(1f)
-        .padding(horizontal = HeroLayout.PageMargin)
-        .clip(shape)
-        .background(Color.White.copy(alpha = 0.06f))
-        .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
-    )
-    Spacer(Modifier.height(HeroLayout.DotsArea))
-  }
-}
-
-// MARK: - Images
-
-/**
- * Resolves [url] to a bitmap, serving the cache synchronously so a card that
- * pages back into view doesn't fade in again.
- */
+/** The cache is served synchronously, so a card paging back into view does not fade in again. */
 @Composable
 private fun rememberHeroImage(url: String?, headers: Map<String, String>): ImageBitmap? {
   var bitmap by remember(url) {

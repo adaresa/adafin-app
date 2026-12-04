@@ -1,9 +1,6 @@
 package expo.modules.mpvplayer.cast.output
 
-/**
- * The sheet's texts, from JS (translations/en.json) when JS opens it, with the English fallbacks for a
- * sheet opened from native (the native player's Cast button, the debug probe).
- */
+/** The sheet's texts from JS, with English fallbacks for a sheet opened from native. */
 class OutputPickerStrings(private val strings: Map<String, String> = emptyMap()) {
     fun get(key: String): String = strings[key] ?: FALLBACKS[key] ?: key
 

@@ -16,10 +16,7 @@ interface TargetPortEvents {
     fun volumeChanged(level: Double, muted: Boolean, deviceMuted: Boolean) = volumeChanged(level, muted)
 }
 
-/**
- * The receivers as the hub reaches them: the Cast SDK (GoogleCastTargetPort), or the fake ones a
- * tier 1 build asks for. Main thread only, like the SDK.
- */
+/** The Cast SDK (GoogleCastTargetPort) or a tier 1 build's fake receivers. Main thread only. */
 interface TargetPort {
     /** A session already running when the port starts is reported as resumed. */
     fun start(events: TargetPortEvents)

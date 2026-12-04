@@ -8,11 +8,7 @@ internal data class ModeInfo(
     val refreshRate: Float,
 )
 
-/**
- * The mode with the highest refresh rate at the current mode's resolution, or
- * null when the current mode already has it (or the list has no such mode). A
- * mode at another resolution is never picked: that would resize the screen.
- */
+/** The fastest mode at the current resolution (another would resize the screen), or null when current is it. */
 internal fun fastestModeAtSameResolution(current: ModeInfo, supported: List<ModeInfo>): ModeInfo? {
     val fastest = supported
         .filter { it.width == current.width && it.height == current.height }

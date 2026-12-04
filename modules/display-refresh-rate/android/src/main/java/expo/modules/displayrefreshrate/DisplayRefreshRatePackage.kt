@@ -11,14 +11,8 @@ import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
 
 /**
- * Asks for the phone's fastest refresh rate (120 Hz on most such panels). Some
- * Android skins, OxygenOS among them, run an app at 60 Hz unless it asks, so
- * scrolling and animations were capped at 60 on a 120 Hz screen.
- *
- * A window preference, not a lock: it applies only while the app's window is in
- * front, and the system's own limits (battery saver caps the rate at 60) still
- * win. TVs are left alone: there the player switches the mode to the content's
- * frame rate (NativePlayerSession).
+ * Asks for the fastest refresh rate: some skins (OxygenOS) run an app at 60 Hz unless it asks. A window
+ * preference, not a lock; battery saver still wins. TVs are left alone: the player sets their mode.
  */
 class DisplayRefreshRatePackage : Package {
     override fun createReactActivityLifecycleListeners(

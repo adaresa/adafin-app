@@ -31,9 +31,8 @@ import expo.modules.mpvplayer.cast.target.TargetDevice
 import expo.modules.mpvplayer.nativeplayer.ui.PlayerTheme
 
 /**
- * Presents the output sheet over the current activity, as the native chrome is presented, so it shows
- * above React Native and above the native players alike. One sheet at a time; its controller lives here
- * for as long as the sheet does, across rotations. Main thread only.
+ * The output sheet over the current activity, as the native chrome is, so it shows above React Native and
+ * the native players. One at a time, its controller kept across rotations. Main thread only.
  */
 object OutputPickerPresenter {
     private const val TAG = "OutputPickerPresenter"
@@ -42,7 +41,7 @@ object OutputPickerPresenter {
     private var controller: OutputSheetController? = null
     private var onRemote: (() -> Unit)? = null
     private var hostLifecycle: Lifecycle? = null
-    // Where the popover points, in the window's pixels; the host reads it, so a new value moves the popover.
+    // In window pixels; a new value moves the popover.
     private val anchorBounds = mutableStateOf<IntRect?>(null)
     private var anchorView: View? = null
     private var removeTargetWatch: (() -> Unit)? = null
@@ -55,7 +54,6 @@ object OutputPickerPresenter {
             override fun devicesChanged(devices: List<TargetDevice>) = Unit
         }
 
-    // A rotation lays the screen out again and moves the button: the popover goes with it.
     private val anchorWatcher =
         ViewTreeObserver.OnGlobalLayoutListener {
             anchorView?.let(::windowBounds)?.let { bounds -> if (bounds != anchorBounds.value) anchorBounds.value = bounds }
@@ -64,8 +62,7 @@ object OutputPickerPresenter {
     private val hostWatcher =
         LifecycleEventObserver { source, event ->
             when (event) {
-                // The system recreates the activity on a change the manifest leaves to it, a font size among them,
-                // and the sheet's view goes with the old one: the sheet closes, instead of staying presented nowhere.
+                // A recreated activity (a font size change) takes the sheet's view with it: close.
                 Lifecycle.Event.ON_DESTROY -> dismiss()
                 // Out of sight, the sheet stops scanning, as the app's own discovery does.
                 Lifecycle.Event.ON_STOP -> controller?.pauseDiscovery()
@@ -75,7 +72,7 @@ object OutputPickerPresenter {
                     (source as? Activity)?.let { activity ->
                         controller?.let { sheet ->
                             val status = playServicesStatus(activity)
-                            // Installed from the sheet, the services start no Cast context on their own.
+                            // Installed services start no Cast context on their own.
                             val cameBack = status == PlayServicesStatus.AVAILABLE && sheet.environment.playServices != status
                             sheet.environment = sheet.environment.copy(playServices = status)
                             if (cameBack) onPlayServicesAvailable()
@@ -88,19 +85,16 @@ object OutputPickerPresenter {
     /** The texts JS sent last; English when the sheet opens from native. */
     var strings = OutputPickerStrings()
 
-    /** What the receiver plays, from the media status the module follows. */
     var receiverTitle: () -> String? = { null }
 
-    /** Whether something plays on the receiver, with a title or without. */
     var receiverPlaying: () -> Boolean = { false }
 
-    /** Called once the sheet is gone, whichever way it went. */
     var onDismissed: (() -> Unit)? = null
 
-    /** Called when the services come back with the sheet open, for the module to start its Cast context. */
+    /** The services came back with the sheet open: the module starts its Cast context. */
     var onPlayServicesAvailable: () -> Unit = {}
 
-    /** The activity the module runs in, for the debug probe, which has none of its own. */
+    /** For the debug probe, which has no activity of its own. */
     var currentActivity: () -> Activity? = { null }
 
     val isPresented: Boolean
@@ -195,7 +189,7 @@ object OutputPickerPresenter {
         }
     }
 
-    /** The debug probe's sheet, for its screenshots: over whatever the app shows, and never in place of the app's. */
+    /** The debug probe's, for screenshots; never in place of the app's. */
     @MainThread
     fun presentForProbe(): Boolean {
         if (isPresented) return true
@@ -224,8 +218,7 @@ object OutputPickerPresenter {
         }
     }
 
-    // The check throws where the app's manifest lacks the services version, as the engine's does: the sheet
-    // then says the services are missing instead of not opening.
+    // Throws where the manifest lacks the services version: the sheet then says they are missing.
     private fun playServicesStatus(activity: Activity): PlayServicesStatus {
         val state =
             try {

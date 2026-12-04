@@ -40,8 +40,7 @@ class DownloadService : Service() {
     Log.d(TAG, "DownloadService created")
     createNotificationChannel()
 
-    // Held only while a download runs: the service outlives its downloads
-    // (started + bound), so onDestroy would release far too late.
+    // Only while a download runs: the service (started and bound) outlives its downloads.
     wakeLock = getSystemService(PowerManager::class.java)
       ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
       ?.apply { setReferenceCounted(false) }
@@ -55,23 +54,15 @@ class DownloadService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     Log.d(TAG, "DownloadService started")
 
-    // Nothing may come before this, see ForegroundPromotion. Where the promotion is not
-    // allowed (a dataSync service started from BOOT_COMPLETED on Android 15+)
-    // startForeground() throws, and the system counts the start as answered before it does.
-    // Guessing at that context from the uptime instead skipped the call for any download
-    // started within ten minutes of a reboot, and stopping with the start unanswered is what
-    // kills the process.
+    // Nothing comes before this (see ForegroundPromotion). Where the promotion is refused (dataSync
+    // from BOOT_COMPLETED on Android 15+) startForeground() throws, and the start still counts as answered.
     if (!foreground.onStartCommand()) {
       stopSelf()
     }
     return START_STICKY
   }
 
-  /**
-   * Start foreground service safely with proper service type for Android 14+
-   *
-   * @return false when the system refused
-   */
+  /** With the service type Android 14 wants; false when the system refused. */
   private fun startForegroundSafely(): Boolean {
     return try {
       if (Build.VERSION.SDK_INT >= 34) {
@@ -132,12 +123,7 @@ class DownloadService : Service() {
     return builder.build()
   }
   
-  /**
-   * The module owns the task list and is the only source of truth for how many
-   * downloads are running; the wake lock and the foreground notification follow
-   * it. Synchronized because downloads start on the JS thread and finish on
-   * OkHttp dispatcher threads.
-   */
+  /** The module's running-download count, which the wake lock and the notification follow. */
   @Synchronized
   fun syncActiveDownloads(count: Int) {
     activeDownloadCount = count
@@ -173,5 +159,4 @@ class DownloadService : Service() {
     notificationManager.notify(NOTIFICATION_ID, createNotification())
   }
 }
-
 

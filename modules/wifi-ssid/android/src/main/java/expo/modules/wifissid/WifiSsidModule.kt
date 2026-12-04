@@ -47,13 +47,7 @@ class WifiSsidModule : Module() {
     }
   }
 
-  /**
-   * Returns the current Wi-Fi SSID (or null when it can't be read) and whether
-   * the device is connected to a Wi-Fi network. When the device is connected but
-   * the SSID is null, the OS is withholding the network name — on Android this
-   * typically means device Location services are off (the SSID is treated as
-   * location-sensitive).
-   */
+  /** Connected with a null SSID means the OS withholds the name, typically with Location off. */
   private fun readWifi(): Pair<String?, Boolean> {
     val androidContext = context.applicationContext
     var connectedToWifi = false
@@ -73,10 +67,7 @@ class WifiSsidModule : Module() {
         Log.e(TAG, "Error reading Wi-Fi via ConnectivityManager", e)
       }
     } else {
-      // Pre-Q (API 26–28): NetworkCapabilities/transportInfo aren't available, so
-      // detect a Wi-Fi connection via the legacy active-network API. Without this,
-      // connectedToWifi stays false on Android 8/9 even when connected, so the
-      // "connected but SSID hidden" state never surfaces there.
+      // Before Q there is no transportInfo: the legacy active-network API tells a Wi-Fi connection.
       try {
         val cm = androidContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         @Suppress("DEPRECATION")

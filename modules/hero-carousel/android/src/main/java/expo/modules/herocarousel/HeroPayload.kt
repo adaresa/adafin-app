@@ -3,45 +3,40 @@ package expo.modules.herocarousel
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Plain values the Compose layer renders, decoded from the `payload` prop.
- * Mirrors `HeroCarouselExpoView.swift` on iOS — both sides parse the same
- * JSON the JS view builds, so neither platform needs its own JS path.
- */
+/** The `payload` prop's values, the same JSON iOS parses. */
 data class HeroItem(
   val id: String,
   val title: String,
   val subtitle: String?,
   val overview: String,
   val label: String?,
-  /** SF Symbol name; resolved to a Material icon in `HeroCarouselContent`. */
+  /** An SF Symbol name; mapped to a Material icon in `HeroCarouselContent`. */
   val labelIcon: String?,
   val backdropUrl: String?,
   val logoUrl: String?,
   val posterUrl: String?,
   val badges: List<String>,
   val communityRating: Double?,
-  /** Watch progress in 0..1; renders a progress bar when > 0. */
+  /** 0..1. */
   val progress: Float?
 )
 
-/** One row of the filter menu. Labels arrive pre-localized. */
+/** Labels arrive localized. */
 data class HeroFilterOption(
   val key: String,
   val label: String,
   val enabled: Boolean,
-  /** Red one-way action rather than a checkmark toggle. */
+  /** A red one-way action, not a toggle. */
   val destructive: Boolean
 )
 
-/** A group of filter rows. An absent title renders as a plain divider. */
+/** Without a title, a plain divider. */
 data class HeroFilterSection(
   val key: String,
   val title: String?,
   val options: List<HeroFilterOption>
 )
 
-/** Wire format of the `payload` prop. */
 data class HeroPayload(
   val items: List<HeroItem> = emptyList(),
   val imageHeaders: Map<String, String> = emptyMap(),
@@ -53,7 +48,7 @@ data class HeroPayload(
   companion object {
     val EMPTY = HeroPayload()
 
-    /** Returns null when the payload can't be read, so the view keeps what it has. */
+    /** Null when unreadable, so the view keeps what it has. */
     fun parse(json: String): HeroPayload? {
       return try {
         val root = JSONObject(json)
@@ -111,11 +106,7 @@ private fun JSONObject.toFilterOption(): HeroFilterOption? {
   )
 }
 
-/**
- * `optString` resolves an explicit JSON null to the literal string "null", so
- * every read goes through `isNull` first — the payload leans on nullable
- * fields (`subtitle`, `logoUrl`, ...) and a "null" title would render as one.
- */
+// `optString` turns a JSON null into the string "null".
 private fun JSONObject.stringOrNull(key: String): String? =
   if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 

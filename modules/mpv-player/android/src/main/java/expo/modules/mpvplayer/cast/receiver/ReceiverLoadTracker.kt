@@ -23,10 +23,8 @@ sealed interface ReceiverLoadOutcome {
 }
 
 /**
- * Settles one PlayNow from what the receiver reports, the first event winning. Sending only means
- * the message left the phone: the load counts once the receiver has a media session for it under a
- * play session it did not have before (every load gets a new one, which tells a recast of the item
- * already playing from the media it replaces). The caller owns the clock and calls [timeOut].
+ * Settles one PlayNow by the receiver's first report: it counts once the receiver has media under a new
+ * play session (every load gets one, which tells a recast from the media it replaces). The caller calls [timeOut].
  */
 class ReceiverLoadTracker(request: ReceiverPlayRequest, private val previousPlaySessionId: String?) {
     private val sent = ReceiverProtocol.toReceiverRequest(request)

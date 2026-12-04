@@ -34,14 +34,11 @@ import expo.modules.mpvplayer.cast.target.RemoteTargets
 import expo.modules.mpvplayer.cast.target.TargetDevice
 
 /**
- * The Cast SDK, owned by the module: context, discovery, session, custom channels and the
- * media status, published to JS as the events and records of Cast.types.ts. Every SDK call
- * runs on the main thread (the SDK asserts it); the synchronous getters answer from caches
- * the listeners keep current, so a screen can read them from the JS thread.
+ * The Cast SDK, published to JS as the events and records of Cast.types.ts. SDK calls run on main
+ * (the SDK asserts it); the synchronous getters answer from caches the listeners keep current.
  */
 class CastModule : Module() {
-    // Expo drops the module's app context right after OnDestroy, and reading it then throws:
-    // a callback still queued on the main looper has to know it is late.
+    // Reading the app context after OnDestroy throws: a callback queued on main must know it is late.
     @Volatile
     private var destroyed = false
 
@@ -49,34 +46,31 @@ class CastModule : Module() {
         get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    // Written on the main thread, read by the synchronous getters from the JS thread: volatile
-    // keeps a read right after an update from answering the previous value.
+    // Written on main, read by the synchronous getters from the JS thread.
     @Volatile
     private var castContext: CastContext? = null
     @Volatile
     private var cachedState: String? = null
     @Volatile
     private var cachedSession: Map<String, Any?>? = null
-    // The target hub outlives the module, like the channel hub: it holds the port, discovery and the
-    // target state, and the module relays what it publishes until OnDestroy lets go of the relay.
+    // Outlives the module; the module relays what it publishes until OnDestroy.
     private val remoteTargets = RemoteTargetHub.shared
-    // JS asks for discovery; it runs only in the foreground, paused with the app and resumed with it.
+    // Discovery JS asks for runs only in the foreground.
     private val appDiscovery = AppDiscovery(
         start = { if (ensureContext() != null) remoteTargets.startDiscovery(RemoteTargetHub.APP_DISCOVERY) },
         stop = { remoteTargets.stopDiscovery(RemoteTargetHub.APP_DISCOVERY) },
     )
     private var removeTargetRelay: (() -> Unit)? = null
     private var mediaClient: RemoteMediaClient? = null
-    // What the output sheet reads of the receiver through a suspension, which drops the media client.
+    // What the output sheet reads through a suspension, which drops the media client.
     private val heardStatus = LastHeardStatus<MediaStatus>()
-    // The hub holds the SDK registration of each namespace and outlives the module; the module only
-    // keeps what JS asked to hear, so that a reload or a session end lets go of exactly that.
+    // The hub holds the namespace registrations and outlives the module; this keeps only what JS asked to hear.
     private val hub = ReceiverChannelHub.shared
     private val jsSubscriptions = mutableMapOf<String, ReceiverSubscription>()
 
     private val stateListener = CastStateListener { state -> updateState(state) }
 
-    // The hub calls on the main looper until release() lets go of the relay, which can be after OnDestroy.
+    // Called on main until release(), which can be after OnDestroy.
     private val targetRelay = object : RemoteTargetListener {
         override fun targetChanged(snapshot: RemoteTargetSnapshot) {
             if (!destroyed) sendEvent("onRemoteTargetChanged", snapshot.toMap())
@@ -111,7 +105,7 @@ class CastModule : Module() {
             emitSession("startFailed", session, endError(error))
 
         override fun onSessionSuspended(session: CastSession, reason: Int) {
-            // Before the client goes: the sheet keeps what the receiver plays until it reports again.
+            // Before the client goes, so the sheet keeps what the receiver plays.
             heardStatus.hold(mediaClient?.mediaStatus)
             detachMedia()
             emitSession("suspended", session, null)
@@ -157,7 +151,7 @@ class CastModule : Module() {
         )
 
         OnCreate {
-            // The output sheet outlives a JS reload like the hub; it reaches JS through the module in place.
+            // The output sheet outlives a JS reload; it reaches JS through the module in place.
             OutputPickerPresenter.receiverTitle = {
                 heardStatus.read(mediaClient?.mediaStatus)?.let { status ->
                     CastMapping.playingTitle(status.playerState, status.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE))
@@ -168,7 +162,7 @@ class CastModule : Module() {
             }
             OutputPickerPresenter.onDismissed = { if (!destroyed) sendEvent("onOutputPickerDismissed", emptyMap<String, Any?>()) }
             OutputPickerPresenter.currentActivity = { if (destroyed) null else appContext.currentActivity }
-            // Installed from the sheet: the context the module could not start before starts now.
+            // Play Services installed from the sheet: start the context now.
             OutputPickerPresenter.onPlayServicesAvailable = { if (!destroyed) ensureContext() }
         }
 
@@ -176,8 +170,7 @@ class CastModule : Module() {
             mainHandler.post { ensureContext() }
         }
 
-        // CastContext and MediaRouter outlive the module: after a JS reload the old instance
-        // would keep feeding events to a dead app context.
+        // CastContext and MediaRouter outlive the module: after a reload this one must stop listening.
         OnDestroy {
             destroyed = true
             mainHandler.removeCallbacksAndMessages(null)
@@ -187,7 +180,7 @@ class CastModule : Module() {
             }
         }
 
-        // An active scan costs battery; the SDK's own button paused it while off screen.
+        // An active scan costs battery.
         OnActivityEntersBackground {
             mainHandler.post { appDiscovery.background() }
         }
@@ -258,8 +251,7 @@ class CastModule : Module() {
         AsyncFunction("showCastDialog") {
             val activity = appContext.currentActivity ?: return@AsyncFunction false
             val cast = ensureContext() ?: return@AsyncFunction false
-            // A suspended or connecting session still owns the route: the controller dialog is
-            // the one with "Stop casting", the chooser would list the same TV as a no-op.
+            // A suspended or connecting session still owns the route: the controller dialog has "Stop casting".
             if (cast.sessionManager.currentSession != null) {
                 MediaRouteControllerDialog(activity).show()
             } else {
@@ -278,7 +270,7 @@ class CastModule : Module() {
             @Suppress("UNCHECKED_CAST")
             val strings = (options["strings"] as? Map<String, Any?>).orEmpty().mapNotNull { (key, value) -> (value as? String)?.let { key to it } }
             OutputPickerPresenter.strings = OutputPickerStrings(strings.toMap())
-            // The button's own view, which the popover follows across a rotation; its frame is the fallback.
+            // The popover follows the button's view across a rotation; its frame is the fallback.
             val anchorView = (options["anchorTag"] as? Number)?.let { tag -> appContext.findView<View>(tag.toInt()) }
             OutputPickerPresenter.present(activity, anchorRect(options["anchor"], activity), options["playingHere"] as? String, anchorView) {
                 if (!destroyed) sendEvent("onOutputPickerAction", mapOf("action" to "remote"))
@@ -296,8 +288,7 @@ class CastModule : Module() {
             true
         }.runOnQueue(Queues.MAIN)
 
-        // The hub registers the namespace on every session it is given, a resume included, so the
-        // relay hears the receiver from the next session on as well.
+        // The hub registers the namespace on every session, a resume included.
         AsyncFunction("addChannel") { namespace: String ->
             if (ensureContext() == null) return@AsyncFunction mapOf("namespace" to namespace, "connected" to false)
             if (namespace !in jsSubscriptions) jsSubscriptions[namespace] = hub.subscribe(namespace, jsRelay(namespace))
@@ -320,8 +311,7 @@ class CastModule : Module() {
             }
         }.runOnQueue(Queues.MAIN)
 
-        // Each transport call names the session JS meant it for: the current one may have
-        // changed between the JS check and this main-queue run.
+        // Each transport call names its session: the current one may have changed since JS checked.
         AsyncFunction("getMediaStatus") { sessionId: String? ->
             CastRecords.mediaStatus(ownSession(sessionId)?.remoteMediaClient?.mediaStatus)
         }.runOnQueue(Queues.MAIN)
@@ -340,7 +330,7 @@ class CastModule : Module() {
         }
     }
 
-    // The button's frame in window dp, as JS measures it, to the window pixels the popover is placed in.
+    // JS's window dp to the window pixels the popover is placed in.
     private fun anchorRect(anchor: Any?, activity: android.app.Activity): Rect? {
         val frame = anchor as? Map<*, *> ?: return null
         val density = activity.resources.displayMetrics.density
@@ -357,8 +347,7 @@ class CastModule : Module() {
 
     // Main thread only: the SDK checks it, and the caches are written here alone.
     private fun ensureContext(): CastContext? {
-        // Posted to the main looper from several places: a module destroyed or a React
-        // context cleared in between is "nothing to do", not an exception on the looper.
+        // Posted from several places: a module destroyed or a context cleared since is nothing to do.
         if (destroyed) return null
         val reactContext = appContext.reactContext ?: return null
         if (!CastSupport.isAvailable(reactContext)) return null
@@ -366,15 +355,13 @@ class CastModule : Module() {
         val cast = try {
             CastContext.getSharedInstance(reactContext.applicationContext)
         } catch (error: RuntimeException) {
-            // Every Cast call then does nothing; the reason has to be somewhere.
             Log.w(TAG, "Cast context could not be initialized", error)
             return null
         }
         castContext = cast
         cast.addCastStateListener(stateListener)
         updateState(cast.castState)
-        // Before the module's own listener and before a present session is announced: whatever JS
-        // sends on hearing of a session finds the hub attached to it.
+        // Before the module's listener and any session announcement, so what JS sends finds the hub attached.
         GoogleCastChannelBinding.install(cast.sessionManager)
         // Relayed before the port is installed: a session the port finds running reaches JS as connected.
         if (removeTargetRelay == null) removeTargetRelay = remoteTargets.addListener(targetRelay)
@@ -383,8 +370,7 @@ class CastModule : Module() {
         cast.sessionManager.currentCastSession?.let { session ->
             attachMedia(session)
             updateSession(session)
-            // A session that was there before JS listened (a reload, the SDK's own reconnection)
-            // is announced like a resume, or the hooks would never see it.
+            // A session from before JS listened (a reload, the SDK's reconnection) is announced as a resume.
             emitSession("resumed", session, null)
         }
         return cast
@@ -408,8 +394,7 @@ class CastModule : Module() {
         cachedSession = CastRecords.session(session)
     }
 
-    // The SDK reports "Stop casting" under a status code of its own (2154 on 22.3.1), which only
-    // the context resolves to CASTING_STOPPED, as react-native-google-cast read it.
+    // The SDK reports "Stop casting" under a status code of its own (2154 on 22.3.1) only the context resolves.
     private fun endError(error: Int): String? = CastMapping.sessionEndError(
         error,
         castContext?.getCastReasonCodeForCastStatusCode(error) ?: CastReasonCodes.UNKNOWN_REASON,
@@ -417,8 +402,7 @@ class CastModule : Module() {
 
     private fun emitSession(event: String, session: CastSession, error: String?) {
         val payload = mapOf("event" to event, "sessionId" to session.sessionId, "error" to error)
-        // A disconnect without stop ends without an error too, and may leave the TV playing: the stop reporter
-        // checks the receiver for it instead of taking the end for a closed receiver.
+        // A disconnect without stop may leave the TV playing: the stop reporter checks the receiver.
         val withoutStop = event == "ended" && remoteTargets.disconnectedWithoutStop
         sendEvent("onSessionEvent", if (withoutStop) payload + ("withoutStop" to true) else payload)
     }
@@ -441,7 +425,7 @@ class CastModule : Module() {
         removeTargetRelay?.invoke()
         removeTargetRelay = null
         detachMedia()
-        // The relays hold this instance and the hub outlives it: a live session would keep calling them.
+        // The hub outlives this instance, which its relays hold.
         removeJsSubscriptions()
         castContext?.let { cast ->
             cast.removeCastStateListener(stateListener)

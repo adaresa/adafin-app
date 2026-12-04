@@ -7,25 +7,12 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Whether the decoder's `video/dolby-vision` CodecCapabilities accept a
- * MediaFormat describing Dolby Vision Profile 5 (dvh1 — single-layer IPTPQc2,
- * the profile Jellyfin reports as plain "DOVI" that renders purple/green on a
- * non-DV pipeline). Advertising the MIME alone is not enough: a decoder may
- * ship `video/dolby-vision` only for Profiles 7/8 enhancement/base-layer
- * handling, and `isFormatSupported` rejects formats whose KEY_PROFILE is not
- * among the decoder's declared profileLevels.
- *
- * Profile 5's CodecProfileLevel value is `DolbyVisionProfileDvheStn` (0x20):
- * Android's DV constant names follow Dolby's 4CC layer codes rather than the
- * profile numbers, and this matches Media3's `CodecSpecificDataUtil`
- * dvh1→0x20 mapping — the exact value Media3 puts in KEY_PROFILE when
- * configuring the decoder for a `dvh1.05` stream, so a pass here answers
- * precisely "will Media3's configure() succeed". (The value was different in
- * the API 27-era numbering and 0x20 had no meaning there, so old-firmware
- * decoders fail this probe and keep transcoding — the safe direction.)
- * 1080p keeps the format inside any decoder's block-count caps; Media3
- * re-checks the real stream's dimensions against the profile's max level
- * during its own capability query.
+ * Whether the decoder accepts a Dolby Vision Profile 5 format (dvh1, which Jellyfin reports as
+ * plain "DOVI" and a non-DV pipeline renders purple and green). Advertising `video/dolby-vision`
+ * is not enough: a decoder may carry it for Profiles 7 and 8 only. 0x20 (`DolbyVisionProfileDvheStn`)
+ * is the KEY_PROFILE Media3 configures a `dvh1.05` stream with, so a pass means its configure()
+ * succeeds; old firmware numbered profiles differently and fails safe, to a transcode. 1080p stays
+ * inside any decoder's block-count caps.
  */
 private fun acceptsDolbyVisionProfile5(info: MediaCodecInfo, mimeType: String): Boolean {
     val profile5Format = MediaFormat.createVideoFormat(mimeType, 1920, 1080).apply {
@@ -41,16 +28,8 @@ class ExoPlayerModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("ExoPlayer")
 
-        // Whether the device ships a hardware decoder that accepts a Dolby
-        // Vision Profile 5 MediaFormat (see acceptsDolbyVisionProfile5). On
-        // certified Android TV boxes/TVs the SoC's HEVC decoder is DV-aware:
-        // handed a single-layer DV stream (Profile 5/8) with its codec
-        // identity intact, it renders real Dolby Vision and the vendor
-        // pipeline signals DV over HDMI. Used by the JS device profile to
-        // decide whether pure Profile 5 may direct play instead of being
-        // transcoded away. The literal string is used because the
-        // MIMETYPE_VIDEO_DOLBY_VISION constant is API 27+ while our minSdk
-        // is 26.
+        // Whether pure Profile 5 may direct play (the JS device profile asks). The literal MIME:
+        // MIMETYPE_VIDEO_DOLBY_VISION is API 27, minSdk is 26.
         Function("supportsDolbyVisionDecode") {
             try {
                 val codecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
@@ -65,18 +44,12 @@ class ExoPlayerModule : Module() {
             }
         }
 
-        // Enables the module to be used as a native view.
         View(ExoPlayerView::class) {
-            // All video load options are passed via a single "source" prop,
-            // mirroring MpvPlayerView. MPV-only fields (voDriver, extra
-            // cacheConfig fields) are silently ignored.
+            // One "source" prop, as MpvPlayerView's; mpv-only fields (voDriver, cacheConfig) are ignored.
             Prop("source") { view: ExoPlayerView, source: Map<String, Any?>? ->
                 if (source == null) return@Prop
 
                 val urlString = source["url"] as? String ?: return@Prop
-
-                @Suppress("UNCHECKED_CAST")
-                val cacheConfig = source["cacheConfig"] as? Map<String, Any?>
 
                 val config = VideoLoadConfig(
                     url = urlString,
@@ -87,21 +60,13 @@ class ExoPlayerModule : Module() {
                     initialSubtitleId = (source["initialSubtitleId"] as? Number)?.toInt(),
                     initialAudioId = (source["initialAudioId"] as? Number)?.toInt(),
                     loop = (source["loop"] as? Boolean) ?: false,
-                    cacheEnabled = cacheConfig?.get("enabled") as? String,
-                    cacheSeconds = (cacheConfig?.get("cacheSeconds") as? Number)?.toInt(),
-                    demuxerMaxBytes = (cacheConfig?.get("maxBytes") as? Number)?.toInt(),
-                    demuxerMaxBackBytes = (cacheConfig?.get("maxBackBytes") as? Number)?.toInt()
                 )
 
                 view.loadVideo(config)
             }
 
-            // Now Playing metadata is iOS-only on MPV; no-op here (TV has
-            // no Control Center equivalent — Android handles media sessions
-            // via MediaSessionCompat which we don't wire up for TV).
-            // Typed loosely on purpose: the metadata carries nested values
-            // (artworkHeaders), and a Map<String, String> signature makes Expo
-            // reject the whole prop rather than ignore what it can't convert.
+            // iOS only. Typed loosely: a Map<String, String> makes Expo reject the whole prop over its
+            // nested artworkHeaders.
             Prop("nowPlayingMetadata") { _: ExoPlayerView, _: Map<String, Any?>? ->
                 // No-op
             }
@@ -150,7 +115,7 @@ class ExoPlayerModule : Module() {
                 view.getDuration()
             }
 
-            // Picture in Picture — TV does not use PiP; safe no-ops.
+            // TV has no PiP.
             AsyncFunction("startPictureInPicture") { _: ExoPlayerView ->
                 // No-op
             }
@@ -167,7 +132,6 @@ class ExoPlayerModule : Module() {
                 false
             }
 
-            // Subtitle functions
             AsyncFunction("getSubtitleTracks") { view: ExoPlayerView ->
                 view.getSubtitleTracks()
             }
@@ -188,17 +152,16 @@ class ExoPlayerModule : Module() {
                 view.addSubtitleFile(url, select)
             }
 
-            // Subtitle positioning / styling
             AsyncFunction("setSubtitlePosition") { view: ExoPlayerView, position: Int ->
-                view.setSubtitlePosition(position)
+                view.subtitleStyle.setPosition(position)
             }
 
             AsyncFunction("setSubtitleScale") { view: ExoPlayerView, scale: Double ->
-                view.setSubtitleScale(scale)
+                view.subtitleStyle.setScale(scale)
             }
 
             AsyncFunction("setSubtitleMarginY") { view: ExoPlayerView, margin: Int ->
-                view.setSubtitleMarginY(margin)
+                view.subtitleStyle.setMarginY(margin)
             }
 
             AsyncFunction("setSubtitleAlignX") { _: ExoPlayerView, _: String ->
@@ -206,34 +169,33 @@ class ExoPlayerModule : Module() {
             }
 
             AsyncFunction("setSubtitleAlignY") { view: ExoPlayerView, alignment: String ->
-                view.setSubtitleAlignY(alignment)
+                view.subtitleStyle.setAlignY(alignment)
             }
 
             AsyncFunction("setSubtitleFontSize") { view: ExoPlayerView, size: Int ->
-                view.setSubtitleFontSize(size)
+                view.subtitleStyle.setFontSize(size)
             }
 
             AsyncFunction("setSubtitleColor") { view: ExoPlayerView, color: String ->
-                view.setSubtitleColor(color)
+                view.subtitleStyle.setColor(color)
             }
 
             AsyncFunction("setSubtitleFont") { view: ExoPlayerView, font: String ->
-                view.setSubtitleFont(font)
+                view.subtitleStyle.setFont(font)
             }
 
             AsyncFunction("setSubtitleBorderStyle") { view: ExoPlayerView, style: String ->
-                view.setSubtitleBorderStyle(style)
+                view.subtitleStyle.setBorderStyle(style)
             }
 
             AsyncFunction("setSubtitleBackgroundColor") { view: ExoPlayerView, color: String ->
-                view.setSubtitleBackgroundColor(color)
+                view.subtitleStyle.setBackgroundColor(color)
             }
 
             AsyncFunction("setSubtitleAssOverride") { _: ExoPlayerView, _: String ->
                 // No-op — libass-specific, no Media3 equivalent.
             }
 
-            // Audio track functions
             AsyncFunction("getAudioTracks") { view: ExoPlayerView ->
                 view.getAudioTracks()
             }
@@ -246,7 +208,6 @@ class ExoPlayerModule : Module() {
                 view.getCurrentAudioTrack()
             }
 
-            // Video scaling
             AsyncFunction("setZoomedToFill") { view: ExoPlayerView, zoomed: Boolean ->
                 view.setZoomedToFill(zoomed)
             }
@@ -255,12 +216,11 @@ class ExoPlayerModule : Module() {
                 view.isZoomedToFill()
             }
 
-            // Technical info
             AsyncFunction("getTechnicalInfo") { view: ExoPlayerView ->
                 view.getTechnicalInfo()
             }
 
-            // Events that the view can send to JavaScript — same set as MPV.
+            // Same set as MPV.
             Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
         }
     }

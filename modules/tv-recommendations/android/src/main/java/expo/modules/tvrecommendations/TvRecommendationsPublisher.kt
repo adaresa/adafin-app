@@ -66,7 +66,7 @@ internal object TvRecommendationsPublisher {
     val prefs = preferences(context)
     val contentResolver = context.contentResolver
 
-    // KEY_PROGRAM_IDS is now { channelId: "{ providerId: programId }" }
+    // { channelId: "{ providerId: programId }" }
     val allProgramIds = prefs.getString(KEY_PROGRAM_IDS, null)?.let(::JSONObject)
     if (allProgramIds != null) {
       var deletedPrograms = 0
@@ -91,7 +91,6 @@ internal object TvRecommendationsPublisher {
           Log.w(TAG, "clear(): failed to parse programIds for channel $channelIdStr", e)
         }
 
-        // Notify the channel
         val channelId = channelIdStr.toLongOrNull() ?: -1L
         if (channelId > 0L) {
           try {
@@ -101,24 +100,9 @@ internal object TvRecommendationsPublisher {
           }
         }
 
-        // Remove per-channel pref
         prefs.edit().remove("programIds_$channelIdStr").apply()
       }
       Log.d(TAG, "clear(): deleted $deletedPrograms preview program(s)")
-    }
-
-    // Also handle legacy format (flat { providerId: programId }) for migration
-    val legacyProgramIds = prefs.getString("legacy_" + KEY_PROGRAM_IDS, null)?.let(::JSONObject)
-    if (legacyProgramIds != null) {
-      val keys = legacyProgramIds.keys()
-      while (keys.hasNext()) {
-        val key = keys.next()
-        val programId = legacyProgramIds.optLong(key, -1L)
-        if (programId > 0L) {
-          deletePreviewProgram(contentResolver, programId)
-        }
-      }
-      prefs.edit().remove("legacy_" + KEY_PROGRAM_IDS).apply()
     }
 
     prefs.edit()
@@ -129,10 +113,7 @@ internal object TvRecommendationsPublisher {
     return true
   }
 
-  /**
-   * Delete a single preview program from the TvProvider.
-   * Called by clear(), synchronize() (stale programs), and TvRecommendationsReceiver (user removed).
-   */
+  /** Also called by TvRecommendationsReceiver when the user removed the program. */
   fun deletePreviewProgram(context: Context, programId: Long) {
     try {
       context.contentResolver.delete(
@@ -142,7 +123,6 @@ internal object TvRecommendationsPublisher {
       )
       Log.d(TAG, "deletePreviewProgram(): deleted programId=$programId")
 
-      // Also remove from stored programIds prefs
       removeProgramFromPrefs(context, programId)
     } catch (e: SecurityException) {
       Log.w(TAG, "deletePreviewProgram(): lost provider permission for programId=$programId", e)
@@ -216,7 +196,7 @@ internal object TvRecommendationsPublisher {
         continue
       }
 
-      // Per Android docs: check channel.isBrowsable() and request if needed.
+      // Android's docs: check isBrowsable() before updating programs.
       if (!isChannelBrowsable(context, channelId)) {
         Log.d(TAG, "synchronize(): channel $channelId not browsable, requesting browsable")
         TvContractCompat.requestChannelBrowsable(context, channelId)
@@ -271,7 +251,6 @@ internal object TvRecommendationsPublisher {
       logProviderState(context, channelId)
     }
 
-    // Store all channel program IDs for clear() to use
     prefs.edit().putString(KEY_PROGRAM_IDS, allNextProgramIds.toString()).apply()
 
     Log.d(
@@ -282,10 +261,6 @@ internal object TvRecommendationsPublisher {
     return true
   }
 
-  /**
-   * Query provider to check if a channel is browsable.
-   * Per Android docs: "check channel.isBrowsable() before updating programs."
-   */
   private fun isChannelBrowsable(context: Context, channelId: Long): Boolean {
     return try {
       context.contentResolver.query(
@@ -308,12 +283,7 @@ internal object TvRecommendationsPublisher {
     }
   }
 
-  /**
-   * Query provider to verify a channel actually exists.
-   * Prevents the channel-delete-recreate bug: if update() returns 0 rows
-   * we must first check whether the channel was deleted by the system
-   * or if the update simply failed for another reason.
-   */
+  /** Whether the system deleted the channel: an update of 0 rows alone must not recreate it. */
   private fun channelExistsInProvider(context: Context, channelId: Long): Boolean {
     return try {
       context.contentResolver.query(
@@ -338,11 +308,10 @@ internal object TvRecommendationsPublisher {
     val contentResolver = context.contentResolver
 
     if (existingChannelId > 0L) {
-      // Query provider first to verify channel actually exists (prevents recreate bug)
       val exists = channelExistsInProvider(context, existingChannelId)
 
       if (exists) {
-        // Channel exists — update it in place, never recreate
+        // Updated in place, never recreated.
         val updated = Channel.Builder()
           .setType(TvContractCompat.Channels.TYPE_PREVIEW)
           .setDisplayName(displayName)
@@ -364,7 +333,6 @@ internal object TvRecommendationsPublisher {
             return existingChannelId
           }
 
-          // Update returned 0 rows but channel exists — log and return existing ID, don't recreate
           Log.e(TAG, "getOrCreateChannel(): update returned 0 for existing channelId=$existingChannelId but channel exists — not recreating")
           return existingChannelId
         } catch (e: SecurityException) {
@@ -373,12 +341,10 @@ internal object TvRecommendationsPublisher {
         }
       }
 
-      // Channel truly doesn't exist in provider — recreate
       Log.w(TAG, "getOrCreateChannel(): channelId=$existingChannelId not in provider, recreating")
       prefs.edit().remove(channelKey).apply()
     }
 
-    // Create a new channel
     val channel = Channel.Builder()
       .setType(TvContractCompat.Channels.TYPE_PREVIEW)
       .setDisplayName(displayName)
@@ -432,7 +398,7 @@ internal object TvRecommendationsPublisher {
       builder.setDescription(it)
     }
 
-    // Per Android docs: use unique URIs for all images to avoid stale cache
+    // Android's docs: unique image URIs, or the launcher shows a stale cache.
     imageUrl.takeIf { it.isNotBlank() }?.let {
       val uniqueImageUrl = appendCacheBuster(it)
       val imageUri = Uri.parse(uniqueImageUrl)
@@ -478,14 +444,7 @@ internal object TvRecommendationsPublisher {
     return programId
   }
 
-  /**
-   * Append a stable cache key derived from the image URL.
-   * The Jellyfin image URLs already include a `tag=` query param (etag)
-   * that changes whenever the image content changes, so a deterministic
-   * hash of the URL is sufficient — the param only changes when the URL
-   * (and therefore the image) actually changes, avoiding unnecessary
-   * re-downloads on every sync.
-   */
+  /** A hash of the URL: Jellyfin's `tag=` changes with the image, so no re-download on every sync. */
   private fun appendCacheBuster(imageUrl: String): String {
     val digest = MessageDigest.getInstance("MD5").digest(imageUrl.toByteArray())
     val hash = digest.joinToString("") { "%02x".format(it) }.substring(0, 16)

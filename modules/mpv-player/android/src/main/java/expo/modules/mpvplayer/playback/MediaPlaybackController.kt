@@ -31,18 +31,10 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 
 /**
- * Everything a video player needs to keep playing with the screen off:
- * a media session (lock screen, notification and headset controls), audio
- * focus, the headphones-unplugged pause, a CPU wake lock (and a Wi-Fi lock for
- * network streams) while playing, and the media playback foreground service.
- *
- * Android 17 mutes the audio of an app that is neither visible nor running a
- * foreground service ("AudioHardening background playback muted ... level:
- * partial" in logcat), and mpv's clock follows the audio, so without the
- * service playback stalls a few seconds after the screen goes off.
- *
- * One controller per player. Only one is the foreground owner at a time, the
- * most recent to [start]; see [PlaybackService].
+ * What a video player needs to keep playing with the screen off: a media session, audio focus, the
+ * headphones-unplugged pause, wake and Wi-Fi locks while playing, and the media playback foreground
+ * service (Android 17 mutes a background app without one, and mpv's clock stalls on the audio).
+ * One per player; the most recent to [start] owns the service, see [PlaybackService].
  */
 class MediaPlaybackController(
     context: Context,
@@ -52,20 +44,15 @@ class MediaPlaybackController(
     companion object {
         private const val TAG = "MediaPlaybackController"
 
-
-        // A position report further than this from where the session's
-        // extrapolation says it should be is a seek or a stall: republish.
+        // Further than this from the session's extrapolation is a seek or a stall: republish.
         private const val POSITION_DRIFT_REPUBLISH_MS = 1500L
-        // The locks hold while playback advances. A load that failed or a stream
-        // that died never leaves the playing state (mpv reports neither), and they
-        // were held until the player closed, all night with the phone locked.
+        // The locks hold only while playback advances: a failed load or a dead stream stays "playing".
         internal const val LOCKS_WITHOUT_PROGRESS_MS = 10 * 60 * 1000L
 
         private const val ARTWORK_MAX_PX = 512
         // A poster is a few hundred KB; anything past this is not one.
         private const val ARTWORK_MAX_BYTES = 8 * 1024 * 1024
-        // Offline the artwork request fails; retry on later state changes,
-        // no more often than this, so it shows up once the network is back.
+        // Offline the artwork fails; later state changes retry it, no more often than this.
         private const val ARTWORK_RETRY_MS = 30_000L
         private const val ARTWORK_TIMEOUT_MS = 8000
     }
@@ -111,12 +98,7 @@ class MediaPlaybackController(
         mainHandler.post { onAudioFocusChange(change) }
     }
 
-    // MARK: - Lifecycle
-
-    /**
-     * Must be called while the app is visible (a play request), since that is
-     * when Android allows starting a media playback foreground service.
-     */
+    /** Call while the app is visible (a play request): only then may a media playback foreground service start. */
     fun start() {
         if (mediaSession != null || released) return
 
@@ -168,8 +150,6 @@ class MediaPlaybackController(
         mediaSession = null
     }
 
-    // MARK: - State
-
     fun updatePlaybackState() {
         val session = mediaSession ?: return
         val playing = target.isPlaying
@@ -204,19 +184,15 @@ class MediaPlaybackController(
         publishedSpeed = speed
 
         if (playing) {
-            // Never play over whoever holds the focus (a call): refused,
-            // the player pauses and this runs again with playing false.
+            // Never play over a call: refused, the player pauses and this runs again.
             if (!hasAudioFocus && !requestAudioFocus()) {
                 Log.i(TAG, "Audio focus refused — pausing")
                 target.pauseForRefusedFocus()
                 return
             }
-            // After a stall only progress takes the locks back: a frozen
-            // position drifts from the session's extrapolation, and that
-            // republish lands here.
+            // After a stall only progress takes the locks back.
             if (!stalled) acquireLocks()
-            // A start refused while the app was in the background is
-            // retried on the next play the user makes in front of it.
+            // A start refused in the background is retried on the next play in front.
             PlaybackService.ensureStarted(context, this)
         } else {
             releaseLocks()
@@ -234,11 +210,7 @@ class MediaPlaybackController(
         loadArtwork(uri, info.artworkHeaders)
     }
 
-    /**
-     * Call on every position tick. The session extrapolates the position from
-     * the last published state, so this only republishes on a jump (seek,
-     * stall) or when the duration becomes known.
-     */
+    /** Every position tick. The session extrapolates, so this republishes only on a jump or a new duration. */
     fun onPositionTick() {
         if (mediaSession == null) return
         val position = (target.positionSeconds * 1000).toLong()
@@ -295,8 +267,6 @@ class MediaPlaybackController(
                     decodeArtwork(uri, headers)
                 } catch (e: Throwable) {
                     // OutOfMemoryError included: the artwork is never worth the process.
-                    // Offline, an image the server does not have: the
-                    // notification just goes without artwork.
                     Log.d(TAG, "Artwork unavailable: ${e.message}")
                     null
                 }
@@ -328,8 +298,7 @@ class MediaPlaybackController(
                 conn.connectTimeout = ARTWORK_TIMEOUT_MS
                 conn.readTimeout = ARTWORK_TIMEOUT_MS
                 headers?.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-                // A redirect would carry these headers to wherever it points,
-                // past the origin check that chose them.
+                // A redirect would carry these headers past the origin check that chose them.
                 if (!headers.isNullOrEmpty()) conn.instanceFollowRedirects = false
                 try {
                     if (conn.responseCode !in 200..299) return null
@@ -361,8 +330,6 @@ class MediaPlaybackController(
         )
     }
 
-    // MARK: - Notification (built for PlaybackService)
-
     internal fun buildNotification(service: Context): Notification {
         val info = target.nowPlaying
         val playing = target.isPlaying
@@ -380,8 +347,7 @@ class MediaPlaybackController(
         artworkBitmap?.let { builder.setLargeIcon(it) }
         launchPendingIntent()?.let { builder.setContentIntent(it) }
 
-        // Android 13+ draws the controls from the session; these actions are
-        // what older versions show.
+        // For Android 12 and older; 13 draws the controls from the session.
         val canSeek = target.canSeek
         if (canSeek) {
             builder.addAction(action(service, android.R.drawable.ic_media_rew, "Rewind", PlaybackService.ACTION_REWIND))
@@ -409,7 +375,6 @@ class MediaPlaybackController(
         return builder.build()
     }
 
-    /** A notification button press, delivered by PlaybackService. */
     internal fun handleAction(action: String?) {
         when (action) {
             PlaybackService.ACTION_PLAY -> target.play()
@@ -419,7 +384,6 @@ class MediaPlaybackController(
         }
     }
 
-    /** The user swiped the app away from recents. */
     internal fun onTaskRemoved() {
         target.onTaskRemoved()
     }
@@ -441,16 +405,13 @@ class MediaPlaybackController(
 
     private fun launchPendingIntent(): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        // Same as tapping the launcher icon: bring the existing task (and the
-        // player on top of it) to the front instead of starting over.
+        // As the launcher icon: the existing task, player on top, comes to the front.
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return PendingIntent.getActivity(
             context, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
-
-    // MARK: - Audio focus
 
     private fun onAudioFocusChange(change: Int) {
         if (released) return
@@ -461,8 +422,7 @@ class MediaPlaybackController(
                 target.pauseForInterruption()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                // A call or an assistant prompt. A Play pressed meanwhile
-                // asks for the focus again instead of playing over it.
+                // A call or an assistant: a Play meanwhile asks for the focus again.
                 Log.i(TAG, "Audio focus lost transiently — pausing")
                 hasAudioFocus = false
                 target.pauseForInterruption()
@@ -528,8 +488,6 @@ class MediaPlaybackController(
         noisyReceiverRegistered = false
     }
 
-    // MARK: - Wake and Wi-Fi locks
-
     @SuppressLint("WakelockTimeout")
     private var progressMarkMs = -1L
     private var stallWatchArmed = false
@@ -569,10 +527,8 @@ class MediaPlaybackController(
         }
     }
 
-    // HIGH_PERF, as Media3's WifiLockManager, before Android 14 only. From 14
-    // on the platform hands out LOW_LATENCY for it, which only holds while the
-    // screen is on and the app in front, the opposite of what this is for: no
-    // lock is taken there, and the CPU wake lock is the protection left.
+    // HIGH_PERF, as Media3's, before Android 14 only: from 14 it is LOW_LATENCY, which holds only
+    // with the screen on and the app in front, so no lock is taken there.
     @Suppress("DEPRECATION")
     internal fun createWifiLock(): WifiManager.WifiLock? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null

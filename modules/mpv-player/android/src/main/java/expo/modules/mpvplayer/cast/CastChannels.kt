@@ -4,11 +4,7 @@ package expo.modules.mpvplayer.cast
 internal class CastChannels {
     private val namespaces = mutableSetOf<String>()
 
-    /**
-     * Runs [register] once per namespace. The namespace counts as registered only once [register]
-     * returns: the SDK refuses a callback without a live connection, and a namespace marked before
-     * that would make every later call skip the registration for the rest of the session.
-     */
+    /** Once per namespace, counted only once [register] returns: the SDK refuses one without a live connection. */
     fun register(namespace: String, register: () -> Unit) {
         if (namespace in namespaces) return
         register()

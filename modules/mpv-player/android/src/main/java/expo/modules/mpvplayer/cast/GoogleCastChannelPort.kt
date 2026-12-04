@@ -10,11 +10,7 @@ import com.google.android.gms.common.api.PendingResult
 import com.google.android.gms.common.api.Status
 import java.io.IOException
 
-/**
- * One Cast session's receiver channel, as the hub sees it. The SDK calls come in as functions so
- * that a test can stand in for the session, and [of] wires a real one: the SDK's callback, whose
- * device Kotlin checks for null, stays there.
- */
+/** One session's receiver channel, its SDK calls as functions a test can stand in for; [of] wires a real one. */
 internal class SdkChannelPort(
     override val sessionId: String?,
     private val connected: () -> Boolean,
@@ -25,8 +21,7 @@ internal class SdkChannelPort(
     override val isConnected: Boolean
         get() = connected()
 
-    // A session that lost its connection throws instead of taking the callback: refused, the
-    // namespace stays free for the next attach.
+    // A disconnected session throws: refused, the namespace stays free.
     override fun register(namespace: String, onMessage: (String) -> Unit): Boolean = try {
         setCallbacks(namespace, onMessage)
         true
@@ -83,10 +78,7 @@ internal class SdkChannelPort(
     }
 }
 
-/**
- * Ties the shared hub to the SDK's sessions, once per process: a start and a resume both rebuild
- * the Cast client and drop its channel callbacks, so each hands the hub a new port.
- */
+/** Once per process: a start or a resume rebuilds the Cast client, so each hands the hub a new port. */
 internal object GoogleCastChannelBinding {
     private var installedOn: SessionManager? = null
 
@@ -95,7 +87,7 @@ internal object GoogleCastChannelBinding {
         if (installedOn === sessionManager) return
         installedOn = sessionManager
         sessionManager.addSessionManagerListener(listener(hub), CastSession::class.java)
-        // A session that was there before the binding (a JS reload, the SDK's own reconnection).
+        // A session from before the binding (a JS reload, the SDK's reconnection).
         sessionManager.currentCastSession?.takeIf { it.isConnected }?.let { hub.attach(SdkChannelPort.of(it)) }
     }
 

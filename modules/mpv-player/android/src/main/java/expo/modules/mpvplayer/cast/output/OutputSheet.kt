@@ -126,10 +126,7 @@ fun OutputSheetHost(
     }
 }
 
-/**
- * Below the button, its right edges aligned, kept inside the window; above it without the room below, its bottom edge
- * inside the window first. Centred with no button to point at.
- */
+/** Below the button, right edges aligned, inside the window; above it without room below; centred without a button. */
 internal class AnchorPosition(private val anchor: IntRect?, private val density: Float) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,

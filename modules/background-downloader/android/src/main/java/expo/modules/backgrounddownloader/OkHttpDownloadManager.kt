@@ -48,7 +48,6 @@ class OkHttpDownloadManager {
         Log.e(TAG, "Download failed: taskId=$taskId, error=${e.message}")
         activeDownloads.remove(taskId)
         if (call.isCanceled()) {
-          // Don't report cancellation as error
           return
         }
         onError(e.message ?: "Download failed")
@@ -62,9 +61,8 @@ class OkHttpDownloadManager {
           return
         }
         
-        // Stream into a .part staging file and rename on completion. The destination path must
-        // only ever hold a finished download: a process killed mid-transfer cannot run cleanup,
-        // and JS reconciliation treats an existing destination file as a completed download.
+        // Staged in a .part file and renamed when done: JS takes a file at the destination for a
+        // finished download, and a killed process cleans nothing up.
         val destFile = File(destinationPath)
         val partFile = File("$destinationPath.part")
 
@@ -78,7 +76,6 @@ class OkHttpDownloadManager {
             return
           }
 
-          // Create destination directory if needed
           val destDir = destFile.parentFile
           if (destDir != null && !destDir.exists()) {
             destDir.mkdirs()
@@ -93,7 +90,6 @@ class OkHttpDownloadManager {
             outputStream.use { output ->
               var bytes = input.read(buffer)
               while (bytes >= 0) {
-                // Check if download was cancelled
                 if (call.isCanceled()) {
                   Log.d(TAG, "Download cancelled: taskId=$taskId")
                   partFile.delete()
@@ -104,7 +100,6 @@ class OkHttpDownloadManager {
                 output.write(buffer, 0, bytes)
                 bytesWritten += bytes
 
-                // Throttle progress updates to every 500ms
                 val now = System.currentTimeMillis()
                 if (now - lastProgressUpdate >= 500) {
                   onProgress(bytesWritten, totalBytes)
@@ -116,12 +111,9 @@ class OkHttpDownloadManager {
             }
           }
 
-          // Send final progress update
           onProgress(bytesWritten, totalBytes)
 
-          // The loop only sees a cancel after a read that returned data. A cancel that lands
-          // once the last bytes are in must not move the file into place either: that would
-          // replace whatever a finished download already has at the destination.
+          // The loop misses a cancel after the last read; it must not replace a finished file either.
           if (call.isCanceled()) {
             Log.d(TAG, "Download cancelled before it was moved into place: taskId=$taskId")
             partFile.delete()
@@ -148,7 +140,6 @@ class OkHttpDownloadManager {
           Log.e(TAG, "Error during download: taskId=$taskId, error=${e.message}", e)
           activeDownloads.remove(taskId)
 
-          // Clean up partial file
           try {
             partFile.delete()
           } catch (deleteError: Exception) {

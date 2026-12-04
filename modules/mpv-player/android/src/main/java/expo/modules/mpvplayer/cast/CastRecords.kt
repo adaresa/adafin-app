@@ -24,7 +24,7 @@ object CastRecords {
         mapOf(
             "playerState" to CastMapping.playerStateName(it.playerState),
             "currentItemId" to it.currentItemId.takeIf { id -> id != MediaQueueItem.INVALID_ITEM_ID },
-            // The SDK counts milliseconds; the screens, like the library before them, read seconds.
+            // Milliseconds to the seconds the screens read.
             "streamPosition" to it.streamPosition / 1000.0,
             "playbackRate" to it.playbackRate,
             "volume" to it.streamVolume,
