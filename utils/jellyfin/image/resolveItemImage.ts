@@ -35,8 +35,7 @@ type Step = (
   item: BaseItemDto & BaseItemPerson,
 ) => Omit<ImageRef, "blurhash"> | null;
 
-// An image exists only when both its owner and its tag do. Half a pair is a
-// request the server answers with a 404 or the wrong picture.
+// Both owner and tag, or the server answers a 404 or the wrong picture.
 const pair = (
   itemId: string | null | undefined,
   type: ImageType,
@@ -52,14 +51,12 @@ const STEPS = {
   logo: (i) => pair(i.Id, "Logo", i.ImageTags?.Logo),
   seriesPrimary: (i) => pair(i.SeriesId, "Primary", i.SeriesPrimaryImageTag),
   seriesThumb: (i) => pair(i.SeriesId, "Thumb", i.SeriesThumbImageTag),
-  // The Thumb and the Backdrop of a parent can belong to different items, so
-  // each reads its own id: a Thumb tag asked of the backdrop's owner is a 404.
+  // A parent's Thumb and Backdrop can belong to different items: own ids.
   parentThumb: (i) => pair(i.ParentThumbItemId, "Thumb", i.ParentThumbImageTag),
   parentBackdrop: (i) =>
     pair(i.ParentBackdropItemId, "Backdrop", i.ParentBackdropImageTags?.[0]),
   parentLogo: (i) => pair(i.ParentLogoItemId, "Logo", i.ParentLogoImageTag),
-  // ParentPrimaryImageTag belongs to ParentPrimaryImageItemId, which is not
-  // always ParentId.
+  // ParentPrimaryImageItemId is not always ParentId.
   parentPrimary: (i) =>
     pair(i.ParentPrimaryImageItemId, "Primary", i.ParentPrimaryImageTag),
   seasonPrimary: (i) => {
@@ -83,10 +80,7 @@ type KindSteps = {
   default: StepList;
 };
 
-/**
- * What each kind of image falls back through, first hit wins. The one place
- * that says which image an item shows where.
- */
+/** Each kind's fallback steps, first hit wins: which image shows where. */
 export const IMAGE_KINDS: Record<ImageKind, KindSteps> = {
   primary: { default: ["primary"] },
   poster: {
@@ -100,8 +94,7 @@ export const IMAGE_KINDS: Record<ImageKind, KindSteps> = {
     default: ["primary"],
   },
   wide: {
-    // Series-first is app policy; the episode can still have its own
-    // landscape art.
+    // Series-first is app policy.
     episode: [
       "seriesThumb",
       "parentThumb",
@@ -147,10 +140,7 @@ const stepsFor = (
   return kindSteps.episode ?? kindSteps.default;
 };
 
-/**
- * Finds the image an item shows for a kind: the first step of the kind's list
- * whose id and tag both exist. Pure: it builds no URL and knows no size.
- */
+/** The first step whose id and tag exist. Builds no URL. */
 export const resolveItemImage = (
   item: Item | null | undefined,
   kind: ImageKind,

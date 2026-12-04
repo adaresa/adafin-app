@@ -1,61 +1,36 @@
 import { MAX_BITRATE_KEY } from "@/constants/Bitrate";
 
 /**
- * Heartbeat cadence, in ms, for the periodic playback progress report. The
- * players tick once a second, but the server only needs the position often
- * enough for Now Playing and resume: pause, resume and seeks report on their
- * own in both players, and the JS player also reports track and mute changes
- * at once. Shared by the JS and native players so the server sees one cadence.
+ * Periodic progress report cadence, shared by the JS and native players. Pause,
+ * resume and seeks report on their own; this keeps Now Playing and resume fresh.
  */
 export const PROGRESS_REPORT_INTERVAL = 10_000;
 
 /**
- * Most items one Play All or Shuffle on a library page may queue. Every queued
- * item carries its media sources, which the players read to pick the audio
- * and subtitle tracks of the next one, so the request that builds the queue
- * grows with it and playback only starts once it has answered. A hundred
- * titles is several days of video; jellyfin-web stops at 300 with a lighter
- * payload.
+ * Each queued item carries its media sources, so the request that builds the
+ * queue, which playback waits on, grows with it.
  */
 export const PLAY_QUEUE_MAX_ITEMS = 100;
 
-/**
- * How long, in ms, the sessions page shows a repeat or shuffle mode it asked
- * another client for before that client has reported it. Two rounds of the
- * 5 s sessions poll: enough for a client that obeys to say so, and short
- * enough that one ignoring the command does not keep a state it never had.
- */
+/** Two rounds of the 5 s sessions poll for the other client to confirm a mode. */
 export const REMOTE_MODE_CONFIRM_TIMEOUT = 10_000;
 
-/**
- * How often, in ms, the stats overlay asks the server how far its transcode
- * has come. The player's own numbers refresh faster, but these cost a request
- * to /Sessions each time and move slowly.
- */
+/** Each poll costs a request to /Sessions, and transcode progress moves slowly. */
 export const TRANSCODE_PROGRESS_POLL_INTERVAL = 5_000;
 
-/**
- * Media time left when the next-episode countdown starts, in both players.
- * The JS countdown fill spans the same window, and the "Still watching?"
- * decision is taken once it opens.
- */
+/** Media time left when the next-episode countdown starts in both players. */
 export const NEXT_EPISODE_COUNTDOWN_MS = 10_000;
 
 /**
- * Longest one playback report may hold the native player's report queue, in
- * ms. Reports go out one at a time so the server sees them in order, and the
- * SDK client has no timeout of its own: without this, one request that never
- * settles would hold every later report, the Stop included.
+ * Reports go out one at a time and the SDK has no timeout, so one request that
+ * never settles would otherwise hold every later report, the Stop included.
  */
 export const PLAYBACK_REPORT_TIMEOUT_MS = 15_000;
 
 /**
- * How many times a Live TV stream's close goes out, and the wait before the
- * first retry, in ms, doubled before each later one. Jellyfin shares a
- * channel's stream between sessions and counts one reference per negotiation;
- * every close it handles takes one off. So a close is only sent again when no
- * answer came back, when it most likely never reached the server: one the
- * server answered, even with an error, took a reference off already.
+ * The server counts one reference per negotiation on a shared Live TV stream and
+ * every close it answers takes one off, so a close is resent only when no answer
+ * came. The delay doubles before each later retry.
  */
 export const LIVE_STREAM_CLOSE_ATTEMPTS = 3;
 export const LIVE_STREAM_CLOSE_RETRY_DELAY_MS = 2_000;
@@ -65,11 +40,7 @@ export type Bitrate = {
   value: number | undefined;
 };
 
-/**
- * The streaming caps, highest first: what a download is made at, and what
- * the pickers of this device offer after Auto (`PLAYBACK_BITRATES`). Max caps
- * nothing.
- */
+/** Streaming caps, highest first, for downloads and the pickers after Auto. */
 export const BITRATES: Bitrate[] = [
   { key: MAX_BITRATE_KEY, value: undefined },
   { key: "8 Mb/s", value: 8_000_000 },
@@ -81,57 +52,35 @@ export const BITRATES: Bitrate[] = [
 ];
 
 /**
- * How long, in ms, a volume step a server sent keeps being the starting point
- * of the next one. A step sets the system volume asynchronously: a second one
- * that read the volume meanwhile would find the old value and add nothing.
- * After this quiet time the next step reads the volume again, which the keys
- * may have moved.
+ * A remote volume step sets the system volume asynchronously, so the next step
+ * starts from it until this quiet time passes.
  */
 export const REMOTE_VOLUME_STEP_SETTLE_MS = 1000;
 
-/**
- * How long, in ms, the volume swipe keeps the system volume indicator away
- * once it ends, so the swipe's last change does not bring the indicator up as
- * it ends.
- */
+/** Keeps the system volume indicator from coming up on the swipe's last change. */
 export const VOLUME_SWIPE_INDICATOR_RELEASE_MS = 500;
 
 /**
- * How long, in ms, a new native player waits for one that is closing to be
- * gone. iOS refuses to present a player until the previous one's
- * cross-dissolve has ended, a few hundred ms after it emitted onDismiss, and
- * a play request can land in between. Past this,
- * the present goes ahead and its refusal is reported.
+ * iOS refuses to present a player until the previous one's cross-dissolve ends,
+ * a few hundred ms after onDismiss. Past this the present goes ahead anyway.
  */
 export const NATIVE_PLAYER_CLOSE_WAIT_MS = 2_000;
-
-/** How often, in ms, that wait checks whether the closing player is gone. */
 export const NATIVE_PLAYER_CLOSE_POLL_MS = 50;
 
-/**
- * Where the subtitle prefetch keeps its files under Paths.cache (emptied for
- * every new player), and how long after a cancelled transfer its staging file
- * is swept once more.
- */
+/** Under Paths.cache, emptied for every new player. */
 export const SUBTITLE_PREFETCH_CACHE_DIR = "subtitles";
+/** A cancelled transfer's staging file is swept once more after this. */
 export const SUBTITLE_PREFETCH_LATE_SWEEP_MS = 60_000;
 
 /**
- * Budgets, in ms, for background sidecar subtitle downloads. The total budget
- * bounds the next-episode warm's run. The per-subtitle cap bounds each
- * download in the warm and in the coordinator's post-start delivery, stopping
- * one dead sidecar from starving the rest. Nothing on the path from play tap
- * to first frame waits on either, so both can stay generous for first-time
- * server-side subtitle extraction.
+ * Sidecar subtitle budgets: the total bounds the next-episode warm, the
+ * per-subtitle cap stops one dead sidecar starving the rest. Nothing before the
+ * first frame waits on them, so they allow for server-side extraction.
  */
 export const SUBTITLE_BACKGROUND_BUDGET_MS = 20_000;
 export const SUBTITLE_BACKGROUND_PER_SUBTITLE_MS = 10_000;
 
-/**
- * The query families that show watch progress, refetched after the server's
- * played state changed under them: by a stop report, a pull to refresh, or
- * offline progress being pushed once the connection is back.
- */
+/** Refetched after the server's played state changed under them. */
 export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   ["item"],
   ["resumeItems"],
@@ -142,7 +91,6 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   ["seasons"],
   ["home"],
   ["downloadedItems"],
-  // A similar-items row shows each poster's watched state, and its list
-  // never goes stale by itself.
+  // Shows watched state and never goes stale by itself.
   ["similarItems"],
 ];

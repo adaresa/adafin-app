@@ -1,13 +1,8 @@
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client";
 
 /**
- * Whether Jellyfin lets this user search for and download subtitles through
- * the server: the routes sit behind its SubtitleManagement policy, which an
- * administrator always passes and everyone else only with the "allow subtitle
- * management" permission — off by default.
- *
- * A user whose policy has not loaded is let through: the server has the last
- * word either way.
+ * The server's subtitle routes need admin or the subtitle management
+ * permission. An unloaded policy is let through; the server decides anyway.
  */
 export const canSearchServerSubtitles = (
   user: UserDto | null | undefined,
@@ -19,11 +14,7 @@ export const canSearchServerSubtitles = (
   );
 };
 
-/**
- * The server would refuse, or did refuse, a subtitle search for this user.
- * Its own class so the screens can say so in the user's language instead of
- * guessing at a missing provider.
- */
+/** Its own class so the screens can say so instead of blaming the provider. */
 export class SubtitleSearchNotAllowedError extends Error {
   constructor() {
     super("Subtitle search is not allowed for this user");
@@ -31,11 +22,7 @@ export class SubtitleSearchNotAllowedError extends Error {
   }
 }
 
-/**
- * What the search screens show under "Search failed". Without a client-side
- * OpenSubtitles key the only source is the server, and a failure there most
- * likely means it has no subtitle provider.
- */
+/** Without an OpenSubtitles key, a failure most likely means no server provider. */
 export const subtitleSearchErrorMessage = (
   error: unknown,
   hasOpenSubtitlesApiKey: boolean,

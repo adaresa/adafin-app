@@ -19,23 +19,13 @@ import {
 } from "./resolveItemImage";
 
 type ImageSize = {
-  /**
-   * Width of the box the image is drawn in, in layout points. The request is
-   * that many physical pixels on this screen, rounded up to the next
-   * `IMAGE_SIZE_STEP_PX`. With `pixels`, it is physical pixels already.
-   */
+  /** The drawn box in layout points, requested in physical pixels. */
   width?: number;
-  /**
-   * Height of the box the image is drawn in, in layout points, converted and
-   * rounded like `width`. With a width, the box the image has to cover.
-   */
+  /** Like `width`; with both, the box the image has to cover. */
   height?: number;
   /**
-   * `width` and `height` are physical pixels, not layout points. For an image
-   * the app does not draw itself (lock screen artwork, a Top Shelf payload, a
-   * download), which has no layout box to convert, or for many images of one
-   * size the caller converted once (a card grid). Still rounded up to the
-   * next `IMAGE_SIZE_STEP_PX`.
+   * The sizes are physical pixels already: an image with no layout box (lock
+   * screen, Top Shelf, a download) or one size converted once for a grid.
    */
   pixels?: boolean;
 };
@@ -45,12 +35,7 @@ export type ItemImageOptions = ImageSize & {
   preferEpisodeImage?: boolean;
 };
 
-/**
- * The size to request for one side: the drawn size in physical pixels,
- * rounded up to the next step so near-identical boxes share one cached image
- * (jellyfin-apiclient `normalizeImageOptions` converts the drawn size with the
- * device pixel ratio the same way).
- */
+/** Physical pixels rounded up to a step, so near-identical boxes share a cache entry. */
 const requestPixels = (size: number, pixels: boolean | undefined) =>
   Math.ceil(
     Math.round(pixels ? size : toImagePixels(size)) / IMAGE_SIZE_STEP_PX,
@@ -81,10 +66,7 @@ const isBackdrop = (type: ImageType) => type === "Backdrop";
 const qualityOf = (type: ImageType) =>
   isBackdrop(type) ? BACKDROP_IMAGE_QUALITY : IMAGE_QUALITY;
 
-/**
- * The URL of an item's image of a kind, and the image it came from, which
- * carries the blurhash. Null when the item has no such image.
- */
+/** The URL and the image it came from (for the blurhash), or null. */
 export const resolveItemImageUrl = (
   api: Api | null | undefined,
   item: BaseItemDto | BaseItemPerson | null | undefined,
@@ -117,9 +99,8 @@ export const getItemImageUrl = (
 ): string | null => resolveItemImageUrl(api, item, kind, options)?.url ?? null;
 
 /**
- * An image of an item known only by its id. Untagged by necessity, so the
- * server cannot tell a changed image from the cached one: use it only where
- * the caller has no DTO or usable image metadata for the target item.
+ * By id alone, untagged, so a changed image is not told from a cached one:
+ * only where the caller has no DTO for the item.
  */
 export const getItemImageUrlById = (
   api: Api | null | undefined,
@@ -135,8 +116,7 @@ export const getItemImageUrlById = (
   });
 };
 
-/** A related item's poster. If the DTO only identifies that item by ID, the
- * older untagged request still targets that item, never the episode still. */
+/** A related item's poster; by id, untagged, when the DTO has no tag for it. */
 export const getRelatedPosterUrl = (
   api: Api | null | undefined,
   item: BaseItemDto,

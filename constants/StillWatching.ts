@@ -1,9 +1,6 @@
 /**
- * "Still watching?" presets, matching jellyfin-web 12's stillWatching plugin
- * so a viewer who moves between clients gets the same prompt timing.
- *
- * The prompt fires once a session has run for `minutes`, and then either the
- * viewer has been idle for that long or `episodes` have auto-played.
+ * jellyfin-web 12's stillWatching presets. The prompt fires after `minutes` of
+ * session, once the viewer has been idle that long or `episodes` auto-played.
  */
 export type StillWatchingPreset =
   | "disabled"
@@ -27,7 +24,6 @@ export const StillWatchingPresets: Record<
   veryLong: { episodes: 8, minutes: 240 },
 };
 
-/** Display order for the settings pickers. */
 export const STILL_WATCHING_PRESET_ORDER: readonly StillWatchingPreset[] = [
   "disabled",
   "short",

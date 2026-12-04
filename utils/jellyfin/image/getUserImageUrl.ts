@@ -1,15 +1,6 @@
 import { Configuration } from "@jellyfin/sdk/lib/generated-client/configuration";
 import { ImageUrlsApi } from "@jellyfin/sdk/lib/utils/api/image-urls-api";
 
-/**
- * Retrieves the profile image URL for a Jellyfin user.
- *
- * @param serverAddress - The Jellyfin server base URL.
- * @param userId - The user's ID.
- * @param primaryImageTag - The user's primary image tag (required for the image to exist).
- * @param width - The desired image width (default: 280).
- * @returns The image URL or null if no image tag is provided.
- */
 export const getUserImageUrl = ({
   serverAddress,
   userId,

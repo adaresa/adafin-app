@@ -1,13 +1,8 @@
 import { isHttpUrl } from "@/utils/serverUrl/candidates";
 
 /**
- * Builds the Jellyfin WebSocket URL.
- *
- * @returns null when `basePath` is not an http(s) URL. The socket only carries
- * live updates, and its caller is an effect near the root of the provider
- * tree: throwing here takes the whole app down at launch, where returning
- * nothing costs the updates and leaves the app usable enough to correct the
- * address.
+ * @returns null when `basePath` is not http(s): a throw here, near the root of
+ * the provider tree, would take the app down at launch.
  */
 export const getWebSocketUrl = (
   basePath: string,

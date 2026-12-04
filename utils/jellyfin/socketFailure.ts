@@ -1,23 +1,18 @@
 import { writeErrorLog, writeToLog } from "@/utils/log";
 
 /**
- * Why a WebSocket failed, as far as it can be said without repeating what the
- * native layer wrote:
- * - `cause` is built from a fixed vocabulary plus numbers (an HTTP status, a
- *   close code), so it is safe to send and stable enough to group by.
- * - `environment` is true when the cause is the user's proxy and not the app.
+ * `cause` is a fixed vocabulary plus numbers, safe to send and to group by;
+ * `environment` means the user's proxy, not the app.
  */
 export type SocketFailure = { cause: string; environment: boolean };
 
-// The answer to the upgrade request when it was not "101 Switching
-// Protocols": OkHttp on Android, SocketRocket on Apple platforms.
+// A non-101 upgrade answer: OkHttp on Android, SocketRocket on Apple.
 const HANDSHAKE_STATUS_PATTERNS = [
   /Expected HTTP 101 response but was '(\d{3})/i,
   /bad response code from server:? ?(\d{3})/i,
 ];
 
-// Coarse classes for everything else. Order matters: a TLS failure also
-// mentions the connection, and a malformed upgrade answer the handshake.
+// Order matters: a TLS failure also mentions the connection.
 const CAUSE_PATTERNS: [string, RegExp][] = [
   ["handshake-invalid", /Sec-WebSocket/i],
   ["tls", /\bssl\b|\btls\b|certificate|handshake|trust anchor/i],
@@ -29,22 +24,13 @@ const CAUSE_PATTERNS: [string, RegExp][] = [
   ],
 ];
 
-// 1006 is what React Native puts on the close event of every failed socket,
-// so it says nothing; the rest are the protocol's own codes.
+// React Native puts 1006 on every failed socket's close, so it says nothing.
 const CLOSE_ABNORMAL = 1006;
 
 /**
- * Reduces a failed socket to its cause.
- *
- * The native message is only ever matched against, never passed on: it can
- * quote the server's host name ("Unable to resolve host …"), and a header the
- * user configured for their proxy, name and value. The socket URL, which
- * carries the ApiKey, is not looked at here at all.
- *
- * A 4xx or 5xx answer to the upgrade request while the server's HTTP API
- * works is a reverse proxy that does not forward WebSocket upgrades: the
- * server never saw a socket to accept. That is the user's proxy
- * configuration, not something the app can change.
+ * The native message is only matched, never passed on: it can quote the host
+ * and the user's proxy headers. A 4xx/5xx upgrade answer while HTTP works is a
+ * proxy that does not forward WebSocket upgrades.
  */
 export const describeSocketFailure = (
   message: unknown,
@@ -75,13 +61,9 @@ export const describeSocketFailure = (
 };
 
 /**
- * Collects, from one socket's events, what describeSocketFailure needs.
- *
- * React Native's error event carries nothing: the native message arrives as
- * the `reason` of the close event dispatched right after it, under code 1006.
- * Older versions put it on the error event as `message`, which wins when it
- * is there. So the cause is only known once both events have been seen, and
- * `describe` is to be called after them, not from the error handler.
+ * React Native's error event is empty: the message comes as the `reason` of
+ * the close right after it (an error `message` wins if present), so call
+ * `describe` after both, not from the error handler.
  */
 export const createSocketFailureRecorder = () => {
   let message: unknown;
@@ -100,10 +82,8 @@ export const createSocketFailureRecorder = () => {
 };
 
 /**
- * Reports that fast socket retries failed although the server answers HTTP.
- * Slow retries continue. Grouped by cause, so a bug in the app's handling does
- * not hide among the proxies that drop the upgrade; those stay in the local
- * log, where a user looking for why remote control is dead can find them.
+ * Fast socket retries failed although the server answers HTTP. Proxy refusals
+ * stay in the local log, so app bugs do not hide among them.
  */
 export const reportSocketFastRetriesExhausted = (
   failure: SocketFailure,

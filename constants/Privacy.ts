@@ -1,5 +1,2 @@
-/**
- * Stands in for a secret or an identifier in anything the app writes out: the
- * exportable app log and the plugin settings it logs.
- */
+/** In anything the app writes out: the exportable log and logged plugin settings. */
 export const REDACTED_PLACEHOLDER = "[redacted]";

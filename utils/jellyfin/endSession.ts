@@ -18,16 +18,10 @@ interface SessionToEnd {
   userId?: string;
 }
 
-// The session ends still on their way, by address: a sign-in waits for those
-// of its own server, the only sessions that server can end with them.
+// Session ends in flight, by address: a sign-in waits for its server's.
 const ending = new Map<string, Promise<void>>();
 
-/**
- * Every address of the server an address reaches: itself, and the address
- * and local address of each saved server it is one of. An end is filed under
- * all of them, so a sign-in finds it under any, even once the local address
- * is saved as a server of its own and listed first.
- */
+/** The address plus each saved server's address and local address it matches. */
 function addressesOf(url: string): string[] {
   const address = keyOf(url);
   const addresses = new Set([address]);
@@ -41,8 +35,7 @@ function addressesOf(url: string): string[] {
   return [...addresses];
 }
 
-// One spelling per address: parsing drops a default port and lowercases the
-// host, so `https://media.example:443` is `https://media.example`.
+// Parsing drops a default port and lowercases the host: one spelling each.
 function keyOf(url: string): string {
   const address = normalizeHttpBaseUrl(url);
   try {
@@ -54,10 +47,8 @@ function keyOf(url: string): string {
 }
 
 /**
- * Whether a saved account signs in again with this very token. One with no
- * protection or a PIN does; one with a password asks for it and gets a new
- * token. Looked up under every address the account is listed under: the
- * session can run on another one than it was saved on, the local one at home.
+ * Whether a saved account signs in again with this token (no protection or a
+ * PIN; a password gets a new one). Checked under every saved address.
  */
 async function savedAccountSignsInWith(
   userId: string,
@@ -76,16 +67,9 @@ async function savedAccountSignsInWith(
 }
 
 /**
- * Ends a session the app signed out of on the server as well, so its token
- * stops working there. Without it the token stays valid until an admin removes
- * the device, however long the app has forgotten it.
- *
- * A saved account that signs in again with this token keeps it: ending it
- * would make the account ask for its password the next time.
- *
- * Never throws: the sign-out has already happened on the device, and the
- * server being out of reach must not undo it. A token the server revoked
- * already counts as ended.
+ * Ends a signed-out session on the server so its token stops working, unless
+ * a saved account signs in again with it. Never throws: the device sign-out
+ * already happened.
  */
 export async function endSessionOnServer({
   jellyfin,
@@ -96,8 +80,7 @@ export async function endSessionOnServer({
   try {
     if (userId && (await savedAccountSignsInWith(userId, token))) return;
 
-    // An api of its own: the session's one answers a 401 by signing out the
-    // session current by then, which can already be the next one.
+    // Its own api: the session's answers a 401 by signing out the current one.
     const api = createApiWithCustomHeaders(jellyfin, serverUrl, token);
     await getSessionApi(api).reportSessionEnded({
       timeout: SIGN_OUT_SESSION_END_TIMEOUT_MS,
@@ -123,9 +106,7 @@ export async function endSessionOnServer({
   }
 }
 
-/**
- * Ends the session once `after` settles, without holding up the sign-out.
- */
+/** Ends the session once `after` settles, without holding up the sign-out. */
 export function endSessionOnServerAfter(
   after: Promise<unknown>,
   session: SessionToEnd,
@@ -145,10 +126,8 @@ export function endSessionOnServerAfter(
 }
 
 /**
- * Settles once the session ends queued for this server have. The server ends
- * every session of the device when it ends one, so a sign-in, Quick Connect
- * included, waits for an end still on its way there, which would end the
- * session it opens as well.
+ * Settles once this server's queued session ends have. Ending one ends every
+ * session of the device, so a sign-in waits or its new session would go too.
  */
 export const sessionEndsSettled = (serverUrl: string): Promise<void> =>
   Promise.all(

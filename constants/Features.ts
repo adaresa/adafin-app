@@ -1,26 +1,12 @@
 /**
- * Features Adafin turns off for now. Their code stays in place, so turning one
- * back on is this flag plus the native side its comment names.
- *
- * The native side matters: the App Store's upload check reads the binary, so
- * hiding a screen is not enough to drop a permission. Each feature's native
- * module is also left out of autolinking (package.json `expo.autolinking.exclude`),
- * which removes its code, its config plugin and its purpose strings.
- *
- * Specs run with every flag on (test-utils/unitSetup.ts), so the features'
- * specs keep covering them; `features.test.tsx` covers the off state.
+ * Features turned off for now; their code stays. The App Store's upload check
+ * reads the binary, so each one's native module is also left out of
+ * autolinking (package.json `expo.autolinking.exclude`). Specs run with every
+ * flag on (test-utils/unitSetup.ts); `features.test.tsx` covers the off state.
  */
 export const ADAFIN_FEATURES = {
-  /**
-   * Settings → Log in on TV → Pair with phone: scan the QR code a TV shows
-   * and approve its Quick Connect sign-in. Needs expo-camera and the camera
-   * permission. Off until there is an Adafin TV app to sign in.
-   */
+  /** Pair with phone (QR, Quick Connect). Needs expo-camera; off until there is a TV app. */
   tvQrSignIn: false,
-  /**
-   * Settings → Network → local address on the home Wi-Fi. Reading the Wi-Fi
-   * name needs location permission (expo-location) and the Wi-Fi information
-   * entitlement. Off for v1.
-   */
+  /** Local address on the home Wi-Fi. Needs expo-location and the Wi-Fi entitlement. */
   homeWifiSwitching: false,
 } as const;

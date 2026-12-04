@@ -22,7 +22,7 @@ import { isAbortLikeError } from "@/utils/errors";
 import { writeErrorLog } from "@/utils/log";
 import { honoursExcludedPersonTypes } from "./serverVersion";
 
-/** What a studio's page lists, and so what a studio must have to be found. */
+/** What a studio's page lists, so what a studio must have to be found. */
 const STUDIO_ITEM_TYPES: BaseItemKind[] = ["Movie", "Series"];
 
 type SearchRequest = {
@@ -32,11 +32,7 @@ type SearchRequest = {
   signal?: AbortSignal;
 };
 
-/**
- * A search section that fails shows as empty rather than taking the screen
- * down, so the failure is reported here. A request aborted by the next
- * keystroke is routine and stays quiet.
- */
+/** A failed section shows empty, so it is logged here; aborts stay quiet. */
 const emptyOnFailure = async (
   message: string,
   request: () => Promise<BaseItemDto[]>,
@@ -52,10 +48,8 @@ const emptyOnFailure = async (
 };
 
 /**
- * Best matches first: the name itself, a name that starts with the search, a
- * name with a later word that does, then any other. The item search this
- * replaced was ranked by the server; the Persons API is not. The sort is
- * stable, so equal matches keep the server's order.
+ * Exact name, then prefix, then a later word's prefix, then the rest; the
+ * Persons API does not rank. Stable, so ties keep the server's order.
  */
 export const rankByName = (
   items: BaseItemDto[],
@@ -72,19 +66,14 @@ export const rankByName = (
 };
 
 /**
- * Every person type but the musicians, for a server that ignores the
- * exclusion. Jellyfin 12 is asked to exclude instead: it knows types this SDK
- * does not, which an include list would drop.
+ * For a server that ignores the exclusion. Jellyfin 12 is asked to exclude
+ * instead: an include list would drop types this SDK does not know.
  */
 const NON_MUSICIAN_PERSON_TYPES = Object.values(PersonKind).filter(
   (kind) => !SEARCH_EXCLUDED_PERSON_TYPES.includes(kind),
 );
 
-/**
- * People matching a search, through the Persons API as Jellyfin Web 12 does.
- * `/Items?includeItemTypes=Person` cannot filter by person type, so it listed
- * every musician of a music library next to the actors.
- */
+/** Through the Persons API: `/Items` cannot filter out musicians. */
 export const searchPeople = ({
   api,
   userId,
@@ -116,9 +105,8 @@ export const searchPeople = ({
 
   return emptyOnFailure("People search request failed", async () => {
     let people = await fetchPeople(SEARCH_PEOPLE_FETCH_LIMIT);
-    // A full answer is one the server cut off, in an order that is not
-    // relevance: ranking it can only pick among the names that came early in
-    // the alphabet. The wider ask is what lets the best match be in hand.
+    // A full page was cut off alphabetically, so the best match may be
+    // missing: ask wider before ranking.
     if (people.length >= SEARCH_PEOPLE_FETCH_LIMIT) {
       people = await fetchPeople(SEARCH_PEOPLE_WIDE_FETCH_LIMIT);
     }
@@ -126,10 +114,7 @@ export const searchPeople = ({
   });
 };
 
-/**
- * Studios matching a search that produced a movie or a series. A music
- * library's record labels are studios too, and their page would be empty.
- */
+/** Movie and series studios only: record labels' pages would be empty. */
 export const searchStudios = ({
   api,
   userId,
@@ -155,7 +140,6 @@ export const searchStudios = ({
   });
 };
 
-/** One page of the movies and series a studio produced, by name. */
 export const getStudioItems = async ({
   api,
   userId,
@@ -191,9 +175,8 @@ export const getStudioItems = async ({
 };
 
 /**
- * Where the next page of a paged item list starts, or undefined once every
- * item is loaded. A page that came back empty ends the list even when the
- * total says otherwise, or a count that never adds up would ask forever.
+ * The next page's start, or undefined at the end. An empty page ends the list
+ * whatever the total says, or a wrong count would page forever.
  */
 export const nextStartIndex = (
   pages: (BaseItemDtoQueryResult | null | undefined)[],

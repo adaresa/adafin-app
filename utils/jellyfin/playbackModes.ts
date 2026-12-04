@@ -5,14 +5,9 @@ import {
   type SessionInfoDto,
 } from "@jellyfin/sdk/lib/generated-client/models";
 
-/** The music player's own repeat setting, as it is persisted and shown. */
 export type MusicRepeatMode = "off" | "all" | "one";
 
-/**
- * What `SetShuffleQueue` carries. It is jellyfin-web's own vocabulary and not
- * the `PlaybackOrder` a session reports: the server forwards the command's
- * arguments untouched, so both sides have to speak the sender's words.
- */
+/** jellyfin-web's `SetShuffleQueue` words, not `PlaybackOrder`: forwarded untouched. */
 export const ShuffleMode = {
   Sorted: "Sorted",
   Shuffle: "Shuffle",
@@ -35,11 +30,7 @@ export type PlaybackModeChange =
   | { repeatMode: MusicRepeatMode }
   | { shuffleEnabled: boolean };
 
-/**
- * Reads the `Data` of a `GeneralCommand` socket message. Null for every other
- * command, and for a mode command whose value is missing or unknown: guessing
- * one would change the listener's playback to something nobody asked for.
- */
+/** Null for other commands and for an unknown value, rather than a guess. */
 export const parsePlaybackModeCommand = (
   data: unknown,
 ): PlaybackModeChange | null => {
@@ -68,7 +59,7 @@ export const parsePlaybackModeCommand = (
   return null;
 };
 
-/** The order the repeat button walks through, the same one jellyfin-web uses. */
+/** The repeat button's order, as jellyfin-web's. */
 const REPEAT_CYCLE: RepeatMode[] = [
   RepeatMode.RepeatNone,
   RepeatMode.RepeatAll,
@@ -84,11 +75,7 @@ export const nextRepeatMode = (
       REPEAT_CYCLE.length
   ];
 
-/**
- * What other clients may send this one. A remote control offers a button only
- * for a command listed here, so the list must not promise more than the app
- * acts on: repeat and shuffle belong to the music player, which TV lacks.
- */
+/** Remotes show a button per listed command; TV has no music player. */
 export const supportedCommands = (isTV: boolean): GeneralCommandType[] =>
   isTV
     ? [GeneralCommandType.Play]

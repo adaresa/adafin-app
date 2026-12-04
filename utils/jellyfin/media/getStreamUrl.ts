@@ -20,16 +20,11 @@ interface StreamResult {
   requiredHttpHeaders?: Record<string, string>;
 }
 
-/** Retains the existing playback flag omitted from the SDK DTO. */
+/** The SDK DTO lacks the `isPlayback` flag the requests send. */
 type PlaybackInfoRequest = PlaybackInfoDto & {
-  /** Compatibility flag sent by the existing playback/download requests. */
   isPlayback: boolean;
 };
 
-/**
- * Gets the actual streaming URL - handles both transcoded and direct play logic
- * Returns only the URL string
- */
 const getPlaybackUrl = (
   api: Api,
   itemId: string,
@@ -47,10 +42,9 @@ const getPlaybackUrl = (
 ): string => {
   let transcodeUrl = mediaSource?.TranscodingUrl;
 
-  // There is no SDK builder for the server-negotiated HLS/progressive URI.
-  // Keep its query intact apart from the playback-only subtitle override.
+  // No SDK builder for the negotiated URI: keep its query, bar the subtitle
+  // method, which playback switches to HLS.
   if (transcodeUrl) {
-    // For regular streaming, change subtitle method to HLS for transcoded URL
     if (params.subtitleStreamIndex === -1) {
       transcodeUrl = transcodeUrl.replace(
         "SubtitleMethod=Encode",
@@ -62,8 +56,7 @@ const getPlaybackUrl = (
     return `${api.basePath}${transcodeUrl}`;
   }
 
-  // Handle remote/external streams (like live TV with external URLs)
-  // These have Protocol "Http" and IsRemote true, with the actual URL in Path
+  // External streams (live TV) carry their URL in Path.
   if (
     mediaSource?.IsRemote &&
     mediaSource?.Protocol === "Http" &&
@@ -75,9 +68,7 @@ const getPlaybackUrl = (
     return mediaSource.Path;
   }
 
-  // Fall back to direct play
-  // Use the mediaSource's actual container when available (important for live TV
-  // where the container may be ts/hls, not mp4)
+  // The real container matters for live TV, which may be ts/hls.
   const container = mediaSource?.Container || "mp4";
   const streamParams = new URLSearchParams({
     static: "true",
@@ -92,7 +83,6 @@ const getPlaybackUrl = (
     userId: params.userId,
   });
 
-  // Add additional parameters if provided
   if (params.playSessionId) {
     streamParams.append("playSessionId", params.playSessionId);
   }
@@ -175,11 +165,8 @@ export const getStreamUrl = async ({
     return null;
   }
 
-  // Both players negotiate their stream here, so this is the last place an
-  // item with no stream (a Book, a Season, a folder) can be stopped whatever
-  // route it took: a deep link, a remote Play command, a screen that still
-  // shows a Play button. The server would answer with a 400; saying so
-  // without the round trip keeps it a user-facing outcome.
+  // The last place an item with no stream can be stopped, whatever route it
+  // took; the server would answer 400.
   if (!isPlayableItem(item)) {
     throw markExpectedError(
       new Error(`Item of type ${item.Type ?? "unknown"} cannot be played`),
@@ -189,7 +176,7 @@ export const getStreamUrl = async ({
   let mediaSource: MediaSourceInfo | undefined;
   let sessionId: string | null | undefined;
 
-  // Please do not remove this we need this for live TV to be working correctly.
+  // Live TV needs this.
   if (item.Type === BaseItemKind.Program) {
     console.log("Item is of type program...");
     const res = await getMediaInfoApi(api).getPostedPlaybackInfo(
@@ -214,9 +201,7 @@ export const getStreamUrl = async ({
     sessionId = res.data.PlaySessionId || null;
     mediaSource = res.data.MediaSources?.[0];
     if (!mediaSource) {
-      // A server-side negotiation outcome (profile can't be satisfied,
-      // transcoding disabled), not an app defect: the player surfaces it to
-      // the user.
+      // The server's negotiation outcome, not an app defect.
       throw markExpectedError(
         new Error(
           `PlaybackInfo returned no media source for live channel (${res.data.ErrorCode ?? "no ErrorCode"})`,
@@ -267,13 +252,9 @@ export const getStreamUrl = async ({
   sessionId = res.data.PlaySessionId || null;
   mediaSource = res.data.MediaSources?.[0];
 
-  // Jellyfin reports negotiation failures as HTTP 200 with an ErrorCode
-  // (NoCompatibleStream, RateLimitExceeded, …) and no MediaSources.
-  // Fabricating a stream URL anyway just moves the failure into an opaque
-  // decoder error minutes later, so fail here where the reason is known.
+  // Negotiation failures are a 200 with an ErrorCode and no MediaSources;
+  // fail here, where the reason is known, as the server's outcome.
   if (!mediaSource) {
-    // Same as the live-channel case: the server said no (NoCompatibleStream,
-    // RateLimitExceeded), which is its configuration, not an app bug.
     throw markExpectedError(
       new Error(
         `PlaybackInfo returned no media source (${res.data.ErrorCode ?? "no ErrorCode"})`,

@@ -5,11 +5,9 @@ import {
 } from "@/constants/Bitrate";
 import type { Settings } from "@/utils/atoms/settings";
 
-/** How Auto turns what the server measures into a bitrate. */
 export type AutoBitrateOptions = {
   /** The share of the measured rate a stream may take. */
   ratio: number;
-  /** How long a detection is used before the server is measured again. */
   ttlMs: number;
   /** The least a client in the server's network is given; 0 gives none. */
   inNetworkMinBitrate: number;
@@ -22,10 +20,7 @@ type AutoBitrateSettings = Partial<
   >
 >;
 
-/**
- * Auto's options from the settings, and jellyfin-web's choices where the
- * settings have none (saved before Auto had any, or not loaded yet).
- */
+/** jellyfin-web's choices where the settings have none. */
 export const autoBitrateOptions = (
   settings: AutoBitrateSettings | null | undefined,
 ): AutoBitrateOptions => ({

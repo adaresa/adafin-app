@@ -13,10 +13,6 @@ export interface AudioStreamResult {
   isTranscoding: boolean;
 }
 
-/**
- * Get the audio stream URL for a Jellyfin item
- * Handles both direct streaming and transcoding scenarios
- */
 export const getAudioStreamUrl = async (
   api: Api,
   userId: string,
@@ -48,7 +44,6 @@ export const getAudioStreamUrl = async (
       };
     }
 
-    // Direct stream
     const streamParams = new URLSearchParams({
       static: "true",
       container: mediaSource?.Container || "mp3",

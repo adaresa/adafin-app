@@ -1,8 +1,5 @@
 /**
- * The start of an `inputAccessoryViewID` that names no view. Given to an iOS
- * number pad, it keeps away the toolbar react-native-tvos adds above it, a
- * "Default" button that stock React Native and native apps do not have.
- * Each field adds a suffix of its own from useId: Fabric reuses a text input's
- * native view, and sets the id on it again only when the id changed.
+ * Names no view: on an iOS number pad it drops react-native-tvos's "Default"
+ * toolbar. Fields add a useId suffix, as Fabric re-sets the id only on change.
  */
 export const NO_KEYBOARD_TOOLBAR = "no-keyboard-toolbar";
