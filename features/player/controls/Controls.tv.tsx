@@ -1,6 +1,7 @@
 import type {
   BaseItemDto,
   MediaSourceInfo,
+  MediaStream,
 } from "@jellyfin/sdk/lib/generated-client";
 import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
@@ -24,7 +25,6 @@ import {
 import Animated, {
   Easing,
   type SharedValue,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -40,52 +40,37 @@ import { TVFocusableProgressBar } from "@/components/tv/TVFocusableProgressBar";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
-import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
-import {
-  buildAudioMenu,
-  buildSubtitleMenu,
-  type TrackMenuRow,
-} from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import type { SegmentType } from "@/hooks/useSegmentSkipper";
-import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTrickplay } from "@/hooks/useTrickplay";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
-import { useTVSubtitleModal } from "@/hooks/useTVSubtitleModal";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import type { DownloadedItem } from "@/providers/Downloads/types";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
-import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
-import {
-  type BitrateRequest,
-  parseBitrateParam,
-  playerQualityOptions,
-} from "@/utils/bitrate";
+import type { BitrateRequest } from "@/utils/bitrate";
 import { episodeSubtitle } from "@/utils/episodeLabel";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
-import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
-import { requestTVFocus } from "@/utils/requestTVFocus";
 import { useSegments } from "@/utils/segments";
-import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import { formatTimeString, msToTicks, ticksToMs } from "@/utils/time";
-import { CONTROLS_CONSTANTS } from "./constants";
-import { useVideoContext } from "./contexts/VideoContext";
+import { ticksToMs } from "@/utils/time";
 import { useChapterNavigation } from "./hooks/useChapterNavigation";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoTime } from "./hooks/useVideoTime";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
 import { TechnicalInfoOverlay } from "./TechnicalInfoOverlay";
-import { TVTrickplayBubblePositioned } from "./TVTrickplayBubble";
-import type { Track } from "./types";
+import {
+  TVBottomInner,
+  TVMinimalSeekBar,
+  TVSeekBubble,
+  TVTimeRow,
+} from "./tv/TVMinimalSeekBar";
+import { useRetryTVFocus } from "./tv/useRetryTVFocus";
+import { useTVNextItem } from "./tv/useTVNextItem";
+import { useTVSeek } from "./tv/useTVSeek";
+import { useTVTrackMenus } from "./tv/useTVTrackMenus";
 import { useControlsTimeout } from "./useControlsTimeout";
 
 interface Props {
@@ -115,9 +100,7 @@ interface Props {
   nextItem?: BaseItemDto | null;
   goToPreviousItem?: () => void;
   goToNextItem?: () => void;
-  onRefreshSubtitleTracks?: () => Promise<
-    import("@jellyfin/sdk/lib/generated-client").MediaStream[]
-  >;
+  onRefreshSubtitleTracks?: () => Promise<MediaStream[]>;
   addSubtitleFile?: (path: string) => void;
   subtitleDelay?: number;
   onSubtitleDelayChange?: (seconds: number) => void;
@@ -129,7 +112,6 @@ interface Props {
   downloadedFiles?: DownloadedItem[];
 }
 
-const TV_SEEKBAR_HEIGHT = 14;
 const TV_AUTO_HIDE_TIMEOUT = 5000;
 
 export const Controls: FC<Props> = ({
@@ -173,20 +155,13 @@ export const Controls: FC<Props> = ({
   const { width: windowWidth } = useWindowDimensions();
   const { t } = useTranslation();
 
-  // Calculate progress bar width (matches the padding used in bottomInner)
-  const progressBarWidth = useMemo(() => {
-    const leftPadding = Math.max(insets.left, 48);
-    const rightPadding = Math.max(insets.right, 48);
-    return windowWidth - leftPadding - rightPadding;
-  }, [windowWidth, insets.left, insets.right]);
+  // The bottom block's padding taken off.
+  const progressBarWidth = useMemo(
+    () => windowWidth - Math.max(insets.left, 48) - Math.max(insets.right, 48),
+    [windowWidth, insets.left, insets.right],
+  );
   const api = useAtomValue(apiAtom);
   const { settings } = useSettings();
-  // Decides where a matched alternate version starts, see
-  // getAdjacentStartTicks. Whatever is cached will do: a server does not go
-  // back a major version.
-  const serverVersion = useServerVersion({
-    staleTime: Number.POSITIVE_INFINITY,
-  });
   const router = useRouter();
   const { playbackPosition, bitrateValue } = useLocalSearchParams<{
     playbackPosition: string;
@@ -200,26 +175,10 @@ export const Controls: FC<Props> = ({
     item,
     isOffline: false,
   });
-
   const nextItem = nextItemProp ?? internalNextItem;
 
-  // TV Option Modal hook for audio selector
-  const { showOptions } = useTVOptionModal();
-
-  // TV Subtitle Modal hook
-  const { showSubtitleModal } = useTVSubtitleModal();
-
-  // Get subtitle tracks from VideoContext (with proper MPV index mapping)
-  const { subtitleTracks: videoContextSubtitleTracks } = useVideoContext();
-
-  // Track which button should have preferred focus when controls show
-  type LastModalType = "audio" | "subtitle" | "quality" | "techInfo" | null;
-  const [lastOpenedModal, setLastOpenedModal] = useState<LastModalType>(null);
-
-  // Track if play button should have focus (when showing controls via up/down D-pad)
+  // Set when the controls show from an up/down press or a skip.
   const [focusPlayButton, setFocusPlayButton] = useState(false);
-
-  // State for progress bar focus and focus guide refs
   const [isProgressBarFocused, setIsProgressBarFocused] = useState(false);
   const [playButtonRef, setPlayButtonRef] = useState<ViewInstance | null>(null);
   const [progressBarRef, setProgressBarRef] = useState<ViewInstance | null>(
@@ -231,98 +190,30 @@ export const Controls: FC<Props> = ({
   const [nextEpisodeRef, setNextEpisodeRef] = useState<ViewInstance | null>(
     null,
   );
-
-  // Minimal seek bar state (shows only progress bar when seeking while controls hidden)
-  const [showMinimalSeekBar, setShowMinimalSeekBar] = useState(false);
-  const minimalSeekBarOpacity = useSharedValue(0);
-  const minimalSeekBarTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-
-  // Ref for the invisible focus-stealing overlay (prevents hidden buttons from receiving select events)
+  // Holds the focus while the controls are hidden, so hidden buttons get no select.
   const focusOverlayRef = useRef<ViewInstance>(null);
+  const controlsInteractionRef = useRef<() => void>(() => {});
+  const exitingRef = useRef(false);
+  const [isExiting, setIsExiting] = useState(false);
 
-  // The row travels as the option value (same shape the TV item page uses) so
-  // the selection handler can persist the pick without re-deriving its language
-  // from a stream list that may have been refetched since the menu was built.
-  const audioOptions: TVOptionItem<TrackMenuRow>[] = useMemo(
-    () =>
-      buildAudioMenu(mediaSource?.MediaStreams, {
-        selectedIndex: audioIndex,
-        isTranscoding: Boolean(mediaSource?.TranscodingUrl),
-        formatLabel: (s) =>
-          s.DisplayTitle ||
-          `${streamLanguageName(s) || "Unknown"} (${s.Codec})`,
-        originalLabel: t("common.original_audio"),
-      }).map((row) => ({
-        label: row.label,
-        value: row,
-        selected: row.selected,
-      })),
-    [mediaSource, audioIndex, t],
-  );
-
-  const handleAudioChange = useCallback(
-    (row: TrackMenuRow) => {
-      rememberSeriesTrackFromRow({ item, kind: "audio", row, settings });
-      onAudioIndexChange?.(row.index);
-    },
-    [onAudioIndexChange, item, settings],
-  );
-
-  // Quality options mirror the mobile menu: value is the max bitrate as a
-  // string, "max" Max (no limit) and "auto" Auto — same encoding as the
-  // bitrateValue route param, so selection matching is a plain string compare.
-  // A route that names none plays at the default quality, marked as such.
-  const bitrateOptions: TVOptionItem<string>[] = useMemo(
-    () => playerQualityOptions(t, bitrateValue, settings.defaultBitrate, item),
-    [bitrateValue, settings.defaultBitrate, t, item],
-  );
-
-  const handleBitrateChange = useCallback(
-    (value: string) => {
-      onBitrateChange?.(parseBitrateParam(value));
-    },
-    [onBitrateChange],
-  );
-
-  // Re-fetch subtitle streams from the server (e.g. after a server-side
-  // download) and map them to the modal's Track shape. setTrack drives the
-  // player through the same handler used for manual subtitle selection.
-  const refreshSubtitleTracks = useCallback(async (): Promise<Track[]> => {
-    try {
-      const streams = (await onRefreshSubtitleTracks?.()) ?? [];
-      // Streams with no Index are dropped by the builder rather than aliased
-      // onto the "disable subtitles" sentinel. The modal supplies its own
-      // "None", so the off row is left out here.
-      return buildSubtitleMenu(streams, {
-        selectedIndex: subtitleIndex ?? SUBTITLES_OFF,
-        offLabel: "",
-        isTranscoding: Boolean(mediaSource?.TranscodingUrl),
-        formatLabel: (s) =>
-          s.DisplayTitle ||
-          `${streamLanguageName(s) || "Unknown"} (${s.Codec})`,
-      })
-        .filter((row) => row.kind !== "off")
-        .map((row) => ({
-          name: row.label,
-          index: row.index,
-          setTrack: () => {
-            // These rows are built here rather than in VideoContext, so they do
-            // not pass through the write it performs — persist them directly.
-            rememberSeriesTrackFromRow({
-              item,
-              kind: "subtitle",
-              row,
-              settings,
-            });
-            onSubtitleIndexChange?.(row.index);
-          },
-        }));
-    } catch {
-      return [];
-    }
-  }, [onRefreshSubtitleTracks, onSubtitleIndexChange, item, settings]);
+  const menus = useTVTrackMenus({
+    item,
+    mediaSource,
+    settings,
+    bitrateValue,
+    audioIndex,
+    subtitleIndex,
+    subtitleDelay,
+    onAudioIndexChange,
+    onSubtitleIndexChange,
+    onBitrateChange,
+    onSubtitleDelayChange,
+    onRefreshSubtitleTracks,
+    addSubtitleFile,
+    onToggleTechnicalInfo,
+    interactionRef: controlsInteractionRef,
+  });
+  const { lastOpenedModal, setLastOpenedModal } = menus;
 
   const {
     trickPlayUrl,
@@ -331,10 +222,10 @@ export const Controls: FC<Props> = ({
     prefetchAllTrickplayImages,
   } = useTrickplay(item, mediaSource?.Id);
 
-  const min = useSharedValue(0);
   // The playing version's runtime: seek limit, remaining time, countdown.
   const maxMs = ticksToMs(getPlayingRunTimeTicks(item, mediaSource));
   const max = useSharedValue(maxMs);
+  const isLiveTV = isLiveTvItem(item);
 
   const controlsOpacity = useSharedValue(showControls ? 1 : 0);
   const bottomTranslateY = useSharedValue(showControls ? 0 : 50);
@@ -348,46 +239,27 @@ export const Controls: FC<Props> = ({
       duration: 300,
       easing: Easing.out(Easing.quad),
     };
-
     controlsOpacity.value = withTiming(showControls ? 1 : 0, animationConfig);
     bottomTranslateY.value = withTiming(showControls ? 0 : 30, animationConfig);
-
-    // Hide minimal seek bar immediately when normal controls show
-    if (showControls) {
-      setShowMinimalSeekBar(false);
-      if (minimalSeekBarTimeoutRef.current) {
-        clearTimeout(minimalSeekBarTimeoutRef.current);
-        minimalSeekBarTimeoutRef.current = null;
-      }
-    }
   }, [showControls, controlsOpacity, bottomTranslateY]);
 
-  // Overlay only fades, no slide
   const overlayAnimatedStyle = useAnimatedStyle(() => ({
     opacity: controlsOpacity.value,
   }));
-
-  // Bottom controls fade and slide up
   const bottomAnimatedStyle = useAnimatedStyle(() => ({
     opacity: controlsOpacity.value,
     transform: [{ translateY: bottomTranslateY.value }],
   }));
 
-  // Minimal seek bar animation
-  useEffect(() => {
-    const animationConfig = {
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-    };
-    minimalSeekBarOpacity.value = withTiming(
-      showMinimalSeekBar ? 1 : 0,
-      animationConfig,
-    );
-  }, [showMinimalSeekBar, minimalSeekBarOpacity]);
-
-  const minimalSeekBarAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: minimalSeekBarOpacity.value,
-  }));
+  const seeking = useTVSeek({
+    progress,
+    max,
+    seek,
+    isLiveTV,
+    showControls,
+    calculateTrickplayUrl,
+    interactionRef: controlsInteractionRef,
+  });
 
   useEffect(() => {
     if (item) {
@@ -412,7 +284,6 @@ export const Controls: FC<Props> = ({
     isSeeking,
   });
 
-  // Chapter navigation hook
   const {
     hasChapters,
     hasPreviousChapter,
@@ -427,18 +298,13 @@ export const Controls: FC<Props> = ({
     seek,
   });
 
-  // Segment skipping (intro + outro/credits) via the unified hook.
   const offline = useOfflineMode();
-
   const { data: segments } = useSegments(
     item.Id ?? "",
     offline,
     downloadedFiles,
     api,
   );
-
-  // Unified segment orchestration (identical mechanism on mobile and TV):
-  // overlap priority + a single auto-skip driver live in the shared hook.
   const {
     activeSegment,
     skipActiveSegment,
@@ -457,530 +323,41 @@ export const Controls: FC<Props> = ({
     isBuffering,
   });
 
-  // The outro keeps its dedicated card (it composes with the Next Episode
-  // countdown); the other four share the generic skip card.
+  // The outro has its own card, which composes with the Next Episode
+  // countdown; the other segment types share the generic one.
   const showSkipCreditButton = isOutroActive;
   const activeSegmentType =
     isOutroActive || !activeSegment
       ? "intro"
       : (activeSegment.type.toLowerCase() as Lowercase<SegmentType>);
 
-  // Countdown logic
-  const isCountdownActive = useMemo(() => {
-    // An episode has a next item when the series does; anything else only
-    // when a play queue holds it, and a queue continues whatever it plays.
-    if (!nextItem) return false;
-    return remainingTime > 0 && remainingTime <= NEXT_EPISODE_COUNTDOWN_MS;
-  }, [nextItem, remainingTime]);
-
-  // Simple boolean - when skip cards or countdown are visible, they have focus
-  const isSkipOrCountdownVisible = useMemo(() => {
-    const skipIntroVisible = showSkipButton && !isCountdownActive;
-    const skipCreditsVisible =
-      showSkipCreditButton &&
-      (hasContentAfterCredits || !nextItem) &&
-      !isCountdownActive;
-    return skipIntroVisible || skipCreditsVisible || isCountdownActive;
-  }, [
-    showSkipButton,
-    showSkipCreditButton,
-    hasContentAfterCredits,
-    nextItem,
-    isCountdownActive,
-  ]);
-
-  // Live TV detection - check for both Program (when playing from guide) and TvChannel (when playing from channels)
-  const isLiveTV = isLiveTvItem(item);
-
-  // For live TV, determine if we're at the live edge (within 5 seconds of max)
-  const LIVE_EDGE_THRESHOLD = 5000; // 5 seconds in ms
-
-  const getFinishTime = () => {
-    const now = new Date();
-    const finishTime = new Date(now.getTime() + remainingTime);
-    return finishTime.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  };
+  // A next item exists for an episode when the series has one, otherwise only
+  // in a play queue.
+  const isCountdownActive =
+    !!nextItem &&
+    remainingTime > 0 &&
+    remainingTime <= NEXT_EPISODE_COUNTDOWN_MS;
+  const showCreditsCard =
+    showSkipCreditButton &&
+    (hasContentAfterCredits || !nextItem) &&
+    !isCountdownActive;
+  // These cards hold the focus while they show.
+  const isSkipOrCountdownVisible =
+    (showSkipButton && !isCountdownActive) ||
+    showCreditsCard ||
+    isCountdownActive;
 
   const toggleControls = useCallback(() => {
-    if (isSkipOrCountdownVisible) return; // Skip/countdown has focus, don't toggle
+    if (isSkipOrCountdownVisible) return;
     setShowControls(!showControls);
   }, [showControls, setShowControls, isSkipOrCountdownVisible]);
 
-  const [showSeekBubble, setShowSeekBubble] = useState(false);
-  const [seekBubbleTime, setSeekBubbleTime] = useState({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-  const seekBubbleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const continuousSeekRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const seekAccelerationRef = useRef(1);
-  const controlsInteractionRef = useRef<() => void>(() => {});
-  const goToNextItemRef = useRef<(opts?: { isAutoPlay?: boolean }) => void>(
-    () => {},
-  );
-  const exitingRef = useRef(false);
-  const [isExiting, setIsExiting] = useState(false);
-
-  const updateSeekBubbleTime = useCallback((ms: number) => {
-    const totalSeconds = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    setSeekBubbleTime({ hours, minutes, seconds });
-  }, []);
-
-  // Show minimal seek bar (only progress bar, no buttons)
-  const showMinimalSeek = useCallback(() => {
-    setShowMinimalSeekBar(true);
-
-    // Clear existing timeout
-    if (minimalSeekBarTimeoutRef.current) {
-      clearTimeout(minimalSeekBarTimeoutRef.current);
-    }
-
-    // Auto-hide after timeout
-    minimalSeekBarTimeoutRef.current = setTimeout(() => {
-      setShowMinimalSeekBar(false);
-    }, 2500);
-  }, []);
-
-  // Show minimal seek bar without auto-hide (for continuous seeking)
-  const showMinimalSeekPersistent = useCallback(() => {
-    setShowMinimalSeekBar(true);
-
-    // Clear existing timeout - don't set a new one
-    if (minimalSeekBarTimeoutRef.current) {
-      clearTimeout(minimalSeekBarTimeoutRef.current);
-      minimalSeekBarTimeoutRef.current = null;
-    }
-  }, []);
-
-  // Start the minimal seek bar hide timeout
-  const startMinimalSeekHideTimeout = useCallback(() => {
-    if (minimalSeekBarTimeoutRef.current) {
-      clearTimeout(minimalSeekBarTimeoutRef.current);
-    }
-    minimalSeekBarTimeoutRef.current = setTimeout(() => {
-      setShowMinimalSeekBar(false);
-    }, 2500);
-  }, []);
-
-  const handleOpenAudioSheet = useCallback(() => {
-    setLastOpenedModal("audio");
-    showOptions({
-      title: t("item_card.audio"),
-      options: audioOptions,
-      onSelect: handleAudioChange,
-      // In-player audio selection navigates (replacePlayer while transcoding);
-      // apply it after the modal is dismissed so it isn't swallowed.
-      deferApplyUntilDismissed: true,
-    });
-    controlsInteractionRef.current();
-  }, [showOptions, t, audioOptions, handleAudioChange]);
-
-  const handleOpenQualitySheet = useCallback(() => {
-    setLastOpenedModal("quality");
-    showOptions({
-      title: t("item_card.quality"),
-      options: bitrateOptions,
-      onSelect: handleBitrateChange,
-      // Changing quality replaces the player route (stream re-negotiation);
-      // apply it after the modal is dismissed so it isn't swallowed.
-      deferApplyUntilDismissed: true,
-    });
-    controlsInteractionRef.current();
-  }, [showOptions, t, bitrateOptions, handleBitrateChange]);
-
-  const handleLocalSubtitleDownloaded = useCallback(
-    (path: string) => {
-      addSubtitleFile?.(path);
-    },
-    [addSubtitleFile],
-  );
-
-  const handleOpenSubtitleSheet = useCallback(() => {
-    setLastOpenedModal("subtitle");
-    // Filter out the "Disable" option from VideoContext tracks since the modal adds its own "None" option.
-    // Wrap each setTrack so selecting a subtitle ALSO updates the player's live
-    // index via onSubtitleIndexChange. The modal is a separate route, so the
-    // VideoContext router.setParams inside setTrack targets the modal — not the
-    // player — leaving currentSubtitleIndex stale. Without this sync, the next
-    // episode carries the previously-shown subtitle instead of the one the user
-    // just picked. (The audio sheet already uses onAudioIndexChange directly.)
-    const tracksWithoutDisable = (videoContextSubtitleTracks ?? [])
-      .filter((track) => track.index !== -1)
-      .map((track) => ({
-        ...track,
-        setTrack: () => {
-          track.setTrack();
-          onSubtitleIndexChange?.(track.index);
-        },
-      }));
-    showSubtitleModal({
-      item,
-      mediaSourceId: mediaSource?.Id,
-      subtitleTracks: tracksWithoutDisable,
-      currentSubtitleIndex: subtitleIndex ?? -1,
-      subtitleDelay,
-      onSubtitleDelayChange,
-      // In-player selection can navigate (replacePlayer for burn-in switches);
-      // apply it after the modal route is dismissed so it isn't swallowed.
-      deferApplyUntilDismissed: true,
-      onDisableSubtitles: () => {
-        // Find and call the "Disable" track's setTrack from VideoContext
-        const disableTrack = videoContextSubtitleTracks?.find(
-          (t) => t.index === -1,
-        );
-        disableTrack?.setTrack();
-        onSubtitleIndexChange?.(-1);
-      },
-      onLocalSubtitleDownloaded: handleLocalSubtitleDownloaded,
-      refreshSubtitleTracks: onRefreshSubtitleTracks
-        ? refreshSubtitleTracks
-        : undefined,
-    });
-    controlsInteractionRef.current();
-  }, [
-    showSubtitleModal,
-    item,
-    mediaSource?.Id,
-    videoContextSubtitleTracks,
-    subtitleIndex,
-    subtitleDelay,
-    onSubtitleDelayChange,
-    onSubtitleIndexChange,
-    handleLocalSubtitleDownloaded,
-    onRefreshSubtitleTracks,
-    refreshSubtitleTracks,
-  ]);
-
-  const handleToggleTechnicalInfo = useCallback(() => {
-    setLastOpenedModal("techInfo");
-    onToggleTechnicalInfo?.();
-    controlsInteractionRef.current();
-  }, [onToggleTechnicalInfo]);
-
-  const effectiveProgress = useSharedValue(0);
-
-  const SEEK_THRESHOLD_MS = 5000;
-
-  useAnimatedReaction(
-    () => progress.value,
-    (current, _previous) => {
-      const progressUnit = CONTROLS_CONSTANTS.PROGRESS_UNIT_MS;
-      const progressDiff = Math.abs(current - effectiveProgress.value);
-      if (progressDiff >= progressUnit) {
-        if (progressDiff >= SEEK_THRESHOLD_MS) {
-          effectiveProgress.value = withTiming(current, {
-            duration: 200,
-            easing: Easing.out(Easing.quad),
-          });
-        } else {
-          effectiveProgress.value = current;
-        }
-      }
-    },
-    [],
-  );
-
-  const handleSeekForwardButton = useCallback(() => {
-    // For live TV, check if we're already at the live edge
-    if (isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD) {
-      // Already at live edge, don't seek further
-      controlsInteractionRef.current();
-      return;
-    }
-
-    const newPosition = Math.min(max.value, progress.value + 30 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-
-    controlsInteractionRef.current();
-  }, [
-    progress,
-    max,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-    isLiveTV,
-  ]);
-
-  const handleSeekBackwardButton = useCallback(() => {
-    const newPosition = Math.max(min.value, progress.value - 30 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-
-    controlsInteractionRef.current();
-  }, [progress, min, seek, calculateTrickplayUrl, updateSeekBubbleTime]);
-
-  // Progress bar D-pad seeking (10s increments for finer control)
-  const handleProgressSeekRight = useCallback(() => {
-    // For live TV, check if we're already at the live edge
-    if (isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD) {
-      // Already at live edge, don't seek further
-      controlsInteractionRef.current();
-      return;
-    }
-
-    const newPosition = Math.min(max.value, progress.value + 10 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-
-    controlsInteractionRef.current();
-  }, [
-    progress,
-    max,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-    isLiveTV,
-  ]);
-
-  const handleProgressSeekLeft = useCallback(() => {
-    const newPosition = Math.max(min.value, progress.value - 10 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-
-    controlsInteractionRef.current();
-  }, [progress, min, seek, calculateTrickplayUrl, updateSeekBubbleTime]);
-
-  // Minimal seek mode handlers (only show progress bar, not full controls)
-  const handleMinimalSeekRight = useCallback(() => {
-    // For live TV, check if we're already at the live edge
-    if (isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD) {
-      // Already at live edge, don't seek further
-      return;
-    }
-
-    const newPosition = Math.min(max.value, progress.value + 10 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    // Show minimal seek bar and reset its timeout
-    showMinimalSeek();
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-  }, [
-    progress,
-    max,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-    showMinimalSeek,
-    isLiveTV,
-  ]);
-
-  const handleMinimalSeekLeft = useCallback(() => {
-    const newPosition = Math.max(min.value, progress.value - 10 * 1000);
-    progress.value = newPosition;
-    seek(newPosition);
-
-    calculateTrickplayUrl(msToTicks(newPosition));
-    updateSeekBubbleTime(newPosition);
-    setShowSeekBubble(true);
-
-    // Show minimal seek bar and reset its timeout
-    showMinimalSeek();
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-  }, [
-    progress,
-    min,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-    showMinimalSeek,
-  ]);
-
-  // Continuous seeking functions (for button long-press and D-pad long-press)
-  const stopContinuousSeeking = useCallback(() => {
-    if (continuousSeekRef.current) {
-      clearInterval(continuousSeekRef.current);
-      continuousSeekRef.current = null;
-    }
-    seekAccelerationRef.current = 1;
-
-    if (seekBubbleTimeoutRef.current) {
-      clearTimeout(seekBubbleTimeoutRef.current);
-    }
-    seekBubbleTimeoutRef.current = setTimeout(() => {
-      setShowSeekBubble(false);
-    }, 2000);
-
-    // Start minimal seekbar hide timeout (if it's showing)
-    startMinimalSeekHideTimeout();
-  }, [startMinimalSeekHideTimeout]);
-
-  const startContinuousSeekForward = useCallback(() => {
-    // For live TV, check if we're already at the live edge
-    if (isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD) {
-      // Already at live edge, don't start continuous seeking
-      return;
-    }
-
-    seekAccelerationRef.current = 1;
-
-    handleSeekForwardButton();
-
-    continuousSeekRef.current = setInterval(() => {
-      // For live TV, stop continuous seeking when we hit the live edge
-      if (isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD) {
-        stopContinuousSeeking();
-        return;
-      }
-
-      const seekAmount =
-        CONTROLS_CONSTANTS.LONG_PRESS_INITIAL_SEEK *
-        seekAccelerationRef.current *
-        1000;
-      const newPosition = Math.min(max.value, progress.value + seekAmount);
-      progress.value = newPosition;
-      seek(newPosition);
-
-      calculateTrickplayUrl(msToTicks(newPosition));
-      updateSeekBubbleTime(newPosition);
-
-      seekAccelerationRef.current = Math.min(
-        seekAccelerationRef.current *
-          CONTROLS_CONSTANTS.LONG_PRESS_ACCELERATION,
-        CONTROLS_CONSTANTS.LONG_PRESS_MAX_ACCELERATION,
-      );
-
-      controlsInteractionRef.current();
-    }, CONTROLS_CONSTANTS.LONG_PRESS_INTERVAL);
-  }, [
-    handleSeekForwardButton,
-    max,
-    progress,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-    isLiveTV,
-    stopContinuousSeeking,
-  ]);
-
-  const startContinuousSeekBackward = useCallback(() => {
-    seekAccelerationRef.current = 1;
-
-    handleSeekBackwardButton();
-
-    continuousSeekRef.current = setInterval(() => {
-      const seekAmount =
-        CONTROLS_CONSTANTS.LONG_PRESS_INITIAL_SEEK *
-        seekAccelerationRef.current *
-        1000;
-      const newPosition = Math.max(min.value, progress.value - seekAmount);
-      progress.value = newPosition;
-      seek(newPosition);
-
-      calculateTrickplayUrl(msToTicks(newPosition));
-      updateSeekBubbleTime(newPosition);
-
-      seekAccelerationRef.current = Math.min(
-        seekAccelerationRef.current *
-          CONTROLS_CONSTANTS.LONG_PRESS_ACCELERATION,
-        CONTROLS_CONSTANTS.LONG_PRESS_MAX_ACCELERATION,
-      );
-
-      controlsInteractionRef.current();
-    }, CONTROLS_CONSTANTS.LONG_PRESS_INTERVAL);
-  }, [
-    handleSeekBackwardButton,
-    min,
-    progress,
-    seek,
-    calculateTrickplayUrl,
-    updateSeekBubbleTime,
-  ]);
-
-  // D-pad long press handlers - show minimal seekbar when controls are hidden
-  const handleDpadLongSeekForward = useCallback(() => {
-    if (!showControls) {
-      showMinimalSeekPersistent();
-    }
-    startContinuousSeekForward();
-  }, [showControls, showMinimalSeekPersistent, startContinuousSeekForward]);
-
-  const handleDpadLongSeekBackward = useCallback(() => {
-    if (!showControls) {
-      showMinimalSeekPersistent();
-    }
-    startContinuousSeekBackward();
-  }, [showControls, showMinimalSeekPersistent, startContinuousSeekBackward]);
-
-  // Callback for remote interactions to reset timeout
   const handleRemoteInteraction = useCallback(() => {
     controlsInteractionRef.current();
   }, []);
 
-  // Callback for up/down D-pad - show controls with play button focused
   const handleVerticalDpad = useCallback(() => {
-    if (isSkipOrCountdownVisible) return; // Skip/countdown has focus, don't show controls
+    if (isSkipOrCountdownVisible) return;
     setFocusPlayButton(true);
     setShowControls(true);
   }, [setShowControls, isSkipOrCountdownVisible]);
@@ -988,85 +365,24 @@ export const Controls: FC<Props> = ({
   const hideControls = useCallback(() => {
     setShowControls(false);
     setFocusPlayButton(false);
-    // Reset so the next re-show focuses the play button. lastOpenedModal only
-    // exists to restore focus to the audio/subtitle/techInfo button right
-    // after returning from that sheet; once the controls have hidden, that
-    // moment has passed. Without this reset, the show-side focus effect below
-    // (gated on lastOpenedModal === null) would never fire again after a
-    // sheet was opened once, leaving focus stranded on the invisible overlay.
+    // lastOpenedModal only returns the focus right after a sheet; left set,
+    // the play button focus below would never fire again.
     setLastOpenedModal(null);
-  }, [setShowControls]);
+  }, [setShowControls, setLastOpenedModal]);
 
-  // When controls hide (and no skip/countdown overlay is visible), move focus
-  // to the invisible overlay so hidden buttons can't receive select events.
-  // The control buttons are also made non-focusable while hidden (focusable=
-  // {showControls}), so the native focus engine can't strand focus on an
-  // invisible button — this just parks focus on a valid target.
-  // NOTE: must be requestTVFocus(), not focus() — on react-native-tvos,
-  // View.focus() is a silent no-op unless the enableImperativeFocus feature
-  // flag is set (it only dispatches for TextInputs by default).
-  // A single call races the fade-out/native focus engine and occasionally
-  // no-ops, so retry across a few frames until it takes.
-  useEffect(() => {
-    if (!showControls && !isSkipOrCountdownVisible) {
-      let raf = 0;
-      let attempts = 0;
-      const tryFocus = () => {
-        requestTVFocus(focusOverlayRef.current);
-        attempts += 1;
-        // ~5 frames of retries; harmless since nothing else is focusable
-        // while the controls are hidden.
-        if (attempts < 5) {
-          raf = requestAnimationFrame(tryFocus);
-        }
-      };
-      const t = setTimeout(tryFocus, 50);
-      return () => {
-        clearTimeout(t);
-        if (raf) cancelAnimationFrame(raf);
-      };
-    }
-  }, [showControls, isSkipOrCountdownVisible]);
-
-  // When controls are (re)shown with the intent to focus the play button,
-  // explicitly move focus to it. `hasTVPreferredFocus` is only reliably
-  // honored on mount, and these buttons never unmount (they just toggle
-  // focusable), so toggling the prop true→false doesn't re-grab focus — the
-  // native engine otherwise leaves focus stranded on the invisible overlay.
-  // Mirror the hide-side steal (requestTVFocus, see note above) with the
-  // same frame-retry to beat the race.
-  useEffect(() => {
-    if (
-      showControls &&
+  // Hidden buttons are also not focusable; this parks the focus on a valid target.
+  useRetryTVFocus(!showControls && !isSkipOrCountdownVisible, focusOverlayRef);
+  // hasTVPreferredFocus is honoured on mount only, and these buttons never
+  // unmount, so a re-show moves the focus explicitly.
+  useRetryTVFocus(
+    showControls &&
       focusPlayButton &&
       !isCountdownActive &&
       lastOpenedModal === null &&
       !isSkipOrCountdownVisible &&
-      playButtonRef
-    ) {
-      let raf = 0;
-      let attempts = 0;
-      const tryFocus = () => {
-        requestTVFocus(playButtonRef);
-        attempts += 1;
-        if (attempts < 5) {
-          raf = requestAnimationFrame(tryFocus);
-        }
-      };
-      const t = setTimeout(tryFocus, 50);
-      return () => {
-        clearTimeout(t);
-        if (raf) cancelAnimationFrame(raf);
-      };
-    }
-  }, [
-    showControls,
-    focusPlayButton,
-    isCountdownActive,
-    lastOpenedModal,
-    isSkipOrCountdownVisible,
+      !!playButtonRef,
     playButtonRef,
-  ]);
+  );
 
   const handleBack = useCallback(() => {
     router.back();
@@ -1087,14 +403,14 @@ export const Controls: FC<Props> = ({
     toggleControls,
     togglePlay,
     isProgressBarFocused,
-    onSeekLeft: handleProgressSeekLeft,
-    onSeekRight: handleProgressSeekRight,
-    onMinimalSeekLeft: handleMinimalSeekLeft,
-    onMinimalSeekRight: handleMinimalSeekRight,
+    onSeekLeft: seeking.progressSeekLeft,
+    onSeekRight: seeking.progressSeekRight,
+    onMinimalSeekLeft: seeking.minimalSeekLeft,
+    onMinimalSeekRight: seeking.minimalSeekRight,
     onInteraction: handleRemoteInteraction,
-    onLongSeekLeftStart: handleDpadLongSeekBackward,
-    onLongSeekRightStart: handleDpadLongSeekForward,
-    onLongSeekStop: stopContinuousSeeking,
+    onLongSeekLeftStart: seeking.dpadLongSeekBackward,
+    onLongSeekRightStart: seeking.dpadLongSeekForward,
+    onLongSeekStop: seeking.stopContinuousSeeking,
     onVerticalDpad: handleVerticalDpad,
     onHideControls: hideControls,
     onBack: handleBack,
@@ -1114,95 +430,70 @@ export const Controls: FC<Props> = ({
 
   controlsInteractionRef.current = handleControlsInteraction;
 
-  const handlePlayPauseButton = useCallback(() => {
-    togglePlay();
-    controlsInteractionRef.current();
-  }, [togglePlay]);
-
-  const handleToggleMuteButton = useCallback(() => {
-    onToggleMute?.();
-    controlsInteractionRef.current();
-  }, [onToggleMute]);
-
-  const handlePreviousItem = useCallback(() => {
-    if (goToPreviousItem) {
-      goToPreviousItem();
-    }
-    controlsInteractionRef.current();
-  }, [goToPreviousItem]);
-
-  const handleNextItemButton = useCallback(() => {
-    if (goToNextItemProp) {
-      goToNextItemProp();
-    } else {
-      goToNextItemRef.current({ isAutoPlay: false });
-    }
-    controlsInteractionRef.current();
-  }, [goToNextItemProp]);
-
-  const goToNextItem = useCallback(
-    ({ isAutoPlay: _isAutoPlay }: { isAutoPlay?: boolean } = {}) => {
-      if (!nextItem || !settings) {
-        return;
-      }
-
-      // Use the live selection passed down from the player (currentSubtitleIndex
-      // / currentAudioIndex), not the stale URL params the episode started with.
-      // This path runs on autoplay; the manual "Next" button uses goToNextItemProp.
-      const previousIndexes = {
-        subtitleIndex,
-        audioIndex,
-      };
-
-      const {
-        mediaSource: newMediaSource,
-        audioIndex: defaultAudioIndex,
-        subtitleIndex: defaultSubtitleIndex,
-      } = getDefaultPlaySettings(nextItem, settings, {
-        indexes: previousIndexes,
-        source: mediaSource ?? undefined,
-        offline,
-      });
-
-      const queryParams = new URLSearchParams({
-        itemId: nextItem.Id ?? "",
-        audioIndex: defaultAudioIndex?.toString() ?? "",
-        subtitleIndex: defaultSubtitleIndex?.toString() ?? "",
-        mediaSourceId: newMediaSource?.Id ?? "",
-        bitrateValue: bitrateValue?.toString() ?? "",
-        playbackPosition:
-          getAdjacentStartTicks(
-            nextItem,
-            newMediaSource,
-            offline,
-            serverVersion,
-          )?.toString() ?? "",
-      }).toString();
-
-      router.replace(`player/direct-player?${queryParams}` as any);
+  const withInteraction = useCallback(
+    (action?: () => void) => () => {
+      action?.();
+      controlsInteractionRef.current();
     },
-    [
-      nextItem,
-      settings,
-      subtitleIndex,
-      audioIndex,
-      mediaSource,
-      bitrateValue,
-      router,
-      offline,
-      serverVersion,
-    ],
+    [],
+  );
+  const handlePlayPauseButton = useMemo(
+    () => withInteraction(togglePlay),
+    [withInteraction, togglePlay],
+  );
+  const handleToggleMuteButton = useMemo(
+    () => withInteraction(onToggleMute),
+    [withInteraction, onToggleMute],
+  );
+  const handlePreviousItem = useMemo(
+    () => withInteraction(goToPreviousItem),
+    [withInteraction, goToPreviousItem],
   );
 
-  goToNextItemRef.current = goToNextItem;
+  const goToNextItem = useTVNextItem({
+    nextItem,
+    settings,
+    audioIndex,
+    subtitleIndex,
+    mediaSource,
+    bitrateValue,
+    offline,
+  });
+
+  const handleNextItemButton = useMemo(
+    () => withInteraction(goToNextItemProp ?? goToNextItem),
+    [withInteraction, goToNextItemProp, goToNextItem],
+  );
 
   const handleAutoPlayFinish = useCallback(() => {
     if (exitingRef.current) return;
-    goToNextItem({ isAutoPlay: true });
+    goToNextItem();
   }, [goToNextItem]);
 
-  const topOverlayFocusTarget = skipSegmentRef ?? nextEpisodeRef;
+  // After a skip lands its card unmounts; with the controls up nothing would
+  // take the focus, so the play button is primed for it.
+  const skipAndFocus = (skip: () => void) => () => {
+    if (showControls) setFocusPlayButton(true);
+    skip();
+  };
 
+  const topOverlayFocusTarget = skipSegmentRef ?? nextEpisodeRef;
+  const seekBubble = {
+    trickPlayUrl,
+    trickplayInfo,
+    time: seeking.seekBubbleTime,
+    progress: seeking.effectiveProgress,
+    max,
+    progressBarWidth,
+    visible: seeking.showSeekBubble,
+  };
+  const timeRow = (
+    <TVTimeRow
+      currentTime={currentTime}
+      remainingTime={remainingTime}
+      isLiveTV={isLiveTV}
+    />
+  );
   return (
     <View style={styles.controlsContainer} pointerEvents='box-none'>
       <Animated.View
@@ -1210,9 +501,7 @@ export const Controls: FC<Props> = ({
         pointerEvents='none'
       />
 
-      {/* Invisible overlay that steals focus when controls are hidden.
-          Prevents hidden control buttons from receiving select/enter events
-          from the TV remote. Pressing center button here toggles play/pause. */}
+      {/* Holds the focus while the controls are hidden; select toggles play. */}
       <Pressable
         ref={focusOverlayRef}
         style={styles.focusStealingOverlay}
@@ -1242,19 +531,9 @@ export const Controls: FC<Props> = ({
         />
       )}
 
-      {/* Generic skip card (intro / recap / commercial / preview) */}
       <TVSkipSegmentCard
         show={showSkipButton && !isCountdownActive}
-        onPress={() => {
-          // After the seek lands, showSkipButton flips false and this card
-          // unmounts. With controls visible the focus-stealing overlay is
-          // disabled, so without an explicit handoff the focus engine is
-          // stranded. Prime the play button to receive focus on the next
-          // render, when controls are hidden the focus overlay takes over
-          // naturally and this is a harmless no-op.
-          if (showControls) setFocusPlayButton(true);
-          skipActiveSegment();
-        }}
+        onPress={skipAndFocus(skipActiveSegment)}
         type={activeSegmentType}
         controlsVisible={showControls}
         refSetter={setSkipSegmentRef}
@@ -1264,18 +543,9 @@ export const Controls: FC<Props> = ({
 
       <SegmentSkippedNotice segment={skippedNotice} />
 
-      {/* Skip credits card - show when there's content after credits, OR no next episode */}
       <TVSkipSegmentCard
-        show={
-          showSkipCreditButton &&
-          (hasContentAfterCredits || !nextItem) &&
-          !isCountdownActive
-        }
-        onPress={() => {
-          // See the intro card above for the focus-handoff rationale.
-          if (showControls) setFocusPlayButton(true);
-          skipCredit();
-        }}
+        show={showCreditsCard}
+        onPress={skipAndFocus(skipCredit)}
         type='credits'
         controlsVisible={showControls}
         refSetter={setSkipSegmentRef}
@@ -1298,116 +568,21 @@ export const Controls: FC<Props> = ({
         />
       )}
 
-      {/* Minimal seek bar - shows only progress bar when seeking while controls hidden */}
-      {/* Uses exact same layout as normal controls for alignment */}
-      <Animated.View
-        style={[styles.minimalSeekBarContainer, minimalSeekBarAnimatedStyle]}
-        pointerEvents={showMinimalSeekBar && !showControls ? "auto" : "none"}
-      >
-        <View
-          style={[
-            styles.bottomInner,
-            {
-              paddingRight: Math.max(insets.right, 48),
-              paddingLeft: Math.max(insets.left, 48),
-              paddingBottom: Math.max(insets.bottom, 24),
-            },
-          ]}
-        >
-          <View style={styles.trickplayBubbleContainer}>
-            <TVTrickplayBubblePositioned
-              trickPlayUrl={trickPlayUrl}
-              trickplayInfo={trickplayInfo}
-              time={seekBubbleTime}
-              progress={effectiveProgress}
-              max={max}
-              progressBarWidth={progressBarWidth}
-              visible={showSeekBubble}
-            />
-          </View>
-
-          {/* Same padding as TVFocusableProgressBar for alignment */}
-          <View style={styles.minimalProgressWrapper}>
-            <View
-              style={[styles.progressBarContainer, styles.minimalProgressGlow]}
-            >
-              <View style={styles.minimalProgressTrackWrapper}>
-                <View
-                  style={[styles.progressTrack, styles.minimalProgressTrack]}
-                >
-                  <Animated.View
-                    style={[
-                      styles.cacheProgress,
-                      useAnimatedStyle(() => ({
-                        width: `${max.value > 0 ? (cacheProgress.value / max.value) * 100 : 0}%`,
-                      })),
-                    ]}
-                  />
-                  <Animated.View
-                    style={[
-                      styles.progressFill,
-                      useAnimatedStyle(() => ({
-                        width: `${max.value > 0 ? (effectiveProgress.value / max.value) * 100 : 0}%`,
-                      })),
-                    ]}
-                  />
-                </View>
-                {/* Chapter markers */}
-                {chapterPositions.length > 0 && (
-                  <View
-                    style={styles.minimalChapterMarkersContainer}
-                    pointerEvents='none'
-                  >
-                    {chapterPositions.map((position, index) => (
-                      <View
-                        key={`minimal-chapter-marker-${index}`}
-                        style={[
-                          styles.minimalChapterMarker,
-                          { left: `${position}%` },
-                        ]}
-                      />
-                    ))}
-                  </View>
-                )}
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.timeContainer}>
-            <Text style={[styles.timeText, { fontSize: typography.body }]}>
-              {formatTimeString(currentTime, "ms")}
-            </Text>
-            {!isLiveTV && (
-              <View style={styles.timeRight}>
-                <Text style={[styles.timeText, { fontSize: typography.body }]}>
-                  -{formatTimeString(remainingTime, "ms")}
-                </Text>
-                <Text
-                  style={[styles.endsAtText, { fontSize: typography.callout }]}
-                >
-                  {t("player.ends_at", { time: getFinishTime() })}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </Animated.View>
+      <TVMinimalSeekBar
+        visible={seeking.showMinimalSeekBar}
+        showControls={showControls}
+        animatedStyle={seeking.minimalSeekBarAnimatedStyle}
+        bubble={seekBubble}
+        cacheProgress={cacheProgress}
+        chapterPositions={chapterPositions}
+        timeRow={timeRow}
+      />
 
       <Animated.View
         style={[styles.bottomContainer, bottomAnimatedStyle]}
         pointerEvents={showControls ? "auto" : "none"}
       >
-        <View
-          style={[
-            styles.bottomInner,
-            {
-              paddingRight: Math.max(insets.right, 48),
-              paddingLeft: Math.max(insets.left, 48),
-              paddingBottom: Math.max(insets.bottom, 24),
-            },
-          ]}
-          onTouchStart={handleControlsInteraction}
-        >
+        <TVBottomInner onTouchStart={handleControlsInteraction}>
           <View style={styles.metadataContainer}>
             {item?.Type === "Episode" && (
               <Text
@@ -1444,7 +619,7 @@ export const Controls: FC<Props> = ({
             )}
           </View>
 
-          {/* Upward: control buttons → visible skip segment or next episode card */}
+          {/* Up from the buttons: the skip or next episode card on screen. */}
           {topOverlayFocusTarget && (
             <TVFocusGuideView
               destinations={[topOverlayFocusTarget]}
@@ -1498,12 +673,9 @@ export const Controls: FC<Props> = ({
               focusable={showControls}
             />
 
-            {/* Grouped with the transport controls rather than the track
-                selectors: it acts on playback, and the audio-track button on
-                the right already uses a speaker icon. On TV the device volume
-                belongs to the display or the AV receiver over CEC, so the app
-                cannot see it — this mutes the player itself, which is also
-                what drives the automatic subtitles. */}
+            {/* With the transport: TV volume belongs to the display or the
+                receiver over CEC, so this mutes the player itself, which also
+                drives the automatic subtitles. */}
             {onToggleMute && (
               <TVControlButton
                 icon={isMuted ? "volume-off" : "volume-medium"}
@@ -1518,7 +690,7 @@ export const Controls: FC<Props> = ({
             {onBitrateChange && !offline && !isLiveTV && (
               <TVControlButton
                 icon='speedometer'
-                onPress={handleOpenQualitySheet}
+                onPress={menus.handleOpenQualitySheet}
                 hasTVPreferredFocus={
                   !isCountdownActive && lastOpenedModal === "quality"
                 }
@@ -1526,10 +698,10 @@ export const Controls: FC<Props> = ({
               />
             )}
 
-            {audioOptions.length > 0 && (
+            {menus.hasAudioOptions && (
               <TVControlButton
                 icon='volume-high'
-                onPress={handleOpenAudioSheet}
+                onPress={menus.handleOpenAudioSheet}
                 focusable={showControls}
                 hasTVPreferredFocus={
                   !isCountdownActive && lastOpenedModal === "audio"
@@ -1540,7 +712,7 @@ export const Controls: FC<Props> = ({
 
             <TVControlButton
               icon='text'
-              onPress={handleOpenSubtitleSheet}
+              onPress={menus.handleOpenSubtitleSheet}
               focusable={showControls}
               hasTVPreferredFocus={
                 !isCountdownActive && lastOpenedModal === "subtitle"
@@ -1551,7 +723,7 @@ export const Controls: FC<Props> = ({
             {getTechnicalInfo && (
               <TVControlButton
                 icon='code-slash'
-                onPress={handleToggleTechnicalInfo}
+                onPress={menus.handleToggleTechnicalInfo}
                 focusable={showControls}
                 hasTVPreferredFocus={
                   !isCountdownActive && lastOpenedModal === "techInfo"
@@ -1561,27 +733,15 @@ export const Controls: FC<Props> = ({
             )}
           </View>
 
-          <View style={styles.trickplayBubbleContainer}>
-            <TVTrickplayBubblePositioned
-              trickPlayUrl={trickPlayUrl}
-              trickplayInfo={trickplayInfo}
-              time={seekBubbleTime}
-              progress={effectiveProgress}
-              max={max}
-              progressBarWidth={progressBarWidth}
-              visible={showSeekBubble}
-            />
-          </View>
+          <TVSeekBubble {...seekBubble} />
 
-          {/* Bidirectional focus guides - stacked together per docs */}
-          {/* Downward: play button → progress bar */}
+          {/* Down from the play button to the bar, and back up. */}
           {progressBarRef && (
             <TVFocusGuideView
               destinations={[progressBarRef]}
               style={styles.focusGuide}
             />
           )}
-          {/* Upward: progress bar → play button */}
           {playButtonRef && (
             <TVFocusGuideView
               destinations={[playButtonRef]}
@@ -1589,10 +749,10 @@ export const Controls: FC<Props> = ({
             />
           )}
 
-          {/* Progress bar with focus trapping for left/right */}
+          {/* Left and right seek on the bar instead of moving the focus. */}
           <TVFocusGuideView trapFocusLeft trapFocusRight>
             <TVFocusableProgressBar
-              progress={effectiveProgress}
+              progress={seeking.effectiveProgress}
               max={max}
               cacheProgress={cacheProgress}
               chapterPositions={chapterPositions}
@@ -1604,24 +764,8 @@ export const Controls: FC<Props> = ({
             />
           </TVFocusGuideView>
 
-          <View style={styles.timeContainer}>
-            <Text style={[styles.timeText, { fontSize: typography.body }]}>
-              {formatTimeString(currentTime, "ms")}
-            </Text>
-            {!isLiveTV && (
-              <View style={styles.timeRight}>
-                <Text style={[styles.timeText, { fontSize: typography.body }]}>
-                  -{formatTimeString(remainingTime, "ms")}
-                </Text>
-                <Text
-                  style={[styles.endsAtText, { fontSize: typography.callout }]}
-                >
-                  {t("player.ends_at", { time: getFinishTime() })}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
+          {timeRow}
+        </TVBottomInner>
       </Animated.View>
     </View>
   );
@@ -1645,9 +789,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
-  },
-  bottomInner: {
-    flexDirection: "column",
   },
   metadataContainer: {
     marginBottom: 16,
@@ -1684,104 +825,8 @@ const styles = StyleSheet.create({
   controlButtonsSpacer: {
     flex: 1,
   },
-  trickplayBubbleContainer: {
-    position: "absolute",
-    bottom: 250,
-    left: 0,
-    right: 0,
-    zIndex: 20,
-  },
   focusGuide: {
     height: 1,
     width: "100%",
-  },
-  progressBarContainer: {
-    height: TV_SEEKBAR_HEIGHT,
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  progressTrack: {
-    height: TV_SEEKBAR_HEIGHT,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-  cacheProgress: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    height: "100%",
-    backgroundColor: "rgba(255,255,255,0.3)",
-    borderRadius: 8,
-  },
-  progressFill: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    height: "100%",
-    backgroundColor: "#fff",
-    borderRadius: 8,
-  },
-  timeContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 12,
-  },
-  timeText: {
-    color: "rgba(255,255,255,0.7)",
-  },
-  timeRight: {
-    flexDirection: "column",
-    alignItems: "flex-end",
-  },
-  endsAtText: {
-    color: "rgba(255,255,255,0.5)",
-    marginTop: 2,
-  },
-  // Minimal seek bar styles
-  minimalSeekBarContainer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    zIndex: 5,
-  },
-  minimalProgressWrapper: {
-    // Match TVFocusableProgressBar padding for alignment
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-  },
-  minimalProgressGlow: {
-    // Same glow effect and scale as focused TVFocusableProgressBar
-    shadowColor: "#fff",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    transform: [{ scale: 1.02 }],
-  },
-  minimalProgressTrack: {
-    // Brighter track like focused state
-    backgroundColor: "rgba(255,255,255,0.35)",
-  },
-  minimalProgressTrackWrapper: {
-    position: "relative",
-    height: TV_SEEKBAR_HEIGHT,
-  },
-  minimalChapterMarkersContainer: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  minimalChapterMarker: {
-    position: "absolute",
-    width: 2,
-    height: TV_SEEKBAR_HEIGHT + 5,
-    bottom: 0,
-    backgroundColor: "rgba(255, 255, 255, 0.6)",
-    borderRadius: 1,
-    transform: [{ translateX: -1 }],
   },
 });

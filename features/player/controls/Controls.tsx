@@ -93,14 +93,12 @@ interface Props {
   onZoomToggle?: () => void;
   api?: Api | null;
   downloadedFiles?: DownloadedItem[];
-  // Playback speed props
   playbackSpeed?: number;
   setPlaybackSpeed?: (speed: number, scope: PlaybackSpeedScope) => void;
   subtitleDelay?: number;
   onSubtitleDelayChange?: (seconds: number) => void;
   onHoldSpeedStart?: () => void;
   onHoldSpeedEnd?: () => void;
-  // Technical info props
   showTechnicalInfo?: boolean;
   onToggleTechnicalInfo?: () => void;
   getTechnicalInfo?: () => Promise<TechnicalInfo>;
@@ -113,8 +111,7 @@ const CONTROLS_ANIMATION_CONFIG = {
   easing: Easing.out(Easing.quad),
 };
 
-// Shares its duration with the scrim dim in GestureOverlay so both halves
-// of the speed boost dim together
+// GestureOverlay's scrim dims with the same duration.
 const HOLD_SPEED_DIM_CONFIG = {
   duration: CONTROLS_CONSTANTS.HOLD_SPEED_DIM_DURATION,
   easing: Easing.out(Easing.quad),
@@ -156,9 +153,8 @@ export const Controls: FC<Props> = ({
   const { downloadedItem } = usePlayerContext();
   const { getDownloadedItemById } = useDownload();
   const { settings } = useSettings();
-  // Decides where a matched alternate version starts, see
-  // getAdjacentStartTicks. Whatever is cached will do: a server does not go
-  // back a major version.
+  // For where a matched alternate version starts. Cached will do: a server
+  // does not go back a major version.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -168,8 +164,7 @@ export const Controls: FC<Props> = ({
   const [episodeView, setEpisodeView] = useState(false);
   const [showAudioSlider, setShowAudioSlider] = useState(false);
   const [showSubtitleScale, setShowSubtitleScale] = useState(false);
-  // The "Still watching?" prompt itself waits for the end, so it never covers a video that is
-  // still playing.
+  // The prompt waits for the end: it never covers a video still playing.
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
 
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
@@ -186,12 +181,10 @@ export const Controls: FC<Props> = ({
   } = useTrickplay(item, mediaSource?.Id);
 
   const min = useSharedValue(0);
-  // Regular value for use during render (avoids Reanimated warning)
   // The playing version's runtime: seek limit, remaining time, countdown.
   const maxMs = ticksToMs(getPlayingRunTimeTicks(item, mediaSource));
   const max = useSharedValue(maxMs);
 
-  // Animation values for controls
   const controlsOpacity = useSharedValue(showControls ? 1 : 0);
   const headerTranslateY = useSharedValue(showControls ? 0 : -50);
   const bottomTranslateY = useSharedValue(showControls ? 0 : 50);
@@ -200,7 +193,6 @@ export const Controls: FC<Props> = ({
     prefetchAllTrickplayImages();
   }, [prefetchAllTrickplayImages]);
 
-  // Animate controls visibility
   useEffect(() => {
     controlsOpacity.value = withTiming(
       showControls ? 1 : 0,
@@ -216,7 +208,7 @@ export const Controls: FC<Props> = ({
     );
   }, [showControls, controlsOpacity, headerTranslateY, bottomTranslateY]);
 
-  // Dim the controls while a speed boost is held so the video stays readable
+  // Dimmed while a speed boost is held, so the video stays readable.
   const handleHoldSpeedStart = useCallback(() => {
     if (showControls) {
       controlsOpacity.value = withTiming(
@@ -234,8 +226,7 @@ export const Controls: FC<Props> = ({
     onHoldSpeedEnd?.();
   }, [showControls, controlsOpacity, onHoldSpeedEnd]);
 
-  // Top edge of the rendered video, so overlays sit inside the frame
-  // instead of in the letterbox bars
+  // Overlays sit inside the frame, not in the letterbox bars.
   const videoTopOffset = useMemo(() => {
     if (isZoomedToFill) return 0;
     const videoStream = mediaSource?.MediaStreams?.find(
@@ -278,7 +269,6 @@ export const Controls: FC<Props> = ({
     zIndex: 10,
   }));
 
-  // Initialize progress values - MPV uses milliseconds
   useEffect(() => {
     if (item) {
       // Where the player starts, not the item's resume point: that is the
@@ -296,7 +286,6 @@ export const Controls: FC<Props> = ({
     max.value = maxMs;
   }, [maxMs, max]);
 
-  // Navigation hooks
   const {
     handleSeekBackward,
     handleSeekForward,
@@ -319,8 +308,7 @@ export const Controls: FC<Props> = ({
     if (key === " " || key === "Spacebar" || key === "Space") {
       togglePlay();
     } else if (!Platform.isTV && key === "ArrowLeft") {
-      // Exclude TV platforms to prevent conflicts with the remote control,
-      // which uses the same arrow keys for directional UI navigation.
+      // Not on TV: the remote's arrows move the focus.
       handleSkipBackward();
     } else if (!Platform.isTV && key === "ArrowRight") {
       handleSkipForward();
@@ -333,7 +321,6 @@ export const Controls: FC<Props> = ({
     isSeeking,
   });
 
-  // Chapter navigation hook
   const {
     hasChapters,
     hasPreviousChapter,
@@ -356,7 +343,6 @@ export const Controls: FC<Props> = ({
     }
   }, [showControls, setShowControls]);
 
-  // Remote control hook
   const {
     remoteScrubProgress,
     isRemoteScrubbing,
@@ -378,7 +364,6 @@ export const Controls: FC<Props> = ({
     handleSeekBackward,
   });
 
-  // Slider hook
   const {
     isSliding,
     time,
@@ -401,7 +386,7 @@ export const Controls: FC<Props> = ({
 
   const effectiveProgress = useSharedValue(0);
 
-  // Recompute progress whenever remote scrubbing is active or when progress significantly changes
+  // The scrub position while scrubbing, else progress in steps of a second.
   useAnimatedReaction(
     () => ({
       isScrubbing: isRemoteScrubbing.value,
@@ -409,7 +394,6 @@ export const Controls: FC<Props> = ({
       actual: progress.value,
     }),
     (current, previous) => {
-      // Always update if scrubbing state changed or we're currently scrubbing
       if (
         current.isScrubbing !== previous?.isScrubbing ||
         current.isScrubbing
@@ -419,8 +403,6 @@ export const Controls: FC<Props> = ({
             ? current.scrub
             : current.actual;
       } else {
-        // When not scrubbing, only update if progress changed significantly (1 second)
-        // MPV uses milliseconds
         const progressUnit = CONTROLS_CONSTANTS.PROGRESS_UNIT_MS;
         const progressDiff = Math.abs(current.actual - effectiveProgress.value);
         if (progressDiff >= progressUnit) {
@@ -449,8 +431,6 @@ export const Controls: FC<Props> = ({
     api,
   );
 
-  // Unified segment orchestration (identical mechanism on mobile and TV):
-  // overlap priority + a single auto-skip driver live in the shared hook.
   const {
     activeSegment,
     skipActiveSegment: onSkipSegment,
@@ -475,8 +455,7 @@ export const Controls: FC<Props> = ({
   );
   const skipOutroButtonText = t(SEGMENT_SKIP_KEY.Outro);
 
-  // Same gate as the bookmark icon in BottomControls, so the skip overlay
-  // only shifts left when the icon is actually shown.
+  // BottomControls' bookmark icon gate: the skip overlay shifts only for it.
   const showsChapterIcon = useMemo(
     () => hasChapterMarkers(item.Chapters, maxMs),
     [item.Chapters, maxMs],
@@ -485,22 +464,12 @@ export const Controls: FC<Props> = ({
   const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
 
-  // Autoplay would run at EOF but the session is long enough to ask "Still
-  // watching?" there instead, with playback paused — mirroring the native
-  // player's stillWatchingRequired flow.
-  //
-  // An autoplay records the episode synchronously while currentTime and
-  // remainingTime still hold the outgoing episode's near-zero values (the
-  // next item loads async), so "at EOF" alone would fire the prompt over the
-  // incoming episode. Only a progress tick from mid-playback of the episode
-  // itself arms the trigger, and every navigation disarms it.
+  // "Still watching?" at the end instead of autoplay, as the native player
+  // does. Armed only by a tick from mid-playback of this episode: right after
+  // an autoplay the times still hold the outgoing episode's.
   const stillWatchingArmedRef = useRef(false);
-  // Decided once the credits or the countdown window start, so time passing
-  // can't swap Skip Credits, the countdown and the prompt around under the
-  // viewer; an input can only cancel a due prompt, as the idle rule needs. The decision lives
-  // with the session, not this component, so a track change that remounts
-  // the player keeps it. Taken without the autoplay gate, so a next item that
-  // resolves late still gets the prompt.
+  // Decided once per window and kept with the session (a remount keeps it),
+  // so time passing cannot swap the end-of-episode buttons around.
   const isDueNow = () =>
     isStillWatchingDueAtEnd({
       preset: settings.stillWatchingPreset,
@@ -509,15 +478,10 @@ export const Controls: FC<Props> = ({
       tracksInput: true,
     });
   const inDecisionWindow = showSkipOutroButton || inCountdownWindow;
-  // Armed: a tick from this episode's own playback has been seen, not the 0/0
-  // a freshly mounted item starts from. Unarmed, a decision already taken for
-  // this episode (before a remount, such as a track change) still holds the
-  // countdown back, but nothing is decided or released on placeholder values,
-  // and only an armed player shows the prompt.
+  // Unarmed, a decision taken before a remount still holds the countdown
+  // back, but nothing is decided on the 0/0 placeholder values.
   const stillWatchingArmed = stillWatchingArmedRef.current;
-  // Only read here: React may run a render and throw it away, and the
-  // decision is shared with the native player and with the next mount. The
-  // effect below takes it, for the render that was kept.
+  // Only read in render (it may be thrown away); the effect below takes it.
   const stillWatchingDue =
     !inDecisionWindow || !item.Id
       ? false
@@ -538,34 +502,23 @@ export const Controls: FC<Props> = ({
     }
   });
 
-  // Whether the "Next Episode" countdown can be rendered at all. The Skip
-  // Credits button yields to it only when this is true; if autoplay is
-  // disabled or the prompt is due, Skip Credits must stay available. A shown
-  // prompt keeps it away even after a touch makes the prompt no longer due,
-  // or the countdown would auto-advance under an unanswered prompt.
+  // Skip Credits yields to the countdown only when it can show. A shown
+  // prompt keeps it away even once a touch made the prompt no longer due.
   const willShowNextEpisode =
     autoPlayWanted && !stillWatchingRequired && !stillWatchingVisible;
 
-  // Credits segment metadata (hasContentAfterCredits) can be wrong, so this
-  // path only swaps Skip Credits for a manually-tappable Next Episode button
-  // — it must never auto-advance on its own.
+  // Credits metadata can be wrong: this path never advances on its own.
   const showNextEpisodeFromCredits =
     willShowNextEpisode && showSkipOutroButton && !hasContentAfterCredits;
 
-  // Driven by actual playback position vs. duration, independent of segment
-  // metadata, so it's safe to auto-advance from this trigger.
   const showNextEpisodeFromRemainingTime =
     willShowNextEpisode && inCountdownWindow;
 
   const showNextEpisode =
     showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime;
-  // Whether reaching the end of the item may advance on its own. Pausing is
-  // not a reason to take that away: the countdown follows the remaining time,
-  // which stops moving while playback does.
+  // Not taken away by a pause: the remaining time stops too.
   const autoAdvanceNextEpisode = showNextEpisodeFromRemainingTime;
 
-  // Reset whenever the item changes. direct-player remounts Controls on an
-  // episode switch, so this mostly covers the mount itself.
   useEffect(() => {
     stillWatchingArmedRef.current = false;
     setStillWatchingVisible(false);
@@ -584,9 +537,7 @@ export const Controls: FC<Props> = ({
     }
     if (
       stillWatchingRequired &&
-      // Or a real tick (not the 0/0 placeholder) after a remount inside the
-      // last moments, where arming can't happen: the known decision held the
-      // countdown back, so the prompt must come or the episode just stops.
+      // Or a real tick after a remount in the last moments, where arming cannot happen.
       (stillWatchingArmedRef.current ||
         (currentTime > 0 &&
           !!item.Id &&
@@ -613,8 +564,8 @@ export const Controls: FC<Props> = ({
       }
       stillWatchingArmedRef.current = false;
       lightHapticFeedback();
-      // Use setParams instead of replace to avoid unmounting/remounting the player,
-      // which would create a new MPV native view and crash with "mp_initialize already initialized".
+      // setParams, not replace: a remount makes a new MPV view, which crashes
+      // with "mp_initialize already initialized".
       router.setParams(
         adjacentItemRoute({
           item,
@@ -671,8 +622,7 @@ export const Controls: FC<Props> = ({
         return;
       }
 
-      // A due or unanswered prompt holds autoplay, whoever asks for it; a tap
-      // on the shown prompt can make it no longer due.
+      // A due or unanswered prompt holds autoplay, whoever asks for it.
       if (stillWatchingRequired || stillWatchingVisible) return;
       recordStillWatchingAutoplay();
       goToItemCommon(nextItem);
@@ -721,9 +671,7 @@ export const Controls: FC<Props> = ({
     <View
       style={styles.controlsContainer}
       pointerEvents='box-none'
-      // Any touch on the player counts as "still watching": the idle half of
-      // the prompt's rule. The capture phase sees every touch before a child
-      // claims it, and returning false leaves the touch to that child.
+      // Any touch counts as still watching; false leaves it to the child.
       onStartShouldSetResponderCapture={() => {
         markStillWatchingInput();
         return false;
@@ -754,7 +702,7 @@ export const Controls: FC<Props> = ({
               onBackgroundPress={hideControls}
             />
           )}
-          {/* Technical Info Overlay - rendered outside animated views to stay visible */}
+          {/* Outside the animated views, so it stays visible. */}
           {getTechnicalInfo && (
             <TechnicalInfoOverlay
               showControls={showControls}
