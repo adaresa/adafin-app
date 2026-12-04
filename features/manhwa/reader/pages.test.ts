@@ -1,10 +1,13 @@
 import {
   MANHWA_PAGE_RETRY_DELAYS_MS,
+  MANHWA_TILE_BYTES_PER_PIXEL,
   MANHWA_UNKNOWN_PAGE_RATIO,
 } from "@/constants/Manhwa";
 import {
+  expectedBytes,
   type ItemLayout,
   nearChapterEnd,
+  pageAtPosition,
   pageHeight,
   pageIndexAt,
   pageRetryDelay,
@@ -12,8 +15,11 @@ import {
   pageUrl,
   pageWindow,
   parsePages,
+  positionOfPage,
+  type ReaderPage,
   readingPosition,
   resumePage,
+  sourcePageCount,
   statusTops,
 } from "./pages";
 
@@ -303,5 +309,54 @@ describe("statusTops", () => {
   test("a short page has one, in its middle", () => {
     expect(statusTops(300, 900)).toEqual([110]);
     expect(statusTops(40, 900)).toEqual([0]);
+  });
+});
+
+describe("source pages over api 2's tiles", () => {
+  // Three pages; the second cut into two tiles.
+  const TILES: ReaderPage[] = [1, 2, 2, 3].map((page, index) => ({
+    number: index + 1,
+    page,
+    fileName: "",
+    mediaType: "image/jpeg",
+    width: 720,
+    height: 1600,
+  }));
+  const PAGES: ReaderPage[] = [1, 2, 3].map((number) => ({
+    number,
+    fileName: `${number}.jpg`,
+    mediaType: "image/jpeg",
+  }));
+
+  test("count the pages the tiles were cut from", () => {
+    expect(sourcePageCount(TILES)).toBe(3);
+    expect(sourcePageCount(PAGES)).toBe(3);
+    expect(sourcePageCount([])).toBe(0);
+  });
+
+  test("a page opens at its first tile; past the end, at the last", () => {
+    expect(positionOfPage(TILES, 1)).toBe(1);
+    expect(positionOfPage(TILES, 2)).toBe(2);
+    expect(positionOfPage(TILES, 3)).toBe(4);
+    expect(positionOfPage(TILES, 9)).toBe(4);
+    expect(positionOfPage(PAGES, 2)).toBe(2);
+    expect(positionOfPage([], 2)).toBe(0);
+  });
+
+  test("a strip position shows the page its tile was cut from", () => {
+    expect(TILES.map((_, index) => pageAtPosition(TILES, index + 1))).toEqual([
+      1, 2, 2, 3,
+    ]);
+    expect(pageAtPosition(TILES, 0)).toBe(1);
+    expect(pageAtPosition(TILES, 99)).toBe(3);
+    expect(pageAtPosition([], 1)).toBe(0);
+  });
+
+  test("a tile without a byte size is estimated from its pixels", () => {
+    expect(expectedBytes(TILES[0])).toBe(
+      Math.round(720 * 1600 * MANHWA_TILE_BYTES_PER_PIXEL),
+    );
+    expect(expectedBytes({ ...PAGES[0], sizeBytes: 1234 })).toBe(1234);
+    expect(expectedBytes(PAGES[0])).toBe(0);
   });
 });

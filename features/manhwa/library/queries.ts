@@ -10,11 +10,7 @@ import {
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
 } from "@/constants/Manhwa";
-import { fetchChapters } from "@/features/manhwa/api/chapters";
-import {
-  type LibrarySeries,
-  parseLibrary,
-} from "@/features/manhwa/api/library";
+import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { useReconcileDownloads } from "@/features/manhwa/downloads/useDownloads";
 import {
@@ -25,8 +21,8 @@ import {
 import { ManhwaUnavailableError } from "@/features/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
-  manhwaFeatureAtom,
   manhwaSessionAtom,
+  manhwaSourceAtom,
 } from "@/features/manhwa/session/state";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { serverKey } from "@/utils/capabilities/parse";
@@ -40,22 +36,22 @@ export const manhwaRetryDelay = (attempt: number, error: unknown) =>
   (error instanceof ManhwaUnavailableError ? error.retryAfterMs : undefined) ??
   Math.min(MANHWA_RETRY_MAX_MS, MANHWA_RETRY_BASE_MS * 2 ** attempt);
 
-/** What every manhwa screen needs: the session, the feature, whose data. */
+/** What every manhwa screen needs: the session, the source, whose data. */
 export const useManhwaContext = () => {
   const session = useAtomValue(manhwaSessionAtom);
-  const feature = useAtomValue(manhwaFeatureAtom);
+  const source = useAtomValue(manhwaSourceAtom);
   const { access, generation } = useAtomValue(manhwaAccessAtom);
   const basePath = useAtomValue(apiAtom)?.basePath;
   const userId = useAtomValue(userAtom)?.Id;
   return {
     session,
-    feature,
+    source,
     access,
     generation,
     server: basePath ? serverKey(basePath) : "",
     userId: userId ?? "",
     ready: Boolean(
-      session && feature && basePath && userId && access.state === "ready",
+      session && source && basePath && userId && access.state === "ready",
     ),
   };
 };
@@ -66,15 +62,12 @@ export const useManhwaContext = () => {
  * (`libraryFreshness`).
  */
 export const useManhwaLibrary = ({ poll = false }: { poll?: boolean } = {}) => {
-  const { session, feature, server, userId, ready } = useManhwaContext();
+  const { session, source, server, userId, ready } = useManhwaContext();
   const focused = useIsFocused();
   const { staleTime, refetchInterval } = libraryFreshness({ poll, focused });
   return useQuery({
     queryKey: manhwaQueryKeys.library(server, userId),
-    queryFn: async ({ signal }) => {
-      const body = await session!.requestJson(feature!.libraryUrl, { signal });
-      return parseLibrary(body, feature!.libraryUrl);
-    },
+    queryFn: ({ signal }) => source!.fetchLibrary(session!, signal),
     enabled: ready,
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,
@@ -93,15 +86,10 @@ export const useManhwaChapters = (
   seriesId: string | undefined,
   library?: { data?: LibrarySeries[]; dataUpdatedAt: number },
 ) => {
-  const { session, feature, server, userId, ready } = useManhwaContext();
+  const { session, source, server, userId, ready } = useManhwaContext();
   const query = useQuery({
     queryKey: manhwaQueryKeys.chapters(server, userId, seriesId ?? ""),
-    queryFn: ({ signal }) =>
-      fetchChapters(
-        (url) => session!.requestJson(url, { signal }),
-        feature!.komgaUrl,
-        seriesId!,
-      ),
+    queryFn: ({ signal }) => source!.fetchChapters(session!, seriesId!, signal),
     enabled: ready && Boolean(seriesId),
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,

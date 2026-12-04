@@ -1,5 +1,9 @@
-/** The newest major version of the manhwa API this app speaks. */
-export const MANHWA_API_VERSION = 1;
+/**
+ * The newest major version of the manhwa API this app speaks. 1 is the
+ * bridge with its reading service; 2 is the Adafin plugin over Jellyfin's
+ * Books libraries, preferred when a server offers both.
+ */
+export const MANHWA_API_VERSION = 2;
 
 /**
  * The app clamps the server's `maxConcurrentRequests` to this range; the
@@ -79,6 +83,12 @@ export const MANHWA_READER_TOGGLE_BAND = 1 / 3;
  * margin is more than the device's free space.
  */
 export const MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES = 500 * 1024 * 1024;
+/**
+ * Api 2 gives tile sizes in pixels, not bytes: its JPEGs measured 0.27 to
+ * 0.35 bytes a pixel (274-356 KB for 720 x 1,428), so a download's space is
+ * estimated at the high end.
+ */
+export const MANHWA_TILE_BYTES_PER_PIXEL = 0.35;
 
 /** "Download next N unread" on the series page and in the reader. */
 export const MANHWA_DOWNLOAD_NEXT_COUNT = 5;

@@ -4,7 +4,7 @@ import {
   ManhwaUnavailableError,
 } from "@/features/manhwa/session/ManhwaSession";
 import type { ProgressEntry } from "./progressQueue";
-import { progressSender } from "./progressSync";
+import { progressSender } from "./progressSenders";
 
 const KOMGA = "https://media.example.com/manhwa/api/v1";
 

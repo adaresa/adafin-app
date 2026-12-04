@@ -16,7 +16,7 @@ import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { FeaturedHero } from "@/design/components/FeaturedHero";
 import { layout } from "@/design/space";
-import { chapterStatus, fetchChapters } from "@/features/manhwa/api/chapters";
+import { chapterStatus } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
@@ -82,7 +82,7 @@ type HeroSecondary = NonNullable<
 /** Downloads a series' new chapters, or its next unread ones. */
 const useDownloadChapters = () => {
   const queryClient = useQueryClient();
-  const { session, feature, server, userId, ready } = useManhwaContext();
+  const { session, source, server, userId, ready } = useManhwaContext();
   const { downloadMany } = useDownloadActions();
   return useCallback(
     async (model: HeroModel) => {
@@ -91,11 +91,7 @@ const useDownloadChapters = () => {
       const chapters = await queryClient.fetchQuery({
         queryKey: manhwaQueryKeys.chapters(server, userId, series.id),
         queryFn: ({ signal }) =>
-          fetchChapters(
-            (url) => session!.requestJson(url, { signal }),
-            feature!.komgaUrl,
-            series.id,
-          ),
+          source!.fetchChapters(session!, series.id, signal),
       });
       const fresh = chapters.filter(
         (chapter) => chapterStatus(chapter, series.newChapters) === "new",
@@ -114,7 +110,7 @@ const useDownloadChapters = () => {
         todo,
       );
     },
-    [queryClient, session, feature, server, userId, ready, downloadMany],
+    [queryClient, session, source, server, userId, ready, downloadMany],
   );
 };
 

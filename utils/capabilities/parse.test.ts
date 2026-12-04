@@ -54,7 +54,9 @@ describe("classifyCapabilitiesResponse", () => {
     expect(docUrl).toBe("https://host.example/jellyfin/adafin/v1/capabilities");
     const result = classifyCapabilitiesResponse(ok(PRODUCTION), docUrl);
     expect(
-      result.kind === "document" && result.capabilities.manhwa?.libraryUrl,
+      result.kind === "document" &&
+        result.capabilities.manhwa?.api === 1 &&
+        result.capabilities.manhwa.libraryUrl,
     ).toBe("https://host.example/manhwa-auth/v1/library");
   });
 
@@ -113,7 +115,7 @@ describe("classifyCapabilitiesResponse", () => {
       },
       DOC_URL,
     );
-    expect(result?.manhwa?.exchangeUrl).toBe(
+    expect(result?.manhwa?.api === 1 && result.manhwa.exchangeUrl).toBe(
       "https://media.example.com/manhwa-auth/native/exchange",
     );
     expect(Object.keys(result ?? {}).sort()).toEqual([
@@ -127,7 +129,7 @@ describe("classifyCapabilitiesResponse", () => {
     const result = parseCapabilitiesDocument(
       {
         schema: 1,
-        features: { manhwa: { ...PRODUCTION.features.manhwa, api: 2 } },
+        features: { manhwa: { ...PRODUCTION.features.manhwa, api: 3 } },
       },
       DOC_URL,
     );

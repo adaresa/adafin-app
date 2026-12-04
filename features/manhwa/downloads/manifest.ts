@@ -8,8 +8,10 @@ import type { ReaderPage } from "@/features/manhwa/reader/pages";
 export const MANIFEST_FILE = "manifest.json";
 
 export interface ManifestPage {
-  /** 1-based, as the server numbers pages. */
+  /** 1-based place in the strip: api 1's page number, api 2's tile + 1. */
   n: number;
+  /** The 1-based source page of api 2's tiles; api 1's pages are `n`. */
+  p?: number;
   /** The file in the chapter's folder. */
   file: string;
   /** The server's file name and media type, for the progress locator. */
@@ -27,8 +29,11 @@ export interface ChapterManifest {
   seriesTitle: string;
   number: string;
   numberSort: number;
+  /** Source pages, which progress counts (not the images, for api 2). */
   pagesCount: number;
   fileHash?: string;
+  /** Api 2's chapter version, when the images are its tiles. */
+  chapterVersion?: string;
   sizeBytes: number;
   downloadedAt: string;
   pages: ManifestPage[];
@@ -85,6 +90,7 @@ export const buildManifest = (
     const file = pageFileName(page);
     return {
       n: page.number,
+      ...(page.page !== undefined ? { p: page.page } : {}),
       file,
       fileName: page.fileName,
       mediaType: page.mediaType,
@@ -106,6 +112,8 @@ export const buildManifest = (
 export const manifestPages = (manifest: ChapterManifest): ReaderPage[] =>
   manifest.pages.map((page) => ({
     number: page.n,
+    ...(typeof page.p === "number" ? { page: page.p } : {}),
+    ...(manifest.chapterVersion ? { version: manifest.chapterVersion } : {}),
     fileName: page.fileName,
     mediaType: page.mediaType,
     ...(page.width && page.height

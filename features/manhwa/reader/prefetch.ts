@@ -4,12 +4,12 @@ import { Image as ExpoImage } from "expo-image";
 import { useEffect } from "react";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
 import type { Limiter } from "@/features/manhwa/session/limiter";
-import type { ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import { perfRequest } from "@/utils/perf/trace";
 import type { FetchToCache } from "./pageLoader";
-import { pageUrl } from "./pages";
-import { chapterPagesQuery } from "./queries";
+import { positionOfPage } from "./pages";
+import { type ChapterPagesContext, chapterPagesQuery } from "./queries";
 
 /**
  * Fetches a page image into the disk cache with the reading session's
@@ -17,7 +17,7 @@ import { chapterPagesQuery } from "./queries";
  * pages and the prefetches before it all go this way.
  */
 export const pageToDiskCache =
-  (session: ManhwaSession | null | undefined): FetchToCache =>
+  (session: ManhwaTransport | null | undefined): FetchToCache =>
   async (url) => {
     const headers = session?.imageHeaders(url);
     if (!headers) return false;
@@ -39,8 +39,8 @@ export const prefetchAllowed = async (): Promise<boolean> => {
 };
 
 /**
- * Loads what a chapter opens on before it is opened: its page list, then the
- * page it opens at, into the disk cache through the shared request budget at
+ * Loads what a chapter opens on before it is opened: its image list, then
+ * the first image of the page it opens at (`page`, 1-based), into the disk cache through the shared request budget at
  * normal priority, so a page the reader already shows still goes first.
  * Never throws; an abort drops the image while it still waits for a slot.
  */
@@ -54,7 +54,7 @@ export const prefetchChapterStart = async ({
   signal,
 }: {
   queryClient: QueryClient;
-  context: Parameters<typeof chapterPagesQuery>[0];
+  context: ChapterPagesContext;
   bookId: string;
   page?: number;
   fetchToCache: FetchToCache;
@@ -64,10 +64,13 @@ export const prefetchChapterStart = async ({
   const pages = await queryClient
     .fetchQuery(chapterPagesQuery(context, bookId))
     .catch(() => undefined);
-  if (signal?.aborted || !pages || pages.length === 0) return;
-  const entry = pages[Math.min(Math.max(page, 1), pages.length) - 1];
+  if (signal?.aborted || !pages || pages.length === 0 || !context.source) {
+    return;
+  }
+  const entry = pages[positionOfPage(pages, Math.max(page, 1)) - 1];
+  const { source } = context;
   await limiter
-    .run(() => fetchToCache(pageUrl(context.komgaUrl, bookId, entry.number)), {
+    .run(() => fetchToCache(source.pageUrl(bookId, entry)), {
       priority: "normal",
       signal,
     })
@@ -84,19 +87,18 @@ export const usePrefetchChapterStart = (
   enabled: boolean,
 ) => {
   const queryClient = useQueryClient();
-  const { session, feature, server, userId, ready } = useManhwaContext();
-  const komgaUrl = feature?.komgaUrl;
+  const { session, source, server, userId, ready } = useManhwaContext();
   const bookId = target?.bookId;
   const page = target?.page;
 
   useEffect(() => {
-    if (!enabled || !ready || !session || !komgaUrl || !bookId) return;
+    if (!enabled || !ready || !session || !source || !bookId) return;
     const controller = new AbortController();
     void (async () => {
       if (!(await prefetchAllowed()) || controller.signal.aborted) return;
       await prefetchChapterStart({
         queryClient,
-        context: { session, komgaUrl, server, userId },
+        context: { session, source, server, userId },
         bookId,
         page,
         fetchToCache: pageToDiskCache(session),
@@ -108,7 +110,7 @@ export const usePrefetchChapterStart = (
     enabled,
     ready,
     session,
-    komgaUrl,
+    source,
     server,
     userId,
     bookId,

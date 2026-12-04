@@ -14,9 +14,11 @@ import {
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
+import { getOrSetDeviceId } from "@/utils/device";
 import { storage } from "@/utils/mmkv";
+import { createManhwaSource, type ManhwaSource } from "../source";
 import { Limiter } from "./limiter";
-import type { ManhwaAccess, ManhwaSession } from "./ManhwaSession";
+import type { ManhwaAccess, ManhwaTransport } from "./transport";
 
 /** Every manhwa request of this app shares it; capabilities set its size. */
 export const manhwaLimiter = new Limiter(MANHWA_CONCURRENCY_DEFAULT);
@@ -25,7 +27,19 @@ export const manhwaFeatureAtom = atom(
   (get) => get(currentCapabilitiesAtom)?.manhwa,
 );
 
-export const manhwaSessionAtom = atom<ManhwaSession | null>(null);
+/**
+ * The source the server's capabilities pick, for the signed-in server.
+ * Undefined while manhwa is not offered.
+ */
+export const manhwaSourceAtom = atom<ManhwaSource | undefined>((get) => {
+  const feature = get(manhwaFeatureAtom);
+  const api = get(apiAtom);
+  return feature && api?.basePath
+    ? createManhwaSource(feature, { api, deviceId: getOrSetDeviceId })
+    : undefined;
+});
+
+export const manhwaSessionAtom = atom<ManhwaTransport | null>(null);
 
 /** The access state, with the session generation so a renewal re-renders. */
 export const manhwaAccessAtom = atom<{

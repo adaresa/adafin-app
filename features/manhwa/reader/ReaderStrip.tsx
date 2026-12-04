@@ -20,8 +20,9 @@ import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { type SeriesRef } from "@/features/manhwa/downloads/downloads";
 import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
-import { type ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import type { ManhwaTransport } from "@/features/manhwa/session/transport";
+import type { ManhwaSource } from "@/features/manhwa/source";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { ChaptersSheet } from "./ChaptersSheet";
@@ -31,15 +32,17 @@ import { PageView } from "./PageView";
 import { PageLoader } from "./pageLoader";
 import {
   nearChapterEnd,
+  pageAtPosition,
   pageHeight,
-  pageUrl,
   pageWindow,
+  positionOfPage,
   type ReaderPage,
   readingPosition,
   resumePage,
+  sourcePageCount,
 } from "./pages";
 import { pageToDiskCache } from "./prefetch";
-import { type PageFailure, probePage } from "./probe";
+import type { ChapterFailure, PageFailure } from "./probe";
 import { chapterPagesQuery } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
 import { useReaderProgress } from "./useReaderProgress";
@@ -60,7 +63,7 @@ export interface ChaptersSheetSource {
   onMenu: (series: SeriesRef, chapter: Chapter) => void;
 }
 
-export type ChapterFailure = "chapter_changed" | "no_access";
+export type { ChapterFailure } from "./probe";
 
 /**
  * Retries failed pages when the app returns, the network comes back or the
@@ -87,8 +90,9 @@ const useRetryEpoch = (generation: number) => {
 
 interface StripProps {
   /** Null offline: only downloaded pages can be drawn. */
-  session: ManhwaSession | null;
-  komgaUrl: string;
+  session: ManhwaTransport | null;
+  /** Where the images come from; undefined offline. */
+  manhwaSource: ManhwaSource | undefined;
   /** A page's downloaded file, when it has one. */
   localUriOf?: (page: ReaderPage) => string | undefined;
   onDownload?: () => void;
@@ -117,7 +121,7 @@ interface StripProps {
 /** The long strip of one chapter, with its bars. */
 export const ReaderStrip: React.FC<StripProps> = ({
   session,
-  komgaUrl,
+  manhwaSource,
   localUriOf,
   onDownload,
   source,
@@ -144,11 +148,14 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const listRef = useRef<FlashListRef<ReaderPage>>(null);
   const count = pages.length;
+  /** Source pages: the slider, the labels and progress count these. */
+  const pageCount = sourcePageCount(pages);
   const retryEpoch = useRetryEpoch(generation);
 
+  // A strip position: the first image of the page the chapter resumes at.
   const [openedAt] = useState(() => {
     const local = queuedProgress(bookId);
-    return resumePage({
+    const page = resumePage({
       local: local
         ? { position: local.position, modified: local.modified }
         : undefined,
@@ -157,8 +164,9 @@ export const ReaderStrip: React.FC<StripProps> = ({
       server:
         chapter?.progress ??
         (routePage ? { page: routePage, completed: false } : undefined),
-      pagesCount: count,
+      pagesCount: pageCount,
     });
+    return Math.max(1, positionOfPage(pages, page));
   });
   const [position, setPosition] = useState(openedAt);
   const positionRef = useRef(openedAt);
@@ -177,8 +185,8 @@ export const ReaderStrip: React.FC<StripProps> = ({
   });
 
   const urlOf = useCallback(
-    (page: number) => pageUrl(komgaUrl, bookId, page),
-    [komgaUrl, bookId],
+    (page: ReaderPage) => manhwaSource?.pageUrl(bookId, page) ?? "",
+    [manhwaSource, bookId],
   );
 
   const loader = useMemo(
@@ -200,8 +208,8 @@ export const ReaderStrip: React.FC<StripProps> = ({
     if (!session) return;
     for (const page of pageWindow(position, count)) {
       const entry = pages[page - 1];
-      if (entry && localUriOf?.(entry)) continue;
-      void loader.load(urlOf(page), "normal");
+      if (!entry || localUriOf?.(entry)) continue;
+      void loader.load(urlOf(entry), "normal");
     }
   }, [position, count, loader, urlOf, retryEpoch, session, pages, localUriOf]);
 
@@ -220,7 +228,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const nearEnd = nearChapterEnd(position, count);
   const nextId = next?.id;
   useEffect(() => {
-    if (!nearEnd || !nextId || !session) return;
+    if (!nearEnd || !nextId || !session || !manhwaSource) return;
     let cancelled = false;
     void (async () => {
       const network = await NetInfo.fetch();
@@ -233,7 +241,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
           chapterPagesQuery(
             {
               session,
-              komgaUrl,
+              source: manhwaSource,
               server: scope.serverKey,
               userId: scope.userId,
             },
@@ -243,7 +251,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
         .catch(() => undefined);
       const first = nextPages?.[0];
       if (!cancelled && first) {
-        void loader.load(pageUrl(komgaUrl, nextId, first.number), "normal");
+        void loader.load(manhwaSource.pageUrl(nextId, first), "normal");
       }
     })();
     return () => {
@@ -254,7 +262,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
     nextId,
     queryClient,
     session,
-    komgaUrl,
+    manhwaSource,
     scope.serverKey,
     scope.userId,
     loader,
@@ -308,10 +316,10 @@ export const ReaderStrip: React.FC<StripProps> = ({
 
   const probe = useCallback(
     (url: string): Promise<PageFailure> =>
-      session
-        ? probePage((u, init) => session.request(u, init), url)
+      session && manhwaSource
+        ? manhwaSource.probe(session, url)
         : Promise.resolve({ kind: "session" }),
-    [session],
+    [session, manhwaSource],
   );
 
   const leaveTo = (chapterToOpen: Chapter | undefined) => {
@@ -321,17 +329,21 @@ export const ReaderStrip: React.FC<StripProps> = ({
   };
 
   // The slider's jump is the user's move, as a scroll is: progress arms,
-  // and the page counts once it has settled like any other.
+  // and the page counts once it has settled like any other. The slider
+  // counts source pages; the strip goes to the page's first image.
   const seek = useCallback(
     (page: number) => {
+      const target = positionOfPage(pages, page);
+      if (target < 1) return;
       onUserScroll();
-      positionRef.current = page;
-      setPosition(page);
-      onPosition(page);
-      listRef.current?.scrollToIndex({ index: page - 1, animated: false });
+      positionRef.current = target;
+      setPosition(target);
+      onPosition(target);
+      listRef.current?.scrollToIndex({ index: target - 1, animated: false });
     },
-    [onUserScroll, onPosition],
+    [pages, onUserScroll, onPosition],
   );
+  const shownPage = pageAtPosition(pages, position);
 
   const openFromSheet = (target: Chapter) => {
     setChaptersOpen(false);
@@ -369,14 +381,14 @@ export const ReaderStrip: React.FC<StripProps> = ({
         showsVerticalScrollIndicator={false}
         ListFooterComponent={footer}
         renderItem={({ item }) => {
-          const uri = urlOf(item.number);
+          const uri = urlOf(item);
           return (
             // Keyed by page: a recycled cell must not keep another page's
             // retry state.
             <PageView
               key={item.number}
               page={item}
-              count={count}
+              count={pageCount}
               uri={uri}
               localUri={localUriOf?.(item)}
               width={windowWidth}
@@ -397,8 +409,8 @@ export const ReaderStrip: React.FC<StripProps> = ({
         visible={chromeVisible}
         title={title}
         subtitle={seriesTitle}
-        position={position}
-        count={count}
+        position={shownPage}
+        count={pageCount}
         onBack={() => leaveTo(undefined)}
         previous={
           previous
@@ -426,8 +438,8 @@ export const ReaderStrip: React.FC<StripProps> = ({
           onClose={() => setChaptersOpen(false)}
           chapters={chaptersSheet.chapters}
           currentId={bookId}
-          position={position}
-          count={count}
+          position={shownPage}
+          count={pageCount}
           series={chaptersSheet.series}
           seriesRef={chaptersSheet.seriesRef}
           cardOptions={chaptersSheet.cardOptions}

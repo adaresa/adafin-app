@@ -134,8 +134,9 @@ const harness = (options: Options = {}): Harness => {
     renewSession: options.renew ?? (async () => true),
     classifyPagesError: () => ({ kind: "retry" }),
     classifyPageError: (error) => classifyStatus(downloadErrorStatus(error)),
+    pagesUrl: (bookId) => `https://m.example.com/books/${bookId}/pages`,
     pageUrl: (bookId, page) =>
-      `https://m.example.com/books/${bookId}/pages/${page}`,
+      `https://m.example.com/books/${bookId}/pages/${page.number}`,
     concurrency: () => options.concurrency ?? 2,
     sleep: async (ms) => {
       sleeps.push(ms);

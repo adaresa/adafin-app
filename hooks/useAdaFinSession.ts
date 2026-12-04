@@ -4,9 +4,10 @@
  * - refreshes the server's capabilities at sign-in, on a server or account
  *   switch, and on each return to the foreground;
  * - opens the manhwa session in the background when manhwa is offered (the
- *   home screen never waits for it), and ends it on the bridge when the
- *   Jellyfin session ends or changes: sign-out, the 401 that expires it, an
- *   account or server switch. Those all replace `apiAtom`, so no sign-out or
+ *   home screen never waits for it), through the source the capabilities
+ *   pick (api 2 needs no exchange; api 1 opens a bridge session), and ends it
+ *   when the Jellyfin session ends or changes: sign-out, the 401 that
+ *   expires it, an account or server switch. Those all replace `apiAtom`, so no sign-out or
  *   switch code has to call in here. Cached manhwa data is keyed by server
  *   and user, and sign-out clears the whole query cache;
  * - applies the server's request budget;
@@ -17,20 +18,21 @@
  * @returns Whether the Manhwa tab should be shown.
  */
 import NetInfo from "@react-native-community/netinfo";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
+import { removeManhwaQueries } from "../features/manhwa/api/queryKeys";
 import { useDownloadsLifecycle } from "../features/manhwa/downloads/useDownloads";
 import { useProgressSync } from "../features/manhwa/progress/useProgressSync";
-import { ManhwaSession } from "../features/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
-  manhwaFeatureAtom,
   manhwaLimiter,
   manhwaSessionAtom,
+  manhwaSourceAtom,
   manhwaTabVisibleAtom,
   recordLastAccessAtom,
 } from "../features/manhwa/session/state";
@@ -54,16 +56,30 @@ export const useAdaFinSession = (): boolean => {
     });
   }, [basePath, token]);
 
-  const feature = useAtomValue(manhwaFeatureAtom);
-  const exchangeUrl = feature?.exchangeUrl;
-  const maxConcurrentRequests = feature?.maxConcurrentRequests;
+  const source = useAtomValue(manhwaSourceAtom);
+  const sourceKey = source?.key;
+  const maxConcurrentRequests = source?.maxConcurrentRequests;
+
+  // A server that moves to another manhwa API has other ids: the cached
+  // library and lists of the old one would open chapters it does not have.
+  const queryClient = useQueryClient();
+  const lastApi = useRef(source?.api);
+  useEffect(() => {
+    const api = source?.api;
+    if (api && lastApi.current && api !== lastApi.current) {
+      removeManhwaQueries(queryClient);
+    }
+    if (api) lastApi.current = api;
+  }, [source?.api, queryClient]);
 
   useEffect(() => {
     if (maxConcurrentRequests) manhwaLimiter.setLimit(maxConcurrentRequests);
   }, [maxConcurrentRequests]);
 
   useEffect(() => {
-    if (!exchangeUrl || !basePath || !token || !userId) {
+    // Read when it runs; `sourceKey` says when the routes changed.
+    const current = store.get(manhwaSourceAtom);
+    if (!current || !sourceKey || !basePath || !token || !userId) {
       store.set(manhwaSessionAtom, null);
       store.set(manhwaAccessAtom, {
         access: { state: "connecting" },
@@ -72,9 +88,14 @@ export const useAdaFinSession = (): boolean => {
       return;
     }
 
-    const session = new ManhwaSession({
-      exchangeUrl,
+    const session = current.openSession({
       token: () => token,
+      authorization: () => {
+        const jellyfin = store.get(apiAtom);
+        return jellyfin?.accessToken === token
+          ? jellyfin.authorizationHeader
+          : undefined;
+      },
       limiter: manhwaLimiter,
       gatewayHeaders: (url) => getJellyfinHeadersForUrl(url, basePath),
       onAccess: (access) => {
@@ -123,7 +144,7 @@ export const useAdaFinSession = (): boolean => {
       }
       void session.logout();
     };
-  }, [exchangeUrl, basePath, token, userId]);
+  }, [sourceKey, basePath, token, userId]);
 
   useProgressSync();
   useDownloadsLifecycle();

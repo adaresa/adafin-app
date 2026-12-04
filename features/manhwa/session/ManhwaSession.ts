@@ -16,61 +16,34 @@
  */
 import {
   MANHWA_EXCHANGE_ATTEMPTS,
-  MANHWA_REQUEST_TIMEOUT_MS,
   MANHWA_RETRY_BASE_MS,
   MANHWA_RETRY_MAX_MS,
 } from "@/constants/Manhwa";
 import { perfRequest } from "@/utils/perf/trace";
 import type { Limiter } from "./limiter";
+import {
+  type FetchLike,
+  jsonBody,
+  type ManhwaAccess,
+  ManhwaAccessError,
+  ManhwaHttpError,
+  type ManhwaTransport,
+  ManhwaUnavailableError,
+  sendLimited,
+  UNAVAILABLE_STATUSES,
+} from "./transport";
 
 export const SESSION_HEADER = "X-Manhwa-Session";
 
 /** The bridge's session IDs: 32 random bytes, base64url. */
 const SESSION_ID = /^[A-Za-z0-9_-]{43}$/;
 
-export type ManhwaAccess =
-  | { state: "connecting" }
-  /** Signed in and linked to a reading account. */
-  | { state: "ready" }
-  /** Signed in, but this profile has no reading account yet. */
-  | { state: "unlinked" }
-  /** The server owner has not enabled manhwa for this profile. */
-  | { state: "not_enabled" }
-  /** Refused for another reason; Jellyfin's own 401 handling decides. */
-  | { state: "denied"; reason: string }
-  /** The server or the network is not answering; worth retrying. */
-  | { state: "unavailable" };
-
-/** A request that cannot run in the current access state. */
-export class ManhwaAccessError extends Error {
-  constructor(readonly access: ManhwaAccess) {
-    super(`Manhwa access: ${access.state}`);
-    this.name = "ManhwaAccessError";
-  }
-}
-
-/** Temporarily unavailable: 502, 503, 504 or no answer. Retry later. */
-export class ManhwaUnavailableError extends Error {
-  constructor(
-    readonly status: number | undefined,
-    readonly retryAfterMs: number | undefined,
-  ) {
-    super(
-      status ? `Reading service answered ${status}` : "Reading service offline",
-    );
-    this.name = "ManhwaUnavailableError";
-  }
-}
-
-/** Any other answer the caller did not expect. */
-export class ManhwaHttpError extends Error {
-  constructor(readonly status: number) {
-    super(`Reading service answered ${status}`);
-    this.name = "ManhwaHttpError";
-  }
-}
-
-const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
+export {
+  type ManhwaAccess,
+  ManhwaAccessError,
+  ManhwaHttpError,
+  ManhwaUnavailableError,
+} from "./transport";
 
 /**
  * Milliseconds from a Retry-After value, either delta-seconds or an HTTP date,
@@ -144,8 +117,7 @@ const accessForForbidden = (reason: string): ManhwaAccess =>
     ? { state: "not_enabled" }
     : { state: "denied", reason };
 
-/** The part of `fetch` this needs, so tests can stand in for it. */
-export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+export type { FetchLike } from "./transport";
 
 export interface ManhwaSessionOptions {
   exchangeUrl: string;
@@ -163,7 +135,7 @@ export interface ManhwaSessionOptions {
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export class ManhwaSession {
+export class ManhwaSession implements ManhwaTransport {
   readonly exchangeUrl: string;
   /** The bridge's uniform POST check wants the public origin. */
   readonly origin: string;
@@ -310,43 +282,11 @@ export class ManhwaSession {
     throw new ManhwaAccessError(this.#access);
   }
 
-  async #send(
-    url: string,
-    init: RequestInit,
-    sessionId: string,
-  ): Promise<Response> {
-    return this.#options.limiter.run(async () => {
-      const controller = new AbortController();
-      const timeout = setTimeout(
-        () => controller.abort(),
-        MANHWA_REQUEST_TIMEOUT_MS,
-      );
-      const outer = init.signal;
-      const forward = () => controller.abort();
-      if (outer?.aborted) controller.abort();
-      outer?.addEventListener?.("abort", forward);
-      const done = perfRequest("manhwa", url);
-      try {
-        const response = await this.#fetch(url, {
-          ...init,
-          headers: {
-            ...this.#options.gatewayHeaders?.(url),
-            ...(init.headers as Record<string, string> | undefined),
-            [SESSION_HEADER]: sessionId,
-          },
-          credentials: "omit",
-          signal: controller.signal,
-        });
-        done(response.status);
-        return response;
-      } catch (error) {
-        done("error");
-        if (outer?.aborted) throw error;
-        throw new ManhwaUnavailableError(undefined, undefined);
-      } finally {
-        clearTimeout(timeout);
-        outer?.removeEventListener?.("abort", forward);
-      }
+  #send(url: string, init: RequestInit, sessionId: string): Promise<Response> {
+    return sendLimited(this.#options.limiter, this.#fetch, url, init, {
+      ...this.#options.gatewayHeaders?.(url),
+      ...(init.headers as Record<string, string> | undefined),
+      [SESSION_HEADER]: sessionId,
     });
   }
 
@@ -381,14 +321,7 @@ export class ManhwaSession {
         ...(init?.headers as Record<string, string> | undefined),
       },
     });
-    if (!response.ok) throw new ManhwaHttpError(response.status);
-    // The body streams after the headers: still the network.
-    const done = perfRequest("manhwa", url);
-    try {
-      return (await response.json()) as T;
-    } finally {
-      done("body");
-    }
+    return jsonBody<T>(response, url);
   }
 
   /**

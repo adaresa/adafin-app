@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { Limiter } from "@/features/manhwa/session/limiter";
 import type { ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
+import { api1Source } from "@/features/manhwa/source/api1";
 import { prefetchChapterStart } from "./prefetch";
 
 const KOMGA = "https://media.example.com/manhwa/api/v1";
@@ -14,7 +15,18 @@ const setup = (requestJson = jest.fn().mockResolvedValue(PAGE_LIST)) => {
   const queryClient = new QueryClient();
   const session = { requestJson } as unknown as ManhwaSession;
   const fetchToCache = jest.fn().mockResolvedValue(true);
-  const context = { session, komgaUrl: KOMGA, server: "s", userId: "u" };
+  const source = api1Source(
+    {
+      api: 1,
+      exchangeUrl: "https://media.example.com/manhwa-auth/native/exchange",
+      libraryUrl: "https://media.example.com/manhwa-auth/v1/library",
+      komgaUrl: KOMGA,
+      offline: true,
+      maxConcurrentRequests: 4,
+    },
+    () => "device",
+  );
+  const context = { session, source, server: "s", userId: "u" };
   return { queryClient, requestJson, fetchToCache, context };
 };
 

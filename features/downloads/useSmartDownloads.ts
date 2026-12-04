@@ -28,7 +28,6 @@ import {
   SMART_DOWNLOAD_KEEP_EPISODES,
   SMART_DOWNLOAD_RECHECK_MS,
 } from "@/constants/DownloadsHub";
-import { fetchChapters } from "@/features/manhwa/api/chapters";
 import {
   currentOwner,
   downloadIndex,
@@ -37,8 +36,8 @@ import {
 } from "@/features/manhwa/downloads/downloads";
 import { onProgressSettled } from "@/features/manhwa/progress/progressSync";
 import {
-  manhwaFeatureAtom,
   manhwaSessionAtom,
+  manhwaSourceAtom,
 } from "@/features/manhwa/session/state";
 import { useDownload } from "@/providers/DownloadProvider";
 import {
@@ -66,15 +65,11 @@ const running = new Set<string>();
 const runChapters = async (seriesId: string) => {
   const owner = currentOwner();
   const session = store.get(manhwaSessionAtom);
-  const komgaUrl = store.get(manhwaFeatureAtom)?.komgaUrl;
-  if (!owner || !session || !komgaUrl || running.has(`m:${seriesId}`)) return;
+  const source = store.get(manhwaSourceAtom);
+  if (!owner || !session || !source || running.has(`m:${seriesId}`)) return;
   running.add(`m:${seriesId}`);
   try {
-    const chapters = await fetchChapters(
-      (url) => session.requestJson(url),
-      komgaUrl,
-      seriesId,
-    );
+    const chapters = await source.fetchChapters(session, seriesId);
     const records = downloadIndex
       .forOwner(owner)
       .filter((record) => record.seriesId === seriesId);

@@ -24,8 +24,9 @@ import {
   MANHWA_REQUESTS_API_VERSION,
 } from "@/constants/Manhwa";
 
-export interface ManhwaFeature {
-  api: number;
+/** Manhwa through the bridge and its reading service. */
+export interface ManhwaApi1Feature {
+  api: 1;
   /** Absolute URLs, resolved against the document. */
   exchangeUrl: string;
   libraryUrl: string;
@@ -35,6 +36,22 @@ export interface ManhwaFeature {
   /** Already clamped to the app's range. */
   maxConcurrentRequests: number;
 }
+
+/**
+ * Manhwa from the Adafin plugin over Jellyfin's Books libraries, with
+ * Jellyfin's own sign-in: no exchange, no bridge.
+ */
+export interface ManhwaApi2Feature {
+  api: 2;
+  /** The plugin's manhwa routes, without a trailing slash. */
+  baseUrl: string;
+  /** The plugin serves tiles to keep, so chapters can always go offline. */
+  offline: true;
+  /** Already clamped to the app's range. */
+  maxConcurrentRequests: number;
+}
+
+export type ManhwaFeature = ManhwaApi1Feature | ManhwaApi2Feature;
 
 /**
  * The server's Home feeds: Continue with the hides shared across devices, and
@@ -138,34 +155,75 @@ const clampConcurrency = (value: unknown): number => {
   );
 };
 
+/** One manhwa entry at an API this app speaks, or undefined. */
+const parseManhwaEntry = (
+  value: Record<string, unknown>,
+  api: number,
+  documentUrl: string,
+): ManhwaFeature | undefined => {
+  const maxConcurrentRequests = clampConcurrency(value.maxConcurrentRequests);
+  if (api === 2) {
+    const baseUrl = resolveReference(value.base, documentUrl);
+    if (!baseUrl) return;
+    return {
+      api: 2,
+      baseUrl: baseUrl.replace(/\/+$/, ""),
+      offline: true,
+      maxConcurrentRequests,
+    };
+  }
+  if (api !== 1) return;
+  const exchangeUrl = resolveReference(value.exchange, documentUrl);
+  const libraryUrl = resolveReference(value.library, documentUrl);
+  const komgaUrl = resolveReference(value.komga, documentUrl);
+  // Without any one of these the feature cannot work, so it is not offered.
+  if (!exchangeUrl || !libraryUrl || !komgaUrl) return;
+  return {
+    api: 1,
+    exchangeUrl,
+    libraryUrl,
+    komgaUrl: komgaUrl.replace(/\/+$/, ""),
+    offline: value.offline === true,
+    maxConcurrentRequests,
+  };
+};
+
+const apiOf = (value: unknown): number | undefined => {
+  if (!isRecord(value)) return;
+  const api = value.api;
+  return typeof api === "number" && Number.isInteger(api) && api >= 1
+    ? api
+    : undefined;
+};
+
+/**
+ * `features.manhwa`, and the other versions of it listed in its `also`: the
+ * highest API this app speaks wins, so a server moving to the plugin keeps
+ * older apps on the outer entry while this one takes api 2. Only when every
+ * entry is newer than this app is an update flagged.
+ */
 const parseManhwa = (
   value: unknown,
   documentUrl: string,
 ): { feature?: ManhwaFeature; needsUpdate: boolean } => {
   if (!isRecord(value)) return { needsUpdate: false };
-  const api = value.api;
-  if (typeof api !== "number" || !Number.isInteger(api) || api < 1) {
-    return { needsUpdate: false };
+  const entries = [
+    value,
+    ...(Array.isArray(value.also) ? value.also.filter(isRecord) : []),
+  ];
+  let feature: ManhwaFeature | undefined;
+  let newer = false;
+  for (const entry of entries) {
+    const api = apiOf(entry);
+    if (api === undefined) continue;
+    if (api > MANHWA_API_VERSION) {
+      newer = true;
+      continue;
+    }
+    if (feature && feature.api >= api) continue;
+    feature = parseManhwaEntry(entry, api, documentUrl) ?? feature;
   }
-  if (api > MANHWA_API_VERSION) return { needsUpdate: true };
-
-  const exchangeUrl = resolveReference(value.exchange, documentUrl);
-  const libraryUrl = resolveReference(value.library, documentUrl);
-  const komgaUrl = resolveReference(value.komga, documentUrl);
-  // Without any one of these the feature cannot work, so it is not offered.
-  if (!exchangeUrl || !libraryUrl || !komgaUrl) return { needsUpdate: false };
-
-  return {
-    needsUpdate: false,
-    feature: {
-      api,
-      exchangeUrl,
-      libraryUrl,
-      komgaUrl: komgaUrl.replace(/\/+$/, ""),
-      offline: value.offline === true,
-      maxConcurrentRequests: clampConcurrency(value.maxConcurrentRequests),
-    },
-  };
+  return feature ? { feature, needsUpdate: false } : { needsUpdate: newer };
 };
 
 /**
