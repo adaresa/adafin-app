@@ -1,19 +1,22 @@
 /**
  * Titles removed from Continue on this device, per server and user
- * (`home/continueHides.ts`), until the server feed's hides take over.
+ * (`home/continueHides.ts`): the hides themselves without a server feed, and
+ * with one, until its next answer leaves them out.
  */
 export const CONTINUE_HIDES_STORAGE_KEY = "adafin.continue.hidden.v1";
 /** Hides kept per account; the oldest go first. */
 export const CONTINUE_HIDES_LIMIT = 200;
 
-/**
- * Home. Tier 0–1: the app merges Jellyfin's resume, next up and latest with the
- * bridge's library on the device.
- */
 /** The newest major version of the server Home feed (`features.home`) this app speaks. */
 export const HOME_FEED_API_VERSION = 1;
 /** A server feed slower than this falls back to the device's merge. */
 export const HOME_FEED_TIMEOUT_MS = 1_500;
+/** Hidden libraries the server feed takes in `excludeLibraries` (its limit). */
+export const HOME_FEED_EXCLUDE_LIMIT = 100;
+/*
+ * Without a server feed, the device merges Jellyfin's resume, next up and
+ * latest with the manhwa library; the limits below are that merge's.
+ */
 /** Cards in Continue, after the merge. */
 export const HOME_CONTINUE_LIMIT = 20;
 /** Asked of Jellyfin's resume and next up each. */

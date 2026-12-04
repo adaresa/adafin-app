@@ -177,24 +177,27 @@ describe("classifyCapabilitiesResponse", () => {
     expect(seerr(42)).toBeUndefined();
   });
 
-  test("reads the Home feeds (S1), resolving their paths", () => {
+  test("reads the Home feeds, resolving their paths against the document", () => {
     const home = (value: unknown) =>
       parseCapabilitiesDocument(
         { schema: 1, features: { home: value } },
         DOC_URL,
       )?.home;
+    // As the plugin advertises them: relative to /adafin/v1/capabilities.
     expect(
       home({
         api: 1,
-        continue: "/adafin/v1/home/continue",
-        new: "/adafin/v1/home/new",
-        hide: "/adafin/v1/home/continue/hide",
+        continue: "home/continue",
+        new: "home/new",
+        hide: "home/continue/hide",
+        unhide: "home/continue/unhide",
       }),
     ).toEqual({
       api: 1,
       continueUrl: "https://media.example.com/adafin/v1/home/continue",
       newUrl: "https://media.example.com/adafin/v1/home/new",
       hideUrl: "https://media.example.com/adafin/v1/home/continue/hide",
+      unhideUrl: "https://media.example.com/adafin/v1/home/continue/unhide",
     });
     // No hide endpoint: the feeds still count.
     expect(

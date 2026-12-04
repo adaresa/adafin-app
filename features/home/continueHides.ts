@@ -4,11 +4,12 @@
  * progress stays; it comes back on its own once there is new activity on it
  * (you watch or read further, on any device).
  *
- * Stored per server and user. The server feed (S1, `features.home.hide`) is
- * meant to take over: the hides then live on the server and are shared by
- * every device, its feed leaves them out, and this store only bridges the
- * moment between a tap and the feed's next answer. The record is built to
- * map onto that call one to one (`hideRequestBody`).
+ * Stored per server and user. With the server's Home feed
+ * (`features.home.hide`) the hides also live on the server, shared by every
+ * device, and its feed leaves them out; this store then bridges the moment
+ * between a tap and the feed's next answer, and covers a call that failed.
+ * The record maps onto that call one to one (`hideRequestBody`), and the
+ * server applies the same rule (`isHidden`).
  *
  * Pure rules plus a small store on MMKV, in memory in tests.
  */
@@ -70,9 +71,9 @@ export const applyHides = <T extends HomeEntry>(
 };
 
 /**
- * What the server's hide call is sent (draft, S1): the title, the unit and
- * the activity it was hidden at, so the server applies the same "new
- * activity brings it back" rule.
+ * What the server's hide call is sent: the title, the unit and the activity
+ * it was hidden at, so the server applies the same "new activity brings it
+ * back" rule.
  */
 export const hideRequestBody = (hide: ContinueHide) => ({
   titleKey: hide.titleKey,

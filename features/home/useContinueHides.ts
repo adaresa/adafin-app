@@ -1,7 +1,7 @@
+import type { Api } from "@jellyfin/sdk";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { CONTINUE_HIDES_STORAGE_KEY } from "@/constants/Home";
-import { useManhwaContext } from "@/features/manhwa/library/queries";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
@@ -14,6 +14,7 @@ import {
   hideRequestBody,
 } from "./continueHides";
 import type { HomeEntry } from "./feed";
+import { pluginPath } from "./serverFeed";
 
 export const continueHides = new ContinueHideStore(
   storage,
@@ -21,15 +22,35 @@ export const continueHides = new ContinueHideStore(
 );
 
 /**
+ * Tells the server about a hide or its undo, so every device shows it. The
+ * device's record stands either way: only other devices miss a failed call.
+ */
+const sendToServer = (
+  api: Api | null,
+  url: string | undefined,
+  body: object,
+  what: string,
+) => {
+  const path = api && url ? pluginPath(api.basePath, url) : undefined;
+  if (!api || !path) return;
+  api.pluginPost(path, body).catch(() => {
+    writeInfoLog(`Continue: the server did not take ${what}`);
+  });
+};
+
+/**
  * Remove from Continue for the signed-in account: the hides to filter rows
- * with, and the action. With the server feed's hide call (S1) the server is
- * told too; the hide shows at once either way.
+ * with, and the actions. When the server offers its hide calls (the Home
+ * feed's `hide` and `unhide`) it is told too, and its feed leaves the title
+ * out on every device; the hide shows here at once either way.
  */
 export const useContinueHides = () => {
-  const server = useAtomValue(apiAtom)?.basePath;
+  const api = useAtomValue(apiAtom);
+  const server = api?.basePath;
   const userId = useAtomValue(userAtom)?.Id ?? "";
-  const hideUrl = useAtomValue(currentCapabilitiesAtom)?.home?.hideUrl;
-  const { session, ready } = useManhwaContext();
+  const home = useAtomValue(currentCapabilitiesAtom)?.home;
+  const hideUrl = home?.hideUrl;
+  const unhideUrl = home?.unhideUrl;
   const scope = useMemo(
     () => ({ server: server ? serverKey(server) : "", userId }),
     [server, userId],
@@ -42,25 +63,17 @@ export const useContinueHides = () => {
       if (!scope.server || !scope.userId) return;
       const record = hideOf(entry, Date.now());
       continueHides.hide(scope, record);
-      if (hideUrl && ready && session) {
-        session
-          .request(hideUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(hideRequestBody(record)),
-          })
-          .catch(() => {
-            // The device's hide stands either way; only other devices miss it.
-            writeInfoLog("Continue: the server did not take a hide");
-          });
-      }
+      sendToServer(api, hideUrl, hideRequestBody(record), "a hide");
     },
-    [scope, hideUrl, ready, session],
+    [scope, api, hideUrl],
   );
 
   const unhide = useCallback(
-    (titleKey: string) => continueHides.unhide(scope, titleKey),
-    [scope],
+    (titleKey: string) => {
+      continueHides.unhide(scope, titleKey);
+      sendToServer(api, unhideUrl, { titleKey }, "an undo");
+    },
+    [scope, api, unhideUrl],
   );
 
   return { hides, hide, unhide };

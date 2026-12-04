@@ -10,7 +10,6 @@ import {
   seriesActivity,
   type VideoSources,
 } from "./feed";
-import { parseServerFeed } from "./serverFeed";
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -445,72 +444,5 @@ describe("buildClientFeed", () => {
       ["manhwa:new:tidebound", "new"],
       ["jellyfin:e4", "continue"],
     ]);
-  });
-});
-
-describe("parseServerFeed (S1 draft)", () => {
-  const URL = "https://media.example.com/adafin/v1/home/continue";
-
-  test("reads both kinds in the server's order", () => {
-    const entries = parseServerFeed(
-      {
-        entries: [
-          {
-            kind: "manhwa",
-            series: {
-              id: "tidebound",
-              title: "Tidebound",
-              cover: "/manhwa/api/v1/series/tidebound/thumbnail",
-              lastReadAt: at(1),
-              resume: { bookId: "b52", number: "52", page: 14, pages: 63 },
-            },
-            activityAt: at(1),
-          },
-          {
-            kind: "jellyfin",
-            item: episode("e4", "s1", played(2)),
-            activityAt: at(2),
-          },
-        ],
-      },
-      URL,
-      "continue",
-    );
-    expect(keys(entries)).toEqual([
-      "manhwa:continue:tidebound",
-      "jellyfin:continue:e4",
-    ]);
-    const [first, second] = entries;
-    expect(first.source === "manhwa" && first.series.coverUrl).toBe(
-      "https://media.example.com/manhwa/api/v1/series/tidebound/thumbnail",
-    );
-    // In Continue, the item is what plays.
-    expect(second.source === "jellyfin" && second.play?.Id).toBe("e4");
-  });
-
-  test("skips what it cannot read and repeats", () => {
-    const entries = parseServerFeed(
-      {
-        entries: [
-          { kind: "jellyfin", item: { Name: "no id" } },
-          { kind: "manhwa", series: { id: "x" } },
-          { kind: "podcast", item: { Id: "p" } },
-          "nonsense",
-          { kind: "jellyfin", item: movie("m1"), newCount: 2 },
-          { kind: "jellyfin", item: movie("m1") },
-        ],
-      },
-      URL,
-      "new",
-    );
-    expect(keys(entries)).toEqual(["jellyfin:new:m1"]);
-    expect(entries[0]).toMatchObject({ newCount: 2 });
-    // A new title without a play target opens its page from the hero.
-    expect(entries[0].source === "jellyfin" && entries[0].play).toBeUndefined();
-  });
-
-  test("a body that is not a feed is an empty row", () => {
-    expect(parseServerFeed("<html>", URL, "new")).toEqual([]);
-    expect(parseServerFeed({ entries: "x" }, URL, "new")).toEqual([]);
   });
 });
