@@ -45,7 +45,7 @@ import { startVideoDownload } from "./videoStart";
 
 const isOnline = async () => (await NetInfo.fetch()).isConnected === true;
 
-/** One pass per series at a time; a second ask waits for the next. */
+/** One pass per series at a time; an ask during a pass is dropped. */
 const running = new Set<string>();
 
 const runChapters = async (seriesId: string) => {
