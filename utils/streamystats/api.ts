@@ -335,5 +335,3 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     removeWatchlistItem,
   };
 };
-
-export type StreamystatsApi = ReturnType<typeof createStreamystatsApi>;
