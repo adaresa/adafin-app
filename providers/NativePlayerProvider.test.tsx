@@ -4,7 +4,7 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { localSubtitleFileName } from "@/features/player/externalSubtitles";
 import type { NativePlayerEvents } from "@/modules/mpv-player";
 import { CACHE, fakeFiles } from "@/test-utils/fileSystem";
@@ -576,6 +576,29 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe("a play from a child's mount effect", () => {
+  // Children's effects run before the provider's, as SyncPlayPlaybackBridge's does.
+  test("plays, though the provider's own effects have not run yet", async () => {
+    let result: Promise<boolean> | undefined;
+    const PlaysOnMount = () => {
+      const { presentFromRequest } = useNativePlayer();
+      useEffect(() => {
+        result = presentFromRequest({ itemId: "film-1", offline: false });
+      }, []);
+      return null;
+    };
+    await render(
+      <NativePlayerProvider>
+        <PlaysOnMount />
+      </NativePlayerProvider>,
+      { wrapper: withQueryClient },
+    );
+    await settle();
+    await expect(result).resolves.toBe(true);
+    expect(mockNative.presented).toHaveLength(1);
+  });
 });
 
 describe("a play from an item page", () => {
