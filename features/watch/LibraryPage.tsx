@@ -263,7 +263,7 @@ export const LibraryPage = () => {
         typography,
         posterSizes,
       }),
-    [router, showItemActions, api, typography],
+    [router, showItemActions, api, typography, posterSizes],
   );
 
   const generalFilters = useFilterOptions();

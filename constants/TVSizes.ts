@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { TVTypographyScale, useSettings } from "@/utils/atoms/settings";
 import { scaleSize } from "@/utils/scaleSize";
 
@@ -176,11 +177,11 @@ export const useScaledTVSizes = (): ScaledTVSizes => {
   };
 };
 
-/**
- * Hook that returns only scaled poster sizes.
- * Use this for backwards compatibility or when you only need poster sizes.
- */
+/** The scaled poster sizes, one object while they stay the same, so they can be a dependency. */
 export const useScaledTVPosterSizes = (): ScaledTVPosterSizes => {
-  const sizes = useScaledTVSizes();
-  return sizes.posters;
+  const { poster, landscape, episode } = useScaledTVSizes().posters;
+  return useMemo(
+    () => ({ poster, landscape, episode }),
+    [poster, landscape, episode],
+  );
 };
