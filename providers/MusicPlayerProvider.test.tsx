@@ -1348,6 +1348,38 @@ describe("MusicPlayerProvider and a Cast session", () => {
     },
   );
 
+  // The move waits for a resume in flight. The engine can report the phone
+  // playing before that resume ends, and nothing else changes after it.
+  test("a session that connects during a resume moves the queue once the resume ends", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 1));
+    await run((p) => p.pause());
+    let release = () => {};
+    mockNative.onPlay = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await act(async () => {
+      void player.resume();
+    });
+    await settle();
+
+    await connectCast();
+    await settle();
+    await run((p) => p.setIsPlaying(true));
+    expect(playNows()).toEqual([]);
+
+    mockNative.onPlay = undefined;
+    await act(async () => release());
+    await settle();
+    await run((p) => p.setProgress(5));
+
+    expect(playNows().map((message) => message.options.startIndex)).toEqual([
+      1,
+    ]);
+    expect(mockNative.playing).toBe(false);
+  });
+
   // Without a stop, the server would list the phone as playing the queue next
   // to the TV, from the last report before its pause.
   test("play on a paused queue while a session is connected ends the phone's play session on the server", async () => {

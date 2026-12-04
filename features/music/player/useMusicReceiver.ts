@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RECEIVER_MAX_QUEUE_ITEMS } from "@/constants/Cast";
 import { queueWindow } from "@/features/casting/jellyfinReceiver";
 import type { useMusicCast } from "@/features/music/useMusicCast";
@@ -142,6 +142,17 @@ export function useMusicReceiver(
   const wasCastReady = useRef(castReady);
   const phoneResumesRef = useRef(0);
   const resumeSequenceRef = useRef(0);
+  // Bumped as the last resume in flight ends: the move below waited for it.
+  const [resumesSettled, setResumesSettled] = useState(0);
+  const whilePhoneResumes = useCallback(async (resume: () => Promise<void>) => {
+    phoneResumesRef.current += 1;
+    try {
+      await resume();
+    } finally {
+      phoneResumesRef.current -= 1;
+      if (phoneResumesRef.current === 0) setResumesSettled((n) => n + 1);
+    }
+  }, []);
   useEffect(() => {
     if (!castReady) {
       wasCastReady.current = false;
@@ -160,6 +171,7 @@ export function useMusicReceiver(
     state.isPlaying,
     state.queue,
     state.currentTrack,
+    resumesSettled,
   ]);
 
   // The pick that counts: spends the move above, stops a phone start in flight.
@@ -189,7 +201,7 @@ export function useMusicReceiver(
     castReady,
     castOnReceiver,
     castTapped,
-    phoneResumesRef,
+    whilePhoneResumes,
     resumeSequenceRef,
   };
 }

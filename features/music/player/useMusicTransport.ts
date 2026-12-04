@@ -33,7 +33,7 @@ export function useMusicTransport(
     env;
   const { reportPlaybackStart, reportCurrentStopped } = reports;
   const { loadAndPlayQueue, loadRemainingTracksInBackground } = loader;
-  const { castReady, castTapped, phoneResumesRef, resumeSequenceRef } =
+  const { castReady, castTapped, whilePhoneResumes, resumeSequenceRef } =
     receiver;
   const playTrack = useCallback(
     (track: BaseItemDto, queue?: BaseItemDto[]) => {
@@ -284,14 +284,10 @@ export function useMusicTransport(
   ]);
 
   // Counted while in flight: the move to the receiver waits for it.
-  const resume = useCallback(async () => {
-    phoneResumesRef.current += 1;
-    try {
-      await resumeQueue();
-    } finally {
-      phoneResumesRef.current -= 1;
-    }
-  }, [resumeQueue, phoneResumesRef]);
+  const resume = useCallback(
+    () => whilePhoneResumes(resumeQueue),
+    [resumeQueue, whilePhoneResumes],
+  );
 
   const togglePlayPause = useCallback(async () => {
     if (state.isPlaying) {
