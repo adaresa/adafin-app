@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// In-player remote subtitle search, presented as a sheet. Results are
-/// display models pushed down by JS (updateSubtitleSearch); tapping one emits
-/// onSubtitleDownloadRequested — search/download/refresh logic stays in JS.
+/// Search and download stay in JS.
 struct SubtitleSearchView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 
@@ -84,9 +82,7 @@ struct SubtitleSearchView: View {
 
 	private var resultsList: some View {
 		VStack(spacing: 0) {
-			// Inline failure banner (e.g. a download that errored) — the
-			// result list stays usable underneath, unlike the full-screen
-			// search-error state.
+			// A failed download keeps the list usable underneath.
 			if let message = viewModel.subtitleSearchError {
 				Text(message)
 					.font(.footnote)
@@ -106,7 +102,6 @@ struct SubtitleSearchView: View {
 			} label: {
 				row(for: result)
 			}
-			// Rows stay visible but inert while one download is in flight.
 			.disabled(viewModel.downloadingResultId != nil)
 			.listRowBackground(Color.clear)
 		}
@@ -151,7 +146,6 @@ struct SubtitleSearchView: View {
 			if viewModel.downloadingResultId == result.id {
 				ProgressView()
 			} else if result.isHashMatch {
-				// Exact file-hash match — the closest thing to a guaranteed sync.
 				Image(systemName: "checkmark.seal")
 					.foregroundStyle(.secondary)
 			}

@@ -1,10 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// "Are you still watching?" — shown at EOF when the autoplay episode cap is
-/// reached (mirror of the JS ContinueWatchingOverlay). Continue advances and
-/// resets the chain counter JS-side; Go back closes the player. Modal by
-/// design: the scrim swallows taps so the chrome can't be toggled beneath it.
+/// Modal: the scrim swallows taps so the chrome cannot toggle beneath it.
 struct StillWatchingOverlay: View {
 	@ObservedObject var viewModel: PlayerViewModel
 

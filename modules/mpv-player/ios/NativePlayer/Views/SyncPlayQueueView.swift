@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// Native controls render server-owned queue/modes. Taps are requests to the
-/// shared Jellyfin coordinator; this sheet never changes the decoder locally.
-/// The TV player shows the same in its own panel (TVSyncPlayPanel).
+/// Taps are requests to the group; this sheet never changes the decoder locally.
 struct SyncPlayQueueView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	/// The order a drag left on screen, until the server's answer replaces it.
@@ -106,7 +104,6 @@ struct SyncPlayQueueView: View {
 				}
 			}
 		}
-		// Whatever the server says replaces the order a drag left on screen.
 		.onChange(of: viewModel.syncPlay?.playlist.map(\.playlistItemId) ?? []) { _ in draggedOrder = nil }
 		.preferredColorScheme(.dark)
 	}
@@ -118,8 +115,7 @@ struct SyncPlayQueueView: View {
 		return moved.count == playlist.count ? moved : playlist
 	}
 
-	/// The server owns the order: a drag is a request, shown at once and
-	/// corrected by the answer.
+	/// A drag is a request, shown at once and corrected by the server's answer.
 	private func move(_ entries: [SyncPlayPlaylistItemRecord], from source: IndexSet, to destination: Int) {
 		guard let from = source.first else { return }
 		// SwiftUI counts the destination with the row still in place.
@@ -135,7 +131,6 @@ struct SyncPlayQueueView: View {
 		}
 	}
 
-	/// Poster, title and what the entry belongs to: the music queue's row.
 	private func queueLabel(_ item: SyncPlayPlaylistItemRecord, current: Bool) -> some View {
 		HStack(spacing: 12) {
 			Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)

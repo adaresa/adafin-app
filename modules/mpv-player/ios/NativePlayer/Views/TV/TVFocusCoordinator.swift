@@ -3,19 +3,14 @@ import SwiftUI
 import UIKit
 import os
 
-/// Shared logger for the TV focus machinery — read from the simulator with:
-/// xcrun simctl spawn booted log show --last 5m --info \
-///   --predicate 'subsystem == "com.kvaus.adafin"'
-/// (`--info` is required: these are info-level records. os.Logger spelled
-/// out because this module has its own `Logger` type that shadows it.)
+/// Info-level records: `log show --info --predicate 'subsystem == "com.kvaus.adafin"'`.
+/// os.Logger spelled out: this module's own `Logger` shadows it.
 enum TVFocusLog {
 	static let log = os.Logger(
 		subsystem: "com.kvaus.adafin", category: "tvfocus")
 }
 
-/// The focus zones of the TV player — one per hosted SwiftUI layer that can
-/// own the remote. `.none` is recognizer mode: nothing focusable anywhere,
-/// the VC's press/pan recognizers own every press.
+/// One per layer that can own the remote. `.none`: the VC's recognizers own every press.
 enum TVFocusZone: Hashable {
 	case none
 	case chrome
@@ -25,46 +20,22 @@ enum TVFocusZone: Hashable {
 	case stillWatching
 }
 
-/// Published hand-off from the coordinator to the SwiftUI layer that just
-/// became focusable: "your host is live and the engine has been pointed at
-/// it — establish your preferred focus now". The epoch makes repeat
-/// activations of the same zone distinct values so onChange always fires.
+/// Tells the layer just made focusable to set its focus. The epoch makes repeat
+/// activations distinct, so onChange always fires.
 struct TVFocusRequest: Equatable {
 	var zone: TVFocusZone
 	var epoch: Int
 }
 
-/// UIKit-side focus orchestration for the TV player.
-///
-/// The division of labour: UIKit decides WHICH layer may hold focus, SwiftUI
-/// decides WHICH control within it. The sequencing between the two halves is
-/// what makes or breaks it:
-///
-/// 1. Every layer host starts — and between activations stays —
-///    `isUserInteractionEnabled = false`, keeping its whole subtree out of
-///    the focus system. Only one layer is ever focusable.
-/// 2. A zone is only enabled once its SwiftUI content reports itself mounted
-///    (`contentMounted`). Activation and mounting race in either order, so
-///    both paths converge here. Enabling earlier is what let the focus
-///    engine fall through to the React Native views BEHIND the player: the
-///    host was focusable but empty, so the engine looked elsewhere.
-/// 3. After enabling, `focusRequest` is published so the layer can assert
-///    its own `@FocusState` target — and ONLY then, if that produced
-///    nothing, is the engine pointed at the host as a fallback. That order
-///    is the whole point: see enableAndKick.
-///
-/// The owning VC routes `preferredFocusEnvironments` here too, so
-/// system-driven updates (initial window attach, restore after a
-/// UIAlertController dismisses) also resolve into the active zone.
+/// UIKit decides which layer may hold focus, SwiftUI which control within it.
+/// Hosts stay `isUserInteractionEnabled = false` except the active one, and a zone is
+/// enabled only once its content is mounted: an empty focusable host let focus fall
+/// through to the React Native views behind the player.
 final class TVFocusCoordinator: ObservableObject {
-	/// Observed by the layer views; see TVFocusRequest.
 	@Published private(set) var focusRequest = TVFocusRequest(zone: .none, epoch: 0)
 
 	private var hostViews: [TVFocusZone: UIView] = [:]
-	/// Zones whose SwiftUI content is currently mounted. A zone can be
-	/// activated before its content exists (the chrome sink and the row's
-	/// onAppear fire in either order) — the pending activation completes
-	/// when the content reports in.
+	/// Activation and mounting race in either order; whichever comes second enables.
 	private var mountedZones: Set<TVFocusZone> = []
 	private(set) var activeZone: TVFocusZone = .none
 
@@ -73,7 +44,6 @@ final class TVFocusCoordinator: ObservableObject {
 		hostView.isUserInteractionEnabled = false
 	}
 
-	/// What the owning VC reports as its preferredFocusEnvironments.
 	var preferredEnvironments: [UIFocusEnvironment] {
 		guard let hostView = hostViews[activeZone] else { return [] }
 		return [hostView]
@@ -88,29 +58,23 @@ final class TVFocusCoordinator: ObservableObject {
 		)
 		activeZone = zone
 		guard zone != .none else {
-			// Recognizer mode: nothing anywhere may be focusable.
 			for view in hostViews.values {
 				view.isUserInteractionEnabled = false
 			}
 			return
 		}
-		// NOTE: the outgoing host is deliberately NOT disabled here. Going
-		// dark first leaves a frame with nothing focused, and the engine
-		// repairs a focus-less frame GEOMETRICALLY — it takes the left-most
-		// item in reach, not the preferred one. That repair is the hop. The
-		// outgoing layer keeps focus until the incoming one has claimed it;
-		// retireOthers() runs at the end of the handover.
+		// The outgoing host keeps focus until the incoming one claims it: a frame
+		// with nothing focused is repaired geometrically (left-most item), not to the
+		// preferred one. retireOthers() ends the handover.
 		if mountedZones.contains(zone) {
 			enableAndKick(zone)
 		} else {
-			// Content not committed yet — contentMounted() finishes the job.
 			TVFocusLog.log.info(
 				"activation deferred: \(String(describing: zone), privacy: .public) content not mounted"
 			)
 		}
 	}
 
-	/// Called from a layer's onAppear once its focusable content exists.
 	func contentMounted(_ zone: TVFocusZone) {
 		guard !mountedZones.contains(zone) else { return }
 		mountedZones.insert(zone)
@@ -120,14 +84,11 @@ final class TVFocusCoordinator: ObservableObject {
 		}
 	}
 
-	/// Called from a layer's onDisappear.
 	func contentUnmounted(_ zone: TVFocusZone) {
 		mountedZones.remove(zone)
 	}
 
-	/// Re-assert the active zone. The first activation can happen before the
-	/// view joins a window — no focus system exists yet and the kick is
-	/// dropped — so the VC calls this from viewDidAppear.
+	/// From viewDidAppear: an activation before the view had a window was dropped.
 	func refresh() {
 		guard activeZone != .none, mountedZones.contains(activeZone) else { return }
 		enableAndKick(activeZone)
@@ -135,37 +96,19 @@ final class TVFocusCoordinator: ObservableObject {
 
 	// MARK: - Focus placement
 
-	/// Grace given to the handover to settle before it is checked. Three
-	/// frames at 60Hz - long enough for a state write plus a render pass,
-	/// short enough to stay inside the layer's own 0.2s fade-in.
+	/// Three frames at 60Hz: a state write and a render, inside the layer's 0.2s fade-in.
 	private static let establishGrace: TimeInterval = 0.05
 
-	/// Hand a zone the remote, in three beats on separate runloop turns.
-	///
-	/// The beats are not ceremony; each one exists because of a specific
-	/// failure:
-	///
-	/// - BEAT 1 publishes the request while the host is still OUT of the
-	///   focus graph. The layer gates itself down to a single focusable
-	///   control and names it. Nothing the engine does can interfere yet.
-	/// - BEAT 2 joins the graph, one turn later. Separate turns because a
-	///   focus claim made in the same transaction as the structural
-	///   re-enable is dropped by the engine. And because the engine repairs
-	///   a focus-less frame GEOMETRICALLY - left-most item wins, preferred
-	///   focus is not consulted - the layer's gate is what makes that repair
-	///   land on the target: by now it is the only candidate there is.
-	/// - BEAT 3 checks the result, and only then retires the outgoing layer.
-	///
-	/// The fallback `requestFocusUpdate(to:)` is kept, but do not expect much
-	/// of it: Apple documents it as having no effect unless the target
-	/// already contains the focused item ("focus cannot be taken, only
-	/// given"), which is exactly the case we would be invoking it for. It
-	/// costs nothing and the log line tells us which path ran.
+	/// Three beats on separate runloop turns: the layer gates itself to one control
+	/// while still out of the focus graph; next turn the host joins (a claim made in
+	/// the same transaction as the re-enable is dropped), so the geometric repair can
+	/// only land on that control; then the result is checked and the others retired.
+	/// The `requestFocusUpdate(to:)` fallback rarely helps: focus can only be given.
 	private func enableAndKick(_ zone: TVFocusZone) {
 		guard let hostView = hostViews[zone] else { return }
 		focusRequest = TVFocusRequest(zone: zone, epoch: focusRequest.epoch + 1)
 		DispatchQueue.main.async { [weak self] in
-			// A newer activation supersedes this one entirely.
+			// A newer activation supersedes this one.
 			guard let self, self.activeZone == zone else { return }
 			hostView.isUserInteractionEnabled = true
 			DispatchQueue.main.asyncAfter(deadline: .now() + Self.establishGrace) {
@@ -194,18 +137,13 @@ final class TVFocusCoordinator: ObservableObject {
 		)
 	}
 
-	/// Drop every other layer out of the focus graph, once the incoming one
-	/// has had its chance to claim focus. Deliberately last: see activate().
 	private func retireOthers(than zone: TVFocusZone) {
 		for (hostZone, view) in hostViews where hostZone != zone {
 			view.isUserInteractionEnabled = false
 		}
 	}
 
-	/// Whether the focus system's current item lives under `host`. Walks
-	/// `parentFocusEnvironment` rather than the view tree: SwiftUI's focus
-	/// items are not guaranteed to be UIViews, but they are always focus
-	/// environments parented into the hosting view.
+	/// Walks focus environments, not views: SwiftUI's focus items need not be UIViews.
 	private static func focus(_ item: UIFocusItem?, isInside host: UIView) -> Bool {
 		var environment: UIFocusEnvironment? = item
 		while let current = environment {
@@ -218,15 +156,7 @@ final class TVFocusCoordinator: ObservableObject {
 
 // MARK: - SwiftUI integration
 
-/// Applied to a focusable layer's root: reports its mount state to the
-/// coordinator, and runs `establish` when the coordinator reports the host
-/// live so the layer can assert its `@FocusState` target.
-///
-/// Deliberately NOT here: `resetFocus(in:)` and a `Namespace`. Those exist
-/// to re-arm `prefersDefaultFocus`, which is a separate mechanism keyed on
-/// `focusScope(_:)` — Apple documents no interaction between it and
-/// `@FocusState`, and every layer here now steers focus through
-/// `.defaultFocus(_:_:priority:)` instead.
+/// On a focusable layer's root: reports mounting, and runs `establish` when its host goes live.
 @available(tvOS 26.0, *)
 struct TVFocusZoneModifier: ViewModifier {
 	@ObservedObject var coordinator: TVFocusCoordinator
@@ -255,24 +185,11 @@ extension View {
 			TVFocusZoneModifier(coordinator: coordinator, zone: zone, establish: establish))
 	}
 
-	/// The standard establish body, which every focusable layer wants: gate
-	/// the layer down to a single focusable control, name it, and let the
-	/// rest back in once focus has landed (the layer clears `gate`).
-	///
-	/// The gate is the load-bearing half. The engine repairs a focus-less
-	/// frame geometrically - left-most item wins - and a layer joining the
-	/// focus graph from nothing is exactly such a frame. Preferred focus is
-	/// not consulted for that repair, so the only reliable way to be picked
-	/// is to be the sole candidate. Layers whose target already IS the
-	/// left-most control (the still-watching card, the search panel) can skip
-	/// it and pass the default.
-	///
-	/// The `@FocusState` write matters too, and not just as a backstop:
-	/// `.defaultFocus` is documented as evaluated when the WINDOW first
-	/// appears, so for layers that mount per presentation it is decorative -
-	/// and inside a ScrollView it is ignored outright (Apple FB706321), which
-	/// is why the episode shelf opened on the left-most card instead of the
-	/// episode you are actually watching.
+	/// Gates the layer to one control, names it, and the layer clears `gate` once focus
+	/// lands. A layer joining from nothing gets the geometric repair, so the target must
+	/// be the only candidate; layers whose target is already left-most may skip the gate.
+	/// `.defaultFocus` only counts when the window appears and is ignored in a
+	/// ScrollView (FB706321), so the `@FocusState` write is what places focus.
 	func tvFocusZone<Value: Hashable>(
 		_ zone: TVFocusZone,
 		coordinator: TVFocusCoordinator,
@@ -285,9 +202,7 @@ extension View {
 			TVFocusLog.log.info(
 				"establish \(String(describing: zone), privacy: .public) -> \(String(describing: value), privacy: .public)"
 			)
-			// Gate BEFORE naming: the coordinator only joins the host to the
-			// focus graph on the next runloop turn, so this is the frame in
-			// which the layer gets to decide what the engine may pick.
+			// Gate before the host joins the focus graph next turn.
 			gate.wrappedValue = value
 			focus.wrappedValue = value
 			DispatchQueue.main.async {
@@ -297,8 +212,7 @@ extension View {
 				)
 				focus.wrappedValue = value
 			}
-			// Backstop: if focus never lands the layer never clears the gate,
-			// and a gated layer is a layer you cannot navigate.
+			// If focus never lands the gate stays, and a gated layer cannot be navigated.
 			DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
 				guard gate.wrappedValue != nil else { return }
 				TVFocusLog.log.info(
@@ -309,18 +223,9 @@ extension View {
 		}
 	}
 
-	/// Out of the focus graph while a gate is active and names something
-	/// else. Applied to every member of a gated layer; see the gate note on
-	/// tvFocusZone above.
-	///
-	/// Both modifiers, on purpose. `.focusable(false)` is the one that says
-	/// what we mean, but its effect on views that are ALREADY focusable
-	/// (Button, Menu) is not something Apple documents. `.disabled(true)`
-	/// definitely removes a control from the focus graph and propagates
-	/// through the environment, so it does not care that it is applied
-	/// outside `.focused(_:equals:)`. Its cost is a dimmed control, which is
-	/// invisible here: the gate is held for the frames in which the chrome is
-	/// still fading up from zero.
+	/// Out of the focus graph while a gate names another control. Both modifiers:
+	/// `.focusable(false)` on a Button or Menu is undocumented, `.disabled(true)` is
+	/// certain, and its dimming falls in the frames the chrome is still fading in.
 	@ViewBuilder
 	func tvFocusGated<Value: Equatable>(_ gate: Value?, _ id: Value) -> some View {
 		if let gate, gate != id {

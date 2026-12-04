@@ -1,17 +1,12 @@
 #if os(iOS)
 import SwiftUI
 
-/// Preview thumbnail bubble shown above the scrubber thumb while dragging.
-/// The tvOS chrome has its own preview (TVTrickplayCard), built as an episode
-/// poster, so this one stays phone-shaped.
-/// Loads are keyed on the bucketed tile index, so scrubbing across one tile
-/// issues exactly one fetch — .task(id:) naturally debounces.
+/// Loads are keyed on the tile index, so scrubbing across one tile fetches once.
 struct TrickplayBubbleView: View {
 	static let height: CGFloat = 84
 
 	let provider: TrickplayProvider
 	let positionSec: Double
-	/// Chapter at the scrub position (JS bubble shows it over the thumbnail).
 	var chapterName: String?
 
 	@State private var image: UIImage?

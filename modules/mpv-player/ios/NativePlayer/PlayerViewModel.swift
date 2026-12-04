@@ -4,30 +4,18 @@ import Foundation
 import QuartzCore
 import UIKit
 
-/// Fast-ticking playback clock, deliberately isolated from PlayerViewModel.
-/// The display link writes ~30Hz while playing; if those writes fired
-/// PlayerViewModel.objectWillChange, every observing view would rebuild each
-/// frame — and rebuilding the button behind a presented UIMenu makes iOS
-/// gray out its items and drop their actions. Only views that render
-/// time/progress observe this object; the menu-bearing bars observe
-/// PlayerViewModel alone and must never take a dependency on it.
+/// The ~30Hz clock, kept off PlayerViewModel: rebuilding the button behind an open UIMenu
+/// greys out its items. The menu-bearing bars must never observe this object.
 final class PlaybackTimeModel: ObservableObject {
-	/// Interpolated position for smooth scrubber/time-label motion between
-	/// the renderer's 1Hz ticks, seconds. Never weaken the renderer's
-	/// progress throttle instead — it is battery-critical.
+	/// Interpolated between the renderer's 1Hz ticks, seconds. Never weaken the
+	/// renderer's progress throttle instead: it is battery-critical.
 	@Published var displayPosition: Double = 0
 	@Published var cacheSeconds: Double = 0
 }
 
-/// Bridges the engine's callbacks into SwiftUI state and dual-emits every
-/// engine event to the JS coordinator via `emit`. Also owns pure-UI behavior:
-/// auto-hide, scrubbing state, display-position interpolation between the
-/// renderer's 1Hz ticks, segment pills and the next-episode countdown.
-///
-/// All engine callbacks arrive on the main thread (the engine dispatches
-/// them), and all UI intents come from SwiftUI — so no locking is needed.
+/// Engine callbacks into SwiftUI state, each also emitted to JS. Engine callbacks
+/// and UI intents both arrive on main, so no locking is needed.
 final class PlayerViewModel: NSObject, ObservableObject {
-	/// Set once, by the session: the capabilities are taken from it here.
 	weak var engine: ChromeEngine? {
 		didSet {
 			capabilities = ChromeCapabilities.of(
@@ -38,14 +26,10 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		}
 	}
 
-	/// The screen of a local engine; nil for one without, whose rendering calls
-	/// do nothing. Picture in picture is a rendering matter too: a remote engine
-	/// reads as never in it.
+	/// nil for an engine without a screen, so its rendering calls (PiP included) do nothing.
 	private var rendering: RenderingEngine? { engine as? RenderingEngine }
 
-	/// What the chrome offers for the engine it holds, taken once when the engine is set, as on
-	/// Android, not at every SwiftUI read: the PiP button needs a screen that can float, and a
-	/// remote engine drives nothing on this device.
+	/// Taken once when the engine is set, as on Android, not at every SwiftUI read.
 	private(set) var capabilities = ChromeCapabilities.of(
 		isRemote: false, pictureInPictureSupported: false, canChangeSpeed: true
 	)
@@ -58,8 +42,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	var onDismissRequested: ((PlayerDismissReason) -> Void)?
 	/// Set by the view controller — it owns the orientation mask.
 	var onRotateRequested: (() -> Void)?
-	/// tvOS: set by the view controller — it owns the window's
-	/// AVDisplayManager (HDR display criteria).
+	/// tvOS: set by the view controller, which owns the AVDisplayManager.
 	var onHDRModeDetected: ((HDRMode, Double) -> Void)?
 
 	// MARK: - Playback state
@@ -67,17 +50,13 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	@Published var isPlaying = false
 	@Published var isBuffering = true
 	@Published var isReadyToSeek = false
-	/// Authoritative position from the renderer (~1Hz), seconds. Not
-	/// published on purpose — no view renders it, and publishing would fire
-	/// objectWillChange once per second for every observer.
+	/// From the renderer (~1Hz), seconds. Not published: no view renders it.
 	private(set) var position: Double = 0
 	@Published var duration: Double = 0
-	/// The ticking values live here, not on this object — see
-	/// PlaybackTimeModel. Views that render them observe `time` explicitly.
+	/// Views that render the ticking values observe `time` (see PlaybackTimeModel).
 	let time = PlaybackTimeModel()
 
-	/// Proxies so internal logic keeps reading/writing the clock naturally.
-	/// Views must NOT rely on these for updates — observe `time`.
+	/// For internal logic only; views observe `time`.
 	var displayPosition: Double {
 		get { time.displayPosition }
 		set { time.displayPosition = newValue }
@@ -87,8 +66,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		set { time.cacheSeconds = newValue }
 	}
 	@Published var speed: Double = 1.0
-	/// Press-and-hold 2× is engaged. Purely transient: the pre-hold speed is
-	/// restored on release and never persisted (no onSpeedChange emit).
+	/// Press-and-hold speed-up; never persisted (no onSpeedChange).
 	@Published var isHoldSpeedActive = false
 	@Published var isPipActive = false
 	@Published var errorMessage: String?
@@ -96,33 +74,23 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	@Published var subtitleScale: Double = 1.0
 	@Published var subtitleScaleLocked = false
 	@Published var subtitlesAtTop = false
-	/// Session-scoped A/V sync offsets (seconds) and softvol gain (percent).
-	/// Reset to neutral when the played item changes; re-applied to the
-	/// engine on every stream swap because mpv properties persist on the
-	/// handle across loadfile.
+	/// These five are per item: reset when it changes, re-applied on every swap
+	/// because mpv properties persist on the handle across loadfile.
 	@Published var subtitleDelay: Double = 0
 	@Published var audioDelay: Double = 0
 	@Published var volumeBoostPercent = 100
-	/// Speech-clarity EQ (bass cut + presence lift). Session-scoped like the
-	/// sync offsets: reset when the item changes, re-applied on stream swaps.
 	@Published var dialogueBoostEnabled = false
-	/// Accessibility mono downmix. Same session-scoped lifecycle as the
-	/// dialogue boost.
 	@Published var monoAudioEnabled = false
 
 	// MARK: - UI state
 
 	@Published var controlsVisible = true
-	/// VLC-style lock mode: chrome hidden and taps ignored except for a
-	/// transient unlock pill. Survives episode changes on purpose — it's a
-	/// hands-off viewing mode.
+	/// Lock mode: taps only reveal the unlock pill. Survives episode changes on purpose.
 	@Published var controlsLocked = false
 	@Published var unlockButtonRevealed = false
-	/// Hardware volume press while the chrome is hidden briefly shows just the
-	/// volume slider (mirror of the JS AudioSlider auto-reveal).
+	/// Shown alone for a moment on a hardware volume press while the chrome is hidden.
 	@Published var volumeSliderRevealed = false
-	/// Vertical brightness drag while the chrome is hidden shows just the
-	/// brightness slider as feedback.
+	/// Shown alone as feedback for a brightness drag while the chrome is hidden.
 	@Published var brightnessSliderRevealed = false
 	@Published var isScrubbing = false
 	@Published var scrubPosition: Double = 0
@@ -135,15 +103,12 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	var isSyncPlayActive: Bool { syncPlay != nil }
 	@Published var showSubtitleScaleControl = false
 	#if os(tvOS)
-	/// Transient transport-bar reveal after a blind arrow jump with the
-	/// chrome hidden (see flashSeekFeedback()).
+	/// See flashSeekFeedback().
 	@Published var seekFeedbackVisible = false
 	private var seekFeedbackTask: Task<Void, Never>?
 	#endif
 	#if os(iOS)
-	/// Direction of the last double-tap jump (true = forward) while its
-	/// feedback pill is showing; nil once the pill has faded. Lives outside
-	/// controlsVisible so the pill shows over clean video too.
+	/// The last double-tap jump (true = forward) while its pill shows, over clean video too.
 	@Published var doubleTapSeekForward: Bool?
 	private var doubleTapSeekFeedbackTask: Task<Void, Never>?
 	#endif
@@ -155,29 +120,24 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	@Published var chapters: [ChapterRecord] = []
 	@Published var segments: [MediaSegmentRecord] = []
 	@Published var activeSegment: MediaSegmentRecord?
-	/// Set for a few seconds after an automatic skip so the UI can say what it
-	/// did. Auto-skip is otherwise silent and looks like the video jumped.
+	/// Shown for a few seconds after an auto-skip, which otherwise looks like a jump.
 	@Published var skippedSegmentNotice: String?
 
-	/// Segments already auto-skipped, keyed by type and bounds, so a position
-	/// that bounces back inside the range cannot loop the seek. Cleared when a
-	/// new set of segments arrives.
+	/// So a position bouncing back inside a segment cannot loop the seek.
 	private var autoSkippedSegmentIds: Set<String> = []
-	/// When playback last became genuinely stable. Auto-skip waits on this:
-	/// seeking a transcode the instant the first frame lands asks for a segment
-	/// it has not produced yet and stalls (JS parity: AUTO_SKIP_ARM_DELAY_MS).
+	/// Seeking a transcode at its first frame asks for a segment it has not made
+	/// yet and stalls, so auto-skip waits for stable playback (AUTO_SKIP_ARM_DELAY_MS in JS).
 	private var autoSkipStableSince: Date?
 	private var noticeDismissTask: Task<Void, Never>?
 	@Published var nextEpisode: NextEpisodeRecord?
 	/// Non-nil while the next-episode countdown card is up.
 	@Published var countdownRemaining: Double?
-	/// The "Are you still watching?" card, shown at EOF when the autoplay
-	/// episode cap is reached (nextEpisode.stillWatchingRequired).
+	/// Shown at EOF once the autoplay episode cap is reached.
 	@Published var showStillWatching = false
 	@Published var subtitleMenu: [TrackMenuItemRecord] = []
 	@Published var audioMenu: [TrackMenuItemRecord] = []
 	@Published var qualityMenu: [TrackMenuItemRecord] = []
-	// Subtitle search sheet state — driven by JS via updateSubtitleSearch.
+	// Pushed by JS through updateSubtitleSearch.
 	@Published var subtitleSearchStatus = "idle"
 	@Published var subtitleSearchResults: [SubtitleSearchResultRecord] = []
 	@Published var subtitleSearchError: String?
@@ -188,25 +148,19 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	/// Custom proxy auth headers for the thumbnails above (see RemoteImage).
 	@Published var imageHeaders: [String: String]?
 	@Published var trickplay: TrickplayProvider?
-	/// Active sleep-timer preset (nil = off). Only the selection is published —
-	/// the countdown itself is a wall-clock deadline, so nothing rebuilds the
-	/// menu-bearing bar while a menu is open.
+	/// Only the preset is published: the countdown is a wall-clock deadline, so no
+	/// tick rebuilds the menu-bearing bar.
 	@Published private(set) var sleepTimerMinutes: Int?
 
-	/// mpv's own mute, toggled from the controls. Survives a stream swap the
-	/// same way the device volume does: it belongs to the session, not to the
-	/// item. The renderer re-applies it when mpv is re-created.
+	/// mpv's own mute. Belongs to the session, so it survives a swap; the renderer
+	/// re-applies it when mpv is re-created.
 	@Published private(set) var isPlayerMuted = false
 
-	/// Output volume at zero or mpv muted. What the mute button draws and what
-	/// JS is told. Two sources OR-ed because neither covers every platform,
-	/// mirroring `useMuteState` in the JS player controls.
+	/// Output volume at zero or mpv muted, as `useMuteState` in JS.
 	@Published private(set) var isMuted = false
 
 	#if os(iOS)
-	/// System volume/brightness for the side sliders. The controllers exist
-	/// unconditionally (cheap); the show* flags gate the UI. iOS-only: tvOS
-	/// has no writable volume/brightness (remote/HDMI-CEC own them).
+	/// iOS only: on tvOS the TV or receiver owns volume and brightness.
 	let volumeController = SystemVolumeController()
 	let brightnessController = SystemBrightnessController()
 	#endif
@@ -246,48 +200,37 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	private var brightnessRevealTask: Task<Void, Never>?
 	private var unlockRevealTask: Task<Void, Never>?
 	private var sleepTimerTask: Task<Void, Never>?
-	/// Read by the bottom bar's countdown label at render time — deliberately
-	/// not @Published (a 1Hz tick would rebuild menu-bearing views).
+	/// Read at render time; not @Published, as a 1Hz tick would rebuild menu views.
 	private(set) var sleepTimerEndDate: Date?
 	/// Throttle for touchInteractionOccurred.
 	private var lastTouchResetTime: CFTimeInterval = 0
-	/// Chapter under the thumb during a scrub — a haptic tick fires when it
-	/// changes (crossing a chapter mark).
+	/// A haptic tick fires when the chapter under the thumb changes.
 	private var lastScrubChapterIndex: Int?
 	#if os(iOS)
 	private lazy var selectionGenerator = UISelectionFeedbackGenerator()
 	#endif
 	private var displayLink: CADisplayLink?
 	private var lastTickTimestamp: CFTimeInterval = 0
-	/// mpv reports "unpaused" while the stream is still loading — without this
-	/// gate the interpolation clock counts up from the seed position and then
-	/// snaps back on the first real progress tick.
+	/// mpv reports unpaused while still loading; without this the clock counts up
+	/// from the seed position and snaps back on the first real tick.
 	private var hasAuthoritativePosition = false
-	/// User canceled the countdown — stays canceled until the next load().
+	/// Sticky until the next load().
 	private var countdownCanceled = false
-	/// An episode-change request was already emitted for this item (countdown
-	/// fire or explicit tap/selection) — without this latch the arm condition
-	/// re-triggers on the next progress tick (JS is still negotiating the next
-	/// stream) and a second onNextEpisodeRequested fires mid-swap.
+	/// An episode change was already emitted for this item. Without it the next tick
+	/// re-arms while JS negotiates and a second onNextEpisodeRequested fires mid-swap.
 	private var countdownFired = false
-	/// Set on every user/remote seek; the next progress tick reports
-	/// didSeek=true so the JS coordinator sends an immediate progress report.
+	/// The next progress tick reports didSeek, so JS reports at once.
 	private var pendingSeekReport = false
-	/// Speed to restore when the press-and-hold 2× gesture releases.
 	private var speedBeforeHold: Double?
-	/// Item the current config belongs to — gates the countdownCanceled reset.
+	/// Gates the countdownCanceled reset.
 	private var currentItemId: String?
 	private var isTearingDown = false
-	/// Scrubbing pauses playback; resume on release only if it was playing.
 	private var wasPlayingBeforeScrub = false
-	/// The group's last command left this decoder playing. A pause that
-	/// arrives while this is set did not come from the group.
+	/// The group's last command left this decoder playing; a pause now did not come from the group.
 	private var syncPlayExpectsPlaying = false
-	/// A pause asked for from the PiP window, held until it is clear the
-	/// window is not being closed.
+	/// A pause from the PiP window, held until it is clear the window is not closing.
 	private var pendingPipPause: DispatchWorkItem?
-	/// How long that pause is held, in seconds. Long enough for AVKit to
-	/// announce the stop, short enough to pass as a button press.
+	/// Long enough for AVKit to announce the stop, short enough to pass as a press.
 	private static let pipPauseHold: TimeInterval = 0.4
 	/// See SyncPlayPipSkipBracket: the pauses AVKit sends with a PiP skip.
 	private var pipSkipBracket = SyncPlayPipSkipBracket()
@@ -296,17 +239,15 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	#endif
 
 	private let autoHideDelay: TimeInterval = 4
-	/// Menus render as UIMenu whose open state SwiftUI cannot observe, so
-	/// opening one grants a longer auto-hide grace period instead. Hiding
-	/// unmounts the bar, which grays out an open menu — so err long.
+	/// SwiftUI cannot see a UIMenu open, and hiding unmounts the bar and greys the
+	/// menu, so opening one buys a long grace.
 	private let menuAutoHideDelay: TimeInterval = 15
 	/// Mirrors utils/subtitles.ts for mobile iOS MPV.
 	private let subtitleScaleMultiplier = 0.6 * 1.25 * 1.35
 
 	/// tvOS uses focusable presets; iOS uses the in-player slider.
 	static let subtitleScalePresets: [Double] = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]
-	/// Sync offsets in seconds; positive delays the track. Presets rather
-	/// than a stepper so both fit the existing UIMenu-based UI.
+	/// Seconds; positive delays the track.
 	static let syncOffsetPresets: [Double] = [-5, -2, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 2, 5]
 	static let volumeBoostPresets: [Int] = [100, 125, 150, 200]
 	static let sleepTimerPresetMinutes: [Int] = [15, 30, 45, 60, 90, 120]
@@ -317,11 +258,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		volumeController.onExternalChange = { [weak self] in
 			self?.revealVolumeSliderTransiently()
 		}
-		// Mute transitions (hardware buttons or the in-player slider hitting
-		// zero) surface to JS, which may auto-enable subtitles while muted
-		// (subtitlesOnMute setting) and revert when sound returns. iOS-only:
-		// tvOS volume lives in the TV/receiver (remote/HDMI-CEC) and is
-		// invisible to the app, so no mute event can ever fire there.
+		// Mute changes go to JS (subtitlesOnMute). iOS only: tvOS volume is invisible to the app.
 		muteDetectionCancellable = volumeController.$volume
 			.removeDuplicates()
 			.sink { [weak self] value in
@@ -337,16 +274,13 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	private func detectMuteTransition(volume: Double) {
 		let isSeed = lastVolumeForMuteDetection == nil
 		lastVolumeForMuteDetection = volume
-		// The first sink delivery is the current volume at init — seed only,
-		// so a player opened while already muted doesn't fire an event.
 		refreshMuteState(emitting: !isSeed)
 	}
 	#endif
 
 	// MARK: - Mute
 
-	/// Output volume at zero, where the app can see it at all. Always false on
-	/// tvOS: the volume lives in the TV or the receiver over HDMI-CEC.
+	/// Always false on tvOS: the volume lives in the TV or the receiver.
 	private var deviceMuted: Bool {
 		#if os(iOS)
 		guard let volume = lastVolumeForMuteDetection else { return false }
@@ -358,9 +292,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	private var lastEmittedMute: Bool?
 
-	/// Recompute the combined state and tell JS when it flipped. `emitting` is
-	/// false for the seed delivery at init, so a player opened while already
-	/// muted records the state without firing an event for it.
+	/// `emitting` is false for the seed delivery at init, so a player opened muted fires no event.
 	private func refreshMuteState(emitting: Bool = true) {
 		let muted = deviceMuted || isPlayerMuted
 		isMuted = muted
@@ -373,9 +305,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		])
 	}
 
-	/// Mute mpv itself, leaving the output volume alone. This is the only mute
-	/// path on tvOS, and the fallback on Android boxes wired to a receiver that
-	/// reports a fixed volume.
+	/// Mutes mpv, leaving the output volume alone: the only mute path on tvOS.
 	func toggleMute() {
 		isPlayerMuted.toggle()
 		engine?.setMute(isPlayerMuted)
@@ -383,8 +313,6 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		refreshMuteState()
 	}
 
-	/// Light impact on control interactions; disabled via settings
-	/// (disableHapticFeedback → ui.hapticsEnabled=false).
 	func haptic() {
 		#if os(iOS)
 		guard hapticsEnabled else { return }
@@ -401,19 +329,17 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	func updateSyncPlay(_ state: SyncPlayStateRecord?) {
 		syncPlayScheduler.updateMembership(
 			groupId: state?.groupId, playlistItemId: state?.currentPlaylistItemId)
-		// A scrub armed in a group never paused the decoder. Once membership
-		// changes it must not "resume" a player the group reset just paused.
+		// A scrub in a group never paused the decoder, so after a membership change
+		// it must not resume a player the group just paused.
 		if (state == nil) != (syncPlay == nil) {
 			wasPlayingBeforeScrub = false
 			syncPlayExpectsPlaying = false
 		}
 		syncPlay = state
 		if state == nil { showSyncPlayQueue = false; return }
-		// Group time has one speed. Local episode countdowns, sleep timers and
-		// automatic segment jumps cannot advance one participant independently.
+		// Group time has one speed: no local countdowns, sleep timers or auto-skips.
 		cancelCountdownTask()
-		// This runs on every state push. An unchanged write still republishes,
-		// and a rebuild under an open Menu greys it out.
+		// Runs on every push; an unchanged write still republishes and greys an open Menu.
 		if countdownRemaining != nil { countdownRemaining = nil }
 		if showStillWatching { showStillWatching = false }
 		if sleepTimerMinutes != nil { clearSleepTimer() }
@@ -434,8 +360,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	func openSyncPlayQueue() {
 		guard isSyncPlayActive else { return }
 		#if os(tvOS)
-		// The TV panel is a focus overlay: the chrome goes, so its buttons
-		// are the only focusable content (closeSyncPlayQueue brings it back).
+		// The TV panel is a focus overlay, so the chrome goes while it shows.
 		controlsVisible = false
 		#endif
 		showSyncPlayQueue = true
@@ -471,8 +396,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 				self.engine?.play()
 			case "Pause":
 				self.engine?.pause()
-				// position is a throttled tick; matching it does not prove the
-				// decoder has stopped at the group's authoritative position.
+				// position is a throttled tick: it cannot prove the decoder stopped there.
 				self.seekLocally(to: target, trackOnly: false, exact: true)
 			case "Seek":
 				self.engine?.pause()
@@ -482,9 +406,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		}, completion: completion)
 	}
 
-	/// Losing foreground without PiP withdraws this session from the barrier.
-	/// A window that is still on its way up counts: if it fails to appear,
-	/// the PiP change handler below withdraws instead.
+	/// Leaving the foreground without PiP withdraws from the group. A PiP window still
+	/// starting counts; if it fails, the PiP change handler withdraws instead.
 	func syncPlayDidEnterBackground() {
 		guard isSyncPlayActive, rendering?.isPictureInPictureActive() != true,
 			rendering?.isPictureInPictureStarting != true
@@ -493,13 +416,12 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	private func withdrawFromSyncPlay() {
-		// Leave first: canceling resolves the pending command as not applied,
-		// which JS reads as a playback failure while it is still a member.
+		// Leave before cancelling: a cancelled command reads in JS as a playback
+		// failure while still a member.
 		syncPlayExpectsPlaying = false
 		pendingPipPause?.cancel()
 		pendingPipPause = nil
-		// "suspend", not "leave": the user did not ask to go, so JS rejoins
-		// the group when the app is back in front.
+		// "suspend": JS rejoins when the app is back in front.
 		syncPlayAction("suspend")
 		cancelSyncPlayCommands()
 		engine?.pause()
@@ -507,22 +429,16 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	func apply(config: PlayerPresentConfigRecord) {
 		syncPlayExpectsPlaying = false
-		// The sticky countdown cancel survives same-item swaps (track/bitrate
-		// re-negotiation goes through load() too) and resets only when the
-		// played item actually changes.
+		// Same-item swaps (track or bitrate renegotiation) keep the per-item state.
 		let newItemId = config.metadata?.itemId
 		if newItemId == nil || newItemId != currentItemId {
 			countdownCanceled = false
 			countdownFired = false
-			// Sync offsets and gain are per-item compensations — a same-item
-			// swap (track/bitrate renegotiation) keeps them, a new item
-			// starts neutral.
 			subtitleDelay = 0
 			audioDelay = 0
 			volumeBoostPercent = 100
 			dialogueBoostEnabled = false
 			monoAudioEnabled = false
-			// A new item invalidates the previous item's search results.
 			subtitleSearchStatus = "idle"
 			subtitleSearchResults = []
 			subtitleSearchError = nil
@@ -544,8 +460,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		transcodeReasons = config.stream.transcodeReasons
 		videoWidth = config.stream.videoWidth
 		videoHeight = config.stream.videoHeight
-		// Skip times are persisted settings that arrive unvalidated; a
-		// non-finite value would poison seek targets.
+		// Persisted settings arrive unvalidated; a non-finite value would poison seek targets.
 		seekForwardSec = config.ui.seekForwardSec.isFinite ? max(1, config.ui.seekForwardSec) : 10
 		seekBackwardSec = config.ui.seekBackwardSec.isFinite ? max(1, config.ui.seekBackwardSec) : 10
 		hapticsEnabled = config.ui.hapticsEnabled
@@ -572,13 +487,11 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		showControls()
 	}
 
-	/// Reset transient state before an in-place stream swap (re-negotiation
-	/// or episode change) — the view controller stays presented.
+	/// Before an in-place stream swap; the view controller stays presented.
 	func prepareForReload() {
 		cancelSyncPlayCommands()
 		pendingSeekTarget = nil
-		// Drop before the swap: startStream rewrites the engine speed from the
-		// new config, and a release after that must not restore a stale one.
+		// startStream rewrites the speed from the new config; a release after must not restore a stale one.
 		isHoldSpeedActive = false
 		speedBeforeHold = nil
 		isBuffering = true
@@ -592,8 +505,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		countdownRemaining = nil
 		showStillWatching = false
 		showEpisodeList = false
-		// A server-side subtitle download lands via this reload path — the
-		// sheet's job is done.
+		// A subtitle download lands through this reload, so the sheet is done.
 		showSubtitleSearch = false
 		downloadingResultId = nil
 		errorMessage = nil
@@ -603,8 +515,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	func updateSegments(_ newSegments: [MediaSegmentRecord]) {
 		segments = newSegments
-		// A new set means a new item (or changed settings): let auto-skip run
-		// again, and make it re-earn its arming delay on the fresh timeline.
+		// A new set: auto-skip runs again and re-earns its arming delay.
 		autoSkippedSegmentIds.removeAll()
 		autoSkipStableSince = nil
 	}
@@ -672,7 +583,6 @@ final class PlayerViewModel: NSObject, ObservableObject {
 				if self.canAutoHide {
 					self.controlsVisible = false
 				} else {
-					// Re-check once conditions may have changed.
 					self.scheduleAutoHide()
 				}
 			}
@@ -688,11 +598,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		scheduleAutoHide(delay: menuAutoHideDelay)
 	}
 
-	/// Blanket reset on any touch-down over the overlay. The per-action
-	/// scheduleAutoHide calls fire on touch-UP, so a press landing near the
-	/// end of the 4s window could watch the chrome vanish mid-press — this
-	/// re-arms at press START instead. Throttled: continuous drags stream
-	/// touch events every frame and shouldn't churn a Task each one.
+	/// Re-arms auto-hide at touch-down: the per-action calls fire on touch-up, so the
+	/// chrome could vanish mid-press. Throttled, as drags send a touch every frame.
 	func touchInteractionOccurred() {
 		guard controlsVisible, !controlsLocked else { return }
 		let now = CACurrentMediaTime()
@@ -732,13 +639,9 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		pendingSeekTarget = clamped
 		if trackOnly { position = clamped; displayPosition = clamped }
 		engine?.seekTo(position: clamped, exact: exact)
-		// Move JS's tracked position with the seek right away rather than on
-		// the next time-pos tick: at teardown JS takes the later of its tracked
-		// position and `position` above, so a backward seek has to lower the
-		// tracked value first or an exit before that tick reports the pre-seek
-		// position. trackingOnly keeps this tick out of the progress reports:
-		// it carries the requested target and mpv may still snap to a nearby
-		// keyframe, so the report rides the next authoritative tick (didSeek).
+		// Tell JS now: at teardown it takes the later of its tracked position and
+		// `position`, so a backward seek must lower it first. trackingOnly keeps this
+		// out of reports, as mpv may snap to a keyframe; the report waits for didSeek.
 		if trackOnly && !isTearingDown {
 			emit?("onProgress", [
 				"position": clamped,
@@ -768,9 +671,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	#if os(iOS)
-	/// Double tap on empty video: right half jumps forward, left half back
-	/// (settings.enableDoubleTapToSeek). Same guards as the surface drag —
-	/// lock mode and end-of-playback overlays swallow the gesture.
+	/// Right half jumps forward, left half back. Same guards as the surface drag.
 	func doubleTapSeek(forward: Bool) {
 		guard doubleTapToSeekEnabled, !controlsLocked, !showStillWatching,
 			errorMessage == nil, duration > 0
@@ -796,8 +697,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		isScrubbing = true
 		scrubPosition = displayPosition
 		lastScrubChapterIndex = chapters.isEmpty ? nil : chapterIndex(at: scrubPosition)
-		// Pause while scrubbing; endScrub resumes only if it was playing
-		// (mirror of the JS player's useVideoSlider).
+		// endScrub resumes only if it was playing, as useVideoSlider does.
 		wasPlayingBeforeScrub = isPlaying
 		if wasPlayingBeforeScrub && !isSyncPlayActive {
 			engine?.pause()
@@ -806,12 +706,10 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	func updateScrub(fraction: Double) {
-		// min/max propagate NaN, so a non-finite fraction would reach
-		// scrubPosition and SwiftUI frame math unclamped.
+		// min/max pass NaN through to the frame math.
 		guard duration > 0, fraction.isFinite else { return }
 		scrubPosition = min(max(fraction, 0), 1) * duration
 		#if os(iOS)
-		// Haptic tick when the thumb crosses a chapter mark.
 		if hapticsEnabled, !chapters.isEmpty {
 			let index = chapterIndex(at: scrubPosition)
 			if index != lastScrubChapterIndex {
@@ -832,10 +730,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	#if os(tvOS)
-	/// A blind left/right jump with the chrome hidden flashes the transport
-	/// bar so the user sees where the jump landed — WITHOUT entering focus
-	/// mode: controlsVisible stays false, so the VC recognizers stay live
-	/// and repeated presses keep jumping instead of moving button focus.
+	/// Shows where a blind jump landed without entering focus mode: controlsVisible
+	/// stays false, so repeated presses keep jumping instead of moving focus.
 	func flashSeekFeedback() {
 		seekFeedbackVisible = true
 		seekFeedbackTask?.cancel()
@@ -846,18 +742,14 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		}
 	}
 
-	/// Menu while the feedback bar is up peels it away instead of asking to
-	/// exit playback.
+	/// Menu peels the bar away instead of asking to exit.
 	func hideSeekFeedback() {
 		seekFeedbackTask?.cancel()
 		seekFeedbackVisible = false
 	}
 	#endif
 
-	/// Abandon an in-flight scrub WITHOUT seeking. iOS: a pinch starting
-	/// mid-drag means the horizontal movement was finger spread, not a scrub
-	/// intent. tvOS: Menu while a scrub is armed abandons it (resuming only
-	/// if playback was running before the scrub).
+	/// Without seeking: on iOS a pinch began mid-drag, on tvOS Menu was pressed.
 	func cancelScrub() {
 		guard isScrubbing else { return }
 		isScrubbing = false
@@ -909,8 +801,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: - Still watching?
 
-	/// Advance to the next episode. Emitted as a user tap so the JS
-	/// coordinator resets the autoplay chain counter before advancing.
+	/// A user tap, so JS resets the autoplay chain counter.
 	func continueWatchingTapped() {
 		haptic()
 		showStillWatching = false
@@ -994,8 +885,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		seek(to: chapters[idx + 1].startSec)
 	}
 
-	/// More than 3s into the current chapter restarts it; otherwise jumps to
-	/// the previous one (mirror of useChapterNavigation.ts).
+	/// Past the threshold restarts the chapter, otherwise goes back one (as useChapterNavigation.ts).
 	func goToPreviousChapter() {
 		let idx = currentChapterIndex
 		guard idx >= 0 else { return }
@@ -1022,13 +912,10 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: Pinch to zoom
 
-	/// True while a two-finger pinch is in flight (UIPinchGestureRecognizer on
-	/// the VC's view). Read by the SwiftUI surface drag to stand down — a
-	/// pinch's finger spread would otherwise start a scrub or yank
-	/// volume/brightness. Not @Published on purpose: no view renders it.
+	/// The surface drag stands down while set, so a pinch's spread does not scrub or
+	/// change volume. Not @Published: no view renders it.
 	private(set) var isPinching = false
-	/// One zoom flip per pinch — crossing the threshold repeatedly within a
-	/// single continuous pinch must not toggle back and forth.
+	/// One zoom flip per pinch.
 	private var pinchActionTaken = false
 
 	func pinchBegan() {
@@ -1037,8 +924,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		else { return }
 		isPinching = true
 		pinchActionTaken = false
-		// The second finger usually lands after the first already moved —
-		// abandon a scrub the spread may have started.
+		// The second finger lands after the first moved: drop the scrub that may have started.
 		cancelScrub()
 	}
 
@@ -1058,17 +944,14 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		pinchActionTaken = false
 	}
 
-	/// Zoom changes video framing; the renderer keeps subtitle layout inside
-	/// the visible viewport without overwriting the selected style.
 	func applyZoomState() {
 		guard let rendering else { return }
 		rendering.setZoomedToFill(isZoomedToFill)
 		applySubtitleScale()
 	}
 
-	/// Match the embedded player's calibrated, video-relative subtitle size.
-	/// MPV renders in source-video pixels, so compensate when fitting a larger
-	/// video into a smaller display, capped at the shared 3× boost.
+	/// mpv renders subtitles in source pixels: compensate when a larger video is fitted
+	/// down, capped at 3×, to match the embedded player's size.
 	func applySubtitleScale() {
 		guard let rendering else { return }
 		#if os(iOS)
@@ -1099,10 +982,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: Volume slider reveal
 
-	/// Hardware volume press (or a drag on the transiently revealed pill)
-	/// while the chrome is hidden: show just the volume slider for a second.
-	/// The system HUD is suppressed by the hidden MPVolumeView, so without
-	/// this the press would have no visible feedback.
+	/// The hidden MPVolumeView suppresses the system HUD, so this is the only feedback.
 	func revealVolumeSliderTransiently() {
 		guard showVolumeSlider, !controlsVisible, !isTearingDown else { return }
 		volumeSliderRevealed = true
@@ -1114,8 +994,6 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		}
 	}
 
-	/// Same as the volume reveal, for the brightness gesture: the vertical
-	/// drag needs its pill as feedback while the chrome is hidden.
 	func revealBrightnessSliderTransiently() {
 		guard showBrightnessSlider, capabilities.brightness, !controlsVisible, !isTearingDown else { return }
 		brightnessSliderRevealed = true
@@ -1130,10 +1008,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	// MARK: Tracks / speed
 
 	func selectSubtitle(_ item: TrackMenuItemRecord) {
-		// Selection semantics live in JS (identity resolution / stream
-		// re-negotiation). Optimistically checkmark only items that do not
-		// force a reload; JS pushes updateTrackMenus with the truth after
-		// applying either way.
+		// JS owns selection. Checkmark at once only what needs no reload; JS pushes
+		// the real menus either way.
 		if !item.requiresReload {
 			setSelected(index: item.jellyfinIndex, in: &subtitleMenu)
 		}
@@ -1159,8 +1035,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: Subtitle search
 
-	/// Open the sheet; kick off an initial search when there is nothing to
-	/// show yet (fresh item or a previous error).
+	/// Searches at once when there is nothing to show (fresh item or an error).
 	func openSubtitleSearch() {
 		haptic()
 		showSubtitleSearch = true
@@ -1171,9 +1046,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	#if os(tvOS)
-	/// Close the TV panel and hand the remote back to the chrome — the panel
-	/// opens with the chrome hidden, so plain dismissal would leave the user
-	/// staring at bare video after an explicit "back out of this" press.
+	/// The panel opens with the chrome hidden, so closing gives the remote back to it.
 	func closeSubtitleSearch() {
 		showSubtitleSearch = false
 		showControls()
@@ -1181,9 +1054,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	#endif
 
 	func requestSubtitleSearch(language: String) {
-		// No language switches mid-download — the search answer would clear
-		// the downloading state and re-enable the rows under an in-flight
-		// download.
+		// Not mid-download: the answer would re-enable the rows under it.
 		guard downloadingResultId == nil else { return }
 		subtitleSearchLanguage = language
 		subtitleSearchStatus = "searching"
@@ -1193,8 +1064,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	func downloadSubtitleResult(_ result: SubtitleSearchResultRecord) {
-		// One download at a time — the flow ends in a stream swap or a pushed
-		// terminal state either way.
+		// One at a time: it ends in a swap or a pushed terminal state.
 		guard downloadingResultId == nil else { return }
 		haptic()
 		downloadingResultId = result.id
@@ -1205,8 +1075,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		])
 	}
 
-	/// JS pushes search/download progress; "applied" closes the sheet and
-	/// resets so the next open searches fresh (the track list changed).
+	/// "applied" closes the sheet and resets, so the next open searches afresh.
 	func updateSubtitleSearch(_ state: SubtitleSearchStateRecord) {
 		subtitleSearchError = state.errorMessage
 		if state.status != "downloading" {
@@ -1223,10 +1092,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	private func setSelected(index: Int, in menu: inout [TrackMenuItemRecord]) {
-		// Expo's @Field wrapper is a class, so mutating `selected` changes a
-		// shared box without changing the struct — @Published can't see it.
-		// Announce the change manually; JS pushes authoritative menus right
-		// after anyway (updateTrackMenus).
+		// Expo's @Field is a class, so mutating `selected` is invisible to @Published.
 		objectWillChange.send()
 		for i in menu.indices {
 			menu[i].selected = menu[i].jellyfinIndex == index
@@ -1234,10 +1100,9 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	func setSpeed(_ newSpeed: Double) {
-		// An engine that cannot change speed gets none, whoever asks.
 		guard capabilities.speed else { return }
 		guard !isSyncPlayActive else { return }
-		// A deliberate speed choice (menu / remote) wins over a transient hold.
+		// A deliberate choice wins over a hold.
 		isHoldSpeedActive = false
 		speedBeforeHold = nil
 		speed = newSpeed
@@ -1248,8 +1113,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: Press-and-hold 2×
 
-	/// The held rate as it appears in the feedback pill, trimming a trailing
-	/// zero so 2.0 reads "2×" and 1.5 reads "1.5×".
+	/// 2.0 reads "2×", 1.5 reads "1.5×".
 	var holdSpeedLabel: String {
 		let trimmed = holdToSpeedRate.truncatingRemainder(dividingBy: 1) == 0
 			? String(Int(holdToSpeedRate))
@@ -1257,10 +1121,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		return "\(trimmed)×"
 	}
 
-	/// YouTube-style hold-to-speed: engages on a long press over empty video
-	/// area, releases back to the pre-hold speed. Deliberately does NOT emit
-	/// onSpeedChange — the transient rate must never be persisted as the
-	/// user's speed preference.
+	/// Never emits onSpeedChange: the held rate must not persist as the user's speed.
 	func beginHoldSpeed() {
 		guard !isSyncPlayActive else { return }
 		guard holdToSpeedEnabled, capabilities.speed, holdToSpeedRate > 0, !isHoldSpeedActive,
@@ -1282,8 +1143,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		engine?.setSpeed(speed: restore)
 	}
 
-	/// Bitrate change always re-negotiates the stream in JS — no optimistic
-	/// checkmark; the fresh config carries the new selection.
+	/// Always renegotiates in JS, so no optimistic checkmark.
 	func selectQuality(_ item: TrackMenuItemRecord) {
 		emit?("onQualitySelected", [
 			"bitrateValue": item.jellyfinIndex,
@@ -1292,8 +1152,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		scheduleAutoHide()
 	}
 
-	/// Applies live on the engine and notifies JS, which persists the global
-	/// subtitleSize setting (mirror of the JS in-player subtitle scale).
+	/// JS persists it as the global subtitleSize setting.
 	func setSubtitleScale(_ scale: Double) {
 		guard !subtitleScaleLocked else { return }
 		subtitleScale = min(max((scale * 10).rounded() / 10, 0.1), 3)
@@ -1315,9 +1174,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		segmentSkipLabel(for: type) { str($0, $1) }
 	}
 
-	/// "… skipped" notice for a segment type. Whole sentences rather than a
-	/// template: the agreement follows the noun, so only the translator can
-	/// write them.
+	/// Whole sentences: agreement follows the noun, so only translators can write them.
 	private func skippedNotice(for type: String) -> String {
 		switch type {
 		case "Outro": return str("segmentSkippedOutro", "Credits skipped")
@@ -1329,17 +1186,9 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	private func skip(_ segment: MediaSegmentRecord, automatic: Bool) {
-		// Do NOT cancel the countdown for an outro skip. Seeking lands short of
-		// the file end so the natural EOF flow can still autoplay the next
-		// episode; canceling sets countdownCanceled and makes engineDidReachEnd
-		// fall through to a dismiss instead. The EOF emit below is guarded by
-		// countdownFired, so the short countdown that arms over the final
-		// seconds cannot fire a duplicate.
-
-		// The reported end of an outro sometimes overshoots the file. Land two
-		// seconds short so the natural end-of-video flow still runs, and do
-		// nothing at all when that target is already behind the playhead, which
-		// would otherwise rewind (JS parity: useSegmentSkipper).
+		// Never cancel the countdown here: an outro skip must still reach EOF to
+		// autoplay. An outro end can overshoot the file, so land 2s short, and do
+		// nothing when that is behind the playhead (as useSegmentSkipper).
 		var target = segment.endSec
 		if segment.type == "Outro", duration > 0, target >= duration {
 			target = max(0, duration - 2)
@@ -1357,9 +1206,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		showNotice(skippedNotice(for: type))
 	}
 
-	/// Transient one-line explanation, on the same surface as the "… skipped"
-	/// notice. Pushed from JS for anything the coordinator decides, such as the
-	/// automatic subtitles switching on while muted.
+	/// Also pushed by JS, such as subtitles switching on while muted.
 	func showNotice(_ text: String) {
 		skippedSegmentNotice = text
 		noticeDismissTask?.cancel()
@@ -1387,8 +1234,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		])
 	}
 
-	/// Sticky until the next load() — the countdown must not re-arm while
-	/// the user keeps watching the credits they explicitly chose to watch.
+	/// Sticky until the next load(): the user chose to watch the credits.
 	func cancelCountdown() {
 		countdownCanceled = true
 		cancelCountdownTask()
@@ -1433,10 +1279,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	// MARK: - Sleep timer
 
-	/// Deliberately survives apply()/in-place swaps — falling asleep during
-	/// next-episode autoplay is the main use case. The deadline is wall-clock,
-	/// checked in 1s slices, so a stint suspended in the background fires on
-	/// resume instead of drifting.
+	/// Survives swaps: falling asleep in autoplay is the point. The deadline is
+	/// wall-clock, so a stint in the background fires on return instead of drifting.
 	func setSleepTimer(minutes: Int) {
 		guard !isSyncPlayActive else { return }
 		haptic()
@@ -1453,8 +1297,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 					self.sleepTimerMinutes = nil
 					self.sleepTimerEndDate = nil
 					self.sleepTimerTask = nil
-					// Full dismissal (not just pause) so the idle timer
-					// re-enables and the phone can auto-lock.
+					// Dismiss, not pause, so the idle timer lets the phone lock.
 					self.onDismissRequested?(.programmatic)
 					return true
 				}
@@ -1498,8 +1341,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	private func startCountdown(seconds: Double) {
 		guard countdownTask == nil else { return }
-		// Deliberately does NOT reveal the chrome — the card renders outside
-		// the controlsVisible layer, so it shows on its own over clean video.
+		// The card shows outside controlsVisible, so the chrome stays hidden.
 		countdownRemaining = seconds
 		countdownTask = Task { [weak self] in
 			while !Task.isCancelled {
@@ -1507,15 +1349,12 @@ final class PlayerViewModel: NSObject, ObservableObject {
 				guard !Task.isCancelled, let self else { return }
 				let done: Bool = await MainActor.run {
 					guard let remaining = self.countdownRemaining else { return true }
-					// Paused playback freezes the countdown: EOF (the real
-					// episode switch) can't arrive while paused, so ticking on
-					// would swap the episode out from under a paused screen.
+					// Paused freezes it: EOF, the real switch, cannot arrive while paused.
 					guard self.isPlaying else { return false }
 					let next = remaining - 1
 					if next <= 0 {
 						self.countdownRemaining = nil
-						// Clear the handle so a completed countdown doesn't
-						// block startCountdown's already-running guard forever.
+						// Or the running guard blocks every later start.
 						self.countdownTask = nil
 						self.countdownFired = true
 						self.emit?("onNextEpisodeRequested", [
@@ -1537,9 +1376,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		countdownTask = nil
 	}
 
-	/// An episode change was explicitly requested — stop any running countdown
-	/// and keep the auto-advance disarmed until the next item's config applies,
-	/// so a countdown firing mid-swap can't override the user's choice.
+	/// Disarmed until the next item's config, so a countdown cannot override the user mid-swap.
 	private func disarmCountdownForEpisodeChange() {
 		countdownFired = true
 		cancelCountdownTask()
@@ -1555,11 +1392,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 			activeSegment = active
 		}
 
-		// Auto-skip, mirroring the JS driver: one segment at a time, once per
-		// segment, and only once playback has been stable for a moment AND the
-		// renderer reports it can seek, so the seek lands on a timeline the
-		// source can actually serve — a transcode can still be catching up when
-		// the fixed delay alone would already have elapsed.
+		// Auto-skip as in JS: once per segment, after stable playback and a renderer
+		// ready to seek (a transcode may still be catching up after the delay).
 		if isPlaying, isReadyToSeek, !isBuffering, !isScrubbing {
 			if autoSkipStableSince == nil { autoSkipStableSince = Date() }
 		} else {
@@ -1578,17 +1412,13 @@ final class PlayerViewModel: NSObject, ObservableObject {
 			}
 		}
 
-		// Only credits that run to (within 5s of) the video end auto-arm the
-		// countdown — auto-advancing out of credits with a mid/post-credits
-		// scene after them would skip content (JS parity: useCreditSkipper's
-		// hasContentAfterCredits gate). The Skip Credits pill stays available
-		// in that case instead.
+		// Only credits within 5s of the end arm the countdown; credits with a scene
+		// after them keep the Skip pill instead (useCreditSkipper).
 		var inFinalCredits = false
 		if let active, active.type == "Outro", duration > 0 {
 			inFinalCredits = duration - active.endSec <= 5
 		}
-		// Items without credits markers still get the countdown near the end
-		// (JS parity: remainingTime < countdown length arms it too).
+		// Items without credits arm it near the end too.
 		var nearEnd = false
 		guard !isSyncPlayActive else { return }
 		if let next = nextEpisode, next.countdownSeconds > 0, duration > 0 {
@@ -1599,19 +1429,12 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		   let next = nextEpisode, next.countdownSeconds > 0,
 		   !countdownCanceled, !countdownFired,
 		   countdownRemaining == nil, countdownTask == nil {
-			// Never count longer than the video has left: the nearEnd case
-			// arms with <= countdownSeconds of video remaining and EOF
-			// advances the episode regardless, so an uncapped timer would
-			// visibly lag the actual switch. In-credits arming keeps the full
-			// configured countdown (the advance intentionally cuts credits
-			// short there).
+			// Never count past the video's end, which advances anyway.
 			let remaining = max(1, duration - currentPosition)
 			startCountdown(seconds: min(next.countdownSeconds, remaining))
 		}
 
-		// Keep a running countdown honest against playback (1Hz quantization,
-		// timer drift, speed changes): it must reach 0 no later than the
-		// video ends, because EOF is what actually triggers the switch.
+		// Against drift and speed changes: it must reach 0 by the end.
 		if let counting = countdownRemaining, duration > 0 {
 			let remaining = max(0, duration - currentPosition)
 			if remaining < counting {
@@ -1619,8 +1442,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 			}
 		}
 
-		// Leaving the countdown window (e.g. the user seeked back) tears the
-		// card down; a user cancel stays sticky via countdownCanceled.
+		// Leaving the window (a seek back) drops the card.
 		if !inFinalCredits, !nearEnd, countdownRemaining != nil {
 			cancelCountdownTask()
 			countdownRemaining = nil
@@ -1652,14 +1474,11 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	@objc private func displayLinkTick() {
-		// Always advance the timestamp, even while gated — otherwise the whole
-		// gated span lands in one elapsed the moment the gate opens.
+		// Advance even while gated, or the gated span lands in one step.
 		let now = CACurrentMediaTime()
 		let elapsed = now - lastTickTimestamp
 		lastTickTimestamp = now
-		// Stand still while the stream is loading or rebuffering: the video
-		// clock isn't advancing, so interpolating here just drifts ahead and
-		// snaps back on the next authoritative tick.
+		// Still while loading or rebuffering, or it drifts ahead and snaps back.
 		guard isPlaying, !isScrubbing, !isBuffering, hasAuthoritativePosition else { return }
 		var next = displayPosition + elapsed * speed
 		if duration > 0 {
@@ -1673,11 +1492,8 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 extension PlayerViewModel: PlayerEngineDelegate {
 	func engine(_ engine: TransportEngine, didLoad config: VideoLoadConfig) {
-		// Mute rides along: it is a device/session state, not a stream one, so
-		// JS has no other way to learn it for a player opened while already
-		// muted — no transition happens, so no onMuteStateChanged fires. The
-		// play state rides along for the same reason: a stream swapped in while
-		// the player plays never pauses or resumes.
+		// JS has no other way to learn mute for a player opened muted, or the play
+		// state of a stream swapped in mid-play.
 		emit?("onLoad", [
 			"url": config.requestedURL ?? config.url.absoluteString,
 			"muted": isMuted,
@@ -1689,15 +1505,12 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		guard !isTearingDown else { return }
 		hasAuthoritativePosition = true
 		self.position = position
-		// This callback is 1Hz and duration is @Published — only assign on a
-		// real change, or every observer re-renders once per second (which
-		// grays out any open menu, see PlaybackTimeModel).
+		// @Published: assign only on change, or an open menu greys out each second.
 		if self.duration != duration {
 			self.duration = duration
 		}
 		self.cacheSeconds = cacheSeconds
 		if !isScrubbing {
-			// Snap the interpolated position on every authoritative tick.
 			displayPosition = position
 			lastTickTimestamp = CACurrentMediaTime()
 		}
@@ -1714,10 +1527,7 @@ extension PlayerViewModel: PlayerEngineDelegate {
 			payload["didSeek"] = true
 		}
 		emit?("onProgress", payload)
-		// After the emit: an auto-skip fired from here seeks, and its tick has
-		// to follow this one, or this pre-skip position consumes the skip's
-		// seek report and the tick that lands at the segment end goes
-		// unreported until the next interval.
+		// After the emit, or this pre-skip tick consumes an auto-skip's seek report.
 		updateActiveSegment(for: position)
 	}
 
@@ -1750,11 +1560,8 @@ extension PlayerViewModel: PlayerEngineDelegate {
 			pipSkipBracket.covers(Date().timeIntervalSinceReferenceDate) {
 			return
 		}
-		// AVKit pauses the player when the PiP window is closed, just before
-		// it stops PiP. Forwarded at once, that pause would stop the whole
-		// group because one member closed a window. Hold it for a moment: if
-		// PiP is on its way out by then, the stop handler leaves the group
-		// instead and the others play on.
+		// AVKit pauses just before stopping PiP on a window close. Forwarded at once it
+		// would pause the whole group; held, the stop handler leaves the group instead.
 		if !playing, rendering?.isPictureInPictureActive() == true {
 			let pause = DispatchWorkItem { [weak self] in
 				guard let self, let pip = self.rendering else { return }
@@ -1775,14 +1582,12 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		isPlaying = !isPaused
 		updateDisplayLinkState()
 		if isPaused, isSyncPlayActive, syncPlayExpectsPlaying {
-			// Nothing in the group asked for this pause: an audio interruption,
-			// headphones that disconnected, mpv losing its output. The others
-			// would play on without this device, so the pause becomes theirs.
+			// Not from the group (an interruption, headphones gone): the others would
+			// play on without this device, so the pause becomes theirs.
 			syncPlayExpectsPlaying = false
 			syncPlayAction("pause")
 		}
 		if isPaused {
-			// Paused: keep the controls up.
 			showControls()
 			autoHideTask?.cancel()
 		} else {
@@ -1816,10 +1621,8 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		isPipActive = isActive
 		emit?("onPictureInPictureChange", ["isActive": isActive])
 		#if os(iOS)
-		// PiP was the only reason a backgrounded session stayed in the group.
-		// With its window closed nothing here can answer the next seek, and
-		// the group would wait on this session until iOS suspends the app.
-		// Returning to the app also stops PiP: that is a restore, not a close.
+		// PiP kept a backgrounded session in the group; closed, nothing answers the next
+		// seek. Returning to the app also stops PiP: a restore, not a close.
 		if !isActive, isSyncPlayActive, rendering?.pictureInPictureStopIsRestore != true,
 			UIApplication.shared.applicationState == .background {
 			withdrawFromSyncPlay()
@@ -1829,9 +1632,7 @@ extension PlayerViewModel: PlayerEngineDelegate {
 
 	func engine(_ engine: TransportEngine, didFailWithError message: String) {
 		guard !isTearingDown else { return }
-		// Same keep-awake hole as the still-watching card: the error overlay
-		// waits for a tap that may never come, and mpv doesn't reliably flip
-		// pause on a fatal error — release the idle timer by hand.
+		// mpv does not reliably pause on a fatal error: release the idle timer by hand.
 		isPlaying = false
 		updateDisplayLinkState()
 		errorMessage = message
@@ -1848,8 +1649,7 @@ extension PlayerViewModel: PlayerEngineDelegate {
 	func engineDidReachEnd(_ engine: TransportEngine) {
 		guard !isTearingDown else { return }
 		if isSyncPlayActive {
-			// mpv still counts as playing at the end of the file. Without the
-			// pause the button shows Play while a press sends the group Pause.
+			// mpv still counts as playing at EOF; without this a Play button sends Pause.
 			syncPlayExpectsPlaying = false
 			engine.pause()
 			isPlaying = false
@@ -1857,13 +1657,9 @@ extension PlayerViewModel: PlayerEngineDelegate {
 			syncPlayAction("ended")
 			return
 		}
-		// A canceled countdown is a deliberate "let me watch to the end" —
-		// EOF must not auto-advance past it.
+		// A cancelled countdown means watch to the end: EOF must not advance.
 		if let next = nextEpisode, next.countdownSeconds > 0, !countdownCanceled {
-			// Idempotent: an outro skip lets a short countdown arm over the
-			// final seconds, so its tick may already have fired this request.
-			// Emit once, but stay in this branch either way so a fired
-			// countdown never falls through to the dismiss below.
+			// The countdown may have fired already; emit once, never fall through to dismiss.
 			if !countdownFired {
 				countdownFired = true
 				cancelCountdownTask()
@@ -1874,12 +1670,8 @@ extension PlayerViewModel: PlayerEngineDelegate {
 				])
 			}
 		} else if nextEpisode?.stillWatchingRequired == true {
-			// Autoplay episode cap reached: ask instead of advancing. The
-			// video sits on its last frame under the card.
-			// mpv never flips its pause property at EOF (no keep-open), so
-			// isPlaying must drop here by hand — the VC's keep-awake sink
-			// releases the idle timer and the display link stops while the
-			// card waits, letting the phone lock on a sleeping viewer.
+			// Episode cap: ask instead. mpv never flips pause at EOF (no keep-open), so
+			// drop isPlaying by hand to release the idle timer while the card waits.
 			isPlaying = false
 			updateDisplayLinkState()
 			showStillWatching = true

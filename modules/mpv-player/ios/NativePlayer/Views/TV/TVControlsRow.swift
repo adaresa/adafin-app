@@ -1,20 +1,6 @@
 #if os(tvOS)
 import SwiftUI
 
-/// The focusable button row under the transport bar — same configuration as
-/// the JS TV player (Controls.tv.tsx): previous episode, previous chapter,
-/// play/pause, next chapter, next episode, then quality / audio / subtitles,
-/// plus the ±seconds jump buttons (technical info lives in the More menu).
-///
-/// Dropdowns are NATIVE SwiftUI Menus — the system Liquid Glass popup with
-/// system focus handling — mirroring the iOS PlayerTopBar pattern 1:1
-/// (Button rows with checkmark Labels, .menuOrder(.fixed), and
-/// menuInteractionStarted for the longer auto-hide grace while a menu is
-/// open, since SwiftUI cannot observe the popup's open state).
-///
-/// tvOS 26+ only by design: Menu needs tvOS 17 and the glass button style
-/// needs 26, and pre-26 boxes keep the recognizer-driven transport without
-/// this row.
 /// Stable identifiers for focus memory across chrome hide/show cycles.
 enum TVControl: Hashable {
 	case previousEpisode, skipBack, previousChapter, playPause
@@ -23,34 +9,24 @@ enum TVControl: Hashable {
 	case quality, audio, subtitles, speed, episodes, more, chapters, syncPlay
 }
 
+/// Menus are native SwiftUI Menus, as in PlayerTopBar.
 @available(tvOS 26.0, *)
 struct TVControlsRow: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// Owned by the root view (which outlives this row): the last focused
-	/// control, restored when the chrome reappears.
+	/// Owned by the root view, which outlives this row.
 	@Binding var lastFocused: TVControl?
 	@ObservedObject var focusCoordinator: TVFocusCoordinator
 	@FocusState private var focusedControl: TVControl?
-	/// While non-nil, every control except this one is out of the focus
-	/// graph. Held for the frame in which the chrome host joins the graph,
-	/// so the engine's geometric repair has exactly one candidate - the
-	/// remembered control - instead of the left-most button. Cleared the
-	/// moment focus lands (below), with a backstop in tvFocusZone.
+	/// See tvFocusZone: every other control is out of the focus graph until focus lands.
 	@State private var focusGate: TVControl?
 
-	/// The control that should own default focus when the row (re)appears:
-	/// the remembered one when it still exists, play/pause otherwise. Fed to
-	/// `.defaultFocus(_:_:priority:)` below, evaluated when the scope takes
-	/// focus — which the coordinator triggers once this host is live.
 	private var defaultFocusTarget: TVControl {
 		guard let lastFocused, isAvailable(lastFocused) else { return .playPause }
 		return lastFocused
 	}
 
-	// The group's queue decides these, and it changes under a focused button
-	// (pressing Next on the second to last item). `.disabled` would take the
-	// button out of the focus graph and move focus to a neighbour, so the
-	// button stays focusable, dims, and drops the press.
+	// The group's queue can change under a focused button. `.disabled` would move focus
+	// to a neighbour, so the button dims and drops the press instead.
 	private var canStepPrevious: Bool {
 		!viewModel.isSyncPlayActive || viewModel.syncPlay?.hasPrevious == true
 	}
@@ -127,23 +103,14 @@ struct TVControlsRow: View {
 					.focused($focusedControl, equals: .nextEpisode)
 					.tvFocusGated(focusGate, TVControl.nextEpisode)
 			}
-			// Grouped with the transport controls rather than the track
-			// selectors: it acts on playback, and the audio-track button on
-			// the right already carries a speaker icon. On a TV the output
-			// volume belongs to the display or the receiver over CEC, so the
-			// app never sees it — this mutes mpv itself, which is also what
-			// drives the automatic subtitles.
+			// The app never sees a TV's volume, so this mutes mpv itself.
 			iconButton(viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill") {
 				viewModel.toggleMute()
 			}
 			.focused($focusedControl, equals: .mute)
 			.tvFocusGated(focusGate, TVControl.mute)
-			// Focus-mode counterpart of TVSkipPill: while the row owns the
-			// remote the pill would just be a non-focusable impostor, so the
-			// skip action lives here instead (the pill shows only with the
-			// chrome hidden). Unmounts when the segment ends — a focus hop to
-			// a neighbor then is accepted; isAvailable() already reroutes the
-			// remembered default to play/pause.
+			// TVSkipPill's counterpart while the row owns the remote; the pill shows only
+			// with the chrome hidden.
 			if let segment = viewModel.activeSegment {
 				Button {
 					viewModel.skipActiveSegment()
@@ -188,8 +155,7 @@ struct TVControlsRow: View {
 					.focused($focusedControl, equals: .audio)
 					.tvFocusGated(focusGate, TVControl.audio)
 			}
-			// Also mounted with no subtitle tracks when remote search is
-			// available — the search entry is then the way to get some.
+			// With search on, even without tracks: search is then the way to get some.
 			if !viewModel.subtitleMenu.isEmpty || viewModel.subtitleSearchEnabled {
 				subtitlesMenu
 					.focused($focusedControl, equals: .subtitles)
@@ -204,17 +170,9 @@ struct TVControlsRow: View {
 				.focused($focusedControl, equals: .more)
 				.tvFocusGated(focusGate, TVControl.more)
 		}
-		// The row's focus memory. `.userInitiated` is load-bearing: at the
-		// default priority the engine's automatic choice (the LEFT-MOST
-		// control) wins and focus visibly slides from there to the
-		// remembered button on every summon. This is also why the older
-		// `prefersDefaultFocus(_:in:)` was dropped — for a FocusState-driven
-		// row it never took effect at all, with or without resetFocus.
-		//
-		// ORDER IS LOAD-BEARING: the grouping modifier must come AFTER
-		// defaultFocus. Reversed, the grouping wins and the preference is
-		// silently ignored — Swiftfin shipped exactly that bug on tvOS
-		// (jellyfin/Swiftfin #2178/#2180) and fixed it by this reordering.
+		// `.userInitiated`: at the default priority the left-most control wins first.
+		// focusSection must come after defaultFocus, or the preference is silently
+		// ignored (jellyfin/Swiftfin #2178).
 		.defaultFocus($focusedControl, defaultFocusTarget, priority: .userInitiated)
 		.focusSection()
 		.onChange(of: focusedControl) { newValue in
@@ -222,27 +180,18 @@ struct TVControlsRow: View {
 				TVFocusLog.log.info(
 					"row focus -> \(String(describing: newValue), privacy: .public)")
 				lastFocused = newValue
-				// Focus has landed: let the rest of the row back into the
-				// focus graph. Adding focusable siblings does not move an
-				// already-held focus, so this is invisible.
+				// Focus landed; new focusable siblings do not move it.
 				focusGate = nil
-				// Navigating the row counts as interaction — keep the chrome
-				// up while the user is moving between buttons.
 				viewModel.scheduleAutoHide()
 			}
 		}
-		// Backstop for `.defaultFocus` above, which Apple documents as
-		// evaluated "when the window first appears" - this row remounts per
-		// summon, which is outside that guarantee. The coordinator now
-		// publishes this BEFORE it touches the focus engine, so in the good
-		// case the write below is the engine's first and only instruction and
-		// there is no left-most pick to slide away from.
+		// `.defaultFocus` holds only when the window appears; this row remounts per summon.
 		.tvFocusZone(
 			.chrome, coordinator: focusCoordinator, focus: $focusedControl,
 			gate: $focusGate, target: { defaultFocusTarget })
 	}
 
-	// MARK: - Native menus (mirror of PlayerTopBar)
+	// MARK: - Native menus
 
 	private var qualityMenu: some View {
 		Menu {
@@ -310,7 +259,6 @@ struct TVControlsRow: View {
 		.accessibilityLabel(viewModel.str("audio", "Audio"))
 	}
 
-	/// Subtitle track picker plus the nested size submenu (iOS parity).
 	private var subtitlesMenu: some View {
 		Menu {
 			trackMenuItems(viewModel.subtitleMenu) { viewModel.selectSubtitle($0) }
@@ -340,9 +288,7 @@ struct TVControlsRow: View {
 			}
 			if viewModel.subtitleSearchEnabled {
 				Button {
-					// The panel is a focus overlay: hide the chrome so its
-					// buttons are the only focusable content while it is up
-					// (closeSubtitleSearch brings the chrome back).
+					// The panel is a focus overlay, so the chrome goes while it shows.
 					viewModel.controlsVisible = false
 					viewModel.openSubtitleSearch()
 				} label: {
@@ -381,11 +327,7 @@ struct TVControlsRow: View {
 		.accessibilityLabel(viewModel.str("speed", "Speed"))
 	}
 
-	/// Direct chapter jumps — iOS keeps this in the More menu; on TV the
-	/// prev/next chapter buttons already advertise chapters, so the list gets
-	/// its own glass button beside them. The current chapter is checkmarked
-	/// (menuRow), which iOS doesn't do — on TV the popup is the only place
-	/// showing where you are.
+	/// Checks the current chapter: on TV the popup is the only place showing it.
 	private var chaptersMenu: some View {
 		Menu {
 			ForEach(Array(viewModel.chapters.enumerated()), id: \.offset) { index, chapter in

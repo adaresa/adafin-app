@@ -1,18 +1,9 @@
 #if os(tvOS)
 import SwiftUI
 
-/// Thin per-host layer roots. NativePlayerViewController stacks one hosting
-/// controller per layer (back-to-front: chrome, status, shelf, subtitle
-/// search, SyncPlay, still watching, error) and TVFocusCoordinator flips exactly one
-/// of the focusable ones into the focus system at a time. Each layer carries
-/// its own transition/animation — the conditions and values mirror the old
-/// single-ZStack root view exactly.
+// One root per layer host; NativePlayerViewController stacks them.
 
-/// Display-only status layer: buffering spinner, technical info, and the
-/// skip pill / countdown card. Nothing here is ever focusable — the pill and
-/// card are actioned via the VC's Select recognizer while the chrome is
-/// hidden; in the full chrome the controls row hosts focusable equivalents.
-/// Its host view stays isUserInteractionEnabled = false permanently.
+/// Never focusable: the pill and card act through the VC's Select recognizer.
 @available(tvOS 26.0, *)
 struct TVStatusLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -26,8 +17,7 @@ struct TVStatusLayerView: View {
 					.scaleEffect(1.6)
 			}
 
-			// Stats for nerds — independent of the chrome, like on iOS. The
-			// shared overlay is phone-sized; scale it up for viewing distance.
+			// The shared overlay is phone-sized; scaled up for viewing distance.
 			if viewModel.showTechnicalInfo {
 				VStack {
 					HStack {
@@ -41,12 +31,7 @@ struct TVStatusLayerView: View {
 				.padding(.leading, TVChromeMetrics.insetH)
 			}
 
-			// Skip pill / countdown card (Select acts on both) stay
-			// actionable while the chrome is hidden, via the VC recognizers.
-			// In the full chrome both yield to the row's focusable Skip /
-			// Next-episode buttons — focus owns the remote there, so a
-			// non-focusable card next to focusable glass buttons reads as a
-			// control that focus can never reach.
+			// In the full chrome the row's focusable buttons replace these.
 			if !viewModel.controlsVisible, !viewModel.showEpisodeList,
 				!viewModel.showSubtitleSearch, !viewModel.showSyncPlayQueue {
 				VStack {
@@ -63,8 +48,6 @@ struct TVStatusLayerView: View {
 						}
 					}
 				}
-				// Right edge on the chrome's margin, so the card/pill lines up
-				// with the controls row that replaces it when the chrome opens.
 				.padding(.trailing, TVChromeMetrics.insetH)
 				.padding(.bottom, TVChromeMetrics.floatingBottomInset)
 			}
@@ -79,7 +62,6 @@ struct TVStatusLayerView: View {
 	}
 }
 
-/// Episode shelf layer (focus zone: .shelf).
 @available(tvOS 26.0, *)
 struct TVShelfLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -100,7 +82,6 @@ struct TVShelfLayerView: View {
 	}
 }
 
-/// Remote subtitle search layer (focus zone: .subtitleSearch).
 @available(tvOS 26.0, *)
 struct TVSubtitleSearchLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -118,7 +99,6 @@ struct TVSubtitleSearchLayerView: View {
 	}
 }
 
-/// The group's queue and modes (focus zone: .syncPlay).
 @available(tvOS 26.0, *)
 struct TVSyncPlayLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -136,8 +116,6 @@ struct TVSyncPlayLayerView: View {
 	}
 }
 
-/// "Are you still watching?" layer (focus zone: .stillWatching) — the
-/// top-most focusable layer, matching its old zIndex(5).
 @available(tvOS 26.0, *)
 struct TVStillWatchingLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -153,9 +131,7 @@ struct TVStillWatchingLayerView: View {
 	}
 }
 
-/// Playback-error layer. Display-only (no Close button on TV — Menu owns
-/// dismissal via the VC recognizer) and stacked above everything, matching
-/// its old last-in-ZStack position.
+/// Display-only: Menu dismisses through the VC recognizer.
 @available(tvOS 26.0, *)
 struct TVErrorLayerView: View {
 	@ObservedObject var viewModel: PlayerViewModel

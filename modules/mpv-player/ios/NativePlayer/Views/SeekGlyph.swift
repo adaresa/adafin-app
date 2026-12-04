@@ -1,11 +1,8 @@
 #if os(iOS) || os(tvOS)
 import SwiftUI
 
-/// A skip glyph that always shows its number. SF Symbols only has numbered
-/// arrows for some intervals (see numberedSeekSymbol), so a skip of 20 or 120
-/// seconds drew a bare arrow. Those now get the plain arrow with the number
-/// drawn in it, sized and placed to match Apple's numbered glyphs. Shared by
-/// the iOS center controls, the double-tap seek pill and the tvOS controls.
+/// SF Symbols numbers only some intervals (numberedSeekSymbol); others get the plain
+/// arrow with the number drawn in, matched to Apple's glyphs.
 struct SeekGlyph: View {
 	/// "gobackward" or "goforward".
 	let prefix: String
@@ -13,14 +10,11 @@ struct SeekGlyph: View {
 	let size: CGFloat
 	var weight: Font.Weight = .semibold
 
-	/// The digits' font size as a share of the glyph size, measured against
-	/// Apple's numbered glyphs (gobackward.30 and goforward.30): at 0.45 the
-	/// drawn digits came out 12 % shorter than Apple's.
+	/// Of the glyph size, measured against gobackward.30 and goforward.30.
 	private static let digitScale: CGFloat = 0.51
 
-	/// How far the digits sit below the circle's centre, as a share of the
-	/// glyph size, so they share Apple's top and baseline. The tvOS row draws
-	/// the glyph at 22 pt, where the iOS share left them against the arrowhead.
+	/// Below the circle's centre, so they share Apple's top and baseline. tvOS draws at
+	/// 22 pt, where the iOS share touches the arrowhead.
 	#if os(tvOS)
 	private static let digitDrop: CGFloat = 0.12
 	#else
@@ -45,8 +39,7 @@ struct SeekGlyph: View {
 							.accessibilityHidden(true)
 					}
 				}
-				// VoiceOver read only the drawn digits ("20"). It now reads the
-				// arrow's own label, as for Apple's numbered glyphs, then the count.
+				// The arrow's own label, then the count, as Apple's numbered glyphs.
 				.accessibilityValue(seekCount(seconds).map(String.init) ?? "")
 		}
 	}

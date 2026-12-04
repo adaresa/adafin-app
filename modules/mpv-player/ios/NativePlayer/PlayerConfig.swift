@@ -1,9 +1,8 @@
 import ExpoModulesCore
 import Foundation
 
-// Config records for the presented native player. The JS coordinator converts
-// all Jellyfin ticks to seconds/ms before handing anything down — native code
-// never sees ticks. Mirrored by modules/mpv-player/src/NativePlayerPresentation.types.ts.
+// Mirrored by modules/mpv-player/src/NativePlayerPresentation.types.ts. JS converts
+// every Jellyfin tick to seconds or ms first.
 
 struct CacheConfigRecord: Record {
 	@Field var enabled: String?        // "auto", "yes", or "no"
@@ -24,19 +23,16 @@ struct StreamConfigRecord: Record {
 	@Field var playMethod: String?     // "DirectPlay" | "DirectStream" | "Transcode"
 	@Field var transcodeReasons: [String] = []
 	@Field var cacheConfig: CacheConfigRecord?
-	/// Source video dimensions (for zoom-to-fill subtitle compensation).
 	@Field var videoWidth: Int?
 	@Field var videoHeight: Int?
 }
 
 struct MetadataRecord: Record {
-	/// Jellyfin item id — identifies whether a load() swap changed the item.
+	/// Tells whether a load() swap changed the item.
 	@Field var itemId: String?
 	@Field var title: String?
-	/// Second header line, e.g. "Series Name · S2E5".
 	@Field var subtitle: String?
 	@Field var artworkUri: String?
-	/// Custom proxy auth headers for `artworkUri`, when it needs them.
 	@Field var artworkHeaders: [String: String]?
 	@Field var isEpisode: Bool = false
 }
@@ -51,9 +47,7 @@ struct MediaSegmentRecord: Record {
 	@Field var type: String = ""
 	@Field var startSec: Double = 0
 	@Field var endSec: Double = 0
-	/// "none" | "ask" | "auto". Resolved on the JS side from the per-type skip
-	/// settings so this player never reads settings and cannot drift from the
-	/// JS players. "none" segments are not sent at all; absent means "ask".
+	/// "ask" | "auto", resolved by JS from the settings; "none" segments are not sent.
 	@Field var skipMode: String = "ask"
 }
 
@@ -63,9 +57,7 @@ struct TrickplayRecord: Record {
 	@Field var tileRows: Int = 0       // Jellyfin TileHeight (tiles per column)
 	@Field var thumbWidth: Double = 0  // px per thumbnail
 	@Field var thumbHeight: Double = 0
-	/// Fully-formed per-sheet URLs, index = sheet index. Online these carry the
-	/// ApiKey query param; offline they are file:// paths. Built by JS so the
-	/// native side needs no URL templating and both cases are uniform.
+	/// Per-sheet URLs built by JS: ApiKey URLs online, file:// paths offline.
 	@Field var sheetUrls: [String] = []
 	@Field var headers: [String: String]?
 }
@@ -75,10 +67,9 @@ struct NextEpisodeRecord: Record {
 	@Field var title: String = ""
 	@Field var subtitle: String?
 	@Field var imageUrl: String?
-	/// 0 = no auto-countdown; show the "Next episode" button only.
+	/// 0 = no countdown, only the button.
 	@Field var countdownSeconds: Double = 0
-	/// The autoplay episode cap is reached: EOF shows the "Still watching?"
-	/// card instead of auto-advancing (countdownSeconds is 0 in that case).
+	/// The autoplay cap is reached: EOF asks "Still watching?" (countdownSeconds is 0).
 	@Field var stillWatchingRequired: Bool = false
 }
 
@@ -86,9 +77,7 @@ struct TrackMenuItemRecord: Record {
 	@Field var label: String = ""
 	@Field var jellyfinIndex: Int = -1
 	@Field var selected: Bool = false
-	/// Burned-in subtitle / audio-change-under-transcode: selecting this item
-	/// forces a stream re-negotiation in JS, so native must not optimistically
-	/// checkmark it — the menu updates when JS pushes updateTrackMenus.
+	/// Selecting it renegotiates the stream in JS, so no optimistic checkmark.
 	@Field var requiresReload: Bool = false
 }
 
@@ -96,8 +85,7 @@ struct TrackMenusRecord: Record {
 	/// Includes the "Off" item (jellyfinIndex = -1), labeled by JS i18n.
 	@Field var subtitles: [TrackMenuItemRecord] = []
 	@Field var audio: [TrackMenuItemRecord] = []
-	/// Max-bitrate options (online only; empty offline). jellyfinIndex carries
-	/// the bitrate in bps, -1 = "Max", -2 = "Auto". Selecting always re-negotiates in JS.
+	/// jellyfinIndex is the bitrate in bps, -1 = "Max", -2 = "Auto". Empty offline.
 	@Field var quality: [TrackMenuItemRecord] = []
 }
 
@@ -106,7 +94,7 @@ struct EpisodeListItemRecord: Record {
 	@Field var title: String = ""
 	@Field var indexNumber: Int?
 	@Field var imageUrl: String?
-	/// 0-100; used to render a watched-progress bar under the thumbnail.
+	/// 0-100.
 	@Field var progressPercent: Double = 0
 	@Field var isCurrent: Bool = false
 }
@@ -116,7 +104,6 @@ struct SubtitleSearchLanguageRecord: Record {
 	@Field var name: String = ""   // Display name from JS i18n
 }
 
-/// One remote subtitle hit (display model; search/download logic stays in JS).
 struct SubtitleSearchResultRecord: Record {
 	@Field var id: String = ""
 	@Field var name: String = ""
@@ -130,7 +117,6 @@ struct SubtitleSearchResultRecord: Record {
 	@Field var aiTranslated: Bool = false
 }
 
-/// Pushed by JS to drive the subtitle-search sheet through its states.
 struct SubtitleSearchStateRecord: Record {
 	/// "idle" | "searching" | "results" | "error" | "downloading" | "applied"
 	@Field var status: String = "idle"
@@ -168,19 +154,10 @@ struct UIOptionsRecord: Record {
 	@Field var pinchToZoomEnabled: Bool = true
 	@Field var doubleTapToSeekEnabled: Bool = false
 	@Field var confirmExitEnabled: Bool = true
-	/// Remote subtitle search (online sessions with an API only).
 	@Field var subtitleSearchEnabled: Bool = false
 	@Field var subtitleSearchLanguages: [SubtitleSearchLanguageRecord] = []
 	@Field var subtitleSearchDefaultLanguage: String = "eng"
-	/// Localized UI labels from JS i18n (keys: skipIntro, skipCredits,
-	/// nextEpisode, playNow, cancel, episodes, speed, audio, subtitles,
-	/// chapters, technicalInfo, playbackError, close, off, quality,
-	/// subtitleSize, subtitleSync, audioSync, volumeBoost, rotate,
-	/// lockControls, unlock, zoomToFill, stillWatching, continueWatching,
-	/// goBack, endsAt, stop, stopPlayback, stopPlayingTitle,
-	/// stopPlayingConfirm — endsAt carries a %TIME% placeholder,
-	/// stopPlayingTitle a %TITLE% placeholder). Native falls
-	/// back to English for missing keys.
+	/// Labels from JS i18n; a missing key falls back to English.
 	@Field var strings: [String: String] = [:]
 }
 
@@ -189,7 +166,6 @@ struct SyncPlayPlaylistItemRecord: Record {
 	@Field var playlistItemId: String = ""
 	@Field var title: String = ""
 	@Field var subtitle: String?
-	/// Poster, loaded with the config's image headers.
 	@Field var imageUrl: String?
 }
 
@@ -223,8 +199,7 @@ struct PlayerPresentConfigRecord: Record {
 	@Field var syncPlay: SyncPlayStateRecord?
 	@Field var stream: StreamConfigRecord = StreamConfigRecord()
 	@Field var metadata: MetadataRecord?
-	/// Custom proxy auth headers for the thumbnails the player loads itself
-	/// (episode list, next episode). Same server as the stream.
+	/// Proxy auth headers for the thumbnails the player loads itself.
 	@Field var imageHeaders: [String: String]?
 	@Field var chapters: [ChapterRecord] = []
 	@Field var segments: [MediaSegmentRecord] = []
@@ -234,14 +209,12 @@ struct PlayerPresentConfigRecord: Record {
 	@Field var tracks: TrackMenusRecord?
 	@Field var subtitleStyle: SubtitleStyleRecord?
 	@Field var ui: UIOptionsRecord = UIOptionsRecord()
-	/// Which engine decodes the stream ("mpv" | "exoplayer"). iOS builds mpv
-	/// only: the module refuses any other name (NativeEngineKind) rather than
-	/// running mpv in its place.
+	/// iOS builds mpv only and refuses any other name (NativeEngineKind).
 	@Field var engine: String?
 }
 
 extension StreamConfigRecord {
-	/// Convert to the engine's load config. Returns nil for an unparseable URL.
+	/// nil for an unparseable URL.
 	func toVideoLoadConfig() -> VideoLoadConfig? {
 		guard let videoURL = URL(string: url) else { return nil }
 		var config = VideoLoadConfig(

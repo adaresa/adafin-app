@@ -1,8 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// Skip pill for the segment the position is in (intro, credits, recap,
-/// commercial or preview), visible even when the rest of the chrome is hidden.
+/// Visible even when the rest of the chrome is hidden.
 struct SkipSegmentButton: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	let segment: MediaSegmentRecord

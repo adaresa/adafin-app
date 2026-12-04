@@ -1,10 +1,6 @@
 import UIKit
 
-/// Fetches Jellyfin trickplay tile sheets (JPEG grids) and crops individual
-/// scrub-preview thumbnails out of them. Tile math is a port of
-/// hooks/useTrickplay.ts::calculateTrickplayTile. Sheet URLs are fully formed
-/// by JS (online: ApiKey in the query; offline: file:// paths), so fetching is
-/// uniform here.
+/// Crops thumbnails out of trickplay sheets. Tile math as in hooks/useTrickplay.ts.
 actor TrickplayProvider {
 	private let config: TrickplayRecord
 	private let cache = NSCache<NSNumber, UIImage>()
@@ -13,13 +9,11 @@ actor TrickplayProvider {
 
 	init(config: TrickplayRecord) {
 		self.config = config
-		// Decoded sheets are big (grid JPEGs); cap by pixel cost ≈ 50 MB.
+		// Decoded sheets are big; ≈ 50 MB of pixels.
 		cache.totalCostLimit = 50 * 1024 * 1024
 
 		let sessionConfig = URLSessionConfiguration.default
-		// Previews are disposable: fail fast so a stalled fetch doesn't pin
-		// the shared inflight task (and blank a whole sheet's worth of
-		// thumbnails) for the 60s default timeout — the next scrub retries.
+		// Fail fast: a stalled fetch pins the shared task and blanks a whole sheet.
 		sessionConfig.timeoutIntervalForRequest = 10
 		sessionConfig.timeoutIntervalForResource = 20
 		if let headers = config.headers, !headers.isEmpty {
@@ -42,8 +36,7 @@ actor TrickplayProvider {
 		return config.thumbWidth / config.thumbHeight
 	}
 
-	/// Bucket a position to its tile index — views use this as a task id so
-	/// requests naturally debounce to one per tile while scrubbing.
+	/// A task id, so requests debounce to one per tile.
 	nonisolated func tileIndex(forSeconds seconds: Double) -> Int {
 		guard isAvailable else { return 0 }
 		return max(0, Int((seconds * 1000) / config.intervalMs))
@@ -64,13 +57,11 @@ actor TrickplayProvider {
 
 		guard let sheet = await sheetImage(at: sheetIndex) else { return nil }
 
-		// Warm the neighbors so continued scrubbing doesn't stall on fetches.
 		prefetchSheet(at: sheetIndex + 1)
 		prefetchSheet(at: sheetIndex - 1)
 
 		guard let cgSheet = sheet.cgImage else { return nil }
-		// Crop in pixel space (cgImage), clamped for the final partially
-		// filled sheet.
+		// Pixel space, clamped for a partly filled last sheet.
 		let cropRect = CGRect(
 			x: Double(col) * config.thumbWidth,
 			y: Double(row) * config.thumbHeight,
