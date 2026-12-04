@@ -35,7 +35,7 @@ import {
 
 export interface ManhwaCardOptions {
   t: TFunction;
-  /** The headers a cover needs (`ManhwaSession.imageHeaders`). */
+  /** The headers a cover needs (`ManhwaTransport.imageHeaders`). */
   imageHeaders?: (uri: string) => Record<string, string> | undefined;
   /** The request budget a cover's first load waits for (`manhwaLimiter.run`). */
   admit?: CardImage["admit"];

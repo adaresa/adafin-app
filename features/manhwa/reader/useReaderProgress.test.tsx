@@ -31,6 +31,7 @@ const setup = (
   openedAt: number,
   nextChapter?: { bookId: string; number: string; pages: number },
   client = new QueryClient(),
+  pages: ReaderPage[] = PAGES,
 ) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -41,7 +42,7 @@ const setup = (
         scope: SCOPE,
         bookId: "BOOK1",
         seriesId: "SERIES1",
-        pages: PAGES,
+        pages,
         openedAt,
         chapterNumber: "52",
         nextChapter,
@@ -78,8 +79,6 @@ describe("useReaderProgress", () => {
       bookId: "BOOK1",
       seriesId: "SERIES1",
       pagesCount: 10,
-      href: "3.jpg",
-      mediaType: "image/jpeg",
     });
   });
 
@@ -242,7 +241,7 @@ describe("withReadProgress", () => {
     expect(read.progress).toEqual({ page: 10, completed: true, readDate });
   });
 
-  test("reading a finished chapter again puts it back in progress, as Komga does", () => {
+  test("reading a finished chapter again puts it back in progress, as the server does", () => {
     const finished = chapter("BOOK1", { page: 10, completed: true });
     const [read] =
       withReadProgress([finished], {
@@ -259,5 +258,51 @@ describe("withReadProgress", () => {
     const read = { bookId: "BOOK1", page: 3, pagesCount: 10, readDate };
     expect(withReadProgress(list, read)).toBe(list);
     expect(withReadProgress(undefined, read)).toBeUndefined();
+  });
+});
+
+describe("useReaderProgress over tiles", () => {
+  // Three pages: the second cut into three tiles.
+  const TILES: ReaderPage[] = [1, 2, 2, 2, 3].map((page, index) => ({
+    number: index + 1,
+    page,
+    version: "v1",
+    fileName: "",
+    mediaType: "image/jpeg",
+    width: 720,
+    height: 1500,
+  }));
+
+  test("records the page a tile was cut from, and counts pages, not tiles", async () => {
+    const { result } = await setup(1, undefined, undefined, TILES);
+    result.current.onUserScroll();
+    result.current.onPosition(3);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(mockRecordProgress.mock.calls[0][0]).toMatchObject({
+      position: 2,
+      pagesCount: 3,
+    });
+    expect(mockRemember.mock.calls[0][0]).toMatchObject({ page: 2, pages: 3 });
+  });
+
+  test("moving between tiles of one page writes nothing new", async () => {
+    const { result } = await setup(1, undefined, undefined, TILES);
+    result.current.onUserScroll();
+    result.current.onPosition(2);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    result.current.onPosition(4);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(positions()).toEqual([2]);
+  });
+
+  test("the last tile finishes the chapter", async () => {
+    const { result } = await setup(1, undefined, undefined, TILES);
+    result.current.onUserScroll();
+    result.current.onPosition(5);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(mockRecordProgress.mock.calls[0][0]).toMatchObject({
+      position: 3,
+      pagesCount: 3,
+    });
   });
 });

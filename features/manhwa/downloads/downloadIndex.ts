@@ -41,13 +41,18 @@ export interface DownloadJob {
   reason?: FailReason;
   /** When it was queued; the queue runs oldest first. */
   queuedAt: string;
+  /**
+   * The chapter version the partial folder's tiles belong to. Tiles of
+   * another version are discarded, never mixed into this one.
+   */
+  version?: string;
 }
 
 /** The chapter as committed to disk. */
 export interface ChapterCopy {
   pagesCount: number;
-  /** The server's file hash when it was downloaded, to spot a new edition. */
-  fileHash?: string;
+  /** The chapter version of the tiles on disk, to spot a new edition. */
+  version?: string;
   sizeBytes: number;
   downloadedAt: string;
 }
@@ -67,9 +72,9 @@ export interface DownloadRecord {
   coverUrl?: string;
   number: string;
   numberSort: number;
-  /** The server's page count and hash when last seen. */
+  /** The server's page count and version when last seen. */
   pagesCount: number;
-  fileHash?: string;
+  version?: string;
   job?: DownloadJob;
   copy?: ChapterCopy;
   /** The copy is an older edition than the server's. */
@@ -242,27 +247,28 @@ export const downloadStatus = (
   return "none";
 };
 
+/** The copy on disk is an older edition than the server's chapter. */
+const isStale = (copy: ChapterCopy | undefined, chapter: Chapter) =>
+  Boolean(copy?.version && chapter.version && copy.version !== chapter.version);
+
 /**
  * What the server's chapter list says about a downloaded chapter: its
- * current number, page count and hash, its reading progress, and whether the
- * copy on disk is an older edition. Undefined when nothing changes.
+ * current number, page count and version, its reading progress, and
+ * whether the copy on disk is an older edition. Undefined when nothing
+ * changes. A list without page counts keeps the count already known.
  */
 export const reconcileRecord = (
   record: DownloadRecord,
   chapter: Chapter,
   seriesTitle?: string,
 ): DownloadRecord | undefined => {
-  const stale = Boolean(
-    record.copy?.fileHash &&
-      chapter.fileHash &&
-      record.copy.fileHash !== chapter.fileHash,
-  );
+  const stale = isStale(record.copy, chapter);
   const next: DownloadRecord = {
     ...record,
     number: chapter.number,
     numberSort: chapter.numberSort,
-    pagesCount: chapter.pagesCount,
-    ...(chapter.fileHash ? { fileHash: chapter.fileHash } : {}),
+    pagesCount: chapter.pagesCount || record.pagesCount,
+    ...(chapter.version ? { version: chapter.version } : {}),
     ...(seriesTitle ? { seriesTitle } : {}),
     stale,
     serverProgress: chapter.progress,
@@ -284,7 +290,7 @@ export const offlineChapters = (
       number: record.number,
       numberSort: record.numberSort,
       pagesCount: record.copy?.pagesCount ?? record.pagesCount,
-      ...(record.copy?.fileHash ? { fileHash: record.copy.fileHash } : {}),
+      ...(record.copy?.version ? { version: record.copy.version } : {}),
       ...(record.serverProgress ? { progress: record.serverProgress } : {}),
     }));
 

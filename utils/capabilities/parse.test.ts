@@ -9,18 +9,11 @@ import { withCapabilitySeerrUrl } from "./seerr";
 
 const DOC_URL = "https://media.example.com/adafin/v1/capabilities";
 
-// The document production serves today (probed 2026-12-01).
+// The Adafin plugin's document, with manhwa switched on.
 const PRODUCTION = {
   schema: 1,
   features: {
-    manhwa: {
-      api: 1,
-      exchange: "/manhwa-auth/native/exchange",
-      library: "/manhwa-auth/v1/library",
-      komga: "/manhwa/api/v1",
-      offline: true,
-      maxConcurrentRequests: 4,
-    },
+    manhwa: { api: 2, base: "manhwa", maxConcurrentRequests: 4 },
     seerr: { url: "https://seerr.example.com" },
   },
 };
@@ -31,15 +24,13 @@ const ok = (body: unknown) => ({
 });
 
 describe("classifyCapabilitiesResponse", () => {
-  test("reads the production document, resolving paths on the same origin", () => {
+  test("reads the plugin's document, resolving manhwa against it", () => {
     expect(classifyCapabilitiesResponse(ok(PRODUCTION), DOC_URL)).toEqual({
       kind: "document",
       capabilities: {
         manhwa: {
-          api: 1,
-          exchangeUrl: "https://media.example.com/manhwa-auth/native/exchange",
-          libraryUrl: "https://media.example.com/manhwa-auth/v1/library",
-          komgaUrl: "https://media.example.com/manhwa/api/v1",
+          api: 2,
+          baseUrl: "https://media.example.com/adafin/v1/manhwa",
           offline: true,
           maxConcurrentRequests: 4,
         },
@@ -54,28 +45,19 @@ describe("classifyCapabilitiesResponse", () => {
     expect(docUrl).toBe("https://host.example/jellyfin/adafin/v1/capabilities");
     const result = classifyCapabilitiesResponse(ok(PRODUCTION), docUrl);
     expect(
-      result.kind === "document" && result.capabilities.manhwa?.libraryUrl,
-    ).toBe("https://host.example/manhwa-auth/v1/library");
+      result.kind === "document" && result.capabilities.manhwa?.baseUrl,
+    ).toBe("https://host.example/jellyfin/adafin/v1/manhwa");
   });
 
   test("relative paths resolve against the document's own URL (RFC 3986)", () => {
-    const doc = {
-      schema: 1,
-      features: {
-        manhwa: {
-          api: 1,
-          exchange: "x",
-          library: "../lib",
-          komga: "//other.example/k/",
-        },
-      },
-    };
-    const result = parseCapabilitiesDocument(doc, DOC_URL);
-    expect(result?.manhwa).toMatchObject({
-      exchangeUrl: "https://media.example.com/adafin/v1/x",
-      libraryUrl: "https://media.example.com/adafin/lib",
-      komgaUrl: "https://other.example/k",
-    });
+    const base = (value: string) =>
+      parseCapabilitiesDocument(
+        { schema: 1, features: { manhwa: { api: 2, base: value } } },
+        DOC_URL,
+      )?.manhwa?.baseUrl;
+    expect(base("../m/")).toBe("https://media.example.com/adafin/m");
+    expect(base("/m")).toBe("https://media.example.com/m");
+    expect(base("//other.example/k/")).toBe("https://other.example/k");
   });
 
   test.each([
@@ -113,8 +95,8 @@ describe("classifyCapabilitiesResponse", () => {
       },
       DOC_URL,
     );
-    expect(result?.manhwa?.exchangeUrl).toBe(
-      "https://media.example.com/manhwa-auth/native/exchange",
+    expect(result?.manhwa?.baseUrl).toBe(
+      "https://media.example.com/adafin/v1/manhwa",
     );
     expect(Object.keys(result ?? {}).sort()).toEqual([
       "manhwa",
@@ -127,20 +109,29 @@ describe("classifyCapabilitiesResponse", () => {
     const result = parseCapabilitiesDocument(
       {
         schema: 1,
-        features: { manhwa: { ...PRODUCTION.features.manhwa, api: 2 } },
+        features: { manhwa: { ...PRODUCTION.features.manhwa, api: 3 } },
       },
       DOC_URL,
     );
     expect(result).toEqual({ manhwaNeedsUpdate: true });
   });
 
-  test("drops manhwa when a path it needs is missing or not http(s)", () => {
+  test("drops manhwa without a usable base, or at an api other than 2", () => {
     for (const manhwa of [
-      { ...PRODUCTION.features.manhwa, exchange: undefined },
-      { ...PRODUCTION.features.manhwa, library: "" },
-      { ...PRODUCTION.features.manhwa, komga: "javascript:alert(1)" },
-      { ...PRODUCTION.features.manhwa, api: "1" },
+      { ...PRODUCTION.features.manhwa, base: undefined },
+      { ...PRODUCTION.features.manhwa, base: "" },
+      { ...PRODUCTION.features.manhwa, base: "javascript:alert(1)" },
+      { ...PRODUCTION.features.manhwa, api: "2" },
+      {
+        api: 1,
+        exchange: "/manhwa-auth/native/exchange",
+        library: "/manhwa-auth/v1/library",
+        komga: "/manhwa/api/v1",
+      },
     ]) {
+      expect(
+        parseCapabilitiesDocument({ schema: 1, features: { manhwa } }, DOC_URL),
+      ).toEqual(expect.objectContaining({ manhwaNeedsUpdate: false }));
       expect(
         parseCapabilitiesDocument({ schema: 1, features: { manhwa } }, DOC_URL)
           ?.manhwa,

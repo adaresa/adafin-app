@@ -1,20 +1,30 @@
+import type { Api } from "@jellyfin/sdk";
 import { QueryClient } from "@tanstack/react-query";
 import { Limiter } from "@/features/manhwa/session/limiter";
-import type { ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
+import type { ManhwaTransport } from "@/features/manhwa/session/transport";
+import { api2Source } from "@/features/manhwa/source/api2";
 import { prefetchChapterStart } from "./prefetch";
 
-const KOMGA = "https://media.example.com/manhwa/api/v1";
-const PAGE_LIST = [1, 2, 3, 4].map((number) => ({
-  number,
-  fileName: `${number}.jpg`,
-  mediaType: "image/jpeg",
-}));
+const JELLYFIN = "https://media.example.com/jellyfin";
+const BASE = `${JELLYFIN}/adafin/v1/manhwa`;
+// Four pages of one tile each.
+const TILES = {
+  version: "v",
+  pages: 4,
+  tiles: [0, 1, 2, 3].map((page) => ({ page, width: 720, height: 1000 })),
+};
+const tile = (bookId: string, index: number) =>
+  `${BASE}/chapters/${bookId}/tiles/${index}?v=v`;
 
-const setup = (requestJson = jest.fn().mockResolvedValue(PAGE_LIST)) => {
+const setup = (requestJson = jest.fn().mockResolvedValue(TILES)) => {
   const queryClient = new QueryClient();
-  const session = { requestJson } as unknown as ManhwaSession;
+  const session = { requestJson } as unknown as ManhwaTransport;
   const fetchToCache = jest.fn().mockResolvedValue(true);
-  const context = { session, komgaUrl: KOMGA, server: "s", userId: "u" };
+  const source = api2Source(
+    { api: 2, baseUrl: BASE, offline: true, maxConcurrentRequests: 4 },
+    { basePath: JELLYFIN } as Api,
+  );
+  const context = { session, source, server: "s", userId: "u" };
   return { queryClient, requestJson, fetchToCache, context };
 };
 
@@ -35,8 +45,8 @@ test("loads the chapter's page list, then the page it opens at, at normal priori
   });
 
   expect(requestJson).toHaveBeenCalledTimes(1);
-  expect(requestJson.mock.calls[0][0]).toBe(`${KOMGA}/books/BOOK1/pages`);
-  expect(fetchToCache.mock.calls).toEqual([[`${KOMGA}/books/BOOK1/pages/3`]]);
+  expect(requestJson.mock.calls[0][0]).toBe(`${BASE}/chapters/BOOK1/pages`);
+  expect(fetchToCache.mock.calls).toEqual([[tile("BOOK1", 2)]]);
   expect(run.mock.calls[0][1]).toMatchObject({ priority: "normal" });
   // The reader finds the list in the cache.
   expect(
@@ -62,10 +72,7 @@ test("without a page, or past the end, it loads the first or the last page", asy
     fetchToCache,
   });
 
-  expect(fetchToCache.mock.calls).toEqual([
-    [`${KOMGA}/books/B/pages/1`],
-    [`${KOMGA}/books/B/pages/4`],
-  ]);
+  expect(fetchToCache.mock.calls).toEqual([[tile("B", 0)], [tile("B", 3)]]);
   queryClient.clear();
 });
 

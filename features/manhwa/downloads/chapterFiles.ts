@@ -50,6 +50,8 @@ export interface ChapterFiles {
   removePartial(owner: string, bookId: string): void;
   /** Removes every account's folder except `owner`'s. */
   removeOwnersExcept(owner: string): void;
+  /** Removes every account's chapters; whether the store is gone. */
+  removeAll(): boolean;
   coverUri(owner: string, seriesId: string): string;
   hasCover(owner: string, seriesId: string): boolean;
   removeCover(owner: string, seriesId: string): void;
@@ -203,6 +205,12 @@ export const expoChapterFiles: ChapterFiles = {
         if (user.name !== userSegment) deleteIfExists(user);
       }
     }
+  },
+
+  removeAll: () => {
+    const root = storeRoot();
+    deleteIfExists(root);
+    return !root.exists;
   },
 
   coverUri: (owner, seriesId) => {

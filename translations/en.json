@@ -1643,6 +1643,8 @@
       "tap_to_retry": "Tap to retry",
       "chapter_changed_title": "This chapter changed on the server",
       "chapter_changed_message": "It was updated or removed since you opened it.",
+      "chapter_unreadable_title": "This chapter can't be read",
+      "chapter_unreadable_message": "Your server couldn't open its pages.",
       "reload_chapter": "Reload chapter",
       "chapters": "Chapters",
       "chapter_short": "Ch. {{number}}",

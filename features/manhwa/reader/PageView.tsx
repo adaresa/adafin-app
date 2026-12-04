@@ -12,8 +12,17 @@ import { Loader } from "@/components/Loader";
 import { Neutral } from "@/features/manhwa/library/styles";
 import { perfEnd, perfStep } from "@/utils/perf/trace";
 import type { PageLoader } from "./pageLoader";
-import { pageRetryDelay, type ReaderPage, statusTops } from "./pages";
-import type { PageFailure } from "./probe";
+import {
+  pageRetryDelay,
+  type ReaderPage,
+  sourcePage,
+  statusTops,
+} from "./pages";
+import {
+  type ChapterFailure,
+  isChapterFailure,
+  type PageFailure,
+} from "./probe";
 
 /**
  * Times a cached image may fail to draw before the page offers a tap: a file
@@ -46,6 +55,7 @@ type Status = "loading" | "ready" | "waiting" | "gave_up";
 
 interface Props {
   page: ReaderPage;
+  /** The chapter's source pages, for the label. */
   count: number;
   uri: string;
   /** The page's downloaded file, drawn instead of fetching `uri`. */
@@ -60,7 +70,7 @@ interface Props {
   probe: (uri: string) => Promise<PageFailure>;
   /** Bumped on foreground, reconnect and a new session: failed pages retry. */
   retryEpoch: number;
-  onChapterFailure: (failure: "chapter_changed" | "no_access") => void;
+  onChapterFailure: (failure: ChapterFailure) => void;
   /** Height over width of a page the server gave no size for. */
   onMeasured: (page: number, ratio: number) => void;
   onTap: (pageY: number) => void;
@@ -108,7 +118,7 @@ export const PageView = memo(function PageView({
     const fail = async () => {
       const failure = await probe(uri);
       if (cancelled) return;
-      if (failure.kind === "chapter_changed" || failure.kind === "no_access") {
+      if (isChapterFailure(failure)) {
         setStatus("gave_up");
         onChapterFailure(failure.kind);
         return;
@@ -179,7 +189,7 @@ export const PageView = memo(function PageView({
       onPress={(event: GestureResponderEvent) => onTap(event.nativeEvent.pageY)}
       accessible
       accessibilityLabel={t("adafin.reader.page_label", {
-        page: page.number,
+        page: sourcePage(page),
         count,
       })}
       accessibilityHint={t("adafin.reader.toggle_hint")}
@@ -229,7 +239,7 @@ export const PageView = memo(function PageView({
               {...copyProps(index)}
             >
               <Loader />
-              <Text style={styles.number}>{page.number}</Text>
+              <Text style={styles.number}>{sourcePage(page)}</Text>
             </View>
           ))
         : null}
@@ -241,7 +251,7 @@ export const PageView = memo(function PageView({
               {...copyProps(index)}
             >
               <Text style={styles.failed}>
-                {t("adafin.reader.page_failed", { page: page.number })}
+                {t("adafin.reader.page_failed", { page: sourcePage(page) })}
               </Text>
               <Pressable
                 onPress={retry}

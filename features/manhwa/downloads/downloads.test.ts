@@ -1,6 +1,8 @@
 import type { NetInfoState } from "@react-native-community/netinfo";
+import { MANHWA_DOWNLOADS_PURGE_STORAGE_KEY } from "@/constants/Manhwa";
 import type { ProgressEntry } from "@/features/manhwa/progress/progressQueue";
 import { userAtom } from "@/utils/atoms/api";
+import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import { ownerKey } from "./downloadIndex";
 import {
@@ -18,6 +20,7 @@ jest.mock("./chapterFiles", () => ({
   expoChapterFiles: {
     remove: jest.fn(),
     removeOwnersExcept: jest.fn(),
+    removeAll: jest.fn(() => true),
     removePartial: jest.fn(),
     removeCover: jest.fn(),
     freeBytes: () => 10 * 1024 ** 3,
@@ -27,7 +30,11 @@ jest.mock("./chapterFiles", () => ({
 }));
 
 const { expoChapterFiles } = jest.requireMock("./chapterFiles") as {
-  expoChapterFiles: { remove: jest.Mock; removeOwnersExcept: jest.Mock };
+  expoChapterFiles: {
+    remove: jest.Mock;
+    removeOwnersExcept: jest.Mock;
+    removeAll: jest.Mock;
+  };
 };
 
 const JESS = ownerKey("server-1", "user-jess");
@@ -96,6 +103,21 @@ describe("whose downloads", () => {
     purgeOtherAccounts(JESS);
     expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
     expect(expoChapterFiles.remove).not.toHaveBeenCalled();
+    expect(expoChapterFiles.removeAll).not.toHaveBeenCalled();
+  });
+
+  test("after the migration that dropped the bridge's downloads, the next sign-in deletes their files once", () => {
+    storage.set(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY, true);
+    expoChapterFiles.removeAll.mockReturnValueOnce(false);
+    purgeOtherAccounts(ROOT);
+    // Not gone yet: tried again at the next sign-in.
+    expect(storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)).toBe(true);
+    purgeOtherAccounts(ROOT);
+    purgeOtherAccounts(ROOT);
+    expect(expoChapterFiles.removeAll).toHaveBeenCalledTimes(2);
+    expect(storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)).toBe(
+      undefined,
+    );
   });
 });
 
@@ -139,8 +161,6 @@ describe("onReadSettled", () => {
     position,
     pagesCount: 10,
     modified: "2026-12-01T12:00:00.000Z",
-    href: "010.jpg",
-    mediaType: "image/jpeg",
   });
 
   beforeEach(() => signIn("user-jess"));

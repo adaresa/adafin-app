@@ -25,7 +25,6 @@ import {
   HOME_STALE_MS,
   HOME_VIDEO_FETCH_LIMIT,
 } from "@/constants/Home";
-import { parseLibrary } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import {
   manhwaRetryDelay,
@@ -385,11 +384,7 @@ export const useHomeFeed = (): HomeFeedState => {
     retry: retryManhwaQuery,
     retryDelay: manhwaRetryDelay,
     queryFn: async ({ signal }) => {
-      const url = manhwa.feature!.libraryUrl;
-      const series = parseLibrary(
-        await manhwa.session!.requestJson(url, { signal }),
-        url,
-      );
+      const series = await manhwa.source!.fetchLibrary(manhwa.session!, signal);
       // Read opens at once on what Home just read.
       queryClient.setQueryData(
         manhwaQueryKeys.library(manhwa.server, manhwa.userId),

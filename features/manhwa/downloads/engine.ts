@@ -18,8 +18,12 @@
  *   tests without a device.
  */
 import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/constants/Manhwa";
-import type { ReaderPage } from "@/features/manhwa/reader/pages";
-import { pageRetryDelay } from "@/features/manhwa/reader/pages";
+import {
+  expectedBytes,
+  pageRetryDelay,
+  type ReaderPage,
+  sourcePageCount,
+} from "@/features/manhwa/reader/pages";
 import type { ChapterFiles } from "./chapterFiles";
 import type {
   DownloadIndex,
@@ -71,7 +75,10 @@ export interface EngineDeps {
   renewSession(url: string): Promise<boolean>;
   classifyPagesError(error: unknown): RequestOutcome;
   classifyPageError(error: unknown): RequestOutcome;
-  pageUrl(bookId: string, page: number): string;
+  /** Where the chapter's image list is asked for (checked after a 401). */
+  pagesUrl(bookId: string): string;
+  /** Where one image of the chapter's list is fetched. */
+  pageUrl(bookId: string, page: ReaderPage): string;
   /** Pages downloaded at once: the server's request budget. */
   concurrency(): number;
   sleep(ms: number, signal: AbortSignal): Promise<void>;
@@ -123,6 +130,9 @@ export const classifyStatus = (status: number | undefined): RequestOutcome => {
   if (status === 401) return { kind: "renew" };
   if (status === 403) return { kind: "fail", reason: "forbidden" };
   if (status === 404 || status === 410) return { kind: "fail", reason: "gone" };
+  // The server cannot read the chapter (chapter_unreadable): asking
+  // again gets the same answer.
+  if (status === 422) return { kind: "fail", reason: "failed" };
   // Network errors, timeouts, 408, 429 and 5xx: worth another try.
   return { kind: "retry" };
 };
@@ -203,7 +213,14 @@ export class DownloadEngine {
           ...(current?.serverProgress
             ? { serverProgress: current.serverProgress }
             : {}),
-          job: { state: "queued", queuedAt },
+          job: {
+            state: "queued",
+            queuedAt,
+            // The partial folder's tiles stay usable unless it was cleared.
+            ...(current?.job?.version && !current.stale
+              ? { version: current.job.version }
+              : {}),
+          },
         };
       });
     });
@@ -215,7 +232,11 @@ export class DownloadEngine {
   retry(owner: string, bookId: string) {
     this.#setJob(owner, bookId, (job) =>
       job?.state === "failed"
-        ? { state: "queued", queuedAt: this.#deps.now().toISOString() }
+        ? {
+            state: "queued",
+            queuedAt: this.#deps.now().toISOString(),
+            ...(job.version ? { version: job.version } : {}),
+          }
         : job,
     );
     this.kick();
@@ -415,17 +436,32 @@ export class DownloadEngine {
         signal,
         () => deps.fetchPages(bookId, signal),
         deps.classifyPagesError,
-        deps.pageUrl(bookId, 1),
+        deps.pagesUrl(bookId),
       );
       if (pages.length === 0) throw new JobFailure("gone");
+
+      // Tiles belong to one version of the chapter: tiles left from
+      // another (the file was replaced while this one waited) are dropped.
+      const version = pages[0]?.version;
+      if (deps.index.get(owner, bookId)?.job?.version !== version) {
+        deps.files.removePartial(owner, bookId);
+        this.#setJob(owner, bookId, (job) => {
+          if (!job) return job;
+          const next = { ...job };
+          if (version) next.version = version;
+          else delete next.version;
+          return next;
+        });
+      }
 
       const todo = pages.filter(
         (page) => !deps.files.hasPartialPage(owner, bookId, pageFileName(page)),
       );
       const needed = todo.reduce((sum, page) => sum + (page.sizeBytes ?? 0), 0);
+      const expected = todo.reduce((sum, page) => sum + expectedBytes(page), 0);
       const margin =
         deps.spaceMarginBytes ?? MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES;
-      if (deps.files.freeBytes() < needed + margin) {
+      if (deps.files.freeBytes() < expected + margin) {
         throw new JobFailure("no_space");
       }
 
@@ -447,6 +483,8 @@ export class DownloadEngine {
 
       if (signal.aborted) throw abortError(signal);
       const downloadedAt = deps.now().toISOString();
+      // Source pages, not images: tall pages are cut into tiles.
+      const pagesCount = sourcePageCount(pages);
       const current = deps.index.get(owner, bookId) ?? record;
       const manifest = buildManifest(
         {
@@ -455,8 +493,8 @@ export class DownloadEngine {
           seriesTitle: current.seriesTitle,
           number: current.number,
           numberSort: current.numberSort,
-          pagesCount: pages.length,
-          ...(current.fileHash ? { fileHash: current.fileHash } : {}),
+          pagesCount,
+          ...(version ? { chapterVersion: version } : {}),
           downloadedAt,
         },
         pages,
@@ -467,11 +505,11 @@ export class DownloadEngine {
         if (!latest) return latest;
         const next: DownloadRecord = {
           ...latest,
-          pagesCount: pages.length,
+          pagesCount,
           stale: false,
           copy: {
-            pagesCount: pages.length,
-            ...(latest.fileHash ? { fileHash: latest.fileHash } : {}),
+            pagesCount,
+            ...(version ? { version } : {}),
             sizeBytes: manifest.sizeBytes,
             downloadedAt,
           },
@@ -529,7 +567,7 @@ export class DownloadEngine {
     const worker = async () => {
       while (next < pages.length && !inner.signal.aborted) {
         const page = pages[next++];
-        const url = deps.pageUrl(bookId, page.number);
+        const url = deps.pageUrl(bookId, page);
         await this.#withRetry(
           inner.signal,
           async () => {

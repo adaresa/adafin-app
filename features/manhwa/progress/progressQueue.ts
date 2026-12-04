@@ -4,11 +4,10 @@
  * - One entry per book and account: a newer read of the same book replaces
  *   the queued one, an older one is ignored, so only the latest read of each
  *   book is ever sent.
- * - Flushing sends the oldest read first, one at a time, as
- *   `PUT <komga>/books/{id}/progression` with the read's own time as
- *   `modified`. The server keeps a write only when that time is after its
- *   stored read, so a stale read can never overwrite a newer one: it answers
- *   409 and the entry is dropped.
+ * - Flushing sends the oldest read first, one at a time, with the read's own
+ *   time (`progressSenders.ts`). A read older than the server's is not sent,
+ *   so a stale read can never overwrite a newer one: it counts as a 409 and
+ *   the entry is dropped.
  * - A temporary failure keeps the entry and stops the pass; the caller decides
  *   when to try again.
  *
@@ -28,9 +27,6 @@ export interface ProgressEntry {
   pagesCount: number;
   /** When the page was read, the device's time in ISO 8601 with milliseconds. */
   modified: string;
-  /** The page's file name and media type, for the progression locator. */
-  href: string;
-  mediaType: string;
 }
 
 export interface ProgressStore {
@@ -100,7 +96,7 @@ export type ProgressSendResult =
   | { kind: "status"; status: number }
   /** 502, 503, 504 or no network: try again later. */
   | { kind: "unavailable"; retryAfterMs?: number }
-  /** No usable session right now (signed out, refused, re-exchange failed). */
+  /** No usable session right now (signed out or refused). */
   | { kind: "no_session" };
 
 /**
@@ -276,20 +272,3 @@ export class ProgressQueue {
     this.#store.save(entries);
   }
 }
-
-/** The body of `PUT /books/{id}/progression`. */
-export const progressionBody = (
-  entry: ProgressEntry,
-  device: { id: string; name: string },
-) => ({
-  modified: entry.modified,
-  device,
-  locator: {
-    href: entry.href,
-    type: entry.mediaType,
-    locations: { position: entry.position },
-  },
-});
-
-export const progressionUrl = (komgaUrl: string, bookId: string): string =>
-  `${komgaUrl}/books/${encodeURIComponent(bookId)}/progression`;

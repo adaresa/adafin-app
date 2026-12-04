@@ -5,41 +5,39 @@ import {
   retryManhwaQuery,
   useManhwaContext,
 } from "@/features/manhwa/library/queries";
-import type { ManhwaSession } from "@/features/manhwa/session/ManhwaSession";
-import { pagesUrl, parsePages } from "./pages";
+import type { ManhwaTransport } from "@/features/manhwa/session/transport";
+import type { ManhwaSource } from "@/features/manhwa/source/types";
 
-/** A book's page list changes only when it is re-analysed (a 404 then). */
+/**
+ * A chapter's image list changes only when the chapter does (an image then
+ * answers 404, and the list is asked again).
+ */
 const PAGES_STALE_MS = 10 * 60_000;
 
-/** The query of a chapter's page list, for the reader and its prefetch. */
+export interface ChapterPagesContext {
+  session: ManhwaTransport | null;
+  source: ManhwaSource | undefined;
+  server: string;
+  userId: string;
+}
+
+/** The query of a chapter's image list, for the reader and its prefetch. */
 export const chapterPagesQuery = (
-  context: {
-    session: ManhwaSession | null;
-    komgaUrl: string;
-    server: string;
-    userId: string;
-  },
+  context: ChapterPagesContext,
   bookId: string,
 ) => ({
   queryKey: manhwaQueryKeys.pages(context.server, context.userId, bookId),
-  queryFn: async ({ signal }: { signal: AbortSignal }) =>
-    parsePages(
-      await context.session!.requestJson(pagesUrl(context.komgaUrl, bookId), {
-        signal,
-      }),
-    ),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    context.source!.fetchPages(context.session!, bookId, signal),
   retry: retryManhwaQuery,
   retryDelay: manhwaRetryDelay,
   staleTime: PAGES_STALE_MS,
 });
 
 export const useChapterPages = (bookId: string | undefined) => {
-  const { session, feature, server, userId, ready } = useManhwaContext();
+  const { session, source, server, userId, ready } = useManhwaContext();
   return useQuery({
-    ...chapterPagesQuery(
-      { session, komgaUrl: feature?.komgaUrl ?? "", server, userId },
-      bookId ?? "",
-    ),
+    ...chapterPagesQuery({ session, source, server, userId }, bookId ?? ""),
     enabled: ready && Boolean(bookId),
   });
 };

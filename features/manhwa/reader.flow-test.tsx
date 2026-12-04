@@ -1,8 +1,9 @@
 /**
  * Flow: reading manhwa, against the flow test server (`bun run e2e:flows:up`,
- * then `bun run test:flows`). The Read tab, the series page and the reader
- * run whole over the manhwa session the signed-in shell opens; pages come
- * through the front's gate into a stand-in for expo-image's disk cache
+ * then `bun run test:flows`): the Adafin plugin over Jellyfin's Books library,
+ * whose tall pages come as several tiles. The Read tab, the series page and
+ * the reader run whole over the manhwa session the signed-in shell opens;
+ * tiles come into a stand-in for expo-image's disk cache
  * (`test-utils/flows/images.ts`), and reads are checked on the server.
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
@@ -24,6 +25,8 @@ import {
   readProgress,
   resetReading,
   setChapterRead,
+  tileNames,
+  tileOf,
 } from "@/test-utils/flows/manhwa";
 import { network } from "@/test-utils/flows/network";
 import { route } from "@/test-utils/flows/route";
@@ -46,8 +49,7 @@ jest.mock(
   () => jest.requireActual("@/test-utils/appProviders").downloadModule,
 );
 
-const server = flowServer();
-const { seriesId, books } = server.manhwa;
+const { seriesId, books } = flowServer().manhwa;
 const [firstChapter] = books;
 
 let session: Awaited<ReturnType<typeof startSignedIn>> | undefined;
@@ -83,7 +85,7 @@ const openReader = async (bookId: string) => {
   await show(<ReaderScreen />);
   await waitFor(() =>
     expect(screen.getAllByLabelText("adafin.reader.page_label")).toHaveLength(
-      firstChapter.pages,
+      firstChapter.tiles,
     ),
   );
 };
@@ -103,6 +105,8 @@ const nextPage = async () => {
 };
 
 beforeEach(() => resetReading());
+// Leaves the server as it was found, for the next suite and a device run.
+afterAll(() => resetReading());
 
 afterEach(async () => {
   while (views.length > 0) await close();
@@ -141,26 +145,22 @@ test("the Read tab lists the server's series, whose page opens its first chapter
   });
 });
 
-test("a chapter opens on its pages, each fetched through the gate with the reading session", async () => {
+test("a chapter opens on its images, each fetched with the reading session's credentials", async () => {
   await openReader(firstChapter.id);
 
   expect(readerPage()).toBe(1);
   await waitFor(() => {
-    const pages = imageCache
+    const images = imageCache
       .fetched()
-      .filter((image) =>
-        image.url.includes(`/books/${firstChapter.id}/pages/`),
-      );
-    expect(pages.map((image) => image.url.split("/pages/")[1]).sort()).toEqual([
-      "1",
-      "2",
-      "3",
-      "4",
-    ]);
-    for (const image of pages) {
+      .filter((image) => tileOf(firstChapter.id, image.url) !== undefined);
+    expect(
+      images.map((image) => tileOf(firstChapter.id, image.url)).sort(),
+    ).toEqual(tileNames(firstChapter).sort());
+    for (const image of images) {
       expect(image.status).toBe(200);
       expect(image.contentType).toBe("image/jpeg");
-      expect(image.headers["X-Manhwa-Session"]).toBeTruthy();
+      // Jellyfin's own sign-in, as the rest of the app sends it.
+      expect(image.headers.Authorization).toMatch(/Token="[^"]+"/);
     }
   });
 });
@@ -286,7 +286,7 @@ test("a downloaded chapter reads offline from the phone, and the read reaches th
   // server while offline.
   await waitFor(() => {
     const sources = pageSources();
-    expect(sources).toHaveLength(firstChapter.pages);
+    expect(sources).toHaveLength(firstChapter.tiles);
     for (const uri of sources) {
       expect(uri).toMatch(/^file:\/\//);
       expect(disk.read(uri as string)?.byteLength).toBeGreaterThan(0);
@@ -297,8 +297,7 @@ test("a downloaded chapter reads offline from the phone, and the read reaches th
       .fetched()
       .filter(
         (image) =>
-          image.offline &&
-          image.url.includes(`/books/${firstChapter.id}/pages/`),
+          image.offline && tileOf(firstChapter.id, image.url) !== undefined,
       ),
   ).toEqual([]);
 

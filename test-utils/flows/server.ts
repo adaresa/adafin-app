@@ -39,8 +39,24 @@ export interface FlowItem {
   readonly runTimeTicks?: number;
 }
 
+export interface FlowManhwa {
+  readonly seriesId: string;
+  readonly title: string;
+  readonly books: readonly {
+    readonly id: string;
+    readonly number: string;
+    /** Source pages. */
+    readonly pages: number;
+    /** Its strip images (two for the tall second page). */
+    readonly tiles: number;
+  }[];
+}
+
 export interface FlowServer {
-  /** Jellyfin behind the front, with the capability document, the manhwa bridge and Komga. */
+  /**
+   * Jellyfin behind the front, with the Adafin plugin: its capability document and
+   * manhwa from the Books library.
+   */
   readonly url: string;
   /** The same Jellyfin on its own port: a stock server, no capability document. */
   readonly stockUrl: string;
@@ -55,15 +71,8 @@ export interface FlowServer {
     readonly name: string;
     readonly index: number;
   })[];
-  readonly manhwa: {
-    readonly seriesId: string;
-    readonly title: string;
-    readonly books: readonly {
-      readonly id: string;
-      readonly number: string;
-      readonly pages: number;
-    }[];
-  };
+  /** The Books library's series, as the plugin lists it. */
+  readonly manhwa: FlowManhwa;
 }
 
 const SERVER_FILE = join(

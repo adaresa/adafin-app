@@ -249,3 +249,33 @@ describe("the default quality", () => {
     expect(version()).toBe(LATEST_SCHEMA_VERSION);
   });
 });
+
+describe("the bridge's manhwa data", () => {
+  // An install from before manhwa api 2, past every earlier migration.
+  beforeEach(() => {
+    data.set("storageSchemaVersion", 5);
+  });
+
+  test("is dropped once, with the query cache, and the downloads' files are marked for deletion", () => {
+    for (const key of [
+      "adafin.manhwa.progress.v1",
+      "adafin.manhwa.downloads.v1",
+      "adafin.manhwa.places.v1",
+      "adafin.manhwa.access.v1",
+      "REACT_QUERY_OFFLINE_CACHE",
+    ]) {
+      data.set(key, "{}");
+    }
+    data.set("adafin.manhwa.download-settings.v1", '{"allowCellular":true}');
+
+    runStorageMigrations(store);
+
+    expect([...data.keys()].sort()).toEqual([
+      "adafin.manhwa.download-settings.v1",
+      "adafin.manhwa.downloads.purge",
+      "storageSchemaVersion",
+    ]);
+    expect(data.get("adafin.manhwa.downloads.purge")).toBe(true);
+    expect(version()).toBe(LATEST_SCHEMA_VERSION);
+  });
+});

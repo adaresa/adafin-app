@@ -36,8 +36,8 @@ import {
   StateView,
 } from "@/features/manhwa/library/StateView";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
-import { ManhwaHttpError } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import { ManhwaHttpError } from "@/features/manhwa/session/transport";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
@@ -48,11 +48,8 @@ import { type ChapterSource } from "./chapterEnd";
 import { type ReaderPage } from "./pages";
 import { useChapterPages } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
-import {
-  type ChapterFailure,
-  type ChaptersSheetSource,
-  ReaderStrip,
-} from "./ReaderStrip";
+import { type ChaptersSheetSource, ReaderStrip } from "./ReaderStrip";
+import { useChapterRecovery } from "./useChapterRecovery";
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
@@ -93,8 +90,14 @@ export const ReaderScreen: React.FC = () => {
   const seriesId = params.seriesId ?? "";
   const routePage = params.page ? Number(params.page) : undefined;
 
-  const { session, feature, access, generation, server, userId } =
-    useManhwaContext();
+  const {
+    session,
+    source: manhwaSource,
+    access,
+    generation,
+    server,
+    userId,
+  } = useManhwaContext();
   const library = useManhwaLibrary();
   const chapters = useManhwaChapters(seriesId || undefined, library);
   const pages = useChapterPages(bookId);
@@ -103,8 +106,15 @@ export const ReaderScreen: React.FC = () => {
   useEffect(() => {
     if (pages.isSuccess) perfStep("reader.firstPage", "pageList");
   }, [pages.isSuccess]);
-  const [failure, setFailure] = useState<ChapterFailure | null>(null);
   const [reloads, setReloads] = useState(0);
+  // An image that answers 404 asks for the list again once (tiles name the
+  // chapter's version); a new list draws the strip again.
+  const recovery = useChapterRecovery({
+    pages: pages.data,
+    refetch: pages.refetch,
+    reload: () => setReloads((value) => value + 1),
+  });
+  const failure = recovery.failure;
   const { showActionSheetWithOptions } = useActionSheet();
   const downloadActions = useDownloadActions();
 
@@ -190,7 +200,7 @@ export const ReaderScreen: React.FC = () => {
     [router, seriesId],
   );
   const reload = () => {
-    setFailure(null);
+    recovery.clear();
     setReloads((value) => value + 1);
     void pages.refetch();
     void chapters.refetch();
@@ -305,7 +315,7 @@ export const ReaderScreen: React.FC = () => {
       <ReaderStrip
         key={`${bookId}:local:${reloads}`}
         session={ready ? session : null}
-        komgaUrl={feature?.komgaUrl ?? ""}
+        manhwaSource={ready ? manhwaSource : undefined}
         localUriOf={localUriOf}
         onDownload={onDownload}
         source={source}
@@ -325,7 +335,7 @@ export const ReaderScreen: React.FC = () => {
         generation={generation}
         onBack={onBack}
         onOpenChapter={onOpenChapter}
-        onChapterFailure={setFailure}
+        onChapterFailure={recovery.report}
       />
     );
   }
@@ -373,6 +383,20 @@ export const ReaderScreen: React.FC = () => {
       </StateScreen>
     );
   }
+  const unreadable =
+    failure === "unreadable" ||
+    (pages.error instanceof ManhwaHttpError && pages.error.status === 422);
+  if (unreadable) {
+    return (
+      <StateScreen title={title} onBack={onBack}>
+        <StateView
+          icon='alert-circle-outline'
+          title={t("adafin.reader.chapter_unreadable_title")}
+          message={t("adafin.reader.chapter_unreadable_message")}
+        />
+      </StateScreen>
+    );
+  }
   if (failure === "no_access") {
     return (
       <StateScreen title={title} onBack={onBack}>
@@ -403,8 +427,9 @@ export const ReaderScreen: React.FC = () => {
     !pages.data ||
     waitingForChapters ||
     !session ||
-    !feature ||
-    access.state !== "ready"
+    !manhwaSource ||
+    access.state !== "ready" ||
+    recovery.recovering
   ) {
     return (
       <StateScreen title={title} onBack={onBack}>
@@ -421,7 +446,7 @@ export const ReaderScreen: React.FC = () => {
     <ReaderStrip
       key={`${bookId}:${reloads}`}
       session={session}
-      komgaUrl={feature.komgaUrl}
+      manhwaSource={manhwaSource}
       localUriOf={localUriOf}
       onDownload={onDownload}
       source={source}
@@ -441,7 +466,7 @@ export const ReaderScreen: React.FC = () => {
       generation={generation}
       onBack={onBack}
       onOpenChapter={onOpenChapter}
-      onChapterFailure={setFailure}
+      onChapterFailure={recovery.report}
     />
   );
 };

@@ -1,84 +1,76 @@
 /**
- * The reading service of the flow test server, reached as another device of
- * the reader would: through the bridge's exchange and the front's gate.
+ * Reading progress on the flow test server, set and read as another device of
+ * the reader would: as the chapters' Jellyfin user data, which the plugin
+ * reads.
  */
-import { testerFetch } from "./network";
-import { type FlowAccount, flowServer } from "./server";
-import { signIn, signOut } from "./session";
+import { getUserDataApi } from "@jellyfin/sdk/lib/utils/api";
+import { type FlowAccount, type FlowManhwa, flowServer } from "./server";
+import { type SignedIn, signIn, signOut } from "./session";
 
-const request = async (
-  path: string,
-  init: RequestInit & { headers: Record<string, string> },
-) => {
-  const response = await testerFetch(flowServer().url + path, {
-    ...init,
-    credentials: "omit",
-  });
-  if (!response.ok) {
-    throw new Error(`${init.method ?? "GET"} ${path}: ${response.status}`);
-  }
-  return response;
-};
-
-/** Runs `work` with a bridge session of `account`, opened and closed around it. */
-const withReadingSession = async <T>(
-  work: (headers: Record<string, string>) => Promise<T>,
+/** Runs `work` signed in as `account` on a device of the test's own. */
+const asReader = async <T>(
+  work: (session: SignedIn) => Promise<T>,
   account: FlowAccount = flowServer().users.root,
 ): Promise<T> => {
-  const jellyfin = await signIn(account, {
+  const session = await signIn(account, {
     deviceId: "flow-test-reader",
     tester: true,
   });
-  const origin = { Origin: flowServer().url };
   try {
-    const exchanged = await request("/manhwa-auth/native/exchange", {
-      method: "POST",
-      headers: {
-        ...origin,
-        Authorization: `Bearer ${jellyfin.api.accessToken}`,
-      },
-    });
-    const { session } = (await exchanged.json()) as { session: string };
-    const headers = { ...origin, "X-Manhwa-Session": session };
-    try {
-      return await work(headers);
-    } finally {
-      await request("/manhwa-auth/logout", { method: "POST", headers });
-    }
+    return await work(session);
   } finally {
-    await signOut(jellyfin);
+    await signOut(session);
   }
 };
 
-/** Leaves `bookId` read up to `page` (1-based), as another device would. */
+/** Jellyfin's ticks per page, as the plugin's contract keeps progress. */
+const TICKS_PER_PAGE = 10_000;
+
+/** Leaves `bookId` part-way at `page` (1-based), as Jellyfin's web reader would. */
 export const setChapterRead = (bookId: string, page: number) =>
-  withReadingSession((headers) =>
-    request(`/manhwa/api/v1/books/${bookId}/read-progress`, {
-      method: "PATCH",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ page }),
+  asReader(({ api, user }) =>
+    getUserDataApi(api).updateItemUserData({
+      itemId: bookId,
+      userId: user.Id,
+      updateUserItemDataDto: {
+        PlaybackPositionTicks: (page - 1) * TICKS_PER_PAGE,
+        LastPlayedDate: new Date().toISOString(),
+      },
     }),
   );
 
-/** Every seeded chapter back to unread. */
+/** Every chapter back to never read: marking unplayed clears its date too. */
 export const resetReading = () =>
-  withReadingSession(async (headers) => {
+  asReader(async ({ api, user }) => {
     for (const book of flowServer().manhwa.books) {
-      await testerFetch(
-        `${flowServer().url}/manhwa/api/v1/books/${book.id}/read-progress`,
-        { method: "DELETE", headers, credentials: "omit" },
-      );
+      await getUserDataApi(api).markUnplayedItem({
+        itemId: book.id,
+        userId: user.Id,
+      });
     }
   });
 
-/** Where the server says the reader got to in `bookId`: the page, or nothing. */
+/** The 1-based page Jellyfin holds for `bookId`, or nothing when never read. */
 export const readProgress = (bookId: string) =>
-  withReadingSession(async (headers) => {
-    const response = await request(`/manhwa/api/v1/books/${bookId}`, {
-      headers,
+  asReader(async ({ api, user }) => {
+    const { data } = await getUserDataApi(api).getItemUserData({
+      itemId: bookId,
+      userId: user.Id,
     });
-    const book = (await response.json()) as {
-      readProgress?: { page: number; completed: boolean } | null;
+    if (!data.Played && !data.LastPlayedDate) return undefined;
+    return {
+      page: Math.floor((data.PlaybackPositionTicks ?? 0) / TICKS_PER_PAGE) + 1,
+      completed: data.Played === true,
     };
-    return book.readProgress ?? undefined;
   });
+
+/** The 0-based tile a URL fetched from `bookId`, or undefined for another URL. */
+export const tileOf = (bookId: string, url: string): string | undefined => {
+  const marker = `/chapters/${bookId}/tiles/`;
+  const at = url.indexOf(marker);
+  return at < 0 ? undefined : url.slice(at + marker.length).split("?")[0];
+};
+
+/** Every tile of a chapter, in `tileOf`'s terms. */
+export const tileNames = (book: FlowManhwa["books"][number]): string[] =>
+  Array.from({ length: book.tiles }, (_, index) => String(index));

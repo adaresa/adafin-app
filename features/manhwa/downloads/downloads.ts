@@ -9,19 +9,20 @@ import { atom } from "jotai";
 import {
   MANHWA_DOWNLOAD_SETTINGS_STORAGE_KEY,
   MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES,
+  MANHWA_DOWNLOADS_PURGE_STORAGE_KEY,
   MANHWA_DOWNLOADS_STORAGE_KEY,
   MANHWA_REQUEST_TIMEOUT_MS,
 } from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { ProgressEntry } from "@/features/manhwa/progress/progressQueue";
-import { pagesUrl, pageUrl, parsePages } from "@/features/manhwa/reader/pages";
-import { classifyPageError, probePage } from "@/features/manhwa/reader/probe";
+import { expectedBytes } from "@/features/manhwa/reader/pages";
+import { classifyPageError } from "@/features/manhwa/reader/probe";
 import {
   manhwaAccessAtom,
-  manhwaFeatureAtom,
   manhwaLimiter,
   manhwaSessionAtom,
+  manhwaSourceAtom,
 } from "@/features/manhwa/session/state";
 import { userAtom } from "@/utils/atoms/api";
 import { writeInfoLog } from "@/utils/log";
@@ -127,7 +128,7 @@ export const downloadBlocker = (): Blocker | undefined => {
   const session = store.get(manhwaSessionAtom);
   if (
     !session ||
-    !store.get(manhwaFeatureAtom) ||
+    !store.get(manhwaSourceAtom) ||
     store.get(manhwaAccessAtom).access.state !== "ready"
   ) {
     return "no_session";
@@ -152,7 +153,13 @@ const abortableSleep = (ms: number, signal: AbortSignal) =>
     signal.addEventListener?.("abort", done);
   });
 
-const komgaUrl = () => store.get(manhwaFeatureAtom)?.komgaUrl ?? "";
+/** The session and source a request runs on, read when it runs. */
+const reading = () => {
+  const session = store.get(manhwaSessionAtom);
+  const source = store.get(manhwaSourceAtom);
+  if (!session || !source) throw new Error("No reading session");
+  return { session, source };
+};
 
 const pagesOutcome = (error: unknown): RequestOutcome => {
   const failure = classifyPageError(error);
@@ -161,6 +168,8 @@ const pagesOutcome = (error: unknown): RequestOutcome => {
       return { kind: "fail", reason: "gone" };
     case "no_access":
       return { kind: "fail", reason: "forbidden" };
+    case "unreadable":
+      return { kind: "fail", reason: "failed" };
     // No session: the blocker says so and the chapter waits for one.
     case "session":
       return { kind: "retry" };
@@ -203,12 +212,9 @@ export const getDownloadEngine = (): DownloadEngine => {
     files: expoChapterFiles,
     owner: currentOwner,
     blocker: downloadBlocker,
-    fetchPages: async (bookId, signal) => {
-      const session = store.get(manhwaSessionAtom);
-      if (!session) throw new Error("No reading session");
-      return parsePages(
-        await session.requestJson(pagesUrl(komgaUrl(), bookId), { signal }),
-      );
+    fetchPages: (bookId, signal) => {
+      const { session, source } = reading();
+      return source.fetchPages(session, bookId, signal);
     },
     downloadPage: (url, uri, signal) =>
       manhwaLimiter.run(
@@ -235,16 +241,16 @@ export const getDownloadEngine = (): DownloadEngine => {
       ),
     renewSession: async (url) => {
       const session = store.get(manhwaSessionAtom);
-      if (!session) return false;
-      const failure = await probePage(
-        (target, init) => session.request(target, init),
-        url,
-      );
+      const source = store.get(manhwaSourceAtom);
+      if (!session || !source) return false;
+      const failure = await source.probe(session, url);
       return failure.kind !== "session";
     },
     classifyPagesError: pagesOutcome,
     classifyPageError: (error) => classifyStatus(downloadErrorStatus(error)),
-    pageUrl: (bookId, page) => pageUrl(komgaUrl(), bookId, page),
+    pagesUrl: (bookId) => store.get(manhwaSourceAtom)?.pagesUrl(bookId) ?? "",
+    pageUrl: (bookId, page) =>
+      store.get(manhwaSourceAtom)?.pageUrl(bookId, page) ?? "",
     concurrency: () => manhwaLimiter.limit,
     sleep: abortableSleep,
     now: () => new Date(),
@@ -272,7 +278,7 @@ const recordFields = (
   number: chapter.number,
   numberSort: chapter.numberSort,
   pagesCount: chapter.pagesCount,
-  ...(chapter.fileHash ? { fileHash: chapter.fileHash } : {}),
+  ...(chapter.version ? { version: chapter.version } : {}),
   ...(chapter.progress ? { serverProgress: chapter.progress } : {}),
 });
 
@@ -430,10 +436,24 @@ export const onReadSettled = (
 };
 
 /**
+ * Once after the storage migration that dropped the bridge's downloads from
+ * the index: their files go too. Tried again at each sign-in until the store
+ * is gone.
+ */
+const purgeDroppedDownloads = () => {
+  if (!storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)) return;
+  if (expoChapterFiles.removeAll()) {
+    storage.remove(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY);
+    writeInfoLog("Manhwa downloads: deleted the bridge's chapter files");
+  }
+};
+
+/**
  * Another account signed in: the previous account's chapters are deleted,
  * so no other account can ever read them.
  */
 export const purgeOtherAccounts = (owner: string) => {
+  purgeDroppedDownloads();
   const others = downloadIndex.othersThan(owner);
   for (const record of others) {
     expoChapterFiles.remove(record.owner, record.bookId);
@@ -456,23 +476,21 @@ export const hasSpaceFor = (bytes: number): boolean =>
   expoChapterFiles.freeBytes() >= bytes + MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES;
 
 /**
- * The size of chapters before they are queued, summed from their page
- * lists. Chapters whose list did not load count in `unknown`.
+ * The size of chapters before they are queued, summed from their image
+ * lists (from the tiles' pixels). Chapters whose list did not load
+ * count in `unknown`.
  */
 export const estimateChapters = async (
   chapters: readonly Chapter[],
 ): Promise<{ bytes: number; unknown: number }> => {
-  const session = store.get(manhwaSessionAtom);
   let bytes = 0;
   let unknown = 0;
   await Promise.all(
     chapters.map(async (chapter) => {
       try {
-        if (!session) throw new Error("No reading session");
-        const pages = parsePages(
-          await session.requestJson(pagesUrl(komgaUrl(), chapter.id)),
-        );
-        bytes += pages.reduce((sum, page) => sum + (page.sizeBytes ?? 0), 0);
+        const { session, source } = reading();
+        const pages = await source.fetchPages(session, chapter.id);
+        bytes += pages.reduce((sum, page) => sum + expectedBytes(page), 0);
       } catch {
         unknown += 1;
       }

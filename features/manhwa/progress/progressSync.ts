@@ -4,12 +4,11 @@
  *
  * The reader records a read; it is queued and sent at once while online. A
  * temporary failure leaves it queued and tries again with backoff, on the
- * next foreground, when the network comes back, and when a new bridge session
- * is ready (`useProgressSync`). Each attempt reads the session, server and
+ * next foreground, when the network comes back, and when a new session is
+ * ready (`useProgressSync`). Each attempt reads the session, server and
  * account when it runs, never when it was scheduled.
  */
 
-import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import {
   MANHWA_BACKGROUND_SESSION_WAIT_MS,
   MANHWA_PROGRESS_STORAGE_KEY,
@@ -17,17 +16,12 @@ import {
   MANHWA_RETRY_MAX_MS,
 } from "@/constants/Manhwa";
 import {
-  ManhwaHttpError,
-  ManhwaUnavailableError,
-} from "@/features/manhwa/session/ManhwaSession";
-import {
   manhwaAccessAtom,
-  manhwaFeatureAtom,
   manhwaSessionAtom,
+  manhwaSourceAtom,
 } from "@/features/manhwa/session/state";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { serverKey } from "@/utils/capabilities/parse";
-import { getOrSetDeviceId } from "@/utils/device";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
@@ -37,46 +31,13 @@ import {
   type ProgressEntry,
   ProgressQueue,
   type ProgressScope,
-  type ProgressSendResult,
   persistentProgressStore,
-  progressionBody,
-  progressionUrl,
 } from "./progressQueue";
 
 /** On disk, so a read made offline survives the app being killed (§2.7). */
 export const progressQueue = new ProgressQueue(
   persistentProgressStore(storage, MANHWA_PROGRESS_STORAGE_KEY),
 );
-
-type Request = (url: string, init: RequestInit) => Promise<Response>;
-
-/**
- * Sends one queued read through the session. The session renews itself on a
- * 401 and throws ManhwaUnavailableError for 502/503/504 and network errors.
- */
-export const progressSender =
-  (request: Request, komgaUrl: string, deviceId: string) =>
-  async (entry: ProgressEntry): Promise<ProgressSendResult> => {
-    try {
-      const response = await request(progressionUrl(komgaUrl, entry.bookId), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          progressionBody(entry, { id: deviceId, name: ADAFIN_CLIENT_NAME }),
-        ),
-      });
-      return { kind: "status", status: response.status };
-    } catch (error) {
-      if (error instanceof ManhwaUnavailableError) {
-        return { kind: "unavailable", retryAfterMs: error.retryAfterMs };
-      }
-      if (error instanceof ManhwaHttpError) {
-        return { kind: "status", status: error.status };
-      }
-      // No ready session (ManhwaAccessError) or a cancelled request.
-      return { kind: "no_session" };
-    }
-  };
 
 const settledListeners = new Set<OnProgressSettled>();
 
@@ -106,9 +67,9 @@ const currentScope = (): ProgressScope | undefined => {
  */
 export const flushProgress = async (): Promise<FlushResult | undefined> => {
   const session = store.get(manhwaSessionAtom);
-  const feature = store.get(manhwaFeatureAtom);
+  const source = store.get(manhwaSourceAtom);
   const scope = currentScope();
-  if (!session || !feature || !scope) return undefined;
+  if (!session || !source || !scope) return undefined;
   if (session.access.state !== "ready") return undefined;
 
   if (retryTimer) {
@@ -117,11 +78,7 @@ export const flushProgress = async (): Promise<FlushResult | undefined> => {
   }
   const result = await progressQueue.flush(
     scope,
-    progressSender(
-      (url, init) => session.request(url, init),
-      feature.komgaUrl,
-      getOrSetDeviceId(),
-    ),
+    (entry) => source.sendProgress(session, entry),
     (entry, outcome) => {
       if (outcome !== "saved") {
         // Local log only: no reader metrics leave the device.

@@ -1,22 +1,29 @@
 /**
- * A chapter's pages and where they sit in the reader.
+ * A chapter's images and where they sit in the reader.
  *
- * The page list comes from `GET <komga>/books/{id}/pages`. Its sizes give each
- * page its height before the image arrives, so the strip never jumps as pages
- * load; a page without a size starts at MANHWA_UNKNOWN_PAGE_RATIO and is
- * corrected once its image decodes.
+ * The list comes from the source (`features/manhwa/source/`): tiles, several
+ * to a tall page. Its sizes give each image its
+ * height before it arrives, so the strip never jumps as they load; one
+ * without a size starts at MANHWA_UNKNOWN_PAGE_RATIO and is corrected once
+ * it decodes. The strip's position counts images; reading progress counts
+ * the source pages they show (`sourcePage`).
  */
 import {
   MANHWA_NEXT_CHAPTER_PREFETCH_PAGES,
   MANHWA_PAGE_RETRY_DELAYS_MS,
   MANHWA_READER_PAGES_AHEAD,
   MANHWA_READER_PAGES_BEHIND,
+  MANHWA_TILE_BYTES_PER_PIXEL,
   MANHWA_UNKNOWN_PAGE_RATIO,
 } from "@/constants/Manhwa";
 
 export interface ReaderPage {
-  /** 1-based, as the server numbers them. */
+  /** 1-based place in the strip: the tile's index + 1. */
   number: number;
+  /** The 1-based source page this image shows: the page it was cut from. */
+  page?: number;
+  /** The chapter's version, which tile URLs carry. */
+  version?: string;
   fileName: string;
   mediaType: string;
   width?: number;
@@ -25,52 +32,48 @@ export interface ReaderPage {
   sizeBytes?: number;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+/** The 1-based source page an image of the strip shows. */
+export const sourcePage = (
+  image: Pick<ReaderPage, "number" | "page">,
+): number => image.page ?? image.number;
 
-const dimension = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : undefined;
-
-export const pagesUrl = (komgaUrl: string, bookId: string): string =>
-  `${komgaUrl}/books/${encodeURIComponent(bookId)}/pages`;
-
-export const pageUrl = (
-  komgaUrl: string,
-  bookId: string,
-  page: number,
-): string => `${pagesUrl(komgaUrl, bookId)}/${page}`;
+/** How many source pages the strip's images show. */
+export const sourcePageCount = (images: readonly ReaderPage[]): number =>
+  images.reduce((most, image) => Math.max(most, sourcePage(image)), 0);
 
 /**
- * The page list, read defensively: entries without a usable number are
- * dropped, the rest sorted. A size counts only when both sides are given.
+ * The 1-based strip position where source page `page` starts: its first
+ * image, or the next one after it when it has none; the last image past the
+ * end. 0 for an empty strip.
  */
-export const parsePages = (body: unknown): ReaderPage[] => {
-  if (!Array.isArray(body)) return [];
-  const pages: ReaderPage[] = [];
-  const seen = new Set<number>();
-  for (const entry of body) {
-    if (!isRecord(entry)) continue;
-    const number = entry.number;
-    if (typeof number !== "number" || !Number.isInteger(number) || number < 1) {
-      continue;
-    }
-    if (seen.has(number)) continue;
-    seen.add(number);
-    const width = dimension(entry.width);
-    const height = dimension(entry.height);
-    const sizeBytes = dimension(entry.sizeBytes);
-    pages.push({
-      number,
-      fileName: typeof entry.fileName === "string" ? entry.fileName : "",
-      mediaType: typeof entry.mediaType === "string" ? entry.mediaType : "",
-      ...(width && height ? { width, height } : {}),
-      ...(sizeBytes ? { sizeBytes } : {}),
-    });
-  }
-  return pages.sort((a, b) => a.number - b.number);
+export const positionOfPage = (
+  images: readonly ReaderPage[],
+  page: number,
+): number => {
+  if (images.length === 0) return 0;
+  const index = images.findIndex((image) => sourcePage(image) >= page);
+  return index < 0 ? images.length : index + 1;
 };
+
+/** The source page at a 1-based strip position, clamped to the strip. */
+export const pageAtPosition = (
+  images: readonly ReaderPage[],
+  position: number,
+): number => {
+  if (images.length === 0) return 0;
+  const index = Math.min(images.length, Math.max(1, position)) - 1;
+  return sourcePage(images[index]);
+};
+
+/**
+ * The bytes an image will take: its size when known, else an estimate from
+ * its pixels, else 0.
+ */
+export const expectedBytes = (image: ReaderPage): number =>
+  image.sizeBytes ??
+  (image.width && image.height
+    ? Math.round(image.width * image.height * MANHWA_TILE_BYTES_PER_PIXEL)
+    : 0);
 
 /**
  * Height over width of a page: the decoded image's when known, else the

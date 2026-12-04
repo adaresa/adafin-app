@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { stubReactNative } from "@/test-utils/reactNative";
@@ -45,7 +46,12 @@ jest.mock("expo-router/native-tabs", () => {
 
 const renderTabs = async () => {
   const TabsLayout = jest.requireActual("@/app/(auth)/(tabs)/_layout").default;
-  await render(<TabsLayout />);
+  // The app's root layout holds the query client the tabs use.
+  await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TabsLayout />
+    </QueryClientProvider>,
+  );
   return mockTriggers["(search)"];
 };
 

@@ -1,5 +1,5 @@
 /**
- * The Read tab's data (M10): the bridge library with the device's newest
+ * The Read tab's data (M10): the library with the device's newest
  * places applied, and from it the featured hero, Continue reading, New
  * chapters by day and All series. Home's own rules make the rows (`feed.ts`,
  * manhwa only), so the two tabs never disagree about a series.
@@ -20,7 +20,7 @@ import {
   type VideoSources,
 } from "@/features/home/feed";
 import { useContinueHides } from "@/features/home/useContinueHides";
-import { type Chapter, fetchChapters } from "@/features/manhwa/api/chapters";
+import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import {
@@ -58,7 +58,7 @@ export interface ReadFeed {
 }
 
 export const useReadFeed = (): ReadFeed => {
-  const { session, feature, server, userId, ready } = useManhwaContext();
+  const { session, source, server, userId, ready } = useManhwaContext();
   // Read is where new chapters show: it polls while in front.
   const library = useManhwaLibrary({ poll: true });
   const series = useNewestLibrary(library.data, { server, userId });
@@ -98,11 +98,7 @@ export const useReadFeed = (): ReadFeed => {
     queries: undated.map((seriesId) => ({
       queryKey: manhwaQueryKeys.chapters(server, userId, seriesId),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        fetchChapters(
-          (url) => session!.requestJson(url, { signal }),
-          feature!.komgaUrl,
-          seriesId,
-        ),
+        source!.fetchChapters(session!, seriesId, signal),
       enabled: ready,
       staleTime: READ_NEW_CHAPTERS_STALE_MS,
       retry: retryManhwaQuery,

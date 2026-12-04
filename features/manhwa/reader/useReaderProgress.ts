@@ -11,14 +11,15 @@ import {
   flushProgress,
   recordProgress,
 } from "@/features/manhwa/progress/progressSync";
-import type { ReaderPage } from "./pages";
+import { pageAtPosition, type ReaderPage, sourcePageCount } from "./pages";
 
 interface Options {
   scope: ProgressScope;
   bookId: string;
   seriesId: string;
+  /** The strip's images: the chapter's tiles. */
   pages: readonly ReaderPage[];
-  /** The page the chapter opened at. */
+  /** The strip position (1-based image) the chapter opened at. */
   openedAt: number;
   /** The chapter's number, for the cards that show where the reader left. */
   chapterNumber?: string;
@@ -30,8 +31,8 @@ interface Options {
 }
 
 /**
- * A chapter list with one chapter's read where the reader left it, as Komga
- * keeps it: the last page completes the chapter, any other page leaves it in
+ * A chapter list with one chapter's read where the reader left it, as the
+ * server keeps it: the last page completes the chapter, any other page leaves it in
  * progress. The rest of the list, and the list itself when the chapter is not
  * in it, stay as they are.
  */
@@ -59,7 +60,9 @@ export const withReadProgress = (
 /**
  * Turns the reader's position into progress writes: a position is recorded
  * once it has held for MANHWA_PROGRESS_SETTLE_MS, and at once when the reader
- * closes, the chapter changes or the app goes to the background.
+ * closes, the chapter changes or the app goes to the background. Positions
+ * count the strip's images; what is recorded is the source page the image
+ * shows, so a page cut into several tiles is one place.
  *
  * Each write also goes into the cached chapter list at once, so the series
  * page shows where the reader left without asking the server again. On close,
@@ -116,7 +119,12 @@ export const useReaderProgress = ({
       latest.current;
     const page = pages[s.current - 1];
     if (!page || !scope.serverKey || !scope.userId) return;
+    const read = pageAtPosition(pages, s.current);
+    const pagesCount = sourcePageCount(pages);
+    const before = s.recorded;
     s.recorded = s.current;
+    // Another tile of the page last recorded: the place has not moved.
+    if (pageAtPosition(pages, before) === read) return;
     s.wrote = true;
     const now = Date.now();
     const modified = new Date(now).toISOString();
@@ -128,8 +136,8 @@ export const useReaderProgress = ({
         bookId,
         ...(chapterNumber ? { number: chapterNumber } : {}),
         ...(nextChapter ? { next: nextChapter } : {}),
-        page: s.current,
-        pages: pages.length,
+        page: read,
+        pages: pagesCount,
         at: now,
       });
     }
@@ -137,11 +145,9 @@ export const useReaderProgress = ({
       ...scope,
       bookId,
       seriesId,
-      position: s.current,
-      pagesCount: pages.length,
+      position: read,
+      pagesCount,
       modified,
-      href: page.fileName,
-      mediaType: page.mediaType,
     });
     const chaptersKey = manhwaQueryKeys.chapters(
       scope.serverKey,
@@ -154,8 +160,8 @@ export const useReaderProgress = ({
       (chapters) =>
         withReadProgress(chapters, {
           bookId,
-          page: s.current,
-          pagesCount: pages.length,
+          page: read,
+          pagesCount,
           readDate: modified,
         }),
       { updatedAt: queryClient.getQueryState(chaptersKey)?.dataUpdatedAt },

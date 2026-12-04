@@ -5,7 +5,7 @@
  * - 404 (or 410), a body that is not JSON, or a missing or unknown `schema`
  *   means the server has no Adafin extras: video only.
  * - Any other failure (network, 5xx, other errors) is transient: the caller
- *   keeps its last cached answer, so a bridge restart never hides a tab.
+ *   keeps its last cached answer, so a server restart never hides a tab.
  * - Relative paths resolve against the document's own URL (RFC 3986).
  * - Unknown features and fields are ignored.
  * - A feature at a newer major API than this app speaks is hidden, and
@@ -24,14 +24,16 @@ import {
   MANHWA_REQUESTS_API_VERSION,
 } from "@/constants/Manhwa";
 
+/**
+ * Manhwa from the Adafin plugin over Jellyfin's Books libraries (api 2), with
+ * Jellyfin's own sign-in.
+ */
 export interface ManhwaFeature {
-  api: number;
-  /** Absolute URLs, resolved against the document. */
-  exchangeUrl: string;
-  libraryUrl: string;
-  /** The reading service's API root, without a trailing slash. */
-  komgaUrl: string;
-  offline: boolean;
+  api: 2;
+  /** The plugin's manhwa routes, without a trailing slash. */
+  baseUrl: string;
+  /** The plugin serves tiles to keep, so chapters can always go offline. */
+  offline: true;
   /** Already clamped to the app's range. */
   maxConcurrentRequests: number;
 }
@@ -138,33 +140,31 @@ const clampConcurrency = (value: unknown): number => {
   );
 };
 
+/**
+ * `features.manhwa`: `{ api: 2, base, maxConcurrentRequests? }`. Any other api
+ * is not offered; a newer one is flagged so the app can ask for an update.
+ */
 const parseManhwa = (
   value: unknown,
   documentUrl: string,
 ): { feature?: ManhwaFeature; needsUpdate: boolean } => {
   if (!isRecord(value)) return { needsUpdate: false };
   const api = value.api;
-  if (typeof api !== "number" || !Number.isInteger(api) || api < 1) {
+  if (typeof api !== "number" || !Number.isInteger(api)) {
     return { needsUpdate: false };
   }
   if (api > MANHWA_API_VERSION) return { needsUpdate: true };
-
-  const exchangeUrl = resolveReference(value.exchange, documentUrl);
-  const libraryUrl = resolveReference(value.library, documentUrl);
-  const komgaUrl = resolveReference(value.komga, documentUrl);
-  // Without any one of these the feature cannot work, so it is not offered.
-  if (!exchangeUrl || !libraryUrl || !komgaUrl) return { needsUpdate: false };
-
+  if (api !== MANHWA_API_VERSION) return { needsUpdate: false };
+  const baseUrl = resolveReference(value.base, documentUrl);
+  if (!baseUrl) return { needsUpdate: false };
   return {
-    needsUpdate: false,
     feature: {
-      api,
-      exchangeUrl,
-      libraryUrl,
-      komgaUrl: komgaUrl.replace(/\/+$/, ""),
-      offline: value.offline === true,
+      api: 2,
+      baseUrl: baseUrl.replace(/\/+$/, ""),
+      offline: true,
       maxConcurrentRequests: clampConcurrency(value.maxConcurrentRequests),
     },
+    needsUpdate: false,
   };
 };
 

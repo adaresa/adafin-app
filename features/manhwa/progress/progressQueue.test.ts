@@ -5,8 +5,6 @@ import {
   ProgressQueue,
   type ProgressSendResult,
   persistentProgressStore,
-  progressionBody,
-  progressionUrl,
 } from "./progressQueue";
 
 const SCOPE = { serverKey: "https://media.example.com", userId: "user-1" };
@@ -18,8 +16,6 @@ const entry = (overrides: Partial<ProgressEntry> = {}): ProgressEntry => ({
   position: 10,
   pagesCount: 120,
   modified: "2026-12-01T10:00:00.000Z",
-  href: "010.jpg",
-  mediaType: "image/jpeg",
   ...overrides,
 });
 
@@ -233,31 +229,6 @@ describe("classifyProgressResult", () => {
   test("any other 4xx is definite: sending it again would get it again", () => {
     expect(classifyProgressResult({ kind: "status", status: 422 })).toBe(
       "rejected",
-    );
-  });
-});
-
-describe("progressionBody", () => {
-  test("is the R2 progression the server checks, the last page marking the chapter read", () => {
-    expect(
-      progressionBody(entry({ position: 120 }), {
-        id: "device-1",
-        name: "Adafin",
-      }),
-    ).toEqual({
-      modified: "2026-12-01T10:00:00.000Z",
-      device: { id: "device-1", name: "Adafin" },
-      locator: {
-        href: "010.jpg",
-        type: "image/jpeg",
-        locations: { position: 120 },
-      },
-    });
-  });
-
-  test("progressionUrl escapes the book id", () => {
-    expect(progressionUrl("https://m.example.com/manhwa/api/v1", "A/B")).toBe(
-      "https://m.example.com/manhwa/api/v1/books/A%2FB/progression",
     );
   });
 });
