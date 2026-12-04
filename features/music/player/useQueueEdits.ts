@@ -10,27 +10,9 @@ import { getLocalPath } from "@/providers/AudioStorage";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { itemToTrack } from "./queueState";
 import { type Track, TrackPlayer } from "./trackPlayer";
-import type {
-  MusicPlayerCore,
-  MusicPlayerState,
-  PreparedTrack,
-  SetMusicState,
-} from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  preferLocalAudio: boolean | undefined;
-  state: MusicPlayerState;
-  setState: SetMusicState;
-  playerReadyForControl: () => Promise<boolean>;
-  prepareTrack: (
-    item: BaseItemDto,
-    preferLocal: boolean,
-  ) => Promise<PreparedTrack | null>;
-  reportCurrentStopped: () => void;
-}
+import type { MusicEnv } from "./types";
+import type { Reports } from "./useMusicReports";
+import type { Loader } from "./useQueueLoader";
 
 /** A stream track, or the cached file when the server gave none (offline). */
 const trackFor = (
@@ -52,19 +34,13 @@ const asArray = (tracks: BaseItemDto | BaseItemDto[]) =>
   Array.isArray(tracks) ? tracks : [tracks];
 
 /** Adding, removing, moving and jumping within the phone's queue. */
-export function useQueueEdits({
-  core,
-  api,
-  userId,
-  preferLocalAudio,
-  state,
-  setState,
-  playerReadyForControl,
-  prepareTrack,
-  reportCurrentStopped,
-}: Params) {
-  // A stop or account switch bumps the generation and a new start the
-  // sequence: both supersede an edit for what was playing. Null when stale.
+export function useQueueEdits(
+  { core, api, userId, preferLocalAudio, state, setState }: MusicEnv,
+  playerReadyForControl: () => Promise<boolean>,
+  prepareTrack: Loader["prepareTrack"],
+  reportCurrentStopped: Reports["reportCurrentStopped"],
+) {
+  // Null when a stop, account switch or new start superseded the edit.
   const beginEdit = useCallback(async () => {
     const generation = core.sessionGeneration.current;
     const startSequence = core.startSequence.current;
@@ -115,8 +91,7 @@ export function useQueueEdits({
         if (!item.Id || isStale()) continue;
         const cachedUrl = getLocalPath(item.Id);
         const result = await getAudioStreamUrl(api, userId, item.Id);
-        // After the round trip: a queue started or stopped meanwhile is
-        // shorter, and the native side rejects an index past its end.
+        // After the round trip: the queue may be shorter by now.
         const currentIndex = await TrackPlayer.getActiveTrackIndex();
         const insertIndex = (currentIndex ?? -1) + 1;
         if (isStale()) continue;
@@ -207,8 +182,7 @@ export function useQueueEdits({
     [playerReadyForControl, setState],
   );
 
-  // For drag-to-reorder: moves native tracks one by one into the new order,
-  // last first so earlier indexes do not shift under it.
+  // Drag-to-reorder: native moves last first, so earlier indexes do not shift.
   const reorderQueue = useCallback(
     async (newQueue: BaseItemDto[]) => {
       if (!TrackPlayer || !(await playerReadyForControl())) return;
@@ -283,9 +257,6 @@ export function useQueueEdits({
 
   const jumpToIndex = useCallback(
     async (index: number) => {
-      // An account switch resets the player and nothing of before may go back
-      // in. Captured before the setup wait, checked after every wait and
-      // inside each native queue turn right before the change.
       const generation = core.sessionGeneration.current;
       const isStale = () => generation !== core.sessionGeneration.current;
       if (!TrackPlayer || !(await playerReadyForControl()) || isStale()) return;
@@ -300,9 +271,7 @@ export function useQueueEdits({
       const targetId = targetItem?.Id;
       if (!targetId) return;
 
-      // `index` is a position on screen; the native queue holds only what has
-      // loaded, so look it up by id. Find and skip in one turn: the background
-      // load must not put a track in front of it in between.
+      // By id, in one turn: the background load must not get in between.
       const jumped = await editNativeQueue(async () => {
         const nativeQueue = await TrackPlayer.getQueue();
         if (isStale()) return false;

@@ -1,3 +1,4 @@
+import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
   MediaSourceInfo,
@@ -70,7 +71,6 @@ export interface MusicPlayerContextType extends MusicPlayerState {
   setRepeatMode: (mode: RepeatMode) => void;
   toggleShuffle: () => void;
 
-  // For the playback engine.
   setProgress: (progress: number) => void;
   setDuration: (duration: number) => void;
   setIsPlaying: (isPlaying: boolean) => void;
@@ -112,25 +112,28 @@ export interface MusicPlayerCore {
   sessionGeneration: MutableRefObject<number>;
   /** A start still waiting on the player loses to the next one. */
   startSequence: MutableRefObject<number>;
-  /** The latest written position, for calls finishing their own waits. */
   progress: MutableRefObject<number>;
   /** Which start put the spinner up: two starts of one track share its id. */
   loadingStartSeq: MutableRefObject<number>;
   /** The start still on its way to playing on the phone, if any. */
   phoneStart: MutableRefObject<number | null>;
-  /**
-   * Set once jumpToIndex loaded a track ahead of the background load, which
-   * must then place each track instead of appending. Only touched inside
-   * editNativeQueue.
-   */
+  /** A jump loaded a track ahead of the background load. Inside editNativeQueue only. */
   loadedOutOfOrder: MutableRefObject<boolean>;
   /** Moves on whenever the native queue is dropped: its background load stops. */
   queueGeneration: MutableRefObject<number>;
-  /**
-   * Whether the server lists the phone playing, from a reported start until
-   * its session ends (new queue, stop, or hand-off to the receiver).
-   */
+  /** The server lists the phone playing: from a start to a new queue, stop or hand-off. */
   phoneSessionOpen: MutableRefObject<boolean>;
   /** A current track with a stream: a restored queue has none and stays quiet. */
   hasLiveTrack: MutableRefObject<boolean>;
+}
+
+/** What every layer reads: the shared refs, the state and the session's values. */
+export interface MusicEnv {
+  core: MusicPlayerCore;
+  api: Api | null;
+  userId: string | undefined;
+  preferLocalAudio: boolean | undefined;
+  isOffline: boolean;
+  state: MusicPlayerState;
+  setState: SetMusicState;
 }

@@ -6,11 +6,7 @@ import type { Settings } from "@/utils/atoms/settings";
 import { Capability, TPRepeatMode, TrackPlayer } from "./trackPlayer";
 import type { MusicPlayerCore, RepeatMode } from "./types";
 
-/**
- * Sets up TrackPlayer and AudioStorage on first need, not at launch: on
- * Android that binds `MusicService` and builds two ExoPlayers on the main
- * thread. A failed setup clears the memo so the next caller retries.
- */
+/** Track Player is set up on first need, not at launch; a failure lets the next caller retry. */
 export function usePlayerSetup(core: MusicPlayerCore) {
   const [isPlayerReady, setIsPlayerReady] = useState(false);
 
@@ -29,9 +25,7 @@ export function usePlayerSetup(core: MusicPlayerCore) {
           backBuffer: 30,
         });
       } catch (error) {
-        // Both mean the player exists: a JS reload with the native module
-        // alive, or an Android relaunch that finds `MusicService` running
-        // (only a surviving `MusicModule` gets this code, a new one resolves).
+        // The player exists (a JS reload, or a surviving Android MusicModule).
         if (
           (error as { code?: string } | null)?.code !==
           "player_already_initialized"

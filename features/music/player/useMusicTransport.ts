@@ -1,9 +1,8 @@
-import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
   ItemSortBy,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { type MutableRefObject, useCallback } from "react";
+import { useCallback } from "react";
 import { setMusicNormalizationTrack } from "@/services/MusicNormalization";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { writeErrorLog } from "@/utils/log";
@@ -16,71 +15,32 @@ import {
 } from "./queueState";
 import { clearPersistedQueue, saveProgress } from "./storage";
 import { type Progress, type Track, TrackPlayer } from "./trackPlayer";
-import {
-  defaultState,
-  type MusicPlayerCore,
-  type MusicPlayerState,
-  type SetMusicState,
-} from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  preferLocalAudio: boolean | undefined;
-  isOffline: boolean;
-  state: MusicPlayerState;
-  setState: SetMusicState;
-  playerReadyForControl: () => Promise<boolean>;
-  reportPlaybackStart: (
-    track: BaseItemDto,
-    sessionId: string | null,
-    positionSeconds?: number,
-  ) => Promise<void>;
-  reportCurrentStopped: (endsSession?: boolean) => void;
-  loadAndPlayQueue: (queue: BaseItemDto[], startIndex: number) => Promise<void>;
-  loadRemainingTracksInBackground: (
-    queue: BaseItemDto[],
-    startIndex: number,
-    preferLocal: boolean,
-  ) => Promise<void>;
-  castReady: boolean;
-  castTapped: (
-    queue: BaseItemDto[],
-    startIndex: number,
-    startSeconds?: number,
-    handOff?: boolean,
-  ) => void;
-  phoneResumesRef: MutableRefObject<number>;
-  resumeSequenceRef: MutableRefObject<number>;
-}
+import type { MusicEnv } from "./types";
+import { defaultState } from "./types";
+import type { Receiver } from "./useMusicReceiver";
+import type { Reports } from "./useMusicReports";
+import type { Loader } from "./useQueueLoader";
 
 /** Starting, pausing, skipping, seeking and stopping on the phone. */
-export function useMusicTransport({
-  core,
-  api,
-  userId,
-  preferLocalAudio,
-  isOffline,
-  state,
-  setState,
-  playerReadyForControl,
-  reportPlaybackStart,
-  reportCurrentStopped,
-  loadAndPlayQueue,
-  loadRemainingTracksInBackground,
-  castReady,
-  castTapped,
-  phoneResumesRef,
-  resumeSequenceRef,
-}: Params) {
+export function useMusicTransport(
+  env: MusicEnv,
+  playerReadyForControl: () => Promise<boolean>,
+  reports: Reports,
+  loader: Loader,
+  receiver: Receiver,
+) {
+  const { core, api, userId, preferLocalAudio, isOffline, state, setState } =
+    env;
+  const { reportPlaybackStart, reportCurrentStopped } = reports;
+  const { loadAndPlayQueue, loadRemainingTracksInBackground } = loader;
+  const { castReady, castTapped, phoneResumesRef, resumeSequenceRef } =
+    receiver;
   const playTrack = useCallback(
     (track: BaseItemDto, queue?: BaseItemDto[]) => {
       reportCurrentStopped(true);
       const newQueue = queue || [track];
       const queueIndex = newQueue.findIndex((t) => t.Id === track.Id);
-      // Ready, not just connected: iOS reads connected before the session has
-      // a client. The phone plays meanwhile, and the move takes it over later.
+      // Ready, not connected: iOS reads connected before the session has a client.
       if (castReady) {
         castTapped(newQueue, Math.max(queueIndex, 0));
         return;
@@ -185,15 +145,13 @@ export function useMusicTransport({
   }, [playerReadyForControl, setState]);
 
   const resumeQueue = useCallback(async () => {
-    // A ready session takes the paused queue from where it paused (as on
-    // Spotify), and the phone stays silent. A pick, as a tap is.
+    // A ready session takes the paused queue from where it paused.
     if (castReady && state.queue.length > 0) {
       // The index first: a queue can hold the same track twice.
       const index =
         state.queue[state.queueIndex]?.Id === state.currentTrack?.Id
           ? state.queueIndex
           : state.queue.findIndex((t) => t.Id === state.currentTrack?.Id);
-      // A phone resume still on its way stops at its next check.
       resumeSequenceRef.current += 1;
       castTapped(state.queue, Math.max(index, 0), core.progress.current, true);
       return;
@@ -202,7 +160,6 @@ export function useMusicTransport({
     const generation = core.sessionGeneration.current;
     const startSequence = core.startSequence.current;
     const resumeSequence = resumeSequenceRef.current;
-    // A newer start supersedes this too and keeps the player: only a switch resets it.
     const isSwitched = () => generation !== core.sessionGeneration.current;
     const isCastTaken = () => resumeSequence !== resumeSequenceRef.current;
     const isStale = () =>
@@ -211,7 +168,7 @@ export function useMusicTransport({
       startSequence !== core.startSequence.current;
     if (!(await playerReadyForControl()) || isStale()) return;
     if (!state.streamUrl && state.currentTrack && api && userId) {
-      // Nothing loaded yet (a queue restored after a restart).
+      // A restored queue: nothing loaded yet.
       const result = await getAudioStreamUrl(
         api,
         userId,
@@ -219,9 +176,7 @@ export function useMusicTransport({
       );
       if (!result || isStale()) return;
 
-      // An Android service that outlived a swipe-away may still hold a track
-      // of the restored queue: play that rather than reset its stream. Its url
-      // fills streamUrl, which marks playback live for remote commands.
+      // An Android service that outlived a swipe-away may still hold one of its tracks.
       const activeTrack = await TrackPlayer.getActiveTrack();
       if (isStale()) return;
       const liveIndex = activeTrack?.id
@@ -229,13 +184,11 @@ export function useMusicTransport({
         : -1;
       if (liveIndex >= 0) {
         await TrackPlayer.play();
-        // The service may have played on after the app went.
         const { position } = await TrackPlayer.getProgress();
         if (isStale()) {
           if (isCastTaken()) await TrackPlayer.pause().catch(() => {});
           return;
         }
-        // The server heard of no play of this queue since the restart.
         void reportPlaybackStart(
           state.queue[liveIndex],
           activeTrack?.id === state.currentTrack?.Id
@@ -244,7 +197,6 @@ export function useMusicTransport({
           position,
         );
         setState((prev) => {
-          // prev.queue: a shuffle during the waits may have reordered it.
           const index = activeTrack?.id
             ? prev.queue.findIndex((t) => t.Id === activeTrack.id)
             : -1;
@@ -254,7 +206,6 @@ export function useMusicTransport({
           return {
             ...base,
             streamUrl: activeTrack?.url ?? null,
-            // The PlaybackInfo above opened a session for the track on screen.
             playSessionId:
               activeTrack?.id === state.currentTrack?.Id
                 ? result.sessionId
@@ -273,13 +224,12 @@ export function useMusicTransport({
         preferLocal,
       );
       core.loadedOutOfOrder.current = false;
-      // The native queue is dropped: a background load still adding to it stops.
       core.queueGeneration.current += 1;
       await TrackPlayer.reset();
       if (isStale()) return;
       setMusicNormalizationTrack(track);
       await TrackPlayer.add(track);
-      // The ref: a seek during the waits moved the position.
+      // The ref: a seek during the waits moved it.
       await TrackPlayer.seekTo(core.progress.current);
       if (isCastTaken()) return;
       await TrackPlayer.play();
@@ -299,8 +249,6 @@ export function useMusicTransport({
         result.sessionId,
         core.progress.current,
       );
-      // The native queue holds this one track: load the rest behind it, or
-      // next, previous and the track's end find nothing.
       if (state.queue.length > 1) {
         loadRemainingTracksInBackground(
           state.queue,
@@ -335,8 +283,7 @@ export function useMusicTransport({
     resumeSequenceRef,
   ]);
 
-  // Counted until it lands, so the move to the receiver judges the queue once
-  // it plays.
+  // Counted while in flight: the move to the receiver waits for it.
   const resume = useCallback(async () => {
     phoneResumesRef.current += 1;
     try {
@@ -357,9 +304,7 @@ export function useMusicTransport({
   const next = useCallback(async () => {
     if (!TrackPlayer) return;
 
-    // A restored queue is only on screen until playback resumes: it is walked
-    // without the player, and must be while setup runs or failed. A service
-    // that kept its tracks answers getQueue and takes the native path.
+    // A restored queue is walked without the player, unless a service kept its tracks.
     const restoredOnly =
       !state.isLoading && !state.streamUrl && state.queue.length > 0;
     const advanceRestored = () => {
@@ -394,7 +339,6 @@ export function useMusicTransport({
       await TrackPlayer.skipToNext();
       setState((prev) => withCurrentTrack(prev, nativeQueue, currentIndex + 1));
     } else if (state.repeatMode === "all" && queueLength > 0) {
-      // The native side rejects a skip into an empty queue.
       reportCurrentStopped();
       await TrackPlayer.skip(0);
       setState((prev) => withCurrentTrack(prev, nativeQueue, 0));
@@ -431,8 +375,7 @@ export function useMusicTransport({
       await TrackPlayer.skipToPrevious();
       setState((prev) => withCurrentTrack(prev, nativeQueue, currentIndex - 1));
     } else if (state.repeatMode === "all") {
-      // The last track the native queue holds: while loading it is shorter
-      // than the one on screen, and rejects an index past its end.
+      // The native queue's last: while loading it is shorter than the app's.
       const lastIndex = nativeQueue.length - 1;
       if (lastIndex < 0) return;
       reportCurrentStopped();
@@ -444,10 +387,8 @@ export function useMusicTransport({
   const seek = useCallback(
     async (position: number) => {
       if (!TrackPlayer) return;
-      // A restored queue has nothing loaded: only state moves (resume seeks
-      // there when it loads), even while setup runs or failed. Once a track
-      // is loaded the native side says so; streamUrl stays null after a
-      // reattach or a jumpToIndex load.
+      // A restored queue: only state moves, unless the native side has a track
+      // (streamUrl stays null after a reattach or a jump load).
       if (!state.streamUrl && state.currentTrack) {
         // Written before the wait, and directly: the save effect skips a zero.
         saveProgress(position);
@@ -472,8 +413,6 @@ export function useMusicTransport({
 
   const stop = useCallback(async () => {
     if (!TrackPlayer) return;
-    // Starts and edits waiting behind a wait check it, or one behind the setup
-    // would play after its queue is gone.
     core.sessionGeneration.current += 1;
     reportCurrentStopped(true);
 

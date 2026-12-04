@@ -73,8 +73,6 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
   const isOffline = !isConnected || serverConnected === false;
   const cast = useMusicCast({ api, userId: user?.Id });
   const sessionKey = sessionKeyFor(user);
-  const userId = user?.Id;
-  const preferLocalAudio = settings?.preferLocalAudio;
 
   const coreRef = useRef<MusicPlayerCore | null>(null);
   if (!coreRef.current) coreRef.current = createCore();
@@ -91,82 +89,50 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
     core.progress.current = state.progress;
   }, [state.progress, core]);
 
+  const env = {
+    core,
+    api,
+    userId: user?.Id,
+    preferLocalAudio: settings?.preferLocalAudio,
+    isOffline,
+    state,
+    setState,
+  };
   const { isPlayerReady, ensurePlayerReady, playerReadyForControl } =
     usePlayerSetup(core);
   usePlayerSettingsSync(settings, state.repeatMode, isPlayerReady);
-  useQueuePersistence({
-    core,
-    api,
-    user,
-    sessionKey,
-    state,
-    setState,
+  useQueuePersistence(env, user, sessionKey, ensurePlayerReady);
+  const reports = useMusicReports(env);
+  const loader = useQueueLoader(
+    env,
     ensurePlayerReady,
-  });
-  const reports = useMusicReports({ core, api, userId, state });
-  const loader = useQueueLoader({
-    core,
-    api,
-    userId,
-    preferLocalAudio,
-    isOffline,
-    setState,
-    ensurePlayerReady,
-    reportPlaybackStart: reports.reportPlaybackStart,
-  });
-  const receiver = useMusicReceiver({
-    core,
-    api,
-    userId,
+    reports.reportPlaybackStart,
+  );
+  const receiver = useMusicReceiver(
+    env,
     sessionKey,
-    isOffline,
     cast,
-    state,
-    setState,
-    reportPlaybackStopped: reports.reportPlaybackStopped,
-  });
-  const transport = useMusicTransport({
-    core,
-    api,
-    userId,
-    preferLocalAudio,
-    isOffline,
-    state,
-    setState,
+    reports.reportPlaybackStopped,
+  );
+  const transport = useMusicTransport(
+    env,
     playerReadyForControl,
-    reportPlaybackStart: reports.reportPlaybackStart,
-    reportCurrentStopped: reports.reportCurrentStopped,
-    loadAndPlayQueue: loader.loadAndPlayQueue,
-    loadRemainingTracksInBackground: loader.loadRemainingTracksInBackground,
-    castReady: receiver.castReady,
-    castTapped: receiver.castTapped,
-    phoneResumesRef: receiver.phoneResumesRef,
-    resumeSequenceRef: receiver.resumeSequenceRef,
-  });
-  const edits = useQueueEdits({
-    core,
-    api,
-    userId,
-    preferLocalAudio,
-    state,
-    setState,
+    reports,
+    loader,
+    receiver,
+  );
+  const edits = useQueueEdits(
+    env,
     playerReadyForControl,
-    prepareTrack: loader.prepareTrack,
-    reportCurrentStopped: reports.reportCurrentStopped,
-  });
+    loader.prepareTrack,
+    reports.reportCurrentStopped,
+  );
   const { setRepeatMode, toggleShuffle } = useMusicModes(
     core,
     setState,
     subscribe,
   );
-  const engine = useEngineCallbacks({
-    core,
-    api,
-    userId,
-    settings,
-    state,
-    setState,
-  });
+  const engine = useEngineCallbacks(env, settings);
   const remote = receiver.remote;
   const onReceiver = useReceiverControls({
     remote,

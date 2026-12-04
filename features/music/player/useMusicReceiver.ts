@@ -1,4 +1,3 @@
-import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useCallback, useEffect, useRef } from "react";
 import { RECEIVER_MAX_QUEUE_ITEMS } from "@/constants/Cast";
@@ -11,51 +10,23 @@ import {
 import { CastState, useRemoteTarget } from "@/modules/mpv-player/src/cast";
 import { writeErrorLog } from "@/utils/log";
 import { TrackPlayer } from "./trackPlayer";
-import type {
-  MusicPlayerCore,
-  MusicPlayerState,
-  RepeatMode,
-  SetMusicState,
-} from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  sessionKey: string | null;
-  isOffline: boolean;
-  cast: ReturnType<typeof useMusicCast>;
-  state: MusicPlayerState;
-  setState: SetMusicState;
-  reportPlaybackStopped: (
-    track: BaseItemDto,
-    positionTicks: number,
-    sessionId: string | null,
-  ) => Promise<void>;
-}
+import type { MusicEnv, RepeatMode } from "./types";
+import type { Reports } from "./useMusicReports";
 
 /** Moves the queue between the phone and a Cast receiver, one place playing at a time. */
-export function useMusicReceiver({
-  core,
-  api,
-  userId,
-  sessionKey,
-  isOffline,
-  cast: { castQueue, castState, client: castClient },
-  state,
-  setState,
-  reportPlaybackStopped,
-}: Params) {
+export function useMusicReceiver(
+  { core, api, userId, isOffline, state, setState }: MusicEnv,
+  sessionKey: string | null,
+  { castQueue, castState, client: castClient }: ReturnType<typeof useMusicCast>,
+  reportPlaybackStopped: Reports["reportPlaybackStopped"],
+) {
   // Offline, the downloaded tracks stay on the phone: the receiver streams.
   const castConnected = castState === CastState.CONNECTED && !isOffline;
 
-  // The session's end brings the queue back paused where the receiver was.
-  // Nothing loads (resume does, as for a restored queue) and the old native
-  // queue is dropped so next and previous do not walk it.
+  // The session's end brings the queue back paused, as a restored queue.
   const handBackFromReceiver = useCallback(
     (view: MusicCastRemoteView) => {
       core.queueGeneration.current += 1;
-      // A phone that never played has no player, and a reset before setup rejects.
       if (core.playerReady.current) {
         TrackPlayer?.reset().catch((error: unknown) =>
           writeErrorLog("Resetting the player after a cast ended", error),
@@ -86,10 +57,8 @@ export function useMusicReceiver({
     [core, setState],
   );
 
-  // Only the Cast session's end hands the queue back, not a phone network drop.
-  // iOS suspends the session in the background (state reads not connected),
-  // and sends the state before the target: a Cast target still connected or
-  // reconnecting holds the session.
+  // Only the Cast session's end hands the queue back. A connected or
+  // reconnecting Cast target holds it through iOS's background suspension.
   const remoteTarget = useRemoteTarget();
   const sessionHeld =
     castState === CastState.CONNECTED ||
@@ -105,13 +74,11 @@ export function useMusicReceiver({
   });
   const { begin: beginOnReceiver, end: endOnReceiver } = remote;
 
-  // The phone's play session ends with the hand-off, or the server lists it
-  // playing beside the TV. Once: a later stop finds no session to report.
+  // Once: a later stop finds no session to report.
   const endPhoneSessionForReceiver = useCallback(() => {
     const open = core.phoneSessionOpen.current;
     core.phoneSessionOpen.current = false;
     const sessionId = state.playSessionId;
-    // A downloaded track's session has no play session id and ends all the same.
     if (!state.currentTrack || (!sessionId && !open)) return;
     reportPlaybackStopped(
       state.currentTrack,
@@ -132,8 +99,7 @@ export function useMusicReceiver({
     setState,
   ]);
 
-  // The phone stops and the receiver plays. A hand-off ends the phone's play
-  // session once the receiver took the queue: a refused one stays on the phone.
+  // A hand-off ends the phone's session only once the receiver took the queue.
   const castOnReceiver = useCallback(
     async (
       queue: BaseItemDto[],
@@ -149,7 +115,6 @@ export function useMusicReceiver({
         setState((prev) => ({ ...prev, isPlaying: false }));
       }
       if (isStale()) return;
-      // The player shows the part the receiver gets, not tracks it never reaches.
       const part = queueWindow(queue, startIndex, RECEIVER_MAX_QUEUE_ITEMS);
       const sent = beginOnReceiver(part.items, part.startIndex);
       const started = await castQueue({
@@ -172,21 +137,16 @@ export function useMusicReceiver({
     ],
   );
 
-  // Connecting while the phone plays moves the queue to the receiver; a paused
-  // one stays (the session may be for a film). Waits for the client too: iOS
-  // reads connected before the session started, and a send then goes nowhere.
+  // Connecting while the phone plays moves the queue; a paused one stays.
   const castReady = castConnected && !!castClient;
   const wasCastReady = useRef(castReady);
-  // Resumes still fetching on the phone: the move waits for them as for a load.
   const phoneResumesRef = useRef(0);
-  // Moved by a Play cast to the receiver: a phone resume in flight stops.
   const resumeSequenceRef = useRef(0);
   useEffect(() => {
     if (!castReady) {
       wasCastReady.current = false;
       return;
     }
-    // A track still loading on the phone is judged once it plays.
     if (wasCastReady.current || state.isLoading || phoneResumesRef.current > 0)
       return;
     wasCastReady.current = true;
@@ -202,9 +162,7 @@ export function useMusicReceiver({
     state.currentTrack,
   ]);
 
-  // A tap cast to the receiver is the pick that counts: it spends the move
-  // above and stops a start still loading on the phone. With none in flight
-  // the phone's queue keeps loading: it plays if the TV turns the tap down.
+  // The pick that counts: spends the move above, stops a phone start in flight.
   const castTapped = useCallback(
     (
       queue: BaseItemDto[],
@@ -289,15 +247,14 @@ export function useReceiverControls({
     await stopOnReceiver();
     await stop();
   }, [stopOnReceiver, stop]);
-  // Shown once the receiver has it, or the player shows a mode it does not play in.
+  // Shown once the receiver confirmed it.
   const setRepeatModeRemote = useCallback(
     async (mode: RepeatMode) => {
       if (await setRepeatOnReceiver(mode)) setRepeatMode(mode);
     },
     [setRepeatMode, setRepeatOnReceiver],
   );
-  // The receiver keeps one repeat mode while its app runs: each cast it plays
-  // is told the phone's.
+  // The receiver keeps its repeat mode across casts: tell it the phone's.
   const reportedQueueId = remote.reportedQueueId;
   const repeatModeRef = useRef(repeatMode);
   repeatModeRef.current = repeatMode;
@@ -336,3 +293,5 @@ export function useReceiverControls({
     jumpOnReceiver,
   };
 }
+
+export type Receiver = ReturnType<typeof useMusicReceiver>;

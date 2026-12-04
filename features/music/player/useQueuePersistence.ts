@@ -1,4 +1,3 @@
-import type { Api } from "@jellyfin/sdk";
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useEffect, useRef } from "react";
 import { ticksToSeconds } from "./queueState";
@@ -11,33 +10,16 @@ import {
   saveQueueToStorage,
 } from "./storage";
 import { TrackPlayer } from "./trackPlayer";
-import {
-  defaultState,
-  type MusicPlayerCore,
-  type MusicPlayerState,
-  type SetMusicState,
-} from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  user: UserDto | null | undefined;
-  sessionKey: string | null;
-  state: MusicPlayerState;
-  setState: SetMusicState;
-  ensurePlayerReady: () => Promise<void>;
-}
+import type { MusicEnv } from "./types";
+import { defaultState } from "./types";
 
 /** Restores the queue at launch, drops it at an account switch, and saves it. */
-export function useQueuePersistence({
-  core,
-  api,
-  user,
-  sessionKey,
-  state,
-  setState,
-  ensurePlayerReady,
-}: Params) {
+export function useQueuePersistence(
+  { core, api, state, setState }: MusicEnv,
+  user: UserDto | null,
+  sessionKey: string | null,
+  ensurePlayerReady: () => Promise<void>,
+) {
   const initializedRef = useRef(false);
 
   useEffect(() => {
@@ -48,8 +30,7 @@ export function useQueuePersistence({
     if (!saved || saved.queue.length === 0) return;
     const currentTrack = saved.queue[saved.queueIndex];
 
-    // Another account's ids and stream URLs mean nothing here. Queues saved
-    // before the owner key existed are judged on their items' ServerId.
+    // Another account's queue (older ones: by the items' ServerId) is dropped.
     const owner = loadQueueOwner();
     const foreignOwner = owner !== null && owner !== sessionKey;
     const foreignItem = saved.queue.some(
@@ -74,21 +55,18 @@ export function useQueuePersistence({
       isPlaying: false,
     }));
 
-    // The Android service outlives a swipe-away and keeps playing: reattach,
-    // or the app's own UI cannot pause it. The next start retries a failure.
+    // An Android service that outlived a swipe-away plays on: reattach to it.
     ensurePlayerReady().catch((error) =>
       console.warn("[MusicPlayer] Failed to reattach on restore:", error),
     );
   }, [api, user?.Id, user?.ServerId, sessionKey, ensurePlayerReady, setState]);
 
-  // Another account or a logout stops playback and drops the queue. No stop
-  // report: the old api is already replaced, the session ages out server-side.
+  // Another account or a logout drops the queue, with no stop report.
   useEffect(() => {
     const prev = core.sessionKey.current;
     core.sessionKey.current = sessionKey;
     if (prev === null || prev === sessionKey) return;
 
-    // First and synchronously: work in flight checks it before touching the player.
     core.sessionGeneration.current += 1;
     clearPersistedQueue();
     if (core.playerReady.current) TrackPlayer.reset().catch(() => {});

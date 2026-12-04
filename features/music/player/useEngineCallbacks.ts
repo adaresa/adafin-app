@@ -1,4 +1,3 @@
-import type { Api } from "@jellyfin/sdk";
 import { useCallback } from "react";
 import {
   downloadTrack,
@@ -9,26 +8,13 @@ import type { Settings } from "@/utils/atoms/settings";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { TrackPlayer } from "./trackPlayer";
-import type { MusicPlayerCore, MusicPlayerState, SetMusicState } from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  settings: Partial<Settings> | null;
-  state: MusicPlayerState;
-  setState: SetMusicState;
-}
+import type { MusicEnv } from "./types";
 
 /** What MusicPlaybackEngine calls as the native player moves on. */
-export function useEngineCallbacks({
-  core,
-  api,
-  userId,
-  settings,
-  state,
-  setState,
-}: Params) {
+export function useEngineCallbacks(
+  { core, api, userId, state, setState }: MusicEnv,
+  settings: Partial<Settings> | null,
+) {
   const setProgress = useCallback(
     (progress: number) => setState((prev) => ({ ...prev, progress })),
     [setState],
@@ -67,8 +53,7 @@ export function useEngineCallbacks({
     }
   }, [state.repeatMode]);
 
-  // Caches the next N tracks, not the current one, which would compete for
-  // bandwidth. Direct streams only: a transcode cannot be cached. Best effort.
+  // The next N tracks, not the current one (bandwidth); no transcodes. Best effort.
   const triggerLookahead = useCallback(async () => {
     if (!TrackPlayer) return;
     if (settings?.audioLookaheadEnabled === false) return;

@@ -1,4 +1,3 @@
-import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api";
 import { useCallback, useEffect, useRef } from "react";
@@ -7,19 +6,11 @@ import {
   toJellyfinRepeatMode,
   toPlaybackOrder,
 } from "@/utils/jellyfin/playbackModes";
-import type { MusicPlayerCore, MusicPlayerState } from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  state: MusicPlayerState;
-}
+import type { MusicEnv } from "./types";
 
 // Report failures are swallowed: the next heartbeat or stop tells the server again.
-export function useMusicReports({ core, api, userId, state }: Params) {
-  // The server knows only the modes a report told it, and remotes show that.
-  // Through a ref so a report from an older callback carries the current modes.
+export function useMusicReports({ core, api, userId, state }: MusicEnv) {
+  // A ref, so a report from an older callback carries the current modes.
   const playbackModes = {
     RepeatMode: toJellyfinRepeatMode(state.repeatMode),
     PlaybackOrder: toPlaybackOrder(state.shuffleEnabled),
@@ -36,7 +27,6 @@ export function useMusicReports({ core, api, userId, state }: Params) {
       positionSeconds?: number,
     ) => {
       if (!api || !userId || !track.Id) return;
-      // A downloaded track opens a session too, without a play session id.
       core.phoneSessionOpen.current = true;
 
       try {
@@ -100,18 +90,14 @@ export function useMusicReports({ core, api, userId, state }: Params) {
   sendPlaybackProgressRef.current = sendPlaybackProgress;
   core.hasLiveTrack.current = !!state.currentTrack && !!state.streamUrl;
 
-  // A repeat or shuffle change is reported at once, whoever made it, or the
-  // remote that sent it shows the old state until the next heartbeat. Only in
-  // an open phone session: a restored queue or one on the receiver has none,
-  // and a report would make the server list a session that is not there.
+  // Repeat/shuffle changes and pause/play edges are reported at once, and only
+  // in an open phone session: otherwise the server lists one that is not there.
   useEffect(() => {
     if (!core.phoneSessionOpen.current || !core.hasLiveTrack.current) return;
     sendPlaybackProgressRef.current();
   }, [state.repeatMode, state.shuffleEnabled, core]);
 
-  // A pause or play too (the lock screen pauses the native player itself): a
-  // paused track counts no heartbeat seconds, so the server would show it
-  // playing. Within one play session only: a start reports itself.
+  // Within one play session: a start reports itself.
   const playEdgeRef = useRef({
     isPlaying: state.isPlaying,
     playSessionId: state.playSessionId,
@@ -149,10 +135,7 @@ export function useMusicReports({ core, api, userId, state }: Params) {
     [api, userId],
   );
 
-  /**
-   * Reports the current track stopped, if it streams in a play session. With
-   * `endsSession` the phone's session ends too: a pause after it is not its.
-   */
+  /** The current track stopped; `endsSession` closes the phone's session too. */
   const reportCurrentStopped = useCallback(
     (endsSession = false) => {
       if (!state.currentTrack || !state.playSessionId) return;
@@ -173,3 +156,5 @@ export function useMusicReports({ core, api, userId, state }: Params) {
     reportCurrentStopped,
   };
 }
+
+export type Reports = ReturnType<typeof useMusicReports>;

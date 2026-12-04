@@ -105,8 +105,7 @@ export const itemToTrack = (
         ? { uri: artwork, headers: artworkHeaders }
         : artwork,
     duration: item.RunTimeTicks ? item.RunTimeTicks / 10000000 : undefined,
-    // The playback service sets the volume from these when the track becomes
-    // active, with no queue to look it up in.
+    // The playback service sets the volume from these, with no queue to look in.
     ...toTrackNormalizationGains(item),
   };
 
@@ -118,10 +117,7 @@ export const itemToTrack = (
   return track;
 };
 
-/**
- * Adds a track where the app queue has it rather than at the end, for a
- * native queue filled out of order. A track already there is left.
- */
+/** Adds a track where the app queue has it, for a native queue filled out of order. */
 export const addInQueueOrder = async (
   appQueue: BaseItemDto[],
   appIndex: number,
@@ -137,11 +133,7 @@ export const addInQueueOrder = async (
   );
 };
 
-/**
- * Points the state at the track the native player moved to. By id: the queues
- * share indexes only once the native one is fully loaded. When they do line
- * up at `nativeIndex` that row wins, for a track queued twice.
- */
+/** The state at the native player's track: by id, unless the rows line up (a track queued twice). */
 export const withCurrentTrack = (
   prev: MusicPlayerState,
   nativeQueue: Track[],

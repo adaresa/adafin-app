@@ -1,4 +1,3 @@
-import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useCallback } from "react";
 import { editNativeQueue } from "@/features/music/nativeQueue";
@@ -14,40 +13,16 @@ import {
   ticksToSeconds,
 } from "./queueState";
 import { type Track, TrackPlayer } from "./trackPlayer";
-import type {
-  MusicPlayerCore,
-  PreparedTrack,
-  SetMusicState,
-  TrackMediaInfo,
-} from "./types";
-
-interface Params {
-  core: MusicPlayerCore;
-  api: Api | null;
-  userId: string | undefined;
-  preferLocalAudio: boolean | undefined;
-  isOffline: boolean;
-  setState: SetMusicState;
-  ensurePlayerReady: () => Promise<void>;
-  reportPlaybackStart: (
-    track: BaseItemDto,
-    sessionId: string | null,
-  ) => Promise<void>;
-}
+import type { MusicEnv, PreparedTrack, TrackMediaInfo } from "./types";
+import type { Reports } from "./useMusicReports";
 
 /** Turns items into native tracks and starts a queue: first track now, the rest behind it. */
-export function useQueueLoader({
-  core,
-  api,
-  userId,
-  preferLocalAudio,
-  isOffline,
-  setState,
-  ensurePlayerReady,
-  reportPlaybackStart,
-}: Params) {
-  // A download plays at once; a stream costs a PlaybackInfo round trip, and an
-  // unreachable server falls back to a cached copy if there is one.
+export function useQueueLoader(
+  { core, api, userId, preferLocalAudio, isOffline, setState }: MusicEnv,
+  ensurePlayerReady: () => Promise<void>,
+  reportPlaybackStart: Reports["reportPlaybackStart"],
+) {
+  // An unreachable server falls back to a cached copy.
   const prepareTrack = useCallback(
     async (
       item: BaseItemDto,
@@ -96,10 +71,7 @@ export function useQueueLoader({
     async (queue: BaseItemDto[], startIndex: number, preferLocal: boolean) => {
       if (!api || !userId || !TrackPlayer) return;
 
-      // One round trip per track, so long-running: an account switch, a new
-      // start or a dropped queue ends it. Checked again inside each native
-      // queue turn, right before the add: the teardown bumps the generation
-      // before it resets the player, so an add that passes is ahead of it.
+      // Checked after each wait and inside each native queue turn.
       const generation = core.sessionGeneration.current;
       const startSequence = core.startSequence.current;
       const queueGeneration = core.queueGeneration.current;
@@ -111,7 +83,6 @@ export function useQueueLoader({
       const mediaInfoMap: Record<string, TrackMediaInfo> = {};
       const failedItemIds: string[] = [];
 
-      // Tracks before the start go in at index 0, ahead of the playing one.
       const beforeTracks: { track: Track; index: number }[] = [];
       for (let i = 0; i < startIndex; i++) {
         const item = queue[i];
@@ -147,8 +118,7 @@ export function useQueueLoader({
           }
         }
         if (isStale()) return;
-        // The index moves with the inserted tracks, unless a jump moved
-        // playback off the start track and set it itself.
+        // Unless a jump moved playback off the start track and set it itself.
         setState((prev) => ({
           ...prev,
           queueIndex:
@@ -189,7 +159,6 @@ export function useQueueLoader({
         }
       }
 
-      // Unavailable tracks leave the app queue too, to match the native one.
       if (failedItemIds.length > 0 && !isStale()) {
         console.log(
           `[MusicPlayer] Removing ${failedItemIds.length} unavailable tracks from queue`,
@@ -221,9 +190,6 @@ export function useQueueLoader({
     async (queue: BaseItemDto[], startIndex: number) => {
       if (!api || !userId || queue.length === 0 || !TrackPlayer) return;
 
-      // An account switch during a round trip must not re-add the old track or
-      // report a start to the wrong server; a later start supersedes this one,
-      // or both would resume behind the same setup and interleave.
       const generation = core.sessionGeneration.current;
       const startSequence = ++core.startSequence.current;
       const isStale = () =>
@@ -256,8 +222,7 @@ export function useQueueLoader({
         loadingTrackId: targetItem?.Id ?? null,
       }));
 
-      // A bail clears only its own spinner: a superseding start shows its own,
-      // maybe for the same track.
+      // Only its own spinner: a superseding start may show one for the same track.
       const clearOwnLoading = () =>
         setState((prev) =>
           prev.loadingTrackId === (targetItem?.Id ?? null) &&
@@ -273,8 +238,7 @@ export function useQueueLoader({
 
       core.phoneStart.current = startSequence;
       try {
-        // Before preparing: the starts waiting on setup resume together, and
-        // the sequence check keeps only the last.
+        // Before preparing: of the starts waiting on setup, only the last goes on.
         await ensurePlayerReady();
         if (bailIfStale()) return;
 
@@ -286,12 +250,10 @@ export function useQueueLoader({
           return;
         }
 
-        // Reset and play the target alone, in one native queue turn so no
-        // other start interleaves between the reset and the add.
+        // One native queue turn: no other start between the reset and the add.
         core.loadedOutOfOrder.current = false;
         const played = await editNativeQueue(async () => {
           if (isStale()) return false;
-          // The queue before is dropped: its background load stops.
           core.queueGeneration.current += 1;
           await TrackPlayer.reset();
           if (isStale()) return false;
@@ -301,8 +263,7 @@ export function useQueueLoader({
           if (isStale()) return false;
           await TrackPlayer.play();
           if (!isStale()) return true;
-          // Superseded during the play (a tap cast to the receiver, say): the
-          // phone must not play beside it.
+          // Superseded during the play: the phone must not play beside the receiver.
           await TrackPlayer.pause();
           return false;
         });
@@ -315,7 +276,6 @@ export function useQueueLoader({
           ...prev,
           queue: finalQueue,
           originalQueue: finalQueue,
-          // The target is alone in the native queue for now.
           queueIndex: 0,
           currentTrack: targetItem,
           isLoading: false,
@@ -373,3 +333,5 @@ export function useQueueLoader({
 
   return { prepareTrack, loadRemainingTracksInBackground, loadAndPlayQueue };
 }
+
+export type Loader = ReturnType<typeof useQueueLoader>;

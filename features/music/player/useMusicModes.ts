@@ -38,10 +38,7 @@ export function useMusicModes(
     [setShuffle],
   );
 
-  // A remote names the mode it wants, so repeating the current one changes
-  // nothing (no reshuffle). The session is app-wide: without a live track of
-  // its own, or while a video is on screen, the music player leaves the
-  // command alone, or its modes would replace the video's on the server.
+  // The session is app-wide: without a live track, or under a video, it is not ours.
   useEffect(
     () =>
       subscribe("GeneralCommand", (data) => {
