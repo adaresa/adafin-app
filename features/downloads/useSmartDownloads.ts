@@ -1,21 +1,6 @@
 /**
- * Runs smart downloads (`smart.ts`) while they are on. Each engine is asked
- * through its own front door, so the Wi-Fi rule, Pause all and the storage
- * checks hold as for a download the user starts:
- *
- * - **Chapters**: when a finished read of a downloaded chapter reaches the
- *   server, the series' chapter list is fetched, the finished downloads are
- *   removed and the next ones queued (`enqueueChapters`; the engine refuses
- *   one that does not fit with the 500 MB margin).
- * - **Episodes**: a downloaded episode marked watched on this device (the
- *   player does that, online or offline) asks at once; on launch, foreground
- *   and reconnect each show with downloads is checked against the server at
- *   most every ten minutes, which catches one watched on another device.
- *   The next episodes start with the settings' default version, tracks and
- *   quality, as a season download does, and only when they fit.
- *
- * Online only: offline nothing is removed, so the anchor of the next pass
- * (a finished download) is still there when the network is back.
+ * Runs smart downloads through each engine's own enqueue, so the Wi-Fi rule, Pause all and storage checks hold.
+ * Online only: offline nothing is removed, so the finished download anchoring the next pass survives.
  */
 
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
@@ -124,7 +109,6 @@ export const useSmartDownloads = () => {
   } = useDownload();
   const { settings } = useSettings();
   const checkedAt = useRef(new Map<string, number>());
-  // The latest of everything a pass reads, for the listeners below.
   const latest = useRef({ processes, settings, startBackgroundDownload });
   latest.current = { processes, settings, startBackgroundDownload };
   const tv = Platform.isTV;
@@ -204,7 +188,7 @@ export const useSmartDownloads = () => {
     }
   }).current;
 
-  // Every show with downloads, unless checked lately; `force` for all.
+  // `force` skips the recheck interval.
   const runAllShows = useRef((force: boolean) => {
     const shows = new Set(
       getAllDownloadedItems()
@@ -215,7 +199,6 @@ export const useSmartDownloads = () => {
     for (const seriesId of shows) void runShow(seriesId, force);
   }).current;
 
-  // Every manhwa series with a finished download.
   const runAllSeries = useRef(() => {
     const owner = currentOwner();
     if (!owner) return;
@@ -228,7 +211,6 @@ export const useSmartDownloads = () => {
     for (const seriesId of series) void runChapters(seriesId);
   }).current;
 
-  // Turned on, launched with it on, back in front, back online.
   useEffect(() => {
     if (tv || !smart) return;
     runAllShows(true);
@@ -252,7 +234,6 @@ export const useSmartDownloads = () => {
     };
   }, [tv, smart, runAllShows, runAllSeries]);
 
-  // A finished read of a downloaded chapter reached the server.
   useEffect(() => {
     if (tv || !smart) return;
     return onProgressSettled((entry, outcome) => {

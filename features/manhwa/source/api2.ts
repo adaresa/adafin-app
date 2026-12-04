@@ -1,17 +1,6 @@
-/**
- * Api 2: the Adafin plugin's manhwa routes over Jellyfin's Books libraries
- * (the plugin's `docs/api.md`, "Manhwa api 2"), with Jellyfin's own sign-in.
- *
- * - Ids are Jellyfin item ids; covers are Jellyfin images.
- * - A chapter is a list of tiles cut from its pages, sized up front, so the
- *   strip lays out before any image arrives. Tile URLs carry the chapter's
- *   version; a 404 means the chapter changed, and its list is asked again.
- * - Pages are 0-based on the wire and 1-based in the app.
- * - Progress is the chapter's Jellyfin user data (`progressSenders.ts`).
- *
- * Read defensively: an entry without an id or title is skipped, a field of
- * the wrong type takes its empty value, unknown fields are ignored.
- */
+// Manhwa api 2 (the plugin's routes over Jellyfin's Books libraries). Pages are
+// 0-based on the wire, 1-based in the app. Read defensively: an entry without
+// an id or title is skipped, a mistyped field takes its empty value.
 import type { Api } from "@jellyfin/sdk";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type {
@@ -26,7 +15,7 @@ import type { ManhwaFeature } from "@/utils/capabilities/parse";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import type { ManhwaSource } from "./types";
 
-/** The width covers are asked at, in pixels: a grid card on a large phone. */
+/** A grid card on a large phone. */
 const COVER_WIDTH_PX = 600;
 
 /** Sorts after every numbered chapter, keeping the server's order. */
@@ -43,7 +32,6 @@ const count = (value: unknown): number =>
     ? Math.floor(value)
     : 0;
 
-/** A 0-based page on the wire, or undefined when it is not one. */
 const wirePage = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isInteger(value) && value >= 0
     ? value
@@ -59,7 +47,6 @@ const isoTime = (value: unknown): string | undefined => {
   return time && !Number.isNaN(Date.parse(time)) ? time : undefined;
 };
 
-/** `{ itemId, tag }` as Jellyfin's Primary image URL; none without a tag. */
 export const coverUrl = (api: Api, cover: unknown): string | undefined => {
   if (!isRecord(cover)) return;
   const itemId = text(cover.itemId);
@@ -122,7 +109,6 @@ const parseSeries = (value: unknown, api: Api): LibrarySeries | undefined => {
   };
 };
 
-/** `GET manhwa/library`. */
 export const parseLibrary2 = (body: unknown, api: Api): LibrarySeries[] => {
   const series =
     isRecord(body) && Array.isArray(body.series) ? body.series : [];
@@ -142,8 +128,7 @@ const parseChapter = (value: unknown, index: number): Chapter | undefined => {
   const page = wirePage(value.page) ?? 0;
   const read = value.read === true;
   const version = text(value.version);
-  // Started once it has a time, a position or is finished (as the plugin
-  // counts it); never started, it has no progress.
+  // As the plugin counts it; never started, it has no progress.
   const started = read || page > 0 || Boolean(readDate);
   return {
     id,
@@ -165,7 +150,6 @@ const parseChapter = (value: unknown, index: number): Chapter | undefined => {
   };
 };
 
-/** `GET manhwa/series/{id}`: the chapters, in the server's reading order. */
 export const parseSeriesChapters = (body: unknown): Chapter[] => {
   const chapters =
     isRecord(body) && Array.isArray(body.chapters) ? body.chapters : [];
@@ -174,11 +158,7 @@ export const parseSeriesChapters = (body: unknown): Chapter[] => {
     .filter((entry): entry is Chapter => entry !== undefined);
 };
 
-/**
- * `GET manhwa/chapters/{id}/pages`: one strip image per tile, keeping each
- * tile's index (its `number` - 1) for its URL. A tile without a usable size
- * or page is left out; the others keep their places.
- */
+/** A tile's URL index is `number` - 1; an unusable tile leaves a gap. */
 export const parseTiles = (body: unknown): ReaderPage[] => {
   if (!isRecord(body) || !Array.isArray(body.tiles)) return [];
   const version = text(body.version);
@@ -223,8 +203,7 @@ export const api2Source = (feature: ManhwaFeature, api: Api): ManhwaSource => {
         limiter: options.limiter,
         gatewayHeaders: options.gatewayHeaders,
         onAccess: options.onAccess,
-        // A profile that sees no series (no Books library of its own) gets
-        // no Read tab.
+        // A profile that sees no series gets no Read tab.
         hasAccess: async (session) => (await fetchLibrary(session)).length > 0,
       }),
     fetchLibrary,

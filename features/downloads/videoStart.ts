@@ -1,10 +1,6 @@
 /**
- * Starts a video download the way the download sheet does, for the hub's own
- * starts: smart downloads and Retry. The item and its stream come fresh from
- * the server, so a retry never reuses what a failed start left (its media
- * source carries the subtitles' local paths, and a stream URL can have
- * expired). The engine's `startBackgroundDownload` does the rest: assets, the
- * pending record, native's queue, and the Wi-Fi rule through the hub.
+ * The download sheet's start, for smart downloads and Retry. The item and stream come fresh from the server: a failed
+ * start's media source carries local subtitle paths, and its stream URL can have expired.
  */
 import type { Api } from "@jellyfin/sdk";
 import type {

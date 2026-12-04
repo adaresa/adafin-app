@@ -55,7 +55,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
 });
 
-/** A state that replaces the strip, with a way back. */
 const StateScreen: React.FC<{
   title: string;
   onBack: () => void;
@@ -73,10 +72,6 @@ const StateScreen: React.FC<{
   </View>
 );
 
-/**
- * The online reader: one chapter as a vertical strip, opened at the newer of
- * this device's last read and the server's.
- */
 export const ReaderScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -101,14 +96,11 @@ export const ReaderScreen: React.FC = () => {
   const library = useManhwaLibrary();
   const chapters = useManhwaChapters(seriesId || undefined, library);
   const pages = useChapterPages(bookId);
-  // Performance trace: where the tap's wait for the first page stands.
   useEffect(() => perfStep("reader.firstPage", "screen"), []);
   useEffect(() => {
     if (pages.isSuccess) perfStep("reader.firstPage", "pageList");
   }, [pages.isSuccess]);
   const [reloads, setReloads] = useState(0);
-  // An image that answers 404 asks for the list again once (tiles name the
-  // chapter's version); a new list draws the strip again.
   const recovery = useChapterRecovery({
     pages: pages.data,
     refetch: pages.refetch,
@@ -118,11 +110,9 @@ export const ReaderScreen: React.FC = () => {
   const { showActionSheetWithOptions } = useActionSheet();
   const downloadActions = useDownloadActions();
 
-  // Offline chapters: a downloaded chapter is read from disk only, unless the
-  // server has a newer edition and is reachable; a chapter still downloading
-  // uses the pages it has and fetches the rest. The session stays "ready" for a
-  // while after the connection goes, so the device's own connectivity decides
-  // too.
+  // A downloaded chapter reads from disk unless a newer edition is reachable.
+  // The session stays "ready" a while after the connection goes, so the
+  // device's own connectivity decides too.
   const online = useDeviceOnline();
   const ready = readsFromServer(access.state, online);
   const owner = useAtomValue(downloadOwnerAtom);
@@ -168,14 +158,11 @@ export const ReaderScreen: React.FC = () => {
     (id: string) => records.some((entry) => entry.bookId === id && entry.copy),
     [records],
   );
-  // Without a session, the chapters around this one are the downloaded ones.
   const list = useMemo(
     () => (ready ? (chapters.data ?? []) : offlineChapters(records, seriesId)),
     [ready, chapters.data, records, seriesId],
   );
-  // The chapter after this one by the server's list, cached or fresh, even
-  // offline (the downloads' list can skip chapters): Continue moves on to it
-  // once this one is finished.
+  // By the server's list even offline: the downloads' list can skip chapters.
   const nextChapter = useMemo(() => {
     const all = chapters.data;
     const at = all ? all.findIndex((entry) => entry.id === bookId) : -1;
@@ -206,7 +193,6 @@ export const ReaderScreen: React.FC = () => {
     void chapters.refetch();
   };
 
-  // The download menu, online with the chapter list there.
   const seriesRef = useMemo(
     () =>
       seriesId
@@ -215,7 +201,6 @@ export const ReaderScreen: React.FC = () => {
     [seriesId, seriesTitle, series?.coverUrl],
   );
 
-  // The Chapters sheet: the series page's rows over the reader's list.
   const cardOptions = useMemo<ManhwaCardOptions>(
     () => ({
       t,
@@ -297,51 +282,57 @@ export const ReaderScreen: React.FC = () => {
         }
       : undefined;
 
+  const loadingScreen = () => (
+    <StateScreen title={title} onBack={onBack}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <Loader />
+      </View>
+    </StateScreen>
+  );
+  const strip = (
+    key: string,
+    from: Pick<
+      React.ComponentProps<typeof ReaderStrip>,
+      "session" | "manhwaSource" | "pages"
+    >,
+  ) => (
+    <ReaderStrip
+      key={key}
+      {...from}
+      localUriOf={localUriOf}
+      onDownload={onDownload}
+      source={source}
+      isDownloaded={isDownloaded}
+      chaptersSheet={chaptersSheet}
+      scope={{ serverKey: server, userId }}
+      bookId={bookId}
+      seriesId={seriesId}
+      chapter={chapter}
+      routePage={routePage}
+      title={title}
+      seriesTitle={seriesTitle}
+      previous={previous}
+      next={next}
+      nextChapter={nextChapter}
+      generation={generation}
+      onBack={onBack}
+      onOpenChapter={onOpenChapter}
+      onChapterFailure={recovery.report}
+    />
+  );
+
   if (local && localPages && owner) {
     // Online, wait for the chapter list as below (it carries the server's
     // saved page); offline, the downloaded chapters stand in for it.
-    if (ready && seriesId && chapters.isPending) {
-      return (
-        <StateScreen title={title} onBack={onBack}>
-          <View
-            style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-          >
-            <Loader />
-          </View>
-        </StateScreen>
-      );
-    }
-    return (
-      <ReaderStrip
-        key={`${bookId}:local:${reloads}`}
-        session={ready ? session : null}
-        manhwaSource={ready ? manhwaSource : undefined}
-        localUriOf={localUriOf}
-        onDownload={onDownload}
-        source={source}
-        isDownloaded={isDownloaded}
-        chaptersSheet={chaptersSheet}
-        scope={{ serverKey: server, userId }}
-        bookId={bookId}
-        seriesId={seriesId}
-        pages={localPages}
-        chapter={chapter}
-        routePage={routePage}
-        title={title}
-        seriesTitle={seriesTitle}
-        previous={previous}
-        next={next}
-        nextChapter={nextChapter}
-        generation={generation}
-        onBack={onBack}
-        onOpenChapter={onOpenChapter}
-        onChapterFailure={recovery.report}
-      />
-    );
+    if (ready && seriesId && chapters.isPending) return loadingScreen();
+    return strip(`${bookId}:local:${reloads}`, {
+      session: ready ? session : null,
+      manhwaSource: ready ? manhwaSource : undefined,
+      pages: localPages,
+    });
   }
 
-  // Offline and not on the device: nothing to draw, and no retry to offer
-  // until the connection is back (the screen follows it).
+  // No retry to offer until the connection is back (the screen follows it).
   if (!online) {
     return (
       <StateScreen title={title} onBack={onBack}>
@@ -419,9 +410,8 @@ export const ReaderScreen: React.FC = () => {
     );
   }
 
-  // The chapter list carries the server's saved page: wait for it (it is
-  // usually cached from the series page) so the chapter opens in the right
-  // place, unless it failed, in which case the library's target stands in.
+  // Wait for the chapter list, which carries the server's saved page; if it
+  // failed, the route's page stands in.
   const waitingForChapters = Boolean(seriesId) && chapters.isPending;
   if (
     !pages.data ||
@@ -431,42 +421,12 @@ export const ReaderScreen: React.FC = () => {
     access.state !== "ready" ||
     recovery.recovering
   ) {
-    return (
-      <StateScreen title={title} onBack={onBack}>
-        <View
-          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-        >
-          <Loader />
-        </View>
-      </StateScreen>
-    );
+    return loadingScreen();
   }
 
-  return (
-    <ReaderStrip
-      key={`${bookId}:${reloads}`}
-      session={session}
-      manhwaSource={manhwaSource}
-      localUriOf={localUriOf}
-      onDownload={onDownload}
-      source={source}
-      isDownloaded={isDownloaded}
-      chaptersSheet={chaptersSheet}
-      scope={{ serverKey: server, userId }}
-      bookId={bookId}
-      seriesId={seriesId}
-      pages={pages.data}
-      chapter={chapter}
-      routePage={routePage}
-      title={title}
-      seriesTitle={seriesTitle}
-      previous={previous}
-      next={next}
-      nextChapter={nextChapter}
-      generation={generation}
-      onBack={onBack}
-      onOpenChapter={onOpenChapter}
-      onChapterFailure={recovery.report}
-    />
-  );
+  return strip(`${bookId}:${reloads}`, {
+    session,
+    manhwaSource,
+    pages: pages.data,
+  });
 };

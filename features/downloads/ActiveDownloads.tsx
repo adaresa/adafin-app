@@ -10,7 +10,6 @@ interface ActiveDownloadsProps extends ViewProps {}
 export default function ActiveDownloads({ ...props }: ActiveDownloadsProps) {
   const { processes } = useDownload();
 
-  // Filter out any invalid processes before rendering
   const validProcesses = processes?.filter((p) => p?.item?.Id) || [];
 
   if (validProcesses.length === 0)

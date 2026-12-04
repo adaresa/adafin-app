@@ -17,25 +17,15 @@ interface Options {
   scope: ProgressScope;
   bookId: string;
   seriesId: string;
-  /** The strip's images: the chapter's tiles. */
   pages: readonly ReaderPage[];
   /** The strip position (1-based image) the chapter opened at. */
   openedAt: number;
-  /** The chapter's number, for the cards that show where the reader left. */
   chapterNumber?: string;
-  /**
-   * The chapter after this one in the server's list, kept with the place so
-   * Continue moves on from a finished chapter without that list.
-   */
+  /** Kept with the place so Continue moves on from a finished chapter. */
   nextChapter?: NextChapter;
 }
 
-/**
- * A chapter list with one chapter's read where the reader left it, as the
- * server keeps it: the last page completes the chapter, any other page leaves it in
- * progress. The rest of the list, and the list itself when the chapter is not
- * in it, stay as they are.
- */
+/** The read put in the list as the server keeps it: the last page completes. */
 export const withReadProgress = (
   chapters: Chapter[] | undefined,
   read: { bookId: string; page: number; pagesCount: number; readDate: string },
@@ -58,23 +48,10 @@ export const withReadProgress = (
 };
 
 /**
- * Turns the reader's position into progress writes: a position is recorded
- * once it has held for MANHWA_PROGRESS_SETTLE_MS, and at once when the reader
- * closes, the chapter changes or the app goes to the background. Positions
- * count the strip's images; what is recorded is the source page the image
- * shows, so a page cut into several tiles is one place.
- *
- * Each write also goes into the cached chapter list at once, so the series
- * page shows where the reader left without asking the server again. On close,
- * after the last write is answered, only the library is asked again, and only
- * when something was written. A write the server refuses refetches both
- * (`useProgressSync`).
- *
- * Nothing is written until the reader is known to be where it says: either
- * the list has reached the page it opened at, or the user has scrolled. A
- * list that failed to scroll to the saved page would otherwise report page 1
- * and overwrite the saved place. Opening and closing a chapter without moving
- * writes nothing, so a finished chapter opened at its start stays finished.
+ * Records the source page once a position has held for
+ * MANHWA_PROGRESS_SETTLE_MS, and at once on close, chapter change or
+ * background. Nothing is written until the list reached the page it opened at
+ * or the user scrolled: a failed scroll to the saved page would report page 1.
  */
 export const useReaderProgress = ({
   scope,
@@ -93,22 +70,9 @@ export const useReaderProgress = ({
     recorded: openedAt,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   });
-  const latest = useRef({
-    scope,
-    bookId,
-    seriesId,
-    pages,
-    chapterNumber,
-    nextChapter,
-  });
-  latest.current = {
-    scope,
-    bookId,
-    seriesId,
-    pages,
-    chapterNumber,
-    nextChapter,
-  };
+  const values = { scope, bookId, seriesId, pages, chapterNumber, nextChapter };
+  const latest = useRef(values);
+  latest.current = values;
 
   const commit = useCallback(() => {
     const s = state.current;
@@ -180,7 +144,6 @@ export const useReaderProgress = ({
     [commit, openedAt],
   );
 
-  /** The user scrolled: whatever the list reports from now on is real. */
   const onUserScroll = useCallback(() => {
     state.current.armed = true;
   }, []);
@@ -193,9 +156,7 @@ export const useReaderProgress = ({
       subscription.remove();
       commit();
       if (!state.current.wrote) return;
-      // One library refresh per chapter read, once its last write has been
-      // answered, so the series' read count and new chapters catch up. The
-      // chapter list already holds the read.
+      // One library refresh per chapter read, after its last write is answered.
       const { scope } = latest.current;
       void flushProgress().finally(() => {
         void queryClient.invalidateQueries({

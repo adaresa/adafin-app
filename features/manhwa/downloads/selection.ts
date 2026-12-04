@@ -1,13 +1,7 @@
-/**
- * Which chapters a bulk download takes, and the sizes the screens show.
- */
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { DownloadRecord } from "./downloadIndex";
 
-/**
- * Unread chapters in reading order, after `afterBookId` when given (the
- * reader's "next N"), at most `limit` of them.
- */
+/** `afterBookId` is the reader's "next N". */
 export const unreadChapters = (
   chapters: readonly Chapter[],
   isRead: (chapter: Chapter) => boolean,
@@ -22,7 +16,7 @@ export const unreadChapters = (
   return limit === undefined ? unread : unread.slice(0, limit);
 };
 
-/** Leaves out chapters already downloaded (and current) or on their way. */
+/** A failed or stale chapter counts as not yet downloaded. */
 export const notYetDownloaded = (
   chapters: readonly Chapter[],
   recordOf: (bookId: string) => DownloadRecord | undefined,

@@ -1,19 +1,7 @@
 /**
- * The one "Download on cellular" rule for both engines. Chapters keep it in
- * `downloadBlocker`. Video gets it two ways:
- *
- * - **Native** (iOS): every URLSession task is begun with `allowsCellularAccess`
- *   (and expensive and constrained access) set from the rule. iOS holds a
- *   task that may not use the network it is on and lets it run once Wi-Fi is
- *   back, also while the app is suspended. A task keeps the rule it began
- *   with, so a change of the setting begins the running ones again.
- * - **JS guard** (Android, and an iOS build without the native rule): on a
- *   metered network with the setting off, the hub takes video downloads off
- *   the network (`parked.ts`) and puts them back when Wi-Fi returns. Android
- *   keeps JS and NetInfo running in the background while the download
- *   service runs, so the guard holds there too.
- *
- * Pure decisions here; `useDownloadsHubLifecycle` applies them.
+ * The "Download on cellular" rule for video (chapters keep it in `downloadBlocker`). iOS sets it on each URLSession
+ * task, which keeps the rule it began with, so a setting change restarts running tasks. Elsewhere a JS guard parks
+ * video on a metered network. Pure decisions; `useDownloadsHubLifecycle` applies them.
  */
 import type { NetInfoState } from "@react-native-community/netinfo";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
@@ -34,10 +22,7 @@ export const videoRule = ({
   wifiHold: !allowCellular && isMeteredNetwork(network),
 });
 
-/**
- * Why video downloads must come off the network now, if they must: Pause
- * all always; the Wi-Fi rule only where native cannot hold them itself.
- */
+/** Pause all always; the Wi-Fi rule only where native cannot hold them itself. */
 export const parkReason = (
   rule: VideoRule,
   nativeRule: boolean,
@@ -48,19 +33,13 @@ export const parkReason = (
 };
 
 export interface NetworkPlan {
-  /** Running or queued video downloads to take off the network, and why. */
   park: { itemIds: string[]; reason: ParkReason } | undefined;
-  /** Parked downloads to put back. */
   resume: string[];
   /** Running downloads to begin again so they take a changed rule (native). */
   restart: string[];
 }
 
-/**
- * What the video downloads need when the network, Pause all or the setting
- * changes. A download the user paused stays paused; one parked for Pause all
- * or the Wi-Fi rule comes back as soon as neither holds it.
- */
+/** A download the user paused stays paused; one parked by a rule comes back once no rule holds it. */
 export const planNetwork = ({
   rule,
   nativeRule,
@@ -72,16 +51,11 @@ export const planNetwork = ({
 }: {
   rule: VideoRule;
   nativeRule: boolean;
-  /** Item ids of the video engine's running and queued downloads. */
   active: readonly string[];
   parked: readonly { itemId: string; reason: ParkReason }[];
-  /** "Download on cellular" changed since the last plan. */
   cellularChanged: boolean;
   metered: boolean;
-  /**
-   * The network has been metered long enough to act on (`wifiSettled`).
-   * Before that the plan waits: it neither parks nor puts back.
-   */
+  /** Until the metered spell has lasted, the plan neither parks nor puts back. */
   wifiSettled?: boolean;
 }): NetworkPlan => {
   const reason = parkReason(rule, nativeRule);
@@ -105,12 +79,7 @@ export const planNetwork = ({
   };
 };
 
-/**
- * Whether a metered network has lasted long enough to take video off it.
- * NetInfo can report Wi-Fi as metered for a moment (seen on the emulator
- * while a download ran): parking restarts a video from 0, so a flicker must
- * not do it. A real move to cellular is acted on after `settleMs`.
- */
+/** NetInfo can report Wi-Fi as metered for a moment, and parking restarts a video from 0: act only after `settleMs`. */
 export const wifiSettled = (
   meteredSince: number | null,
   now: number,

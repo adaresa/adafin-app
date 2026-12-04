@@ -8,10 +8,7 @@ import {
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaSource } from "@/features/manhwa/source/types";
 
-/**
- * A chapter's image list changes only when the chapter does (an image then
- * answers 404, and the list is asked again).
- */
+/** The list changes only with the chapter, and a 404 image refetches it. */
 const PAGES_STALE_MS = 10 * 60_000;
 
 export interface ChapterPagesContext {
@@ -21,7 +18,6 @@ export interface ChapterPagesContext {
   userId: string;
 }
 
-/** The query of a chapter's image list, for the reader and its prefetch. */
 export const chapterPagesQuery = (
   context: ChapterPagesContext,
   bookId: string,

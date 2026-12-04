@@ -1,8 +1,4 @@
-/**
- * What a downloaded chapter looks like on disk (app-v1-spec §2.6): pages
- * named `0001.jpg` and so on, keeping the server's media type, and a
- * `manifest.json` describing them, written last.
- */
+/** Pages `0001.jpg` and on, then `manifest.json`, written last. */
 import type { ReaderPage } from "@/features/manhwa/reader/pages";
 
 export const MANIFEST_FILE = "manifest.json";
@@ -12,7 +8,6 @@ export interface ManifestPage {
   n: number;
   /** The 1-based source page the tile was cut from. */
   p?: number;
-  /** The file in the chapter's folder. */
   file: string;
   /** The server's file name and media type, for the progress locator. */
   fileName: string;
@@ -31,7 +26,6 @@ export interface ChapterManifest {
   numberSort: number;
   /** Source pages, which progress counts (not the tiles). */
   pagesCount: number;
-  /** The chapter version the tiles were cut at. */
   chapterVersion?: string;
   sizeBytes: number;
   downloadedAt: string;
@@ -49,7 +43,6 @@ const EXTENSIONS: Record<string, string> = {
   "image/heif": "heif",
 };
 
-/** The page's file name on disk: its number, then the server's type. */
 export const pageFileName = (
   page: Pick<ReaderPage, "number" | "mediaType" | "fileName">,
 ): string => {
@@ -65,11 +58,7 @@ const startsWith = (bytes: Uint8Array, prefix: number[], at = 0) =>
 
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 
-/**
- * Whether a file's first bytes are an image the reader can draw: JPEG, PNG
- * and WebP (the spec's three), plus GIF and the ISO formats (AVIF, HEIC)
- * the server may also hold. An error page saved as a page fails this.
- */
+/** JPEG, PNG, WebP, GIF or AVIF/HEIC; a saved error page fails. */
 export const looksLikeImage = (head: Uint8Array): boolean =>
   startsWith(head, [0xff, 0xd8, 0xff]) ||
   startsWith(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
@@ -107,7 +96,6 @@ export const buildManifest = (
   };
 };
 
-/** The reader's page list from a manifest. */
 export const manifestPages = (manifest: ChapterManifest): ReaderPage[] =>
   manifest.pages.map((page) => ({
     number: page.n,

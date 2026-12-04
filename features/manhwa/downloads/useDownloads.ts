@@ -23,7 +23,6 @@ import {
 const useIndexVersion = () =>
   useSyncExternalStore(downloadIndex.subscribe, () => downloadIndex.version);
 
-/** The signed-in account's offline chapters; none while signed out. */
 export const useDownloadRecords = (): DownloadRecord[] => {
   const owner = useAtomValue(downloadOwnerAtom);
   const version = useIndexVersion();
@@ -31,7 +30,6 @@ export const useDownloadRecords = (): DownloadRecord[] => {
   return useMemo(() => downloadIndex.forOwner(owner), [owner, version]);
 };
 
-/** One chapter's record for the signed-in account. */
 export const useDownloadRecord = (
   bookId: string | undefined,
 ): DownloadRecord | undefined => {
@@ -40,11 +38,7 @@ export const useDownloadRecord = (
   return owner && bookId ? downloadIndex.get(owner, bookId) : undefined;
 };
 
-/**
- * Whether the Manhwa screens should show downloaded chapters only: the
- * reading service is unavailable, or the app is still connecting with no
- * network at all (an offline cold start).
- */
+/** The service is unavailable, or an offline cold start. */
 export const useManhwaOffline = (access: ManhwaAccess): boolean => {
   const { isConnected } = useNetInfo();
   return (
@@ -53,7 +47,6 @@ export const useManhwaOffline = (access: ManhwaAccess): boolean => {
   );
 };
 
-/** The engine's live state: why it waits, and the running chapter's pages. */
 export const useDownloadEngineState = () => {
   const engine = getDownloadEngine();
   useSyncExternalStore(engine.subscribe, () => engine.version);
@@ -65,10 +58,6 @@ export const useDownloadEngineState = () => {
   };
 };
 
-/**
- * Keeps a series' downloads in step with its chapter list whenever the list
- * loads: numbers, progress for offline display, and changed editions.
- */
 export const useReconcileDownloads = (
   seriesId: string | undefined,
   chapters: readonly Chapter[] | undefined,
@@ -80,17 +69,8 @@ export const useReconcileDownloads = (
 };
 
 /**
- * Runs the offline chapters for the signed-in session, mounted once by
- * `useAdaFinSession`:
- *
- * - another account signing in deletes the previous account's chapters;
- *   signing out stops the queue and hides them (they stay on disk for the
- *   same account's next sign-in);
- * - the queue starts when a session is ready, on reconnect, on foreground and
- *   when the settings change, and stops when the network turns metered with
- *   cellular downloads off;
- * - finished reads that reached the server are remembered, and deleted when
- *   "Delete chapters after reading" is on.
+ * Mounted once by `useAdaFinSession`. Another account signing in deletes the
+ * previous one's chapters; signing out only stops and hides them.
  */
 export const useDownloadsLifecycle = () => {
   const owner = useAtomValue(downloadOwnerAtom);
@@ -118,8 +98,7 @@ export const useDownloadsLifecycle = () => {
     void refreshNetworkState().then(() => engine.kick());
     const stopNetInfo = NetInfo.addEventListener((state) => {
       setNetworkState(state);
-      // A chapter that is running on a network it may not use stops now;
-      // its pages so far stay for when it resumes.
+      // Stop now on a network it may not use; its pages so far stay.
       const blocker = downloadBlocker();
       if (blocker === "wifi_only" || blocker === "offline") void engine.stop();
       engine.kick();

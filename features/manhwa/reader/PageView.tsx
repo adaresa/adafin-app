@@ -24,10 +24,7 @@ import {
   type PageFailure,
 } from "./probe";
 
-/**
- * Times a cached image may fail to draw before the page offers a tap: a file
- * that downloads fine but never decodes would otherwise loop.
- */
+/** A file that downloads fine but never decodes would otherwise loop. */
 const DRAW_FAILURES_MAX = 2;
 
 const styles = StyleSheet.create({
@@ -62,26 +59,18 @@ interface Props {
   localUri?: string;
   width: number;
   height: number;
-  /** The screen's height: a tall page repeats its status once per screen. */
   viewportHeight: number;
   loader: PageLoader;
-  /** The session's headers for an image, or undefined without a session. */
+  /** Undefined without a session. */
   imageHeaders: (uri: string) => Record<string, string> | undefined;
   probe: (uri: string) => Promise<PageFailure>;
   /** Bumped on foreground, reconnect and a new session: failed pages retry. */
   retryEpoch: number;
   onChapterFailure: (failure: ChapterFailure) => void;
-  /** Height over width of a page the server gave no size for. */
   onMeasured: (page: number, ratio: number) => void;
   onTap: (pageY: number) => void;
 }
 
-/**
- * One page of the strip. Its image is fetched into the disk cache through the
- * reader's loader (and with it the request budget), then drawn from there at
- * the width of the screen. A failed page retries on its own over about two
- * minutes, then offers a tap (app-v1-spec §2.5).
- */
 export const PageView = memo(function PageView({
   page,
   count,
@@ -106,7 +95,6 @@ export const PageView = memo(function PageView({
   const [drawFailures, setDrawFailures] = useState(0);
 
   useEffect(() => {
-    // A downloaded page is on disk: nothing to fetch, no request budget.
     if (localUri) {
       setStatus("ready");
       return;
@@ -140,7 +128,6 @@ export const PageView = memo(function PageView({
       );
     };
 
-    // The page itself is near or on screen: it goes ahead of prefetches.
     void loader.load(uri, "high").then((result) => {
       if (cancelled) return;
       if (result === "cached") {
@@ -162,8 +149,7 @@ export const PageView = memo(function PageView({
     setManual((value) => value + 1);
   };
 
-  // Built once per session (the epoch moves with it): a new source object on
-  // every scroll tick could make the image load again.
+  // A new source object on every scroll tick could make the image load again.
   const ready = status === "ready";
   const source = useMemo(() => {
     if (localUri) return ready ? { uri: localUri } : undefined;
@@ -198,17 +184,14 @@ export const PageView = memo(function PageView({
       {source ? (
         <Image
           source={source}
-          // A downloaded page is already a file; caching it again would
-          // only double its space.
+          // A downloaded page cached again would double its space.
           cachePolicy={localUri ? "none" : "disk"}
           recyclingKey={localUri ?? uri}
           contentFit='fill'
-          // Decoded at the size it is drawn, never at the file's full size.
           allowDownscaling
           style={{ width, height }}
           accessibilityIgnoresInvertColors
           onLoad={(event) => {
-            // Performance trace: the first page drawn ends the tap's wait.
             perfEnd("reader.firstPage", {
               page: page.number,
               local: Boolean(localUri),
@@ -219,7 +202,6 @@ export const PageView = memo(function PageView({
             }
           }}
           onError={() => {
-            // Drawn from a cache entry that is gone or broken: fetch it again.
             loader.forget(uri);
             if (drawFailures >= DRAW_FAILURES_MAX) {
               setStatus("gave_up");

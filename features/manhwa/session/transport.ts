@@ -1,8 +1,4 @@
-/**
- * What every manhwa request goes through (`JellyfinManhwaSession`, with
- * Jellyfin's own sign-in). Screens, the reader, progress and downloads only
- * see this.
- */
+// Every manhwa request goes through this (`JellyfinManhwaSession`).
 import {
   MANHWA_REQUEST_TIMEOUT_MS,
   MANHWA_RETRY_MAX_MS,
@@ -12,18 +8,15 @@ import type { Limiter } from "./limiter";
 
 export type ManhwaAccess =
   | { state: "connecting" }
-  /** Signed in and linked to a reading account. */
   | { state: "ready" }
   /** Signed in, but this profile has no reading account yet. */
   | { state: "unlinked" }
-  /** The server owner has not enabled manhwa for this profile. */
   | { state: "not_enabled" }
-  /** Refused for another reason; Jellyfin's own 401 handling decides. */
+  /** Jellyfin's own 401 handling decides. */
   | { state: "denied"; reason: string }
-  /** The server or the network is not answering; worth retrying. */
+  /** Worth retrying. */
   | { state: "unavailable" };
 
-/** A request that cannot run in the current access state. */
 export class ManhwaAccessError extends Error {
   constructor(readonly access: ManhwaAccess) {
     super(`Manhwa access: ${access.state}`);
@@ -31,7 +24,7 @@ export class ManhwaAccessError extends Error {
   }
 }
 
-/** Temporarily unavailable: 502, 503, 504 or no answer. Retry later. */
+/** 502, 503, 504 or no answer. */
 export class ManhwaUnavailableError extends Error {
   constructor(
     readonly status: number | undefined,
@@ -44,7 +37,6 @@ export class ManhwaUnavailableError extends Error {
   }
 }
 
-/** Any other answer the caller did not expect. */
 export class ManhwaHttpError extends Error {
   constructor(readonly status: number) {
     super(`Reading service answered ${status}`);
@@ -54,10 +46,7 @@ export class ManhwaHttpError extends Error {
 
 export const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 
-/**
- * Milliseconds from a Retry-After value, either delta-seconds or an HTTP date,
- * capped at MANHWA_RETRY_MAX_MS. Undefined when absent or unreadable.
- */
+/** Delta-seconds or an HTTP date, capped at MANHWA_RETRY_MAX_MS. */
 export const parseRetryAfter = (
   value: string | null | undefined,
   now: number = Date.now(),
@@ -75,37 +64,25 @@ export const parseRetryAfter = (
   return Math.min(MANHWA_RETRY_MAX_MS, Math.max(0, ms));
 };
 
-/** The part of `fetch` this needs, so tests can stand in for it. */
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface ManhwaTransport {
   readonly access: ManhwaAccess;
   /** Bumped each time access settles; a new value means a new session. */
   readonly generation: number;
-  /** Opens (or re-opens) access; concurrent calls share one attempt. */
+  /** Concurrent calls share one attempt. */
   exchange(): Promise<ManhwaAccess>;
-  /**
-   * A request with this transport's credentials. Resolves with any answer
-   * except 502/503/504 (thrown as ManhwaUnavailableError); the caller checks
-   * the rest.
-   */
+  /** Resolves with any answer but 502/503/504 (ManhwaUnavailableError). */
   request(url: string, init?: RequestInit): Promise<Response>;
-  /** `request`, then the JSON body of a 2xx answer. */
   requestJson<T = unknown>(url: string, init?: RequestInit): Promise<T>;
-  /**
-   * Headers for an image the native image loader fetches, or undefined
-   * while there is no ready access.
-   */
+  /** Undefined while there is no ready access. */
   imageHeaders(url: string): Record<string, string> | undefined;
   dispose(): void;
-  /** Ends the session on the server (best effort) and disposes. */
+  /** Best effort, then disposes. */
   logout(): Promise<void>;
 }
 
-/**
- * One request through the shared limiter, with the app's timeout. A network
- * error is "temporarily unavailable" unless the caller aborted it.
- */
+/** A network error is "unavailable" unless the caller aborted it. */
 export const sendLimited = (
   limiter: Limiter,
   fetchLike: FetchLike,
@@ -143,7 +120,6 @@ export const sendLimited = (
     }
   });
 
-/** The JSON body of a 2xx answer; anything else is a ManhwaHttpError. */
 export const jsonBody = async <T>(
   response: Response,
   url: string,

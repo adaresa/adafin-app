@@ -13,24 +13,18 @@ import { useReduceTransparency } from "@/design/useReduceTransparency";
 import { railThumbTop } from "./chromeLayout";
 import { PageSlider } from "./PageSlider";
 
-/**
- * Text in the bars grows with Dynamic Type up to here; past it a bar would
- * cover a third of the page. iOS's large-content viewer is native work.
- */
+/** Past this a bar would cover a third of the page. */
 const BAR_MAX_FONT_SCALE = 1.6;
-/** Over the iOS blur: the page shows through dimly, bright pages included. */
 const BAR_TINT = withAlpha(tide.bg, 0.72);
 /** Without a blur (Android): nearly opaque, so bright pages can't wash it out. */
 const BAR_SOLID = withAlpha(tide.bg, 0.94);
 const RAIL_WIDTH = 3;
 const RAIL_THUMB = 36;
-/** The rail keeps clear of the corners, where the bars were. */
 const RAIL_INSET = 72;
 
 const BarSurface: React.FC<{ edge: "top" | "bottom" }> = ({ edge }) => {
   const reduceTransparency = useReduceTransparency();
   const border = edge === "top" ? styles.borderBottom : styles.borderTop;
-  // Reduce Transparency: glass becomes surface.
   if (reduceTransparency) {
     return (
       <View
@@ -84,7 +78,7 @@ const IconButton: React.FC<{
   </Pressable>
 );
 
-/** "‹ Ch. 51" and "Ch. 53 ›": a chapter step, or room kept for one. */
+/** "‹ Ch. 51" or "Ch. 53 ›", or room kept for one. */
 const ChapterStep: React.FC<{
   direction: "previous" | "next";
   step?: ChapterStepTarget;
@@ -130,12 +124,11 @@ const ChapterStep: React.FC<{
 };
 
 export interface ChapterStepTarget {
-  /** The chapter number as the server spells it. */
   number: string;
   onPress: () => void;
 }
 
-/** The thin rail on the right edge while the bars are hidden. */
+/** Shown while the bars are hidden. */
 const Rail: React.FC<{ position: number; count: number }> = ({
   position,
   count,
@@ -169,33 +162,18 @@ const Rail: React.FC<{ position: number; count: number }> = ({
 
 interface Props {
   visible: boolean;
-  /** "Chapter 52". */
   title: string;
-  /** The series. */
   subtitle?: string;
   position: number;
   count: number;
   onBack: () => void;
-  /** Absent at the series' ends (or offline, the downloads' ends). */
   previous?: ChapterStepTarget;
   next?: ChapterStepTarget;
-  /** Opens the Chapters sheet; no button without it. */
   onChapters?: () => void;
-  /** Jumps the strip to a page; no slider without it. */
   onSeek?: (page: number) => void;
-  /** The chapter's download control, between the chapter steps. */
   download?: ReactNode;
 }
 
-/**
- * The reader's chrome: on top, back, "Chapter N" over the series and the
- * Chapters button; below, the page slider, then the previous and next chapters
- * around the download control. Both bars are the dark system material over the
- * page, solid under Reduce Transparency and on Android, so they read the same
- * over white and black pages. A tap on the middle of the page shows and hides
- * them (a cross-fade, skipped under Reduce Motion); hidden, a thin rail on the
- * right edge shows the position and takes no touches.
- */
 export const ReaderChrome: React.FC<Props> = ({
   visible,
   title,

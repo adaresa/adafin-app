@@ -1,10 +1,3 @@
-/**
- * Where manhwa comes from: the Adafin plugin's api 2 (`api2.ts`). Everything
- * else in the app reads through it: the library, chapter lists, a chapter's
- * images, the requests that check a failed image, and reading progress, in
- * the app's own shapes (`LibrarySeries`, `Chapter`, `ReaderPage`,
- * `ProgressEntry`).
- */
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type {
@@ -37,25 +30,22 @@ export interface ManhwaSource {
     session: ManhwaTransport,
     signal?: AbortSignal,
   ): Promise<LibrarySeries[]>;
-  /** Every chapter of a series, in reading order. */
+  /** In reading order. */
   fetchChapters(
     session: ManhwaTransport,
     seriesId: string,
     signal?: AbortSignal,
   ): Promise<Chapter[]>;
-  /** The images of a chapter, in strip order, with their sizes. */
+  /** In strip order, with their sizes. */
   fetchPages(
     session: ManhwaTransport,
     chapterId: string,
     signal?: AbortSignal,
   ): Promise<ReaderPage[]>;
-  /** Where a chapter's image list is asked for. */
   pagesUrl(chapterId: string): string;
-  /** Where one image of the strip is fetched. */
   pageUrl(chapterId: string, page: ReaderPage): string;
   /** Asks the server again why an image failed. */
   probe(session: ManhwaTransport, url: string): Promise<PageFailure>;
-  /** Sends one queued read; the queue reads the status. */
   sendProgress(
     session: ManhwaTransport,
     entry: ProgressEntry,

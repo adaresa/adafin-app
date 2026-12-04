@@ -68,15 +68,10 @@ import { useReadFeed } from "./useReadFeed";
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 const STATUS_BACKDROP_FADE = 60;
-/** Continue reading's posters: a step larger than a shelf's. */
+/** A step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
 
-/**
- * The + for requesting a series. Shown only when the server offers manhwa
- * requests and this build has their flow (`manhwaRequestsOn`): until then it
- * is never drawn. It opens Search on Read's results, where a series the
- * library lacks is requested.
- */
+/** Opens Search on Read's results, where a missing series is requested. */
 function RequestButton({ glass }: { glass?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -111,7 +106,7 @@ function ReadTrailing({ glass }: { glass?: boolean }) {
   );
 }
 
-/** Read's top without a hero: the title and the avatar where the hero has them. */
+/** Read's top without a hero. */
 function ReadTopBar() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -155,11 +150,6 @@ function SearchField({
   );
 }
 
-/**
- * The Read tab: the featured hero (new chapters first, else what you were
- * reading), Continue reading, New chapters by day, and All series with
- * search. Offline, the series with chapters on this device.
- */
 export function ReadScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -186,7 +176,6 @@ export function ReadScreen() {
     [scrollY],
   );
 
-  // Offline, the library is the series with chapters on this device.
   const offlineLibrary = useMemo(
     () =>
       offline
@@ -321,8 +310,7 @@ export function ReadScreen() {
 
   const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
 
-  // States without a library to show: the bar, and what is wrong. A library
-  // already in memory (Home reads it too) shows while the session reconnects.
+  // A library already in memory shows while the session reconnects.
   const blocked = offline
     ? offlineLibrary.length === 0
     : !library.data && (access.state !== "ready" || library.isError);

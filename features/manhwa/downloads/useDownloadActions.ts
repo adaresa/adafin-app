@@ -19,10 +19,8 @@ import {
 import { formatBytes, notYetDownloaded } from "./selection";
 
 /**
- * Starting and managing downloads from the series page and the reader, with
- * the checks the spec asks for (§2.4, §2.6): a bulk download shows its size
- * first and is refused without room for it plus the margin; a download that
- * will wait for Wi-Fi says so and offers to allow cellular.
+ * A bulk download shows its size first and is refused without room plus the
+ * margin; one that will wait for Wi-Fi says so and offers to allow cellular.
  */
 export const useDownloadActions = () => {
   const { t } = useTranslation();
@@ -94,7 +92,6 @@ export const useDownloadActions = () => {
     [t, explainWait],
   );
 
-  /** The menu of a chapter that is queued, failed or downloaded. */
   const chapterMenu = useCallback(
     (series: SeriesRef, chapter: Chapter) => {
       const owner = currentOwner();

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-// From expo-router, never "@react-navigation/*": expo-router 58 bundles its
-// own copy of React Navigation, so the package's hooks find no navigator and
-// throw (the tab crashed on open). `bun run guards` checks this.
+// From expo-router, never "@react-navigation/*": expo-router bundles its own
+// copy, so the package's hooks find no navigator and throw.
 import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import {
@@ -36,7 +35,6 @@ export const manhwaRetryDelay = (attempt: number, error: unknown) =>
   (error instanceof ManhwaUnavailableError ? error.retryAfterMs : undefined) ??
   Math.min(MANHWA_RETRY_MAX_MS, MANHWA_RETRY_BASE_MS * 2 ** attempt);
 
-/** What every manhwa screen needs: the session, the source, whose data. */
 export const useManhwaContext = () => {
   const session = useAtomValue(manhwaSessionAtom);
   const source = useAtomValue(manhwaSourceAtom);
@@ -56,11 +54,7 @@ export const useManhwaContext = () => {
   };
 };
 
-/**
- * The library. `poll` is for Read, where new chapters show: it asks once a
- * minute while in front. Elsewhere the cached answer serves for minutes
- * (`libraryFreshness`).
- */
+/** `poll` is for Read, where new chapters show. */
 export const useManhwaLibrary = ({ poll = false }: { poll?: boolean } = {}) => {
   const { session, source, server, userId, ready } = useManhwaContext();
   const focused = useIsFocused();
@@ -77,11 +71,7 @@ export const useManhwaLibrary = ({ poll = false }: { poll?: boolean } = {}) => {
   });
 };
 
-/**
- * A series' chapters. Fresh for minutes, and asked again when `library`, the
- * screen's own library query, was asked since and counts more chapters than
- * the list holds.
- */
+/** Asked again when the screen's `library` is newer and counts more chapters. */
 export const useManhwaChapters = (
   seriesId: string | undefined,
   library?: { data?: LibrarySeries[]; dataUpdatedAt: number },
@@ -108,7 +98,6 @@ export const useManhwaChapters = (
     fetching: query.isFetching,
     refetch: query.refetch,
   });
-  // Every load of a chapter list checks this series' downloads against it.
   useReconcileDownloads(seriesId, query.data, undefined);
   return query;
 };

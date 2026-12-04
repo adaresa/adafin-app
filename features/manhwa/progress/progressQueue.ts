@@ -1,26 +1,12 @@
-/**
- * Reading progress waiting to reach the server.
- *
- * - One entry per book and account: a newer read of the same book replaces
- *   the queued one, an older one is ignored, so only the latest read of each
- *   book is ever sent.
- * - Flushing sends the oldest read first, one at a time, with the read's own
- *   time (`progressSenders.ts`). A read older than the server's is not sent,
- *   so a stale read can never overwrite a newer one: it counts as a 409 and
- *   the entry is dropped.
- * - A temporary failure keeps the entry and stops the pass; the caller decides
- *   when to try again.
- *
- * The queue sits on a `ProgressStore`: on disk in the app
- * (`persistentProgressStore`, MMKV), in memory in tests.
- */
+// Reading progress waiting for the server. One entry per book and account,
+// only the newest read kept; sent oldest first, one at a time, with the read's
+// own time, so a stale read never overwrites a newer one (it counts as a 409).
+// A temporary failure keeps the entry and stops the pass.
 
 export interface ProgressEntry {
-  /** `serverKey()` of the Jellyfin server. */
   serverKey: string;
   userId: string;
   bookId: string;
-  /** For refreshing the series once the server has answered. */
   seriesId: string;
   /** 1-based page; equal to `pagesCount` marks the chapter read. */
   position: number;
@@ -34,7 +20,6 @@ export interface ProgressStore {
   save(entries: readonly ProgressEntry[]): void;
 }
 
-/** The part of MMKV a store on disk needs, so tests can stand in for it. */
 export interface KeyValueStorage {
   getString(key: string): string | undefined;
   set(key: string, value: string): void;
@@ -53,11 +38,7 @@ const isEntry = (value: unknown): value is ProgressEntry => {
   );
 };
 
-/**
- * The queue on disk: reads made offline survive the app being killed and are
- * sent on the next launch that has a session. Unreadable entries are skipped
- * rather than failing the whole queue.
- */
+/** Unreadable entries are skipped rather than failing the whole queue. */
 export const persistentProgressStore = (
   storage: KeyValueStorage,
   key: string,
@@ -77,7 +58,6 @@ export const persistentProgressStore = (
   },
 });
 
-/** The queue in memory, for tests: it lives as long as the process. */
 export const memoryProgressStore = (
   initial: ProgressEntry[] = [],
 ): ProgressStore => {
@@ -90,23 +70,14 @@ export const memoryProgressStore = (
   };
 };
 
-/** What sending one entry came to, before the queue reads it. */
 export type ProgressSendResult =
-  /** The server answered with this status (after any session renewal). */
+  /** After any session renewal. */
   | { kind: "status"; status: number }
-  /** 502, 503, 504 or no network: try again later. */
+  /** 502, 503, 504 or no network. */
   | { kind: "unavailable"; retryAfterMs?: number }
-  /** No usable session right now (signed out or refused). */
   | { kind: "no_session" };
 
-/**
- * - `saved`: accepted.
- * - `conflict`: 409, a newer read exists elsewhere.
- * - `rejected`: 400, the position does not fit the book (a swapped edition).
- * - `gone`: 404, the book is no longer on the server.
- * - `forbidden`: 403, no access to this title any more.
- * - `keep`: worth sending again later.
- */
+/** `conflict` 409, `rejected` 400, `gone` 404, `forbidden` 403; `keep` is sent again later. */
 export type ProgressOutcome =
   | "saved"
   | "conflict"
@@ -139,7 +110,6 @@ export interface ProgressScope {
 }
 
 export interface FlushResult {
-  /** Entries the server answered for (and that left the queue). */
   settled: number;
   /** Set when the pass stopped on an entry worth sending again later. */
   blocked?: { retryAfterMs?: number };
@@ -174,10 +144,7 @@ export class ProgressQueue {
     this.#store = store;
   }
 
-  /**
-   * Queues a read. Returns false when the queue already holds this read or a
-   * newer one of the same book, and leaves it unchanged.
-   */
+  /** False when the queue already holds this read or a newer one of the book. */
   enqueue(entry: ProgressEntry): boolean {
     const entries = this.#store.load();
     const key = keyOf(entry);
@@ -192,13 +159,12 @@ export class ProgressQueue {
     return true;
   }
 
-  /** The queued read of a book, if any. */
   latest(scope: ProgressScope, bookId: string): ProgressEntry | undefined {
     const key = keyOf({ ...scope, bookId });
     return this.#store.load().find((entry) => keyOf(entry) === key);
   }
 
-  /** Every queued read, oldest first. */
+  /** Oldest first. */
   pending(): ProgressEntry[] {
     return this.#store
       .load()
@@ -206,9 +172,8 @@ export class ProgressQueue {
   }
 
   /**
-   * Sends the queued reads of one account, oldest first. A call while a pass
-   * runs joins it, and the pass goes round once more for anything queued in
-   * the meantime. Entries of other accounts stay for when they sign in.
+   * Sends one account's reads, oldest first. A call during a pass joins it and
+   * makes it go round once more; other accounts' entries stay.
    */
   flush(
     scope: ProgressScope,

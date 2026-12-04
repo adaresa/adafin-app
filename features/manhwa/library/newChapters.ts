@@ -1,12 +1,5 @@
-/**
- * Read's New chapters (M10, design brief §3: Webtoon's schedule adapted): the
- * series with new chapters, grouped by when the newest of them arrived,
- * Today, This week and Earlier, newest first. Pure.
- *
- * The library lists the new chapters' numbers and when the newest came
- * (`newAt`); without it, the time is the newest new chapter's `addedAt`,
- * from the series' chapter list.
- */
+// Read's New chapters: series grouped by when their newest new chapter
+// arrived (Today, This week, Earlier), newest first.
 import type { TFunction } from "i18next";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
@@ -19,7 +12,6 @@ export type NewChapterGroupId = "today" | "week" | "earlier";
 
 export interface NewChapterEntry {
   series: LibrarySeries;
-  /** When the newest new chapter arrived, ms since the epoch; unknown: absent. */
   newAt?: number;
 }
 
@@ -34,17 +26,13 @@ const time = (iso: string | undefined): number | undefined => {
   return Number.isNaN(parsed) ? undefined : parsed;
 };
 
-/** Local midnight of the day `now` falls on. */
 const startOfDay = (now: number): number => {
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   return day.getTime();
 };
 
-/**
- * When a series' newest new chapter arrived: the library's own `newAt`, else
- * the newest `addedAt` among its new chapters in the chapter list.
- */
+/** The library's `newAt`, else the newest `addedAt` among the new chapters. */
 export const newChaptersAt = (
   series: LibrarySeries,
   chapters: readonly Chapter[] | undefined,
@@ -64,7 +52,6 @@ export const newChaptersAt = (
   return newest;
 };
 
-/** Which group an arrival time falls in; an unknown time is Earlier. */
 export const newChapterGroupOf = (
   at: number | undefined,
   now: number,
@@ -76,10 +63,6 @@ export const newChapterGroupOf = (
   return "earlier";
 };
 
-/**
- * The series with new chapters in their groups, each group newest first and
- * the undated last in the library's order; empty groups left out.
- */
 export const groupNewChapters = (
   library: readonly LibrarySeries[],
   newAt: (series: LibrarySeries) => number | undefined,
@@ -110,10 +93,7 @@ export const groupNewChapters = (
     .filter((group) => group.entries.length > 0);
 };
 
-/**
- * When the newest chapter arrived, in the group's terms: "2 h ago" today, the
- * weekday this week, the date before that.
- */
+/** "2 h ago" today, the weekday this week, the date before that. */
 export const newChapterTime = (
   t: TFunction,
   at: number | undefined,

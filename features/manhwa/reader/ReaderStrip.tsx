@@ -51,10 +51,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
 });
 
-/** Below the end card: room to scroll it clear of the bottom bar. */
+/** Room to scroll the end card clear of the bottom bar. */
 const END_BOTTOM_ROOM = 140;
 
-/** What the Chapters sheet needs; absent while there is no chapter list. */
 export interface ChaptersSheetSource {
   chapters: readonly Chapter[];
   series: LibrarySeries;
@@ -63,12 +62,7 @@ export interface ChaptersSheetSource {
   onMenu: (series: SeriesRef, chapter: Chapter) => void;
 }
 
-export type { ChapterFailure } from "./probe";
-
-/**
- * Retries failed pages when the app returns, the network comes back or the
- * session is renewed.
- */
+/** Bumped on foreground, reconnect and a renewed session. */
 const useRetryEpoch = (generation: number) => {
   const [epoch, setEpoch] = useState(0);
   useEffect(() => {
@@ -91,12 +85,9 @@ const useRetryEpoch = (generation: number) => {
 interface StripProps {
   /** Null offline: only downloaded pages can be drawn. */
   session: ManhwaTransport | null;
-  /** Where the images come from; undefined offline. */
   manhwaSource: ManhwaSource | undefined;
-  /** A page's downloaded file, when it has one. */
   localUriOf?: (page: ReaderPage) => string | undefined;
   onDownload?: () => void;
-  /** Where `previous` and `next` come from: the server, or the downloads. */
   source: ChapterSource;
   isDownloaded: (bookId: string) => boolean;
   chaptersSheet?: ChaptersSheetSource;
@@ -110,7 +101,6 @@ interface StripProps {
   seriesTitle?: string;
   previous?: Chapter;
   next?: Chapter;
-  /** The next chapter in the server's list, kept with the reading place. */
   nextChapter?: NextChapter;
   generation: number;
   onBack: () => void;
@@ -118,7 +108,6 @@ interface StripProps {
   onChapterFailure: (failure: ChapterFailure) => void;
 }
 
-/** The long strip of one chapter, with its bars. */
 export const ReaderStrip: React.FC<StripProps> = ({
   session,
   manhwaSource,
@@ -152,15 +141,13 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const pageCount = sourcePageCount(pages);
   const retryEpoch = useRetryEpoch(generation);
 
-  // A strip position: the first image of the page the chapter resumes at.
   const [openedAt] = useState(() => {
     const local = queuedProgress(bookId);
     const page = resumePage({
       local: local
         ? { position: local.position, modified: local.modified }
         : undefined,
-      // The library's resume target stands in for a chapter list that did
-      // not load; it has no date, so any local read beats it.
+      // The route's page has no date, so any local read beats it.
       server:
         chapter?.progress ??
         (routePage ? { page: routePage, completed: false } : undefined),
@@ -194,7 +181,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
     [session],
   );
   useEffect(() => () => loader.close(), [loader]);
-  // Backgrounding drops the fetches still waiting; the epoch restarts them.
+  // The retry epoch restarts what backgrounding dropped.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") loader.cancelWaiting();
@@ -202,8 +189,6 @@ export const ReaderStrip: React.FC<StripProps> = ({
     return () => subscription.remove();
   }, [loader]);
 
-  // One behind and three ahead, the current page first.
-  // Downloaded pages are on disk already.
   useEffect(() => {
     if (!session) return;
     for (const page of pageWindow(position, count)) {
@@ -213,8 +198,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
     }
   }, [position, count, loader, urlOf, retryEpoch, session, pages, localUriOf]);
 
-  // Finishing a chapter plays Tide's "done", once, and not for a chapter
-  // that opened at its last page.
+  // Once, and not for a chapter that opened at its last page.
   const doneHaptic = useTideHaptic("done");
   const finishedRef = useRef(openedAt >= count);
   useEffect(() => {
@@ -223,8 +207,6 @@ export const ReaderStrip: React.FC<StripProps> = ({
     doneHaptic();
   }, [position, count, doneHaptic]);
 
-  // Near the end, warm up the next chapter's page list and first page,
-  // unless the connection is metered.
   const nearEnd = nearChapterEnd(position, count);
   const nextId = next?.id;
   useEffect(() => {
@@ -328,9 +310,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
     else onBack();
   };
 
-  // The slider's jump is the user's move, as a scroll is: progress arms,
-  // and the page counts once it has settled like any other. The slider
-  // counts source pages; the strip goes to the page's first image.
+  // The slider's jump is the user's move, as a scroll is: progress arms.
   const seek = useCallback(
     (page: number) => {
       const target = positionOfPage(pages, page);
@@ -368,8 +348,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
         data={pages}
         keyExtractor={(page) => String(page.number)}
         initialScrollIndex={openedAt > 1 ? openedAt - 1 : undefined}
-        // About one screen beyond the viewport is mounted (and decoded);
-        // the pages ahead of that sit in the disk cache.
+        // Only about one screen beyond the viewport is mounted and decoded.
         drawDistance={windowHeight}
         extraData={extraData}
         onScroll={onScroll}
@@ -383,8 +362,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
         renderItem={({ item }) => {
           const uri = urlOf(item);
           return (
-            // Keyed by page: a recycled cell must not keep another page's
-            // retry state.
+            // A recycled cell must not keep another page's retry state.
             <PageView
               key={item.number}
               page={item}

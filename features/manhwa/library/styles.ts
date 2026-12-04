@@ -1,7 +1,3 @@
-/**
- * Styles of the Manhwa screens. Plain StyleSheet, as Tide's screens use, not
- * NativeWind classes.
- */
 import { StyleSheet } from "react-native";
 
 /** Tailwind's neutral greys, which the rest of the app uses through classes. */

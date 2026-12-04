@@ -1,9 +1,5 @@
-/**
- * The Read tab's data (M10): the library with the device's newest
- * places applied, and from it the featured hero, Continue reading, New
- * chapters by day and All series. Home's own rules make the rows (`feed.ts`,
- * manhwa only), so the two tabs never disagree about a series.
- */
+// The Read tab's rows come from Home's own rules (`feed.ts`, manhwa only), so
+// the two tabs never disagree about a series.
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import {
@@ -36,7 +32,6 @@ import {
 } from "@/features/manhwa/library/queries";
 import { useNewestLibrary } from "@/features/manhwa/progress/places";
 
-/** No video on the Read tab: the feed's rules run on manhwa alone. */
 const NO_VIDEO: VideoSources = {
   resume: [],
   nextUp: [],
@@ -48,18 +43,16 @@ const NO_VIDEO: VideoSources = {
 
 export interface ReadFeed {
   library: ReturnType<typeof useManhwaLibrary>;
-  /** Every series, newest places applied; undefined until the library answers. */
+  /** Newest places applied. */
   series: LibrarySeries[] | undefined;
   hero: HeroEntry[];
   continueReading: HomeEntry[];
   newChapters: NewChapterGroup[];
-  /** Arrival times are still being looked up for some series. */
   datingNewChapters: boolean;
 }
 
 export const useReadFeed = (): ReadFeed => {
   const { session, source, server, userId, ready } = useManhwaContext();
-  // Read is where new chapters show: it polls while in front.
   const library = useManhwaLibrary({ poll: true });
   const series = useNewestLibrary(library.data, { server, userId });
   const { hides } = useContinueHides();
@@ -70,8 +63,7 @@ export const useReadFeed = (): ReadFeed => {
     }
     const sources = { series };
     const continueReading = applyHides(mergeContinue(NO_VIDEO, sources), hides);
-    // New for you's manhwa half: the series with new chapters, the ones you
-    // were into most recently first. Its "now" only ages video.
+    // Its "now" only ages video.
     const newForYou = mergeNewForYou(NO_VIDEO, sources, Date.now());
     return {
       hero: pickHero(newForYou, continueReading),
@@ -80,9 +72,8 @@ export const useReadFeed = (): ReadFeed => {
     };
   }, [series, hides]);
 
-  // When the new chapters came: the chapter lists of the series the library
-  // gives no time for, the ones most recently read first. Shared with the
-  // series pages, which ask the same key.
+  // Series the library gives no arrival time for are dated from their chapter
+  // lists (the series pages' own query key).
   const undated = useMemo(
     () =>
       rows.newForYou

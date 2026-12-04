@@ -38,7 +38,6 @@ interface Props {
   busy?: boolean;
 }
 
-/** A centred empty, error or waiting state with an optional action. */
 export const StateView: React.FC<Props> = ({
   icon,
   title,
@@ -63,7 +62,6 @@ export const StateView: React.FC<Props> = ({
   </View>
 );
 
-/** The state an access answer other than "ready" shows (app-v1-spec §2.8). */
 export const AccessStateView: React.FC<{
   access: ManhwaAccess;
   onRetry: () => void;
@@ -115,10 +113,7 @@ const UnavailableView: React.FC<{
   );
 };
 
-/**
- * The state a failed library or chapter request shows. No text names the
- * reading service's software, a source or a scan group.
- */
+/** No text names the reading service's software, a source or a scan group. */
 export const RequestErrorView: React.FC<{
   error: unknown;
   onRetry: () => void;

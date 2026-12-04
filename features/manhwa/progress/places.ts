@@ -1,7 +1,3 @@
-/**
- * The app's one store of known places (`knownPlaces.ts`), and the hooks the
- * library screens read it through.
- */
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { MANHWA_KNOWN_PLACES_STORAGE_KEY } from "@/constants/Manhwa";
@@ -24,24 +20,13 @@ export const knownPlaces = new KnownPlaces(
   MANHWA_KNOWN_PLACES_STORAGE_KEY,
 );
 
-/** Whose places: `serverKey()` of the server, and the Jellyfin user. */
 export interface PlacesScope {
+  /** `serverKey()` of the server. */
   server: string;
   userId: string;
 }
 
-/**
- * A function that gives a series as the device's newest place has it (the
- * reader's rule, see `withNewestPlace`): the places kept by the reader, and
- * any read still in the progress queue. A finished chapter moves on to the
- * next one when the series' chapter list is in the cache. A new function
- * whenever the reader records a place.
- */
-/**
- * The device's newest place per series: the places kept by the reader and
- * any read still in the progress queue. A new map whenever the reader
- * records a place.
- */
+/** Kept places plus reads still queued; a new map whenever one is recorded. */
 export const useKnownPlaces = ({
   server,
   userId,
@@ -51,7 +36,6 @@ export const useKnownPlaces = ({
     () => knownPlaces.version,
   );
   return useMemo(() => {
-    // `version` changes when the reader records a place.
     void version;
     const queued = progressQueue
       .pending()
@@ -64,6 +48,7 @@ export const useKnownPlaces = ({
   }, [version, server, userId]);
 };
 
+/** A finished chapter moves on when the series' chapter list is cached. */
 export const useNewestPlace = ({ server, userId }: PlacesScope) => {
   const queryClient = useQueryClient();
   const places = useKnownPlaces({ server, userId });
@@ -90,7 +75,6 @@ export const useNewestPlace = ({ server, userId }: PlacesScope) => {
   );
 };
 
-/** A library with the device's newest places applied. */
 export const useNewestLibrary = (
   library: readonly LibrarySeries[] | undefined,
   scope: PlacesScope,

@@ -15,11 +15,8 @@ export const DownloadSize: React.FC<DownloadSizeProps> = ({
 }) => {
   const { getDownloadedItemSize, downloadedItems } = useDownload();
 
-  // Keyed by the ids, not by the array: the downloads header builds `items`
-  // inside its render function, so the same items arrive as a new array on
-  // every header render. An effect that set state on each of those is where
-  // React stopped with "Maximum update depth exceeded" when something kept
-  // re-rendering the header; derived during render there is nothing to set.
+  // Keyed by the ids: the header builds a new `items` array every render, and an effect setting state on each
+  // one hit "Maximum update depth exceeded".
   const idsKey = items.map((item) => item.Id ?? "").join(",");
   const size = useMemo(() => {
     if (!downloadedItems) return undefined;
