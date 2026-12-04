@@ -127,7 +127,7 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         // needs more heap than the box has. The pool must stay well under
         // the 256 MB heap: the allocator shares it with React Native.
         //
-        // ⚠ TWIN: modules/mpv-player/.../nativeplayer/engine/ExoPlayerEngine.kt
+        // ⚠ TWIN: modules/mpv-player/.../nativeplayer/engine/ExoPlayerFactory.kt
         // carries the same mapping for the native chrome's engine — these
         // were duplicated, not shared, because the Kotlin modules are
         // independent. Keep them in lockstep; the original bug survived in

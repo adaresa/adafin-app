@@ -797,8 +797,6 @@ extension MPVPlayerEngine: PiPControllerDelegate {
 		pictureInPictureStopIsRestore = false
 		isPictureInPictureStopping = false
 		isPictureInPictureStarting = true
-		// Sync timebase before PiP starts for smooth transition
-		renderer?.syncTimebase()
 		// Set current time for PiP progress bar
 		pipController?.setCurrentTimeFromSeconds(cachedPosition)
 
@@ -822,15 +820,11 @@ extension MPVPlayerEngine: PiPControllerDelegate {
 	func pipController(_ controller: PiPController, willStopPictureInPicture: Bool) {
 		Logger.shared.log("PiP: will stop", type: "Info")
 		isPictureInPictureStopping = true
-		// Sync timebase before returning from PiP
-		renderer?.syncTimebase()
 	}
 
 	func pipController(_ controller: PiPController, didStopPictureInPicture: Bool) {
 		Logger.shared.log("PiP: did stop", type: "Info")
 		isPictureInPictureStarting = false
-		// Ensure timebase is synced after PiP ends
-		renderer?.syncTimebase()
 		pipController?.updatePlaybackState()
 
 		// Restore the user's zoom preference
