@@ -9,7 +9,6 @@ import {
 } from "@/features/seerr/types";
 import { Endpoints, useSeerr } from "@/features/seerr/useSeerr";
 
-/** Where a genre's or a company's titles come from on Seerr. */
 export type SeerrTitlesSource =
   | { kind: "genre"; type: DiscoverSliderType; id: string }
   | { kind: "company"; type: DiscoverSliderType; id: string };
@@ -37,10 +36,6 @@ const endpointOf = (
   };
 };
 
-/**
- * The titles of a genre, a network or a studio, page after page, for the
- * phone's pages and the TV's alike.
- */
 export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
   const { seerrApi, isSeerrMovieOrTvResult } = useSeerr();
   const { endpoint, params } = endpointOf(source);
@@ -75,8 +70,7 @@ export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
 
   return {
     titles,
-    // Not while a page is on its way: a TV grid asks at every scroll event,
-    // and each call cancelled the fetch in flight to start it again.
+    // A TV grid asks at every scroll event, which cancelled the fetch in flight.
     loadMore: () => {
       if (hasNextPage && !isFetchingNextPage) fetchNextPage();
     },

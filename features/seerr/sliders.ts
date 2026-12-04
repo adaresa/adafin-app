@@ -8,7 +8,6 @@ import {
   type GenreSliderItem,
 } from "./types";
 
-/** The rows of Seerr's Discover the app draws, the others being left out. */
 const DRAWN = new Set([
   DiscoverSliderType.RECENTLY_ADDED,
   DiscoverSliderType.RECENT_REQUESTS,
@@ -23,26 +22,12 @@ const DRAWN = new Set([
   DiscoverSliderType.NETWORKS,
 ]);
 
-/**
- * The sliders in what a server answered GET /settings/discover with, none
- * when that is not a list of them.
- *
- * A 200 does not make the body Seerr's: a proxy's login page, or a server
- * URL that points at the web app rather than the API, answers 200 with HTML,
- * which axios hands over as a string, and an empty body as "". Read as
- * sliders, either crashed Discover's render. No sliders is how the other
- * Seerr reads take such a body (searchSeerr), and the next mount asks again.
- */
+// A proxy's login page or the web app can answer 200 with HTML (a string)
+// or "", which crashed Discover's render; read either as no sliders.
 export const slidersOf = (body: unknown): DiscoverSlider[] =>
   Array.isArray(body) ? body.filter(isPlainObject) : [];
 
-/**
- * The genres in what a server answered GET /discover/genreslider/{movie,tv}
- * with, none when that is not a list of them: the same 200 that is not
- * Seerr's as for the sliders (slidersOf). A genres row keys its cards and
- * opens a genre by the id, under its name, so an entry without both, the
- * keys Seerr always sends (features/seerr/corrections.ts), is left out.
- */
+// As slidersOf; an entry without the id and name a card needs is left out.
 export const genresOf = (body: unknown): GenreSliderItem[] =>
   Array.isArray(body)
     ? body.filter(
@@ -53,24 +38,13 @@ export const genresOf = (body: unknown): GenreSliderItem[] =>
       )
     : [];
 
-/**
- * The server's sliders, for a query to resolve to: none without a client,
- * which a query outlives when the user signs out of Seerr while it retries.
- * Undefined is the one value React Query does not take, and fails the query
- * over ("data is undefined").
- */
+// A query can outlive the client (signed out mid-retry); React Query fails on
+// undefined, so none.
 export const loadDiscoverSliders = async (
   api: Pick<SeerrApi, "discoverSettings"> | undefined,
 ): Promise<DiscoverSlider[]> => (api ? api.discoverSettings() : []);
 
-/**
- * The rows Discover shows, on the phone and the TV alike: those the server
- * enables, in its order, that the app draws, the recently added only to
- * those Seerr shows it to. The first one is where the TV puts the focus.
- *
- * Read through slidersOf once more: the query's answer is kept on the device
- * for a day, so one stored before the response was checked still gets here.
- */
+// slidersOf again: the persisted answer may predate the response check.
 export const discoverRows = (
   sliders: unknown,
   permissions: number,

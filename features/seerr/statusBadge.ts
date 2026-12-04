@@ -1,6 +1,5 @@
 import { MediaStatus } from "./types";
 
-/** The colours of a status badge, one per tone (SeerrStatusBadgeColors). */
 export type SeerrStatusTone =
   | "pending"
   | "processing"
@@ -9,7 +8,6 @@ export type SeerrStatusTone =
   | "blocklisted"
   | "request";
 
-/** An icon of MaterialCommunityIcons, the set Seerr's badges map onto. */
 export type SeerrStatusIconName =
   | "bell"
   | "clock"
@@ -28,12 +26,7 @@ const BADGES: Partial<
   [MediaStatus.BLOCKLISTED]: { icon: "eye-off", tone: "blocklisted" },
 };
 
-/**
- * The badge over a title for where it stands, as Seerr draws it
- * (StatusBadgeMini): its icon and tone, the phone and the TV alike. A title
- * Seerr holds nothing for gets a "+" when the user may request it, and no
- * badge otherwise.
- */
+// As Seerr's StatusBadgeMini; an unknown title gets a "+" when requestable.
 export const seerrStatusBadge = (
   status: MediaStatus | undefined,
   canRequest: boolean,

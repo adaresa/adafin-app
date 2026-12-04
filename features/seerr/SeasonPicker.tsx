@@ -16,9 +16,6 @@ import {
 import { seerrStatusBadge } from "@/features/seerr/statusBadge";
 import { MediaStatus } from "@/features/seerr/types";
 
-// A season already asked for or in the library shows where it stands in its
-// circle, with the season list's own icon, so the column of circles reads as
-// the state of the whole series.
 const STATUS_COLORS: Partial<Record<MediaStatus, string>> = {
   [MediaStatus.PENDING]: SeerrStatusColors.pending,
   [MediaStatus.PROCESSING]: SeerrStatusColors.requested,
@@ -30,21 +27,13 @@ const CIRCLE = 24;
 
 interface Props {
   rows: SeasonRow[];
-  /** The seasons switched on, among those that can still be requested. */
   selected: number[];
-  /** False on a server that only takes whole series: nothing to choose. */
+  // False on a server that only takes whole series.
   choosable?: boolean;
-  /** Whether the quota lets one more season be switched on. */
   roomForOneMore?: boolean;
   onToggle: (seasonNumber: number) => void;
 }
 
-/**
- * The seasons of a series to request, as Seerr's request table has them, laid
- * out as a list: one row per season with a circle to check and its episode
- * count, and, for a season already requested or in the library, its status in
- * the circle and in words.
- */
 export const SeasonPicker: React.FC<Props> = ({
   rows,
   selected,
@@ -73,8 +62,6 @@ export const SeasonPicker: React.FC<Props> = ({
     >
       {rows.map((row, index) => {
         const chosen = !row.locked && selected.includes(row.seasonNumber);
-        // Greyed like on Seerr once the quota is spent, except to switch off
-        // a season already chosen.
         const blocked = !row.locked && !chosen && !roomForOneMore;
         const interactive = choosable && !row.locked && !blocked;
         const status = seasonRowStatus(row);

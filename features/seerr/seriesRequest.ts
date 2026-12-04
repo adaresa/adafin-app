@@ -16,22 +16,16 @@ export type SeerrDetailRouteParams = {
   autoRequest?: string;
 } & Partial<MovieResult | TvResult | MovieDetails | TvDetails>;
 
-/** What the Seerr detail page reads from its route params. */
 export type SeerrSeriesPageParams = {
   id: string;
   mediaType: MediaType;
   mediaTitle: string;
   releaseYear: string;
   posterSrc: string;
-  /** Opens the season picker on arrival; this entry point means "request". */
   autoRequest: "true";
 };
 
-/**
- * The Seerr page params for a library series, or undefined when Seerr has no
- * way to find it. Seerr keys a series by its TMDB id, so a series Jellyfin
- * never matched on TMDB has nothing to request against.
- */
+// Seerr keys a series by its TMDB id; without one there is nothing to request.
 export const seerrSeriesPageParams = ({
   item,
   posterSrc,

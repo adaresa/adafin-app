@@ -53,12 +53,10 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
     queryFn: ({ pageParam = 0, ...context }) =>
       queryFn({ ...context, queryKey, pageParam }),
     getNextPageParam: (lastPage, allPages) => {
-      // If the last page has fewer items than pageSize, we've reached the end
       if (lastPage.length < effectivePageSize) {
         return undefined;
       }
-      // Otherwise, return the next start index based on how many items we already loaded.
-      // This avoids overlaps if the server/page size differs from our configured page size.
+      // Counted from what loaded, in case the server's page size differs.
       return allPages.reduce((acc, page) => acc + page.length, 0);
     },
     initialPageParam: 0,
@@ -68,7 +66,6 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
     enabled,
   });
 
-  // Notify parent when data has loaded
   useEffect(() => {
     if (isSuccess && !hasCalledOnLoaded.current && onLoaded) {
       hasCalledOnLoaded.current = true;
@@ -79,7 +76,6 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   const { t } = useTranslation();
   const { settings } = useSettings();
 
-  // Flatten all pages into a single array (and de-dupe by Id to avoid UI duplicates)
   const allItems = useMemo(() => {
     const items = data?.pages.flat() ?? [];
     const seen = new Set<string>();

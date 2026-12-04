@@ -21,17 +21,11 @@ import { UnitSeparator } from "@/design/components/UnitRow";
 import { aspect, hairline, layout, sizes } from "@/design/space";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 
-/**
- * One detent: gorhom holds a list at the top while its sheet is below its
- * highest snap point, so with a second detent the list cannot open on the
- * current unit.
- */
+// One detent: gorhom holds a list at the top while its sheet is below its highest
+// snap point, so with a second one the list cannot open on the current unit.
 const SNAP_POINTS = ["88%"];
 
-/**
- * A unit row's height while its thumbnail is the tallest thing in it (up to
- * about 1.3× text), so the list can open on the current unit at once.
- */
+// A row's height while its thumbnail is its tallest part (up to about 1.3× text).
 const ROW_HEIGHT =
   sizes.unitThumbWidth / aspect.landscape + 2 * layout.rowPadding;
 const FIXED_ROWS_MAX_FONT_SCALE = 1.3;
@@ -53,15 +47,8 @@ export interface UnitsSheetProps<T> {
   renderRow: (item: T, current: boolean) => ReactElement;
 }
 
-/**
- * The Chapters / Episodes sheet: the unit rows in a sheet over the reader or
- * the player, opened on the current unit. Rows say read, in
- * progress or new, and downloaded, as on the detail page; a tap jumps to the
- * unit (the caller closes the sheet as it leaves).
- *
- * Its own modal with `useSheetOpenState`, as the request sheet: the global
- * sheet, closed from inside, can leave gorhom unable to present again.
- */
+// Opened on the current unit; the caller closes it as a tap leaves. Its own modal with
+// useSheetOpenState: the global sheet, closed from inside, can leave gorhom unable to present.
 export function UnitsSheet<T>({
   open,
   onClose,
@@ -99,11 +86,8 @@ export function UnitsSheet<T>({
     [items, keyOf, currentKey],
   );
 
-  // The list scrolls to the current unit once the sheet has settled: gorhom
-  // holds its list at the top while the sheet is still moving, which also
-  // swallows initialScrollIndex. Rows of a known height make
-  // the scroll exact at once; larger text makes them grow, and the list then
-  // gets there as the rows are drawn.
+  // Scroll once the sheet has settled: gorhom holds its list at the top while the
+  // sheet moves, swallowing initialScrollIndex. Rows of a known height make it exact.
   const fixedRows = fontScale <= FIXED_ROWS_MAX_FONT_SCALE;
   const getItemLayout = useCallback(
     (_: ArrayLike<T> | null | undefined, index: number) => ({

@@ -30,7 +30,6 @@ import {
 
 const seerrUserAtom = atom(storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY));
 
-/** The server's public settings, one query for every reader. */
 export const seerrPublicSettingsQuery = (seerrApi: SeerrApi | undefined) => ({
   // Per server: after signing in to another one, its own settings apply.
   queryKey: ["seerr", "settings", "public", seerrApi?.axios.defaults.baseURL],
@@ -39,11 +38,8 @@ export const seerrPublicSettingsQuery = (seerrApi: SeerrApi | undefined) => ({
   staleTime: SEERR_PUBLIC_SETTINGS_STALE_MS,
 });
 
-/**
- * The client with the server's image cache applied once its public settings are in. Until
- * then its images load from TMDB, Seerr's default. Another client then, so that the readers
- * that keep an image URL until the client changes build it again.
- */
+// A new client once the image cache applies, so readers that keep an image
+// URL until the client changes build it again.
 export const useSeerrImageCache = (client: SeerrApi | undefined) => {
   const { data } = useQuery(seerrPublicSettingsQuery(client));
   const cacheImages = data?.cacheImages ?? false;
@@ -83,8 +79,7 @@ export const useSeerr = () => {
 
   const clearAllSeerrData = useCallback(async () => {
     clearSeerrStorageData();
-    // The cache outlives the session, on the device for a day: the next
-    // Seerr would show this one's quota, seasons and settings.
+    // The persisted cache outlives the session; the next Seerr would show it.
     queryClient.removeQueries({
       predicate: (query) => isSeerrQuery(query.queryKey),
     });
@@ -95,9 +90,6 @@ export const useSeerr = () => {
     });
   }, [queryClient]);
 
-  // Marks what a request, an approval or a decline changed as stale, so each
-  // page shows it once the user is back there, and an open sheet's quota at
-  // once.
   const refreshAfterRequest = useCallback(
     (title?: { mediaType: string; mediaId: number }) =>
       queryClient.invalidateQueries({
@@ -106,8 +98,7 @@ export const useSeerr = () => {
     [queryClient],
   );
 
-  // Resolves once Seerr has answered, for a sheet to know the request ended,
-  // or at once when the same request is already on its way.
+  // Resolves on Seerr's answer, or at once when the same request is on its way.
   const requestMedia = useCallback(
     (
       title: string,
@@ -139,8 +130,6 @@ export const useSeerr = () => {
                 t("seerr.toasts.something_went_wrong_requesting_media"),
               );
               break;
-            // Seerr's own reason under the app's words, such as "Series
-            // Quota exceeded.".
             case "refused":
               toast.error(
                 t("seerr.toasts.something_went_wrong_requesting_media"),
@@ -155,7 +144,7 @@ export const useSeerr = () => {
   );
 
   const seerrRegion = useMemo(
-    // streamingRegion and discoverRegion exists. region doesn't
+    // Seerr has streamingRegion and discoverRegion, no region.
     () => seerrUser?.settings?.discoverRegion || "US",
     [seerrUser],
   );
@@ -180,5 +169,4 @@ export const useSeerr = () => {
   };
 };
 
-// The client and its types, for the importers of the hook.
 export * from "@/features/seerr/SeerrApi";

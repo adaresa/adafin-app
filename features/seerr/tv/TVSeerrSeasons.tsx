@@ -31,7 +31,6 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrPublicSettings } from "@/features/seerr/useSeerrPublicSettings";
 import { scaleSize } from "@/utils/scaleSize";
 
-/** A season's episodes, as landscape cards the remote can browse. */
 const TVSeasonEpisodes: React.FC<{
   details: TvDetails;
   seasonNumber: number;
@@ -83,18 +82,10 @@ const TVSeasonEpisodes: React.FC<{
   );
 };
 
-/**
- * A series' seasons on the TV, as the phone lists them (SeerrSeasons): each
- * season with its episodes and where it stands, and the episodes of the one
- * chosen below. A season still to ask for can be requested from there, as the
- * phone's "+" beside it does.
- */
 export const TVSeerrSeasons: React.FC<{
   details: TvDetails;
-  /** Whether the page offers a request at all: a season's own follows it. */
   offersRequest: boolean;
   onRequestSeason: (seasonNumber: number) => void;
-  /** The first season's card, for the focus coming back up from the cast. */
   firstCardRef?: (ref: ViewInstance | null) => void;
 }> = ({ details, offersRequest, onRequestSeason, firstCardRef }) => {
   const { t } = useTranslation();
@@ -106,7 +97,6 @@ export const TVSeerrSeasons: React.FC<{
   const seasons = useMemo(
     () =>
       orderBy(
-        // The specials only when the server shows them, and only with episodes.
         seasonsWithStatus(details).filter(
           (s) => s.seasonNumber !== 0 || (specials && s.episodeCount !== 0),
         ),

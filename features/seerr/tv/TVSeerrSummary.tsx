@@ -17,7 +17,6 @@ import type {
   TvResult,
 } from "@/features/seerr/types";
 
-/** The poster on the left of the header. */
 export function TVSeerrPoster({
   posterUrl,
   windowWidth,
@@ -79,7 +78,6 @@ interface TVSeerrSummaryProps {
   windowWidth: number;
 }
 
-/** Ratings, title, year, genres and overview. */
 export function TVSeerrSummary({
   details,
   mediaTitle,

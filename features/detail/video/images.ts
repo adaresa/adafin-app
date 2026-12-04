@@ -19,16 +19,8 @@ const image = (
   fit: "fill",
 });
 
-/**
- * The hero's two images for a video title:
- *
- * - the backdrop: a film's or a show's Backdrop, an episode's own still (or
- *   its show's art). The backdrop kind falls back to the poster, which is no
- *   backdrop: then there is none, and the hero blurs the poster instead;
- * - the poster: the title's, an episode's show's.
- *
- * Offline, a show's page draws the poster the download saved.
- */
+// The backdrop falls back to the poster, which is no backdrop: then there is none and
+// the hero blurs the poster. Offline, a show's page draws the poster the download saved.
 export const heroImages = (
   api: Api | null | undefined,
   item: BaseItemDto,

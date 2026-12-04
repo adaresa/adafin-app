@@ -32,10 +32,8 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
   const [user] = useAtom(userAtom);
   const router = useRouter();
   const isOffline = useOfflineMode();
-  // Read the live (cached) downloads DB inside the query rather than the
-  // provider's downloadedItems snapshot, so refetches after
-  // updateDownloadedItem() reflect the latest state instead of a stale
-  // refreshKey-gated snapshot. getAllDownloadedItems() is cached, so this stays cheap.
+  // The live (cached) downloads DB, not the provider's snapshot, so a refetch after
+  // updateDownloadedItem() sees the latest state.
   const { getDownloadedItems } = useDownload();
 
   const seasonId = useMemo(() => {
@@ -69,8 +67,7 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
     enabled: !!seasonId && (isOffline || (!!api && !!user?.Id)),
   });
 
-  // An episode the library has no file for says so, rather than looking like
-  // one that plays.
+  // An episode with no file says so, rather than looking like one that plays.
   const { availabilityLabel } = useEpisodeAirLabels();
   const slots = useMemo(() => {
     const episodeById = new Map(episodes?.map((e) => [e.Id, e]));

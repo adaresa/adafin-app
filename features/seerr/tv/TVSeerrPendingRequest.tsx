@@ -11,7 +11,6 @@ interface TVSeerrPendingRequestProps {
   onDecline: () => void;
 }
 
-/** Who asked, and Approve / Decline, for a manager. */
 export function TVSeerrPendingRequest({
   requestedByName,
   onApprove,

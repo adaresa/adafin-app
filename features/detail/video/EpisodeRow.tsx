@@ -10,15 +10,7 @@ import { apiAtom } from "@/utils/atoms/api";
 import { unitFromJellyfin } from "@/utils/media/fromJellyfin";
 import { VideoDownloadControl } from "./VideoDownload";
 
-/**
- * One episode on a show page: the unit row with the episode's still, length
- * and status, and the download flow behind Tide's control. A tap opens the
- * episode's page, a long press the item sheet (mark watched or unwatched,
- * favourite, and offline the download's removal).
- *
- * `unavailable` is "Missing" or "Not yet aired": such an episode offers no
- * download and says so in place of its status.
- */
+// `unavailable` ("Missing", "Not yet aired") replaces the status and drops the download.
 export const EpisodeRow = memo(function EpisodeRow({
   episode,
   unavailable,

@@ -1,12 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 
-/**
- * The season a show page opens on when none is remembered for the show:
- * the one asked for (a link to a season, or the season of the episode Play
- * would start) when the show has it, else season 1, else the specials
- * (season 0), else the first listed. The `SeasonDropdown` rule, as a pure
- * function: the template has no dropdown component to hold it.
- */
+// With none remembered: the one asked for (a season link, Play's episode) if the show
+// has it, else season 1, else the specials, else the first. SeasonDropdown's rule.
 export const pickInitialSeason = (
   seasons: readonly BaseItemDto[],
   wanted?: number,
@@ -37,13 +32,8 @@ export const sortSeasons = (seasons: readonly BaseItemDto[]): BaseItemDto[] =>
       (b.IndexNumber ?? Number.MAX_SAFE_INTEGER),
   );
 
-/**
- * The episode a show's primary button plays: one in progress first, then
- * Jellyfin's Next Up for the show, then the series Play target
- * (`getSeriesPlaybackTarget`: the first unwatched, or the first).
- * Next Up names an id; the episode comes from the show's list, which carries
- * the media sources Play needs.
- */
+// In progress first, then Next Up, then getSeriesPlaybackTarget. The episode comes
+// from the show's list, which carries the media sources Play needs.
 export const showPlayTarget = (
   episodes: readonly BaseItemDto[],
   nextUpId: string | null | undefined,

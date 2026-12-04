@@ -21,7 +21,6 @@ interface TVSeerrActionsProps {
   setPlayButtonRef: (ref: ViewInstance | null) => void;
 }
 
-/** Play, request and report an issue. */
 export function TVSeerrActions({
   mediaType,
   hasJellyfinMedia,

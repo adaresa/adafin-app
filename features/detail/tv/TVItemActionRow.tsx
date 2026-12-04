@@ -78,8 +78,7 @@ export function TVItemActionRow({
           )}
         </TVButton>
       )}
-      {/* Exactly one element asks for the initial focus: Play when it is
-          there, otherwise the first button left in the row. */}
+      {/* Exactly one element asks for the initial focus: Play, else the first button left. */}
       <TVFavoriteButton item={item} hasTVPreferredFocus={!playable} />
       <TVPlayedButton item={versionItem ?? item} disabled={isVersionPending} />
       <TVRefreshButton itemId={item.Id} />

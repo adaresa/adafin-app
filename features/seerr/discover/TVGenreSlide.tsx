@@ -11,10 +11,6 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrGenreSliders } from "@/features/seerr/useSeerrDiscoverData";
 import useRouter from "@/hooks/useAppRouter";
 
-/**
- * Seerr's movie or series genres row on the TV: each genre over a tinted
- * picture, leading to its titles.
- */
 export const TVGenreSlide: React.FC<{
   slide: DiscoverSlider;
   isFirstSlide?: boolean;

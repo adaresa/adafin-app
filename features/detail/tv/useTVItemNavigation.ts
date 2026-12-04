@@ -9,8 +9,7 @@ export function useTVItemNavigation(item: BaseItemDto | null | undefined) {
 
   const handleActorPress = useCallback(
     (personId: string) => {
-      // The id comes from the server: encoded, it stays one path segment
-      // whatever it contains.
+      // Encoded, a server id stays one path segment.
       router.push(`/(auth)/persons/${encodeURIComponent(personId)}`);
     },
     [router],

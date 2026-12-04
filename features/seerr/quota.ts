@@ -1,20 +1,13 @@
 import type { TFunction } from "i18next";
 
-/**
- * The share of a quota the bar shows as spent, between 0 and 1: what the
- * user has used, plus the seasons switched on, which are already taken off
- * `remaining`. No limit, nothing to show.
- */
+// The seasons switched on are already taken off `remaining`.
 export const quotaFill = (limit?: number, remaining?: number): number => {
   if (!limit) return 0;
   const used = (limit - (remaining ?? 0)) / limit;
   return Math.min(1, Math.max(0, used));
 };
 
-/**
- * Over what a quota counts, for its wording: every request ever made when it
- * has 0 days (Seerr then filters no date), a day at a time, or its days.
- */
+// 0 days: Seerr filters no date, so every request ever made counts.
 export const quotaPeriod = (
   days?: number,
 ): "total" | "daily" | "days" | undefined => {
@@ -23,11 +16,6 @@ export const quotaPeriod = (
   return days === 1 ? "daily" : "days";
 };
 
-/**
- * The words of a series quota (Seerr's QuotaDisplay), for the phone's sheet
- * and the TV's alike: how many season requests are left, over what period,
- * and, when the seasons a request needs do not fit, how many it needs.
- */
 export const seasonQuotaText = (
   t: TFunction,
   {

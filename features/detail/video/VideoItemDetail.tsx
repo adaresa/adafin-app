@@ -51,14 +51,7 @@ interface Props {
   itemWithSources?: BaseItemDto | null;
 }
 
-/**
- * A film's or an episode's page on the detail template (a film has no units,
- * its technical details stand in): Play (resume, downloaded-copy and Chromecast
- * questions), SyncPlay, the download sheet, watched, favourite, the media
- * options (quality, version, audio, subtitles) in More with the trailer,
- * watchlists and play on another device, then the season's other episodes,
- * technical details, credits, cast, collections and similar titles.
- */
+/** A film's or an episode's page; a film has no units, its technical details stand in. */
 export function VideoItemDetail({ item, itemWithSources }: Props) {
   const options = usePlayOptions(item, itemWithSources);
   if (!options.selectedOptions) return null;
@@ -111,8 +104,7 @@ function VideoItemBody({
     () => (
       <HeaderButtonGroup>
         {Chromecast ? <Chromecast.Chromecast /> : null}
-        {/* A group plays from the server: a download has nothing to start
-            one with. */}
+        {/* A group plays from the server: a download has nothing to start one with. */}
         {item.Type !== "Program" && !isOffline ? (
           <SyncPlayButton items={[item]} title={item.Name} />
         ) : null}

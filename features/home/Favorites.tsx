@@ -4,7 +4,6 @@ import { t } from "i18next";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
-// PNG ASSET
 import heart from "@/assets/icons/heart.fill.png";
 import { Image } from "@/components/common/ServerImage";
 import { Colors } from "@/constants/Colors";
@@ -25,8 +24,7 @@ export const Favorites = () => {
   const router = useRouter();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
-  // Signing out clears the api, the user and the query cache while this tab
-  // stays mounted: the rows wait for the next session instead of fetching.
+  // Sign-out clears the session while this tab stays mounted.
   const hasSession = !!api && !!user?.Id;
   const pageSize = 20;
   const [emptyState, setEmptyState] = useState<EmptyState>({
@@ -44,9 +42,7 @@ export const Favorites = () => {
       startIndex: number = 0,
       limit: number = 20,
     ) => {
-      // The rows are disabled without a session. Should a fetch get here
-      // anyway, throw: an empty page would be cached as a success and kept
-      // into the next session.
+      // Throw: an empty page would be cached as a success into the next session.
       if (!api || !user?.Id) {
         throw new Error("Favorites requested without a session");
       }
@@ -66,7 +62,6 @@ export const Favorites = () => {
       });
       const items = response.data.Items || [];
 
-      // Update empty state for this specific type only for the first page
       if (startIndex === 0) {
         setEmptyState((prev) => ({
           ...prev,
@@ -79,7 +74,6 @@ export const Favorites = () => {
     [api, user],
   );
 
-  // Reset empty state when component mounts or dependencies change
   useEffect(() => {
     setEmptyState({
       Series: false,
@@ -91,7 +85,6 @@ export const Favorites = () => {
     });
   }, [api, user]);
 
-  // Check if all categories that have been loaded are empty
   const areAllEmpty = () => {
     const loadedCategories = Object.values(emptyState);
     return (

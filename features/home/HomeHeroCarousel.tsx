@@ -35,53 +35,37 @@ import { getItemNavigation } from "../../components/common/TouchableItemRouter";
 // Space the native view reserves under the cards for the page dots.
 const DOTS_AREA = 24;
 
-/**
- * Card geometry for the current window width. Derived per render rather than
- * once at import: on iPad the width changes with rotation and Split View.
- */
+// Per render, not at import: on iPad the width changes with rotation and Split View.
 const heroMetrics = (windowWidth: number) => {
   // Matches the 36pt page margin inside the native view.
   const cardWidth = Math.max(windowWidth - 72, 1);
   const cardHeight = Math.round(Math.min(cardWidth * 1.15, 440));
   return {
     cardHeight,
-    // The backdrop covers the whole card, which on a phone is taller than
-    // 16:9: the request has to carry both sides.
+    // The card is taller than 16:9 on a phone, so the request carries both sides.
     backdropWidth: cardWidth,
     backdropHeight: cardHeight,
   };
 };
 
-/** Height of the title logo in the native card's info panel, in points. */
 const HERO_LOGO_HEIGHT = 32;
-
-/** Width of the poster in the native card's info panel, in points. */
 const HERO_POSTER_WIDTH = 62;
 
 const IMAGE_TYPES = ["Primary", "Backdrop", "Logo", "Thumb"] as const;
 
 type HeroSection = HomeHeroSection;
 
-/** The carousel always aims for this many slides, whatever is filtered out. */
 const HERO_TARGET_COUNT = 10;
 
-/**
- * Relative share of the carousel each group gets when everything is enabled:
- * 2 continue-watching, 2 next-up, 6 recently added (3 movies + 3 TV).
- * Disabling a group redistributes its share across the ones that remain, in
- * proportion to these weights, rather than simply shortening the carousel.
- */
+// A disabled group's share is spread over the rest by these weights, so the
+// carousel keeps its length.
 const GROUP_WEIGHTS: Record<HeroSection, number> = {
   continueWatching: 2,
   nextUp: 2,
   recentlyAdded: 6,
 };
 
-/**
- * Splits `total` across the given weights so the parts sum to exactly
- * `total` (largest-remainder apportionment). Entries are passed in priority
- * order, which is how remainder ties are broken.
- */
+// Largest-remainder apportionment; ties go to the earlier entry.
 const apportion = <K extends string>(
   total: number,
   weights: [K, number][],
@@ -103,8 +87,6 @@ const apportion = <K extends string>(
     remainders.push({ key, remainder: exact - floor });
   }
 
-  // Hand out what rounding left over, biggest fractional part first. Sort is
-  // stable, so equal remainders fall to whichever came first in `weights`.
   const leftover = total - assigned;
   remainders
     .sort((a, b) => b.remainder - a.remainder)
@@ -115,11 +97,7 @@ const apportion = <K extends string>(
   return result;
 };
 
-/**
- * How many items to request for a quota of `n`. Dedup (same item or same
- * series across groups) eats candidates, and the leftovers are what backfill
- * a bucket that comes up short, so every bucket fetches spare capacity.
- */
+// Dedup eats candidates and the spares backfill short buckets.
 const overFetch = (quota: number) =>
   quota <= 0 ? 0 : Math.min(quota * 2 + 4, HERO_TARGET_COUNT * 2);
 
@@ -137,10 +115,8 @@ const SECTION_ICONS: Record<HeroSection, string> = {
 
 type HeroEntry = { item: BaseItemDto; section: HeroSection };
 
-/** Menu row keys, namespaced so one event handler can route every row. */
 const SECTION_KEY_PREFIX = "section:";
 const MEDIA_KEY_PREFIX = "media:";
-/** Turns the whole hero off; also lives in the app's appearance settings. */
 const VISIBILITY_KEY = "visibility:hero";
 
 const ALL_SECTIONS: HomeHeroSection[] = [
@@ -160,10 +136,7 @@ const toggleHidden = <T extends string>(hidden: T[], value: T): T[] =>
     ? hidden.filter((entry) => entry !== value)
     : [...hidden, value];
 
-/**
- * Which slide sources survive a filter state. Shared by the query and by the
- * menu's guard so the two can't drift apart.
- */
+// Shared by the query and the menu's guard so the two can't drift apart.
 const resolveSources = (
   hiddenSections: HomeHeroSection[],
   hiddenMediaTypes: HomeHeroMediaType[],
@@ -185,13 +158,8 @@ const resolveSources = (
   };
 };
 
-/**
- * Whether a filter state leaves anything to show. The two hidden-lists have
- * to be judged together, not one at a time: Next Up is episodes-only, so
- * hiding the other two groups and then hiding TV silences every source even
- * though each of those toggles is legal on its own. An empty carousel takes
- * the filter menu down with it, so such a combination is refused.
- */
+// Both hidden-lists are judged together (Next Up dies with TV), and a state
+// with no source is refused: an empty carousel takes the filter menu with it.
 const hasAnySource = (
   hiddenSections: HomeHeroSection[],
   hiddenMediaTypes: HomeHeroMediaType[],
@@ -207,7 +175,6 @@ const hasAnySource = (
 const isTvChild = (item: BaseItemDto) =>
   item.Type === "Episode" || item.Type === "Season";
 
-/** Everything that isn't a movie is TV (Series, Season, Episode). */
 const mediaTypeOf = (item: BaseItemDto): HomeHeroMediaType =>
   item.Type === "Movie" ? "movie" : "tv";
 
@@ -263,24 +230,8 @@ const buildBadges = (item: BaseItemDto): string[] => {
   return badges;
 };
 
-/**
- * Native hero carousel at the top of the home tab. All data (image URLs,
- * localized labels and badges) is prepared here — the native view is purely
- * presentational. Renders nothing on platforms without the native module.
- *
- * Two independent filters narrow the slides, both driven by settings and
- * both "hidden" lists so the default (empty) shows everything:
- * `hiddenHomeHeroSections` drops a whole group, `hiddenHomeHeroMediaTypes`
- * drops movies or TV across every group. A group whose content is entirely
- * filtered out is never requested from the server.
- *
- * The carousel keeps its length at {@link HERO_TARGET_COUNT} regardless: a
- * filtered-out group's share is reapportioned over whatever remains, and it
- * lands where the filter implies. Hiding movies pushes the recently-added
- * share entirely onto TV; hiding next-up grows continue-watching and
- * recently-added together. Anything still short after that (dedup, a thin
- * library) is backfilled from the buckets that have candidates to spare.
- */
+// The native view is purely presentational: every URL, label and badge is
+// prepared here. A fully filtered-out group is never requested.
 export const HomeHeroCarousel = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -296,8 +247,7 @@ export const HomeHeroCarousel = () => {
 
   const hiddenSections = settings?.hiddenHomeHeroSections;
   const hiddenMediaTypes = settings?.hiddenHomeHeroMediaTypes;
-  // `settings` starts empty before the stored values load; default to on so
-  // the hero doesn't flash out of existence on a cold start.
+  // Default on, so the hero doesn't flash away before settings load.
   const showHeroCarousel = settings?.showHeroCarousel !== false;
 
   const filters = useMemo(() => {
@@ -309,8 +259,6 @@ export const HomeHeroCarousel = () => {
       showRecentlyAdded,
     } = resolveSources(hiddenSections ?? [], hiddenMediaTypes ?? []);
 
-    // Share out the target length over the groups still standing, then split
-    // the recently-added share over the media types still standing.
     const groupQuota = apportion(
       HERO_TARGET_COUNT,
       (
@@ -366,8 +314,7 @@ export const HomeHeroCarousel = () => {
         ...(filters.showTv ? (["Episode"] as const) : []),
       ];
 
-      // Each source degrades independently: a failing endpoint drops its
-      // slides instead of blanking the whole carousel.
+      // A failing endpoint drops its slides, not the whole carousel.
       const [resume, nextUp, latestMovies, latestTv] = await Promise.all([
         filters.showContinueWatching
           ? getLibraryApi(api)
@@ -410,7 +357,6 @@ export const HomeHeroCarousel = () => {
           ? getLibraryApi(api)
               .getLatestMedia({
                 userId: user.Id,
-                // Do we want to show seasons, episodes, and shows, or just one of them? I'd assume just Series maybe?
                 includeItemTypes: ["Series", "Season", "Episode"],
                 limit: overFetch(filters.recentlyAddedTvQuota),
                 fields: ["Overview"],
@@ -433,14 +379,11 @@ export const HomeHeroCarousel = () => {
         section: HeroSection,
       ): boolean => {
         if (!item?.Id || seenIds.has(item.Id)) return false;
-        // Endpoints can return a mixed bag (resume covers both kinds), so the
-        // media-type filter is enforced on results, not just on the request.
+        // Resume returns both kinds, so the media filter applies to results too.
         const mediaType = mediaTypeOf(item);
         if (mediaType === "movie" && !filters.showMovies) return false;
         if (mediaType === "tv" && !filters.showTv) return false;
-        // One card per show across the whole carousel: with ten slides the
-        // same series could otherwise turn up as continue-watching, next-up
-        // and recently-added all at once.
+        // One card per show across the whole carousel.
         const key = seriesKey(item);
         if (key && seenSeries.has(key)) return false;
         seenIds.add(item.Id);
@@ -472,8 +415,7 @@ export const HomeHeroCarousel = () => {
         },
       ];
 
-      // Each bucket keeps its own cursor, so the backfill pass resumes where
-      // the quota pass stopped instead of re-testing rejected candidates.
+      // Per-bucket cursors: backfill resumes where the quota pass stopped.
       const cursors = buckets.map(() => 0);
       const takeFrom = (index: number): boolean => {
         const { candidates, section } = buckets[index];
@@ -492,9 +434,7 @@ export const HomeHeroCarousel = () => {
         }
       });
 
-      // Backfill: whatever a bucket couldn't fill (dedup, a thin library)
-      // goes to the buckets that still have candidates, round-robin so no
-      // single group runs away with the remainder.
+      // Backfill round-robin so no single group takes the whole remainder.
       let progressed = true;
       while (result.length < HERO_TARGET_COUNT && progressed) {
         progressed = false;
@@ -504,10 +444,7 @@ export const HomeHeroCarousel = () => {
         }
       }
 
-      // Backfilled slides are appended wherever they were found, which can
-      // strand e.g. a continue-watching card after the recently-added run.
-      // Sorting is stable, so this regroups them without disturbing the
-      // order within a group.
+      // Regroup backfilled slides; the sort is stable within a group.
       result.sort(
         (a, b) =>
           ALL_SECTIONS.indexOf(a.section) - ALL_SECTIONS.indexOf(b.section),
@@ -545,9 +482,7 @@ export const HomeHeroCarousel = () => {
     }));
   }, [api, entries, t, metrics.backdropWidth, metrics.backdropHeight]);
 
-  // An admin-locked setting is dropped by updateSettings, so offering its row
-  // would just be a dead tap. Omit those rows the way the settings screen
-  // disables their switches; with all three locked the button disappears.
+  // updateSettings drops an admin-locked setting, so its row would be a dead tap.
   const filterSections = useMemo<HeroCarouselFilterSection[]>(() => {
     const sections: HeroCarouselFilterSection[] = [];
     if (pluginSettings?.hiddenHomeHeroSections?.locked !== true) {
@@ -574,15 +509,12 @@ export const HomeHeroCarousel = () => {
     }
     if (pluginSettings?.showHeroCarousel?.locked !== true) {
       sections.push({
-        // Untitled trailing group: this switches the hero off entirely
-        // rather than filtering it, so it reads as its own thing.
         key: "visibility",
         options: [
           {
             key: VISIBILITY_KEY,
             label: t("home.hero.disable"),
-            // Only reachable while the hero is on, so it is a one-way
-            // action rather than something that can show a checkmark.
+            // One-way: the hero is gone once off, the way back is settings.
             enabled: true,
             destructive: true,
           },
@@ -597,8 +529,6 @@ export const HomeHeroCarousel = () => {
       const { key } = event.nativeEvent;
       lightHapticFeedback();
       if (key === VISIBILITY_KEY) {
-        // The row only ever shows checked — the hero is gone once it is off,
-        // so the way back is the appearance settings screen.
         updateSettings({ showHeroCarousel: false });
         return;
       }
@@ -633,8 +563,7 @@ export const HomeHeroCarousel = () => {
     [entries, from, router, lightHapticFeedback],
   );
 
-  // Keep the view mounted when filters emptied it, so the filter button (and
-  // the way back) stays reachable over the empty-state skeleton.
+  // Stay mounted when filters emptied it, so the filter button stays reachable.
   const hasActiveFilters =
     (hiddenSections?.length ?? 0) > 0 || (hiddenMediaTypes?.length ?? 0) > 0;
   if (!isHeroCarouselAvailable() || !showHeroCarousel) return null;

@@ -58,7 +58,7 @@ export const SeasonDropdown: React.FC<Props> = ({
     [state, item, keys],
   );
 
-  // Always use IndexNumber for Season objects (not keys.index which is for the item)
+  // IndexNumber, not keys.index, which is for the item.
   const sortByIndex = (a: BaseItemDto, b: BaseItemDto) =>
     Number(a.IndexNumber) - Number(b.IndexNumber);
 
@@ -72,7 +72,6 @@ export const SeasonDropdown: React.FC<Props> = ({
               type: "radio" as const,
               label: title,
               value: season.Id || season.IndexNumber,
-              // Compare season's IndexNumber with the selected seasonIndex
               selected: Number(season.IndexNumber) === Number(seasonIndex),
               onPress: () => onSelect(season),
             };
@@ -88,7 +87,6 @@ export const SeasonDropdown: React.FC<Props> = ({
       let initialIndex: number | undefined;
 
       if (initialSeasonIndex !== undefined) {
-        // Use the provided initialSeasonIndex if it exists in the seasons
         const seasonExists = seasons.some(
           (season: any) => season[keys.index] === initialSeasonIndex,
         );
@@ -98,7 +96,6 @@ export const SeasonDropdown: React.FC<Props> = ({
       }
 
       if (initialIndex === undefined) {
-        // Fall back to the previous logic if initialIndex is not set
         const season1 = seasons.find((season: any) => season[keys.index] === 1);
         const season0 = seasons.find((season: any) => season[keys.index] === 0);
         const firstSeason = season1 || season0 || seasons[0];
@@ -133,8 +130,7 @@ export const SeasonDropdown: React.FC<Props> = ({
       trigger={
         <TouchableOpacity onPress={() => setOpen(true)}>
           <View className='bg-neutral-900 rounded-2xl border-neutral-900 border px-3 py-2 flex flex-row items-center justify-between'>
-            {/* Named as in the list, from one whole-sentence key: nothing
-                until a season is on screen. */}
+            {/* Nothing until a season is on screen. */}
             <Text>
               {seasonIndex === undefined || seasonIndex === null
                 ? null

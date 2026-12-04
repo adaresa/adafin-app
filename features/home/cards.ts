@@ -1,8 +1,3 @@
-/**
- * Home's entries as the M7 cards and the featured hero's words. Pure: the
- * screen passes what the adapters need (the API for image URLs, the manhwa
- * session's headers and budget, what is downloaded).
- */
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
@@ -30,19 +25,13 @@ import type { HeroEntry, HomeEntry, JellyfinEntry, ManhwaEntry } from "./feed";
 export interface HomeCardContext {
   t: TFunction;
   api: Api | null | undefined;
-  /** The manhwa session's cover headers and request budget. */
   manhwa: Pick<ManhwaCardOptions, "imageHeaders" | "admit">;
-  /** Jellyfin item IDs with a downloaded copy. */
   downloadedItems: ReadonlySet<string>;
-  /** Manhwa book IDs readable offline. */
   downloadedBooks: ReadonlySet<string>;
-  /** Manhwa series IDs with any chapter downloaded. */
   downloadedSeries: ReadonlySet<string>;
-  /** The hero's width, for its image request. */
   heroWidth?: number;
 }
 
-/** What a tap on Home starts. */
 export type HomeAction =
   | { kind: "play"; item: BaseItemDto }
   | { kind: "open"; href: Href };
@@ -74,7 +63,6 @@ const manhwaOptions = (
   downloaded: context.downloadedSeries.has(series.id),
 });
 
-/** A Continue card: the landscape card that resumes. */
 export const continueCard = (
   entry: HomeEntry,
   context: HomeCardContext,
@@ -98,7 +86,6 @@ export const continueCard = (
   return card ? { ...card, id: entry.key } : undefined;
 };
 
-/** A New for you poster: the "N new" badge, and the title's page on tap. */
 export const newCard = (
   entry: HomeEntry,
   context: HomeCardContext,
@@ -116,7 +103,6 @@ export const newCard = (
   });
   if (!card) return undefined;
   const { item } = entry;
-  // A group of new episodes is its show: say which arrived last, if known.
   const subtitle =
     item.Type === "Episode"
       ? episodePosition(context.t, item.ParentIndexNumber, item.IndexNumber)
@@ -133,7 +119,6 @@ export const newCard = (
   };
 };
 
-/** A Recently added poster, with the kind marker under it. */
 export const recentCard = (
   entry: HomeEntry,
   context: HomeCardContext,
@@ -166,7 +151,6 @@ export const recentCard = (
     : undefined;
 };
 
-/** What the featured hero shows for one page. */
 export interface HeroModel {
   key: string;
   image: CardImage;
@@ -175,12 +159,10 @@ export interface HeroModel {
   kind: MediaKind;
   meta: string;
   action: { label: string; icon: TideIconName; run: HomeAction };
-  /** The title's page, when the artwork is tapped. */
   open?: Href;
   entry: HomeEntry;
 }
 
-/** "S2 · E4" for an episode, nothing for a film. */
 const unitWhere = (t: TFunction, item: BaseItemDto) =>
   item.Type === "Episode"
     ? episodePosition(t, item.ParentIndexNumber, item.IndexNumber)
@@ -276,8 +258,7 @@ const manhwaHero = (
       ? (chapterNumbers(t, series.newChapters) ?? card.mediaLabel)
       : [where, card.progress?.left].filter(Boolean).join(" · ") ||
         card.mediaLabel;
-  // The bridge's resume target is the chapter in progress, or the next
-  // unread one once the last is finished; page 1 is not started.
+  // Page 1 of the bridge's resume target is not started.
   const action: HeroModel["action"] =
     resume && where
       ? {
@@ -321,7 +302,6 @@ export const heroModel = (
     ? manhwaHero(hero, hero.entry, context)
     : videoHero(hero, hero.entry, context);
 
-/** Cards for a row, leaving out what the adapters cannot draw. */
 export const cardsFor = (
   entries: readonly HomeEntry[],
   make: (entry: HomeEntry, context: HomeCardContext) => CardModel | undefined,

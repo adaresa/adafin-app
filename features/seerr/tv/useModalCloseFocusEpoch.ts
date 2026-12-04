@@ -5,18 +5,9 @@ import { tvIssueModalAtom } from "@/utils/atoms/tvIssueModal";
 import { tvRequestModalAtom } from "@/utils/atoms/tvRequestModal";
 import { tvSeasonSelectModalAtom } from "@/utils/atoms/tvSeasonSelectModal";
 
-/**
- * A number that goes up once a Seerr modal has closed and the screen has its
- * focus back, to key the row that should take the focus again.
- *
- * Android TV restores focus to nothing when a modal route closes. The row
- * remounts once the modal is gone: hasTVPreferredFocus is only reliably
- * honored at mount, so a remount pulls the focus where a requestTVFocus on
- * an existing view is refused. The atom is the open→closed signal, but a
- * modal's close() nulls it before router.back(), while its focus trap is
- * still mounted, so the remount also waits for the screen's focus, which
- * only lands once the pop has finished.
- */
+// Keys the row to remount after a Seerr modal closes: Android TV restores
+// focus to nothing, and hasTVPreferredFocus is only honored at mount. Waits
+// for the screen's focus too, as close() clears the atom before the pop ends.
 export function useModalCloseFocusEpoch(isFocused: boolean) {
   const seasonModalOpen = useAtomValue(tvSeasonSelectModalAtom) !== null;
   const requestModalOpen = useAtomValue(tvRequestModalAtom) !== null;

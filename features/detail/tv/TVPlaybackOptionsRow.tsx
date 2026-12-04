@@ -90,8 +90,7 @@ export function TVPlaybackOptionsRow({
               mediaSourceId: selectedOptions?.mediaSource?.Id,
               subtitleTracks: tracks.subtitleTracksForModal,
               currentSubtitleIndex: selectedOptions?.subtitleIndex ?? -1,
-              // The modal owns its own "None", so hand the builder's off row
-              // back rather than a bare -1.
+              // The modal owns its own "None": hand back the builder's off row, not -1.
               onDisableSubtitles: () => {
                 const offRow = tracks.subtitleRows.find(
                   (row) => row.kind === "off",

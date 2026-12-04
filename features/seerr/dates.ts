@@ -1,4 +1,3 @@
-/** How a Seerr page writes a date: "May 1, 2024". */
 const SEERR_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "long",
@@ -13,12 +12,8 @@ const canonical = (tag: string): string | undefined => {
   }
 };
 
-/**
- * The tag Seerr's dates and amounts are formatted with: the Seerr user's
- * language with their region, or the language alone when it names its own
- * region, as pt-BR does. Undefined when neither makes a tag, which leaves the
- * device's own.
- */
+// The language alone when it names its own region (pt-BR); undefined leaves
+// the device's.
 export const seerrLocaleTag = (
   locale: string,
   region: string,
@@ -27,11 +22,8 @@ export const seerrLocaleTag = (
     ? canonical(locale)
     : (canonical(`${locale}-${region}`) ?? canonical(locale));
 
-/**
- * A date from Seerr, written out. Seerr's dates are days, not moments:
- * "2024-05-01" reads as midnight UTC, so it is shown in UTC, as Seerr does,
- * or it falls on the day before anywhere west of UTC.
- */
+// Seerr's dates are days read as midnight UTC: shown in UTC, or they fall on
+// the day before west of UTC.
 export const formatSeerrDate = (
   date: string | null | undefined,
   tag: string | undefined,

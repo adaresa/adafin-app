@@ -1,24 +1,6 @@
-/**
- * The server's Home feeds: the Adafin plugin's `home/continue` and `home/new`
- * (its `docs/api.md`, "Home feed"), read into the same entries the device's
- * merge makes, so the screen does not change with the source.
- *
- * The server holds the rules: what qualifies for Continue, one card per
- * title, the order, the hides and the manhwa series. The app only reads the
- * entries. Both feeds answer
- *
- *   { "entries": [ Entry, ... ] }
- *
- * in display order, where an Entry is one of
- *
- *   { "kind": "jellyfin", "item": BaseItemDto, "play"?: BaseItemDto,
- *     "nextUp"?: boolean, "activityAt"?: ISO time, "newCount"?: number,
- *     "newAt"?: ISO time }
- *   { "kind": "manhwa", "series": <a series as api 2's manhwa/library has it>,
- *     "activityAt"?: ISO time, "newCount"?: number, "newAt"?: ISO time }
- *
- * Read defensively: an entry the app cannot read is skipped.
- */
+// The plugin's `home/continue` and `home/new` feeds (its docs/api.md, "Home
+// feed"), already ordered and filtered by the server. An entry the app cannot
+// read is skipped.
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { HOME_FEED_EXCLUDE_LIMIT } from "@/constants/Home";
@@ -47,7 +29,6 @@ const positive = (value: unknown): number | undefined =>
     ? Math.floor(value)
     : undefined;
 
-/** One feed's entries; `api` builds the manhwa covers' image URLs. */
 export const parseServerFeed = (
   body: unknown,
   api: Pick<Api, "basePath">,
@@ -101,11 +82,7 @@ export const parseServerFeed = (
   return entries;
 };
 
-/**
- * A feature URL as a path on the signed-in server, for `pluginGet` and
- * `pluginPost`, which only reach that server. Undefined when the URL is
- * elsewhere.
- */
+// pluginGet only reaches the signed-in server: undefined for a URL elsewhere.
 export const pluginPath = (
   basePath: string,
   url: string,
@@ -121,11 +98,7 @@ export interface ServerFeedRoutes {
   newPath: string;
 }
 
-/**
- * Where Home's Continue and New for you come from: the server's feeds when
- * the capability document offers them on this server and they have not
- * failed this session; undefined, the device's merge.
- */
+// Undefined: the device merges.
 export const serverFeedRoutes = (
   feature: HomeFeature | undefined,
   basePath: string | undefined,
@@ -140,15 +113,12 @@ export const serverFeedRoutes = (
 const LIBRARY_ID =
   /^[0-9a-f]{32}$|^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/**
- * The libraries the user hid in the app, as `excludeLibraries`: the server
- * refuses the whole request for one value that is not an id, or too many.
- */
+// The server refuses the whole request for one non-id value (the empty id
+// included), or too many.
 export const excludeLibrariesParam = (
   hidden: readonly string[],
 ): string | undefined => {
   const ids = hidden
-    // The server refuses the empty id too.
     .filter((id) => LIBRARY_ID.test(id) && /[1-9a-f]/i.test(id))
     .slice(0, HOME_FEED_EXCLUDE_LIMIT);
   return ids.length > 0 ? ids.join(",") : undefined;
@@ -159,10 +129,7 @@ export interface ServerFeedRows {
   newForYou: HomeEntry[];
 }
 
-/**
- * Both feeds at once, with Jellyfin's own sign-in. The server shares one set
- * of lookups between them when they carry the same `excludeLibraries`.
- */
+// The server shares its lookups when both carry the same `excludeLibraries`.
 export const fetchServerFeed = async (
   api: Api,
   routes: ServerFeedRoutes,

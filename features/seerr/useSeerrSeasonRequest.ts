@@ -16,12 +16,7 @@ import type { TvDetails } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrPublicSettings } from "@/features/seerr/useSeerrPublicSettings";
 
-/**
- * The seasons of a series to request, as Seerr's own modal has them
- * (TvRequestModal), for the phone's sheet and the TV's alike: which seasons
- * show and which can still be asked for, what is chosen, the quota of whoever
- * the request is for, and what the request button says and allows.
- */
+// Season selection as Seerr's TvRequestModal has it, for phone and TV.
 export const useSeerrSeasonRequest = ({
   details,
   enabled,
@@ -29,21 +24,14 @@ export const useSeerrSeasonRequest = ({
   quotaUserId,
 }: {
   details?: TvDetails;
-  /** False for a film: nothing to choose. */
   enabled: boolean;
-  /**
-   * The request the sheet opens with, whose seasons start switched on: none
-   * from the request button, as on Seerr. A new one starts the switches over.
-   */
+  // Its seasons start switched on; a new one starts the switches over.
   opened?: { seasons?: number[] | "all" };
-  /** Whose quota counts: the user's own, or the one picked in Request as. */
   quotaUserId?: number;
 }) => {
   const { t } = useTranslation();
   const { seerrApi, seerrUser } = useSeerr();
 
-  // What Seerr's own modal reads from the server: whether it shows the
-  // specials, and whether it takes a series a season at a time.
   const publicSettings = useSeerrPublicSettings();
   const specials = publicSettings?.enableSpecialEpisodes === true;
   const partial = publicSettings?.partialRequestsEnabled !== false;
@@ -58,7 +46,6 @@ export const useSeerrSeasonRequest = ({
   );
   const [selected, setSelected] = useState<number[]>([]);
 
-  // The switches start from what the sheet was opened with.
   useEffect(() => {
     const initial = opened?.seasons ?? [];
     setSelected(
@@ -78,13 +65,12 @@ export const useSeerrSeasonRequest = ({
   // A server that only takes whole series needs a quota for all of them.
   const overLimit =
     limited && !partial && unrequested.length > (tvQuota?.remaining ?? 0);
-  // Seasons chosen before another user was picked in Request as can go past
-  // that user's quota, which Seerr refuses.
+  // Seasons chosen before another user was picked in Request as can exceed
+  // that user's quota.
   const overQuota = enabled && partial && !withinQuota(selected, tvQuota);
   const remaining =
     overLimit || overQuota ? 0 : (tvQuota?.remaining ?? 0) - selected.length;
 
-  // What the button for all seasons does, and so what it says.
   const selecting = selectsAll(selected, unrequested);
 
   return {
@@ -100,7 +86,6 @@ export const useSeerrSeasonRequest = ({
     toggleAll: () =>
       setSelected((current) => toggleAllSeasons(current, unrequested, tvQuota)),
     selecting,
-    // Clearing is always possible, selecting them all only within the quota.
     canToggleAll: !selecting || roomForAll(unrequested, tvQuota),
     roomForOneMore: roomForOneMore(selected, tvQuota),
     tvQuota,
@@ -123,8 +108,6 @@ export const useSeerrSeasonRequest = ({
       ),
     // A server that only takes whole series gets every season left.
     seasons: [...(partial ? selected : unrequested)].sort((a, b) => a - b),
-    // Seerr's button: nothing left to ask for, the whole series, nothing
-    // chosen yet, or how many seasons.
     label:
       unrequested.length === 0
         ? t("seerr.already_requested")
@@ -133,9 +116,7 @@ export const useSeerrSeasonRequest = ({
           : selected.length === 0
             ? t("seerr.select_seasons")
             : t("seerr.request_n_seasons", { count: selected.length }),
-    // A whole series that the quota left cannot cover would be refused by
-    // Seerr, so the button stays off (Seerr's own compares with the limit).
-    // Also while the quota of the user picked is on its way.
+    // Seerr would refuse a whole series the remaining quota cannot cover.
     blocked:
       quotaLoading ||
       overLimit ||

@@ -15,11 +15,6 @@ import {
 import useRouter from "@/hooks/useAppRouter";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * A genre's, a network's or a studio's titles on the TV, the phone's page
- * (ParallaxSlideShow) laid out for the remote: its name or logo, then its
- * posters in a grid that grows as it is scrolled.
- */
 export const TVSeerrTitlesPage: React.FC<{
   source: SeerrTitlesSource;
   heading: React.ReactNode;

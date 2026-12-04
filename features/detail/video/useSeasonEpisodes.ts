@@ -19,16 +19,9 @@ import {
 } from "@/utils/seasonSelection";
 import { pickInitialSeason, rememberedValue, sortSeasons } from "./seasons";
 
-/**
- * A show's seasons and the episodes of the one on screen, for the detail
- * template's units list. The queries are `SeasonPicker`'s, under its keys, so
- * a season loaded on either page is in the cache for the other; the season on
- * screen is remembered per show in `seasonIndexAtom`.
- *
- * `wantedSeason` is the season to open on when none is remembered (the one
- * the page was linked to, or the one Play starts in); `ready` is false while
- * that is not known yet, so the page does not settle on season 1 first.
- */
+// SeasonPicker's queries, under its keys, so either page fills the other's cache.
+// `wantedSeason` opens when none is remembered; `ready` is false until it is known,
+// so the page does not settle on season 1 first.
 export function useSeasonEpisodes(
   series: BaseItemDto,
   {

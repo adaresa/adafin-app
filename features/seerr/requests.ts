@@ -13,7 +13,6 @@ import {
   type TvResult,
 } from "./types";
 
-/** Where a title stands that leaves nothing to ask for. */
 const SETTLED = new Set([
   MediaStatus.AVAILABLE,
   MediaStatus.BLOCKLISTED,
@@ -21,13 +20,8 @@ const SETTLED = new Set([
   MediaStatus.PROCESSING,
 ]);
 
-/**
- * Whether someone holding `permissions` may ask for `item`.
- *
- * The permission depends on the kind of title, read from the title itself.
- * Reading it from `mediaInfo` took every title Seerr had never seen, the ones
- * a request is for, for a series.
- */
+// The kind of title comes from the title, not `mediaInfo`, which a title
+// Seerr has never seen lacks.
 export const canRequest = (
   item:
     | MovieResult
@@ -62,14 +56,7 @@ export const canRequest = (
   );
 };
 
-/**
- * Whether someone holding `permissions` may request for another user.
- *
- * Seerr refuses a request that names its user, even the caller's own id,
- * from anyone without Manage Users and Manage Requests together, and reads
- * another user's quota under the same two. Its own request modal only lists
- * the users for them (AdvancedRequester).
- */
+// Seerr refuses a request naming any user, the caller included, without both.
 export const canRequestForOthers = (permissions: number): boolean =>
   hasPermission(
     [Permission.MANAGE_USERS, Permission.MANAGE_REQUESTS],
@@ -81,13 +68,8 @@ export const canRequestTv = (permissions: number): boolean =>
     type: "or",
   });
 
-/**
- * Whether a series offers Seerr's "Request more" (RequestButton): Seerr knows
- * it and has not blocklisted it, the user may request series, and a season it
- * could still request is left (TvDetails, isSeasonSetComplete). While Seerr
- * does not know the series, or only knows it as deleted with nothing pending,
- * its plain Request is the one offered, as canRequest has it.
- */
+// Seerr's "Request more": a known series with a season left. Unknown, or
+// deleted with nothing pending, it offers plain Request instead.
 export const canRequestMore = (
   series: TvDetails | undefined,
   permissions: number,
@@ -108,11 +90,6 @@ export const canRequestMore = (
   return unrequestedSeasons(series, { specials }).length > 0;
 };
 
-/**
- * What a title's page offers, on the phone and the TV alike (RequestButton):
- * Request on a title Seerr does not know, Request more on a series it knows
- * with seasons left to ask for. A season's own request button follows it too.
- */
 export const requestOffer = (
   title:
     | MovieResult
@@ -132,16 +109,12 @@ export const requestOffer = (
   return { canRequest: asNew, requestMore: more, offersRequest: asNew || more };
 };
 
-/**
- * The tags a request carries: the server's default tags until one is
- * toggled in the request sheet, the picked ones from then on, none included.
- */
+// The server's defaults until one is toggled, then the picked ones.
 export const requestTagIds = (
   picked: number[] | undefined,
   defaults: ServarrTag[],
 ): number[] => picked ?? defaults.map((tag) => tag.id);
 
-/** The labels of the tags `ids` names, in the server's order, or undefined for none. */
 export const requestTagsLabel = (
   tags: ServarrTag[],
   ids: number[],

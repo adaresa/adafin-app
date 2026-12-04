@@ -7,7 +7,6 @@ import { COMPANY_LOGO_IMAGE_FILTER } from "@/features/seerr/data";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { scaleSize } from "@/utils/scaleSize";
 
-/** A TV titles page's heading: a company's logo, or a genre's name. */
 export const TVSeerrTitlesHeading: React.FC<{
   text: string;
   logo?: string;

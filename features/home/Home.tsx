@@ -51,7 +51,6 @@ import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
 
-// Conditionally load TV version
 const HomeTV = Platform.isTV ? require("./Home.tv").Home : null;
 
 type InfiniteScrollingCollectionListSection = {
@@ -97,19 +96,15 @@ const HomeMobile = () => {
   const invalidateCache = useInvalidatePlaybackProgressCache();
   const [loadedSections, setLoadedSections] = useState<Set<string>>(new Set());
   const { showIntro } = useIntroSheet();
-  // Gate the intro so it can't steal presentation from the post-login
-  // save-account sheet (both are BottomSheetModals): wait until no save is pending.
+  // The intro waits for the post-login save-account sheet: both are
+  // BottomSheetModals and one would steal the other's presentation.
   const pendingAccountSave = useAtomValue(pendingAccountSaveAtom);
 
-  // Fallback refresh for newly added content when returning to the home screen
-  // (primary path is the LibraryChanged WebSocket event).
+  // Fallback for the LibraryChanged WebSocket event.
   useRefreshLibraryOnFocus();
 
-  // Show intro modal on first launch
   useEffect(() => {
     const hasShownIntro = storage.getBoolean("hasShownIntro");
-    // Defer while the save-account sheet is up; this effect re-runs and schedules
-    // the intro once the sheet is dismissed (pendingAccountSaveAtom cleared).
     if (!hasShownIntro && !pendingAccountSave) {
       const timer = setTimeout(() => {
         showIntro();
@@ -275,7 +270,6 @@ const HomeMobile = () => {
         },
       );
 
-    // Helper to sort items by most recent activity
     const sortByRecentActivity = (items: BaseItemDto[]): BaseItemDto[] => {
       return items.sort((a, b) => {
         const dateA = a.UserData?.LastPlayedDate || a.DateCreated || "";
@@ -284,7 +278,6 @@ const HomeMobile = () => {
       });
     };
 
-    // Helper to deduplicate items by ID
     const deduplicateById = (items: BaseItemDto[]): BaseItemDto[] => {
       const seen = new Set<string>();
       return items.filter((item) => {
@@ -294,14 +287,12 @@ const HomeMobile = () => {
       });
     };
 
-    // Build the first sections based on merge setting
     const firstSections: Section[] = settings.mergeNextUpAndContinueWatching
       ? [
           {
             title: t("home.continue_and_next_up"),
             queryKey: ["home", "continueAndNextUp"],
             queryFn: async ({ pageParam = 0 }) => {
-              // Fetch both in parallel
               const [resumeResponse, nextUpResponse] = await Promise.all([
                 getLibraryApi(api).getResumeItems({
                   userId: user.Id,
@@ -322,12 +313,10 @@ const HomeMobile = () => {
               const resumeItems = resumeResponse.data.Items || [];
               const nextUpItems = nextUpResponse.data.Items || [];
 
-              // Combine, sort by recent activity, deduplicate
               const combined = [...resumeItems, ...nextUpItems];
               const sorted = sortByRecentActivity(combined);
               const deduplicated = deduplicateById(sorted);
 
-              // Paginate client-side
               return deduplicated.slice(pageParam, pageParam + 10);
             },
             type: "InfiniteScrollingCollectionList",
@@ -400,7 +389,6 @@ const HomeMobile = () => {
       ...firstSections,
       ...upcomingSections,
       ...latestMediaViews.map((s) => ({ ...s, priority: 2 as const })),
-      // Only show Jellyfin suggested movies if StreamyStats recommendations are disabled
       ...(!settings?.streamyStatsMovieRecommendations
         ? [
             {
@@ -464,7 +452,6 @@ const HomeMobile = () => {
 
   const sections = settings?.home?.sections ? customSections : defaultSections;
 
-  // Get all high priority section keys and check if all have loaded
   const highPrioritySectionKeys = useMemo(() => {
     return sections
       .filter((s) => s.priority === 1)
@@ -580,9 +567,7 @@ const HomeMobile = () => {
       >
         <HomeHeroCarousel />
         {sections.map((section, index) => {
-          // Render Streamystats sections after Recently Added sections
-          // For default sections: place after Recently Added, before Suggested Movies (if present)
-          // For custom sections: place at the very end
+          // Streamystats goes after Recently added, before Suggested movies.
           const hasSuggestedMovies =
             !settings?.streamyStatsMovieRecommendations &&
             !settings?.home?.sections;
@@ -676,7 +661,6 @@ const HomeMobile = () => {
   );
 };
 
-// Exported component that renders TV or mobile version based on platform
 export const Home = () => {
   if (Platform.isTV && HomeTV) {
     return <HomeTV />;

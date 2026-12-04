@@ -1,38 +1,16 @@
-/**
- * Where the published spec does not describe what a Seerr server sends.
- *
- * Seerr mounts its OpenAPI validator with `validateRequests: true` and nothing
- * on responses, so the response half of the spec is documentation rather than
- * a contract, and it has drifted. Every entry below was measured against a
- * running server rather than read off the spec.
- *
- * Two readers: `types.ts`, which encodes the same gaps as real types, and
- * `contract.test.ts`, which compares them with response shapes captured from a
- * server. A correction that stops being needed fails that test, which is how
- * we find out the day Seerr fixes one. The aim is for this file to shrink.
- *
- * In Seerr: seerr-team/seerr#3298, and the pull request restoring response
- * validation so the spec stops drifting on its own.
- */
+// Where a measured Seerr server departs from the spec, whose responses Seerr
+// never validates. `contract.test.ts` fails on a correction no longer needed.
+// Upstream: seerr-team/seerr#3298.
 export interface Correction {
-  /** ISO date of the measurement behind this entry. */
   measured: string;
-  /** Property paths the server sends and the spec does not declare. */
   added: string[];
-  /** Paths declared non-nullable that the server sends as `null`. */
   nullable: string[];
-  /** Paths declared required that the server does not send. */
   absent: string[];
-  /** Paths the spec names differently, spec name then served name. */
+  // Spec name, then served name.
   renamed: [string, string][];
-  /**
-   * Paths the spec declares without describing their contents. Everything
-   * under one of these is ours rather than Seerr's, which keeps a schema
-   * that is incomplete everywhere it appears from being listed everywhere it
-   * appears.
-   */
+  // Declared without contents: everything under one is ours, so an
+  // incomplete schema is not listed everywhere it appears.
   underDeclared: string[];
-  /** Why, in one line. */
   note: string;
 }
 
@@ -44,10 +22,7 @@ const none = {
   underDeclared: [],
 };
 
-/**
- * Keyed the way `generated/api-shapes.json` is keyed, so the contract test can
- * put the two side by side without translating between them.
- */
+// Keyed as `generated/api-shapes.json` is.
 export const CORRECTIONS: Record<string, Correction> = {
   "GET /auth/me": {
     ...none,
@@ -328,26 +303,15 @@ export const CORRECTIONS: Record<string, Correction> = {
   },
 };
 
-/**
- * Fields the spec marks optional that a server always sends.
- *
- * Seerr's spec marks almost every property optional, which is a documentation
- * habit rather than a statement about the API: `id` is not sometimes missing.
- * So a type in `types.ts` makes a field required only when it is listed here,
- * beside the fixture that carried it, and `contract.test.ts` holds every entry
- * against that fixture.
- *
- * `at` is where the object sits in the response, written the way the
- * corrections write paths.
- */
+// Fields the spec marks optional (it marks almost everything so) that a server
+// always sends; `contract.test.ts` holds each against its fixture at `at`.
 export const ALWAYS_SENT = {
   TvResult: {
     route: "GET /discover/tv",
     at: "results[]",
     keys: ["id", "mediaType", "name"],
   },
-  // Search is the only route that answers people, and its results merge the
-  // three kinds, so this reads the union. Every kind carries an id.
+  // Search is the only route that answers people; this reads the union.
   PersonResult: { route: "GET /search", at: "results[]", keys: ["id"] },
   PersonDetails: {
     route: "GET /person/{personId}",
@@ -411,8 +375,7 @@ export const ALWAYS_SENT = {
     at: "episodes[]",
     keys: ["id"],
   },
-  // Measured on the shape /user strips for other accounts: what survives the
-  // stripping is in the whole user /auth/me sends as well.
+  // Measured on the stripped shape /user sends, a subset of /auth/me's.
   User: {
     route: "GET /user",
     at: "results[]",

@@ -15,10 +15,8 @@ interface Props extends ViewProps {
 
 export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
   const isOffline = useOfflineMode();
-  // The item the idle callback cleared for loading. The people are asked for
-  // once the JS thread is idle, so the request does not compete with the rest
-  // of the item page while it mounts. Moving to another item or going offline
-  // clears it, so both wait for idle again.
+  // People are asked for once the JS thread is idle, so they do not compete with the
+  // page's mount. Another item or going offline clears this, so both wait again.
   const [readyFor, setReadyFor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,8 +42,7 @@ export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
     return { ...item, People: people } as BaseItemDto;
   }, [item, people]);
 
-  // The first distinct cast members get a "more movies with" section of their
-  // own. Crew is left out: a director took one of the three rows from an actor.
+  // Crew is left out: a director took one of the three rows from an actor.
   const topActors = useCastCrew(people, {
     kinds: CAST_KINDS,
     limit: MORE_MOVIES_ACTORS_LIMIT,

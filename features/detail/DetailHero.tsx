@@ -20,10 +20,7 @@ import type {
   MediaKind,
 } from "@/utils/media/cardModel";
 
-/**
- * The fade from the artwork into the page: a scrim under the status
- * bar and the back button, clear, then into bg where the title sits.
- */
+// A scrim under the status bar and back button, clear, then bg under the title.
 const FADE = {
   colors: [
     withAlpha(tide.bg, 0.4),
@@ -54,12 +51,7 @@ export interface DetailHeroProps {
   posterAccessibilityLabel?: string;
 }
 
-/**
- * The top of the detail template: the artwork fading into the page, the
- * poster overlapping it with the one shadow Tide allows, then the kind, the
- * title in New York and one meta line. A title without a backdrop, and every
- * manhwa series, gets its cover blurred behind.
- */
+/** A title without a backdrop, and every manhwa series, gets its cover blurred behind. */
 export function DetailHero({
   backdrop,
   poster,

@@ -16,7 +16,6 @@ interface Options {
     | undefined;
 }
 
-/** The version, quality and tracks to play, seeded from the defaults. */
 export function useTVItemSelection({
   item,
   itemWithSources,
@@ -27,8 +26,7 @@ export function useTVItemSelection({
     SelectedOptions | undefined
   >(undefined);
 
-  // On Jellyfin 12 each version keeps its own resume point and played
-  // state, so those read the selected version's UserData.
+  // On Jellyfin 12 each version keeps its own resume point and played state.
   const { versionItem, isPending: isVersionPending } = useVersionItemState(
     item,
     itemWithSources?.MediaSources,

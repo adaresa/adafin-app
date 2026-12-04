@@ -17,11 +17,6 @@ export interface UnitsHeaderProps {
   trailing?: ReactNode;
 }
 
-/**
- * The units section's header (design brief §4.4 slot 6; mockup A's "Season
- * 2 ▾ · 8 episodes" and "Chapters · Newest first"): New York 21 like every
- * section header, the title a picker when the title has several seasons.
- */
 export function UnitsHeader({
   title,
   onTitlePress,

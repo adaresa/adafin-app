@@ -15,7 +15,6 @@ import {
 } from "@/features/seerr/useSeerrDiscoverData";
 import useRouter from "@/hooks/useAppRouter";
 
-/** A title the library gained, as a poster like the other rows draw. */
 const TVRecentlyAddedCard: React.FC<{
   media: MediaInfo;
   hasTVPreferredFocus: boolean;
@@ -41,11 +40,6 @@ const TVRecentlyAddedCard: React.FC<{
   );
 };
 
-/**
- * Seerr's recently added row (RecentlyAddedSlider) on the TV, as the phone
- * has it: the twenty titles the library gained last, for those who manage
- * requests or may see what was added.
- */
 export const TVRecentlyAddedSlide: React.FC<{
   slide: DiscoverSlider;
   isFirstSlide?: boolean;

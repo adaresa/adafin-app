@@ -41,20 +41,10 @@ import { useSharedModels } from "./useSharedModels";
 
 const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
-/**
- * Room under the last row: iOS's floating tab bar draws over the page, so the
- * page clears it; Android's bar sits below the page.
- */
+// iOS's floating tab bar draws over the page; Android's sits below it.
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
-/** How far the page scrolls while the status bar's backdrop fades in. */
 const STATUS_BACKDROP_FADE = 60;
 
-/**
- * Home: the featured hero, then Continue, New for you and Recently added,
- * mixing episodes, films and chapters, and the wave at the end. Rows with
- * nothing in them are not drawn; the "Because you read / watched" row waits
- * for the Adafin server's recommendations and has no stand-in here.
- */
 export function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -76,16 +66,14 @@ export function HomeScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const { feed } = home;
-  // Performance trace: a cold start ends when the first rows are drawn.
   useEffect(() => {
     if (PERF_TRACE_ENABLED && !home.loading && !offline) {
       requestAnimationFrame(perfHomeShown);
     }
   }, [home.loading, offline]);
 
-  // A refetch rebuilds the feed (its "new" is measured from the answers'
-  // time); the models that came out the same stay the same objects, so only
-  // the cards whose data changed draw again.
+  // Unchanged models stay the same objects across a refetch, so only the
+  // changed cards draw again.
   const hero = useSharedModels(
     useMemo(
       () =>
@@ -119,9 +107,6 @@ export function HomeScreen() {
     continueByKey.current = new Map(feed.continue.map((e) => [e.key, e]));
   }, [feed.continue]);
 
-  // Continue resumes: a video plays where it was left (or on the Chromecast,
-  // asked first); a chapter opens the reader at its page (the card's route).
-  // A long press offers the title's page and Remove from Continue.
   const resume = useCallback(
     (card: CardModel) => {
       const entry = continueByKey.current.get(card.id);
@@ -172,7 +157,6 @@ export function HomeScreen() {
     newCards.length === 0 &&
     recentCards.length === 0;
 
-  // The status bar gets a backdrop once the hero has scrolled under it.
   const backdropFrom = hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0;
   const backdropOpacity = scrollY.interpolate({
     inputRange: [backdropFrom, backdropFrom + STATUS_BACKDROP_FADE],
@@ -235,8 +219,6 @@ export function HomeScreen() {
               cards={newCards}
               shape='poster'
             />
-            {/* "Because you read / watched …" goes here, fed by the
-              server's recommendations (`features.recommendations`). */}
             <HomeRow
               title={t("adafin.home.recently_added")}
               cards={recentCards}
@@ -278,7 +260,6 @@ export function HomeScreen() {
   );
 }
 
-/** The hero's place while Home loads: no artwork yet, the bar in place. */
 function HeroSkeleton() {
   const insets = useSafeAreaInsets();
   return (

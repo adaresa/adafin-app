@@ -5,12 +5,8 @@ import { DETAIL_OVERVIEW_LINES } from "@/constants/Detail";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 
-/**
- * The template's slot 5 (design brief §4.4): the overview in three lines and
- * "more", which opens the rest in place. A copy without a line limit, drawn
- * unseen, counts the lines, since a clamped text reports only what it shows
- * on Android.
- */
+// An unseen copy without a line limit counts the lines: on Android a clamped text
+// reports only what it shows.
 export function DetailOverview({ text }: { text?: string | null }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);

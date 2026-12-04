@@ -1,11 +1,5 @@
-/**
- * Ported from seerr-team/seerr@v3.4.1 `server/lib/permissions.ts`, MIT.
- *
- * The spec serves `permissions` as a plain number with nothing attached, so
- * this is one of the few things generation cannot give us. It is a bitmask
- * and one pure function, it has not moved in years, and the contract test
- * says the day a new bit appears.
- */
+// Ported from seerr-team/seerr@v3.4.1 `server/lib/permissions.ts`, MIT: the
+// spec serves `permissions` as a plain number.
 export enum Permission {
   NONE = 0,
   ADMIN = 2,
@@ -43,15 +37,7 @@ export interface PermissionCheckOptions {
   type: "and" | "or";
 }
 
-/**
- * Takes a Permission and the users permission value and determines
- * if the user has access to the permission provided. If the user has
- * the admin permission, true will always be returned from this check!
- *
- * @param permissions Single permission or array of permissions
- * @param value users current permission value
- * @param options Extra options to control permission check behavior (mainly for arrays)
- */
+// Admin always passes.
 export const hasPermission = (
   permissions: Permission | Permission[],
   value: number,
@@ -73,15 +59,9 @@ export const hasPermission = (
     }
   }
 
-  // The array branch above returns in every case the type allows, so what
-  // reaches this line is one permission.
   return !!(value & Permission.ADMIN) || !!(value & permissions);
 };
 
-/**
- * Whether Discover shows the recently added row: to those who manage requests
- * or may see what was added, as Seerr's RecentlyAddedSlider has it.
- */
 export const canSeeRecentlyAdded = (permissions: number): boolean =>
   hasPermission(
     [Permission.MANAGE_REQUESTS, Permission.RECENT_VIEW],

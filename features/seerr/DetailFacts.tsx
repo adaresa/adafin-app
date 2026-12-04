@@ -23,8 +23,6 @@ const Facts: React.FC<
 > = ({ title, facts, ...props }) =>
   facts &&
   facts?.length > 0 && (
-    // On one line, as on Seerr's site: the name on the left, what it says on
-    // the right, several values stacked there.
     <View className='flex flex-row justify-between py-2' {...props}>
       <Text className='font-bold mr-4'>{title}</Text>
 
@@ -63,13 +61,8 @@ const DetailFacts: React.FC<
     [details],
   );
 
-  // Release date types:
-  // 1. Premiere
-  // 2. Theatrical (limited)
-  // 3. Theatrical
-  // 4. Digital
-  // 5. Physical
-  // 6. TV
+  // TMDB release types: 1 premiere, 2 limited, 3 theatrical, 4 digital,
+  // 5 physical, 6 TV.
   const filteredReleases = useMemo(
     () =>
       uniqBy(
@@ -153,13 +146,10 @@ const DetailFacts: React.FC<
                 style={{ gap: 8 }}
               >
                 {r.type === 3 ? (
-                  // Theatrical
                   <Ionicons name='ticket' size={16} color='white' />
                 ) : r.type === 4 ? (
-                  // Digital
                   <Ionicons name='cloud' size={16} color='white' />
                 ) : (
-                  // Physical
                   <MaterialCommunityIcons
                     name='record-circle-outline'
                     size={16}

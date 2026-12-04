@@ -10,7 +10,6 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import type { HomeCardContext } from "./cards";
 
-/** What Home's cards need to be built: images, the session, downloads. */
 export const useHomeCardContext = (): HomeCardContext => {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);

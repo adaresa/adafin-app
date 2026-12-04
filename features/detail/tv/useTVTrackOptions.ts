@@ -53,16 +53,14 @@ export function useTVTrackOptions({
   const [api] = useAtom(apiAtom);
   const queryClient = useQueryClient();
 
-  /** Existing label format on this screen; kept so the menus read the same. */
   const tvTrackLabel = useCallback(
     (s: MediaStream) =>
       s.DisplayTitle || `${streamLanguageName(s) || "Unknown"} (${s.Codec})`,
     [],
   );
 
-  // Selection carries the whole row, not just an index: the refreshed list
-  // below is built from a *freshly fetched* item, so an index looked up
-  // against the stale list would resolve to the wrong stream, or to none.
+  // Selection carries the whole row: the refreshed list comes from a freshly fetched
+  // item, so an index into the stale list would resolve to the wrong stream.
   const handleSubtitleChangeRef = useRef<((row: TrackMenuRow) => void) | null>(
     null,
   );
@@ -165,9 +163,8 @@ export function useTVTrackOptions({
     [t, selectedOptions?.bitrate],
   );
 
-  // A pick here is as deliberate as one made inside the player, so it feeds
-  // the per-series memory the same way; otherwise the next episode comes back
-  // on the server's default track.
+  // A pick here feeds the per-series memory as one in the player does, or the next
+  // episode comes back on the server's default track.
   const handleAudioChange = useCallback(
     (row: TrackMenuRow) => {
       setSelectedOptions((prev) =>
@@ -240,7 +237,6 @@ export function useTVTrackOptions({
     setLocalSubtitlesRefreshKey((prev) => prev + 1);
   }, []);
 
-  // The subtitle tracks of a freshly fetched item, for the modal
   const refreshSubtitleTracks = useCallback(async (): Promise<Track[]> => {
     if (!api || !item?.Id) return [];
 
@@ -258,10 +254,8 @@ export function useTVTrackOptions({
           )
         : freshItem.MediaSources?.[0];
 
-      // Same builder as the initial list: a second hand-rolled copy is how
-      // the two drifted, and each row carries the language its own selection
-      // will remember, so a track that exists only in this fresh fetch is
-      // still stored correctly.
+      // Same builder as the initial list, so a track only in this fetch still
+      // remembers its own language.
       return rowsToTracks(
         buildSubtitleMenu(mediaSource?.MediaStreams, {
           selectedIndex: selectedOptions?.subtitleIndex ?? SUBTITLES_OFF,

@@ -26,8 +26,7 @@ export const CastAndCrew: React.FC<Props> = ({ item, loading, ...props }) => {
 
   const distinctPeople = useCastCrew(item?.People, { labelRoles: true });
 
-  // People aren't BaseItemDto, so the cards are built here rather than by
-  // CardRow's item mapping.
+  // People aren't BaseItemDto, so the cards are built here, not by CardRow.
   const cards = useMemo(
     () =>
       distinctPeople.map((person) => ({

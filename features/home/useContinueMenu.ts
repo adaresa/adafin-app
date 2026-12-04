@@ -6,12 +6,7 @@ import { titleHref } from "./cards";
 import type { HomeEntry } from "./feed";
 import { useContinueHides } from "./useContinueHides";
 
-/**
- * A Continue card's long press (M10): a menu with the title's page and
- * Remove from Continue. Removing keeps the progress; the title comes back
- * with new activity (`continueHides.ts`). Home's Continue and Read's
- * Continue reading share it, and a removal shows in both.
- */
+// Shared by Home's Continue and Read's Continue reading; a removal shows in both.
 export const useContinueMenu = ({
   open,
   row,

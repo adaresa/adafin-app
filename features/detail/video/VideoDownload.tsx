@@ -29,11 +29,6 @@ const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
   />
 );
 
-/**
- * One film or episode's download: the download flow (the quality, version
- * and track sheet, the queue, opening the download once it is there) behind
- * the template's control.
- */
 export function VideoDownloadControl({ item }: { item: BaseItemDto }) {
   return (
     <DownloadSingleItem item={item} renderTrigger={renderDownloadControl} />

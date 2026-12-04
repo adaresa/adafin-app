@@ -6,13 +6,8 @@ import { seerrSeriesPageParams } from "@/features/seerr/seriesRequest";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 
-/**
- * What a library show asks Seerr for when it offers "Request more": the
- * request sheet's target, or undefined when there is no way to ask. It needs
- * Seerr signed in, the page online with a connection, a user who may request
- * series, and the show's TMDB id from Jellyfin, which Seerr keys it by.
- * Whether seasons are left is the sheet's to say, from Seerr's answer.
- */
+// The request sheet's target, or undefined without Seerr signed in, a connection, a user
+// who may request series, or the show's TMDB id. Whether seasons are left is the sheet's call.
 export const useSeriesRequest = (
   item: BaseItemDto,
   offline: boolean,

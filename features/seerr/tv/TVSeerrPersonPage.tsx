@@ -24,11 +24,6 @@ import { useSeerrPerson } from "@/features/seerr/useSeerrPerson";
 import useRouter from "@/hooks/useAppRouter";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * A person on the TV, as the phone's page has them: their photo, name, birth
- * and biography, then the titles they played in, as posters the remote can
- * reach.
- */
 export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
   personId,
 }) => {
@@ -41,8 +36,7 @@ export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
   const { details, roles } = useSeerrPerson(personId);
   const born = birthLine(t, details, seerrLocaleTag(locale, region));
   const photo = scaleSize(SEERR_TV_PERSON_PHOTO);
-  // Every poster of a TV grid is mounted: a prolific actor's few hundred
-  // roles come a step at a time as the grid scrolls down.
+  // Every poster of a TV grid is mounted, so roles come a step at a time.
   const [shown, setShown] = useState(SEERR_TV_PERSON_ROLES_STEP);
 
   return (

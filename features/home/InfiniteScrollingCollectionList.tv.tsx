@@ -47,7 +47,6 @@ interface Props extends ViewProps {
 type Typography = ReturnType<typeof useScaledTVTypography>;
 type PosterSizes = ReturnType<typeof useScaledTVPosterSizes>;
 
-// TV-specific "See All" card for end of lists
 const TVSeeAllCard: React.FC<{
   onPress: () => void;
   orientation: "horizontal" | "vertical";
@@ -139,7 +138,6 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
 
   const flatListRef = useRef<FlatList<BaseItemDto>>(null);
 
-  // Pass through focus callbacks without tracking internal state
   const handleItemFocus = useCallback(
     (item: BaseItemDto) => {
       onItemFocus?.(item);
@@ -204,11 +202,8 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
 
   const handleSeeAllPress = useCallback(() => {
     if (!parentId) return;
-    // Navigate into the library detail (lives in the libraries tab) sorted by most
-    // recently added. The `fromSeeAll` flag tells the detail page to (a) collapse
-    // the libraries stack so the native tab can't auto-pop it back to the list, and
-    // (b) intercept Back to route to the library list so the user can switch
-    // libraries. See app/(auth)/(tabs)/(libraries)/[libraryId].tsx.
+    // `fromSeeAll` makes the library page collapse the libraries stack (so the
+    // native tab can't pop it) and send Back to the library list.
     router.push({
       pathname: "/[libraryId]",
       params: {
@@ -259,7 +254,6 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
 
   return (
     <View style={{ overflow: "visible" }} {...props}>
-      {/* Section Header */}
       <Text
         style={{
           fontSize: typography.heading,
@@ -351,21 +345,8 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
             paddingLeft: sizes.padding.horizontal,
             paddingRight: sizes.padding.horizontal,
           }}
-          // Below is a work around with the contentInset, same in TVHeroCarousel, if okay on apple remove
-          // ListHeaderComponent={
-          //   <View style={{ width: sizes.padding.horizontal }} />
-          // }
-          // contentInset={{
-          //   left: sizes.padding.horizontal,
-          //   right: sizes.padding.horizontal,
-          // }}
-          // contentOffset={{ x: -sizes.padding.horizontal, y: 0 }}
-          // contentContainerStyle={{ paddingVertical: SCALE_PADDING }}
           ListFooterComponent={
-            // No fixed width: the footer must size to the "See All" card so the
-            // FlatList's scrollable content extends to fully reveal it. A fixed
-            // (narrow) width clipped the card at the right edge. Trailing space is
-            // provided by contentContainerStyle.paddingRight.
+            // No fixed width: a fixed one clipped the "See All" card at the edge.
             <View
               style={{
                 flexDirection: "row",
