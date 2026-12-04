@@ -3045,6 +3045,47 @@ describe("MusicPlayerProvider and the track the native player moves to", () => {
     expect(reports(START_URL).map((r) => r.ItemId)).toEqual(["t0", "t1", "t2"]);
   });
 
+  // The two go out on their own connections: a start that reaches the server before the stop is cleared by it.
+  test("the start goes out once the stop has been answered", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    let answerStop = () => {};
+    api.mock.reset();
+    api.mock.onPost(STOPPED_URL).reply(
+      () =>
+        new Promise((resolve) => {
+          answerStop = () => resolve([204]);
+        }),
+    );
+    api.mock.onPost().reply(204);
+
+    await nativeMovesTo(1);
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0"]);
+    expect(reports(START_URL)).toEqual([]);
+
+    await act(async () => answerStop());
+    await settleRequests();
+
+    expect(reports(START_URL)).toEqual([
+      expect.objectContaining({ ItemId: "t1" }),
+    ]);
+  });
+
+  // A stop during the wait leaves nothing to start.
+  test("a stop while the track change waits on its stop starts nothing", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    api.mock.reset();
+    api.mock.onPost(STOPPED_URL).reply(() => new Promise(() => {}));
+    api.mock.onPost().reply(204);
+
+    await nativeMovesTo(1);
+    await run((p) => p.stop());
+    await settleRequests();
+
+    expect(reports(START_URL)).toEqual([]);
+  });
+
   // The skip reports the track it leaves; the change it causes must not report it a second time.
   test.each([
     ["next", (p: Player) => p.next(), 1],

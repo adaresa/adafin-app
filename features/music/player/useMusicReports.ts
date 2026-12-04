@@ -23,6 +23,8 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     track: BaseItemDto;
     sessionId: string | null;
   } | null>(null);
+  // A start sent before the stop's answer can reach the server first, and the stop clears it.
+  const stopSentRef = useRef<Promise<void>>(Promise.resolve());
 
   const reportPlaybackStart = useCallback(
     async (
@@ -129,15 +131,20 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
       if (!api || !userId || !track.Id) return;
       if (liveRef.current?.track.Id === track.Id) liveRef.current = null;
 
-      try {
-        await getSessionApi(api).reportPlaybackStopped({
+      const sent = getSessionApi(api)
+        .reportPlaybackStopped({
           playbackStopInfo: {
             ItemId: track.Id,
             PlaySessionId: sessionId || undefined,
             PositionTicks: Math.floor(positionTicks),
           },
-        });
-      } catch {}
+        })
+        .then(
+          () => {},
+          () => {},
+        );
+      stopSentRef.current = sent;
+      await sent;
     },
     [api, userId],
   );
@@ -179,7 +186,14 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
           live.sessionId,
         );
       }
-      reportPlaybackStart(track, state.playSessionId);
+      // Named at once, so a second sync of this change starts nothing more.
+      const next = { track, sessionId: state.playSessionId };
+      liveRef.current = next;
+      void stopSentRef.current.then(() => {
+        // A stop or another change came first.
+        if (liveRef.current !== next || !core.phoneSessionOpen.current) return;
+        reportPlaybackStart(track, next.sessionId);
+      });
     },
     [state.playSessionId, reportPlaybackStart, reportPlaybackStopped, core],
   );
