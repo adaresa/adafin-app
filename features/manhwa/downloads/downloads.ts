@@ -444,6 +444,7 @@ const purgeDroppedDownloads = () => {
   if (!storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)) return;
   if (expoChapterFiles.removeAll()) {
     storage.remove(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY);
+    writeInfoLog("Manhwa downloads: deleted the bridge's chapter files");
   }
 };
 
