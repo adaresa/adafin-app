@@ -28,3 +28,25 @@ export const filterSummary = (
   if (picked.length === 1) return picked[0].label;
   return labels.count(picked.length);
 };
+
+/** A filter's picks after one more press: "all" clears, a pick toggles. */
+export const toggled = (selected: string[], value: string): string[] =>
+  value === ALL_OPTION
+    ? []
+    : selected.includes(value)
+      ? selected.filter((picked) => picked !== value)
+      : [...selected, value];
+
+/** A filter's choices, "All" first, each marked when picked. */
+export const optionsWithAll = (
+  allLabel: string,
+  values: readonly (string | number)[] | undefined,
+  selected: string[],
+): TVLibrarySheetOption[] => [
+  { label: allLabel, value: ALL_OPTION, selected: selected.length === 0 },
+  ...(values || []).map((value) => ({
+    label: String(value),
+    value: String(value),
+    selected: selected.includes(String(value)),
+  })),
+];

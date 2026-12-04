@@ -1091,7 +1091,7 @@ describe("isStaleIdError", () => {
     });
 
     // The grid's page as the library screen asks for it
-    // (app/(auth)/(tabs)/(libraries)/[libraryId].tsx, fetchItems). A
+    // (features/watch/library/useLibraryItems.ts, fetchItems). A
     // collections library, and the collections tab of any library, ask for
     // box sets alone, which Jellyfin 10.10 and 10.11 answer without looking
     // the library up: a 400 there is not about the library.

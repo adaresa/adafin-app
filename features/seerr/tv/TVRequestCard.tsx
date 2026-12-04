@@ -63,9 +63,9 @@ const TVPill: React.FC<{
 };
 
 /**
- * Seerr's request card (RequestCard) on the TV, as the phone draws it in its
- * Discover row: the title over its backdrop, who asked, the seasons asked for
- * and where the request stands, the poster on the right. Past a few seasons it
+ * Seerr's request card on the TV, in its Discover row: the title over its
+ * backdrop, who asked, the seasons asked for and where the request stands, the
+ * poster on the right. Past a few seasons it
  * lists the rest as "+N", a remote having no swipe to show them.
  */
 export const TVRequestCard: React.FC<{

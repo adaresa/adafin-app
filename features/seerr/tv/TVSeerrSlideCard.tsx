@@ -6,12 +6,12 @@ import { Text } from "@/components/common/Text";
 import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
 import { SEERR_TV_SLIDE_CARD_WIDTH } from "@/constants/Seerr";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { textShadowStyle } from "@/features/seerr/discover/GenericSlideCard";
+import { textShadowStyle } from "@/features/seerr/discover/textShadow";
 import { scaleSize } from "@/utils/scaleSize";
 
 /**
- * A genre's or a company's card in a TV Discover row, as the phone's
- * (GenericSlideCard): its picture, and a genre's name over it.
+ * A genre's or a company's card in a TV Discover row: its picture, and a
+ * genre's name over it.
  */
 export const TVSeerrSlideCard: React.FC<{
   imageUrl?: string;

@@ -23,7 +23,7 @@ import { useSettings } from "@/utils/atoms/settings";
 // library list underneath, and the native stack renders its own back button.
 //
 // TV is excluded on purpose: its "See All" flow deliberately collapses the stack
-// back to [detail] and intercepts Back itself — see [libraryId].tsx.
+// back to [detail] and intercepts Back itself — see features/watch/LibraryPage.tsx.
 export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 
 export default function IndexLayout() {

@@ -3,6 +3,9 @@ import type { PersonKind } from "@jellyfin/sdk/lib/generated-client/models";
 /** How many results each section of the library search shows. */
 export const SEARCH_RESULT_LIMIT = 10;
 
+/** How long typing must pause before the TV search page searches. */
+export const TV_SEARCH_DEBOUNCE_MS = 200;
+
 /**
  * How many people a search asks for before keeping the best matches. The
  * Persons API answers in name order at best, not by relevance, so the first

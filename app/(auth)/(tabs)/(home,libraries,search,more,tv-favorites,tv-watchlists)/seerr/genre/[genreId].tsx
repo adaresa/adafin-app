@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { Text } from "@/components/common/Text";
 import SeerrPoster from "@/components/posters/SeerrPoster";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
-import { textShadowStyle } from "@/features/seerr/discover/GenericSlideCard";
+import { textShadowStyle } from "@/features/seerr/discover/textShadow";
 import ParallaxSlideShow from "@/features/seerr/ParallaxSlideShow";
 import { TVSeerrTitlesHeading } from "@/features/seerr/tv/TVSeerrTitlesHeading";
 import { TVSeerrTitlesPage } from "@/features/seerr/tv/TVSeerrTitlesPage";

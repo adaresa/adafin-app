@@ -3,7 +3,7 @@ import type {
   BaseItemDtoQueryResult,
   ItemSortBy,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { getFilterApi, getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
+import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
@@ -21,13 +21,23 @@ import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import { FilterButton } from "@/components/filters/FilterButton";
 import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
 import { Loader } from "@/components/Loader";
 import { TVFilterButton } from "@/components/tv";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
+import {
+  FilterChipBar,
+  parentFilterChips,
+  sortChips,
+} from "@/features/watch/LibraryFilterChips";
+import { useTVFilterValues } from "@/features/watch/library/filterValues";
 import { serverSortBy } from "@/features/watch/library/libraryItemsQuery";
+import { optionsWithAll, toggled } from "@/features/watch/library/librarySheet";
+import {
+  flattenPages,
+  nextPageStart,
+} from "@/features/watch/library/pagedItems";
 import { resolveSortKey } from "@/features/watch/library/sortOption";
 import useRouter from "@/hooks/useAppRouter";
 import { useServerVersion } from "@/hooks/useServerVersion";
@@ -98,54 +108,18 @@ const page: React.FC = () => {
     staleTime: 60 * 1000,
   });
 
-  // A box set has no collection type, a view of a Shows library does. The sort
-  // atoms are shared between screens, so a key picked elsewhere can be missing
-  // from this list; it then shows and sorts as Name, not as an empty label.
-  // Covered by features/watch/library/sortOption.test.ts; the server key the request
-  // sends (serverSortBy) by features/watch/library/libraryItemsQuery.test.ts.
+  // A box set has no collection type, a view of a Shows library does. A sort
+  // key picked on another screen can be missing from this list; it then sorts
+  // as Name (features/watch/library/sortOption.test.ts).
   const sortOptions = sortOptionsFor(collection?.CollectionType);
   const activeSortBy = resolveSortKey(sortBy[0], sortOptions);
   const activeSortByValues = useMemo(() => [activeSortBy], [activeSortBy]);
 
-  // TV Filter queries
-  const { data: tvGenreOptions } = useQuery({
-    queryKey: ["filters", "Genres", "tvGenreFilter", collectionId],
-    queryFn: async () => {
-      if (!api) return [];
-      const response = await getFilterApi(api).getQueryFiltersLegacy({
-        userId: user?.Id,
-        parentId: collectionId,
-      });
-      return response.data.Genres || [];
-    },
-    enabled: Platform.isTV && !!api && !!user?.Id && !!collectionId,
-  });
-
-  const { data: tvYearOptions } = useQuery({
-    queryKey: ["filters", "Years", "tvYearFilter", collectionId],
-    queryFn: async () => {
-      if (!api) return [];
-      const response = await getFilterApi(api).getQueryFiltersLegacy({
-        userId: user?.Id,
-        parentId: collectionId,
-      });
-      return response.data.Years || [];
-    },
-    enabled: Platform.isTV && !!api && !!user?.Id && !!collectionId,
-  });
-
-  const { data: tvTagOptions } = useQuery({
-    queryKey: ["filters", "Tags", "tvTagFilter", collectionId],
-    queryFn: async () => {
-      if (!api) return [];
-      const response = await getFilterApi(api).getQueryFiltersLegacy({
-        userId: user?.Id,
-        parentId: collectionId,
-      });
-      return response.data.Tags || [];
-    },
-    enabled: Platform.isTV && !!api && !!user?.Id && !!collectionId,
-  });
+  const {
+    genres: tvGenreOptions,
+    years: tvYearOptions,
+    tags: tvTagOptions,
+  } = useTVFilterValues(api, user?.Id, collectionId);
 
   // On focus rather than on mount: the filter atoms are global, so a library
   // opened on top of this screen overwrites them while it stays mounted.
@@ -168,7 +142,6 @@ const page: React.FC = () => {
 
       if (!collection) return;
 
-      // Convert the DisplayOrder to SortByOption
       const displayOrder = collection.DisplayOrder as ItemSortBy;
       const sortByOption = displayOrder
         ? SortByOption[displayOrder as keyof typeof SortByOption] ||
@@ -192,7 +165,7 @@ const page: React.FC = () => {
     ]),
   );
 
-  // Calculate columns for TV grid
+  // The TV poster width follows the TV text size setting.
   const nrOfCols = useMemo(() => {
     if (Platform.isTV) {
       const itemWidth = posterSizes.poster + TV_ITEM_GAP;
@@ -201,10 +174,7 @@ const page: React.FC = () => {
         Math.floor((windowWidth - TV_SCALE_PADDING * 2) / itemWidth),
       );
     }
-    // Kept at 3 before: the orientation it read was never updated, so a
-    // landscape phone or a tablet stretched three posters across the window.
     return posterGridColumns(windowWidth);
-    // The TV poster width follows the TV text size setting.
   }, [windowWidth, posterSizes.poster]);
 
   const fetchItems = useCallback(
@@ -220,7 +190,7 @@ const page: React.FC = () => {
         parentId: collectionId,
         limit: Platform.isTV ? 36 : 18,
         startIndex: pageParam,
-        // Set one ordering at a time. As collections do not work with correctly with multiple.
+        // One ordering at a time: collections do not sort right with several.
         sortBy: [
           serverSortBy(activeSortBy, collection.CollectionType, serverVersion),
         ],
@@ -231,7 +201,7 @@ const page: React.FC = () => {
           "CanDelete",
           "MediaSourceCount",
         ],
-        // true is needed for merged versions
+        // Recursive for merged versions; a box set lists its own children.
         recursive: collection.Type !== "BoxSet",
         genres: selectedGenres,
         tags: selectedTags,
@@ -268,35 +238,12 @@ const page: React.FC = () => {
       serverVersion,
     ],
     queryFn: fetchItems,
-    getNextPageParam: (lastPage, pages) => {
-      if (
-        !lastPage?.Items ||
-        !lastPage?.TotalRecordCount ||
-        lastPage?.TotalRecordCount === 0
-      )
-        return undefined;
-
-      const totalItems = lastPage.TotalRecordCount;
-      const accumulatedItems = pages.reduce(
-        (acc, curr) => acc + (curr?.Items?.length || 0),
-        0,
-      );
-
-      if (accumulatedItems < totalItems) {
-        return lastPage?.Items?.length * pages.length;
-      }
-      return undefined;
-    },
+    getNextPageParam: nextPageStart,
     initialPageParam: 0,
     enabled: !!api && !!user?.Id && !!collection,
   });
 
-  const flatData = useMemo(() => {
-    return (
-      (data?.pages.flatMap((p) => p?.Items).filter(Boolean) as BaseItemDto[]) ||
-      []
-    );
-  }, [data]);
+  const flatData = useMemo(() => flattenPages(data), [data]);
 
   const grid = useCardGrid({
     items: flatData,
@@ -335,15 +282,7 @@ const page: React.FC = () => {
 
   const ListHeaderComponent = useCallback(
     () => (
-      <FlatList
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          display: "flex",
-          paddingHorizontal: 15,
-          paddingVertical: 16,
-          flexDirection: "row",
-        }}
+      <FilterChipBar
         extraData={[
           selectedGenres,
           selectedYears,
@@ -351,120 +290,31 @@ const page: React.FC = () => {
           sortBy,
           sortOrder,
         ]}
-        data={[
+        items={[
           {
             key: "reset",
             component: <ResetFiltersButton libraryId={collectionId} />,
           },
-          {
-            key: "genre",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={collectionId}
-                queryKey='genreFilter'
-                queryFn={async () => {
-                  if (!api) return null;
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: collectionId,
-                  });
-                  return response.data.Genres || [];
-                }}
-                set={setSelectedGenres}
-                values={selectedGenres}
-                title={t("library.filters.genres")}
-                renderItemLabel={(item) => item.toString()}
-              />
-            ),
-          },
-          {
-            key: "year",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={collectionId}
-                queryKey='yearFilter'
-                queryFn={async () => {
-                  if (!api) return null;
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: collectionId,
-                  });
-                  return response.data.Years || [];
-                }}
-                set={setSelectedYears}
-                values={selectedYears}
-                title={t("library.filters.years")}
-                renderItemLabel={(item) => item.toString()}
-              />
-            ),
-          },
-          {
-            key: "tags",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={collectionId}
-                queryKey='tagsFilter'
-                queryFn={async () => {
-                  if (!api) return null;
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: collectionId,
-                  });
-                  return response.data.Tags || [];
-                }}
-                set={setSelectedTags}
-                values={selectedTags}
-                title={t("library.filters.tags")}
-                renderItemLabel={(item) => item.toString()}
-              />
-            ),
-          },
-          {
-            key: "sortBy",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={collectionId}
-                queryKey={`sortBy:${collection?.CollectionType ?? ""}`}
-                queryFn={async () => sortOptions.map((s) => s.key)}
-                set={setSortBy}
-                values={activeSortByValues}
-                title={t("library.filters.sort_by")}
-                renderItemLabel={(item) =>
-                  sortOptions.find((i) => i.key === item)?.value || ""
-                }
-              />
-            ),
-          },
-          {
-            key: "sortOrder",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={collectionId}
-                queryKey='sortOrder'
-                queryFn={async () => sortOrderOptions.map((s) => s.key)}
-                set={setSortOrder}
-                values={sortOrder}
-                title={t("library.filters.sort_order")}
-                renderItemLabel={(item) =>
-                  sortOrderOptions.find((i) => i.key === item)?.value || ""
-                }
-              />
-            ),
-          },
+          ...parentFilterChips({
+            id: collectionId,
+            api,
+            userId: user?.Id,
+            t,
+            genres: { values: selectedGenres, set: setSelectedGenres },
+            years: { values: selectedYears, set: setSelectedYears },
+            tags: { values: selectedTags, set: setSelectedTags },
+          }),
+          ...sortChips({
+            id: collectionId,
+            t,
+            collectionType: collection?.CollectionType,
+            sortOptions,
+            sortBy: activeSortByValues,
+            setSortBy,
+            sortOrder,
+            setSortOrder,
+          }),
         ]}
-        renderItem={({ item }) => item.component}
-        keyExtractor={(item) => item.key}
       />
     ),
     [
@@ -486,52 +336,20 @@ const page: React.FC = () => {
     ],
   );
 
-  // TV Filter options - with "All" option for clearable filters
   const tvGenreFilterOptions = useMemo(
-    (): TVOptionItem<string>[] => [
-      {
-        label: t("library.filters.all"),
-        value: "__all__",
-        selected: selectedGenres.length === 0,
-      },
-      ...(tvGenreOptions || []).map((genre) => ({
-        label: genre,
-        value: genre,
-        selected: selectedGenres.includes(genre),
-      })),
-    ],
+    () =>
+      optionsWithAll(t("library.filters.all"), tvGenreOptions, selectedGenres),
     [tvGenreOptions, selectedGenres, t],
   );
 
   const tvYearFilterOptions = useMemo(
-    (): TVOptionItem<string>[] => [
-      {
-        label: t("library.filters.all"),
-        value: "__all__",
-        selected: selectedYears.length === 0,
-      },
-      ...(tvYearOptions || []).map((year) => ({
-        label: String(year),
-        value: String(year),
-        selected: selectedYears.includes(String(year)),
-      })),
-    ],
+    () =>
+      optionsWithAll(t("library.filters.all"), tvYearOptions, selectedYears),
     [tvYearOptions, selectedYears, t],
   );
 
   const tvTagFilterOptions = useMemo(
-    (): TVOptionItem<string>[] => [
-      {
-        label: t("library.filters.all"),
-        value: "__all__",
-        selected: selectedTags.length === 0,
-      },
-      ...(tvTagOptions || []).map((tag) => ({
-        label: tag,
-        value: tag,
-        selected: selectedTags.includes(tag),
-      })),
-    ],
+    () => optionsWithAll(t("library.filters.all"), tvTagOptions, selectedTags),
     [tvTagOptions, selectedTags, t],
   );
 
@@ -555,20 +373,13 @@ const page: React.FC = () => {
     [sortOrder],
   );
 
-  // TV Filter handlers using navigation-based modal
+  // TV filter pickers, through the navigation-based option modal.
   const handleShowGenreFilter = useCallback(() => {
     showOptions({
       title: t("library.filters.genres"),
       options: tvGenreFilterOptions,
-      onSelect: (value: string) => {
-        if (value === "__all__") {
-          setSelectedGenres([]);
-        } else if (selectedGenres.includes(value)) {
-          setSelectedGenres(selectedGenres.filter((g) => g !== value));
-        } else {
-          setSelectedGenres([...selectedGenres, value]);
-        }
-      },
+      onSelect: (value: string) =>
+        setSelectedGenres(toggled(selectedGenres, value)),
     });
   }, [showOptions, t, tvGenreFilterOptions, selectedGenres, setSelectedGenres]);
 
@@ -576,15 +387,8 @@ const page: React.FC = () => {
     showOptions({
       title: t("library.filters.years"),
       options: tvYearFilterOptions,
-      onSelect: (value: string) => {
-        if (value === "__all__") {
-          setSelectedYears([]);
-        } else if (selectedYears.includes(value)) {
-          setSelectedYears(selectedYears.filter((y) => y !== value));
-        } else {
-          setSelectedYears([...selectedYears, value]);
-        }
-      },
+      onSelect: (value: string) =>
+        setSelectedYears(toggled(selectedYears, value)),
     });
   }, [showOptions, t, tvYearFilterOptions, selectedYears, setSelectedYears]);
 
@@ -592,15 +396,8 @@ const page: React.FC = () => {
     showOptions({
       title: t("library.filters.tags"),
       options: tvTagFilterOptions,
-      onSelect: (value: string) => {
-        if (value === "__all__") {
-          setSelectedTags([]);
-        } else if (selectedTags.includes(value)) {
-          setSelectedTags(selectedTags.filter((tag) => tag !== value));
-        } else {
-          setSelectedTags([...selectedTags, value]);
-        }
-      },
+      onSelect: (value: string) =>
+        setSelectedTags(toggled(selectedTags, value)),
     });
   }, [showOptions, t, tvTagFilterOptions, selectedTags, setSelectedTags]);
 
@@ -624,7 +421,6 @@ const page: React.FC = () => {
     });
   }, [showOptions, t, tvSortOrderOptions, setSortOrder]);
 
-  // TV filter bar state
   const hasActiveFilters =
     selectedGenres.length > 0 ||
     selectedYears.length > 0 ||
@@ -646,7 +442,6 @@ const page: React.FC = () => {
 
   if (!collection) return null;
 
-  // Mobile return
   if (!Platform.isTV) {
     return (
       <>
@@ -687,10 +482,8 @@ const page: React.FC = () => {
     );
   }
 
-  // TV return with filter bar
   return (
     <View style={{ flex: 1 }}>
-      {/* Filter bar */}
       <View
         style={{
           flexDirection: "row",
@@ -754,7 +547,6 @@ const page: React.FC = () => {
         />
       </View>
 
-      {/* Grid */}
       <FlatList
         key={`columns-${nrOfCols}`}
         ListEmptyComponent={

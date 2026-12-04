@@ -7,7 +7,6 @@ import {
   DiscoverSliderType,
 } from "@/features/seerr/types";
 import { SeerrApi } from "@/features/seerr/useSeerr";
-import GenreSlide from "./GenreSlide";
 import { TVGenreSlide } from "./TVGenreSlide";
 
 jest.mock(
@@ -122,7 +121,6 @@ const renderRow = async (
 // whose characters it read as genres and crashed on. Sentry REACT-NATIVE-WG
 // is that crash, right after a 200 from that route.
 const ROWS = [
-  ["on the phone", (slide: DiscoverSlider) => <GenreSlide slide={slide} />],
   ["on the TV", (slide: DiscoverSlider) => <TVGenreSlide slide={slide} />],
 ] as const;
 // Each kind of row, with its heading and the route it reads.
