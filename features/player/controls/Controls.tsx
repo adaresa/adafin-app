@@ -26,20 +26,17 @@ import Animated, {
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { adjacentItemRoute } from "@/features/player/adjacentItemRoute";
 import ContinueWatchingOverlay from "@/features/player/controls/ContinueWatchingOverlay";
-import { resolveStartTicks } from "@/features/player/sessionPosition";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import { useServerVersion } from "@/hooks/useServerVersion";
-import { useTrickplay } from "@/hooks/useTrickplay";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { hasChapterMarkers } from "@/utils/chapters";
-import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { SEGMENT_SKIP_KEY, useSegments } from "@/utils/segments";
 import {
   decideStillWatchingOnce,
@@ -51,7 +48,6 @@ import {
   releaseStillWatchingDecision,
   resetStillWatchingSession,
 } from "@/utils/stillWatching";
-import { ticksToMs } from "@/utils/time";
 import { BottomControls } from "./BottomControls";
 import { CenterControls } from "./CenterControls";
 import { CONTROLS_CONSTANTS } from "./constants";
@@ -61,6 +57,10 @@ import { EpisodeList } from "./EpisodeList";
 import { GestureOverlay } from "./GestureOverlay";
 import { HeaderControls } from "./HeaderControls";
 import { useChapterNavigation } from "./hooks/useChapterNavigation";
+import {
+  usePlayerTimeline,
+  usePlayingRuntime,
+} from "./hooks/usePlayerTimeline";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoNavigation } from "./hooks/useVideoNavigation";
 import { useVideoSlider } from "./hooks/useVideoSlider";
@@ -153,8 +153,7 @@ export const Controls: FC<Props> = ({
   const { downloadedItem } = usePlayerContext();
   const { getDownloadedItemById } = useDownload();
   const { settings } = useSettings();
-  // For where a matched alternate version starts. Cached will do: a server
-  // does not go back a major version.
+  // Where a matched alternate version starts; cached, servers never downgrade.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -173,25 +172,13 @@ export const Controls: FC<Props> = ({
     isOffline: offline,
   });
 
-  const {
-    trickPlayUrl,
-    calculateTrickplayUrl,
-    trickplayInfo,
-    prefetchAllTrickplayImages,
-  } = useTrickplay(item, mediaSource?.Id);
-
+  const { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max } =
+    usePlayingRuntime(item, mediaSource);
   const min = useSharedValue(0);
-  // The playing version's runtime: seek limit, remaining time, countdown.
-  const maxMs = ticksToMs(getPlayingRunTimeTicks(item, mediaSource));
-  const max = useSharedValue(maxMs);
 
   const controlsOpacity = useSharedValue(showControls ? 1 : 0);
   const headerTranslateY = useSharedValue(showControls ? 0 : -50);
   const bottomTranslateY = useSharedValue(showControls ? 0 : 50);
-
-  useEffect(() => {
-    prefetchAllTrickplayImages();
-  }, [prefetchAllTrickplayImages]);
 
   useEffect(() => {
     controlsOpacity.value = withTiming(
@@ -269,22 +256,14 @@ export const Controls: FC<Props> = ({
     zIndex: 10,
   }));
 
-  useEffect(() => {
-    if (item) {
-      // Where the player starts, not the item's resume point: that is the
-      // primary version's, and can lie past the end of a shorter cut.
-      progress.value = ticksToMs(
-        resolveStartTicks(
-          playbackPositionRef.current,
-          item.UserData?.PlaybackPositionTicks,
-        ),
-      );
-    }
-  }, [item, progress]);
-
-  useEffect(() => {
-    max.value = maxMs;
-  }, [maxMs, max]);
+  const { playbackPosition, bitrateValue, subtitleIndex, audioIndex } =
+    useLocalSearchParams<{
+      playbackPosition: string;
+      bitrateValue: string;
+      audioIndex: string;
+      subtitleIndex: string;
+    }>();
+  usePlayerTimeline({ item, progress, max, maxMs, playbackPosition });
 
   const {
     handleSeekBackward,
@@ -413,17 +392,6 @@ export const Controls: FC<Props> = ({
     [],
   );
 
-  const { playbackPosition, bitrateValue, subtitleIndex, audioIndex } =
-    useLocalSearchParams<{
-      playbackPosition: string;
-      bitrateValue: string;
-      audioIndex: string;
-      subtitleIndex: string;
-    }>();
-  // Read when the item changes only: the player rewrites the param as it goes.
-  const playbackPositionRef = useRef(playbackPosition);
-  playbackPositionRef.current = playbackPosition;
-
   const { data: segments } = useSegments(
     item.Id ?? "",
     offline,
@@ -490,8 +458,7 @@ export const Controls: FC<Props> = ({
         : (peekStillWatchingDecision(item.Id) ?? false);
   const stillWatchingRequired = autoPlayWanted && stillWatchingDue;
 
-  // After every render, on purpose: the window, the arming and the inputs
-  // that can make a "due" decision stale all move between two of them.
+  // No deps on purpose: the window, the arming and the inputs move per render.
   useEffect(() => {
     if (!stillWatchingArmed || !item.Id) return;
     if (inDecisionWindow) {
@@ -788,8 +755,7 @@ export const Controls: FC<Props> = ({
               time={isSliding || showRemoteBubble ? time : remoteTime}
             />
           </Animated.View>
-          {/* Skip Intro / Skip Credits float independently of the controls so
-              they're visible (and tappable) without summoning the controls. */}
+          {/* Outside the controls: tappable without summoning them. */}
           <SkipSegmentOverlay
             showSkipButton={showSkipSegmentButton}
             skipButtonText={skipSegmentButtonText}

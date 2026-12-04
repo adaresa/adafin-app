@@ -39,12 +39,10 @@ import {
 import { TVFocusableProgressBar } from "@/components/tv/TVFocusableProgressBar";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { resolveStartTicks } from "@/features/player/sessionPosition";
 import useRouter from "@/hooks/useAppRouter";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import type { SegmentType } from "@/hooks/useSegmentSkipper";
-import { useTrickplay } from "@/hooks/useTrickplay";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import type { DownloadedItem } from "@/providers/Downloads/types";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -53,10 +51,12 @@ import { useSettings } from "@/utils/atoms/settings";
 import type { BitrateRequest } from "@/utils/bitrate";
 import { episodeSubtitle } from "@/utils/episodeLabel";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
-import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { useSegments } from "@/utils/segments";
-import { ticksToMs } from "@/utils/time";
 import { useChapterNavigation } from "./hooks/useChapterNavigation";
+import {
+  usePlayerTimeline,
+  usePlayingRuntime,
+} from "./hooks/usePlayerTimeline";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoTime } from "./hooks/useVideoTime";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
@@ -167,9 +167,6 @@ export const Controls: FC<Props> = ({
     playbackPosition: string;
     bitrateValue: string;
   }>();
-  // Read when the item changes only: the player rewrites the param as it goes.
-  const playbackPositionRef = useRef(playbackPosition);
-  playbackPositionRef.current = playbackPosition;
 
   const { nextItem: internalNextItem } = usePlaybackManager({
     item,
@@ -215,24 +212,12 @@ export const Controls: FC<Props> = ({
   });
   const { lastOpenedModal, setLastOpenedModal } = menus;
 
-  const {
-    trickPlayUrl,
-    calculateTrickplayUrl,
-    trickplayInfo,
-    prefetchAllTrickplayImages,
-  } = useTrickplay(item, mediaSource?.Id);
-
-  // The playing version's runtime: seek limit, remaining time, countdown.
-  const maxMs = ticksToMs(getPlayingRunTimeTicks(item, mediaSource));
-  const max = useSharedValue(maxMs);
+  const { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max } =
+    usePlayingRuntime(item, mediaSource);
   const isLiveTV = isLiveTvItem(item);
 
   const controlsOpacity = useSharedValue(showControls ? 1 : 0);
   const bottomTranslateY = useSharedValue(showControls ? 0 : 50);
-
-  useEffect(() => {
-    prefetchAllTrickplayImages();
-  }, [prefetchAllTrickplayImages]);
 
   useEffect(() => {
     const animationConfig = {
@@ -261,22 +246,7 @@ export const Controls: FC<Props> = ({
     interactionRef: controlsInteractionRef,
   });
 
-  useEffect(() => {
-    if (item) {
-      // Where the player starts, not the item's resume point: that is the
-      // primary version's, and can lie past the end of a shorter cut.
-      progress.value = ticksToMs(
-        resolveStartTicks(
-          playbackPositionRef.current,
-          item.UserData?.PlaybackPositionTicks,
-        ),
-      );
-    }
-  }, [item, progress]);
-
-  useEffect(() => {
-    max.value = maxMs;
-  }, [maxMs, max]);
+  usePlayerTimeline({ item, progress, max, maxMs, playbackPosition });
 
   const { currentTime, remainingTime } = useVideoTime({
     progress,
@@ -323,16 +293,14 @@ export const Controls: FC<Props> = ({
     isBuffering,
   });
 
-  // The outro has its own card, which composes with the Next Episode
-  // countdown; the other segment types share the generic one.
+  // The outro's card composes with the countdown; other types share one card.
   const showSkipCreditButton = isOutroActive;
   const activeSegmentType =
     isOutroActive || !activeSegment
       ? "intro"
       : (activeSegment.type.toLowerCase() as Lowercase<SegmentType>);
 
-  // A next item exists for an episode when the series has one, otherwise only
-  // in a play queue.
+  // A next item: the series' next episode, or the play queue's.
   const isCountdownActive =
     !!nextItem &&
     remainingTime > 0 &&
@@ -365,15 +333,13 @@ export const Controls: FC<Props> = ({
   const hideControls = useCallback(() => {
     setShowControls(false);
     setFocusPlayButton(false);
-    // lastOpenedModal only returns the focus right after a sheet; left set,
-    // the play button focus below would never fire again.
+    // Left set, lastOpenedModal would block the play button focus below.
     setLastOpenedModal(null);
   }, [setShowControls, setLastOpenedModal]);
 
   // Hidden buttons are also not focusable; this parks the focus on a valid target.
   useRetryTVFocus(!showControls && !isSkipOrCountdownVisible, focusOverlayRef);
-  // hasTVPreferredFocus is honoured on mount only, and these buttons never
-  // unmount, so a re-show moves the focus explicitly.
+  // hasTVPreferredFocus works on mount only; these buttons never unmount.
   useRetryTVFocus(
     showControls &&
       focusPlayButton &&
@@ -470,8 +436,7 @@ export const Controls: FC<Props> = ({
     goToNextItem();
   }, [goToNextItem]);
 
-  // After a skip lands its card unmounts; with the controls up nothing would
-  // take the focus, so the play button is primed for it.
+  // A landed skip unmounts its card: with the controls up, focus play.
   const skipAndFocus = (skip: () => void) => () => {
     if (showControls) setFocusPlayButton(true);
     skip();
@@ -673,9 +638,8 @@ export const Controls: FC<Props> = ({
               focusable={showControls}
             />
 
-            {/* With the transport: TV volume belongs to the display or the
-                receiver over CEC, so this mutes the player itself, which also
-                drives the automatic subtitles. */}
+            {/* The player's own mute (TV volume is the display's or the
+                receiver's); it also drives the automatic subtitles. */}
             {onToggleMute && (
               <TVControlButton
                 icon={isMuted ? "volume-off" : "volume-medium"}
