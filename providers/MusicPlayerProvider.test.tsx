@@ -2925,3 +2925,51 @@ describe("MusicPlayerProvider and the server's reports of a play on the phone", 
     },
   );
 });
+
+// The layers read the position when they report, not from the render that made them: the transport does not change
+// with every progress tick, and a stop still says where the track stood.
+describe("MusicPlayerProvider and the position as it moves", () => {
+  test.each([
+    ["next", (p: Player) => p.next()],
+    ["a jump", (p: Player) => p.jumpToIndex(3)],
+    ["a stop", (p: Player) => p.stop()],
+    ["a new queue", (p: Player) => p.playQueue([TRACK])],
+  ])(
+    "%s reports the track stopped where the engine last put it",
+    async (_, leave) => {
+      await mount();
+      await run((p) => p.playQueue(ALBUM, 0));
+      await run((p) => p.setProgress(42));
+
+      await run(leave);
+
+      await waitFor(() => expect(reports(STOPPED_URL)).toHaveLength(1));
+      expect(reports(STOPPED_URL)[0]).toMatchObject({
+        ItemId: "t0",
+        PositionTicks: 42 * 10_000_000,
+      });
+    },
+  );
+
+  test("the transport keeps its identity across progress ticks", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    const before = player;
+
+    await run((p) => p.setProgress(5));
+    await run((p) => p.setProgress(6));
+
+    expect(player.progress).toBe(6);
+    for (const name of [
+      "playTrack",
+      "playQueue",
+      "next",
+      "previous",
+      "stop",
+      "jumpToIndex",
+      "togglePlayPause",
+    ] as const) {
+      expect(player[name]).toBe(before[name]);
+    }
+  });
+});
