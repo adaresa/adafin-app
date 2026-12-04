@@ -25,6 +25,7 @@ import { useNativeSyncPlay } from "@/features/player/native/useNativeSyncPlay";
 import { parseRemotePlayCommand } from "@/features/player/parseRemotePlayCommand";
 import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
 import type { PlayRequest } from "@/features/player/playRequest";
+import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
@@ -100,36 +101,47 @@ const PlayCommandRouteFallback: React.FC<{
   return <>{children}</>;
 };
 
-const useNativePlayerCore = (): NativePlayerCore => {
+type CoreSeed = Pick<
+  NativePlayerCore,
+  | "env"
+  | "apiRef"
+  | "userRef"
+  | "settingsRef"
+  | "pluginSettingsRef"
+  | "isConnectedRef"
+  | "serverVersionRef"
+  | "remoteSubtitlesRef"
+>;
+
+/**
+ * Seeded with the first render's values: children's mount effects run before
+ * the provider's, and one may already play (SyncPlayPlaybackBridge).
+ */
+const useNativePlayerCore = (seed: CoreSeed): NativePlayerCore => {
   const [core] = useState(() => {
     const ref = <T,>(current: T) => ({ current });
     const value: NativePlayerCore = {
-      env: ref(undefined as unknown as NativePlayerEnv),
+      ...seed,
       replaceStream: (session, overrides) =>
         replaceStream(value, session, overrides),
       sessionRef: ref(null),
-      apiRef: ref(null),
-      userRef: ref(null),
-      settingsRef: ref(
-        undefined as unknown as NativePlayerCore["settingsRef"]["current"],
-      ),
-      pluginSettingsRef: ref(undefined),
-      isConnectedRef: ref(false),
-      serverVersionRef: ref(undefined),
       syncRef: ref(
         undefined as unknown as NativePlayerCore["syncRef"]["current"],
       ),
       nativeSyncStateRef: ref(
         undefined as unknown as NativePlayerCore["nativeSyncStateRef"]["current"],
       ),
-      remoteSubtitlesRef: ref(
-        undefined as unknown as NativePlayerCore["remoteSubtitlesRef"]["current"],
-      ),
       saveLocalProgressRef: ref(() => {}),
       reportRemoteProgressRef: ref(async () => {}),
       nextItemRef: ref(null),
       previousItemRef: ref(null),
       reportQueue: new NativePlaybackReportQueue(),
+      syncBufferingReporter: new NativeSyncPlayBufferingReporter(
+        (buffering) => {
+          const sync = value.syncRef.current;
+          if (sync.enabled) sync.notifyBuffering(buffering);
+        },
+      ),
       playRequestTokenRef: ref(0),
       nativePipRef: ref(false),
       aliveRef: ref(true),
@@ -151,7 +163,6 @@ const useNativePlayerCore = (): NativePlayerCore => {
 const NativePlayerProviderInner: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
-  const core = useNativePlayerCore();
   const api = useAtomValue(apiAtom);
   const queryClient = useQueryClient();
   const user = useAtomValue(userAtom);
@@ -164,11 +175,6 @@ const NativePlayerProviderInner: React.FC<{
   const { subscribe, clearLastMessage } = useWebSocketContext();
   const [activeItem, setActiveItem] = useState<BaseItemDto | null>(null);
   const [isActive, setIsActive] = useState(false);
-  const syncBufferingReporter = useNativeSyncPlay(core, isActive, t);
-  const playbackManager = usePlaybackManager({
-    item: activeItem,
-    isOffline: core.sessionRef.current?.offline ?? false,
-  });
   // Whatever is cached will do: a server does not go back a major version.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
@@ -177,6 +183,33 @@ const NativePlayerProviderInner: React.FC<{
   const remoteSubtitles = useRemoteSubtitles({
     itemId: activeItem?.Id ?? "",
     item: activeItem ?? ({} as BaseItemDto),
+  });
+  const env: NativePlayerEnv = {
+    t,
+    queryClient,
+    downloads,
+    updateSettings,
+    lockOrientation,
+    unlockOrientation,
+    revalidateProgressCache,
+    clearLastMessage,
+    setActiveItem,
+    setIsActive,
+  };
+  const core = useNativePlayerCore({
+    env: { current: env },
+    apiRef: { current: api },
+    userRef: { current: user },
+    settingsRef: { current: settings },
+    pluginSettingsRef: { current: pluginSettings },
+    isConnectedRef: { current: isConnected },
+    serverVersionRef: { current: serverVersion },
+    remoteSubtitlesRef: { current: remoteSubtitles },
+  });
+  useNativeSyncPlay(core, isActive, t);
+  const playbackManager = usePlaybackManager({
+    item: activeItem,
+    isOffline: core.sessionRef.current?.offline ?? false,
   });
 
   useEffect(() => {
@@ -193,19 +226,7 @@ const NativePlayerProviderInner: React.FC<{
       playbackManager.reportRemotePlaybackProgress;
     core.nextItemRef.current = playbackManager.nextItem;
     core.previousItemRef.current = playbackManager.previousItem;
-    core.env.current = {
-      t,
-      queryClient,
-      downloads,
-      updateSettings,
-      lockOrientation,
-      unlockOrientation,
-      revalidateProgressCache,
-      clearLastMessage,
-      setActiveItem,
-      setIsActive,
-      syncBufferingReporter,
-    };
+    core.env.current = env;
   });
 
   useEffect(() => subscribeNativePlayerEvents(core), [core]);

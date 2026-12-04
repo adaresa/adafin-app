@@ -296,10 +296,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
         if (!payload.isLoading) perfStep("player.firstFrame", "fileLoaded");
         session.isBuffering = payload.isLoading;
         if (syncRef.current.enabled)
-          core.env.current.syncBufferingReporter.update(
-            payload.isLoading,
-            session.isReady,
-          );
+          core.syncBufferingReporter.update(payload.isLoading, session.isReady);
       }
       if (session.adaptive) {
         const playing =
@@ -513,7 +510,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
     }),
 
     addNativePlayerListener("onDismiss", (payload) => {
-      core.env.current.syncBufferingReporter.reset();
+      core.syncBufferingReporter.reset();
       const session = sessionRef.current;
       if (!session) return;
       core.nativePipRef.current = false;

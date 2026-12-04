@@ -5,7 +5,6 @@ import {
   buildNativeSyncPlayState,
   type SyncPlayQueueDisplay,
 } from "@/features/player/syncPlay";
-import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
@@ -37,13 +36,7 @@ export const useNativeSyncPlay = (
   core.syncRef.current = syncPlay;
   const { syncRef, sessionRef } = core;
 
-  const [bufferingReporter] = useState(
-    () =>
-      new NativeSyncPlayBufferingReporter((buffering) => {
-        if (syncRef.current.enabled) syncRef.current.notifyBuffering(buffering);
-      }),
-  );
-  useEffect(() => () => bufferingReporter.reset(), [bufferingReporter]);
+  useEffect(() => () => core.syncBufferingReporter.reset(), [core]);
 
   const [display, setDisplay] = useState<SyncPlayQueueDisplay>({});
   const nativeState = useMemo(
@@ -174,6 +167,4 @@ export const useNativeSyncPlay = (
     });
     return () => subscription.remove();
   }, []);
-
-  return bufferingReporter;
 };

@@ -123,7 +123,6 @@ export interface NativePlayerEnv {
   clearLastMessage: () => void;
   setActiveItem: (item: BaseItemDto | null) => void;
   setIsActive: (active: boolean) => void;
-  syncBufferingReporter: NativeSyncPlayBufferingReporter;
 }
 
 export interface SwapOverrides {
@@ -173,6 +172,7 @@ export interface NativePlayerCore {
   nextItemRef: MutableRefObject<BaseItemDto | null>;
   previousItemRef: MutableRefObject<BaseItemDto | null>;
   reportQueue: NativePlaybackReportQueue;
+  syncBufferingReporter: NativeSyncPlayBufferingReporter;
   /** Per beginSession call: overlapping requests interleave and only the newest commits. */
   playRequestTokenRef: MutableRefObject<number>;
   nativePipRef: MutableRefObject<boolean>;

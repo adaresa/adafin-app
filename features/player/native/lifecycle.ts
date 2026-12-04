@@ -80,7 +80,7 @@ const beginSession = async (
   ) {
     return true;
   }
-  env.syncBufferingReporter.reset();
+  core.syncBufferingReporter.reset();
   const token = ++playRequestTokenRef.current;
   const requestedOver = options.over ?? sessionRef.current;
   // Overtaken by a newer request: never a decline, or the caller would open
