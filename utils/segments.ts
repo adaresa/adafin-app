@@ -4,6 +4,7 @@ import { getMediaSegmentApi } from "@jellyfin/sdk/lib/utils/api/media-segment-ap
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { DownloadedItem, MediaTimeSegment } from "@/providers/Downloads/types";
+import { statusOf } from "@/utils/pluginReads";
 
 export interface SegmentBuckets {
   introSegments: MediaTimeSegment[];
@@ -151,8 +152,7 @@ const fetchMediaSegments = async (
 };
 
 const isEndpointUnavailable = (error: unknown): boolean => {
-  const status = (error as { response?: { status?: number } })?.response
-    ?.status;
+  const status = statusOf(error);
   return status === 404 || status === 501;
 };
 

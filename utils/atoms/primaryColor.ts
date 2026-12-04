@@ -13,7 +13,6 @@ export const calculateTextColor = (backgroundColor: string): string => {
   // Perceived brightness, (R * 299 + G * 587 + B * 114) / 1000.
   const brightness = (r * 299 + g * 587 + b * 114) / 1000;
 
-  const _contrastWithWhite = calculateContrastRatio([255, 255, 255], [r, g, b]);
   const contrastWithBlack = calculateContrastRatio([0, 0, 0], [r, g, b]);
 
   if (brightness > 180 && contrastWithBlack >= 4.5) {

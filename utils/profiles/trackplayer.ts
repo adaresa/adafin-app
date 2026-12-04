@@ -3,11 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import type {
-  CodecProfile,
-  DeviceProfile,
-  DirectPlayProfile,
-} from "@jellyfin/sdk/lib/generated-client/models";
+import type { DeviceProfile } from "@jellyfin/sdk/lib/generated-client/models";
 import { Platform } from "react-native";
 import MediaTypes from "../../constants/MediaTypes";
 import type { PlatformType } from "./native";
@@ -17,8 +13,9 @@ export interface TrackPlayerProfileOptions {
   platform?: PlatformType;
 }
 
-// react-native-track-player: AVPlayer on iOS, ExoPlayer on Android.
-const getDirectPlayProfile = (platform: PlatformType): DirectPlayProfile => {
+// react-native-track-player: AVPlayer on iOS, ExoPlayer on Android. MPV takes
+// the same audio profiles for standalone audio items.
+export const getAudioDirectPlayProfile = (platform: PlatformType) => {
   if (platform === "ios") {
     return {
       Type: MediaTypes.Audio,
@@ -34,7 +31,7 @@ const getDirectPlayProfile = (platform: PlatformType): DirectPlayProfile => {
   };
 };
 
-const getCodecProfile = (platform: PlatformType): CodecProfile => {
+export const getAudioCodecProfile = (platform: PlatformType) => {
   if (platform === "ios") {
     return {
       Type: MediaTypes.Audio,
@@ -57,8 +54,8 @@ const generateTrackPlayerProfile = (
     Name: "Track Player",
     MaxStaticBitrate: 320_000_000,
     MaxStreamingBitrate: 320_000_000,
-    CodecProfiles: [getCodecProfile(platform)],
-    DirectPlayProfiles: [getDirectPlayProfile(platform)],
+    CodecProfiles: [getAudioCodecProfile(platform)],
+    DirectPlayProfiles: [getAudioDirectPlayProfile(platform)],
     TranscodingProfiles: [
       {
         Type: MediaTypes.Audio,

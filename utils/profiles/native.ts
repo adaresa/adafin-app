@@ -12,6 +12,7 @@ import {
   supportsDolbyVisionHardwareDecode,
 } from "./codecSupport";
 import { getSubtitleProfiles } from "./subtitles";
+import { getAudioCodecProfile, getAudioDirectPlayProfile } from "./trackplayer";
 
 export type PlatformType = "ios" | "android";
 export type PlayerType = "mpv" | "exoplayer";
@@ -27,37 +28,6 @@ export interface ProfileOptions {
   /** A DV decoder that accepts a Profile 5 MediaFormat, not merely the MIME. */
   supportsDolbyVision?: boolean;
 }
-
-/** Standalone audio items in MPV. */
-const getAudioDirectPlayProfile = (platform: PlatformType) => {
-  if (platform === "ios") {
-    return {
-      Type: MediaTypes.Audio,
-      Container: "mp3,m4a,aac,flac,alac,wav,aiff,caf",
-      AudioCodec: "mp3,aac,alac,flac,opus,pcm",
-    };
-  }
-
-  return {
-    Type: MediaTypes.Audio,
-    Container: "mp3,m4a,aac,ogg,flac,wav,webm,mka",
-    AudioCodec: "mp3,aac,flac,vorbis,opus,pcm",
-  };
-};
-
-const getAudioCodecProfile = (platform: PlatformType) => {
-  if (platform === "ios") {
-    return {
-      Type: MediaTypes.Audio,
-      Codec: "aac,ac3,eac3,mp3,flac,alac,opus,pcm",
-    };
-  }
-
-  return {
-    Type: MediaTypes.Audio,
-    Codec: "aac,ac3,eac3,mp3,flac,vorbis,opus,pcm",
-  };
-};
 
 /** Player-agnostic: the cap only tells the server when to transcode down. */
 const maxChannelsForMode = (audioMode: AudioTranscodeModeType): string => {
