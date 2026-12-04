@@ -14,6 +14,7 @@ import { flowServer, onServer } from "@/test-utils/flows/server";
 import {
   resetVideoUserData,
   serverContinue,
+  serverHasHomeFeed,
   setDateAdded,
   setUserData,
   unhideOnServer,
@@ -108,16 +109,20 @@ test("Continue holds what was left unfinished on other devices, newest first: a 
   ).toBeTruthy();
 });
 
-test("Remove from Continue reaches the server, so every device leaves the title out", async () => {
+test("Remove from Continue leaves the title out, on every device when the server keeps hides", async () => {
   const movie = server.movies["Flow Movie"];
   const titleKey = `jellyfin:${movie.id}`;
+  // A plugin before 1.3.0.0 has no Home feed: the hide stays on this device.
+  const serverHides = await serverHasHomeFeed();
   await setUserData([movie.id], {
     PlaybackPositionTicks: 24 * SECOND_TICKS,
     LastPlayedDate: hoursAgo(1),
   });
-  await onServer(async () =>
-    expect(await serverContinue()).toContain("Flow Movie"),
-  );
+  if (serverHides) {
+    await onServer(async () =>
+      expect(await serverContinue()).toContain("Flow Movie"),
+    );
+  }
   try {
     app = await renderSignedIn(<HomeScreen />);
     await waitFor(() => expect(cardTitles(CONTINUE)).toContain("Flow Movie"));
@@ -130,13 +135,15 @@ test("Remove from Continue reaches the server, so every device leaves the title 
 
     // Continue goes when its only card does.
     expect(screen.queryByText(CONTINUE)).toBeNull();
-    await onServer(async () =>
-      expect(await serverContinue()).not.toContain("Flow Movie"),
-    );
+    if (serverHides) {
+      await onServer(async () =>
+        expect(await serverContinue()).not.toContain("Flow Movie"),
+      );
+    }
   } finally {
     await app?.end();
     app = undefined;
-    await unhideOnServer(titleKey);
+    if (serverHides) await unhideOnServer(titleKey);
     continueHides.unhide(
       { server: serverKey(server.url), userId: server.users.root.id },
       titleKey,
