@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -10,6 +10,17 @@ const SCREEN = path.join(
   __dirname,
   "../../../app/(auth)/(account)/settings.tv.tsx",
 );
+/** The screen's sections. */
+const SECTIONS = path.join(__dirname, "../../../features/settings/tv");
+const sources = () =>
+  [
+    SCREEN,
+    ...readdirSync(SECTIONS)
+      .filter((name) => name.endsWith(".tsx"))
+      .map((name) => path.join(SECTIONS, name)),
+  ]
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
 
 /**
  * Settings the plugin can lock whose control on this screen shows no lock yet. They
@@ -70,7 +81,7 @@ const controls = (source: string): Control[] =>
   });
 
 describe("the TV settings screen", () => {
-  const writing = controls(readFileSync(SCREEN, "utf8")).filter(
+  const writing = controls(sources()).filter(
     (control) => control.keys.length > 0,
   );
 

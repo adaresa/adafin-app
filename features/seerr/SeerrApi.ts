@@ -43,7 +43,6 @@ import { isVersionBelow } from "@/utils/serverUrl/semver";
 interface SearchParams {
   query: string;
   page: number;
-  // language: string;
 }
 
 interface SearchResults {

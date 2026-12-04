@@ -67,12 +67,10 @@ export const TVLogin: React.FC = () => {
     password: _password,
   } = params as { apiUrl: string; username: string; password: string };
 
-  // Selected server persistence
   const [selectedTVServer, setSelectedTVServer] = useAtom(selectedTVServerAtom);
   const [_previousServers, setPreviousServers] =
     useMMKVString("previousServers");
 
-  // Get current servers list
   const previousServers = useMemo(() => {
     try {
       return JSON.parse(_previousServers || "[]") as SavedServer[];
@@ -81,28 +79,23 @@ export const TVLogin: React.FC = () => {
     }
   }, [_previousServers]);
 
-  // Current screen state
   const [currentScreen, setCurrentScreen] =
     useState<TVLoginScreen>("server-selection");
   // No interception on server-selection so that it can go back to home screen on tvOS
   useTVMenuKeyInterception(currentScreen !== "server-selection");
 
-  // Current selected server for user selection screen
   const [currentServer, setCurrentServer] = useState<SavedServer | null>(null);
   const [serverName, setServerName] = useState<string>("");
 
-  // Loading states
   const [loadingServerCheck, setLoadingServerCheck] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
-  // Save account state
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [pendingLogin, setPendingLogin] = useState<{
     username: string;
     password: string;
   } | null>(null);
 
-  // PIN/Password entry for saved accounts
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
   const [selectedAccount, setSelectedAccount] =
@@ -127,16 +120,14 @@ export const TVLogin: React.FC = () => {
     pinCode?: string;
   } | null>(null);
 
-  // Refresh servers list helper
   const refreshServers = () => {
     const servers = getPreviousServers();
     setPreviousServers(JSON.stringify(servers));
   };
 
-  // Initialize on mount - check if we have a persisted server
+  // Reopen the server picked last time, if it is still saved
   useEffect(() => {
     if (selectedTVServer) {
-      // Find the full server data from previousServers
       const server = previousServers.find(
         (s) => s.address === selectedTVServer.address,
       );
@@ -145,7 +136,6 @@ export const TVLogin: React.FC = () => {
         setServerName(selectedTVServer.name || "");
         setCurrentScreen("user-selection");
       } else {
-        // Server no longer exists, clear persistence
         setSelectedTVServer(null);
       }
     }
@@ -167,14 +157,12 @@ export const TVLogin: React.FC = () => {
     setQuickConnectSave(null);
   }, [user, quickConnectSave, currentScreen, saveCurrentAccount, serverName]);
 
-  // Stop Quick Connect polling when leaving the login page
   useEffect(() => {
     return () => {
       stopQuickConnectPolling();
     };
   }, [stopQuickConnectPolling]);
 
-  // Handle URL params for server connection
   useEffect(() => {
     (async () => {
       if (_apiUrl) {
@@ -183,14 +171,13 @@ export const TVLogin: React.FC = () => {
     })();
   }, [_apiUrl]);
 
-  // Handle auto-login when api is ready and credentials are provided via URL params
+  // Credentials in the URL sign in once the server is set
   useEffect(() => {
     if (api?.basePath && _apiUrl && _username && _password) {
       login(_username, _password);
     }
   }, [api?.basePath, _apiUrl, _username, _password]);
 
-  // Update header
   useEffect(() => {
     navigation.setOptions({
       headerTitle: serverName,
@@ -198,7 +185,6 @@ export const TVLogin: React.FC = () => {
     });
   }, [serverName, navigation]);
 
-  // Handle connecting to a new server
   const handleConnect = useCallback(
     async (url: string, headers?: CustomHeader[]) => {
       setLoadingServerCheck(true);
@@ -217,10 +203,8 @@ export const TVLogin: React.FC = () => {
         setServerName(result.name);
         await setServer({ address: result.url });
 
-        // Update server list and get the new server data
         refreshServers();
 
-        // Find or create server entry
         const servers = getPreviousServers();
         const server = servers.find((s) => s.address === result.url);
 
@@ -245,7 +229,6 @@ export const TVLogin: React.FC = () => {
     [setServer, setSelectedTVServer],
   );
 
-  // Handle selecting an existing server
   const handleServerSelect = (server: SavedServer) => {
     setCurrentServer(server);
     setServerName(server.name || "");
@@ -253,7 +236,7 @@ export const TVLogin: React.FC = () => {
     setCurrentScreen("user-selection");
   };
 
-  // Handle changing server (back from user selection)
+  // Back from user selection
   const handleChangeServer = () => {
     setSelectedTVServer(null);
     setCurrentServer(null);
@@ -262,50 +245,49 @@ export const TVLogin: React.FC = () => {
     setCurrentScreen("server-selection");
   };
 
-  // Handle deleting a server
   const handleDeleteServer = async (server: SavedServer) => {
     await removeServerFromList(server.address);
     refreshServers();
-    // If we deleted the currently selected server, clear it
     if (selectedTVServer?.address === server.address) {
       setSelectedTVServer(null);
       setCurrentServer(null);
     }
   };
 
-  // Handle user selection
+  const signInSaved = async (serverUrl: string, userId: string) => {
+    setCurrentScreen("loading");
+    setLoading(true);
+    try {
+      await loginWithSavedCredential(serverUrl, userId);
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : t("server.session_expired");
+      const isSessionExpired = errorMessage.includes(
+        t("server.session_expired"),
+      );
+      Alert.alert(
+        isSessionExpired
+          ? t("server.session_expired")
+          : t("login.connection_failed"),
+        isSessionExpired ? t("server.please_login_again") : errorMessage,
+        [
+          {
+            text: t("common.ok"),
+            onPress: () => setCurrentScreen("user-selection"),
+          },
+        ],
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleUserSelect = async (account: SavedServerAccount) => {
     if (!currentServer) return;
 
     switch (account.securityType) {
       case "none":
-        setCurrentScreen("loading");
-        setLoading(true);
-        try {
-          await loginWithSavedCredential(currentServer.address, account.userId);
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error
-              ? error.message
-              : t("server.session_expired");
-          const isSessionExpired = errorMessage.includes(
-            t("server.session_expired"),
-          );
-          Alert.alert(
-            isSessionExpired
-              ? t("server.session_expired")
-              : t("login.connection_failed"),
-            isSessionExpired ? t("server.please_login_again") : errorMessage,
-            [
-              {
-                text: t("common.ok"),
-                onPress: () => setCurrentScreen("user-selection"),
-              },
-            ],
-          );
-        } finally {
-          setLoading(false);
-        }
+        await signInSaved(currentServer.address, account.userId);
         break;
 
       case "pin":
@@ -320,43 +302,14 @@ export const TVLogin: React.FC = () => {
     }
   };
 
-  // Handle PIN success
   const handlePinSuccess = async () => {
     setPinModalVisible(false);
     if (currentServer && selectedAccount) {
-      setCurrentScreen("loading");
-      setLoading(true);
-      try {
-        await loginWithSavedCredential(
-          currentServer.address,
-          selectedAccount.userId,
-        );
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : t("server.session_expired");
-        const isSessionExpired = errorMessage.includes(
-          t("server.session_expired"),
-        );
-        Alert.alert(
-          isSessionExpired
-            ? t("server.session_expired")
-            : t("login.connection_failed"),
-          isSessionExpired ? t("server.please_login_again") : errorMessage,
-          [
-            {
-              text: t("common.ok"),
-              onPress: () => setCurrentScreen("user-selection"),
-            },
-          ],
-        );
-      } finally {
-        setLoading(false);
-      }
+      await signInSaved(currentServer.address, selectedAccount.userId);
     }
     setSelectedAccount(null);
   };
 
-  // Handle password submit
   const handlePasswordSubmit = async (password: string) => {
     if (currentServer && selectedAccount) {
       setCurrentScreen("loading");
@@ -386,13 +339,12 @@ export const TVLogin: React.FC = () => {
     setSelectedAccount(null);
   };
 
-  // Handle forgot PIN
   const handleForgotPIN = async () => {
     setSelectedAccount(null);
     setPinModalVisible(false);
   };
 
-  // Handle login with credentials (from add user form)
+  // From the add-user form
   const handleLogin = async (
     username: string,
     password: string,
@@ -449,28 +401,12 @@ export const TVLogin: React.FC = () => {
       return;
     }
 
-    // Normal login flow
     if (pendingLogin && currentServer) {
-      setLoading(true);
-      try {
-        await login(pendingLogin.username, pendingLogin.password, serverName, {
-          saveAccount: true,
-          securityType,
-          pinCode,
-        });
-      } catch (error) {
-        if (error instanceof Error) {
-          Alert.alert(t("login.connection_failed"), error.message);
-        } else {
-          Alert.alert(
-            t("login.connection_failed"),
-            t("login.an_unexpected_error_occurred"),
-          );
-        }
-      } finally {
-        setLoading(false);
-        setPendingLogin(null);
-      }
+      await performLogin(pendingLogin.username, pendingLogin.password, {
+        saveAccount: true,
+        securityType,
+        pinCode,
+      });
     }
   };
 
@@ -538,17 +474,14 @@ export const TVLogin: React.FC = () => {
     await startQuickConnect();
   };
 
-  // Render current screen
   const renderScreen = () => {
-    // If API is connected but we're on server/user selection,
-    // it means we need to show add-user form
+    // A connected server on the selection screens means adding a user
     if (
       api?.basePath &&
       currentScreen !== "add-user" &&
       currentScreen !== "loading" &&
       currentScreen !== "qr-code-display"
     ) {
-      // API is ready, show add-user form
       return (
         <TVAddUserForm
           serverName={serverName}
@@ -687,7 +620,6 @@ export const TVLogin: React.FC = () => {
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flex: 1 }}>{renderScreen()}</View>
 
-      {/* Save Account Modal */}
       <TVSaveAccountModal
         visible={showSaveModal}
         onClose={() => {
@@ -704,7 +636,6 @@ export const TVLogin: React.FC = () => {
         allowPassword={!quickConnectSaveAsked}
       />
 
-      {/* PIN Entry Modal */}
       <TVPINEntryModal
         visible={pinModalVisible}
         onClose={() => {
@@ -718,7 +649,6 @@ export const TVLogin: React.FC = () => {
         username={selectedAccount?.username || ""}
       />
 
-      {/* Password Entry Modal */}
       <TVPasswordEntryModal
         visible={passwordModalVisible}
         onClose={() => {
