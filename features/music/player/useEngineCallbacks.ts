@@ -9,11 +9,13 @@ import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
 import { TrackPlayer } from "./trackPlayer";
 import type { MusicEnv } from "./types";
+import type { Reports } from "./useMusicReports";
 
 /** What MusicPlaybackEngine calls as the native player moves on. */
 export function useEngineCallbacks(
   { core, api, userId, state, setState }: MusicEnv,
   settings: Partial<Settings> | null,
+  reportTrackChanged: Reports["reportTrackChanged"],
 ) {
   const setProgress = useCallback(
     (progress: number) => setState((prev) => ({ ...prev, progress })),
@@ -41,8 +43,9 @@ export function useEngineCallbacks(
         queueIndex: trackIndex,
         currentTrack: prev.queue[trackIndex],
       }));
+      reportTrackChanged(state.queue[trackIndex]);
     }
-  }, [state.queue, setState]);
+  }, [state.queue, setState, reportTrackChanged]);
 
   // Other repeat modes are the native player's own.
   const onTrackEnd = useCallback(() => {

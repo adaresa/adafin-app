@@ -77,6 +77,8 @@ export interface MusicPlayerContextType extends MusicPlayerState {
   reportProgress: () => void;
   onTrackEnd: () => void;
   syncFromTrackPlayer: () => void;
+  /** Where the native player was in a track as it moved off it, in seconds. */
+  trackLeftAt: (trackId: string, seconds: number) => void;
   triggerLookahead: () => void;
 }
 

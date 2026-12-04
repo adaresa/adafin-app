@@ -132,7 +132,7 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
     setState,
     subscribe,
   );
-  const engine = useEngineCallbacks(env, settings);
+  const engine = useEngineCallbacks(env, settings, reports.reportTrackChanged);
   const remote = receiver.remote;
   const onReceiver = useReceiverControls({
     remote,
@@ -180,6 +180,7 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
       reportProgress: reports.reportPlaybackProgress,
       onTrackEnd: engine.onTrackEnd,
       syncFromTrackPlayer: engine.syncFromTrackPlayer,
+      trackLeftAt: reports.trackLeftAt,
       triggerLookahead: engine.triggerLookahead,
     }),
     [
@@ -224,6 +225,7 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
       engine.syncFromTrackPlayer,
       engine.triggerLookahead,
       reports.reportPlaybackProgress,
+      reports.trackLeftAt,
     ],
   );
 

@@ -18,6 +18,20 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
   const playbackModesRef = useRef(playbackModes);
   playbackModesRef.current = playbackModes;
   const lastReportRef = useRef(0);
+  // The track the server shows the phone playing: a start names it, its stop clears it.
+  // A track change names it before its start goes out (`started` false).
+  const liveRef = useRef<{
+    track: BaseItemDto;
+    sessionId: string | null;
+    started: boolean;
+  } | null>(null);
+  // Where the native player left a track; the polled position may already be the next one's.
+  const leftAtRef = useRef<{ id: string; seconds: number } | null>(null);
+  // Read when a late start goes out: a pause may have come during the wait.
+  const isPlayingRef = useRef(state.isPlaying);
+  isPlayingRef.current = state.isPlaying;
+  // A start sent before the stop's answer can reach the server first, and the stop clears it.
+  const stopSentRef = useRef<Promise<void>>(Promise.resolve());
 
   const reportPlaybackStart = useCallback(
     async (
@@ -25,9 +39,11 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
       sessionId: string | null,
       // A resume starts mid-track; without it the server shows 0 until the next heartbeat.
       positionSeconds?: number,
+      isPaused = false,
     ) => {
       if (!api || !userId || !track.Id) return;
       core.phoneSessionOpen.current = true;
+      liveRef.current = { track, sessionId, started: true };
 
       try {
         await getSessionApi(api).reportPlaybackStart({
@@ -38,7 +54,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
               ? { PositionTicks: Math.floor(positionSeconds * 10_000_000) }
               : {}),
             CanSeek: true,
-            IsPaused: false,
+            IsPaused: isPaused,
             IsMuted: false,
             VolumeLevel: 100,
             PlayMethod: "DirectStream",
@@ -121,16 +137,22 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
       sessionId: string | null,
     ) => {
       if (!api || !userId || !track.Id) return;
+      if (liveRef.current?.track.Id === track.Id) liveRef.current = null;
 
-      try {
-        await getSessionApi(api).reportPlaybackStopped({
+      const sent = getSessionApi(api)
+        .reportPlaybackStopped({
           playbackStopInfo: {
             ItemId: track.Id,
             PlaySessionId: sessionId || undefined,
             PositionTicks: Math.floor(positionTicks),
           },
-        });
-      } catch {}
+        })
+        .then(
+          () => {},
+          () => {},
+        );
+      stopSentRef.current = sent;
+      await sent;
     },
     [api, userId],
   );
@@ -140,6 +162,21 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     (endsSession = false) => {
       if (!state.currentTrack || !state.playSessionId) return;
       if (endsSession) core.phoneSessionOpen.current = false;
+      const live = liveRef.current;
+      if (live && live.track.Id !== state.currentTrack.Id) {
+        // A track change got there first and stopped this track. Within the
+        // queue the next change stops the live one; an end of the session must.
+        if (!endsSession) return;
+        liveRef.current = null;
+        if (live.started) {
+          reportPlaybackStopped(
+            live.track,
+            core.progress.current * 10000000,
+            live.sessionId,
+          );
+        }
+        return;
+      }
       reportPlaybackStopped(
         state.currentTrack,
         core.progress.current * 10000000,
@@ -149,8 +186,52 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     [state.currentTrack, state.playSessionId, reportPlaybackStopped, core],
   );
 
+  /**
+   * The native player moved to `track`: at a track's end, from the lock screen,
+   * or after a skip that reported its own stop. The server hears a stop for the
+   * track it still shows and a start for this one, from 0.
+   */
+  const reportTrackChanged = useCallback(
+    (track: BaseItemDto) => {
+      // A new queue reports its own start.
+      if (!core.phoneSessionOpen.current || core.phoneStart.current !== null) {
+        return;
+      }
+      const live = liveRef.current;
+      if (live?.track.Id === track.Id) return;
+      if (live) {
+        const left = leftAtRef.current;
+        const seconds =
+          left && left.id === live.track.Id
+            ? left.seconds
+            : core.progress.current;
+        reportPlaybackStopped(live.track, seconds * 10000000, live.sessionId);
+      }
+      // Named at once, so a second sync of this change starts nothing more.
+      const next = { track, sessionId: state.playSessionId, started: false };
+      liveRef.current = next;
+      void stopSentRef.current.then(() => {
+        // A stop or another change came first.
+        if (liveRef.current !== next || !core.phoneSessionOpen.current) return;
+        reportPlaybackStart(
+          track,
+          next.sessionId,
+          undefined,
+          !isPlayingRef.current,
+        );
+      });
+    },
+    [state.playSessionId, reportPlaybackStart, reportPlaybackStopped, core],
+  );
+
+  const trackLeftAt = useCallback((id: string, seconds: number) => {
+    leftAtRef.current = { id, seconds };
+  }, []);
+
   return {
     reportPlaybackStart,
+    reportTrackChanged,
+    trackLeftAt,
     reportPlaybackProgress,
     reportPlaybackStopped,
     reportCurrentStopped,
