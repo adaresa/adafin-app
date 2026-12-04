@@ -17,23 +17,15 @@ import {
 } from "@/modules/mpv-player/src/cast";
 
 /**
- * The official Jellyfin receiver (F007D354) speaks its own protocol over this
- * channel instead of taking a plain media URL: we hand it the server address, a
- * token and the item ids, and it runs the PlaybackInfo negotiation itself. That
- * is also why it shows up in the Jellyfin dashboard — the receiver opens a real
- * session and reports progress, which the default Google receiver never does.
+ * The official Jellyfin receiver (F007D354) takes the server address, a token
+ * and item ids over this channel and negotiates PlaybackInfo itself.
  */
 export const JELLYFIN_CAST_NAMESPACE = "urn:x-cast:com.connectsdk";
 
-/**
- * The commands the receiver acts on. Its volume commands (Mute, Unmute,
- * ToggleMute, SetVolume, VolumeUp, VolumeDown) are left out: the receiver only
- * logs them, and its volume goes through the Cast session's own.
- */
+/** No volume commands: the receiver only logs them; the Cast session's own is used. */
 export type JellyfinCastCommand =
   | "PlayNow"
-  // Appends to the receiver's queue exactly as PlayLast does, starts nothing
-  // when nothing plays, and gets no answer.
+  // The same as PlayLast on the receiver: it appends and starts nothing.
   | "PlayNext"
   | "PlayLast"
   | "PlayPause"
@@ -52,12 +44,8 @@ export type JellyfinCastCommand =
   | "DisplayContent"
   | "Identify";
 
-/**
- * The receiver only reads Id/Name/Type/MediaType/IsFolder off the items it is
- * handed and refetches everything else from the server, so send just those:
- * whole BaseItemDto objects would blow past the 64 KB Cast message limit on a
- * long queue.
- */
+// The receiver reads only these fields and refetches the rest; whole items
+// would pass the 64 KB Cast message limit on a long queue.
 const slimItem = (item: BaseItemDto) => ({
   Id: item.Id,
   Name: item.Name,
@@ -69,24 +57,14 @@ const slimItem = (item: BaseItemDto) => ({
 export interface JellyfinCastSession {
   api: Api;
   userId: string;
-  /**
-   * Device name shown in the Jellyfin dashboard; the receiver derives its
-   * DeviceId from it. Build it with `receiverNameFor`.
-   */
+  /** The receiver's Jellyfin device name; build it with `receiverNameFor`. */
   receiverName?: string;
-  /**
-   * Bitrate cap in bit/s; none sends `RECEIVER_UNCAPPED_BITRATE`. Every
-   * message sets the cap the receiver's next loads use, so the commands that
-   * follow a cast carry the cap it was started with.
-   */
+  /** Bit/s; none sends `RECEIVER_UNCAPPED_BITRATE`. Every message sets it. */
   maxBitrate?: number;
 }
 
 export interface JellyfinCastPlayRequest {
-  /**
-   * The media to play. A container among them is refused before anything is
-   * sent: see `ReceiverContainerRefusedError`.
-   */
+  /** A container among them is refused: `ReceiverContainerRefusedError`. */
   items: BaseItemDto[];
   startIndex?: number;
   startPositionTicks?: number;
@@ -108,11 +86,7 @@ interface OpenChannel {
 let open: OpenChannel | null = null;
 const listeners = new Set<(message: ReceiverMessage) => void>();
 
-/**
- * The receiver sends JSON, but both native modules hand the payload to JS as
- * the raw string, so it arrives unparsed. An unparseable one is passed on as
- * it came.
- */
+// Both native modules hand the receiver's JSON over as the raw string.
 const parseReceiverMessage = (message: ReceiverMessage): ReceiverMessage => {
   if (typeof message !== "string") return message;
 
@@ -123,12 +97,7 @@ const parseReceiverMessage = (message: ReceiverMessage): ReceiverMessage => {
   }
 };
 
-/**
- * The receiver answers on the same channel it listens on, and that is the only
- * place it reports its own failures (a rejected message, a failed PlaybackInfo
- * request) -- without a listener those errors are lost and the cast just sits
- * on the idle screen.
- */
+/** The only place the receiver reports its failures (a rejected message, a failed PlaybackInfo). */
 export const subscribeToJellyfinReceiverMessages = (
   listener: (message: ReceiverMessage) => void,
 ): (() => void) => {
@@ -141,20 +110,15 @@ export const subscribeToJellyfinReceiverMessages = (
 const closeChannel = async (): Promise<void> => {
   const previous = open;
   open = null;
-  // Its session may be gone already, which makes the native removal fail; the
-  // listeners it holds are dropped by `remove()` either way.
+  // Fails when its session is gone; its listeners are dropped either way.
   await previous?.channel.remove().catch(() => {});
 };
 
 let releasesOnSessionChange = false;
 
 /**
- * The channel only hears the receiver through the native session object it was
- * registered on, and a session id does not identify that object: rejoining a
- * receiver that kept playing gives the same id, and Android rebuilds the Cast
- * client on a resume. Kept past those, the channel stops hearing the receiver
- * (Android) or cannot send at all (iOS), so it is dropped and the next command
- * opens a fresh one.
+ * A channel works only on the native session object it was registered on, and
+ * the same session id can stand for a new object (a rejoin, an Android resume).
  */
 const releaseChannelOnSessionChange = () => {
   if (releasesOnSessionChange) return;
@@ -195,22 +159,15 @@ const getChannel = async (): Promise<CastChannel> => {
   for (let attempt = 0; attempt < RECEIVER_CHANNEL_OPEN_ATTEMPTS; attempt++) {
     const session = currentCastSession();
 
-    // `connected` is not maintained on Android: the native module answers
-    // `true` when the channel is created and never sends an update. So the
-    // channel is keyed on the session whose receiver callbacks it registered,
-    // and a new session gets a new channel rather than a stale one that hears
-    // nothing.
+    // Android never updates `connected`, so a channel is keyed on its session.
     if (open && open.sessionId === session?.id) return open.channel;
 
-    // Two commands sent at once (a cast started from two screens) would both
-    // open a channel, and only the last one would be tracked, leaving the
-    // other registered on the session with nothing able to remove it.
+    // One open at a time: a second would stay registered with nothing to remove it.
     opening ??= openChannel(session?.id).finally(() => {
       opening = null;
     });
 
-    // The open may have been started for the session before this one, so the
-    // loop reads the session again rather than trusting what the wait returns.
+    // That open may be for the previous session: the loop reads it again.
     await opening;
   }
 
@@ -219,10 +176,7 @@ const getChannel = async (): Promise<CastChannel> => {
   );
 };
 
-/**
- * The receiver strips these characters from the name it is given before using
- * it as its Jellyfin device name, so compare against the same cleanup.
- */
+/** The cleanup the receiver applies to the name before using it as its device name. */
 export const toReceiverDeviceName = (receiverName: string): string =>
   receiverName.replace(/[^\w\s]/gi, "");
 
@@ -233,17 +187,9 @@ interface ReceiverDevice {
 }
 
 /**
- * The name to hand the receiver as `receiverName`. The receiver keeps only
- * ASCII letters, digits, `_` and whitespace, then calls btoa() on what is left
- * to make its DeviceId, so two kinds of Cast name break it:
- * - whitespace above U+00FF (the ideographic space a Japanese keyboard types)
- *   survives the cleanup and makes btoa() throw, and the receiver then drops
- *   every message without a word back;
- * - a name with no ASCII letter or digit ("Гостиная", "客厅电视") cleans to
- *   nothing, and an empty DeviceId makes the server fold the TV into the
- *   phone's own device.
- * Any other name goes through unchanged, so the receiver names the TV as it
- * does for jellyfin-web.
+ * The receiver btoa()s the cleaned name into its DeviceId: whitespace above
+ * U+00FF makes that throw (every message then dropped), and a name that cleans
+ * to nothing folds the TV into the phone's device. Other names pass unchanged.
  */
 export const receiverNameFor = (
   device: ReceiverDevice | null | undefined,
@@ -263,21 +209,15 @@ export const receiverNameFor = (
 };
 
 /**
- * The name the receiver takes as its Jellyfin device name, read at send time.
- * `useCastDevice()` resolves it a render late, and a cast fired on the render
- * the session connects would otherwise send nothing: the receiver would then
- * name itself "Google Cast" and the stop reporter could not find its session.
+ * Read at send time: `useCastDevice()` is a render late, and a cast without a
+ * name leaves a "Google Cast" session the stop reporter cannot find.
  */
 export const currentReceiverName = async (): Promise<string | undefined> => {
   return receiverNameFor(currentCastSession()?.device);
 };
 
-/**
- * The receiver turns a Seek position into ticks without rounding it, and when
- * it cannot seek in the stream it reloads it from there: a fraction of a
- * second then becomes a StartTimeTicks that is not a whole number, which the
- * server may reject. So the position goes out in whole seconds.
- */
+// Whole seconds: a fractional Seek can become a non-integer StartTimeTicks on
+// a reload, which the server may reject.
 const receiverOptions = (
   command: JellyfinCastCommand,
   options: Record<string, unknown>,
@@ -297,10 +237,8 @@ export const sendJellyfinCastCommand = async (
   // Opening the channel is a native round trip: the account may have switched.
   if (isStale?.()) return false;
 
-  // The receiver rejects any message missing command/serverAddress/accessToken,
-  // and it re-reads the server info on every message, so they all carry it.
-  // It also keeps the last cap it was given until its app closes, so every
-  // message states one: left out, the cap of an earlier cast would stay.
+  // Every message needs the server info, and states a cap: the receiver keeps
+  // the last one it was given until its app closes.
   await target.sendMessage({
     command,
     serverAddress: session.api.basePath,
@@ -313,12 +251,7 @@ export const sendJellyfinCastCommand = async (
   return true;
 };
 
-/**
- * A guide program is not playable itself and the receiver has no lookup from a
- * program to its channel, so it would ask PlaybackInfo for the program and
- * fail. jellyfin-web plays the program's channel instead, live, with none of
- * the program page's stream picks, and so does this.
- */
+// A guide program is not playable: play its channel live, as jellyfin-web does.
 const toReceiverRequest = (
   request: JellyfinCastPlayRequest,
 ): JellyfinCastPlayRequest => {
@@ -339,22 +272,15 @@ const toReceiverRequest = (
   };
 };
 
-/**
- * Handed one of these first, or any folder, the receiver plays children it
- * picks itself (a playlist's entries, an artist's or a genre's tracks, the
- * media under the folder) and drops the other items sent; one further down
- * the queue goes to its PlaybackInfo as it is, and fails there.
- */
+// The receiver plays children it picks itself for these and any folder.
 const CONTAINER_TYPES = new Set(["Playlist", "MusicArtist", "MusicGenre"]);
 
 const isContainer = (item: BaseItemDto): boolean =>
   CONTAINER_TYPES.has(item.Type ?? "") || !!item.IsFolder;
 
 /**
- * A request holding a container, refused before anything is sent. The
- * receiver picks the child itself, and startIndex counts in its own list of
- * them, so no item id tells that load from the media the TV already plays.
- * Callers send the items to play instead, as music does with its tracks.
+ * A container load cannot be told from the media already playing: no item id
+ * names the child the receiver picks. Callers send the items instead.
  */
 export class ReceiverContainerRefusedError extends Error {
   constructor(item: BaseItemDto) {
@@ -386,10 +312,7 @@ export const playOnJellyfinReceiver = async (
   );
 };
 
-/**
- * Adds items to the queue the receiver plays. The receiver appends both at
- * the end of it, PlayNext included.
- */
+/** The receiver appends both at the end, PlayNext included. */
 export const queueOnJellyfinReceiver = async (
   command: "PlayNext" | "PlayLast",
   session: JellyfinCastSession,
@@ -405,12 +328,7 @@ export const queueOnJellyfinReceiver = async (
   );
 };
 
-/**
- * Picks the part of a queue that fits in one PlayNow message while keeping the
- * selected item in it, and gives that item's index within the part. Cutting
- * the queue from the start instead dropped the selected track as soon as it
- * sat past the limit.
- */
+/** The part of a queue that fits one PlayNow message, the selected item kept in it. */
 export const queueWindow = <T>(
   queue: T[],
   selectedIndex: number,
@@ -426,16 +344,9 @@ export const queueWindow = <T>(
 };
 
 /**
- * What a load error the receiver sent back means:
- * - `playback_info_failed`: a connectionerror, its PlaybackInfo request
- *   failed (network, 401, 400, 500). It always comes before a playbackerror
- *   NoCompatibleStream, which only says that request came back empty. A
- *   server the receiver cannot reach at all fails an earlier request, and
- *   that one sends nothing.
- * - `playback_failed`: a playbackerror, carrying the PlaybackInfo error code
- *   (NotAllowed, NoCompatibleStream, RateLimitExceeded).
- * - `rejected`: an error, the receiver's answer to a message missing one of
- *   the fields it requires.
+ * `playback_info_failed`: a connectionerror, its PlaybackInfo request failed
+ * (it precedes the playbackerror NoCompatibleStream). `playback_failed`: a
+ * playbackerror with a PlaybackInfo code. `rejected`: a message missing a field.
  */
 export type ReceiverLoadError =
   | "playback_info_failed"
@@ -453,12 +364,8 @@ const loadErrorOf = (message: ReceiverMessage): ReceiverLoadError | null => {
 let stopWatchingCurrentLoad: (() => void) | null = null;
 
 /**
- * Calls `onError` with the first load error the receiver sends back within
- * `windowMs`, then stops listening. Only the latest cast command is watched:
- * starting a new watch ends the previous one, so a receiver error never shows
- * one alert per earlier attempt.
- *
- * Returns a function that stops watching, for a command that failed to send.
+ * The first load error within `windowMs`. Only the latest command is watched,
+ * so an error never shows one alert per earlier attempt. Returns the stop.
  */
 export const watchReceiverLoadErrors = (
   onError: (error: ReceiverLoadError, message: ReceiverMessage) => void,
@@ -500,11 +407,7 @@ interface ReceiverMediaData {
   playSessionId?: string;
 }
 
-/**
- * What the receiver puts in its media customData. It writes the same keys on
- * every load, but a status for media another sender loaded has none, so each
- * field is read as optional.
- */
+/** The receiver's media customData; media another sender loaded has none. */
 export interface ReceiverCustomData {
   itemId: string | null;
   playSessionId: string | null;
@@ -515,12 +418,7 @@ export interface ReceiverCustomData {
   runtimeTicks: number | null;
   startPositionTicks: number | null;
   canSeek: boolean | null;
-  /**
-   * Whether the receiver seeks in the stream itself. When it cannot, a Seek
-   * reloads the stream from the new position, and the status's currentTime
-   * counts from the position the stream was loaded at: see
-   * `receiverPositionInItem`.
-   */
+  /** False: a Seek reloads the stream, see `receiverPositionInItem`. */
   canClientSeek: boolean | null;
   liveStreamId: string | null;
 }
@@ -536,11 +434,7 @@ const numberOrNull = (value: unknown): number | null => {
   return null;
 };
 
-/**
- * Reads the receiver's media customData. The receiver writes numbers as
- * numbers, but a value forwarded through a native bridge may arrive as a
- * string, so numeric fields are parsed rather than typed.
- */
+/** Numbers are parsed: a native bridge may forward them as strings. */
 export const parseReceiverCustomData = (
   customData: unknown,
 ): ReceiverCustomData => {
@@ -568,10 +462,9 @@ export const parseReceiverCustomData = (
 const TICKS_PER_SECOND = 10_000_000;
 
 /**
- * Where the receiver is in the item, in seconds, from the currentTime of its
- * media status (`streamPosition` on ours). A stream the receiver seeks in
- * itself runs on the item's clock. One it cannot, transcoded music or live
- * TV, runs from the position it was loaded at, so that start is added back.
+ * Seconds into the item from a status's currentTime (`streamPosition`). A
+ * stream the receiver cannot seek in (transcoded music, live TV) counts from
+ * where it was loaded, so that start is added back.
  */
 export const receiverPositionInItem = (
   currentTime: number,
@@ -596,10 +489,7 @@ let supersedeCurrentCast: (() => void) | null = null;
 /** Counts casts, so that one a newer cast overtook can tell. */
 let castCount = 0;
 
-/**
- * Waits for what a cast needs before it is sent: settled at once by a newer
- * cast, and given up after `timeoutMs`.
- */
+/** Waits for what a cast needs; a newer cast or `timeoutMs` ends the wait. */
 const untilReady = <T>(
   ready: Promise<T>,
   timeoutMs: number,
@@ -627,19 +517,10 @@ const untilReady = <T>(
   });
 
 /**
- * Casts and resolves once the receiver has a media session for the requested
- * item, has sent a load error back, or has done neither within `timeoutMs`.
- * A request holding a container is refused before anything is sent.
- *
- * Sending PlayNow only means the message left the phone. A receiver that
- * cannot reach the server fails on its first request without a word back, and
- * one that replaces playing media goes idle before loading the new item, which
- * closes Android's expanded controls if they were opened on the send.
- *
- * The cast takes its turn when called, and `session` may still be on its way
- * (Auto measuring the bitrate): a cast made while it is replaces this one.
- * The receiver applies the bitrate a cast names as it is and keeps it for the
- * casts after it, so every cast names one, its ceiling at most.
+ * Casts and resolves once the receiver has a media session for the item, sent
+ * a load error, or neither within `timeoutMs`: a sent PlayNow only left the
+ * phone. `session` may still be resolving (Auto measuring the bitrate); a cast
+ * made meanwhile replaces this one. Every cast names a bitrate, capped.
  */
 export const castToJellyfinReceiver = async (
   client: CastClient,
@@ -649,16 +530,14 @@ export const castToJellyfinReceiver = async (
   /** True once the caller moved on, an account switch say: nothing is sent. */
   isStale?: () => boolean,
 ): Promise<ReceiverLoadOutcome> => {
-  // Refused before it counts as a cast: nothing reaches the TV, so the cast
-  // still loading there is not replaced.
+  // Before the count, so a refused cast does not replace one still loading.
   refuseContainers(request.items);
   const cast = ++castCount;
   supersedeCurrentCast?.();
 
   const sent = toReceiverRequest(request);
   const itemId = sent.items[sent.startIndex ?? 0]?.Id;
-  // Every load gets a new play session, which is what tells a recast of the
-  // item already on the TV from the media it replaces.
+  // A new play session per load tells a recast of the same item from the old media.
   const waited = await untilReady(
     Promise.all([session, client.getMediaStatus().catch(() => null)]),
     timeoutMs,
@@ -666,12 +545,10 @@ export const castToJellyfinReceiver = async (
   if ("status" in waited) return waited;
   const [ready, status] = waited.ready;
   const previous = receiverMediaData(status);
-  // The send goes to whatever session is current: another TV picked since
-  // the cast started gets nothing.
+  // Another TV picked since the cast started gets nothing.
   const movedOn = () =>
     currentCastSession()?.id !== client.sessionId || !!isStale?.();
-  // A cast started while this one got ready owns the TV now: sending this one
-  // after it would replace it there.
+  // A cast started while this one got ready owns the TV now.
   if (cast !== castCount || movedOn()) return { status: "superseded" };
   const loadSession: JellyfinCastSession = {
     ...ready,
@@ -699,9 +576,8 @@ export const castToJellyfinReceiver = async (
 
   return new Promise<ReceiverLoadOutcome>((resolve, reject) => {
     let settled = false;
-    // Replaced or timed out, the load drops its send. Reported loaded or
-    // failed first, it still sends, unless a newer cast started since: the
-    // cast was asked for.
+    // Replaced or timed out, the load drops its send; settled otherwise, it
+    // still sends unless a newer cast started.
     let abandoned = false;
     let stopWatchingErrors = () => {};
     let statusUpdates: { remove: () => void } | undefined;
@@ -734,8 +610,7 @@ export const castToJellyfinReceiver = async (
     });
     timer = setTimeout(() => abandon("timed_out"), timeoutMs);
 
-    // Opening the channel can outlast the load: timed out by then, or followed
-    // by a newer cast even once settled, it sends nothing.
+    // Opening the channel can outlast the load.
     playOnJellyfinReceiver(
       loadSession,
       request,

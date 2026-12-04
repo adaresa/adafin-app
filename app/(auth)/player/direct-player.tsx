@@ -220,8 +220,7 @@ export default function DirectPlayerPage() {
   // the route. A missing one still resumes through the source's startPosition.
   const initialPlaybackTicksRef = useRef<number>(startTicks);
 
-  // No undefined guard: a new episode with no audio index takes the media's
-  // default, not the previous episode's track.
+  // No undefined guard: with no audio index, take the media's default.
   useEffect(() => {
     setCurrentAudioIndex(audioIndex);
   }, [audioIndex]);
@@ -317,8 +316,7 @@ export default function DirectPlayerPage() {
     // A remote Stop can leave the page up: give the stream back now.
     releaseStream(stream);
     markPlaybackStopped();
-    // The decoder goes before the next screen mounts, or two 4K decoders OOM
-    // low-RAM devices. Native stop() is idempotent.
+    // Before the next screen mounts: two 4K decoders OOM low-RAM devices.
     videoRef.current?.destroy().catch(() => {});
     revalidateProgressCache();
     resumeInactivityTimer();
@@ -402,8 +400,7 @@ export default function DirectPlayerPage() {
         });
         lastUrlUpdateTimeRef.current = now;
       }
-      // A heartbeat, or at once after a seek: per tick would be a request a
-      // second, and a downloads database write for a download.
+      // A heartbeat, or at once after a seek: not a request (or DB write) a second.
       if (
         !justSeeked &&
         now - lastProgressReportTimeRef.current < PROGRESS_REPORT_INTERVAL
@@ -485,8 +482,7 @@ export default function DirectPlayerPage() {
     if (Platform.isTV) return;
     await remoteVolume.step(0.1);
   }, [remoteVolume]);
-  // The player's mute, not the device's: leaving muted must not strand the
-  // device at zero.
+  // The player's mute: leaving muted must not strand the device at zero.
   const toggleMuteCb = useCallback(async () => {
     toggleMute();
   }, [toggleMute]);
@@ -747,8 +743,7 @@ export default function DirectPlayerPage() {
                   setTracksReady(true);
                   // The first moment a native handle exists for an early mute.
                   reapplyPlayerMute();
-                  // Fires again after each sidecar add; the last fire sees
-                  // every track.
+                  // Fires after each sidecar add; the last sees every track.
                   void applySubtitleSelection(currentSubtitleIndex);
                 }}
               />

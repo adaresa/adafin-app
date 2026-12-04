@@ -25,7 +25,7 @@ against the Jellyfin 10.11 server and web sources, and run against 10.11.11.
 | Piece | Owns |
 | --- | --- |
 | Server | Membership, the queue, playback commands and their timing |
-| `SyncPlayController` (`controller.ts`) | The protocol state machine. No React, no native code |
+| `SyncPlayController` (`controller.ts`) | The protocol state machine. No React, no native code. One class in layers, from the bottom: state and plumbing (`controllerState.ts`), clock, commands and readiness (`playbackSync.ts`), membership, group updates and the queue (`groupSync.ts`), the user's requests (`controller.ts`); pure helpers in `protocol.ts` |
 | `transport.ts` | The 22 SyncPlay endpoints and TimeSync, through the SDK |
 | `SyncPlayProvider` | One controller per signed in api, fed from the websocket |
 | `SyncPlayPlaybackBridge` | Presents the native player when the group starts an item |
