@@ -1,11 +1,17 @@
 # The production Caddyfile's app routes (adafin repo, stacks/jellyfin/Caddyfile), over plain
 # HTTP on the loopback. Keep the manhwa and capability routes in step with it.
+#
+# Three addresses on one Caddy:
+# - :80, the app's server: the bridge's capability document, so manhwa is api 1 only.
+# - :81, the same server with the capability document of the Adafin plugin, which offers
+#   manhwa api 2 from Jellyfin's Books library beside the bridge's api 1 (in `also`).
+# - :82, a stock Jellyfin: the plugin's routes answer 404, as on a server without it.
 {
 	admin off
 	auto_https off
 }
 
-:80 {
+(app_routes) {
 	# The Android emulator reaches the host as 10.0.2.2. The bridge accepts writes from one
 	# origin only, so that address is rewritten to it, as production does for its other names.
 	@emulator_origin header Origin http://10.0.2.2:{$FLOWS_PORT}
@@ -28,12 +34,6 @@
 		}
 		reverse_proxy bridge:8080
 	}
-	handle /adafin/v1/capabilities {
-		request_body {
-			max_size 1KB
-		}
-		reverse_proxy bridge:8080
-	}
 	handle /manhwa/* {
 		route {
 			request_header -X-Manhwa-Key
@@ -53,7 +53,32 @@
 			}
 		}
 	}
+}
 
+:80 {
+	import app_routes
+	handle /adafin/v1/capabilities {
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy bridge:8080
+	}
+	handle {
+		reverse_proxy jellyfin:8096
+	}
+}
+
+:81 {
+	import app_routes
+	handle {
+		reverse_proxy jellyfin:8096
+	}
+}
+
+:82 {
+	handle /adafin/* {
+		respond 404
+	}
 	handle {
 		reverse_proxy jellyfin:8096
 	}

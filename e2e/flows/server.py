@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Reset and seed the flow tests' server: `up` (the default) or `down`.
 
-`up` always starts from nothing: it removes the stack's volumes, starts the production images
-on the loopback, onboards Jellyfin, Komga, the manhwa bridge and Seerr, and writes what the
-tests need to .state/server.json. Generated media is kept between runs; delete .state/ to
-generate it again. Every account here is a throwaway test account of this stack.
+`up` always starts from nothing: it removes the stack's volumes, builds the Adafin Jellyfin
+plugin, starts the production images on the loopback, onboards Jellyfin (with the plugin and
+a Books library), Komga, the manhwa bridge and Seerr, and writes what the tests need to
+.state/server.json. Generated media is kept between runs; delete .state/ to generate it
+again. Every account here is a throwaway test account of this stack.
 """
 
 import base64
@@ -27,10 +28,12 @@ SERVER_FILE = STATE / "server.json"
 PROJECT = "adafin-flows"
 
 FRONT_PORT = int(os.environ.get("FLOWS_PORT", "18400"))
+API2_PORT = int(os.environ.get("FLOWS_API2_PORT", "18402"))
 JELLYFIN_PORT = int(os.environ.get("FLOWS_JELLYFIN_PORT", "18401"))
 KOMGA_PORT = int(os.environ.get("FLOWS_KOMGA_PORT", "18425"))
 SEERR_PORT = int(os.environ.get("FLOWS_SEERR_PORT", "18455"))
 FRONT = f"http://127.0.0.1:{FRONT_PORT}"
+API2_FRONT = f"http://127.0.0.1:{API2_PORT}"
 JELLYFIN = f"http://127.0.0.1:{JELLYFIN_PORT}"
 KOMGA = f"http://127.0.0.1:{KOMGA_PORT}/manhwa"
 SEERR = f"http://127.0.0.1:{SEERR_PORT}"
@@ -50,7 +53,16 @@ EPISODES = (("Arrival", 30), ("Crossing", 30), ("Departure", 30))
 MANHWA = "Flow Manhwa"
 CHAPTERS = 3
 PAGES_PER_CHAPTER = 4
+# Page 2 of each chapter is a tall strip, so the plugin cuts it into two tiles (it keeps a
+# tile within 20/9 of its width: 1,600 px at 720).
+TALL_PAGE = 2
+TALL_HEIGHT = 2400
+TILES_PER_CHAPTER = PAGES_PER_CHAPTER + 1
+# Bumped when the generated chapters change, so an old .state is generated again.
+MANHWA_LAYOUT = "tall-page-2"
 BRIDGE_RELATIVE = Path("stacks") / "media-automation" / "manhwa-auth.py"
+PLUGIN_PROJECT = Path("Jellyfin.Plugin.Adafin") / "Jellyfin.Plugin.Adafin.csproj"
+PLUGIN_ID = "07f9d51f-020f-4b90-84b3-8e575fec0bea"
 
 
 def log(message):
@@ -99,6 +111,32 @@ def bridge_source():
     )
 
 
+# --- the Adafin plugin ------------------------------------------------------------------------
+
+def plugin_source():
+    """The Adafin Jellyfin plugin's checkout: ADAFIN_PLUGIN_REPO, or one named
+    `jellyfin-plugin-adafin` beside one of this checkout's ancestors."""
+    configured = os.environ.get("ADAFIN_PLUGIN_REPO")
+    candidates = [Path(configured)] if configured else \
+        [parent.parent / "jellyfin-plugin-adafin" for parent in ROOT.parents]
+    for repo in candidates:
+        if (repo / PLUGIN_PROJECT).is_file():
+            return repo
+    raise RuntimeError(
+        "The Adafin plugin was not found. Set ADAFIN_PLUGIN_REPO to its checkout."
+    )
+
+
+def build_plugin():
+    """Publishes the plugin into .state/plugins/Adafin, laid out as Jellyfin's plugins folder
+    (its own assembly only: Jellyfin ships the rest). Returns the plugins folder."""
+    plugins = STATE / "plugins"
+    shutil.rmtree(plugins, ignore_errors=True)
+    subprocess.run(["dotnet", "publish", str(plugin_source() / PLUGIN_PROJECT), "-c", "Release",
+                    "-o", str(plugins / "Adafin"), "--nologo", "-v", "quiet"], check=True)
+    return plugins
+
+
 # --- media ------------------------------------------------------------------------------------
 
 def ffmpeg(*arguments):
@@ -141,6 +179,9 @@ def generate_media():
             f"<plot>Generated test episode.</plot></episodedetails>\n"
         )
     series = STATE / "manhwa" / "mangas" / MANHWA
+    layout = STATE / "manhwa" / "layout.txt"
+    if not layout.is_file() or layout.read_text().strip() != MANHWA_LAYOUT:
+        shutil.rmtree(series, ignore_errors=True)
     series.mkdir(parents=True, exist_ok=True)
     pages = STATE / "pages"
     pages.mkdir(parents=True, exist_ok=True)
@@ -151,8 +192,9 @@ def generate_media():
         files = []
         for page in range(1, PAGES_PER_CHAPTER + 1):
             image = pages / f"c{chapter}p{page}.jpg"
+            height = TALL_HEIGHT if page == TALL_PAGE else 1280
             ffmpeg(
-                "-f", "lavfi", "-i", f"testsrc=size=720x1280:rate=1:duration=1",
+                "-f", "lavfi", "-i", f"testsrc=size=720x{height}:rate=1:duration=1",
                 "-vf", f"hue=h={chapter * 90 + page * 20}", "-frames:v", "1", "-q:v", "6", str(image),
             )
             files.append(image)
@@ -165,12 +207,14 @@ def generate_media():
             for page, image in enumerate(files, 1):
                 archive.write(image, f"{page:03d}.jpg")
     shutil.rmtree(pages)
+    layout.write_text(MANHWA_LAYOUT + "\n")
 
 
 # --- containers -------------------------------------------------------------------------------
 
 def compose(*arguments):
-    environment = dict(os.environ, FLOWS_PORT=str(FRONT_PORT), FLOWS_JELLYFIN_PORT=str(JELLYFIN_PORT),
+    environment = dict(os.environ, FLOWS_PORT=str(FRONT_PORT), FLOWS_API2_PORT=str(API2_PORT),
+                       FLOWS_JELLYFIN_PORT=str(JELLYFIN_PORT),
                        FLOWS_KOMGA_PORT=str(KOMGA_PORT), FLOWS_SEERR_PORT=str(SEERR_PORT))
     subprocess.run(["docker", "compose", "-p", PROJECT, "-f", str(ROOT / "compose.yml"), *arguments],
                    check=True, env=environment)
@@ -209,8 +253,10 @@ def seed_jellyfin():
         policy.update({"EnableAllFolders": True, "EnableMediaPlayback": True, "EnableContentDownloading": True,
                        "EnableRemoteAccess": True})
         jellyfin(f"/Users/{user['Id']}/Policy", "POST", policy, token)
+    # The Books library is manhwa api 2's: the plugin reads its series and chapters.
     for name, kind, folder, item_type in (("Movies", "movies", "/media/movies", "Movie"),
-                                          ("Shows", "tvshows", "/media/shows", "Series")):
+                                          ("Shows", "tvshows", "/media/shows", "Series"),
+                                          ("Manhwa", "books", "/manhwa/mangas", "Book")):
         query = urllib.parse.urlencode({"name": name, "collectionType": kind, "refreshLibrary": "false"})
         jellyfin("/Library/VirtualFolders?" + query, "POST", {"LibraryOptions": {
             "PathInfos": [{"Path": folder}], "EnableRealtimeMonitor": False,
@@ -301,6 +347,45 @@ def link_bridge(token):
         raise RuntimeError(f"The bridge's library lists {titles}, not {[MANHWA]}")
 
 
+# --- manhwa api 2 -----------------------------------------------------------------------------
+
+def seed_plugin(token):
+    """Switches the plugin's manhwa on, beside the bridge's api 1 entry (as a server moving to
+    the plugin has it), and returns the ids of the Books library's series as the plugin lists
+    them."""
+    bridge = http("GET", FRONT + "/adafin/v1/capabilities")["features"]["manhwa"]
+    configuration = jellyfin(f"/Plugins/{PLUGIN_ID}/Configuration", token=token)
+    configuration.update({"CapabilitiesEnabled": True, "ManhwaEnabled": True,
+                          "ExternalFeatures": json.dumps({"manhwa": bridge})})
+    jellyfin(f"/Plugins/{PLUGIN_ID}/Configuration", "POST", configuration, token)
+
+    def plugin(path):
+        return jellyfin("/adafin/v1" + path, token=token, base=API2_FRONT)
+
+    def offered():
+        manhwa = plugin("/capabilities")["features"]["manhwa"]
+        return any(entry.get("api") == 2 for entry in manhwa.get("also", []))
+
+    wait_for("the plugin's manhwa api 2", offered, attempts=30)
+
+    def listed():
+        series = plugin("/manhwa/library")["series"]
+        return series if [entry["title"] for entry in series] == [MANHWA] \
+            and series[0]["chapters"] == CHAPTERS else None
+
+    series = wait_for("the Books library", listed, attempts=90)[0]
+    chapters = plugin(f"/manhwa/series/{series['id']}")["chapters"]
+    books = []
+    for chapter in chapters:
+        pages = plugin(f"/manhwa/chapters/{chapter['id']}/pages")
+        if pages["pages"] != PAGES_PER_CHAPTER or len(pages["tiles"]) != TILES_PER_CHAPTER:
+            raise RuntimeError(f"Chapter {chapter.get('number')} has {pages['pages']} pages and "
+                               f"{len(pages['tiles'])} tiles, not {PAGES_PER_CHAPTER} and {TILES_PER_CHAPTER}")
+        books.append({"id": chapter["id"], "number": chapter.get("number"),
+                      "pages": pages["pages"], "tiles": len(pages["tiles"])})
+    return {"seriesId": series["id"], "title": series["title"], "books": books}
+
+
 # --- Seerr ------------------------------------------------------------------------------------
 
 def seed_seerr():
@@ -323,12 +408,17 @@ def up():
     source = bridge_source()
     (STATE / "bridge").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, STATE / "bridge" / "server.py")
+    log("building the Adafin plugin")
+    plugin = build_plugin()
     log("generating media")
     generate_media()
     log("resetting the stack")
     compose("down", "--volumes", "--remove-orphans")
     SERVER_FILE.unlink(missing_ok=True)
-    compose("up", "--detach", "--quiet-pull")
+    # The plugin goes into the config volume before Jellyfin first starts, so it loads it.
+    compose("create", "--quiet-pull")
+    compose("cp", str(plugin), "jellyfin:/config/")
+    compose("up", "--detach")
     log("seeding Jellyfin")
     seeded = seed_jellyfin()
     token = seeded.pop("adminToken")
@@ -336,17 +426,22 @@ def up():
     manhwa = seed_komga()
     log("linking the manhwa bridge")
     link_bridge(token)
+    log("switching on manhwa api 2")
+    manhwa2 = seed_plugin(token)
     log("onboarding Seerr")
     seed_seerr()
     jellyfin("/Sessions/Logout", "POST", token=token)
     server = {
         "url": FRONT,
+        "api2Url": API2_FRONT,
         "stockUrl": JELLYFIN,
         "seerrUrl": SEERR,
-        "emulator": {"url": f"http://10.0.2.2:{FRONT_PORT}", "seerrUrl": f"http://10.0.2.2:{SEERR_PORT}"},
+        "emulator": {"url": f"http://10.0.2.2:{FRONT_PORT}", "api2Url": f"http://10.0.2.2:{API2_PORT}",
+                     "seerrUrl": f"http://10.0.2.2:{SEERR_PORT}"},
         "bridgeSha256": hashlib.sha256((STATE / "bridge" / "server.py").read_bytes()).hexdigest(),
         **seeded,
         "manhwa": manhwa,
+        "manhwa2": manhwa2,
     }
     SERVER_FILE.write_text(json.dumps(server, indent=2) + "\n")
     log(f"ready in {time.monotonic() - started:.0f} s: {FRONT} (state in {SERVER_FILE.relative_to(ROOT.parents[1])})")

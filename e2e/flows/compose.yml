@@ -4,12 +4,16 @@
 # with `down -v`; only the generated media is bound, read-only.
 name: adafin-flows
 services:
-  # The app's server address. Routes like production's Caddy: the capability document,
-  # the manhwa bridge and the gated reading service on Jellyfin's origin.
+  # The app's server addresses. Routes like production's Caddy: the capability document,
+  # the manhwa bridge and the gated reading service on Jellyfin's origin; beside it the
+  # same server with the plugin's capability document (manhwa api 2), and a stock
+  # Jellyfin (`Caddyfile`).
   front:
     image: caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f
     ports:
       - "127.0.0.1:${FLOWS_PORT:-18400}:80"
+      - "127.0.0.1:${FLOWS_API2_PORT:-18402}:81"
+      - "127.0.0.1:${FLOWS_JELLYFIN_PORT:-18401}:82"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     environment:
@@ -20,15 +24,16 @@ services:
       - komga
     restart: "no"
 
+  # With the Adafin plugin built from its checkout, which the seed copies into the
+  # config volume before Jellyfin first starts. Its Books library reads the same chapters
+  # as Komga.
   jellyfin:
     image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
-    # Published on its own as well: a stock Jellyfin, with no capability document.
-    ports:
-      - "127.0.0.1:${FLOWS_JELLYFIN_PORT:-18401}:8096"
     volumes:
       - jellyfin-config:/config
       - jellyfin-cache:/cache
       - ./.state/media:/media:ro
+      - ./.state/manhwa:/manhwa:ro
     restart: "no"
 
   komga:
