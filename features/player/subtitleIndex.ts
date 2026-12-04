@@ -1,27 +1,14 @@
 /**
- * The one index space every subtitle surface speaks.
- *
- * A subtitle selection is carried as a plain number everywhere — route params,
- * the JS↔Swift bridge, download records, the native session seed — so the space
- * has to be total: server streams, "off", and client-side sidecars all live in
- * it. This module owns the encoding; nothing else may hand-roll it.
- *
- * Lives in `utils/` rather than beside the player components because
- * `features/player` needs it too, and `utils/` must not import from
- * `components/` — that dependency is why the native config previously carried a
- * second, incompatible sentinel of its own.
+ * The one subtitle index space (server streams, off, client sidecars), carried
+ * through routes, the native bridge and downloads. Only this module encodes it.
  */
 
 /** Jellyfin's own "no subtitles" value; also what PlaybackInfo expects. */
 export const SUBTITLES_OFF = -1;
 
 /**
- * Base of the client-side sidecar block (OpenSubtitles downloads that exist only
- * on the live player handle, never in the Jellyfin media source).
- *
- * A *block* rather than a single sentinel because a session can hold more than
- * one downloaded sidecar, and the next-episode carry-over has to know which one
- * was showing. Chosen well below any real `MediaStream.Index` and below -1.
+ * Base of the client-side sidecar block (subs only on the live player handle).
+ * A block, not one sentinel: next-episode carry-over must know which showed.
  */
 export const LOCAL_SUBTITLE_INDEX_BASE = -100;
 
@@ -33,24 +20,13 @@ export const localSubtitleIndex = (position: number): number =>
 export const localSubtitlePosition = (index: number): number =>
   LOCAL_SUBTITLE_INDEX_BASE - index;
 
-/**
- * True for a client-side sidecar selection.
- *
- * Open-ended (`<=`) so it also recognises the retired -1000 sentinel the native
- * player used to emit, and so the block can grow without touching callers.
- */
+/** Open-ended, so the old native -1000 sentinel and a larger block match. */
 export const isLocalSubtitleIndex = (
   index: number | null | undefined,
 ): index is number =>
   typeof index === "number" && index <= LOCAL_SUBTITLE_INDEX_BASE;
 
-/**
- * Map a client-side selection to what the Jellyfin stream API understands.
- *
- * A sidecar has no server-side identity, so re-negotiating a stream while one is
- * showing must ask for "no subtitles" — passing the sentinel through would have
- * the server either error or silently pick a real stream.
- */
+/** A sidecar has no server identity, so it re-negotiates as "off". */
 export const toServerSubtitleIndex = (
   index: number | null | undefined,
 ): number =>
