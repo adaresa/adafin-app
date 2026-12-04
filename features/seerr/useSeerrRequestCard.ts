@@ -17,10 +17,9 @@ import { useSeerrCanRequest } from "@/features/seerr/useSeerrCanRequest";
 import { useSeerrTitleDetails } from "@/features/seerr/useSeerrDiscoverData";
 
 /**
- * What Seerr's request card shows for a request (RequestCard), for the phone
- * and the TV card alike: the title's details, the request as it stands now,
- * its badge, who asked when the user may see it, the seasons asked for and
- * the images.
+ * What Seerr's request card shows for a request, on the TV card: the title's
+ * details, the request as it stands now, its badge, who asked when the user
+ * may see it, the seasons asked for and the images.
  */
 export const useSeerrRequestCard = (request: MediaRequest) => {
   const { t } = useTranslation();

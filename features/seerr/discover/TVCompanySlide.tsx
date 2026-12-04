@@ -15,8 +15,8 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 
 /**
- * Seerr's networks or studios row on the TV, as the phone has it
- * (CompanySlide): each company's logo, leading to its titles.
+ * Seerr's networks or studios row on the TV: each company's logo, leading to
+ * its titles.
  */
 export const TVCompanySlide: React.FC<{
   slide: DiscoverSlider;
