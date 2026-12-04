@@ -10,6 +10,7 @@ const mockContext = {
   onTrackEnd: () => undefined,
   syncFromTrackPlayer: () => undefined,
   triggerLookahead: () => undefined,
+  trackLeftAt: jest.fn(),
 };
 
 const mockHooks = {
@@ -17,6 +18,7 @@ const mockHooks = {
   usePlaybackState: jest.fn(() => ({ state: "none" })),
   useActiveTrack: jest.fn(() => undefined),
   subscribed: [] as string[],
+  handlers: new Map<string, (event: unknown) => unknown>(),
 };
 
 jest.mock(
@@ -33,8 +35,12 @@ jest.mock(
     usePlaybackState: () => mockHooks.usePlaybackState(),
     useActiveTrack: () => mockHooks.useActiveTrack(),
     default: {
-      addEventListener: (event: string) => {
+      addEventListener: (
+        event: string,
+        handler: (event: unknown) => unknown,
+      ) => {
         mockHooks.subscribed.push(event);
+        mockHooks.handlers.set(event, handler);
         return { remove: () => undefined };
       },
     },
@@ -57,6 +63,8 @@ beforeEach(() => {
   mockHooks.useActiveTrack.mockClear();
   mockHooks.subscribed = [];
   mockContext.reportProgress.mockClear();
+  mockContext.trackLeftAt.mockClear();
+  mockHooks.handlers.clear();
 });
 
 describe("MusicPlaybackEngine", () => {
@@ -113,5 +121,18 @@ describe("MusicPlaybackEngine", () => {
     await screen.rerender(<MusicPlaybackEngine />);
 
     expect(mockContext.reportProgress).toHaveBeenCalledTimes(2);
+  });
+
+  // The stop of the track left must say where it was left, and the polled position may already be the next one's.
+  test("passes on where the native player left a track", async () => {
+    await render(<MusicPlaybackEngine />);
+
+    await mockHooks.handlers.get("playback-active-track-changed")?.({
+      lastTrack: { id: "t0" },
+      lastPosition: 24.6,
+      track: { id: "t1", url: "file:///t1.mp3" },
+    });
+
+    expect(mockContext.trackLeftAt).toHaveBeenCalledWith("t0", 24.6);
   });
 });

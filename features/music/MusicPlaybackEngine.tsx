@@ -78,7 +78,8 @@ const MusicPlaybackPolling: React.FC = () => {
 // The listeners need no player and must exist before the first track is added,
 // or the first track change is missed.
 export const MusicPlaybackEngine: React.FC = () => {
-  const { isPlayerReady, onTrackEnd, triggerLookahead } = useMusicPlayer();
+  const { isPlayerReady, onTrackEnd, triggerLookahead, trackLeftAt } =
+    useMusicPlayer();
 
   // Listen for track changes (native -> JS)
   // This triggers look-ahead caching, checks for cached versions, and handles track end
@@ -87,6 +88,11 @@ export const MusicPlaybackEngine: React.FC = () => {
       TrackPlayer.addEventListener<PlaybackActiveTrackChangedEvent>(
         Event.PlaybackActiveTrackChanged,
         async (event) => {
+          // Before the active track hook's sync, which reports the track's stop.
+          if (event.lastTrack?.id) {
+            trackLeftAt(event.lastTrack.id, event.lastPosition);
+          }
+
           // Trigger look-ahead caching when a new track starts playing
           if (event.track) {
             triggerLookahead();
@@ -135,7 +141,7 @@ export const MusicPlaybackEngine: React.FC = () => {
       );
 
     return () => subscription.remove();
-  }, [onTrackEnd, triggerLookahead]);
+  }, [onTrackEnd, triggerLookahead, trackLeftAt]);
 
   // Listen for audio cache download completion and update queue URLs
   useEffect(() => {

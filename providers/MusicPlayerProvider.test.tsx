@@ -3086,6 +3086,78 @@ describe("MusicPlayerProvider and the track the native player moves to", () => {
     expect(reports(START_URL)).toEqual([]);
   });
 
+  // A paused player stays paused through a skip from the lock screen, a headset or the app: no heartbeat or pause
+  // report follows, so a start saying it plays would stand until the server times the session out.
+  test("a track change while paused starts the track paused", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    await run((p) => p.togglePlayPause());
+
+    await nativeMovesTo(1);
+
+    expect(reports(START_URL)[1]).toMatchObject({
+      ItemId: "t1",
+      IsPaused: true,
+    });
+  });
+
+  test("a pause while the track change waits on its stop starts the track paused", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    let answerStop = () => {};
+    api.mock.reset();
+    api.mock.onPost(STOPPED_URL).reply(
+      () =>
+        new Promise((resolve) => {
+          answerStop = () => resolve([204]);
+        }),
+    );
+    api.mock.onPost().reply(204);
+
+    await nativeMovesTo(1);
+    await run((p) => p.togglePlayPause());
+    await act(async () => answerStop());
+    await settleRequests();
+
+    expect(reports(START_URL)).toEqual([
+      expect.objectContaining({ ItemId: "t1", IsPaused: true }),
+    ]);
+  });
+
+  // A new queue from a screen that still holds the render before the change, as a tap on an album does once its
+  // tracks are fetched: the track the server shows is the one the change started.
+  test("a new queue from before a track change stops the track the change started", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    const stalePlayQueue = player.playQueue;
+    await nativeMovesTo(1);
+
+    await run(() => stalePlayQueue([TRACK]));
+    await settleRequests();
+
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0", "t1"]);
+    expect(reports(START_URL).map((r) => r.ItemId)).toEqual([
+      "t0",
+      "t1",
+      "track-1",
+    ]);
+  });
+
+  // The position the app holds may already be the next track's: the poll and the change arrive apart.
+  test("the track left is stopped where the native player left it", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    await run((p) => p.setProgress(24));
+    await run((p) => p.setProgress(0.3));
+
+    await act(async () => player.trackLeftAt("t0", 24.6));
+    await nativeMovesTo(1);
+
+    expect(reports(STOPPED_URL)).toEqual([
+      expect.objectContaining({ ItemId: "t0", PositionTicks: 246_000_000 }),
+    ]);
+  });
+
   // The skip reports the track it leaves; the change it causes must not report it a second time.
   test.each([
     ["next", (p: Player) => p.next(), 1],

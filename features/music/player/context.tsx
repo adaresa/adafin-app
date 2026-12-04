@@ -46,6 +46,7 @@ const tvValue: MusicPlayerContextType = {
   reportProgress: noop,
   onTrackEnd: noop,
   syncFromTrackPlayer: noop,
+  trackLeftAt: noop,
   triggerLookahead: noop,
 };
 
