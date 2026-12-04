@@ -13,10 +13,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
 import { isSyncPlayAvailable } from "@/features/syncplay/availability";
-import {
-  initialSyncPlaySnapshot,
-  SyncPlayController,
-} from "@/features/syncplay/controller";
+import { SyncPlayController } from "@/features/syncplay/controller";
+import { initialSyncPlaySnapshot } from "@/features/syncplay/protocol";
 import { syncPlayLookupChunks } from "@/features/syncplay/queueItems";
 import { createSyncPlayTransport } from "@/features/syncplay/transport";
 import type {
