@@ -33,7 +33,7 @@ JELLYFIN = f"http://127.0.0.1:{JELLYFIN_PORT}"
 SEERR = f"http://127.0.0.1:{SEERR_PORT}"
 
 # Test accounts of this throwaway stack only: `root` (an administrator) is the reader, and
-# `viewer` a second profile.
+# `viewer` a profile without the Books library, so without manhwa.
 PASSWORD = "Flows-local-2026"
 ADMIN = "root"
 VIEWER = "viewer"
@@ -239,6 +239,12 @@ def seed_jellyfin():
             "EnableEmbeddedTitles": False, "SaveLocalMetadata": False,
             "TypeOptions": [{"Type": item_type, "MetadataFetchers": [], "ImageFetchers": []}],
         }}, token)
+    # The viewer sees the videos only: no Books library, so no manhwa.
+    videos = [folder["ItemId"] for folder in jellyfin("/Library/VirtualFolders", token=token)
+              if folder["CollectionType"] != "books"]
+    policy = dict(jellyfin(f"/Users/{viewer['Id']}", token=token)["Policy"])
+    policy.update({"EnableAllFolders": False, "EnabledFolders": videos})
+    jellyfin(f"/Users/{viewer['Id']}/Policy", "POST", policy, token)
     jellyfin("/Library/Refresh", "POST", token=token)
     user_id = admin["User"]["Id"]
 

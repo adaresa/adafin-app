@@ -1,4 +1,5 @@
 import type { Api } from "@jellyfin/sdk";
+import { Limiter } from "@/features/manhwa/session/limiter";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaFeature } from "@/utils/capabilities/parse";
 import {
@@ -297,6 +298,28 @@ describe("api2Source", () => {
       signal,
       signal,
     ]);
+  });
+
+  test("the session is ready only for a profile whose library lists a series", async () => {
+    const open = (series: unknown[]) => {
+      jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(
+          new Response(JSON.stringify({ series }), { status: 200 }),
+        );
+      return source.openSession({
+        authorization: () => 'MediaBrowser Token="t"',
+        limiter: new Limiter(2),
+        gatewayHeaders: () => undefined,
+        onAccess: () => {},
+      });
+    };
+    await expect(open([{ id: "s", title: "S" }]).exchange()).resolves.toEqual({
+      state: "ready",
+    });
+    await expect(open([]).exchange()).resolves.toEqual({
+      state: "not_enabled",
+    });
   });
 
   test("a tile's URL is its 0-based index with the chapter's version", () => {

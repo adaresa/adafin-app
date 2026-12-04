@@ -15,9 +15,11 @@ const response = (status: number, body: unknown = {}, headers = {}) =>
 const setup = ({
   authorization = () => AUTH as string | undefined,
   fetch = jest.fn(async () => response(200, { series: [] })),
+  hasAccess,
 }: {
   authorization?: () => string | undefined;
   fetch?: jest.Mock;
+  hasAccess?: () => Promise<boolean>;
 } = {}) => {
   const onAccess = jest.fn();
   const session = new JellyfinManhwaSession({
@@ -26,6 +28,7 @@ const setup = ({
     fetch,
     gatewayHeaders: () => ({ "X-Gateway": "yes" }),
     onAccess,
+    hasAccess,
   });
   return { session, fetch, onAccess };
 };
@@ -107,5 +110,57 @@ describe("JellyfinManhwaSession", () => {
     );
     expect(session.imageHeaders("u")).toBeUndefined();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  describe("with an access check", () => {
+    test("is ready when the profile has something to read; calls share one check", async () => {
+      const hasAccess = jest.fn(async () => true);
+      const { session, onAccess } = setup({ hasAccess });
+      expect(session.access).toEqual({ state: "connecting" });
+      const [first, second] = await Promise.all([
+        session.exchange(),
+        session.exchange(),
+      ]);
+      expect(first).toEqual({ state: "ready" });
+      expect(second).toEqual({ state: "ready" });
+      expect(hasAccess).toHaveBeenCalledTimes(1);
+      expect(onAccess).toHaveBeenCalledTimes(1);
+    });
+
+    test("a profile with nothing to read is not enabled, which hides Read", async () => {
+      const { session } = setup({ hasAccess: async () => false });
+      await expect(session.exchange()).resolves.toEqual({
+        state: "not_enabled",
+      });
+    });
+
+    test("an outage is unavailable, worth another try; a 401 is denied", async () => {
+      const outage = setup({
+        hasAccess: async () => {
+          throw new ManhwaUnavailableError(503, undefined);
+        },
+      });
+      await expect(outage.session.exchange()).resolves.toEqual({
+        state: "unavailable",
+      });
+      const refused = setup({
+        hasAccess: async () => {
+          throw new ManhwaHttpError(401);
+        },
+      });
+      await expect(refused.session.exchange()).resolves.toEqual({
+        state: "denied",
+        reason: "unauthorized",
+      });
+    });
+
+    test("without a token nothing is asked", async () => {
+      const hasAccess = jest.fn(async () => true);
+      const { session } = setup({ authorization: () => undefined, hasAccess });
+      await expect(session.exchange()).resolves.toMatchObject({
+        state: "denied",
+      });
+      expect(hasAccess).not.toHaveBeenCalled();
+    });
   });
 });

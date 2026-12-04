@@ -32,7 +32,7 @@ It holds two films, a show with three episodes and a manhwa series with three ch
 all generated test patterns. Each chapter's second page is tall, so the plugin cuts it
 into tiles (four pages, five tiles). Jellyfin keeps a resume point from 5 s on
 (`MinResumeDurationSeconds`, 300 s by default, which the short clips would never reach).
-`root` is the reader and `viewer` a second profile. Passwords are in `server.py`:
+`root` is the reader; `viewer` has the videos but not the Books library, so no manhwa. Passwords are in `server.py`:
 throwaway values of this stack.
 
 ## Writing a flow test

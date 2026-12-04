@@ -1,7 +1,9 @@
 /**
  * The manhwa transport: the Adafin plugin's routes and Jellyfin's own, with
- * the Jellyfin sign-in the rest of the app uses. Access is ready as soon as
- * there is a token.
+ * the Jellyfin sign-in the rest of the app uses. With a token, access is
+ * ready once `hasAccess` says this profile has something to read; a profile
+ * with nothing (no Books library of its own) is `not_enabled`, and Read is
+ * hidden for it, as the bridge's refusal hid it.
  *
  * A 401 is not renewed here: it means the Jellyfin token is gone, which the
  * app's Jellyfin sign-out handling deals with. 502/503/504 and network errors
@@ -13,6 +15,7 @@ import {
   jsonBody,
   type ManhwaAccess,
   ManhwaAccessError,
+  ManhwaHttpError,
   type ManhwaTransport,
   ManhwaUnavailableError,
   parseRetryAfter,
@@ -28,6 +31,8 @@ export interface JellyfinManhwaSessionOptions {
   /** Gateway headers configured for the URL's server, if any. */
   gatewayHeaders?: (url: string) => Record<string, string> | undefined;
   onAccess?: (access: ManhwaAccess) => void;
+  /** Whether this profile has anything to read; without it, a token is enough. */
+  hasAccess?: (session: ManhwaTransport) => Promise<boolean>;
 }
 
 export class JellyfinManhwaSession implements ManhwaTransport {
@@ -36,6 +41,7 @@ export class JellyfinManhwaSession implements ManhwaTransport {
   #access: ManhwaAccess = { state: "connecting" };
   #generation = 0;
   #disposed = false;
+  #checking: Promise<ManhwaAccess> | undefined;
 
   constructor(options: JellyfinManhwaSessionOptions) {
     this.#options = options;
@@ -50,18 +56,42 @@ export class JellyfinManhwaSession implements ManhwaTransport {
     return this.#generation;
   }
 
-  /** Ready with a token, refused without; nothing to ask the server. */
+  /** Refused without a token; else what `hasAccess` says. Calls share one check. */
   exchange(): Promise<ManhwaAccess> {
     if (this.#disposed) return Promise.resolve(this.#access);
-    const access: ManhwaAccess = this.#options.authorization()
-      ? { state: "ready" }
-      : { state: "denied", reason: "no_token" };
+    if (!this.#options.authorization()) {
+      return Promise.resolve(
+        this.#settle({ state: "denied", reason: "no_token" }),
+      );
+    }
+    const hasAccess = this.#options.hasAccess;
+    if (!hasAccess) return Promise.resolve(this.#settle({ state: "ready" }));
+    this.#checking ??= hasAccess(this)
+      .then(
+        (yes): ManhwaAccess =>
+          yes ? { state: "ready" } : { state: "not_enabled" },
+        (error: unknown): ManhwaAccess => {
+          if (error instanceof ManhwaHttpError && error.status === 401) {
+            return { state: "denied", reason: "unauthorized" };
+          }
+          if (error instanceof ManhwaAccessError) return error.access;
+          return { state: "unavailable" };
+        },
+      )
+      .then((access) => (this.#disposed ? this.#access : this.#settle(access)))
+      .finally(() => {
+        this.#checking = undefined;
+      });
+    return this.#checking;
+  }
+
+  #settle(access: ManhwaAccess): ManhwaAccess {
     if (access.state !== this.#access.state) {
       this.#access = access;
       this.#generation += 1;
       this.#options.onAccess?.(access);
     }
-    return Promise.resolve(access);
+    return this.#access;
   }
 
   #headers(url: string, init?: RequestInit): Record<string, string> {

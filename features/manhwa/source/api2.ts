@@ -209,6 +209,11 @@ export const api2Source = (feature: ManhwaFeature, api: Api): ManhwaSource => {
   const jellyfinUrl = api.basePath.replace(/\/+$/, "");
   const pagesUrl = (chapterId: string) =>
     `${base}/chapters/${path(chapterId)}/pages`;
+  const fetchLibrary: ManhwaSource["fetchLibrary"] = async (session, signal) =>
+    parseLibrary2(
+      await session.requestJson(`${base}/library`, { signal }),
+      api,
+    );
   return {
     key: `2|${base}|${jellyfinUrl}`,
     maxConcurrentRequests: feature.maxConcurrentRequests,
@@ -218,12 +223,11 @@ export const api2Source = (feature: ManhwaFeature, api: Api): ManhwaSource => {
         limiter: options.limiter,
         gatewayHeaders: options.gatewayHeaders,
         onAccess: options.onAccess,
+        // A profile that sees no series (no Books library of its own) gets
+        // no Read tab.
+        hasAccess: async (session) => (await fetchLibrary(session)).length > 0,
       }),
-    fetchLibrary: async (session, signal) =>
-      parseLibrary2(
-        await session.requestJson(`${base}/library`, { signal }),
-        api,
-      ),
+    fetchLibrary,
     fetchChapters: async (session, seriesId, signal) =>
       parseSeriesChapters(
         await session.requestJson(`${base}/series/${path(seriesId)}`, {

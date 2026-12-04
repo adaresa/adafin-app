@@ -106,6 +106,20 @@ describe("signing in", () => {
     expect(await appSessions()).toHaveLength(0);
   });
 
+  test("a profile without the Books library gets no Read tab", async () => {
+    signedIn = await renderWithSession();
+    await act(() => signedIn?.jellyfin().setServer({ address: server.url }));
+    await act(() =>
+      signedIn
+        ?.jellyfin()
+        .login(server.users.viewer.name, server.users.viewer.password),
+    );
+
+    await waitFor(() => expect(accessState()).toBe("not_enabled"));
+    expect(store.get(manhwaFeatureAtom)).toBeDefined();
+    expect(signedIn.shell.readTabVisible).toBe(false);
+  });
+
   test("a stock Jellyfin, with no capability document, gets video only", async () => {
     signedIn = await renderWithSession();
     await act(() =>
