@@ -324,8 +324,11 @@ export const useHomeFeed = (): HomeFeedState => {
     queryFn: () => fetchRecentlyPlayed(api!, userId),
   });
 
+  // The hero's Follow button reads it whatever the source: the server's
+  // feeds do not say which shows are favourites.
   const favoriteSeries = useQuery({
     ...video("favoriteSeries"),
+    enabled: ready,
     queryFn: async () =>
       (
         await getLibraryApi(api!).getItems({
@@ -502,7 +505,7 @@ export const useHomeFeed = (): HomeFeedState => {
       [resume, deviceMerges],
       [nextUp, deviceMerges],
       [recentlyPlayed, deviceMerges],
-      [favoriteSeries, deviceMerges],
+      [favoriteSeries, ready],
       [latest, ready],
       [manhwaLibrary, manhwa.ready && deviceMerges],
     ] as const;

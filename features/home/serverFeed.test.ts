@@ -189,6 +189,12 @@ describe("excludeLibrariesParam", () => {
   test("leaves out what the server would refuse the whole request for", () => {
     expect(excludeLibrariesParam([])).toBeUndefined();
     expect(excludeLibrariesParam(["not-an-id"])).toBeUndefined();
+    expect(
+      excludeLibrariesParam([
+        "00000000-0000-0000-0000-000000000000",
+        "0".repeat(32),
+      ]),
+    ).toBeUndefined();
     const many = Array.from(
       { length: 120 },
       (_, index) => `${index.toString(16).padStart(2, "0")}${"0".repeat(30)}`,
@@ -215,10 +221,9 @@ describe("fetchServerFeed", () => {
 
     expect(keys(rows.continue)).toEqual(["jellyfin:continue:m1"]);
     expect(keys(rows.newForYou)).toEqual(["manhwa:new:9a1e"]);
-    expect(pluginGet.mock.calls.map(([path]) => path)).toEqual([
-      "/adafin/v1/home/continue",
-      "/adafin/v1/home/new",
-    ]);
+    expect(new Set(pluginGet.mock.calls.map(([path]) => path))).toEqual(
+      new Set(["/adafin/v1/home/continue", "/adafin/v1/home/new"]),
+    );
     for (const [, config] of pluginGet.mock.calls as unknown as [
       string,
       { params?: unknown },

@@ -148,7 +148,8 @@ export const excludeLibrariesParam = (
   hidden: readonly string[],
 ): string | undefined => {
   const ids = hidden
-    .filter((id) => LIBRARY_ID.test(id))
+    // The server refuses the empty id too.
+    .filter((id) => LIBRARY_ID.test(id) && /[1-9a-f]/i.test(id))
     .slice(0, HOME_FEED_EXCLUDE_LIMIT);
   return ids.length > 0 ? ids.join(",") : undefined;
 };
