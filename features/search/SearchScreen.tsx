@@ -1,7 +1,5 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useNavigation } from "expo-router";
-import type { TFunction } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
   useCallback,
@@ -30,7 +28,6 @@ import { Button } from "@/design/components/Button";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
 import { SectionHeader } from "@/design/components/SectionHeader";
-import { type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
@@ -50,21 +47,13 @@ import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import type { CardModel } from "@/utils/media/cardModel";
-import { mediaLabel, spoken } from "@/utils/media/format";
-import { fromJellyfin } from "@/utils/media/fromJellyfin";
+import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
-import { fromSeerr, seerrKey, seerrYear } from "@/utils/media/fromSeerr";
+import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
 import { manhwaRequestsOn, searchSections } from "./gating";
-import {
-  type SearchScope,
-  type SeerrTitle,
-  scopeShows,
-  seerrTitleName,
-} from "./model";
+import { type SearchScope, type SeerrTitle, scopeShows } from "./model";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
-import type { RequestTarget } from "./RequestSheet";
 import {
   RESULT_ROW_IMAGE_WIDTH,
   ResultRow,
@@ -77,6 +66,13 @@ import {
   updateRecentAtom,
 } from "./recent";
 import { titleRequestState } from "./requestStatus";
+import {
+  DISCOVER_TITLES,
+  jellyfinRows,
+  moreKind,
+  targetOf,
+  watchDetail,
+} from "./resultRows";
 import { SEARCH_REQUESTS_HREF, searchManhwaSeriesHref } from "./routes";
 import {
   DiscoverShelf,
@@ -86,11 +82,10 @@ import {
   SkeletonRows,
 } from "./SearchSections";
 import { StatusPill } from "./StatusPill";
+import { useDebouncedValue } from "./useDebouncedValue";
 import { useRequestSheet } from "./useRequestSheet";
 import {
-  type DiscoverRowKey,
   useAddSearch,
-  useDebouncedValue,
   useDiscover,
   useMoreSearch,
   useMyRequests,
@@ -102,92 +97,13 @@ import {
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 /** The width the row's poster is asked for: twice the row's 46 pt. */
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
-/** Grey rows drawn while the first answer is on its way. */
 
-type HeaderSearchBar = {
+/** The native header search field's handle. */
+export type HeaderSearchBar = {
   focus: () => void;
   blur: () => void;
   setText: (text: string) => void;
   clearText: () => void;
-};
-
-/** A Seerr title as the sheet's first draw: what the result already holds. */
-const targetOf = (title: SeerrTitle): RequestTarget => ({
-  mediaType: title.mediaType!,
-  id: title.id,
-  title: seerrTitleName(title),
-  posterPath: title.posterPath,
-  year: seerrYear(title),
-  overview: title.overview,
-});
-
-/** A library title's second line: kind, year and what's left. */
-const watchDetail = (
-  t: TFunction,
-  item: BaseItemDto,
-  card: CardModel,
-): string =>
-  item.Type === "Episode"
-    ? (card.subtitle ?? card.mediaLabel)
-    : [
-        card.mediaLabel,
-        item.ProductionYear ? String(item.ProductionYear) : undefined,
-        card.progress?.left,
-      ]
-        .filter(Boolean)
-        .join(" · ") || mediaLabel(t, card.mediaKind);
-
-/** A person's, a collection's or music's kind, in words and as a glyph. */
-const moreKind = (
-  t: TFunction,
-  item: BaseItemDto,
-): { label: string; icon: TideIconName; round: boolean } => {
-  switch (item.Type) {
-    case "Person":
-      return {
-        label: t("adafin.search.kind_person"),
-        icon: "person",
-        round: true,
-      };
-    case "BoxSet":
-      return {
-        label: t("adafin.search.kind_collection"),
-        icon: "collections",
-        round: false,
-      };
-    case "MusicArtist":
-      return {
-        label: t("adafin.search.kind_artist"),
-        icon: "music",
-        round: true,
-      };
-    case "MusicAlbum":
-      return {
-        label: t("adafin.search.kind_album"),
-        icon: "music",
-        round: false,
-      };
-    case "Playlist":
-      return {
-        label: t("adafin.search.kind_playlist"),
-        icon: "music",
-        round: false,
-      };
-    default:
-      return {
-        label: t("adafin.search.kind_song"),
-        icon: "music",
-        round: false,
-      };
-  }
-};
-
-const DISCOVER_TITLES: Record<DiscoverRowKey, (t: TFunction) => string> = {
-  trending: (t) => t("search.trending"),
-  popular_movies: (t) => t("search.popular_movies"),
-  popular_tv: (t) => t("search.popular_tv"),
-  upcoming_movies: (t) => t("search.upcoming_movies"),
-  upcoming_tv: (t) => t("search.upcoming_tv"),
 };
 
 /**
@@ -363,25 +279,10 @@ export function SearchScreen() {
   }
 
   // --- results
-  const watchRows = show.watch
-    ? watch.titles
-        .map((item) => ({
-          item,
-          card: fromJellyfin(item, { api, t, posterWidth: ROW_IMAGE_REQUEST }),
-        }))
-        .filter((row): row is { item: BaseItemDto; card: CardModel } =>
-          Boolean(row.card),
-        )
-    : [];
+  const cardOptions = { api, t, posterWidth: ROW_IMAGE_REQUEST };
+  const watchRows = show.watch ? jellyfinRows(watch.titles, cardOptions) : [];
   const episodeRows = show.watch
-    ? watch.episodes
-        .map((item) => ({
-          item,
-          card: fromJellyfin(item, { api, t, posterWidth: ROW_IMAGE_REQUEST }),
-        }))
-        .filter((row): row is { item: BaseItemDto; card: CardModel } =>
-          Boolean(row.card),
-        )
+    ? jellyfinRows(watch.episodes, cardOptions)
     : [];
   const readRows = show.read
     ? read.series.map((series) => ({

@@ -24,7 +24,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   DISCOVER_ROW_LIMIT,
   DISCOVER_STALE_MS,
@@ -55,16 +55,6 @@ import {
   type SeerrTitle,
   searchSeries,
 } from "./model";
-
-/** `value` once it has stopped changing for `delay` ms. */
-export const useDebouncedValue = <T>(value: T, delay: number): T => {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-};
 
 const WATCH_KINDS: { name: string; types: BaseItemKind[] }[] = [
   { name: "movies", types: ["Movie"] },

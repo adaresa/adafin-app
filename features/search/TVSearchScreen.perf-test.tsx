@@ -1,22 +1,29 @@
 import { act, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { measureRenders } from "reassure";
-import { SearchPage } from "@/app/(auth)/(tabs)/(search)/index";
+import { TVSearchScreen } from "@/features/search/TVSearchScreen";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
 
-// The header search bar is native: the screen hands its options to the
-// navigation, and typing calls the `onChangeText` it put there.
-const mockHeaderOptions: { onChangeText?: (e: unknown) => void } = {};
+// The TV's search page, the one search that renders every section of the
+// library's results at once. Its field is native on Apple TV: typing calls
+// the `onChangeText` the page hands it.
+const mockField: { onChangeText?: (e: unknown) => void } = {};
+jest.mock("@/modules/tv-search", () => ({
+  TvSearchView: ({
+    onChangeText,
+  }: {
+    onChangeText: typeof mockField.onChangeText;
+  }) => {
+    mockField.onChangeText = onChangeText;
+    return null;
+  },
+}));
 jest.mock("expo-router", () => {
   const navigation = {
-    setOptions: ({
-      headerSearchBarOptions,
-    }: {
-      headerSearchBarOptions?: typeof mockHeaderOptions;
-    }) => Object.assign(mockHeaderOptions, headerSearchBarOptions),
+    setOptions: () => {},
     addListener: () => () => {},
   };
   return {
@@ -55,7 +62,7 @@ const stubServer = () => {
 
 const type = async (text: string) => {
   await act(async () => {
-    mockHeaderOptions.onChangeText?.({ nativeEvent: { text } });
+    mockField.onChangeText?.({ nativeEvent: { text } });
   });
 };
 
@@ -65,7 +72,7 @@ describe("Search Performance", () => {
   });
 
   test("typing a query debounces, then loads every result section", async () => {
-    await measureRenders(<SearchPage />, {
+    await measureRenders(<TVSearchScreen />, {
       wrapper: QueryWrapper,
       scenario: async () => {
         for (const text of ["l", "lo", "lor", "lord"]) {
@@ -80,7 +87,7 @@ describe("Search Performance", () => {
   });
 
   test("refining a query re-renders the loaded results", async () => {
-    await measureRenders(<SearchPage />, {
+    await measureRenders(<TVSearchScreen />, {
       wrapper: QueryWrapper,
       scenario: async () => {
         await type("lord");
