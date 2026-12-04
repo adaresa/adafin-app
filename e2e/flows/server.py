@@ -252,8 +252,10 @@ def seed_jellyfin():
         found = jellyfin(f"/Items?userId={user_id}&Recursive=true&IncludeItemTypes=Movie,Series,Episode"
                          "&Fields=ParentId,MediaSources", token=token)["Items"]
         kinds = [item["Type"] for item in found]
+        # Episodes show up before their numbers are read; the tests address them in order.
+        numbered = all(item.get("IndexNumber") for item in found if item["Type"] == "Episode")
         return found if kinds.count("Movie") == len(MOVIES) and kinds.count("Episode") == len(EPISODES) \
-            and kinds.count("Series") == 1 else None
+            and kinds.count("Series") == 1 and numbered else None
 
     items = wait_for("the Jellyfin scan", scanned, attempts=90)
     views = jellyfin(f"/UserViews?userId={user_id}", token=token)["Items"]
@@ -281,10 +283,11 @@ def seed_jellyfin():
 # --- manhwa api 2 -----------------------------------------------------------------------------
 
 def seed_plugin(token):
-    """Switches the plugin's capability document and manhwa on, and returns the Books
-    library's series as the plugin lists it."""
+    """Switches the plugin's capability document, manhwa and Home's feeds on, and returns
+    the Books library's series as the plugin lists it. A plugin older than 1.3.0.0 has no
+    Home feeds; the app then merges Home on the device."""
     configuration = jellyfin(f"/Plugins/{PLUGIN_ID}/Configuration", token=token)
-    configuration.update({"CapabilitiesEnabled": True, "ManhwaEnabled": True})
+    configuration.update({"CapabilitiesEnabled": True, "ManhwaEnabled": True, "HomeEnabled": True})
     jellyfin(f"/Plugins/{PLUGIN_ID}/Configuration", "POST", configuration, token)
 
     def plugin(path):

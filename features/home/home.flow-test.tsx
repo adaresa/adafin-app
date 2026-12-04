@@ -3,18 +3,23 @@
  * `bun run test:flows`). The phone Home renders whole, from the server's
  * answers; what the user watched or read elsewhere is set on the server first.
  */
-import { screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { HomeScreen } from "@/features/home/HomeScreen";
+import { continueHides } from "@/features/home/useContinueHides";
+import { chooseAction } from "@/test-utils/actionSheet";
 import { renderSignedIn } from "@/test-utils/flows/app";
 import { resetReading, setChapterRead } from "@/test-utils/flows/manhwa";
 import { cardTitles } from "@/test-utils/flows/screen";
-import { flowServer } from "@/test-utils/flows/server";
+import { flowServer, onServer } from "@/test-utils/flows/server";
 import {
   resetVideoUserData,
+  serverContinue,
   setDateAdded,
   setUserData,
+  unhideOnServer,
 } from "@/test-utils/flows/session";
 import { clearMmkv } from "@/test-utils/mmkv";
+import { serverKey } from "@/utils/capabilities/parse";
 
 jest.mock(
   "@/providers/GlobalModalProvider",
@@ -101,4 +106,40 @@ test("Continue holds what was left unfinished on other devices, newest first: a 
   expect(
     screen.getByLabelText(/^adafin\.home\.hero_new_episodes, Flow Show/),
   ).toBeTruthy();
+});
+
+test("Remove from Continue reaches the server, so every device leaves the title out", async () => {
+  const movie = server.movies["Flow Movie"];
+  const titleKey = `jellyfin:${movie.id}`;
+  await setUserData([movie.id], {
+    PlaybackPositionTicks: 24 * SECOND_TICKS,
+    LastPlayedDate: hoursAgo(1),
+  });
+  await onServer(async () =>
+    expect(await serverContinue()).toContain("Flow Movie"),
+  );
+  try {
+    app = await renderSignedIn(<HomeScreen />);
+    await waitFor(() => expect(cardTitles(CONTINUE)).toContain("Flow Movie"));
+
+    // Its Continue card: Continue is drawn before Recently added.
+    const [continueCard] = screen.getAllByLabelText(/^Flow Movie, /);
+    fireEvent(continueCard, "longPress");
+    // The title's page, then Remove from Continue.
+    await act(async () => chooseAction(1));
+
+    // Continue goes when its only card does.
+    expect(screen.queryByText(CONTINUE)).toBeNull();
+    await onServer(async () =>
+      expect(await serverContinue()).not.toContain("Flow Movie"),
+    );
+  } finally {
+    await app?.end();
+    app = undefined;
+    await unhideOnServer(titleKey);
+    continueHides.unhide(
+      { server: serverKey(server.url), userId: server.users.root.id },
+      titleKey,
+    );
+  }
 });

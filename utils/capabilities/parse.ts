@@ -39,9 +39,9 @@ export interface ManhwaFeature {
 }
 
 /**
- * The server's Home feeds: Continue with the hides shared across devices, and
- * New for you with followed sets and a seen-watermark. Absent, the app merges
- * Home on the device.
+ * The server's Home feeds (the plugin's `docs/api.md`, "Home feed"): Continue
+ * and New for you merged on the server, with Continue's hides shared across
+ * devices. Absent, the app merges Home on the device.
  */
 export interface HomeFeature {
   api: number;
@@ -50,6 +50,8 @@ export interface HomeFeature {
   newUrl: string;
   /** Where "Remove from Continue" is sent, when the server takes it. */
   hideUrl?: string;
+  /** Where its undo is sent. */
+  unhideUrl?: string;
 }
 
 /**
@@ -169,7 +171,7 @@ const parseManhwa = (
 };
 
 /**
- * `features.home`: `{ api, continue, new, hide? }`. A newer major API than
+ * `features.home`: `{ api, continue, new, hide?, unhide? }`. A newer major API than
  * this app speaks, or a missing feed URL, leaves Home on the device's merge.
  */
 const parseHome = (
@@ -184,7 +186,14 @@ const parseHome = (
   const newUrl = resolveReference(value.new, documentUrl);
   if (!continueUrl || !newUrl) return;
   const hideUrl = resolveReference(value.hide, documentUrl);
-  return { api, continueUrl, newUrl, ...(hideUrl ? { hideUrl } : {}) };
+  const unhideUrl = resolveReference(value.unhide, documentUrl);
+  return {
+    api,
+    continueUrl,
+    newUrl,
+    ...(hideUrl ? { hideUrl } : {}),
+    ...(unhideUrl ? { unhideUrl } : {}),
+  };
 };
 
 /**

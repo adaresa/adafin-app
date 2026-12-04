@@ -5,8 +5,9 @@
  *
  * - the device's merge, below: Jellyfin's resume, next up and latest, and
  *   the bridge's library, merged by last activity;
- * - a server feed (`features.home`, `serverFeed.ts`), which already holds
- *   the order and the hides and only needs its entries read.
+ * - the server's feeds (`features.home`, `serverFeed.ts`) for Continue and
+ *   New for you, which already hold the order and the hides and only need
+ *   their entries read; Recently added and the hero are still made here.
  *
  * The screen only ever sees `HomeFeed`, so swapping the source never touches
  * the UI.
@@ -354,8 +355,8 @@ export const mergeNewForYou = (
 
 /**
  * Recently added across libraries: Jellyfin's latest, newest first, without
- * the titles New for you already shows. The bridge's library has no "added"
- * time yet, so manhwa series join this row only with a server feed.
+ * the titles New for you already shows. Video only, with a server feed too:
+ * the plugin's feeds cover Continue and New for you.
  */
 export const mergeRecentlyAdded = (
   latest: readonly BaseItemDto[],

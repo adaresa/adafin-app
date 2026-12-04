@@ -21,7 +21,7 @@ seed writes: addresses, the test accounts and the ids of what it holds.
 
 | Address | What |
 | --- | --- |
-| `http://127.0.0.1:18400` | The app's server: Jellyfin behind Caddy, with the plugin's capability document and manhwa (api 2) from Jellyfin's Books library |
+| `http://127.0.0.1:18400` | The app's server: Jellyfin behind Caddy, with the plugin's capability document, Home's feeds (plugin 1.3.0.0 and later) and manhwa (api 2) from Jellyfin's Books library |
 | `http://127.0.0.1:18401` | The same Jellyfin as a stock server, video only: `/adafin/*` answers 404 |
 | `http://127.0.0.1:18455` | Seerr, onboarded against that Jellyfin |
 

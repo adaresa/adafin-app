@@ -3,9 +3,10 @@
  * cached on its own and kept on disk, so a launch draws the last Home at once
  * and refreshes it in place.
  *
- * The rows come from the server's feeds when the capability document offers
- * them, and from the device's merge otherwise or when they fail. Plain
- * Jellyfin, with no Adafin server, is the device's merge with no manhwa.
+ * Continue and New for you come from the server's feeds (`serverFeed.ts`)
+ * when the capability document offers them, and from the device's merge
+ * otherwise or when they fail. Plain Jellyfin, with no Adafin plugin, is the
+ * device's merge with no manhwa. Recently added is the device's either way.
  */
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -48,7 +49,11 @@ import {
   pickHero,
   type VideoSources,
 } from "./feed";
-import { parseServerFeed } from "./serverFeed";
+import {
+  excludeLibrariesParam,
+  fetchServerFeed,
+  serverFeedRoutes,
+} from "./serverFeed";
 import { useContinueHides } from "./useContinueHides";
 
 const IMAGE_TYPES = ["Primary", "Backdrop", "Thumb"] as const;
@@ -263,36 +268,29 @@ export const useHomeFeed = (): HomeFeedState => {
   const [fellBack, setFellBack] = useState(() =>
     server ? serverFeedFallback.has(server) : false,
   );
-  // The server feed authenticates as the bridge session does: without one
-  // ready, the device merges.
-  const useServer = Boolean(homeFeature && manhwa.ready && server && !fellBack);
+  const routes = serverFeedRoutes(homeFeature, server, fellBack);
+  const useServer = Boolean(routes && ready);
+  const hidden = settings.hiddenLibraries ?? [];
+  // The libraries hidden in the app stay out of New for you.
+  const excludeLibraries = excludeLibrariesParam(hidden);
 
   const serverFeed = useQuery({
-    queryKey: homeQueryKey("serverFeed", server, userId),
+    queryKey: homeQueryKey(
+      "serverFeed",
+      server,
+      userId,
+      excludeLibraries ?? "",
+    ),
     enabled: useServer,
     staleTime: HOME_STALE_MS,
     retry: false,
     queryFn: async ({ signal }) => {
-      const feature = homeFeature!;
       try {
-        return await withTimeout(async (timeoutSignal) => {
-          const [continueBody, newBody] = await Promise.all([
-            manhwa.session!.requestJson(feature.continueUrl, {
-              signal: timeoutSignal,
-            }),
-            manhwa.session!.requestJson(feature.newUrl, {
-              signal: timeoutSignal,
-            }),
-          ]);
-          return {
-            continue: parseServerFeed(
-              continueBody,
-              feature.continueUrl,
-              "continue",
-            ),
-            newForYou: parseServerFeed(newBody, feature.newUrl, "new"),
-          };
-        }, signal);
+        return await withTimeout(
+          (timeoutSignal) =>
+            fetchServerFeed(api!, routes!, excludeLibraries, timeoutSignal),
+          signal,
+        );
       } catch (error) {
         if (!signal.aborted && server) {
           serverFeedFallback.add(server);
@@ -349,7 +347,6 @@ export const useHomeFeed = (): HomeFeedState => {
   });
   // Keeps the hidden views hidden across Jellyfin 12's id change.
   useRemapHiddenLibraries(views.data, userId);
-  const hidden = settings.hiddenLibraries ?? [];
   const parents = latestParents(
     views.data ?? undefined,
     hidden,

@@ -219,3 +219,43 @@ export const nextUp = (
     });
     return data.Items?.[0];
   }, account);
+
+const homeRequest = async (
+  { api }: SignedIn,
+  method: "get" | "post",
+  path: string,
+  body?: unknown,
+) =>
+  (
+    await api.axiosInstance.request({
+      method,
+      url: `${api.basePath}/adafin/v1/home/${path}`,
+      data: body,
+      headers: { Authorization: api.authorizationHeader },
+    })
+  ).data;
+
+/**
+ * The names of what the plugin's Continue feed holds for `account`, as
+ * another of their devices would see it.
+ */
+export const serverContinue = (
+  account: FlowAccount = flowServer().users.root,
+) =>
+  elsewhere(async (session) => {
+    const body = (await homeRequest(session, "get", "continue")) as {
+      entries: { item?: { Name?: string }; series?: { title?: string } }[];
+    };
+    return body.entries.map(
+      (entry) => entry.item?.Name ?? entry.series?.title ?? "",
+    );
+  }, account);
+
+/** Puts a title back in the plugin's Continue for `account` (its undo). */
+export const unhideOnServer = (
+  titleKey: string,
+  account: FlowAccount = flowServer().users.root,
+) =>
+  elsewhere(async (session) => {
+    await homeRequest(session, "post", "continue/unhide", { titleKey });
+  }, account);
