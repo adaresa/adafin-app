@@ -1,4 +1,4 @@
-// Per-job speed over a moving window, so it does not jump with each progress event.
+// Per-job speed over a moving window, so it does not jump with each event.
 import { DOWNLOAD_SPEED_WINDOW_MS } from "@/constants/DownloadsHub";
 
 interface Sample {
@@ -32,7 +32,10 @@ export class SpeedMeter {
     this.#samples.set(key, samples);
   }
 
-  /** Undefined until a second's worth of samples, and once none came for a whole window (stalled). */
+  /**
+   * Undefined until a second's worth of samples, and once none came for a whole
+   * window (stalled).
+   */
   rate(key: string, now: number): number | undefined {
     const samples = this.#samples.get(key);
     if (!samples || samples.length < 2) return undefined;

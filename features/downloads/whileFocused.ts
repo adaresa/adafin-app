@@ -1,4 +1,5 @@
-// Tab screens stay mounted: unfocused, these hold the last value and drop updates; focused, they read the current one.
+// Tab screens stay mounted: unfocused, these hold the last value and drop
+// updates; focused, they read the current one.
 import { useIsFocused } from "expo-router";
 import { type Atom, useStore } from "jotai";
 import { useCallback, useRef, useSyncExternalStore } from "react";

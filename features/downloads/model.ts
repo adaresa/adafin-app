@@ -23,7 +23,10 @@ export type HubState =
 /** Why a queued job waits, when it is not the Wi-Fi rule or a pause. */
 export type HubWait = "offline" | "session" | "signedOut";
 
-/** Why the hub took a video download off the network: "wifi" only on builds without the native cellular rule. */
+/**
+ * Why the hub took a video download off the network: "wifi" only on builds
+ * without the native cellular rule.
+ */
 export type ParkReason = "user" | "all" | "wifi";
 
 export interface HubJob {
@@ -69,7 +72,10 @@ export interface FailedVideo {
   itemId: string;
   failedAt: string;
   item: BaseItemDto;
-  /** It broke on leaving Wi-Fi or the network, and is retried by itself when that comes back. */
+  /**
+   * It broke on leaving Wi-Fi or the network, and is retried by itself when
+   * that comes back.
+   */
   waitsFor?: "wifi" | "network";
 }
 
@@ -119,7 +125,8 @@ export const videoJob = (process: JobStatus, rule: VideoRule): HubJob => {
       // On iOS native holds a task that may not use the current network.
       if (rule.pausedAll) return { ...base, state: "paused" };
       if (rule.wifiHold) return { ...base, state: "waitingForWifi" };
-      // A relaunch restores a running job as queued after its started event fired; bytes mean downloading.
+      // A relaunch restores a running job as queued after its started event
+      // fired; bytes mean downloading.
       return {
         ...base,
         state:
@@ -152,7 +159,10 @@ const failedVideoJob = (failed: FailedVideo): HubJob => ({
   queuedAt: time(failed.failedAt),
 });
 
-/** One job per item: a live job wins over a parked or failed one, except the engine's lingering failed card. */
+/**
+ * One job per item: a live job wins over a parked or failed one, except the
+ * engine's lingering failed card.
+ */
 export const videoJobs = (
   processes: readonly JobStatus[],
   parked: readonly ParkedVideo[],
@@ -178,7 +188,7 @@ const WAITS: Partial<Record<Blocker, HubWait>> = {
   signed_out: "signedOut",
 };
 
-/** Undefined for a chapter only on disk. A queued one shows the engine's blocker. */
+/** Undefined for a chapter only on disk; a queued one shows the blocker. */
 export const chapterJob = (
   record: DownloadRecord,
   blocker: Blocker | undefined,
@@ -252,7 +262,10 @@ export interface QueueRow {
   jobs: HubJob[];
 }
 
-/** Adjacent waiting chapters of one series in the same state share a row; the rest get their own. */
+/**
+ * Adjacent waiting chapters of one series in the same state share a row; the
+ * rest get their own.
+ */
 export const queueRows = (jobs: readonly HubJob[]): QueueRow[] => {
   const rows: QueueRow[] = [];
   for (const job of sortQueue(jobs)) {
@@ -347,7 +360,10 @@ export const videoTitles = (
   return [...titles.values()];
 };
 
-/** `isRead` and `isStarted` also check the progress queue: an offline read is not on the record yet. */
+/**
+ * `isRead` and `isStarted` also check the progress queue: an offline read is
+ * not on the record yet.
+ */
 export const chapterTitles = (
   records: readonly DownloadRecord[],
   isRead: (record: DownloadRecord) => boolean,

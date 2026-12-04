@@ -1,4 +1,5 @@
-// The hub's rules while the app runs, mounted once by DownloadsHubHost. Phone only: TV has no downloads.
+// The hub's rules while the app runs, mounted once by DownloadsHubHost. Phone
+// only: TV has no downloads.
 import { useNetInfo } from "@react-native-community/netinfo";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
@@ -40,8 +41,9 @@ let latestRule: VideoRule = { pausedAll: false, wifiHold: false };
 let meteredSince: number | null = null;
 
 /**
- * For native events, where no hook can read. No NetInfo request here: asked on every progress tick, one stray
- * "metered" answer would restart a running video from 0.
+ * For native events, where no hook can read. No NetInfo request here: asked on
+ * every progress tick, one stray "metered" answer would restart a running video
+ * from 0.
  */
 const reasonNow = (): ParkReason | undefined => {
   if (latestRule.pausedAll) return "all";
@@ -183,7 +185,8 @@ export const useDownloadsHubLifecycle = () => {
     settleCheck,
   ]);
 
-  // Keyed on job states, not progress ticks; also catches a job that slipped past the started event.
+  // Keyed on job states, not progress ticks; also catches a job that slipped
+  // past the started event.
   const statusKey = processes.map((job) => `${job.id}:${job.status}`).join();
   useEffect(() => {
     if (tv) return;
@@ -217,7 +220,8 @@ export const useDownloadsHubLifecycle = () => {
     }
   }, [tv, statusKey]);
 
-  // A relaunch: what Pause all or the Wi-Fi rule parked comes back when neither holds any more.
+  // A relaunch: what Pause all or the Wi-Fi rule parked comes back when neither
+  // holds any more.
   useEffect(() => {
     if (tv) return;
     return onAppForeground(() => {

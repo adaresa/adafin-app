@@ -67,7 +67,8 @@ export function buildOfflineSeasons(
     return {
       Id: `offline-season-${seasonNum}`,
       IndexNumber: seasonNum,
-      // A missing name is filled in at render time (seasonLabel), so a language change applies.
+      // A missing name is filled in at render time (seasonLabel), so a language
+      // change applies.
       Name: firstEpisode?.SeasonName,
       SeriesId: seriesId,
     } as BaseItemDto;
@@ -92,8 +93,9 @@ export function buildOfflineSeriesFromEpisodes(
 }
 
 /**
- * A series query's key part that follows the downloads: offline the `refreshKey` (a delete plus a finished download
- * leaves the count unchanged), online nothing, or every finished episode would blank and refetch the page.
+ * A series query's key part that follows the downloads: offline the
+ * `refreshKey` (a delete plus a finished download leaves the count unchanged),
+ * online nothing, or every finished episode would blank and refetch the page.
  */
 export function downloadsKeyPart(
   isOffline: boolean,
@@ -103,8 +105,9 @@ export function downloadsKeyPart(
 }
 
 /**
- * `placeholderData` for a query whose key ends with downloadsKeyPart: keeps the previous answer through a download
- * refresh (closing the player is one) so the page does not blank; any other key change starts empty.
+ * `placeholderData` for a query whose key ends with downloadsKeyPart: keeps the
+ * previous answer through a download refresh (closing the player is one) so the
+ * page does not blank; any other key change starts empty.
  */
 export function keepThroughDownloadRefresh(queryKey: QueryKey) {
   const head = hashKey(queryKey.slice(0, -1));

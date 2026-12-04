@@ -1,6 +1,7 @@
 /**
- * Runs smart downloads through each engine's own enqueue, so the Wi-Fi rule, Pause all and storage checks hold.
- * Online only: offline nothing is removed, so the finished download anchoring the next pass survives.
+ * Runs smart downloads through each engine's own enqueue, so the Wi-Fi rule,
+ * Pause all and storage checks hold. Online only: offline nothing is removed,
+ * so the finished download anchoring the next pass survives.
  */
 
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";

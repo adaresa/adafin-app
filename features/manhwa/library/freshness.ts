@@ -8,7 +8,7 @@ import type { Chapter } from "@/features/manhwa/api/chapters";
 import { markManhwaListsStale } from "@/features/manhwa/api/queryKeys";
 import { onAppForeground } from "@/utils/onAppForeground";
 
-/** Only Read polls (while in front); other screens use the cache for minutes. */
+/** Only Read polls, while in front; other screens use the cache for minutes. */
 export const libraryFreshness = ({
   poll,
   focused,
@@ -20,7 +20,7 @@ export const libraryFreshness = ({
   refetchInterval: poll && focused ? MANHWA_LIBRARY_REFRESH_MS : false,
 });
 
-/** The library, asked since, counts more chapters than the cached list holds. */
+/** The library, asked since, counts more chapters than the cached list. */
 export const chaptersBehindLibrary = ({
   chapters,
   chaptersAt,

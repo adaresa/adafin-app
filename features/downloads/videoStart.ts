@@ -1,6 +1,7 @@
 /**
- * The download sheet's start, for smart downloads and Retry. The item and stream come fresh from the server: a failed
- * start's media source carries local subtitle paths, and its stream URL can have expired.
+ * The download sheet's start, for smart downloads and Retry. The item and
+ * stream come fresh from the server: a failed start's media source carries
+ * local subtitle paths, and its stream URL can have expired.
  */
 import type { Api } from "@jellyfin/sdk";
 import type {

@@ -18,13 +18,13 @@ export interface LibrarySeries {
   /** Chapter numbers released since this profile last caught up. */
   newChapters: string[];
   lastReadAt?: string;
-  /** When the newest of `newChapters` arrived; without it, the chapters' dates. */
+  /** When the newest of `newChapters` came; else the chapters' dates. */
   newAt?: string;
   resume: ResumeTarget | null;
   progressUnavailable: boolean;
 }
 
-/** `lastReadAt` is the read's own time, so an offline read synced later keeps its place. */
+/** `lastReadAt` is the read's own time: a late-synced read keeps its place. */
 export const continueReading = (series: LibrarySeries[]): LibrarySeries[] =>
   series
     .filter((entry) => entry.resume && entry.lastReadAt)

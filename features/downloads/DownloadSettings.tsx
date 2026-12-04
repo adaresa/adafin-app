@@ -46,7 +46,7 @@ function SettingRow({
   );
 }
 
-/** One set for both engines; "Delete chapters after reading" stays the chapters' own. */
+/** One set for both engines, except "Delete chapters after reading". */
 export function DownloadSettings() {
   const { t } = useTranslation();
   const hub = useDownloadsHub();

@@ -71,7 +71,7 @@ export const useManhwaLibrary = ({ poll = false }: { poll?: boolean } = {}) => {
   });
 };
 
-/** Asked again when the screen's `library` is newer and counts more chapters. */
+/** Asked again when the screen's `library` is newer with more chapters. */
 export const useManhwaChapters = (
   seriesId: string | undefined,
   library?: { data?: LibrarySeries[]; dataUpdatedAt: number },

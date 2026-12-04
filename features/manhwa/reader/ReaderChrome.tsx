@@ -16,7 +16,7 @@ import { PageSlider } from "./PageSlider";
 /** Past this a bar would cover a third of the page. */
 const BAR_MAX_FONT_SCALE = 1.6;
 const BAR_TINT = withAlpha(tide.bg, 0.72);
-/** Without a blur (Android): nearly opaque, so bright pages can't wash it out. */
+/** Without blur (Android): nearly opaque, so bright pages can't wash it out. */
 const BAR_SOLID = withAlpha(tide.bg, 0.94);
 const RAIL_WIDTH = 3;
 const RAIL_THUMB = 36;

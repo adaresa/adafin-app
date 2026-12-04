@@ -1,4 +1,5 @@
-// Smart downloads: a finished downloaded unit is removed and the next ones of the title are fetched.
+// Smart downloads: a finished downloaded unit is removed and the next ones of
+// the title are fetched.
 
 export interface SmartUnit {
   id: string;
@@ -17,8 +18,9 @@ export interface SmartPlan {
 const NOTHING: SmartPlan = { remove: [], download: [] };
 
 /**
- * Acts only once a downloaded unit is finished; then keeps the `keep` unfinished units after the furthest finished
- * one (a skipped earlier unit is not fetched again). `units` are in order.
+ * Acts only once a downloaded unit is finished; then keeps the `keep`
+ * unfinished units after the furthest finished one (a skipped earlier unit is
+ * not fetched again). `units` are in order.
  */
 export const planSmartDownloads = (
   units: readonly SmartUnit[],

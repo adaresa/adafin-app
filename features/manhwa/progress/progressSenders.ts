@@ -27,7 +27,7 @@ export const jellyfinTime = (value: unknown): number => {
   return Date.parse(zoned);
 };
 
-/** `Played` is left out mid-chapter, so re-reading a finished one keeps it finished. */
+/** `Played` is left out mid-chapter, so a re-read keeps a chapter finished. */
 export const userDataBody = (entry: ProgressEntry) =>
   entry.position >= entry.pagesCount
     ? {

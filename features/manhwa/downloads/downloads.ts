@@ -81,7 +81,7 @@ export const setDownloadSettings = (change: Partial<DownloadSettings>) => {
   getDownloadEngine().kick();
 };
 
-/** Undefined without a server ID: a key that changes later is another account. */
+/** None without a server ID: a key that changes later is another account. */
 export const ownerOf = (
   user: { Id?: string | null; ServerId?: string | null } | null | undefined,
 ): string | undefined =>

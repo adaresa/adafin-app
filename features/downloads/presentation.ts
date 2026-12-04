@@ -37,7 +37,8 @@ const unitDetail = (t: TFunction, row: QueueRow): string => {
   if (lead.engine === "chapter") {
     if (row.jobs.length === 1) return chapterLabel(t, lead.chapterNumber ?? "");
     const numbers = row.jobs.map((job) => job.chapterNumber ?? "");
-    // A row can skip a chapter in another state, so a range only when none is missing.
+    // A row can skip a chapter in another state, so a range only when none is
+    // missing.
     const values = numbers.map(Number);
     const contiguous = values.every(
       (value, index) =>
@@ -251,7 +252,7 @@ const speedSize = (bytesPerSecond: number): string => {
   return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
 };
 
-/** "2.4 MB/s · 6 min left", or the speed alone when the total is unknown (a transcode). */
+/** "2.4 MB/s · 6 min left", or the speed alone with no total (a transcode). */
 export const rateText = (
   t: TFunction,
   rate: { speed: number; secondsLeft?: number },

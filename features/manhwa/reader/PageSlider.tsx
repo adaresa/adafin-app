@@ -24,7 +24,7 @@ export interface PageSliderProps {
   onSeek: (page: number) => void;
 }
 
-/** The strip jumps only when the finger lifts, so a long drag loads one page. */
+/** The strip jumps only when the finger lifts: a long drag loads one page. */
 export function PageSlider({ position, count, onSeek }: PageSliderProps) {
   const { t } = useTranslation();
   const tick = useTideHaptic("select");

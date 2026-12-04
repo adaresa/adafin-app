@@ -1,4 +1,5 @@
-// One set for both engines: cellular and Pause all live in the chapter engine's settings; smart has its own key.
+// One set for both engines: cellular and Pause all live in the chapter engine's
+// settings; smart has its own key.
 import { atom } from "jotai";
 import { SMART_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import {

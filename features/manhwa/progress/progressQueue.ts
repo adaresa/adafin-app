@@ -11,7 +11,7 @@ export interface ProgressEntry {
   /** 1-based page; equal to `pagesCount` marks the chapter read. */
   position: number;
   pagesCount: number;
-  /** When the page was read, the device's time in ISO 8601 with milliseconds. */
+  /** When the page was read: device time, ISO 8601 with milliseconds. */
   modified: string;
 }
 
@@ -77,7 +77,9 @@ export type ProgressSendResult =
   | { kind: "unavailable"; retryAfterMs?: number }
   | { kind: "no_session" };
 
-/** `conflict` 409, `rejected` 400, `gone` 404, `forbidden` 403; `keep` is sent again later. */
+/**
+ * 409 `conflict`, 400 `rejected`, 404 `gone`, 403 `forbidden`; `keep` retries.
+ */
 export type ProgressOutcome =
   | "saved"
   | "conflict"
@@ -144,7 +146,7 @@ export class ProgressQueue {
     this.#store = store;
   }
 
-  /** False when the queue already holds this read or a newer one of the book. */
+  /** False when the queue already holds this read or a newer one. */
   enqueue(entry: ProgressEntry): boolean {
     const entries = this.#store.load();
     const key = keyOf(entry);
@@ -225,7 +227,7 @@ export class ProgressQueue {
     return { settled };
   }
 
-  /** Removes the entry unless a newer read of the book replaced it meanwhile. */
+  /** Unless a newer read of the book replaced the entry meanwhile. */
   #remove(sent: ProgressEntry) {
     const entries = this.#store.load();
     const index = entries.findIndex(

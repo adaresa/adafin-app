@@ -1,4 +1,5 @@
-// The facade Downloads is built on: reads both engines' state, sends each command to the engine that owns the job.
+// The facade Downloads is built on: reads both engines' state, sends each
+// command to the engine that owns the job.
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Paths } from "expo-file-system";
 import { useAtomValue } from "jotai";
@@ -164,7 +165,7 @@ export const useDownloadsHub = (): DownloadsHub => {
 
   const resume = useCallback(
     async (job: HubJob) => {
-      // Under Pause all, "this one now": lift it and pause every other job on its own.
+      // Under Pause all, "this one now": lift it and pause each other job.
       if (settings.paused) {
         for (const other of jobs) {
           if (other.key === job.key || other.state === "failed") continue;

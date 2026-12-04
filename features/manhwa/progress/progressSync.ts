@@ -50,7 +50,7 @@ const currentScope = (): ProgressScope | undefined => {
     : undefined;
 };
 
-/** Undefined without a ready session; the session becoming ready flushes again. */
+/** Undefined without a ready session; it flushes again once one is ready. */
 export const flushProgress = async (): Promise<FlushResult | undefined> => {
   const session = store.get(manhwaSessionAtom);
   const source = store.get(manhwaSourceAtom);

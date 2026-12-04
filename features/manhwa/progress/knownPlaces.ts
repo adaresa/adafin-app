@@ -1,6 +1,6 @@
 // The newest place this device knows per series and account, kept after the
 // queue has sent it: a cached library (Home's is on disk) can lag the reader.
-// Same rule as `resumePage`: the device wins when at least as new as the server.
+// As `resumePage`: the device wins when at least as new as the server.
 import { MANHWA_KNOWN_PLACES_LIMIT } from "@/constants/Manhwa";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type {
@@ -181,7 +181,7 @@ const isPlace = (value: unknown): value is KnownPlace => {
   );
 };
 
-/** One place per series and account, at most `limit` in all (oldest dropped). */
+/** One place per series and account, at most `limit` (oldest dropped). */
 export class KnownPlaces {
   readonly #storage: KeyValueStorage;
   readonly #key: string;

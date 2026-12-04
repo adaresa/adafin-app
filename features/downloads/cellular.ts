@@ -1,7 +1,9 @@
 /**
- * The "Download on cellular" rule for video (chapters keep it in `downloadBlocker`). iOS sets it on each URLSession
- * task, which keeps the rule it began with, so a setting change restarts running tasks. Elsewhere a JS guard parks
- * video on a metered network. Pure decisions; `useDownloadsHubLifecycle` applies them.
+ * The "Download on cellular" rule for video (chapters keep it in
+ * `downloadBlocker`). iOS sets it on each URLSession task, which keeps the rule
+ * it began with, so a setting change restarts running tasks. Elsewhere a JS
+ * guard parks video on a metered network. Pure decisions;
+ * `useDownloadsHubLifecycle` applies them.
  */
 import type { NetInfoState } from "@react-native-community/netinfo";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
@@ -22,7 +24,7 @@ export const videoRule = ({
   wifiHold: !allowCellular && isMeteredNetwork(network),
 });
 
-/** Pause all always; the Wi-Fi rule only where native cannot hold them itself. */
+/** Pause all always; the Wi-Fi rule only where native cannot hold it. */
 export const parkReason = (
   rule: VideoRule,
   nativeRule: boolean,
@@ -39,7 +41,10 @@ export interface NetworkPlan {
   restart: string[];
 }
 
-/** A download the user paused stays paused; one parked by a rule comes back once no rule holds it. */
+/**
+ * A download the user paused stays paused; one parked by a rule comes back once
+ * no rule holds it.
+ */
 export const planNetwork = ({
   rule,
   nativeRule,
@@ -55,7 +60,7 @@ export const planNetwork = ({
   parked: readonly { itemId: string; reason: ParkReason }[];
   cellularChanged: boolean;
   metered: boolean;
-  /** Until the metered spell has lasted, the plan neither parks nor puts back. */
+  /** Until the metered spell lasts, the plan neither parks nor puts back. */
   wifiSettled?: boolean;
 }): NetworkPlan => {
   const reason = parkReason(rule, nativeRule);
@@ -79,7 +84,10 @@ export const planNetwork = ({
   };
 };
 
-/** NetInfo can report Wi-Fi as metered for a moment, and parking restarts a video from 0: act only after `settleMs`. */
+/**
+ * NetInfo can report Wi-Fi as metered for a moment, and parking restarts a
+ * video from 0: act only after `settleMs`.
+ */
 export const wifiSettled = (
   meteredSince: number | null,
   now: number,

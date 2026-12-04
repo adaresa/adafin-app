@@ -1,4 +1,4 @@
-// Failed video downloads kept for Retry: the engine forgets a failure after a few seconds.
+// Failed video downloads kept for Retry: the engine forgets them in seconds.
 import type {
   BaseItemDto,
   MediaSourceInfo,
@@ -43,7 +43,7 @@ const write = (next: FailedVideoEntry[]) => {
   for (const listener of listeners) listener();
 };
 
-/** One that cannot start (no stream, no space, an error) shows as failed again. */
+/** One that cannot start (no stream, no space, an error) fails again. */
 export const retryFailedVideo = async (
   entry: FailedVideoEntry,
   startAgain: (entry: FailedVideoEntry) => Promise<string>,
@@ -94,7 +94,7 @@ export const failedVideos = {
     if (!entries.some((entry) => entry.itemId === itemId)) return;
     write(entries.filter((entry) => entry.itemId !== itemId));
   },
-  /** Failures from `since` on were the network going away: they wait for `kind` instead. */
+  /** Failures since `since` were the network going; they wait for `kind`. */
   markWaiting(kind: "wifi" | "network", since: number) {
     let changed = false;
     const next = entries.map((entry) => {

@@ -1,8 +1,8 @@
 /**
- * The offline chapters index, in MMKV. Each record's `owner` is the server's
- * ID (not its URL, so a home and a remote address are one account) and the
- * user's ID; only the signed-in account's records are ever shown or read.
- * A record holds a job, a committed copy, or both while a new edition downloads.
+ * The offline chapters index, in MMKV. Each record's `owner` is the server's ID
+ * (not its URL, so a home and a remote address are one account) and the user's
+ * ID; only the signed-in account's records are ever shown or read. A record
+ * holds a job, a committed copy, or both while a new edition downloads.
  */
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
@@ -211,7 +211,7 @@ export const downloadStatus = (
 const isStale = (copy: ChapterCopy | undefined, chapter: Chapter) =>
   Boolean(copy?.version && chapter.version && copy.version !== chapter.version);
 
-/** Undefined when nothing changes; a list without counts keeps the known one. */
+/** Undefined if nothing changes; a list without counts keeps the known one. */
 export const reconcileRecord = (
   record: DownloadRecord,
   chapter: Chapter,

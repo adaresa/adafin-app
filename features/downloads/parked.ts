@@ -1,6 +1,7 @@
 /**
- * The video engine's pause, built from outside it: parking moves the pending record here (MMKV) first, then cancels
- * the transfer, so the engine's handlers leave the files the start wrote. Resuming re-enqueues it from byte 0.
+ * The video engine's pause, built from outside it: parking moves the pending
+ * record here (MMKV) first, then cancels the transfer, so the engine's handlers
+ * leave the files the start wrote. Resuming re-enqueues it from byte 0.
  */
 import { PARKED_VIDEO_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import { BackgroundDownloader } from "@/modules";
@@ -106,8 +107,9 @@ const dropProcess = (itemId: string) => {
 };
 
 /**
- * False when a start still writing its assets has no record yet (it is parked at its started event). `taskId` wins
- * over the record's: a started event can come before the engine writes it down.
+ * False when a start still writing its assets has no record yet (it is parked
+ * at its started event). `taskId` wins over the record's: a started event can
+ * come before the engine writes it down.
  */
 export const parkVideo = (
   itemId: string,
@@ -142,7 +144,8 @@ export const parkVideo = (
   if (task !== undefined && task !== -1) {
     BackgroundDownloader.cancelDownload(task);
   }
-  // One still in native's queue has no task yet; cancelling by URL is harmless for a started one.
+  // One still in native's queue has no task yet; cancelling by URL is harmless
+  // for a started one.
   BackgroundDownloader.cancelQueuedDownload(record.inputUrl);
   dropProcess(itemId);
   writeInfoLog(`Video download parked (${reason})`);
@@ -175,7 +178,10 @@ const headersFor = (url: string) =>
   getJellyfinHeadersForUrl(url, store.get(apiAtom)?.basePath) ??
   getHeadersForUrl(url, {});
 
-/** A download started again in the meantime owns the record and files; the parked copy is only forgotten. */
+/**
+ * A download started again in the meantime owns the record and files; the
+ * parked copy is only forgotten.
+ */
 export const resumeVideo = async (itemId: string): Promise<boolean> => {
   const entry = entries[itemId];
   if (!entry) return false;
@@ -195,7 +201,7 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
       : [...prev, jobFromRecord(record)],
   );
   try {
-    // Native staged the cancelled transfer away from the destination and removed it.
+    // Native staged the cancelled transfer elsewhere and removed it.
     const taskId = await BackgroundDownloader.enqueueDownload(
       record.inputUrl,
       uriToFilePath(pendingDownloadFileUri(record)),

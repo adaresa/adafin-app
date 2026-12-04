@@ -80,7 +80,7 @@ type Images = {
   ) => Pick<CardImage, "uri" | "headers">;
 };
 
-/** Artwork for the hub's titles and jobs; Search's offline results use it too. */
+/** Artwork for the hub's titles and jobs; Search's offline results too. */
 export const useDownloadImages = (): Images => {
   const api = useAtomValue(apiAtom);
   const session = useAtomValue(manhwaSessionAtom);
@@ -420,7 +420,7 @@ export function DownloadsScreen() {
 
   return (
     <OfflineModeProvider isOffline={true}>
-      {/* No artwork wash; the scene still gives Android's glass its blur target. */}
+      {/* No wash; the scene still gives Android's glass its blur target. */}
       <GlassScene
         style={styles.scene}
         backdrop={<View style={styles.canvas} />}

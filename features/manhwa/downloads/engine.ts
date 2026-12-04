@@ -72,7 +72,7 @@ export interface EngineDeps {
 export interface DownloadProgress {
   done: number;
   total: number;
-  /** From the page list's sizes; absent until it loads or if a page has none. */
+  /** From the page list's sizes; absent until it loads or a page has none. */
   bytes?: { done: number; total: number };
 }
 
