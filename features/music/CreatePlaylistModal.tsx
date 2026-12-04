@@ -1,6 +1,4 @@
 import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
   BottomSheetModal,
   BottomSheetTextInput,
   BottomSheetView,
@@ -17,6 +15,7 @@ import { ActivityIndicator, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
+import { renderSheetBackdrop } from "@/features/music/sheet";
 import { useCreatePlaylist } from "@/hooks/usePlaylistMutations";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 
@@ -56,17 +55,6 @@ export const CreatePlaylistModal: React.FC<Props> = ({
     [setOpen],
   );
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
-
   const handleCreate = useCallback(async () => {
     if (!name.trim()) return;
 
@@ -90,7 +78,7 @@ export const CreatePlaylistModal: React.FC<Props> = ({
       index={0}
       snapPoints={snapPoints}
       onChange={handleSheetChanges}
-      backdropComponent={renderBackdrop}
+      backdropComponent={renderSheetBackdrop}
       handleIndicatorStyle={{
         backgroundColor: "white",
       }}

@@ -22,15 +22,11 @@ import { EVENT_LABELS } from "./eventLabels";
 import { NotificationPauseRow } from "./NotificationPauseRow";
 import { NotificationPermissionBanner } from "./NotificationPermissionBanner";
 
-/** The small print under a group. */
 const footer = (text: string) => (
   <Text className='text-xs text-neutral-500'>{text}</Text>
 );
 
-/**
- * What the signed in person gets from this server: a pause, then the events by theme. The
- * plugin only describes what can reach them, so a group with nothing in it is not shown.
- */
+// The plugin only describes what can reach the user, so an empty group is not shown.
 export const NotificationsSettings: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -76,8 +72,7 @@ export const NotificationsSettings: React.FC = () => {
     );
   }
 
-  // An event this build has no name for, from a newer plugin, is left out. The changes still
-  // send it back as it was.
+  // An event this build has no name for is left out, but sent back as it was.
   const family = (name: string) =>
     mine.events.filter(
       (event) => event.family === name && EVENT_LABELS[event.key],

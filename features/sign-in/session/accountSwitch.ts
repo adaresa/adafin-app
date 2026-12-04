@@ -9,11 +9,9 @@ import {
 import { logSeerrClearFailure } from "./signInErrors";
 
 /**
- * The address a saved account signs in at. An end still on its way would end
- * the new session too, so it is waited for before the move, which takes the
- * custom headers it goes out with. A server saved under /emby or /mediabrowser
- * moves to its root while the saved address still answers and can vouch for
- * it: on Jellyfin 12 it answers nothing.
+ * The address a saved account signs in at. A pending session end is waited for
+ * first, or it would end the new session too. A server saved under /emby or
+ * /mediabrowser moves to its root, which Jellyfin 12 needs.
  */
 export async function savedAccountAddress(
   savedServerUrl: string,
@@ -34,12 +32,10 @@ export function sessionEndsSettledOnBoth(
 }
 
 /**
- * Drops what the previous account left: its cache, the plugin sign-ins and its
- * Seerr session. Its other plugin settings stay until the sign-in's refresh
- * replaces them in one write: cleared now, a tab they turn on would go and come
- * back, which takes the app down on Apple TV. Seerr is not awaited: what it
- * clears is gone before it returns, and waiting would let the previous
- * account's Seerr sign-in finish and hand its session over again.
+ * Drops the previous account's cache, plugin sign-ins and Seerr session. Other
+ * plugin settings stay until the refresh replaces them: a tab that goes and
+ * comes back takes the app down on Apple TV. Seerr is not awaited, or the old
+ * account's Seerr sign-in could finish and hand its session over again.
  */
 export function forgetPreviousAccount(
   queryClient: QueryClient,

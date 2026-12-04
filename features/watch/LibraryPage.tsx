@@ -55,7 +55,6 @@ import {
 import { useTVLibrarySheets } from "./library/useTVLibrarySheets";
 import { renderTVLibraryItem, TVLibraryView } from "./TVLibraryView";
 
-/** A library's grid, its tabs, filters, sort and letter jump. */
 export const LibraryPage = () => {
   const searchParams = useLocalSearchParams() as {
     libraryId: string;
@@ -88,8 +87,7 @@ export const LibraryPage = () => {
 
   const { orientation } = useOrientation();
 
-  // Fallback for newly added content; the LibraryChanged socket event is the
-  // primary path.
+  // Fallback for new content; the LibraryChanged socket event is the primary path.
   useRefreshLibraryOnFocus();
 
   const { t } = useTranslation();
@@ -148,19 +146,16 @@ export const LibraryPage = () => {
     staleTime: 60 * 1000,
   });
 
-  // Collections and playlists that hold items of this library (Jellyfin 12).
   const { tabs, activeTab, setActiveTab } = useLibraryTabs(library);
   const hasTabs = tabs.length > 1;
   const hasFilterBar = libraryTabUsesFilterBar(activeTab);
 
-  // Offered on Jellyfin 12+ and movie, show or mixed libraries. That gates
-  // the buttons and Filters2, not what is sent: waiting for the version would
-  // send a first, unfiltered request on a cold cache.
+  // The version gates the buttons, not what is sent: waiting for it would send a first,
+  // unfiltered request on a cold cache.
   const languageFilters = useLanguageFilters(library);
   const serverVersion = useServerVersion();
 
-  // The TV sheet's ratings (the phone chip reads the same query itself). A
-  // saved pick the server no longer lists stays, so it can be taken back.
+  // A saved rating the server no longer lists stays, so it can be taken back.
   const officialRatingOptions = useOfficialRatingOptions(
     libraryId,
     library?.CollectionType,
@@ -172,7 +167,6 @@ export const LibraryPage = () => {
     [officialRatingOptions, selectedOfficialRatings],
   );
 
-  // Only a TV library has episodes still to air.
   const showUpcoming = library?.CollectionType === "tvshows";
   const openUpcoming = useCallback(() => {
     router.push({
@@ -190,9 +184,8 @@ export const LibraryPage = () => {
     });
   }, [library]);
 
-  // A See-All detail deep-linked on top of the libraries index collapses the
-  // stack to itself: the native bottom tab auto-pops [index, detail] back to
-  // the index ~0.5 s after opening. Back is handled by the interceptor above.
+  // Opened from See All, the stack collapses to this screen: the native bottom tab
+  // pops [index, detail] back to the index ~0.5 s after opening.
   const didCollapseRef = useRef(false);
   useEffect(() => {
     if (!Platform.isTV || fromSeeAll !== "true" || didCollapseRef.current)
@@ -235,8 +228,7 @@ export const LibraryPage = () => {
     serverVersion,
   });
 
-  // Playlists listed under a library hold its videos, so they open as a grid
-  // rather than on the music playlist screen, the way TV opens every playlist.
+  // A library's playlists hold its videos, so they open as a grid, not on the music screen.
   const openPlaylistAsGrid = useCallback(
     (item: BaseItemDto) => {
       router.push({
@@ -329,8 +321,7 @@ export const LibraryPage = () => {
     ],
   );
 
-  // Shared with the phone's ResetFiltersButton, so sort and order can't be
-  // forgotten on one path.
+  // Shared with the phone's ResetFiltersButton, so sort and order can't be forgotten on one path.
   const { hasActiveFilters, resetAllFilters } = useFilterReset(libraryId);
 
   const { tvFilterGroups, tvFocusRequest, showTVSheet } = useTVLibrarySheets({
@@ -368,14 +359,12 @@ export const LibraryPage = () => {
   // The tabs and the filter bar, which the letter rail has to start below.
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
 
-  // Play All and Shuffle (hooks/useLibraryPlayQueue.test.tsx). The queue is
-  // the items tab's list: no player opens collections one after another.
+  // No player opens collections one after another: the queue is the items tab's list.
   const { playAll, shuffle, isStarting } = useLibraryPlayQueue(libraryFilter);
   const canQueue =
     hasFilterBar && !!library && isQueueableLibrary(library.CollectionType);
   const isEmpty = flatData.length === 0;
-  // The header's one right-hand slot. A show library gets Upcoming and is
-  // never queueable. TV has no header: its buttons sit in the toolbar.
+  // A show library gets Upcoming and is never queueable; TV's buttons sit in its toolbar.
   useEffect(() => {
     if (Platform.isTV) return;
     navigation.setOptions({
@@ -407,9 +396,8 @@ export const LibraryPage = () => {
     isStarting,
   ]);
 
-  // With tabs, and always on TV, the header stays mounted while the list
-  // loads: remounting it would drop the TV focus of the tab or sheet button
-  // just pressed. Without its filters the query has not started yet.
+  // With tabs, and on TV, the header stays mounted while the list loads: remounting it
+  // would drop the focus of the button just pressed.
   if (
     isLibraryLoading ||
     !ownFilters ||

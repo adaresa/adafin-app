@@ -13,10 +13,6 @@ import { isAbortLikeError } from "@/utils/errors";
 import { writeErrorLog } from "@/utils/log";
 import { createStreamystatsApi } from "@/utils/streamystats";
 
-/**
- * The TV search page's requests. The phone's Search asks Jellyfin itself
- * (useSearchData); the TV keeps the Streamystats and Marlin engines.
- */
 export interface TVSearchArgs {
   api: Api | null;
   userId: string | undefined;
@@ -25,7 +21,6 @@ export interface TVSearchArgs {
   signal?: AbortSignal;
 }
 
-/** Jellyfin's own search for one kind of item. */
 const jellyfinSearch = async (
   api: Api,
   { userId, query, types, signal }: Omit<TVSearchArgs, "api">,
@@ -37,7 +32,6 @@ const jellyfinSearch = async (
       includeItemTypes: types,
       recursive: true,
       userId,
-      // For the sort by date added.
       fields: [ItemFields.DateCreated],
     },
     { signal },
@@ -45,7 +39,6 @@ const jellyfinSearch = async (
   return (searchApi.data.Items as BaseItemDto[]) || [];
 };
 
-/** The items behind the ids an outside engine answered with. */
 const itemsByIds = async (
   api: Api,
   ids: string[],
@@ -62,7 +55,6 @@ const itemsByIds = async (
   return (response.data.Items as BaseItemDto[]) || [];
 };
 
-/** A search through the engine picked in the settings. */
 export const searchWithEngine = async (
   args: TVSearchArgs,
   settings: Settings | null | undefined,
@@ -105,8 +97,7 @@ export const searchWithEngine = async (
         signal,
       );
 
-      // searchIds answers with every list, empty when the server's body has
-      // none (utils/streamystats/api.test.ts).
+      // searchIds answers with every list, empty when the server's body has none.
       const allIds: string[] = [
         ...response.data.movies,
         ...response.data.series,
@@ -143,8 +134,7 @@ export const searchWithEngine = async (
 
     return await itemsByIds(api, ids, signal);
   } catch (error) {
-    // Aborted requests are routine; anything else would render as
-    // "no results" with no trace of the failure.
+    // Anything but an abort would otherwise render as "no results" with no trace.
     if (!isAbortLikeError(error)) {
       writeErrorLog("Search request failed", error);
     }
@@ -152,7 +142,6 @@ export const searchWithEngine = async (
   }
 };
 
-/** Music, always through Jellyfin: Streamystats does not index it. */
 export const searchMusic = async (
   args: TVSearchArgs,
 ): Promise<BaseItemDto[]> => {

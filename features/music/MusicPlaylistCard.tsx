@@ -29,7 +29,6 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
     [api, playlist],
   );
 
-  // Fetch playlist tracks to check download status
   const { data: tracks } = useQuery({
     queryKey: ["playlist-tracks-status", playlist.Id, user?.Id],
     queryFn: async () => {
@@ -44,7 +43,6 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Calculate download status
   const downloadStatus = useMemo(() => {
     if (!tracks || tracks.length === 0) {
       return { downloaded: 0, total: playlist.ChildCount || 0 };
@@ -102,7 +100,6 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
           {playlist.ChildCount} tracks
         </Text>
       </View>
-      {/* Download status indicator */}
       {allDownloaded ? (
         <Ionicons
           name='checkmark-circle'

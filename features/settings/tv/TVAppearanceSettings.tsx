@@ -6,7 +6,6 @@ import { APP_LANGUAGES } from "@/i18n";
 import { TVTypographyScale, useSettings } from "@/utils/atoms/settings";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
-/** The Appearance section (display size, language, Home rows) and the client-side Plugins. */
 export function TVAppearanceSettings() {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();

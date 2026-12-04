@@ -39,7 +39,7 @@ export const serverLine = (basePath?: string, name?: string) => {
   try {
     host = new URL(basePath).host || basePath;
   } catch {
-    // Not a URL we can parse: show it as it is.
+    // Not a URL: shown as it is.
   }
   return name && name !== host && name !== basePath
     ? `${name} · ${host}`
@@ -47,10 +47,7 @@ export const serverLine = (basePath?: string, name?: string) => {
 };
 
 /**
- * The account sheet: who is signed in to which server, switching account or
- * server, and Favorites, Watchlists, custom links, Sessions, Settings, About.
- * Downloads' settings get a page of their own. The sheet is the root of the
- * modal `(account)` stack, so these pages open inside it; Favorites and
+ * The account sheet, root of the modal `(account)` stack; Favorites and
  * Watchlists open in the Watch tab instead.
  */
 export function AccountScreen() {
@@ -67,13 +64,10 @@ export function AccountScreen() {
     (server) => server.address === api?.basePath,
   )?.name;
 
-  // A Watch page opened from here has Watch's root under it (the anchor),
-  // so it has a back button and the tab is not left stuck on it.
+  // The anchor puts the tab's root under the page, so it has a back button.
   const openInWatch = (
     href: typeof WATCH_FAVORITES_HREF | typeof WATCH_WATCHLISTS_HREF,
   ) => router.navigate(href, { withAnchor: true });
-  // Your requests live in Search; the same anchor gives them Search's
-  // root to go back to.
   const openRequests = () =>
     router.navigate(SEARCH_REQUESTS_HREF, { withAnchor: true });
 

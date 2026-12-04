@@ -34,11 +34,10 @@ export interface MusicCastRemoteView {
 
 interface SentQueue {
   id: number;
-  /** The account that sent it. */
   owner: string | null;
   queue: BaseItemDto[];
   startIndex: number;
-  /** The play session on the receiver when the queue was sent: its status is the media being replaced. */
+  /** The receiver's play session when sent: a status of it is the media being replaced. */
   replacedPlaySession: string | null;
   /** What the receiver had before, put back if this cast does not start. */
   previous: SentQueue | null;
@@ -51,7 +50,7 @@ interface UseMusicCastRemoteOptions {
   ownerKey: string | null;
   /** Whether a Cast session is connected, whatever the phone's own network does. */
   connected: boolean;
-  /** The session ended while the receiver had the queue: where it was, for the phone to take it back. */
+  /** The session ended with the queue on the receiver: hand it back to the phone. */
   onHandBack: (view: MusicCastRemoteView) => void;
 }
 
@@ -63,11 +62,8 @@ const PLAYING_STATES: readonly string[] = [
 
 const TICKS_PER_SECOND = 10_000_000;
 
-/**
- * Where an item the receiver reports sits in the queue. The status names the
- * item, not its place, so a track queued twice resolves to the copy at the
- * place last shown, else the next one after it, else the last one before.
- */
+// The status names the item, not its place: a track queued twice resolves to the copy
+// last shown, else the next one after it, else the last one before.
 const placeOf = (
   queue: BaseItemDto[],
   itemId: string | null,
@@ -85,11 +81,7 @@ const placeOf = (
   return -1;
 };
 
-/**
- * While a Cast session plays the queue the phone sent, the receiver is the
- * player: the music player shows what it plays and where, and its transport
- * drives it, so the phone stays silent.
- */
+/** While a Cast session plays the queue the phone sent, the receiver is the player and the phone stays silent. */
 export const useMusicCastRemote = ({
   api,
   userId,
@@ -103,7 +95,6 @@ export const useMusicCastRemote = ({
   const [sent, setSent] = useState<SentQueue | null>(null);
   const sentCount = useRef(0);
 
-  // A queue another account sent is not this account's to show or hand back.
   const current = sent && sent.owner === ownerKey ? sent : null;
   const media = parseReceiverCustomData(status?.mediaInfo?.customData);
   // A status of the media the queue replaced says nothing about the queue yet.
@@ -121,23 +112,18 @@ export const useMusicCastRemote = ({
   if (current && index >= 0) shown.current = { id: current.id, index };
   const reported = fresh && index >= 0;
 
-  // Once the receiver has played the queue, a status without it no longer
-  // means the queue is loading. Media another sender loaded carries none of
-  // the receiver's own data; no media at all is the queue gone with the
-  // session still up.
+  // After the receiver first reports the queue, a status without it is no longer loading:
+  // another sender's media, or the queue gone with the session still up.
   const reportedId = useRef<number | null>(null);
   if (current && reported) reportedId.current = current.id;
   const wasReported = current !== null && reportedId.current === current.id;
   const foreignMedia =
     wasReported && !!status?.mediaInfo && media.playSessionId === null;
   const gone = wasReported && !fresh && !foreignMedia;
-  // Stopped from the TV's remote, or at the end of the queue, the receiver
-  // reports the track it stopped on as idle: its media session is over, and a
-  // play there does nothing until it is sent the queue again.
+  // Stopped from the TV or at the queue's end, the receiver reports idle until sent the queue again.
   const idle = reported && status?.playerState === CastMediaPlayerState.IDLE;
 
-  // The status gives the position only when something changes: in between,
-  // the position counts on from it while the receiver plays.
+  // The status gives the position only on changes; it counts on from there while playing.
   const statusSeen = useRef<{ status: typeof status; at: number }>({
     status: null,
     at: 0,
@@ -158,8 +144,7 @@ export const useMusicCastRemote = ({
     return () => clearInterval(timer);
   }, [playing]);
 
-  // What the phone takes back when the session ends: the last place the
-  // receiver reported, not a cast still loading.
+  // Taken back at the session's end: the last reported place, not a cast still loading.
   const lastView = useRef<MusicCastRemoteView | null>(null);
 
   let view: MusicCastRemoteView | null = null;
@@ -183,7 +168,6 @@ export const useMusicCastRemote = ({
         queue: current.queue,
         queueIndex,
         currentTrack,
-        // Until the receiver reports on the queue, it is loading it.
         isPlaying: reported
           ? PLAYING_STATES.includes(status?.playerState ?? "")
           : true,
@@ -195,8 +179,7 @@ export const useMusicCastRemote = ({
 
   if (connected && reported && view) lastView.current = view;
 
-  // A film cast from its page, or another sender's media, replaced the queue;
-  // or the account switched under it.
+  // A film cast from its page or another sender replaced the queue, or the account switched.
   const replaced =
     connected && ((fresh && !!media.itemId && index < 0) || foreignMedia);
   const foreign = sent !== null && sent.owner !== ownerKey;
@@ -206,8 +189,6 @@ export const useMusicCastRemote = ({
     setSent(null);
   }, [replaced, foreign]);
 
-  // As on Spotify: when the session ends, the queue comes back to the phone,
-  // paused where the receiver was.
   const handBack = useRef(onHandBack);
   handBack.current = onHandBack;
   useEffect(() => {
@@ -218,7 +199,6 @@ export const useMusicCastRemote = ({
     if (last) handBack.current(last);
   }, [connected]);
 
-  // What the receiver shows when a queue is sent is the media it replaces.
   const shownPlaySession = media.playSessionId;
   const begin = useCallback(
     (queue: BaseItemDto[], startIndex: number): number => {
@@ -247,13 +227,10 @@ export const useMusicCastRemote = ({
     [api, userId, receiverName],
   );
 
-  // The controls act on the queue only once the receiver plays it: before,
-  // they would pause or skip the media it is replacing.
+  // Until the receiver plays the queue, the controls would act on the media it replaces.
   const reportedRef = useRef(reported);
   reportedRef.current = reported;
-  // A transport call that fails leaves the receiver as it was; the player
-  // keeps showing what the receiver reports. Resolves to what the call
-  // returned, undefined when it did not run or failed.
+  // A failed call leaves the receiver as it was. Resolves to the call's result, undefined if it did not run or failed.
   const transport = useCallback(
     async <T>(
       label: string,
@@ -270,9 +247,7 @@ export const useMusicCastRemote = ({
     [],
   );
 
-  // A command waits for the channel to open, and the account can switch
-  // meanwhile: every message carries credentials, and the receiver signs in
-  // with the last ones it gets, so a command of the old account is not sent.
+  // The receiver signs in with the last credentials it gets: no waiting command of a previous account.
   const ownerKeyRef = useRef(ownerKey);
   ownerKeyRef.current = ownerKey;
   const staleOnSwitch = useCallback(() => {
@@ -313,8 +288,7 @@ export const useMusicCastRemote = ({
       ),
     [transport, session, staleOnSwitch],
   );
-  // A stream the receiver cannot seek in, transcoded music, is reloaded from
-  // the new position, which only the receiver's own Seek does.
+  // Transcoded music cannot be seeked in; only the receiver's own Seek reloads it from the new position.
   const cannotSeekInStream = media.canClientSeek === false;
   const seek = useCallback(
     (position: number) =>
@@ -347,9 +321,7 @@ export const useMusicCastRemote = ({
       )) === true,
     [transport, session, staleOnSwitch],
   );
-  // The receiver appends both at the end of the queue it plays when the
-  // message lands, and so does the queue the player shows: the tracks go to
-  // the queue that was there when they were sent, not to a cast begun since.
+  // The receiver appends to the queue it has when the message lands, not to a cast begun since.
   const enqueue = useCallback(
     (command: "PlayNext" | "PlayLast", items: BaseItemDto[]) =>
       transport("queue", async () => {

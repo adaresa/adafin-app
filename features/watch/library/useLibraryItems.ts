@@ -29,15 +29,9 @@ import {
 } from "./libraryTabs";
 import { flattenPages, nextPageStart } from "./pagedItems";
 
-/** Items per request of the grid; more load as the list is scrolled. */
 const PAGE_SIZE = 36;
-/** How dim the list being left is while a letter jump lands. */
 export const OUTGOING_LIST_OPACITY = 0.4;
 
-/**
- * The library grid's items: the selection it is asked with, the alphabet
- * jump, and the pages loaded so far.
- */
 export const useLibraryItems = ({
   api,
   userId,
@@ -59,11 +53,9 @@ export const useLibraryItems = ({
   sortBy: SortByOption[];
   serverVersion: string | null | undefined;
 }) => {
-  // The filter atoms are global, and the collection or playlist opened from a
-  // tab rewrites them while this screen stays mounted underneath. So the query
-  // runs on the selection this library holds for itself, and a tab that
-  // ignores the filter bar leaves even that out: it would refetch what it
-  // already has and lose its scroll position.
+  // The filter atoms are global, and a collection opened from a tab rewrites them under this
+  // screen, so the query runs on this library's own selection, and a tab without the bar
+  // leaves even that out (it would refetch and lose its scroll position).
   const filterKey =
     hasFilterBar && ownFilters
       ? [
@@ -79,22 +71,18 @@ export const useLibraryItems = ({
         ]
       : [];
 
-  // Identifies the result set on screen; the list is keyed by it, so a new
-  // set starts at the top. Scrolling the old list up does not work on iOS:
-  // offset 0 is behind the transparent header, and a fresh list has no inset.
+  // The list is keyed by this, so a new set starts at the top. Scrolling up fails on iOS:
+  // offset 0 is behind the transparent header.
   const filterSignature = [
     activeTab,
     ...filterKey.map((values) => values.join(",")),
   ].join("|");
 
-  // A letter only applies while the tab and filters match the signature it
-  // was picked under (utils/jellyfin/alphabetJump.test.ts).
   const canJumpToLetter =
     hasFilterBar &&
     sortBy[0] === SortByOption.SortName &&
     supportsNameBounds(serverVersion);
-  // `serial` tells one jump from the next, the same letter again included,
-  // so every jump starts the list over through its key.
+  // `serial` makes every jump, the same letter again included, restart the list through its key.
   const [jump, setJump] = useState<{
     letter: string;
     scope: string;
@@ -119,8 +107,7 @@ export const useLibraryItems = ({
     [jumpLetter, ownFilters?.sortOrder],
   );
 
-  // The grid and the Play All / Shuffle queue are both built from this, so
-  // they cannot drift apart. Null until the library has a selection of its own.
+  // The grid and the Play All queue both build from this, so they cannot drift apart.
   const libraryFilter = useMemo(
     (): LibraryItemsFilter | null =>
       ownFilters && {
@@ -149,8 +136,6 @@ export const useLibraryItems = ({
     }): Promise<BaseItemDtoQueryResult | null> => {
       if (!api || !library || !libraryFilter) return null;
 
-      // A collections or playlists tab swaps the filter bar's part, and the
-      // item type, for its own.
       const itemsQuery = buildLibraryItemsQuery(libraryFilter);
       const response = await getLibraryApi(api).getItems(
         {
@@ -166,7 +151,6 @@ export const useLibraryItems = ({
           imageTypeLimit: 1,
           fields: ["PrimaryImageAspectRatio", "SortName"],
         },
-        // Off the items tab the language filters apply as little as genres.
         hasFilterBar ? libraryLanguageOptions(libraryFilter) : undefined,
       );
 
@@ -183,20 +167,17 @@ export const useLibraryItems = ({
         activeTab,
         ...filterKey,
         jumpParams,
-        // Which sort key goes to the server can depend on its version.
         serverVersion,
       ],
       queryFn: fetchItems,
-      // A jump keeps the list on screen until the new page lands: the loader
-      // would unmount it, and on TV take the focus off the pressed letter.
+      // The loader would unmount the list, and on TV take the focus off the pressed letter.
       placeholderData: jumpLetter ? keepPreviousData : undefined,
       getNextPageParam: nextPageStart,
       initialPageParam: 0,
       enabled: !!api && !!userId && !!library && !!libraryFilter,
     });
 
-  // With a letter chosen, a first fetch is a jump landing and the outgoing
-  // list is dimmed. The tab counts share the key prefix and are no list.
+  // The tab counts share the key prefix and are no list.
   const isFirstFetch =
     useIsFetching({
       queryKey: ["library-items", libraryId],

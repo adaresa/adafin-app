@@ -17,29 +17,20 @@ export const LIBRARY_TAB_LABEL_KEYS: Record<LibraryTab, string> = {
   playlists: "library.tabs.playlists",
 };
 
-/**
- * Marks a tab's count among a library's item queries. The counts sit under
- * "library-items" on purpose, so a library change refreshes them with the
- * grid; whatever asks about the grid's own requests tells them apart by this.
- */
+// The counts sit under "library-items" on purpose, so a library change refreshes them with
+// the grid; this marker tells them apart from the grid's pages.
 export const LIBRARY_TAB_COUNT_KEY = "tab-count";
 
-/** Whether a "library-items" query key is a tab's count and not a grid page. */
 export const isLibraryTabCountQueryKey = (queryKey: readonly unknown[]) =>
   queryKey[2] === LIBRARY_TAB_COUNT_KEY;
 
-/**
- * The tabs a library can have next to its own items, before knowing whether
- * they hold anything. Which library type gets which follows jellyfin-web
- * (jellyfin-web#7939, #7946).
- */
+// Which library type gets which tab follows jellyfin-web.
 export const getLibraryContainerTabs = (
   library: Library,
   serverVersion?: string | null,
 ): LibraryTab[] => {
   if (!supportsLibraryCollectionsAndPlaylists(serverVersion)) return [];
-  // This screen also opens a playlist by its id on TV: only a real library
-  // has tabs, and a mixed library is a CollectionFolder without a type.
+  // TV also opens a playlist here by its id; a mixed library is a CollectionFolder without a type.
   if (library.Type !== "CollectionFolder") return [];
 
   switch (library.CollectionType ?? "unknown") {
@@ -56,12 +47,7 @@ export const getLibraryContainerTabs = (
   }
 };
 
-/**
- * The tabs to draw: the library's own items, then every container tab that
- * holds something. A count that has not answered yet hides its tab, so a tab
- * never shows up only to disappear. One tab alone is no choice, the caller
- * draws no control for it.
- */
+// A count that has not answered yet hides its tab, so a tab never shows up only to disappear.
 export const getVisibleLibraryTabs = (
   containerTabs: LibraryTab[],
   counts: Partial<Record<LibraryTab, number>>,
@@ -70,17 +56,12 @@ export const getVisibleLibraryTabs = (
   ...containerTabs.filter((tab) => (counts[tab] ?? 0) > 0),
 ];
 
-/**
- * What tells one tab's request from another's. The list and the count that
- * decides whether a tab shows both use it, so they cannot disagree.
- */
+// The list and the count that decides whether a tab shows both use this, so they cannot disagree.
 export const getLibraryTabQuery = (
   tab: LibraryTab,
   library: Library,
   isTV: boolean,
 ): { includeItemTypes?: BaseItemKind[]; mediaTypes?: MediaType[] } => {
-  // The items tab asks for one type when the library has one: the underlying
-  // directory sometimes holds other types, and they should not show.
   const itemType: BaseItemKind | undefined =
     tab === "collections"
       ? "BoxSet"
@@ -99,7 +80,6 @@ export const getLibraryTabQuery = (
   };
 };
 
-// The part of an items request the filter bar decides.
 const FILTER_BAR_KEYS = [
   "sortBy",
   "sortOrder",
@@ -115,17 +95,11 @@ type FilterBarQuery = Pick<
   (typeof FILTER_BAR_KEYS)[number]
 >;
 
-/** The filter bar belongs to the items tab, see `getLibraryTabFilters`. */
 export const libraryTabUsesFilterBar = (tab: LibraryTab) => tab === "items";
 
-/**
- * What the filter bar adds to a tab's request, taken from the request built
- * for the bar (buildLibraryItemsQuery), so a new filter cannot be left behind.
- * Its genres, official ratings, years and tags are those of the library's own
- * items and say nothing about a collection or a playlist, so the bar is hidden
- * on those tabs and none of it applies: with a saved genre filter they would
- * otherwise open empty. They are sorted by name.
- */
+// Taken from buildLibraryItemsQuery's request, so a new filter cannot be left behind. The bar's
+// choices describe the library's own items, so on the other tabs none applies (a saved genre
+// filter would open them empty).
 export const getLibraryTabFilters = (
   tab: LibraryTab,
   filterBar: FilterBarQuery,

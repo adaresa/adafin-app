@@ -14,27 +14,17 @@ import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
-// Labeled Native vs Classic, not "MPV": both players run the same MPV
-// engine, the choice is only which controls layer renders. The mpv/exoplayer
-// keys stay reserved for the Android TV selector, where they really do name
-// engines.
+// Not "MPV": both run the MPV engine, only the controls layer differs.
 const PLAYER_OPTIONS: { key: string; value: VideoPlayer }[] = [
   { key: "home.settings.video_player.native", value: VideoPlayer.Native },
   { key: "home.settings.video_player.classic", value: VideoPlayer.MPV },
 ];
 
-/**
- * Lets iPhone users choose between the fully-native iOS player (the
- * default) and the MPV-based player. Renders nothing on platforms where
- * the native player doesn't ship.
- */
 export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
   const { settings, updateSettings } = useSettings();
   const { t } = useTranslation();
 
-  // Display the EFFECTIVE choice: an unset preference resolves to Native
-  // on iPhone, so the row never shows a stale "MPV" for users who never
-  // picked anything.
+  // The effective choice: unset resolves to Native on iPhone.
   const activePlayer = getActiveVideoPlayer(settings);
 
   const playerOptionGroups = useMemo(

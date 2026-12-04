@@ -7,10 +7,7 @@ import type { SyncPlayQueueItem } from "./types";
 
 const VIDEO_TYPES = new Set(["Movie", "Episode", "Video", "MusicVideo"]);
 
-/**
- * The ids a group can queue from what a page holds: its one video, or the
- * episodes of a season or a show. Missing episodes have nothing to play.
- */
+/** Ids a group can queue from a page: its one video, or a season's or show's episodes, missing ones left out. */
 export const syncPlayQueueIds = (
   items: (BaseItemDto | null | undefined)[],
 ): string[] =>
@@ -24,11 +21,7 @@ export const syncPlayQueueIds = (
     .slice(0, SYNCPLAY_QUEUE_ADD_LIMIT)
     .map((item) => item.Id);
 
-/**
- * The videos behind a queue, as one string: each id once, in an order that
- * does not follow the queue's. A reorder, or a second copy of a video, is
- * then no reason to look anything up again.
- */
+/** The queue's videos as one key: each id once, order-free, so a reorder or a repeat needs no new lookup. */
 export const syncPlayLookupKey = (playlist: SyncPlayQueueItem[]): string =>
   [...new Set(playlist.map((entry) => entry.ItemId))].sort().join(",");
 

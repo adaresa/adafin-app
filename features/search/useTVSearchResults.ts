@@ -26,11 +26,6 @@ import {
 } from "./searchSort";
 import { searchMusic, searchWithEngine } from "./tvSearchEngines";
 
-/**
- * The TV page's Library results, one query per section, in the order
- * picked. The people and studio requests are covered by
- * utils/jellyfin/search.test.ts.
- */
 export const useTVLibrarySearch = ({
   api,
   userId,
@@ -86,11 +81,10 @@ export const useTVLibrarySearch = ({
     enabled: on,
   });
 
-  // Jellyfin's own search asks the Persons API, which can leave the musicians
-  // out. Marlin and Streamystats rank people themselves.
+  // Jellyfin's Persons API can leave the musicians out. Marlin and Streamystats
+  // rank people themselves.
   const { data: actorsFound, isFetching: l8 } = useQuery({
-    // The version picks between two ways of leaving the musicians out, which
-    // do not answer alike.
+    // The version picks between two ways of leaving the musicians out.
     queryKey: ["search", "actors", searchEngine, query, serverVersion],
     queryFn: ({ signal }) =>
       searchEngine === "Jellyfin"
@@ -172,10 +166,6 @@ export const useTVLibrarySearch = ({
   return { results, noResults, loading };
 };
 
-/**
- * Seerr's answers for the TV page's Discover tab, sorted as the phone sorts
- * them, and its rows while nothing is typed.
- */
 export const useTVSeerrSearch = ({
   seerrApi,
   query,
@@ -252,7 +242,6 @@ export const useTVSeerrSearch = ({
   return { movies, tv, persons, loading, noResults, discoverSliders };
 };
 
-/** Where a Seerr film or show found on TV opens: its request page. */
 export const seerrTitleRoute = (
   seerrApi: SeerrApi | undefined,
   item: MovieResult | TvResult,

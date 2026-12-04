@@ -26,10 +26,7 @@ import type {
   SyncPlayReadyRequest,
 } from "./types";
 
-/**
- * Following the group's playback: the clock, the server's commands run on
- * the decoder at their time, and the decoder's readiness reported back.
- */
+/** Follows the group's playback: the clock, server commands run on time, readiness reported back. */
 export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
   protected async syncClock() {
     const generation = this.generation;
@@ -99,16 +96,14 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
     )
       return;
     if (command.Command === "Stop") {
-      // Jellyfin's IdleGroupState broadcasts Stop without StateUpdate: this
-      // is the group's idle transition, also for clients with no decoder.
+      // Jellyfin's IdleGroupState sends Stop without StateUpdate: this is the group's idle transition.
       this.update({
         groupState: "Idle",
         group: { ...this.snapshot.group, State: "Idle" },
       });
     }
     if (latest && isSameCommand(latest, command)) {
-      // A duplicate can be the server correcting an inaccurate Ready
-      // report. Apply it again when local state no longer matches.
+      // A duplicate may correct an inaccurate Ready report: apply it again when local state differs.
       if (
         this.pendingCommand ||
         this.scheduled ||
@@ -225,8 +220,7 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
         this.expectedSeek = null;
       }
     } catch {
-      // A cancelled native promise belongs to superseded work, whose successor
-      // keeps membership and readiness. A current playback failure leaves.
+      // A cancelled native promise is superseded work; only a current failure leaves.
       if (current()) {
         this.resetGroup(true);
         this.fail("playback_failed");
@@ -332,9 +326,8 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
   ) {
     const generation = this.generation;
     const queueGeneration = this.queueGeneration;
-    // Jellyfin changes the group's state as each request arrives: a Ready
-    // overtaking its Buffering can leave everyone waiting on a decoder that
-    // already resumed, so the transitions go over HTTP in order.
+    // Jellyfin applies each request as it arrives: a Ready overtaking its Buffering can leave
+    // everyone waiting on a resumed decoder, so the transitions go over HTTP in order.
     const report = this.readinessReports.then(async () => {
       if (
         this.disposed ||
@@ -413,9 +406,8 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
       this.player &&
       !this.player.getState().isReady
     ) {
-      // An in-place decoder reload must cancel its old native deadline before
-      // load() settles that promise. Keep the authoritative command for the
-      // replacement decoder; a newer server Pause/Seek can supersede it.
+      // An in-place reload must cancel the old native deadline before load() settles it. The
+      // replacement decoder keeps the command; a newer server Pause or Seek can supersede it.
       this.pendingCommand = this.command;
       this.cancelScheduledCommand();
     }
@@ -423,9 +415,8 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
     if (!request || this.reportedBuffering) return;
     this.reportedBuffering = true;
     this.readyPending = true;
-    // Jellyfin re-times the group around a member that stalled while playing
-    // and sends the new Unpause to everyone but that member. This client's
-    // command then describes a timeline the group has left.
+    // Jellyfin re-times the group around a member that stalled and sends the new Unpause to
+    // everyone else, so this client's command describes a timeline the group has left.
     if (this.command?.Command === "Unpause")
       this.staleDriftCommand = this.command;
     this.startReadyTimeout();

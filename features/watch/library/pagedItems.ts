@@ -4,10 +4,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import type { InfiniteData } from "@tanstack/react-query";
 
-/**
- * Where the next page of a library or collection grid starts, or undefined
- * once every item the server counts is loaded.
- */
 export const nextPageStart = (
   lastPage: BaseItemDtoQueryResult | null,
   pages: (BaseItemDtoQueryResult | null)[],
@@ -31,7 +27,6 @@ export const nextPageStart = (
   return undefined;
 };
 
-/** Every item of the pages loaded so far, in order. */
 export const flattenPages = (
   data: InfiniteData<BaseItemDtoQueryResult | null> | undefined,
 ): BaseItemDto[] =>

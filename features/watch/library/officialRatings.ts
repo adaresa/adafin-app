@@ -2,14 +2,8 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemKind } from "@jellyfin/sdk/lib/generated-client/models";
 import { getFilterApi } from "@jellyfin/sdk/lib/utils/api";
 
-/**
- * The official ratings a library's items carry, as the server spells them.
- *
- * `includeItemTypes` is the kind of item the grid lists (getLibraryItemTypes).
- * Without it the server also reports the ratings only seasons or episodes
- * carry, and on Jellyfin 10.11, where the items filter reads each item's own
- * rating, picking one of those empties a Shows library.
- */
+// Without `includeItemTypes` the server also reports ratings only episodes carry, and on
+// Jellyfin 10.11 picking one of those empties a Shows library.
 export const fetchOfficialRatings = async (
   api: Api,
   request: {
@@ -22,11 +16,7 @@ export const fetchOfficialRatings = async (
   return response.data?.OfficialRatings ?? [];
 };
 
-/**
- * The library's ratings plus any selected one it no longer reports, so a saved
- * selection can always be seen and taken back, as the language filters do
- * with withSelectedLanguages.
- */
+// A saved rating the library no longer reports stays, so it can be taken back.
 export const withSelectedRatings = (
   options: string[],
   selected: string[],

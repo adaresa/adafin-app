@@ -9,7 +9,6 @@ import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
 import { cultureChoices } from "./cultureChoices";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
-/** The Audio section: default language, track memory and transcoding. */
 export function TVAudioSettings({ media }: { media: MediaPreferences }) {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();

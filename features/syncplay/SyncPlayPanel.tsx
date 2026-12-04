@@ -12,7 +12,6 @@ import { useSyncPlayQueueItems } from "./useSyncPlayQueueItems";
 
 interface Props {
   seed?: SyncPlaySeed;
-  /** Closes whatever shows the panel, once it has done its job. */
   onClose?: () => void;
   /** A queue entry is being dragged: whatever scrolls the panel should not. */
   onQueueDragChange?: (dragging: boolean) => void;
@@ -21,11 +20,7 @@ interface Props {
 const PLAYING = "#c084fc";
 const SECONDARY = "#9899A1";
 
-/**
- * Everything SyncPlay outside the player: the groups to join and a way to
- * start one, or the group this device is in. The sheet of phones and
- * tablets; TV draws the same thing its own way (TVSyncPlaySheet).
- */
+/** SyncPlay outside the player, on phones and tablets: groups to join or start, or the current one. TV: TVSyncPlaySheet. */
 export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
   const { t } = useTranslation();
   const panel = useSyncPlayPanel(seed);

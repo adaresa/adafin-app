@@ -23,13 +23,7 @@ const range = (summary: Summary | undefined, unit: string) =>
     ? `${summary.median} ${unit} (${summary.min}–${summary.max}, n=${summary.runs})`
     : "–";
 
-/**
- * Settings → About → Performance trace, in builds made with the trace on
- * (constants/PerfTrace.ts): the medians of what was measured, and the raw
- * results to copy or share as JSON. Not translated: only a measuring build
- * shows it. How to measure with it: the knowledge base's on-device
- * performance note.
- */
+// Not translated: only a measuring build (constants/PerfTrace.ts) shows it.
 export function PerfTraceScreen() {
   const insets = useSafeAreaInsets();
   const [version, setVersion] = useState(0);
@@ -37,7 +31,7 @@ export function PerfTraceScreen() {
   const refresh = useCallback(() => setVersion((value) => value + 1), []);
   useFocusEffect(refresh);
 
-  // Read afresh on each render: `version` changes whenever results may have.
+  // `version` changes whenever results may have.
   void version;
   const summary = perfTrace?.summary();
   const results = perfTrace?.results();

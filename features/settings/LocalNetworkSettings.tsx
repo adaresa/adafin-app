@@ -96,8 +96,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
   const { isUsingLocalUrl, currentSSID, connectedToWifi, refreshUrlState } =
     useServerUrl();
 
-  // Connected to Wi-Fi and have permission, but the OS won't reveal the SSID —
-  // on Android this means device Location services are off.
+  // On Android an unrevealed SSID means Location services are off.
   const locationBlocked =
     permissionStatus === "granted" && connectedToWifi && !currentSSID;
 
@@ -107,8 +106,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
 
   const remoteUrl = storage.getString("serverUrl");
   const [config, setConfig] = useState<LocalNetworkConfig>(DEFAULT_CONFIG);
-  // Draft of the URL being typed: persisting every keystroke would run
-  // refreshUrlState on half-typed values; the field commits on blur instead.
+  // Committed on blur: refreshUrlState must not run on half-typed values.
   const [localUrlDraft, setLocalUrlDraft] = useState<string>(
     DEFAULT_CONFIG.localUrl,
   );
@@ -120,8 +118,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
         setConfig(existingConfig);
         setLocalUrlDraft(existingConfig.localUrl);
       } else {
-        // Server without a saved LAN config: reset instead of leaking the
-        // previously selected server's values into it.
+        // Do not carry the previously selected server's values over.
         setConfig(DEFAULT_CONFIG);
         setLocalUrlDraft(DEFAULT_CONFIG.localUrl);
       }
@@ -133,7 +130,6 @@ export function LocalNetworkSettings(): React.ReactElement | null {
       if (!remoteUrl) return;
       setConfig(newConfig);
       updateServerLocalConfig(remoteUrl, newConfig);
-      // Trigger URL re-evaluation after config change
       refreshUrlState();
     },
     [remoteUrl, refreshUrlState],
@@ -155,11 +151,8 @@ export function LocalNetworkSettings(): React.ReactElement | null {
 
   const handleLocalUrlCommit = useCallback(
     (input: string, resolved: boolean) => {
-      // A resolved URL is the one that answered, and "" clears the setting.
-      // Anything else is what was typed, with no server to say what it meant:
-      // it is kept only when it names its scheme. Stored as typed, a bare
-      // `192.168.1.10` became the API base path on home Wi-Fi and crashed the
-      // app at every launch there.
+      // Without a server's answer, only a URL that names its scheme is kept: a bare
+      // 192.168.1.10 as the API base path crashed the app at launch.
       const localUrl =
         resolved || input === "" ? input : getExplicitServerUrl(input);
       if (localUrl === null) {
@@ -167,15 +160,9 @@ export function LocalNetworkSettings(): React.ReactElement | null {
         return;
       }
       saveConfig({ ...config, localUrl });
-      // Kept although nobody answered. The field only says "Server
-      // unreachable", in red and next to the address as it was typed, which
-      // reads as a refusal: show what was stored and say that it was. Only
-      // when the stored value changes, as leaving the field again retries the
-      // probe and commits the same address once more.
-      //
-      // And only once the store holds it: updateServerLocalConfig writes
-      // nothing for a server that is not in the saved list, and "saved" must
-      // not be said about an address that is gone on the next launch.
+      // Kept although nobody answered, so say it was saved: "Server unreachable"
+      // alone reads as a refusal. Only once the store holds it: a server not in the
+      // saved list stores nothing.
       if (
         !resolved &&
         localUrl !== "" &&
@@ -218,8 +205,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
 
   if (!remoteUrl) return null;
 
-  // A local URL saved before the commit above checked it. ServerUrlProvider
-  // does not switch to one, so say why the remote URL stays in use.
+  // ServerUrlProvider does not switch to an unusable saved local URL.
   const localUrlUnusable =
     config.localUrl !== "" && !isHttpUrl(config.localUrl);
 
@@ -243,9 +229,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
 
       {config.enabled && (
         <View className='pt-4'>
-          {/* Not a ListGroup: its card clips whatever sits under the input,
-              and the field's status line and the warning below belong under
-              the box, next to the hint, not inside it. */}
+          {/* Not a ListGroup: its card clips what sits under the input. */}
           <View>
             <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
               {t("home.settings.network.local_url")}

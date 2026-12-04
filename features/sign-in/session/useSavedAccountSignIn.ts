@@ -61,7 +61,6 @@ export function useSavedAccountSignIn(
         throw new Error("Failed to create API instance");
       }
 
-      // The current user validates the token.
       try {
         const response = await getUserApi(apiInstance).getCurrentUser();
 
@@ -83,8 +82,6 @@ export function useSavedAccountSignIn(
           response.data.PrimaryImageTag,
         );
 
-        // Replaces the previous account's plugin settings, or drops them when
-        // the server does not answer.
         await refreshStreamyfinPluginSettings({ atSignIn: true });
       } catch (error) {
         if (axios.isAxiosError(error)) {
@@ -115,7 +112,6 @@ export function useSavedAccountSignIn(
       }
     },
     onError: (error) => {
-      // Expected (a revoked token, an unreachable server): the UI says so.
       console.warn("Quick login failed:", error);
     },
   });

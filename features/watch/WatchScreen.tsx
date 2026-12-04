@@ -3,7 +3,6 @@ import type { Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -31,12 +30,8 @@ import {
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { useWatchData } from "./useWatchData";
-import { watchLibraryHref } from "./WatchLibraryScreen";
+import { BOTTOM_CLEARANCE, watchLibraryHref } from "./WatchLibraryScreen";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
-
-/** A library's glyph in the More libraries list. */
 const LIBRARY_ICON: Record<string, TideIconName> = {
   music: "music",
   homevideos: "video",
@@ -44,17 +39,9 @@ const LIBRARY_ICON: Record<string, TideIconName> = {
   playlists: "list",
 };
 
-/** Where a library opens: `itemRouter`'s routes (music, the library page). */
 const libraryHref = (library: BaseItemDto): Href =>
   itemRouter(library, "(libraries)") as Href;
 
-/**
- * The Watch tab: the chips for
- * Favorites, Watchlists, Collections and Live TV (only those the server has),
- * Up next, a shelf per Movies and Shows library, then the other libraries. A
- * shelf's arrow opens that library as a full grid with sorting and filtering
- * (`WatchLibraryScreen`).
- */
 export function WatchScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();

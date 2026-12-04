@@ -1,6 +1,5 @@
 import { AWAITED_TITLE_EVENT } from "@/constants/Notifications";
 
-/** The title, and help where it needs one, of each event the plugin can send. */
 export const EVENT_LABELS: Record<string, { title: string; help?: string }> = {
   itemAdded: { title: "home.settings.notifications.events.item_added" },
   seerrRequests: {

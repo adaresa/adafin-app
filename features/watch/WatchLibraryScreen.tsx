@@ -11,14 +11,9 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { isShelfLibrary } from "./useWatchData";
 import { WatchGrid } from "./WatchGrid";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+// iOS's floating tab bar draws over the page; Android's sits below it.
+export const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 
-/**
- * Where a Movies or Shows shelf's arrow goes (M10): the whole library as a
- * grid, titled with the library's name, with a back button to Watch. The
- * library comes from the views Watch has just read (same query).
- */
 export function WatchLibraryScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -60,7 +55,6 @@ export function WatchLibraryScreen() {
   );
 }
 
-/** The page's link, for a shelf's arrow. */
 export const watchLibraryHref = (libraryId: string) =>
   ({
     pathname: "/(auth)/(tabs)/(libraries)/titles/[libraryId]",

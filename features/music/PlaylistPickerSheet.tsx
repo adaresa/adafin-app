@@ -1,10 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +22,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Input } from "@/components/common/Input";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
+import {
+  renderSheetBackdrop,
+  useCloseOnSheetDismiss,
+} from "@/features/music/sheet";
 import { useAddToPlaylist } from "@/hooks/usePlaylistMutations";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -58,7 +57,6 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
   const [search, setSearch] = useState("");
   const snapPoints = useMemo(() => ["75%"], []);
 
-  // Fetch all playlists
   const { data: playlists, isLoading } = useQuery({
     queryKey: ["music-playlists-picker", user?.Id],
     queryFn: async () => {
@@ -93,25 +91,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
   }, [open]);
   const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
 
-  const handleSheetChanges = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        setOpen(false);
-      }
-    },
-    [setOpen],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
+  const handleSheetChanges = useCloseOnSheetDismiss(setOpen);
 
   const handleSelectPlaylist = useCallback(
     async (playlist: BaseItemDto) => {
@@ -142,7 +122,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
       index={0}
       snapPoints={snapPoints}
       onChange={handleSheetChanges}
-      backdropComponent={renderBackdrop}
+      backdropComponent={renderSheetBackdrop}
       handleIndicatorStyle={{
         backgroundColor: "white",
       }}
@@ -173,7 +153,6 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
           />
         )}
 
-        {/* Create New Playlist Button */}
         <TouchableOpacity
           onPress={handleCreateNew}
           className='flex-row items-center bg-purple-900/30 rounded-xl px-4 py-3.5 mb-4'

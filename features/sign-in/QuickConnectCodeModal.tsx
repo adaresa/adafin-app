@@ -17,7 +17,7 @@ import { Button } from "../../components/Button";
 import { Text } from "../../components/common/Text";
 
 interface Props {
-  /** The Quick Connect code to display, or null when hidden. */
+  /** Null when hidden. */
   code: string | null;
   status: QuickConnectStatus;
   serverName: string;
@@ -25,12 +25,7 @@ interface Props {
   onClose: () => void;
 }
 
-/**
- * Shows the Quick Connect code while the app polls for authorization.
- * In-app sheet instead of a native Alert so it can dismiss itself once the
- * session is authorized — a native alert has no programmatic dismiss and
- * lingers over the app after login completes.
- */
+// A sheet, not a native Alert, so it can dismiss itself once authorized.
 export const QuickConnectCodeModal: React.FC<Props> = ({
   code,
   status,
@@ -43,8 +38,8 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["50%"], []);
   const isPresentedRef = useRef(false);
-  // Stop resets the provider to idle. Preserve the message while dismissing,
-  // or while a replacement code is on its way, rather than flashing a dead code.
+  // Stop resets the provider to idle; keep the message while dismissing or
+  // while a new code is on its way.
   const lastStatusRef = useRef(status);
   if (status !== "idle") lastStatusRef.current = status;
   const displayStatus = status === "idle" ? lastStatusRef.current : status;
@@ -54,8 +49,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
     displayStatus === "authenticating" || displayStatus === "signed-in";
   const showCode = !expired && !disabled && !signingIn;
 
-  // Keep the last code around so the dismiss animation doesn't flash empty
-  // when the parent clears the code to close the sheet.
+  // So the dismiss animation doesn't flash empty.
   const lastCodeRef = useRef<string | null>(null);
   if (code) lastCodeRef.current = code;
 
@@ -94,9 +88,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   const copyCode = useCallback(async () => {
     const value = code ?? lastCodeRef.current;
     if (!value) return;
-    // Builds that don't ship the expo-clipboard native module yet: probe with
-    // requireOptionalNativeModule (returns null instead of throwing/logging)
-    // and skip — importing the JS wrapper there would error out.
+    // Builds without the expo-clipboard native module: importing it would throw.
     if (!requireOptionalNativeModule("ExpoClipboard")) return;
     const Clipboard = await import("expo-clipboard");
     await Clipboard.setStringAsync(value);

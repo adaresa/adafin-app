@@ -6,7 +6,6 @@ import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
-// Sci-fi gradient color pairs (from, to) - cyberpunk/neon vibes
 const SERVER_GRADIENTS: [string, string][] = [
   ["#00D4FF", "#0066FF"], // Cyan to Blue
   ["#FF00E5", "#7B00FF"], // Magenta to Purple
@@ -60,8 +59,7 @@ const SERVER_GRADIENTS: [string, string][] = [
   ["#B24592", "#F15F79"], // Purple to Coral
 ];
 
-// Generate a consistent gradient index based on URL (deterministic hash)
-// Uses cyrb53 hash - fast and good distribution
+// cyrb53: the same server always gets the same gradient.
 const getGradientForString = (str: string): [string, string] => {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
@@ -104,12 +102,9 @@ export const TVServerIcon = React.forwardRef<ViewInstance, TVServerIconProps>(
     const { focused, handleFocus, handleBlur, animatedStyle } =
       useTVFocusAnimation();
 
-    // Get the first letter of the server name (or address if no name)
     const displayName = name || address;
     const initial = displayName.charAt(0).toUpperCase();
 
-    // Get a consistent gradient based on the server URL (deterministic)
-    // Use address as primary key, fallback to name + displayName for uniqueness
     const hashKey = address || name || displayName;
     const [gradientStart, gradientEnd] = useMemo(
       () => getGradientForString(hashKey),

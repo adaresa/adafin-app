@@ -8,7 +8,6 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { tvSyncPlayModalAtom } from "@/utils/atoms/tvSyncPlayModal";
 import { store } from "@/utils/store";
 
-/** The SyncPlay panel, scrollable inside the sheet. */
 function SyncPlaySheetContent({
   seed,
   onClose,
@@ -16,8 +15,7 @@ function SyncPlaySheetContent({
   seed?: SyncPlaySeed;
   onClose: () => void;
 }) {
-  // The sheet stands still while a queue entry is dragged: on iOS its own
-  // pan would otherwise take the drag and scroll instead.
+  // The sheet stands still during a drag: on iOS its own pan would take the drag and scroll.
   const [dragging, setDragging] = useState(false);
   return (
     <SheetScrollView
@@ -33,10 +31,7 @@ function SyncPlaySheetContent({
   );
 }
 
-/**
- * Opens SyncPlay: a sheet on phones and tablets, and on TV a route that
- * looks like one, where anything modal has to be a route.
- */
+/** Opens SyncPlay: a sheet on phones, and on TV a route that looks like one (anything modal is a route there). */
 export const useSyncPlaySheet = () => {
   const { showModal, hideModal } = useGlobalModal();
   const router = useRouter();

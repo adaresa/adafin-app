@@ -1,10 +1,4 @@
-/**
- * The tab bar's colours (design brief §5, mockup A's `.tabbar`). iOS 26 draws
- * its own Liquid Glass bar and ignores the background; earlier iOS gets the
- * dark chrome material, Android Tide's surface with an accent-tinted pill
- * behind the selected tab. The selected tab is the accent text colour, never
- * decoration. TV keeps the colours it had: its bar is not redesigned yet.
- */
+// iOS 26 draws its own Liquid Glass bar and ignores the background.
 import { Platform } from "react-native";
 import { tide } from "@/design/colors";
 
@@ -19,8 +13,7 @@ const PHONE_TAB_BAR = {
   blurEffect: "systemChromeMaterialDark",
   tintColor: tide.accentText,
   indicatorColor: tide.accentSoft,
-  // Android drops the labels of unselected tabs once there are five; the
-  // mockup labels every tab.
+  // Android drops the labels of unselected tabs once there are five.
   labelVisibilityMode: "labeled",
 } as const;
 

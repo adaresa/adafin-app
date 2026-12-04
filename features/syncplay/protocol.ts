@@ -8,8 +8,7 @@ import type {
   SyncPlayTransport,
 } from "./types";
 
-// Pure pieces of the SyncPlay protocol: parsing and checking what the server
-// sends, and the arithmetic the controller runs on it.
+// Pure SyncPlay protocol pieces: parsing and checking server messages, and the controller's arithmetic.
 
 const TICKS_PER_MS = 10_000;
 
@@ -120,7 +119,6 @@ export const isSameCommand = (a: SyncPlayCommand, b: SyncPlayCommand) =>
   a.PositionTicks === b.PositionTicks &&
   a.PlaylistItemId === b.PlaylistItemId;
 
-/** Whether the player no longer matches a command it was given. */
 export function commandNeedsCorrection(
   command: SyncPlayCommand,
   state: SyncPlayPlayerState,

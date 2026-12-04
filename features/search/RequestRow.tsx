@@ -15,7 +15,6 @@ import { requestRowState } from "./requestStatus";
 import { StatusPill } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
-/** The film's or show's TMDB id and kind a request is for. */
 export const requestTitle = (
   request: MediaRequest,
 ): { mediaType: MediaType; tmdbId: number } | undefined => {
@@ -25,12 +24,6 @@ export const requestTitle = (
   return { mediaType, tmdbId };
 };
 
-/**
- * One of the user's requests (mockup A, Your requests): the poster and
- * title, read from the title's details as Seerr's own request card does
- * (a request carries only the TMDB id), the seasons asked for, and its
- * state. A tap opens the request sheet.
- */
 export function RequestRow({
   request,
   onOpen,

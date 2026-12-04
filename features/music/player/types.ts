@@ -25,7 +25,6 @@ export interface PreparedTrack {
 export interface MusicPlayerState {
   currentTrack: BaseItemDto | null;
   queue: BaseItemDto[];
-  /** The order before shuffle. */
   originalQueue: BaseItemDto[];
   queueIndex: number;
   isPlaying: boolean;
@@ -117,7 +116,6 @@ export interface MusicPlayerCore {
   progress: MutableRefObject<number>;
   /** Which start put the spinner up: two starts of one track share its id. */
   loadingStartSeq: MutableRefObject<number>;
-  /** The start still on its way to playing on the phone, if any. */
   phoneStart: MutableRefObject<number | null>;
   /** A jump loaded a track ahead of the background load. Inside editNativeQueue only. */
   loadedOutOfOrder: MutableRefObject<boolean>;
@@ -129,7 +127,6 @@ export interface MusicPlayerCore {
   hasLiveTrack: MutableRefObject<boolean>;
 }
 
-/** What every layer reads: the shared refs, the state and the session's values. */
 export interface MusicEnv {
   core: MusicPlayerCore;
   api: Api | null;

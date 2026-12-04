@@ -16,11 +16,7 @@ import type { SyncPlayQueueItem } from "@/features/syncplay/types";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
-/**
- * The group's queue in the music player's layout: poster, title, drag to
- * reorder, X to remove, tap to play. The server owns the order: a drag is a
- * request, shown at once and corrected by the answer.
- */
+/** The group's queue in the music player's layout. The server owns the order: a drag is a request, corrected by the answer. */
 export function SyncPlayQueue({
   items,
   onDragActiveChange,
@@ -64,10 +60,7 @@ export function SyncPlayQueue({
       setDragged(next);
       void sync
         .movePlaylistItem(moved.PlaylistItemId, to)
-        // A refused move sends no queue update to put the row back. A copy
-        // rather than null: a refusal that lands before the move rendered
-        // would leave the rows unchanged, and the list would keep showing
-        // the dropped order.
+        // A refused move sends no queue update; a copy, not null, re-renders the server's order.
         .catch(() =>
           setDragged((current) => (current === next ? [...playlist] : current)),
         );

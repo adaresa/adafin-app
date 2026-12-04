@@ -1,10 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import React, {
@@ -24,6 +19,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
+import {
+  renderSheetBackdrop,
+  useCloseOnSheetDismiss,
+} from "@/features/music/sheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
@@ -69,10 +68,8 @@ export const TrackOptionsSheet: React.FC<Props> = ({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [isDownloadingTrack, setIsDownloadingTrack] = useState(false);
-  // Counter to trigger re-evaluation of download status when storage changes
   const [storageUpdateCounter, setStorageUpdateCounter] = useState(0);
 
-  // Listen for storage events to update download status
   useEffect(() => {
     const handleComplete = (event: { itemId: string }) => {
       if (event.itemId === track?.Id) {
@@ -86,7 +83,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
     };
   }, [track?.Id]);
 
-  // Force re-evaluation of cache status when track changes
   useEffect(() => {
     setStorageUpdateCounter((c) => c + 1);
   }, [track?.Id]);
@@ -96,7 +92,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
     track ?? ({ Id: "", UserData: { IsFavorite: false } } as BaseItemDto),
   );
 
-  // Check download status (storageUpdateCounter triggers re-evaluation when download completes)
   const isAlreadyDownloaded = useMemo(
     () => isPermanentlyDownloaded(track?.Id),
     [track?.Id, storageUpdateCounter],
@@ -121,25 +116,7 @@ export const TrackOptionsSheet: React.FC<Props> = ({
 
   const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
 
-  const handleSheetChanges = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        setOpen(false);
-      }
-    },
-    [setOpen],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
+  const handleSheetChanges = useCloseOnSheetDismiss(setOpen);
 
   const handlePlayNext = useCallback(() => {
     if (track) {
@@ -225,7 +202,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
     }
   }, [track, toggleFavorite, setOpen]);
 
-  // Check if navigation options are available
   const hasArtist = !!track?.ArtistItems?.[0]?.Id;
   const hasAlbum = !!(track?.AlbumId || track?.ParentId);
 
@@ -237,7 +213,7 @@ export const TrackOptionsSheet: React.FC<Props> = ({
       onDismiss={handleDismissed}
       enableDynamicSizing
       onChange={handleSheetChanges}
-      backdropComponent={renderBackdrop}
+      backdropComponent={renderSheetBackdrop}
       handleIndicatorStyle={{
         backgroundColor: "white",
       }}
@@ -253,7 +229,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
           paddingBottom: insets.bottom,
         }}
       >
-        {/* Track Info Header */}
         <View className='flex-row items-center mb-6 px-2'>
           <View
             style={{
@@ -291,7 +266,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Playback Options */}
         <View className='flex-col rounded-xl overflow-hidden bg-neutral-800'>
           <TouchableOpacity
             onPress={handlePlayNext}
@@ -316,7 +290,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Library Options */}
         <View className='flex-col rounded-xl overflow-hidden bg-neutral-800 mt-3'>
           <TouchableOpacity
             onPress={handleToggleFavorite}
@@ -424,7 +397,6 @@ export const TrackOptionsSheet: React.FC<Props> = ({
           )}
         </View>
 
-        {/* Navigation Options */}
         {(hasArtist || hasAlbum) && (
           <View className='flex-col rounded-xl overflow-hidden bg-neutral-800 mt-3'>
             {hasArtist && (

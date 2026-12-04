@@ -23,7 +23,6 @@ type Props = {
   onResume: () => void;
 };
 
-/** Pauses every notification for a while, or until turned back on. */
 export const NotificationPauseRow: React.FC<Props> = ({
   pause,
   onPause,

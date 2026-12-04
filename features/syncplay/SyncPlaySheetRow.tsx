@@ -3,14 +3,9 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
 
-/**
- * The option group of the app's sheets: the lighter panel the music track
- * options use. The Settings screen's rows are the sheet's own colour and
- * would not read as a group here.
- */
+/** The lighter option panel of the music track options; Settings rows would not read as a group here. */
 export function SyncPlaySheetGroup({ children }: { children: ReactNode }) {
-  // Rows come and go with the state, so the dividers are drawn between the
-  // ones that are there.
+  // Rows come and go with the state, so the dividers go between the ones present.
   const rows = Children.toArray(children);
   return (
     <View className='flex-col rounded-xl overflow-hidden bg-neutral-800'>
@@ -54,8 +49,7 @@ export function SyncPlaySheetRow({
         {title}
       </Text>
       {!!value && <Text className='text-[#9899A1] text-base'>{value}</Text>}
-      {/* In a box of its own: the iOS Switch aligns itself to the top of its
-          parent, whatever the row asks for. */}
+      {/* In its own box: the iOS Switch aligns itself to the top of its parent. */}
       {!!children && <View>{children}</View>}
     </>
   );

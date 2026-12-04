@@ -2,7 +2,6 @@ import type { CultureDto } from "@jellyfin/sdk/lib/generated-client";
 import type { TFunction } from "i18next";
 import type { TVOptionItem } from "@/components/tv";
 
-/** The server's cultures as options, the one with `selectedLanguage` selected. */
 export const cultureChoices = (
   t: TFunction,
   cultures: CultureDto[],

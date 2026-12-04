@@ -21,7 +21,6 @@ import type { Receiver } from "./useMusicReceiver";
 import type { Reports } from "./useMusicReports";
 import type { Loader } from "./useQueueLoader";
 
-/** Starting, pausing, skipping, seeking and stopping on the phone. */
 export function useMusicTransport(
   env: MusicEnv,
   playerReadyForControl: () => Promise<boolean>,
@@ -383,8 +382,7 @@ export function useMusicTransport(
   const seek = useCallback(
     async (position: number) => {
       if (!TrackPlayer) return;
-      // A restored queue: only state moves, unless the native side has a track
-      // (streamUrl stays null after a reattach or a jump load).
+      // A restored queue moves only state, unless the native side has a track (no streamUrl after a reattach or a jump load).
       if (!state.streamUrl && state.currentTrack) {
         // Written before the wait, and directly: the save effect skips a zero.
         saveProgress(position);

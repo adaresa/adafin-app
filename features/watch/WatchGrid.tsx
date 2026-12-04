@@ -45,17 +45,10 @@ import {
 import { SHELF_TYPES, type ShelfLibrary } from "./useWatchData";
 
 export interface WatchGridProps {
-  /** A Movies or Shows library. */
   library: ShelfLibrary;
   bottomInset: number;
 }
 
-/**
- * A Movies or Shows library as one grid, opened from its shelf on Watch:
- * every title in it, with the library's sort, order and filter options and
- * its genre and year filters, opened in the filter sheet. The choices are
- * remembered per library.
- */
 export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
@@ -378,7 +371,6 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   );
 }
 
-/** Grey posters while the first page loads. */
 function GridSkeleton({ columns, width }: { columns: number; width: number }) {
   return (
     <View

@@ -18,7 +18,6 @@ const SECTION_ORDER: LicensedComponent["source"][] = [
   "npm",
 ];
 
-/** Every third-party component in this build, each opening its licence. */
 export function LicensesScreen() {
   const { t } = useTranslation();
   const router = useRouter();

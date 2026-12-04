@@ -39,7 +39,6 @@ export function useAccountLogin(
   >,
   setSeerrUser: ReturnType<typeof useSeerr>["setSeerrUser"],
 ) {
-  // Used by the save-account picker, which shows once the session is authorized.
   const saveCurrentAccount = useCallback(
     async (options?: SaveAccountOptions) => {
       const token = storage.getString("token");
@@ -100,8 +99,7 @@ export function useAccountLogin(
         });
 
         if (auth.data.AccessToken && auth.data.User) {
-          // Another server picked while the password was checked: the session
-          // opened here is held by no one, so it is ended.
+          // Another server was picked meanwhile: nobody holds this session.
           if (storage.getString("serverUrl") !== selectedServer) {
             endSessionOnServerAfter(Promise.resolve(), {
               jellyfin,
@@ -117,8 +115,6 @@ export function useAccountLogin(
           const endSeerrSignIn = holdSeerrSignIn(auth.data.User.Id);
           let seerrSignIn: Promise<void> | undefined;
           try {
-            // The previous session's sign-ins; its other plugin settings stay
-            // until the refresh below replaces them.
             forgetPluginSignIns();
             setUser(auth.data.User);
             storage.set("user", JSON.stringify(auth.data.User));
@@ -139,8 +135,7 @@ export function useAccountLogin(
                 pinHash = await hashPIN(options.pinCode);
               }
               if (securityType === "pin" && !pinHash) {
-                // A "pin" credential without its hash could never be unlocked;
-                // skip the save rather than fail a login that succeeded.
+                // Skip the save rather than fail a login that succeeded.
                 writeErrorLog("Account save skipped: PIN required but missing");
                 toast.error(t("save_account.not_saved"));
               } else {
@@ -208,7 +203,6 @@ export function useAccountLogin(
         }
       } catch (error) {
         logLoginFailure(`Login failed against ${api.basePath}`, error);
-        // Only a translated message for the form leaves here: expected.
         throw loginErrorFor(error, t) ?? error;
       }
     },

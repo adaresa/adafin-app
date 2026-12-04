@@ -1,9 +1,5 @@
-/**
- * Recent searches, kept on this device per Jellyfin user (design brief §2):
- * what was searched last, newest first, each once. A search counts when a
- * result was opened from it or the keyboard's Search key was pressed, so
- * half-typed words never land here.
- */
+// Per Jellyfin user. A search counts when a result was opened from it or the
+// Search key was pressed, so half-typed words never land here.
 import { atom } from "jotai";
 import {
   SEARCH_RECENT_LIMIT,
@@ -12,7 +8,6 @@ import {
 import { storage } from "@/utils/mmkv";
 import { normalizeTitle } from "./model";
 
-/** `query` added in front of `recent`, without its earlier copy. */
 export const addRecent = (
   recent: readonly string[],
   query: string,
@@ -46,7 +41,6 @@ const load = (): RecentStore => {
   }
 };
 
-/** Every user's recent searches on this device, keyed by server and user. */
 export const recentSearchesAtom = atom<RecentStore>(load());
 
 export const updateRecentAtom = atom(

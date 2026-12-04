@@ -23,7 +23,6 @@ import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
-/** The radio choices of one Auto setting, the one set marked. */
 const choices = <T extends number>(
   values: readonly T[],
   selected: number | undefined,
@@ -48,13 +47,6 @@ const Trigger: React.FC<{ label: string }> = ({ label }) => (
   </View>
 );
 
-/**
- * Everything that decides the bitrate, in one group as on TV: the default
- * quality, then how Auto measures the connection to the server, which
- * jellyfin-web fixes: the share of the measured speed a stream takes, how long
- * a measure is used, and the least a stream gets in the server's network. With
- * the measure Auto streams at now, and a way to run one.
- */
 export const QualitySettings: React.FC = () => {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { t, i18n } = useTranslation();

@@ -17,7 +17,6 @@ interface TVAddUserFormProps {
     password: string,
     saveAccount: boolean,
   ) => Promise<void>;
-  /** Gets the "save account" switch, so the account can be saved once signed in. */
   onQuickConnect: (saveAccount: boolean) => Promise<void>;
   onBack: () => void;
   loading?: boolean;
@@ -74,7 +73,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           paddingHorizontal: scaleSize(60),
         }}
       >
-        {/* Title */}
         <Text
           style={{
             fontSize: typography.title,
@@ -102,7 +100,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           {serverAddress}
         </Text>
 
-        {/* Username Input */}
         <View
           style={{
             marginBottom: scaleSize(24),
@@ -123,7 +120,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           />
         </View>
 
-        {/* Password Input */}
         <View
           style={{
             marginBottom: scaleSize(32),
@@ -144,7 +140,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           />
         </View>
 
-        {/* Save Account Toggle */}
         <View
           style={{
             marginBottom: scaleSize(40),
@@ -159,7 +154,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           />
         </View>
 
-        {/* Login Button */}
         <View style={{ marginBottom: scaleSize(16) }}>
           <Button
             onPress={handleLogin}
@@ -171,7 +165,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           </Button>
         </View>
 
-        {/* Quick Connect Button */}
         <Button
           onPress={() => onQuickConnect(saveAccount)}
           color='black'

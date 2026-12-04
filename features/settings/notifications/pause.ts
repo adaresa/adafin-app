@@ -1,9 +1,6 @@
 import type { NotificationPause } from "@/utils/notificationPreferences";
 
-/**
- * Whether a pause holds notifications back now, and until when; no end means until it is
- * turned back on. The server keeps a pause after it ends, and it then holds nothing back.
- */
+// No end means until turned back on. The server keeps a pause after it ends.
 export const pauseState = (
   pause: NotificationPause | null,
   now: Date,
@@ -15,7 +12,6 @@ export const pauseState = (
   return until > now ? { paused: true, until } : { paused: false, until: null };
 };
 
-/** When a pause ends: a time today, or the day as well when it ends on another one. */
 export const pauseUntilText = (
   until: Date,
   now: Date,

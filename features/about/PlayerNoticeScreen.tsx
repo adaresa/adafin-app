@@ -10,10 +10,9 @@ import useRouter from "@/hooks/useAppRouter";
 import { licenseDocument, licenseHref } from "./licenseData";
 
 /**
- * The notice the iOS video player's licence asks for. MPVKit (mpv and FFmpeg
- * built with GPL options) is linked into the iPhone app, so the app as
- * distributed falls under the GPL-3.0: recipients must be told so, get the
- * licence text, and learn where the corresponding source is.
+ * MPVKit (mpv and FFmpeg built with GPL options) is linked into the iPhone app,
+ * so the app falls under the GPL-3.0: recipients must be told so, get the
+ * licence text, and learn where the source is.
  */
 export function PlayerNoticeScreen() {
   const { t } = useTranslation();

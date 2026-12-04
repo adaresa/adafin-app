@@ -20,7 +20,6 @@ const SEGMENT_SKIP_ROWS: {
   { key: "skipPreview", labelKey: "skip_preview" },
 ];
 
-/** One auto/ask/none choice per segment type. */
 export function TVSegmentSkipSettings() {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();

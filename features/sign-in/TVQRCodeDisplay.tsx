@@ -12,25 +12,18 @@ import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 import { scaleSize } from "@/utils/scaleSize";
 
 interface TVQRCodeDisplayProps {
-  /** The server the TV started Quick Connect on. */
   serverUrl: string;
-  /** The Quick Connect code the server handed out. */
   code: string;
   /** The server's id, for the phone to tell a TV on another server apart. */
   serverId?: string;
   /** The server's name, for the turned-off message; its address without one. */
   serverName?: string;
   status: QuickConnectStatus;
-  /** Asks the server for a new code once this one has expired. */
   onNewCode: () => void;
   onBack?: () => void;
 }
 
-/**
- * The TV side of Quick Connect: the code, and a QR code a phone scans to
- * approve it, with this app or with the camera and the server's web
- * client. The TV then signs in by itself; no password crosses the network.
- */
+/** The Quick Connect code and a QR code a phone scans to approve it. */
 export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
   serverUrl,
   code,
@@ -42,9 +35,8 @@ export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
 }) => {
   const typography = useScaledTVTypography();
 
-  // The server drops the request after its lifetime; a new code restarts it.
-  // Counted from when the code is shown, whatever the polling is doing: a
-  // stopped attempt must not leave a dead code up for good.
+  // Counted from when the code is shown, whatever the polling does, so a
+  // stopped attempt never leaves a dead code up.
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     setExpired(false);
@@ -91,7 +83,6 @@ export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
           paddingHorizontal: outerPadding,
         }}
       >
-        {/* QR Code */}
         <View
           style={{
             alignItems: "center",
@@ -159,8 +150,7 @@ export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
                   style={{
                     fontSize: typography.callout,
                     fontWeight: "600",
-                    // The default TV button turns white when focused, and this
-                    // one is focused from the start.
+                    // The TV button is white when focused, as it is from the start.
                     color: "#000000",
                   }}
                 >

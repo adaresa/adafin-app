@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { FlatList, View, type ViewProps } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
@@ -41,23 +41,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
   const sizes = useScaledTVSizes();
   const ITEM_GAP = sizes.gaps.item;
   const edgePadding = horizontalPadding ?? sizes.padding.horizontal;
-  const flatListRef = useRef<FlatList<BaseItemDto>>(null);
-  const [focusedCount, setFocusedCount] = useState(0);
-  const prevFocusedCount = useRef(0);
-
-  // Track focus count for section
-  useEffect(() => {
-    prevFocusedCount.current = focusedCount;
-  }, [focusedCount]);
-
-  const handleItemFocus = useCallback(() => {
-    setFocusedCount((c) => c + 1);
-  }, []);
-
-  const handleItemBlur = useCallback(() => {
-    setFocusedCount((c) => Math.max(0, c - 1));
-  }, []);
-
   const itemWidth =
     orientation === "horizontal" ? posterSizes.landscape : posterSizes.poster;
 
@@ -73,52 +56,62 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
   const renderItem = useCallback(
     ({ item, index }: { item: BaseItemDto; index: number }) => {
       const isFirstItem = isFirstSection && index === 0;
-
-      // Special handling for MusicArtist (circular avatar)
-      if (item.Type === "MusicArtist") {
+      const poster = (
+        side: number,
+        borderRadius: number,
+        placeholder: React.ReactNode,
+      ) => {
         const imageUrl = imageUrlGetter?.(item);
         return (
-          <View style={{ marginRight: ITEM_GAP, width: 160 }}>
-            <TVFocusablePoster
-              onPress={() => onItemPress(item)}
-              onLongPress={
-                onItemLongPress ? () => onItemLongPress(item) : undefined
-              }
-              hasTVPreferredFocus={isFirstItem && !disabled}
-              onFocus={handleItemFocus}
-              onBlur={handleItemBlur}
-              disabled={disabled}
+          <TVFocusablePoster
+            onPress={() => onItemPress(item)}
+            onLongPress={
+              onItemLongPress ? () => onItemLongPress(item) : undefined
+            }
+            hasTVPreferredFocus={isFirstItem && !disabled}
+            disabled={disabled}
+          >
+            <View
+              style={{
+                width: side,
+                height: side,
+                borderRadius,
+                overflow: "hidden",
+                backgroundColor: "#1a1a1a",
+              }}
             >
-              <View
-                style={{
-                  width: 160,
-                  height: 160,
-                  borderRadius: 80,
-                  overflow: "hidden",
-                  backgroundColor: "#1a1a1a",
-                }}
-              >
-                {imageUrl ? (
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={{ width: "100%", height: "100%" }}
-                    contentFit='cover'
-                  />
-                ) : (
-                  <View
-                    style={{
-                      flex: 1,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: "#262626",
-                    }}
-                  >
-                    {/* biome-ignore lint/plugin: emoji glyph, not text */}
-                    <Text style={{ fontSize: 48 }}>👤</Text>
-                  </View>
-                )}
-              </View>
-            </TVFocusablePoster>
+              {imageUrl ? (
+                <Image
+                  source={{ uri: imageUrl }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit='cover'
+                />
+              ) : (
+                <View
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: "#262626",
+                  }}
+                >
+                  {placeholder}
+                </View>
+              )}
+            </View>
+          </TVFocusablePoster>
+        );
+      };
+
+      if (item.Type === "MusicArtist") {
+        return (
+          <View style={{ marginRight: ITEM_GAP, width: 160 }}>
+            {poster(
+              160,
+              80,
+              // biome-ignore lint/plugin: emoji glyph, not text
+              <Text style={{ fontSize: 48 }}>👤</Text>,
+            )}
             <View style={{ marginTop: 12, flexDirection: "column" }}>
               <Text
                 numberOfLines={2}
@@ -135,57 +128,21 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
         );
       }
 
-      // Special handling for MusicAlbum, Audio, Playlist (square images)
       if (
         item.Type === "MusicAlbum" ||
         item.Type === "Audio" ||
         item.Type === "Playlist"
       ) {
-        const imageUrl = imageUrlGetter?.(item);
-        const icon =
-          item.Type === "Playlist" ? "🎶" : item.Type === "Audio" ? "🎵" : "🎵";
         return (
           <View style={{ marginRight: ITEM_GAP, width: posterSizes.poster }}>
-            <TVFocusablePoster
-              onPress={() => onItemPress(item)}
-              onLongPress={
-                onItemLongPress ? () => onItemLongPress(item) : undefined
-              }
-              hasTVPreferredFocus={isFirstItem && !disabled}
-              onFocus={handleItemFocus}
-              onBlur={handleItemBlur}
-              disabled={disabled}
-            >
-              <View
-                style={{
-                  width: posterSizes.poster,
-                  height: posterSizes.poster,
-                  borderRadius: 12,
-                  overflow: "hidden",
-                  backgroundColor: "#1a1a1a",
-                }}
-              >
-                {imageUrl ? (
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={{ width: "100%", height: "100%" }}
-                    contentFit='cover'
-                  />
-                ) : (
-                  <View
-                    style={{
-                      flex: 1,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: "#262626",
-                    }}
-                  >
-                    {/* biome-ignore lint/plugin: emoji glyph, not text */}
-                    <Text style={{ fontSize: 64 }}>{icon}</Text>
-                  </View>
-                )}
-              </View>
-            </TVFocusablePoster>
+            {poster(
+              posterSizes.poster,
+              12,
+              // biome-ignore lint/plugin: emoji glyph, not text
+              <Text style={{ fontSize: 64 }}>
+                {item.Type === "Playlist" ? "🎶" : "🎵"}
+              </Text>,
+            )}
             <View style={{ marginTop: 12, flexDirection: "column" }}>
               <Text
                 numberOfLines={2}
@@ -233,7 +190,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
         );
       }
 
-      // Use TVPosterCard for all other item types
       return (
         <View style={{ marginRight: ITEM_GAP }}>
           <TVPosterCard
@@ -244,8 +200,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
               onItemLongPress ? () => onItemLongPress(item) : undefined
             }
             hasTVPreferredFocus={isFirstItem && !disabled}
-            onFocus={handleItemFocus}
-            onBlur={handleItemBlur}
             disabled={disabled}
             width={itemWidth}
           />
@@ -258,8 +212,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
       itemWidth,
       onItemPress,
       onItemLongPress,
-      handleItemFocus,
-      handleItemBlur,
       disabled,
       imageUrlGetter,
       posterSizes.poster,
@@ -272,7 +224,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
 
   return (
     <View style={{ overflow: "visible" }} {...props}>
-      {/* Section Header */}
       <Text
         style={{
           fontSize: typography.heading,
@@ -287,7 +238,6 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
       </Text>
 
       <FlatList
-        ref={flatListRef}
         horizontal
         data={items}
         keyExtractor={(item) => item.Id!}
@@ -299,10 +249,8 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
         removeClippedSubviews={false}
         getItemLayout={getItemLayout}
         style={{ overflow: "visible" }}
-        // Edge padding via contentContainerStyle, NOT contentInset+contentOffset.
-        // contentOffset only applies on initial mount; since this FlatList is
-        // reused across searches (stable key), a second search left the inset
-        // without the offset and the grid snapped flush to the left edge.
+        // Padding via contentContainerStyle: contentOffset applies only on mount,
+        // and this FlatList is reused across searches.
         contentContainerStyle={{
           paddingHorizontal: edgePadding,
           paddingVertical: SCALE_PADDING,

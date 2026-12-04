@@ -7,7 +7,7 @@ import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import type { SavedServer } from "@/utils/secureCredentials";
-import { TVAddIcon } from "./TVAddIcon";
+import { TVCircleIcon } from "./TVCircleIcon";
 import { TVServerIcon } from "./TVServerIcon";
 
 interface TVServerSelectionScreenProps {
@@ -68,7 +68,6 @@ export const TVServerSelectionScreen: React.FC<
           paddingHorizontal: scaleSize(60),
         }}
       >
-        {/* Logo */}
         <View style={{ alignItems: "center", marginBottom: scaleSize(16) }}>
           <Image
             source={require("@/assets/images/adafin-mark.svg")}
@@ -77,7 +76,6 @@ export const TVServerSelectionScreen: React.FC<
           />
         </View>
 
-        {/* Title */}
         <Text
           style={{
             fontSize: typography.title,
@@ -102,7 +100,6 @@ export const TVServerSelectionScreen: React.FC<
             : t("server.add_server_to_get_started")}
         </Text>
 
-        {/* Server Icons Grid */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -124,8 +121,8 @@ export const TVServerSelectionScreen: React.FC<
             />
           ))}
 
-          {/* Add Server Button */}
-          <TVAddIcon
+          <TVCircleIcon
+            icon='add'
             label={t("server.add_server")}
             onPress={onAddServer}
             hasTVPreferredFocus={!hasServers}

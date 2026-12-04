@@ -1,20 +1,15 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import orderBy from "lodash/orderBy";
 
-/** Which way a sort runs. */
 export type SortOrder = "asc" | "desc";
 
-/** How the Discover search orders Seerr's results. */
 export enum SeerrSearchSort {
   DEFAULT = 0,
   VOTE_COUNT_AND_AVERAGE = 1,
   POPULARITY = 2,
 }
 
-/**
- * The fields a Seerr sort orders by. The screens hold the sort by its name
- * ("POPULARITY"), so the name is read back here. None for the default.
- */
+// The screens hold the sort by its name ("POPULARITY").
 const seerrSortFields = (sort: SeerrSearchSort | string | undefined) => {
   if (sort === undefined) return undefined;
   switch (Number(SeerrSearchSort[sort as keyof typeof SeerrSearchSort])) {
@@ -27,11 +22,7 @@ const seerrSortFields = (sort: SeerrSearchSort | string | undefined) => {
   }
 };
 
-/**
- * Orders Seerr's results the way the Discover search shows them, on the
- * phone and on TV: by the fields of the sort picked, or by default with the
- * exact title first.
- */
+// Shared by the phone and TV. The default puts the exact title first.
 export const sortSeerrResults = <T>(
   results: T[] | undefined,
   sort: SeerrSearchSort | string | undefined,
@@ -68,11 +59,8 @@ const libraryValue: Record<
     item.DateCreated ? Date.parse(item.DateCreated) : undefined,
 };
 
-/**
- * Orders the Library search's results in the app, so the same ten most
- * relevant results come back whatever the search engine, only in another
- * order. What has no value for the sort goes last, in either order.
- */
+// Sorted in the app, so the same ten results come back whatever the engine.
+// What has no value for the sort goes last, in either order.
 export const sortLibraryResults = (
   items: BaseItemDto[] | undefined,
   sort: LibrarySort,

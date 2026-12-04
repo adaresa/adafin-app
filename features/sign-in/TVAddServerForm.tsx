@@ -25,15 +25,13 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
 }) => {
   const typography = useScaledTVTypography();
   const [serverURL, setServerURL] = useState("");
-  // An editor with nothing usable in it passes `undefined` so it keeps whatever
-  // is already saved for the server instead of clearing it (see
-  // checkJellyfinServer).
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pendingHeaders, setPendingHeaders] = useState<CustomHeader[]>([]);
 
   const handleConnect = async () => {
     if (serverURL.trim()) {
       const usableHeaders = usableCustomHeaders(pendingHeaders);
+      // `undefined` keeps the server's saved headers instead of clearing them.
       await onConnect(
         serverURL.trim(),
         usableHeaders.length > 0 ? usableHeaders : undefined,
@@ -69,7 +67,6 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           paddingHorizontal: scaleSize(60),
         }}
       >
-        {/* Title */}
         <Text
           style={{
             fontSize: typography.heading,
@@ -83,7 +80,6 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           {t("server.enter_url_to_jellyfin_server")}
         </Text>
 
-        {/* Server URL Input */}
         <View
           style={{
             marginBottom: scaleSize(24),
@@ -103,7 +99,6 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           />
         </View>
 
-        {/* Connect Button */}
         <View style={{ marginBottom: scaleSize(24) }}>
           <Button
             onPress={handleConnect}
@@ -115,8 +110,6 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           </Button>
         </View>
 
-        {/* Custom proxy auth headers, needed before the first request when the
-            server sits behind an access gateway. */}
         <View style={{ marginBottom: scaleSize(24) }}>
           <Button
             onPress={() => setShowAdvanced(!showAdvanced)}

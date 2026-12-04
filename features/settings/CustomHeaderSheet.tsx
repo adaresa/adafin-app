@@ -18,27 +18,18 @@ import {
 import { CustomHeaderList } from "./CustomHeaderList";
 
 interface CustomHeaderSheetProps {
-  /** The sheet owns its rows from here on — GlobalModal snapshots content. */
+  // GlobalModal snapshots content, so the sheet owns its rows.
   initialHeaders: CustomHeader[];
-  /** Mirrors every edit back to the owner, so a swipe-to-dismiss keeps them. */
+  // So a swipe-to-dismiss keeps the edits.
   onChange?: (headers: CustomHeader[]) => void;
-  /**
-   * Persist the final rows, once. Fired when the sheet goes away — by the
-   * button or by a swipe — so a saved server isn't rewritten (Keychain, and
-   * every cached header with it) on each keystroke.
-   */
+  // Persists once, when the sheet goes away, so a saved server is not rewritten
+  // (Keychain and every cached header) on each keystroke.
   onCommit?: (headers: CustomHeader[]) => void;
   onClose: () => void;
 }
 
-/**
- * Bottom-sheet editor for the custom proxy auth headers, used from the login
- * screen where there is no settings page to put them on.
- *
- * Presets are a second view inside the same sheet rather than another modal:
- * GlobalModal holds one sheet at a time, so replacing its content would lose
- * the rows the user has already typed.
- */
+// Presets are a second view in the same sheet: GlobalModal holds one sheet at
+// a time, and replacing its content would lose the typed rows.
 export function CustomHeaderSheet({
   initialHeaders,
   onChange,
@@ -51,10 +42,8 @@ export function CustomHeaderSheet({
   const [headers, setHeaders] = useState<CustomHeader[]>(initialHeaders);
   const [showPresets, setShowPresets] = useState(false);
 
-  // The app draws edge to edge, so Android never resizes the window for the
-  // keyboard and `adjustResize` does nothing: the sheet keeps its height and
-  // the lower fields sit under the keyboard with nothing to scroll to. Padding
-  // the scroll content by the keyboard's height gives them somewhere to go.
+  // Edge to edge, Android never resizes the window for the keyboard, so the
+  // content is padded by its height to scroll the lower fields into view.
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   useEffect(() => {
     const shown = Keyboard.addListener("keyboardDidShow", (event) =>
@@ -70,8 +59,7 @@ export function CustomHeaderSheet({
     };
   }, []);
 
-  // Read on the way out, so the commit sees the last edit rather than the rows
-  // captured when the effect was set up.
+  // Read on the way out, so the commit sees the last edit.
   const latestHeaders = useRef(initialHeaders);
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;

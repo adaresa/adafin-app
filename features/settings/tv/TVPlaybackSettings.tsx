@@ -34,7 +34,6 @@ interface TVPlaybackSettingsProps {
   isMpv: boolean;
 }
 
-/** The Video Player section: engine, native players, quality and stop/resume behaviour. */
 export function TVPlaybackSettings({
   isAndroidTv,
   currentVideoPlayer,
@@ -45,7 +44,6 @@ export function TVPlaybackSettings({
   const { showOptions } = useTVOptionModal();
   const typography = useScaledTVTypography();
 
-  // The ExoPlayer / MPV limitation notes under the selector, scaled for 4K.
   const playerNoteStyle = {
     color: "#9CA3AF",
     fontSize: typography.callout - 2,
@@ -82,7 +80,6 @@ export function TVPlaybackSettings({
     <>
       <TVSectionHeader title={t("home.settings.video_player.title")} />
 
-      {/* Engine selector, Android TV only */}
       {isAndroidTv && (
         <>
           <TVSettingsSelect
@@ -105,7 +102,6 @@ export function TVPlaybackSettings({
         </>
       )}
 
-      {/* Native tvOS player: Apple TV on tvOS 26+, default on */}
       {isNativePlayerSupportedTV && (
         <>
           <TVSettingsToggle
@@ -120,7 +116,6 @@ export function TVPlaybackSettings({
         </>
       )}
 
-      {/* Native Android TV player opt-in: Android TV, default off */}
       {isAndroidTv && (
         <>
           <TVSettingsToggle
@@ -156,10 +151,8 @@ export function TVPlaybackSettings({
 
       <TVAutoQualitySettings />
 
-      {/* Refresh-rate matching: native Android TV player only (the JS
-          route reads no contentFrameRate), default off: the display mode
-          switch is non-seamless on most panels, a brief black flash on
-          frame-rate changes. */}
+      {/* The JS route reads no contentFrameRate. Off by default: the mode switch
+          flashes black on most panels. */}
       {isAndroidTv && isNativeChromeActive(settings) && (
         <>
           <TVSettingsToggle
@@ -190,8 +183,7 @@ export function TVPlaybackSettings({
         }
       />
 
-      {/* Only the native TV players ask "Still watching?", and only
-          instead of an autoplay */}
+      {/* Only the native TV players ask "Still watching?" */}
       {isNativeChromeActive(settings) && settings.autoPlayNextEpisode && (
         <TVSettingsOptionButton
           disabledByAdmin={pluginSettings?.stillWatchingPreset?.locked}

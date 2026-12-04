@@ -23,9 +23,7 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
 
   const { settings, updateSettings, pluginSettings } = useSettings();
 
-  // Pinch-to-zoom and double-tap-to-seek are implemented by the native player
-  // only (iOS by default, Android opt-in) — the JS player has neither, and the
-  // Siri remote has no equivalent, so the rows stay hidden everywhere else.
+  // Only the native player has pinch-to-zoom and double-tap-to-seek.
   const isNativeTouchPlayer = useMemo(
     () =>
       !Platform.isTV && getActiveVideoPlayer(settings) === VideoPlayer.Native,
@@ -116,11 +114,8 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
           />
         </ListItem>
 
-        {/* Hold-to-speed also exists in the JS player, so it is not
-            iOS-only, but it is still a touch gesture with no Siri remote
-            equivalent. Each item is gated individually: ListGroup clones
-            its children to inject separator styles, which a Fragment
-            can't accept. */}
+        {/* Each item gated on its own: ListGroup clones its children, which a
+            Fragment can't take. */}
         {!Platform.isTV && (
           <ListItem
             title={t("home.settings.gesture_controls.hold_to_speed")}

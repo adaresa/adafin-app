@@ -36,37 +36,28 @@ import {
 import { StatusPill, statusColor } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
-/** The poster's width in the sheet. */
 const SHEET_POSTER_WIDTH = 132;
 const CLOSE_SIZE = 30;
 const OVERVIEW_LINES = 6;
 
-/** What the sheet is opened for: enough to draw before the details arrive. */
 export interface RequestTarget {
   mediaType: MediaType;
-  /** TMDB id. */
   id: number;
   title: string;
   posterPath?: string | null;
   year?: string;
   overview?: string;
-  /**
-   * The Jellyfin id of the library page the sheet was opened from (a show's
-   * "Request more"): that title is not offered "Open in library" again.
-   */
+  // The page the sheet was opened from: not offered "Open in library" again.
   libraryId?: string;
 }
 
 export interface RequestSheetProps {
   target: RequestTarget;
   onClose: () => void;
-  /** Opens the title's page in the library, by its Jellyfin id. */
   onOpenInLibrary: (jellyfinId: string, mediaType: MediaType) => void;
-  /** Opens the full Seerr page: cast, ratings, advanced options. */
   onMoreDetails: (target: RequestTarget, backdropPath?: string) => void;
 }
 
-/** A season's badge from Seerr as one of the sheet's states. */
 const SEASON_STATE: Partial<Record<SeasonBadge, RequestState>> = {
   available: "available",
   partially_available: "partial",
@@ -74,13 +65,6 @@ const SEASON_STATE: Partial<Record<SeasonBadge, RequestState>> = {
   pending: "requested",
 };
 
-/**
- * The request sheet: the poster, "Not in your library" or where the title
- * stands, its title, one meta line and the overview; for a show the seasons
- * to ask for; one button. Seerr's rules, quota and request call come from
- * `useSeerrRequestOffer`, `useSeerrSeasonRequest` and `sendSeerrRequest`.
- * A refusal stays in the sheet, with Seerr's own reason, instead of a toast.
- */
 export function RequestSheet({
   target,
   onClose,
@@ -111,7 +95,6 @@ export function RequestSheet({
 
   const media = details.data?.mediaInfo;
   const state = titleRequestState(media);
-  // The library page the sheet was opened from is not offered again.
   const jellyfinId =
     media?.jellyfinMediaId && media.jellyfinMediaId !== target.libraryId
       ? media.jellyfinMediaId
@@ -139,8 +122,7 @@ export function RequestSheet({
       mediaId: target.id,
       mediaType: target.mediaType,
       ...(isTv && {
-        // TMDB sends null for a show without a TVDB id; the schema takes a
-        // number or nothing.
+        // TMDB sends null for a show without a TVDB id.
         tvdbId: tv?.externalIds?.tvdbId ?? undefined,
         seasons: seasons.seasons,
       }),
@@ -480,10 +462,6 @@ export function RequestSheet({
   );
 }
 
-/**
- * Whether Seerr approves a film's request at once for `permissions`, as
- * `useSeerrSeasonRequest` tells it for a show.
- */
 const approvesMovies = (permissions: number) =>
   hasPermission(
     [
@@ -500,7 +478,6 @@ const titleOf = (details: MovieDetails | TvDetails): string =>
     ? (details as MovieDetails).title
     : (details as TvDetails).name) ?? "";
 
-/** "Show · 2024 · 3 seasons · Drama, Mystery", from what has arrived. */
 const metaLine = (
   t: TFunction,
   target: RequestTarget,
@@ -525,7 +502,6 @@ const metaLine = (
   return parts.join(" · ");
 };
 
-/** A season's switch: a ring, filled with a check when on. */
 function Check({ on, dim }: { on: boolean; dim: boolean }) {
   return (
     <View

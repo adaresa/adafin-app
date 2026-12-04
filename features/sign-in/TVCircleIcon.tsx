@@ -6,15 +6,16 @@ import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
-export interface TVAddIconProps {
+interface TVCircleIconProps {
+  icon: "add" | "arrow-back";
   label: string;
   onPress: () => void;
   hasTVPreferredFocus?: boolean;
   disabled?: boolean;
 }
 
-export const TVAddIcon = React.forwardRef<ViewInstance, TVAddIconProps>(
-  ({ label, onPress, hasTVPreferredFocus, disabled = false }, ref) => {
+export const TVCircleIcon = React.forwardRef<ViewInstance, TVCircleIconProps>(
+  ({ icon, label, onPress, hasTVPreferredFocus, disabled = false }, ref) => {
     const typography = useScaledTVTypography();
     const { focused, handleFocus, handleBlur, animatedStyle } =
       useTVFocusAnimation();
@@ -59,7 +60,7 @@ export const TVAddIcon = React.forwardRef<ViewInstance, TVAddIconProps>(
             }}
           >
             <Ionicons
-              name='add'
+              name={icon}
               size={scaleSize(56)}
               color={focused ? "#fff" : "rgba(255,255,255,0.5)"}
             />

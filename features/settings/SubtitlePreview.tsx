@@ -22,10 +22,8 @@ import {
   SUBTITLE_PREVIEW_VIDEO_WIDTH,
 } from "@/utils/subtitles";
 
-// Required at module scope on purpose. Inside try/catch, Metro treats a
-// require() as an optional dependency: when the file is missing at bundle time
-// the build still passes and the failure only shows up on the device. Up here a
-// missing sample video fails the bundle instead.
+// At module scope: inside try/catch Metro makes require() optional, and a
+// missing file would fail only on the device.
 const SAMPLE_VIDEO = require("@/assets/sample_subtitled.mp4");
 
 export const SubtitlePreview = React.memo(() => {
@@ -162,8 +160,7 @@ export const SubtitlePreview = React.memo(() => {
       <MpvPlayerView
         ref={playerRef}
         style={styles.player}
-        // A silent clip, not the user's media: no audio session, lock screen
-        // or picture in picture, which stopped their music on iOS.
+        // A silent clip: no audio session, lock screen or PiP, which stopped music on iOS.
         backgroundPlayback={false}
         source={{
           url: assetUri,

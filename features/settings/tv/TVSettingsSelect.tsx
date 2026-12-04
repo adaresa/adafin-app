@@ -2,7 +2,6 @@ import type { TVOptionItem } from "@/components/tv";
 import { TVSettingsOptionButton } from "@/components/tv";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 
-/** Marks the option whose value is `current` as the selected one. */
 export const choices = <T,>(
   current: T,
   items: { label: string; value: T }[],
@@ -21,7 +20,6 @@ interface TVSettingsSelectProps<T> {
   disabledByAdmin?: boolean;
 }
 
-/** A settings row showing the selected option, opening the option modal. */
 export function TVSettingsSelect<T>({
   label,
   title = label,

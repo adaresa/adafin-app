@@ -234,7 +234,6 @@ export const PlaybackControlsSettings: React.FC = () => {
           />
         </ListItem>
 
-        {/* Media Segment Skip Settings */}
         <ListItem
           title={t("home.settings.other.segment_skip_settings")}
           subtitle={t("home.settings.other.segment_skip_settings_description")}

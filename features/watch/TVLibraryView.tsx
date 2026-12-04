@@ -30,10 +30,7 @@ const TV_ITEM_GAP = 20;
 const TV_HORIZONTAL_PADDING = 60;
 const TV_PLAYLIST_SQUARE_SIZE = 180;
 
-/**
- * One poster of the TV library grid. A playlist listed under a library holds
- * its videos, so it opens as a grid of its own, drawn as a square.
- */
+// A playlist under a library holds its videos, so it opens as a grid, drawn as a square.
 export const renderTVLibraryItem = (
   item: BaseItemDto,
   {
@@ -124,10 +121,7 @@ export const renderTVLibraryItem = (
   );
 };
 
-/**
- * The toolbar's buttons. A show library gets Upcoming and is never
- * queueable, so the row stays five buttons wide at most.
- */
+// A show library gets Upcoming and is never queueable, so the row stays five buttons at most.
 const toolbarActions = ({
   t,
   canQueue,
@@ -232,7 +226,6 @@ interface Props {
   isJumpLanding: boolean;
 }
 
-/** The TV library: one toolbar row, then the posters. */
 export const TVLibraryView = ({
   title,
   tabs,
@@ -332,10 +325,8 @@ export const TVLibraryView = ({
           </Text>
         </View>
       ) : (
-        // As wide as the page: tvOS only moves the focus straight ahead, and
-        // a short grid is narrower than the toolbar. Left and right are
-        // trapped: from the end of a grid narrower than the tab bar, Android's
-        // focus search would leave it for the outermost tab.
+        // As wide as the page: tvOS only moves the focus straight ahead. Left and right are
+        // trapped: from a short grid's end, Android's focus search goes to the outermost tab.
         <TVFocusGuideView
           autoFocus
           trapFocusLeft

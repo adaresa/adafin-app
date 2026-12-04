@@ -1,13 +1,7 @@
 import type { ImageProps } from "expo-image";
 import { Image } from "@/components/common/ServerImage";
 
-/**
- * Music artwork, whose source changes while it stays on screen: the current
- * track, a page reused for another album, a recycled row. expo-image keeps the
- * last picture until the new one loads, and keeps it when the new one fails,
- * so an album without artwork showed the previous one's. Keyed on its source,
- * the view starts again from blank.
- */
+// Keyed on its source: expo-image would keep the previous picture while a new one loads, or when it fails.
 export function ArtworkImage({ source, ...props }: ImageProps) {
   const uri =
     typeof source === "string"

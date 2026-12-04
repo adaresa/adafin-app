@@ -13,7 +13,6 @@ import { sortsSeriesDatePlayedQuickly } from "@/utils/jellyfin/serverVersion";
 
 type CollectionType = BaseItemDto["CollectionType"];
 
-/** What the filter bar of a library page currently selects. */
 export interface LibraryItemsFilter {
   userId?: string;
   libraryId: string;
@@ -27,12 +26,10 @@ export interface LibraryItemsFilter {
   tags: string[];
   audioLanguages?: string[];
   subtitleLanguages?: string[];
-  /** The Jellyfin server's version, for the keys only some versions handle well. */
   serverVersion?: string | null;
 }
 
-// Only one kind of item per library, when the library names one: the
-// underlying directory sometimes holds other kinds, and they must not show.
+// A library's directory sometimes holds other kinds of item, which must not show.
 export const ITEM_TYPE_BY_COLLECTION: Partial<
   Record<NonNullable<CollectionType>, BaseItemKind>
 > = {
@@ -44,11 +41,7 @@ export const ITEM_TYPE_BY_COLLECTION: Partial<
   playlists: "Playlist",
 };
 
-/**
- * The kinds of item a library page lists: the one its collection type names,
- * or every kind when it names none. The rating choices are asked for the same
- * kinds, so they only offer ratings the grid can match.
- */
+// The rating choices are asked for the same kinds, so they only offer ratings the grid can match.
 export const getLibraryItemTypes = (
   collectionType: CollectionType | null | undefined,
 ): BaseItemKind[] | undefined => {
@@ -58,14 +51,8 @@ export const getLibraryItemTypes = (
   return itemType ? [itemType] : undefined;
 };
 
-/**
- * The key a selected sort goes to the server as. A show's own DatePlayed reads
- * user data that playback never writes (it lands on the episodes), so a Shows
- * library or view sorts by the series-level key, as jellyfin-web does, on the
- * servers that answer it quickly: on 10.11 it can take a minute, where the
- * plain key answers at once, in name order. The saved preference keeps the
- * DatePlayed name.
- */
+// A show's own DatePlayed is never written (it lands on the episodes), so Shows sort by
+// SeriesDatePlayed where the server answers it quickly (10.11 can take a minute).
 export const serverSortBy = (
   sortBy: ItemSortBy,
   collectionType: CollectionType | null | undefined,
@@ -77,11 +64,7 @@ export const serverSortBy = (
     ? "SeriesDatePlayed"
     : sortBy;
 
-/**
- * The part of the items request that decides which items a library page
- * lists and in what order. The grid and the play queue both start from it, so
- * Play All can never queue something the filters hide.
- */
+// The grid and the play queue both start from this, so Play All never queues what the filters hide.
 export const buildLibraryItemsQuery = ({
   userId,
   libraryId,
@@ -115,36 +98,22 @@ export const buildLibraryItemsQuery = ({
   };
 };
 
-/**
- * The selected audio and subtitle languages, as the second argument of
- * getItems: SDK 0.13 has no request field for them. Every request built from
- * a filter passes this along, the grid's and the queue's alike.
- */
+// The languages go as getItems' second argument: the SDK has no request field for them.
 export const libraryLanguageOptions = ({
   audioLanguages = [],
   subtitleLanguages = [],
 }: LibraryItemsFilter): RawAxiosRequestConfig | undefined =>
   languageFilterRequestOptions({ audioLanguages, subtitleLanguages });
 
-/**
- * Whether the library page lists things a player can open one after another.
- * A series, a box set or a playlist is a container: the filters select the
- * container, not the videos in it, so there is no "current list" to queue.
- * A library without a collection type (mixed content, a plain folder) lists
- * videos among other things, and the queue request keeps only those.
- */
+// Series, box sets and playlists are containers: the filters select the container, not
+// its videos, so there is no list to queue. A mixed library queues only its videos.
 export const isQueueableLibrary = (collectionType: CollectionType): boolean =>
   !collectionType ||
   collectionType === "movies" ||
   collectionType === "homevideos" ||
   collectionType === "musicvideos";
 
-/**
- * The request behind Play All and Shuffle: the list on screen, cut down to
- * what can be played and capped. Shuffle lets the server pick the order, so
- * the cap draws a random sample of the whole filtered library instead of
- * reordering its first page.
- */
+// Shuffle lets the server pick the order, so the cap samples the whole filtered library.
 export const buildLibraryQueueQuery = (
   filter: LibraryItemsFilter,
   { shuffle }: { shuffle: boolean },
@@ -156,10 +125,8 @@ export const buildLibraryQueueQuery = (
     ...(shuffle ? { sortBy: ["Random"], sortOrder: undefined } : {}),
     filters: [...filter.filterBy, "IsNotFolder"],
     mediaTypes: ["Video"],
-    // A server that groups movies into collections would answer with the box
-    // sets, which no player can open.
+    // Grouped into collections, the answer would be box sets no player opens.
     collapseBoxSetItems: false,
-    // Missing episodes and other placeholders have no media file.
     excludeLocationTypes: ["Virtual"],
     limit: PLAY_QUEUE_MAX_ITEMS,
     // The players pick the next item's tracks from its media sources.

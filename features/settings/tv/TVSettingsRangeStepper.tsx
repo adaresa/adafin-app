@@ -11,7 +11,6 @@ interface TVSettingsRangeStepperProps {
   disabledByAdmin?: boolean;
 }
 
-/** A stepper that moves its value by `step`, clamped to [min, max]. */
 export function TVSettingsRangeStepper({
   value,
   step,

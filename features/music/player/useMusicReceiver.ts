@@ -57,8 +57,7 @@ export function useMusicReceiver(
     [core, setState],
   );
 
-  // Only the Cast session's end hands the queue back. A connected or
-  // reconnecting Cast target holds it through iOS's background suspension.
+  // Only the Cast session's end hands the queue back; a Cast target holds it through iOS's background suspension.
   const remoteTarget = useRemoteTarget();
   const sessionHeld =
     castState === CastState.CONNECTED ||
@@ -259,7 +258,6 @@ export function useReceiverControls({
     await stopOnReceiver();
     await stop();
   }, [stopOnReceiver, stop]);
-  // Shown once the receiver confirmed it.
   const setRepeatModeRemote = useCallback(
     async (mode: RepeatMode) => {
       if (await setRepeatOnReceiver(mode)) setRepeatMode(mode);

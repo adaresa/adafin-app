@@ -9,7 +9,6 @@ import {
 import { TVSettingsRangeStepper } from "./TVSettingsRangeStepper";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
-/** The Buffer and Video Output sections, which only steer mpv. */
 export function TVMpvSettings() {
   const { t } = useTranslation();
   const { settings, updateSettings } = useSettings();

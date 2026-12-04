@@ -97,19 +97,17 @@ const TVSeerrPersonPoster: React.FC<TVSeerrPersonPosterProps> = ({
   );
 };
 
-interface TVSeerrMovieSectionProps {
+interface TVSeerrSectionProps<T> {
   title: string;
-  items: MovieResult[];
-  isFirstSection?: boolean;
-  onItemPress: (item: MovieResult) => void;
+  items: T[];
+  renderCard: (item: T) => React.ReactElement;
 }
 
-const TVSeerrMovieSection: React.FC<TVSeerrMovieSectionProps> = ({
+function TVSeerrSection<T extends { id: number }>({
   title,
   items,
-  isFirstSection = false,
-  onItemPress,
-}) => {
+  renderCard,
+}: TVSeerrSectionProps<T>) {
   const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
   if (!items || items.length === 0) return null;
@@ -138,119 +136,11 @@ const TVSeerrMovieSection: React.FC<TVSeerrMovieSectionProps> = ({
           gap: 20,
         }}
         style={{ overflow: "visible" }}
-        renderItem={({ item, index }) => (
-          <TVSeerrPosterCard
-            item={item}
-            onPress={() => onItemPress(item)}
-            hasTVPreferredFocus={isFirstSection && index === 0}
-          />
-        )}
+        renderItem={({ item }) => renderCard(item)}
       />
     </View>
   );
-};
-
-interface TVSeerrTvSectionProps {
-  title: string;
-  items: TvResult[];
-  isFirstSection?: boolean;
-  onItemPress: (item: TvResult) => void;
 }
-
-const TVSeerrTvSection: React.FC<TVSeerrTvSectionProps> = ({
-  title,
-  items,
-  isFirstSection = false,
-  onItemPress,
-}) => {
-  const typography = useScaledTVTypography();
-  const sizes = useScaledTVSizes();
-  if (!items || items.length === 0) return null;
-
-  return (
-    <View style={{ marginBottom: 24 }}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "bold",
-          color: "#FFFFFF",
-          marginBottom: 16,
-          marginLeft: sizes.padding.horizontal,
-        }}
-      >
-        {title}
-      </Text>
-      <FlatList
-        horizontal
-        data={items}
-        keyExtractor={(item) => item.id.toString()}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: sizes.padding.horizontal,
-          paddingVertical: SCALE_PADDING,
-          gap: 20,
-        }}
-        style={{ overflow: "visible" }}
-        renderItem={({ item, index }) => (
-          <TVSeerrPosterCard
-            item={item}
-            onPress={() => onItemPress(item)}
-            hasTVPreferredFocus={isFirstSection && index === 0}
-          />
-        )}
-      />
-    </View>
-  );
-};
-
-interface TVSeerrPersonSectionProps {
-  title: string;
-  items: PersonResult[];
-  isFirstSection?: boolean;
-  onItemPress: (item: PersonResult) => void;
-}
-
-const TVSeerrPersonSection: React.FC<TVSeerrPersonSectionProps> = ({
-  title,
-  items,
-  isFirstSection: _isFirstSection = false,
-  onItemPress,
-}) => {
-  const typography = useScaledTVTypography();
-  const sizes = useScaledTVSizes();
-  if (!items || items.length === 0) return null;
-
-  return (
-    <View style={{ marginBottom: 24 }}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "bold",
-          color: "#FFFFFF",
-          marginBottom: 16,
-          marginLeft: sizes.padding.horizontal,
-        }}
-      >
-        {title}
-      </Text>
-      <FlatList
-        horizontal
-        data={items}
-        keyExtractor={(item) => item.id.toString()}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: sizes.padding.horizontal,
-          paddingVertical: SCALE_PADDING,
-          gap: 20,
-        }}
-        style={{ overflow: "visible" }}
-        renderItem={({ item }) => (
-          <TVSeerrPersonPoster item={item} onPress={() => onItemPress(item)} />
-        )}
-      />
-    </View>
-  );
-};
 
 export interface TVSeerrSearchResultsProps {
   movieResults: MovieResult[];
@@ -309,27 +199,39 @@ export const TVSeerrSearchResults: React.FC<TVSeerrSearchResultsProps> = ({
 
   return (
     <View>
-      {/* No section requests `hasTVPreferredFocus`: the native search field
-          keeps focus while typing, otherwise the first result would re-grab
-          focus on every keystroke as results re-render. The user navigates
-          down to the grid manually. */}
-      <TVSeerrMovieSection
+      {/* No hasTVPreferredFocus: the first result would take the focus from the
+          native search field on every keystroke. */}
+      <TVSeerrSection
         title={t("search.request_movies")}
         items={movieResults}
-        isFirstSection={false}
-        onItemPress={onMoviePress}
+        renderCard={(item) => (
+          <TVSeerrPosterCard
+            item={item}
+            onPress={() => onMoviePress(item)}
+            hasTVPreferredFocus={false}
+          />
+        )}
       />
-      <TVSeerrTvSection
+      <TVSeerrSection
         title={t("search.request_series")}
         items={tvResults}
-        isFirstSection={false}
-        onItemPress={onTvPress}
+        renderCard={(item) => (
+          <TVSeerrPosterCard
+            item={item}
+            onPress={() => onTvPress(item)}
+            hasTVPreferredFocus={false}
+          />
+        )}
       />
-      <TVSeerrPersonSection
+      <TVSeerrSection
         title={t("search.actors")}
         items={personResults}
-        isFirstSection={false}
-        onItemPress={onPersonPress}
+        renderCard={(item) => (
+          <TVSeerrPersonPoster
+            item={item}
+            onPress={() => onPersonPress(item)}
+          />
+        )}
       />
     </View>
   );

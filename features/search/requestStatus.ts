@@ -1,9 +1,3 @@
-/**
- * Where a Seerr title or request stands, in Adafin's words (design brief §2,
- * mockup "Search & Add"): one small set of states, each with a tone from
- * Tide's palette (§5.1: positive, waiting, neutral, danger) instead of
- * Seerr's own chip colours. Pure; the screens map a state to its label.
- */
 import {
   type MediaInfo,
   type MediaRequest,
@@ -12,19 +6,13 @@ import {
 } from "@/features/seerr/types";
 
 export type RequestState =
-  /** Nothing asked for yet: Request. */
   | "none"
-  /** Asked for, waiting for an admin's approval. */
   | "requested"
-  /** Approved; the server is fetching it. */
   | "approved"
-  /** Some seasons are in the library. */
   | "partial"
-  /** In the library. */
   | "available"
   | "declined"
   | "failed"
-  /** The server's admin keeps it out. */
   | "blocked";
 
 export type RequestTone = "neutral" | "waiting" | "positive" | "danger";
@@ -61,13 +49,8 @@ const fromMediaStatus = (
   }
 };
 
-/**
- * A title's state from what Seerr knows of it (`mediaInfo` on a search or
- * discover result, or on its details). The library's status comes first; a
- * title Seerr holds no status for, or one deleted from the library, falls
- * back to its open requests. A deleted title with nothing pending can be
- * asked for again.
- */
+// The library's status comes first; with none (or deleted), the open
+// requests decide.
 export const titleRequestState = (
   media: MediaInfo | undefined,
 ): RequestState => {
@@ -87,12 +70,7 @@ export const titleRequestState = (
   return "none";
 };
 
-/**
- * One of the user's requests, for Your requests: a declined or failed
- * request says so whatever the library holds; otherwise the library's status
- * of the title tells how far it got, and the request's own status when the
- * library has none.
- */
+// A declined or failed request says so whatever the library holds.
 export const requestRowState = (request: MediaRequest): RequestState => {
   if (request.status === MediaRequestStatus.DECLINED) return "declined";
   if (request.status === MediaRequestStatus.FAILED) return "failed";
@@ -100,8 +78,7 @@ export const requestRowState = (request: MediaRequest): RequestState => {
   const fromMedia =
     status === MediaStatus.DELETED ? undefined : fromMediaStatus(status);
   if (fromMedia && fromMedia !== "blocked") {
-    // The library's "pending" is the request's own; once approved it is
-    // under way even if the library has not caught up.
+    // Once approved it is under way even if the library has not caught up.
     if (
       fromMedia === "requested" &&
       request.status === MediaRequestStatus.APPROVED
@@ -120,16 +97,7 @@ export const requestRowState = (request: MediaRequest): RequestState => {
   }
 };
 
-/** What the request sheet's main button does for a title in `state`. */
-export type SheetAction =
-  /** Send a request (a show picks its seasons first). */
-  | "request"
-  /** A show with seasons left to ask for. */
-  | "requestMore"
-  /** Open it in the library. */
-  | "open"
-  /** Nothing to do: the state says why. */
-  | "none";
+export type SheetAction = "request" | "requestMore" | "open" | "none";
 
 export const sheetAction = ({
   state,
@@ -138,11 +106,8 @@ export const sheetAction = ({
   inLibrary,
 }: {
   state: RequestState;
-  /** Seerr's rule: the user may ask for it and nobody has yet. */
   canRequest: boolean;
-  /** Seerr's rule: a known show with seasons left. */
   requestMore: boolean;
-  /** The library has it under a Jellyfin id the app can open. */
   inLibrary: boolean;
 }): SheetAction => {
   if (canRequest) return "request";

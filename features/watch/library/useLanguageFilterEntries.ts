@@ -14,10 +14,6 @@ export interface LanguageFilterEntry {
   set: (languages: string[]) => void;
 }
 
-/**
- * The two language filters, described once for the phone's chips and the TV
- * sheet. Empty when the filters are not offered.
- */
 export const useLanguageFilterEntries = ({
   languageFilters,
   selectedAudioLanguages,

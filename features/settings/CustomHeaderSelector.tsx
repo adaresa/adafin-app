@@ -25,10 +25,6 @@ interface CustomHeaderSelectorProps {
   description?: string;
 }
 
-/**
- * Header configuration for a self-hosted integration: reuse the Jellyfin
- * headers (same gateway), define its own, or send none.
- */
 export function CustomHeaderSelector({
   integrationKey,
   title,
@@ -66,8 +62,7 @@ export function CustomHeaderSelector({
     [config, persist],
   );
 
-  // Subscribed to the version so the preview isn't stale after the Jellyfin
-  // headers are edited on another screen while this one stays mounted.
+  // So the preview follows edits made on another screen.
   const customHeadersVersion = useAtomValue(customHeadersVersionAtom);
   const jellyfinHeaderNames = useMemo(
     () => Object.keys(getJellyfinHeaders(serverUrl)),
@@ -85,8 +80,7 @@ export function CustomHeaderSelector({
         <Text className='text-xs text-neutral-500 mb-3'>{description}</Text>
       ) : null}
 
-      {/* As a style: a release build drops the gap-2 class, and the three
-          buttons ran into each other. */}
+      {/* A release build drops the gap-2 class. */}
       <View className='flex-row mb-2' style={{ gap: 8 }}>
         <SourceButton
           selected={config.source === "jellyfin"}
@@ -185,8 +179,7 @@ function SourceButton({
         color={selected ? "white" : disabled ? "#666" : "#999"}
       />
       <Text
-        // As a style: a release build drops text-[10px], which made the
-        // buttons as tall as the default text size.
+        // A release build drops text-[10px].
         style={{ fontSize: 10 }}
         className={`mt-0.5 ${
           selected

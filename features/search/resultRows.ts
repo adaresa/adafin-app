@@ -10,7 +10,6 @@ import { type SeerrTitle, seerrTitleName } from "./model";
 import type { RequestTarget } from "./RequestSheet";
 import type { DiscoverRowKey } from "./useSearchData";
 
-/** A Seerr title as the sheet's first draw: what the result already holds. */
 export const targetOf = (title: SeerrTitle): RequestTarget => ({
   mediaType: title.mediaType!,
   id: title.id,
@@ -31,7 +30,6 @@ export const jellyfinRows = (
       Boolean(row.card),
     );
 
-/** A library title's second line: kind, year and what's left. */
 export const watchDetail = (
   t: TFunction,
   item: BaseItemDto,
@@ -47,7 +45,6 @@ export const watchDetail = (
         .filter(Boolean)
         .join(" · ") || mediaLabel(t, card.mediaKind);
 
-/** A person's, a collection's or music's kind, in words and as a glyph. */
 export const moreKind = (
   t: TFunction,
   item: BaseItemDto,

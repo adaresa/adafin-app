@@ -49,9 +49,7 @@ export const MpvBufferSettings: React.FC = () => {
 
   if (!settings) return null;
 
-  // These knobs steer mpv's demuxer cache. ExoPlayer derives its LoadControl
-  // internally and hides them in settings when it is the engine — a stale
-  // persisted value must not appear to steer playback it cannot affect.
+  // ExoPlayer ignores these: a stale value must not seem to steer it.
   if (getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer) {
     return null;
   }

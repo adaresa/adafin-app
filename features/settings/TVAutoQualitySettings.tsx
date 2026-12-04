@@ -16,10 +16,6 @@ import {
   lastMeasureLabel,
 } from "@/utils/autoBitrateLabels";
 
-/**
- * The Auto settings of the TV settings page, as the phone has them in its
- * playback settings: Auto plays on TV as well.
- */
 export const TVAutoQualitySettings: React.FC = () => {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { t, i18n } = useTranslation();

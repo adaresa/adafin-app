@@ -28,7 +28,6 @@ const PANEL_WIDTH = scaleSize(560);
 const EDGE_PADDING = scaleSize(48);
 const CARD_GAP = scaleSize(12);
 const OPTION_CARD = { width: scaleSize(160), height: scaleSize(75) };
-// A group's card carries its label and what it is set to.
 const GROUP_CARD = { width: scaleSize(260), height: scaleSize(96) };
 const COMPACT_CARD = { width: scaleSize(72), height: scaleSize(64) };
 const ROW_HEIGHT = scaleSize(72);
@@ -41,7 +40,6 @@ type Card = {
   onPress: () => void;
 };
 
-/** The sheet shows either its groups or the options of the one that is open. */
 type Level = { group: string | null; focusIndex: number };
 
 interface Props {
@@ -56,11 +54,7 @@ const firstSelected = (group: TVLibrarySheetGroup) =>
     group.options.findIndex((option) => option.selected),
   );
 
-/**
- * The library page's filters, sort and letter jump, off the page. A sheet
- * with several groups lists them with what each is set to, and a group opens
- * in place; a sheet with one group is that group's options straight away.
- */
+// A sheet with one group opens straight on its options.
 export const TVLibrarySheet: React.FC<Props> = ({
   sheet,
   placement,
@@ -99,8 +93,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
     ]).start();
   }, [overlayOpacity, slide]);
 
-  // The card the focus belongs on is asked for it by hand as well: a list
-  // that swaps its content does not get its preferred focus honoured twice.
+  // A list that swaps its content does not get its preferred focus honoured twice.
   const focusRef = useRef<ViewInstance>(null);
   useEffect(() => {
     const timer = setTimeout(() => requestTVFocus(focusRef.current), 150);
@@ -116,7 +109,6 @@ export const TVLibrarySheet: React.FC<Props> = ({
       ),
     });
 
-  // Back steps out of a group first, and only then out of the sheet.
   useTVBackPress(() => {
     if (openGroup && !isSingleGroup) backToGroups(openGroup.key);
     else onClose();
@@ -124,8 +116,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
   }, [openGroup, isSingleGroup, onClose]);
 
   const select = (group: TVLibrarySheetGroup, value: string) => {
-    // Applied while the sheet is up: a page that re-renders after the focus
-    // has gone back to it takes the focus with it.
+    // Applied while the sheet is up: a page re-rendering after the focus returns takes it along.
     group.onSelect(value);
     if (group.multi) return;
     if (isSingleGroup) onClose();
@@ -232,8 +223,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
                 )}
               </View>
             ) : (
-              // Keyed by level, so each one mounts on the card it opens on.
-              // Windowed: a language filter carries the server's whole list.
+              // Keyed by level, so each mounts on the card it opens on. Windowed for long lists.
               <FlatList
                 key={level.group ?? "groups"}
                 horizontal={!isRight}
@@ -249,8 +239,7 @@ export const TVLibrarySheet: React.FC<Props> = ({
                   offset: step * index,
                   index,
                 })}
-                // A generous buffer: the focus moves card by card, and one
-                // landing on a card not mounted yet drops to the overlay.
+                // Focus landing on a card not mounted yet drops to the overlay.
                 initialNumToRender={24}
                 windowSize={11}
                 removeClippedSubviews={false}
@@ -288,8 +277,7 @@ const styles = StyleSheet.create({
   },
   contentRight: {
     flex: 1,
-    // Android TV does not blur what is behind a BlurView, it only tints it:
-    // without a backing of its own the posters show through the rows.
+    // Android TV's BlurView only tints, so the posters would show through.
     backgroundColor: TV_PANEL_BACKING,
     paddingTop: scaleSize(60),
     paddingBottom: scaleSize(40),

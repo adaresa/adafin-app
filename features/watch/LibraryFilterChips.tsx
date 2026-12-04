@@ -11,10 +11,7 @@ import {
 } from "@/utils/atoms/filters";
 import { fetchFilterValues } from "./library/filterValues";
 
-/**
- * The room between the phone list's header and its first row. The filter bar
- * brings it as its own padding; a tab without one has to leave it itself.
- */
+// The filter bar brings this gap as its own padding; a tab without one leaves it itself.
 export const LIST_HEADER_GAP = 16;
 
 export interface FilterChip {
@@ -22,7 +19,6 @@ export interface FilterChip {
   component: ReactElement;
 }
 
-/** The phone's row of filter chips above a library or collection grid. */
 export const FilterChipBar = ({
   items,
   extraData,
@@ -51,7 +47,6 @@ interface Picks {
   set: (values: string[]) => void;
 }
 
-/** The genre, year and tag chips, each asking the server for its choices. */
 export const parentFilterChips = ({
   id,
   api,
@@ -125,7 +120,6 @@ export const parentFilterChips = ({
   },
 ];
 
-/** The sort field and sort order chips. */
 export const sortChips = ({
   id,
   t,

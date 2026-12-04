@@ -16,8 +16,7 @@ export function useLogout(
 ) {
   return useMutation({
     mutationFn: async () => {
-      // Not awaited, but behind a registration still on its way, which would
-      // otherwise bring the row back.
+      // Behind a registration still on its way, which would bring the row back.
       if (api) {
         const pushRowDeleted = inRegistrationOrder(() =>
           api.pluginDelete(`${PUSH_DEVICE_PATH}/${deviceId}`, {

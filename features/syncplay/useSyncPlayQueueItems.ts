@@ -3,10 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { syncPlayLookupKey } from "@/features/syncplay/queueItems";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
-/**
- * The videos behind the group's queue, by media id. The queue itself only
- * carries ids: titles and posters come from the library.
- */
+/** The queue's videos by media id: the queue carries only ids, titles and posters come from the library. */
 export function useSyncPlayQueueItems() {
   const { playlist, connected, resolveVideos } = useSyncPlay();
   const [items, setItems] = useState<Record<string, BaseItemDto>>({});

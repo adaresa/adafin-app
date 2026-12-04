@@ -12,11 +12,9 @@ export const isOffline = (state: Connection) =>
   state.isConnected === false || state.isInternetReachable === false;
 
 /**
- * What a launch does once the connection is known (design brief §2.1:
- * offline, Downloads is the whole app): open Downloads, stay, or wait. It
- * waits while the route is `(tabs)` itself, which the tabs layout is sending on
- * to Home: navigating then loses to that redirect. Only Home's root moves, so
- * a deep link, or a tab the user picked while the check ran, is left alone.
+ * Open Downloads, stay, or wait. It waits while the route is `(tabs)` itself:
+ * navigating then loses to the layout's redirect to Home. Only Home's root
+ * moves, so a deep link or a tab picked meanwhile is left alone.
  */
 export const launchDecision = (
   offline: boolean,
@@ -27,28 +25,20 @@ export const launchDecision = (
   return offline && at === "(home)" ? "downloads" : "stay";
 };
 
-// Once per JavaScript process: a launch, or a reload in development. A later
-// loss of connection never moves the user; Home has its own offline state.
+// Once per JavaScript process; a later loss of connection never moves the user.
 let decided = false;
 
-/** Spec only: forget that this launch has been decided. */
 export const resetOfflineStart = () => {
   decided = false;
 };
 
-/**
- * Opens the Downloads tab when the app starts with no connection, the way the
- * Read tab already shows the downloaded chapters offline. Mounted by the tabs
- * layout; phones only (there are no downloads on TV).
- */
+/** Opens the Downloads tab when the app starts with no connection. Phones only. */
 export function useOfflineStart() {
   const router = useRouter();
   const segments = useSegments() as readonly string[];
   const [offline, setOffline] = useState<boolean | null>(null);
 
-  // Asked on every mount until a launch is decided: development runs an
-  // effect twice (mount, clean up, mount), and the cleaned-up run must not
-  // use up the launch.
+  // Development runs an effect twice; the cleaned-up run must not use up the launch.
   useEffect(() => {
     if (decided || Platform.isTV) return;
     let mounted = true;
@@ -57,7 +47,6 @@ export function useOfflineStart() {
         if (mounted) setOffline(isOffline(state));
       })
       .catch(() => {
-        // No answer: stay on Home, which shows its own offline state.
         if (mounted) setOffline(false);
       });
     return () => {

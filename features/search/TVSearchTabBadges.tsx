@@ -5,9 +5,7 @@ import { TVFilterButton } from "@/components/tv/TVFilterButton";
 
 type SearchType = "Library" | "Discover";
 
-/** The search's sort, given once something is typed. */
 export interface TVSearchSortButtons {
-  /** The current sort's label. */
   sortValue: string;
   onSortPress: () => void;
   /** The current order's label, left out for a sort that has none. */
@@ -23,11 +21,6 @@ export interface TVSearchTabBadgesProps {
   disabled?: boolean;
 }
 
-/**
- * The Library and Discover tabs, when Seerr is set up, and the sort of the
- * results, as the TV library page has it: one button for the sort, one for
- * the order, each opening its sheet.
- */
 export const TVSearchTabBadges: React.FC<TVSearchTabBadgesProps> = ({
   searchType,
   setSearchType,

@@ -1,10 +1,5 @@
-/**
- * The Watch tab's overview data: Up next, a shelf per Movies and Shows
- * library, and what the chips need. Every request goes out at once, under the
- * persisted `home` family (`homeQueryKey`), so a launch
- * draws the last Watch at once and playback refreshes it as it does Home.
- * Up next reads the very answers Home's Continue reads.
- */
+// Every request sits under the persisted `home` family (`homeQueryKey`), so a launch draws
+// the last Watch at once and playback refreshes it as it does Home.
 import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
@@ -29,16 +24,14 @@ import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { showsWatchlists } from "@/utils/tvTabs";
 
-/** The kinds a shelf lists, by library type. */
 export const SHELF_TYPES = {
   movies: "Movie",
   tvshows: "Series",
 } as const satisfies Record<string, BaseItemKind>;
 export type ShelfCollection = keyof typeof SHELF_TYPES;
-/** A Movies or Shows library: it gets a shelf, and a grid behind it. */
 export type ShelfLibrary = BaseItemDto & { CollectionType: ShelfCollection };
 
-/** What the favourites page lists: the chip shows when any exists. */
+// What the favourites page lists: the chip shows when any exists.
 const FAVORITE_TYPES: BaseItemKind[] = [
   "Series",
   "Movie",
@@ -50,10 +43,7 @@ const FAVORITE_TYPES: BaseItemKind[] = [
 export const isShelfLibrary = (view: BaseItemDto): view is ShelfLibrary =>
   view.CollectionType === "movies" || view.CollectionType === "tvshows";
 
-/**
- * The libraries Watch shows, in the server's order: not hidden in the app,
- * and not books (the TV library list leaves them out too).
- */
+// Books are left out, as on the TV library list.
 export const visibleLibraries = (
   views: readonly BaseItemDto[] | null | undefined,
   hidden: readonly string[],
@@ -63,10 +53,7 @@ export const visibleLibraries = (
       view.Id && !hidden.includes(view.Id) && view.CollectionType !== "books",
   );
 
-/**
- * Up next: each show you are watching once, the episode in
- * progress or else the next one, most recent first. Films stay on Home.
- */
+// Episodes only: films stay on Home.
 export const upNextEntries = (
   resume: readonly BaseItemDto[],
   nextUp: readonly BaseItemDto[],
@@ -86,7 +73,6 @@ export const upNextEntries = (
 export interface Shelf {
   library: ShelfLibrary;
   items: BaseItemDto[];
-  /** Every title of the library's kind, for the header's count. */
   total?: number;
   loading: boolean;
 }
@@ -209,7 +195,6 @@ export const useWatchData = () => {
     };
   }, [libraries, favorites.data, settings]);
 
-  /** Libraries without a shelf: music, home videos, mixed folders, playlists. */
   const otherLibraries = useMemo(
     () =>
       libraries.filter(

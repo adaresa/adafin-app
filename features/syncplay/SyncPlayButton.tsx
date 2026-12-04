@@ -12,11 +12,7 @@ interface Props {
   title?: string | null;
 }
 
-/**
- * Header entry to SyncPlay, lit while in a group. A group started from a
- * page takes what that page shows as its queue. Nothing plays until someone
- * presses Play.
- */
+/** Header entry to SyncPlay, lit in a group; a new group queues what the page shows. Nothing plays until Play. */
 export function SyncPlayButton({ items, title }: Props) {
   const { t } = useTranslation();
   const openSyncPlay = useSyncPlaySheet();

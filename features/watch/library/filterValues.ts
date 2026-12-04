@@ -6,7 +6,6 @@ import { Platform } from "react-native";
 
 type FilterValuesKey = "Genres" | "Years" | "Tags";
 
-/** The genres, years or tags the server lists under `parentId`. */
 export const fetchFilterValues = async <K extends FilterValuesKey>(
   api: Api,
   userId: string | undefined,
@@ -20,10 +19,7 @@ export const fetchFilterValues = async <K extends FilterValuesKey>(
   return response.data[key] || [];
 };
 
-/**
- * The TV filter buttons' choices for a library or collection. The phone's
- * chips ask for their own (FilterButton's queryFn).
- */
+// TV only: the phone's chips ask for their own (FilterButton's queryFn).
 export const useTVFilterValues = (
   api: Api | null,
   userId: string | undefined,

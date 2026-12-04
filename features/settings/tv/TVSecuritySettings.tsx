@@ -4,7 +4,6 @@ import { TVSectionHeader } from "@/components/tv";
 import { InactivityTimeout, useSettings } from "@/utils/atoms/settings";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
-/** The Security section: signing out after a time without input. */
 export function TVSecuritySettings() {
   const { t } = useTranslation();
   const { settings, updateSettings } = useSettings();

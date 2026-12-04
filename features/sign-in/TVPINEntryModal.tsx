@@ -27,7 +27,6 @@ interface TVPINEntryModalProps {
   username: string;
 }
 
-// Number pad button
 const NumberPadButton: React.FC<{
   value: string;
   onPress: () => void;
@@ -92,7 +91,6 @@ const NumberPadButton: React.FC<{
   );
 };
 
-// PIN dot indicator
 const PinDot: React.FC<{ filled: boolean; error: boolean }> = ({
   filled,
   error,
@@ -106,7 +104,6 @@ const PinDot: React.FC<{ filled: boolean; error: boolean }> = ({
   />
 );
 
-// Forgot PIN link
 const ForgotPINLink: React.FC<{
   onPress: () => void;
   label: string;
@@ -239,7 +236,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
     const newPin = pinCode + num;
     setPinCode(newPin);
 
-    // Auto-verify when 4 digits entered
     if (newPin.length === 4) {
       setIsVerifying(true);
       try {
@@ -302,7 +298,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
             testID='tv-pin-panel'
             style={[styles.content, tvSheetBacking()]}
           >
-            {/* Header */}
             <Text style={[styles.title, { fontSize: typography.body }]}>
               {t("pin.enter_pin")}
             </Text>
@@ -310,7 +305,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
               {username}
             </Text>
 
-            {/* PIN Dots */}
             <Animated.View
               style={[
                 styles.pinDotsContainer,
@@ -322,10 +316,8 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
               ))}
             </Animated.View>
 
-            {/* Number Pad */}
             {isReady && (
               <View style={styles.numberPad}>
-                {/* Row 1: 1-3 */}
                 <View style={styles.numberRow}>
                   <NumberPadButton
                     value='1'
@@ -344,7 +336,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
                     disabled={isVerifying}
                   />
                 </View>
-                {/* Row 2: 4-6 */}
                 <View style={styles.numberRow}>
                   <NumberPadButton
                     value='4'
@@ -362,7 +353,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
                     disabled={isVerifying}
                   />
                 </View>
-                {/* Row 3: 7-9 */}
                 <View style={styles.numberRow}>
                   <NumberPadButton
                     value='7'
@@ -380,7 +370,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
                     disabled={isVerifying}
                   />
                 </View>
-                {/* Row 4: empty, 0, backspace */}
                 <View style={styles.numberRow}>
                   <View style={styles.numberButtonPlaceholder} />
                   <NumberPadButton
@@ -398,7 +387,6 @@ export const TVPINEntryModal: React.FC<TVPINEntryModalProps> = ({
               </View>
             )}
 
-            {/* Forgot PIN */}
             {isReady && onForgotPIN && (
               <View style={styles.forgotContainer}>
                 <ForgotPINLink

@@ -34,15 +34,13 @@ const BAR_HEIGHT = Platform.OS === "android" ? 58 : 50;
 // Layout points, shared by the box and the image request sized from it.
 const ARTWORK_SIZE = 32;
 
-// Gesture thresholds
 const VELOCITY_THRESHOLD = 1000;
 
-// Logarithmic slowdown - never stops, just gets progressively slower
+// Logarithmic slowdown: never stops, just gets slower.
 const rubberBand = (distance: number, scale: number = 8): number => {
   "worklet";
   const absDistance = Math.abs(distance);
   const sign = distance < 0 ? -1 : 1;
-  // Logarithmic: keeps growing but slower and slower
   return sign * scale * Math.log(1 + absDistance / scale);
 };
 
@@ -50,18 +48,9 @@ export const MiniPlayerBar: React.FC = () => {
   const [api] = useAtom(apiAtom);
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const {
-    currentTrack,
-    isPlaying,
-    isLoading,
-    progress,
-    duration,
-    togglePlayPause,
-    next,
-    stop,
-  } = useMusicPlayer();
+  const { currentTrack, isPlaying, isLoading, togglePlayPause, next, stop } =
+    useMusicPlayer();
 
-  // Gesture state
   const translateY = useSharedValue(0);
 
   const imageUrl = useMemo(
@@ -72,11 +61,6 @@ export const MiniPlayerBar: React.FC = () => {
       }),
     [api, currentTrack],
   );
-
-  const _progressPercentage = useMemo(() => {
-    if (!duration || duration === 0) return 0;
-    return (progress / duration) * 100;
-  }, [progress, duration]);
 
   const handlePress = useCallback(() => {
     router.push("/(auth)/now-playing");
@@ -102,18 +86,15 @@ export const MiniPlayerBar: React.FC = () => {
     stop();
   }, [stop]);
 
-  // Pan gesture for swipe up (open modal) and swipe down (dismiss)
   const panGesture = Gesture.Pan()
     .activeOffsetY([-15, 15])
     .onUpdate((event) => {
-      // Logarithmic slowdown - keeps moving but progressively slower
       translateY.value = rubberBand(event.translationY, 6);
     })
     .onEnd((event) => {
       const velocity = event.velocityY;
       const currentPosition = translateY.value;
 
-      // Swipe up - open modal (check position OR velocity)
       if (currentPosition < -16 || velocity < -VELOCITY_THRESHOLD) {
         // Slow return animation - won't jank with navigation
         translateY.value = withTiming(0, {
@@ -123,26 +104,22 @@ export const MiniPlayerBar: React.FC = () => {
         runOnJS(handlePress)();
         return;
       }
-      // Swipe down - stop playback and dismiss (check position OR velocity)
       if (currentPosition > 16 || velocity > VELOCITY_THRESHOLD) {
         // No need to reset - component will unmount
         runOnJS(handleDismiss)();
         return;
       }
 
-      // Only animate back if no action was triggered
       translateY.value = withTiming(0, {
         duration: 200,
         easing: Easing.out(Easing.cubic),
       });
     });
 
-  // Animated styles for the container
   const animatedContainerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
 
-  // Animated styles for the inner bar
   const animatedBarStyle = useAnimatedStyle(() => ({
     height: interpolate(
       translateY.value,
@@ -162,13 +139,11 @@ export const MiniPlayerBar: React.FC = () => {
 
   const content = (
     <>
-      {/* Tappable area: Album art + Track info */}
       <TouchableOpacity
         onPress={handlePress}
         activeOpacity={0.7}
         style={styles.tappableArea}
       >
-        {/* Album art */}
         <View style={styles.albumArt}>
           {imageUrl ? (
             <ArtworkImage
@@ -184,7 +159,6 @@ export const MiniPlayerBar: React.FC = () => {
           )}
         </View>
 
-        {/* Track info */}
         <View style={styles.trackInfo}>
           <Text numberOfLines={1} style={styles.trackTitle}>
             {currentTrack.Name}
@@ -195,7 +169,6 @@ export const MiniPlayerBar: React.FC = () => {
         </View>
       </TouchableOpacity>
 
-      {/* Controls */}
       <View style={styles.controls}>
         {isLoading ? (
           <ActivityIndicator size='small' color='white' style={styles.loader} />
@@ -222,13 +195,6 @@ export const MiniPlayerBar: React.FC = () => {
           </>
         )}
       </View>
-
-      {/* Progress bar at bottom */}
-      {/* <View style={styles.progressContainer}>
-        <View
-          style={[styles.progressFill, { width: `${progressPercentage}%` }]}
-        />
-      </View> */}
     </>
   );
 
@@ -345,19 +311,5 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginHorizontal: 16,
-  },
-  progressContainer: {
-    position: "absolute",
-    bottom: 0,
-    left: 10,
-    right: 10,
-    height: 3,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-    borderRadius: 1.5,
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: "white",
-    borderRadius: 1.5,
   },
 });
