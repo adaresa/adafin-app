@@ -9,6 +9,7 @@ import { atom } from "jotai";
 import {
   MANHWA_DOWNLOAD_SETTINGS_STORAGE_KEY,
   MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES,
+  MANHWA_DOWNLOADS_PURGE_STORAGE_KEY,
   MANHWA_DOWNLOADS_STORAGE_KEY,
   MANHWA_REQUEST_TIMEOUT_MS,
 } from "@/constants/Manhwa";
@@ -277,7 +278,7 @@ const recordFields = (
   number: chapter.number,
   numberSort: chapter.numberSort,
   pagesCount: chapter.pagesCount,
-  ...(chapter.fileHash ? { fileHash: chapter.fileHash } : {}),
+  ...(chapter.version ? { version: chapter.version } : {}),
   ...(chapter.progress ? { serverProgress: chapter.progress } : {}),
 });
 
@@ -435,10 +436,23 @@ export const onReadSettled = (
 };
 
 /**
+ * Once after the storage migration that dropped the bridge's downloads from
+ * the index: their files go too. Tried again at each sign-in until the store
+ * is gone.
+ */
+const purgeDroppedDownloads = () => {
+  if (!storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)) return;
+  if (expoChapterFiles.removeAll()) {
+    storage.remove(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY);
+  }
+};
+
+/**
  * Another account signed in: the previous account's chapters are deleted,
  * so no other account can ever read them.
  */
 export const purgeOtherAccounts = (owner: string) => {
+  purgeDroppedDownloads();
   const others = downloadIndex.othersThan(owner);
   for (const record of others) {
     expoChapterFiles.remove(record.owner, record.bookId);
@@ -462,7 +476,7 @@ export const hasSpaceFor = (bytes: number): boolean =>
 
 /**
  * The size of chapters before they are queued, summed from their image
- * lists (api 2's from the tiles' pixels). Chapters whose list did not load
+ * lists (from the tiles' pixels). Chapters whose list did not load
  * count in `unknown`.
  */
 export const estimateChapters = async (

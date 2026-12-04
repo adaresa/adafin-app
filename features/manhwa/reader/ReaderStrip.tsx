@@ -22,7 +22,7 @@ import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
-import type { ManhwaSource } from "@/features/manhwa/source";
+import type { ManhwaSource } from "@/features/manhwa/source/types";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { ChaptersSheet } from "./ChaptersSheet";

@@ -4,8 +4,8 @@
  *
  * The reader records a read; it is queued and sent at once while online. A
  * temporary failure leaves it queued and tries again with backoff, on the
- * next foreground, when the network comes back, and when a new bridge session
- * is ready (`useProgressSync`). Each attempt reads the session, server and
+ * next foreground, when the network comes back, and when a new session is
+ * ready (`useProgressSync`). Each attempt reads the session, server and
  * account when it runs, never when it was scheduled.
  */
 

@@ -17,7 +17,7 @@ interface Options {
   scope: ProgressScope;
   bookId: string;
   seriesId: string;
-  /** The strip's images: api 1's pages, or api 2's tiles. */
+  /** The strip's images: the chapter's tiles. */
   pages: readonly ReaderPage[];
   /** The strip position (1-based image) the chapter opened at. */
   openedAt: number;
@@ -31,8 +31,8 @@ interface Options {
 }
 
 /**
- * A chapter list with one chapter's read where the reader left it, as Komga
- * keeps it: the last page completes the chapter, any other page leaves it in
+ * A chapter list with one chapter's read where the reader left it, as the
+ * server keeps it: the last page completes the chapter, any other page leaves it in
  * progress. The rest of the list, and the list itself when the chapter is not
  * in it, stay as they are.
  */
@@ -148,8 +148,6 @@ export const useReaderProgress = ({
       position: read,
       pagesCount,
       modified,
-      href: page.fileName,
-      mediaType: page.mediaType,
     });
     const chaptersKey = manhwaQueryKeys.chapters(
       scope.serverKey,

@@ -26,10 +26,10 @@ const record = (
   number: bookId.replace(/\D/g, ""),
   numberSort: Number(bookId.replace(/\D/g, "")),
   pagesCount: 3,
-  fileHash: "hash-1",
+  version: "v1",
   copy: {
     pagesCount: 3,
-    fileHash: "hash-1",
+    version: "v1",
     sizeBytes: 300,
     downloadedAt: "2026-12-01T10:00:00.000Z",
   },
@@ -130,20 +130,31 @@ describe("reconcileRecord", () => {
     number: "1",
     numberSort: 1,
     pagesCount: 3,
-    fileHash: "hash-1",
+    version: "v1",
     ...overrides,
   });
 
-  test("marks the copy stale when the server's file hash changed", () => {
+  test("marks the copy stale when the chapter's version changed", () => {
+    expect(
+      reconcileRecord(record(ROOT, "BOOK1"), chapter())?.stale ?? false,
+    ).toBe(false);
     const next = reconcileRecord(
-      record(JESS, "BOOK1"),
-      chapter({ fileHash: "hash-2", pagesCount: 4 }),
+      record(ROOT, "BOOK1"),
+      chapter({ version: "v2", pagesCount: 4 }),
     );
     expect(next?.stale).toBe(true);
-    expect(next?.fileHash).toBe("hash-2");
+    expect(next?.version).toBe("v2");
     expect(next?.pagesCount).toBe(4);
     // The copy describes what is on disk, not the server.
-    expect(next?.copy?.fileHash).toBe("hash-1");
+    expect(next?.copy?.version).toBe("v1");
+  });
+
+  test("a chapter list without page counts keeps the count already known", () => {
+    const next = reconcileRecord(
+      record(ROOT, "BOOK1"),
+      chapter({ pagesCount: 0, number: "1.5" }),
+    );
+    expect(next?.pagesCount).toBe(3);
   });
 
   test("keeps the server's progress for offline display, and changes nothing when nothing changed", () => {

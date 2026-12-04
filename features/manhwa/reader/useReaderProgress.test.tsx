@@ -79,8 +79,6 @@ describe("useReaderProgress", () => {
       bookId: "BOOK1",
       seriesId: "SERIES1",
       pagesCount: 10,
-      href: "3.jpg",
-      mediaType: "image/jpeg",
     });
   });
 
@@ -243,7 +241,7 @@ describe("withReadProgress", () => {
     expect(read.progress).toEqual({ page: 10, completed: true, readDate });
   });
 
-  test("reading a finished chapter again puts it back in progress, as Komga does", () => {
+  test("reading a finished chapter again puts it back in progress, as the server does", () => {
     const finished = chapter("BOOK1", { page: 10, completed: true });
     const [read] =
       withReadProgress([finished], {
@@ -263,7 +261,7 @@ describe("withReadProgress", () => {
   });
 });
 
-describe("useReaderProgress over api 2's tiles", () => {
+describe("useReaderProgress over tiles", () => {
   // Three pages: the second cut into three tiles.
   const TILES: ReaderPage[] = [1, 2, 2, 2, 3].map((page, index) => ({
     number: index + 1,

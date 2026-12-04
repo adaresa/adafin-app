@@ -5,7 +5,7 @@
  * - 404 (or 410), a body that is not JSON, or a missing or unknown `schema`
  *   means the server has no Adafin extras: video only.
  * - Any other failure (network, 5xx, other errors) is transient: the caller
- *   keeps its last cached answer, so a bridge restart never hides a tab.
+ *   keeps its last cached answer, so a server restart never hides a tab.
  * - Relative paths resolve against the document's own URL (RFC 3986).
  * - Unknown features and fields are ignored.
  * - A feature at a newer major API than this app speaks is hidden, and
@@ -24,24 +24,11 @@ import {
   MANHWA_REQUESTS_API_VERSION,
 } from "@/constants/Manhwa";
 
-/** Manhwa through the bridge and its reading service. */
-export interface ManhwaApi1Feature {
-  api: 1;
-  /** Absolute URLs, resolved against the document. */
-  exchangeUrl: string;
-  libraryUrl: string;
-  /** The reading service's API root, without a trailing slash. */
-  komgaUrl: string;
-  offline: boolean;
-  /** Already clamped to the app's range. */
-  maxConcurrentRequests: number;
-}
-
 /**
- * Manhwa from the Adafin plugin over Jellyfin's Books libraries, with
- * Jellyfin's own sign-in: no exchange, no bridge.
+ * Manhwa from the Adafin plugin over Jellyfin's Books libraries (api 2), with
+ * Jellyfin's own sign-in.
  */
-export interface ManhwaApi2Feature {
+export interface ManhwaFeature {
   api: 2;
   /** The plugin's manhwa routes, without a trailing slash. */
   baseUrl: string;
@@ -50,8 +37,6 @@ export interface ManhwaApi2Feature {
   /** Already clamped to the app's range. */
   maxConcurrentRequests: number;
 }
-
-export type ManhwaFeature = ManhwaApi1Feature | ManhwaApi2Feature;
 
 /**
  * The server's Home feeds: Continue with the hides shared across devices, and
@@ -155,75 +140,32 @@ const clampConcurrency = (value: unknown): number => {
   );
 };
 
-/** One manhwa entry at an API this app speaks, or undefined. */
-const parseManhwaEntry = (
-  value: Record<string, unknown>,
-  api: number,
-  documentUrl: string,
-): ManhwaFeature | undefined => {
-  const maxConcurrentRequests = clampConcurrency(value.maxConcurrentRequests);
-  if (api === 2) {
-    const baseUrl = resolveReference(value.base, documentUrl);
-    if (!baseUrl) return;
-    return {
-      api: 2,
-      baseUrl: baseUrl.replace(/\/+$/, ""),
-      offline: true,
-      maxConcurrentRequests,
-    };
-  }
-  if (api !== 1) return;
-  const exchangeUrl = resolveReference(value.exchange, documentUrl);
-  const libraryUrl = resolveReference(value.library, documentUrl);
-  const komgaUrl = resolveReference(value.komga, documentUrl);
-  // Without any one of these the feature cannot work, so it is not offered.
-  if (!exchangeUrl || !libraryUrl || !komgaUrl) return;
-  return {
-    api: 1,
-    exchangeUrl,
-    libraryUrl,
-    komgaUrl: komgaUrl.replace(/\/+$/, ""),
-    offline: value.offline === true,
-    maxConcurrentRequests,
-  };
-};
-
-const apiOf = (value: unknown): number | undefined => {
-  if (!isRecord(value)) return;
-  const api = value.api;
-  return typeof api === "number" && Number.isInteger(api) && api >= 1
-    ? api
-    : undefined;
-};
-
 /**
- * `features.manhwa`, and the other versions of it listed in its `also`: the
- * highest API this app speaks wins, so a server moving to the plugin keeps
- * older apps on the outer entry while this one takes api 2. Only when every
- * entry is newer than this app is an update flagged.
+ * `features.manhwa`: `{ api: 2, base, maxConcurrentRequests? }`. Any other api
+ * is not offered; a newer one is flagged so the app can ask for an update.
  */
 const parseManhwa = (
   value: unknown,
   documentUrl: string,
 ): { feature?: ManhwaFeature; needsUpdate: boolean } => {
   if (!isRecord(value)) return { needsUpdate: false };
-  const entries = [
-    value,
-    ...(Array.isArray(value.also) ? value.also.filter(isRecord) : []),
-  ];
-  let feature: ManhwaFeature | undefined;
-  let newer = false;
-  for (const entry of entries) {
-    const api = apiOf(entry);
-    if (api === undefined) continue;
-    if (api > MANHWA_API_VERSION) {
-      newer = true;
-      continue;
-    }
-    if (feature && feature.api >= api) continue;
-    feature = parseManhwaEntry(entry, api, documentUrl) ?? feature;
+  const api = value.api;
+  if (typeof api !== "number" || !Number.isInteger(api)) {
+    return { needsUpdate: false };
   }
-  return feature ? { feature, needsUpdate: false } : { needsUpdate: newer };
+  if (api > MANHWA_API_VERSION) return { needsUpdate: true };
+  if (api !== MANHWA_API_VERSION) return { needsUpdate: false };
+  const baseUrl = resolveReference(value.base, documentUrl);
+  if (!baseUrl) return { needsUpdate: false };
+  return {
+    feature: {
+      api: 2,
+      baseUrl: baseUrl.replace(/\/+$/, ""),
+      offline: true,
+      maxConcurrentRequests: clampConcurrency(value.maxConcurrentRequests),
+    },
+    needsUpdate: false,
+  };
 };
 
 /**

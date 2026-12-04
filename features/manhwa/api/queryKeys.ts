@@ -31,12 +31,3 @@ export const markManhwaListsStale = (queryClient: QueryClient) =>
     predicate: (query) => isManhwaListKey(query.queryKey),
     refetchType: "none",
   });
-
-/**
- * Drops every cached manhwa answer: the server moved to another manhwa API,
- * whose ids and lists are not the old one's.
- */
-export const removeManhwaQueries = (queryClient: QueryClient) =>
-  queryClient.removeQueries({
-    predicate: (query) => query.queryKey[0] === MANHWA_QUERY_ROOT,
-  });

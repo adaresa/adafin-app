@@ -1,10 +1,12 @@
 /**
- * What every manhwa request goes through, whichever API the server offers:
- * the bridge session of api 1 (`ManhwaSession`) or Jellyfin's own sign-in for
- * api 2 (`JellyfinManhwaSession`). Screens, the reader, progress and
- * downloads only see this.
+ * What every manhwa request goes through (`JellyfinManhwaSession`, with
+ * Jellyfin's own sign-in). Screens, the reader, progress and downloads only
+ * see this.
  */
-import { MANHWA_REQUEST_TIMEOUT_MS } from "@/constants/Manhwa";
+import {
+  MANHWA_REQUEST_TIMEOUT_MS,
+  MANHWA_RETRY_MAX_MS,
+} from "@/constants/Manhwa";
 import { perfRequest } from "@/utils/perf/trace";
 import type { Limiter } from "./limiter";
 
@@ -51,6 +53,27 @@ export class ManhwaHttpError extends Error {
 }
 
 export const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * Milliseconds from a Retry-After value, either delta-seconds or an HTTP date,
+ * capped at MANHWA_RETRY_MAX_MS. Undefined when absent or unreadable.
+ */
+export const parseRetryAfter = (
+  value: string | null | undefined,
+  now: number = Date.now(),
+): number | undefined => {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  let ms: number;
+  if (/^\d+$/.test(trimmed)) {
+    ms = Number(trimmed) * 1000;
+  } else {
+    const date = Date.parse(trimmed);
+    if (Number.isNaN(date)) return undefined;
+    ms = date - now;
+  }
+  return Math.min(MANHWA_RETRY_MAX_MS, Math.max(0, ms));
+};
 
 /** The part of `fetch` this needs, so tests can stand in for it. */
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;

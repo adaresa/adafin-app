@@ -2,10 +2,9 @@
  * The newest place this device knows for each series: where the reader last
  * was, kept after the progress queue has sent it.
  *
- * Why it exists: the bridge library's resume target can lag the reader. The
- * queue empties once Komga has a read, but the library a card was drawn from
- * (Home's copy is on disk, the bridge reads Komga per request) can still hold
- * the page before it. Cards, the heroes and Continue's order use the same
+ * Why it exists: the library's resume target can lag the reader. The queue
+ * empties once the server has a read, but the library a card was drawn from
+ * (Home's copy is on disk) can still hold the page before it. Cards, the heroes and Continue's order use the same
  * rule as the reader (`resumePage` in `reader/pages.ts`): the device's read
  * wins when it is at least as new as the server's, and the library's target
  * has no date of its own beyond the series' `lastReadAt`.

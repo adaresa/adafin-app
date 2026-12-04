@@ -1,14 +1,13 @@
 /**
- * Manhwa api 2's transport: the Adafin plugin's routes and Jellyfin's own,
- * with the Jellyfin sign-in the rest of the app uses. There is no exchange
- * and no bridge session, so access is ready as soon as there is a token.
+ * The manhwa transport: the Adafin plugin's routes and Jellyfin's own, with
+ * the Jellyfin sign-in the rest of the app uses. Access is ready as soon as
+ * there is a token.
  *
  * A 401 is not renewed here: it means the Jellyfin token is gone, which the
  * app's Jellyfin sign-out handling deals with. 502/503/504 and network errors
- * are "temporarily unavailable", as for api 1.
+ * are "temporarily unavailable".
  */
 import type { Limiter } from "./limiter";
-import { parseRetryAfter } from "./ManhwaSession";
 import {
   type FetchLike,
   jsonBody,
@@ -16,6 +15,7 @@ import {
   ManhwaAccessError,
   type ManhwaTransport,
   ManhwaUnavailableError,
+  parseRetryAfter,
   sendLimited,
   UNAVAILABLE_STATUSES,
 } from "./transport";

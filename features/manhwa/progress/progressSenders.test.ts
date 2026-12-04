@@ -21,8 +21,6 @@ const ENTRY: ProgressEntry = {
   position: 4,
   pagesCount: 12,
   modified: "2026-12-03T21:14:05.000Z",
-  href: "",
-  mediaType: "image/jpeg",
 };
 
 const answer = (status: number, body: unknown = {}) =>

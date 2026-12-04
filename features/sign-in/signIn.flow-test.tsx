@@ -3,7 +3,7 @@
  * flow test server (`bun run e2e:flows:up`, then `bun run test:flows`).
  *
  * The app's own code runs whole: the login screen, `JellyfinProvider`, the
- * capability refresh and the manhwa exchange the tabs layout starts. Only
+ * capability refresh and the manhwa session the tabs layout opens. Only
  * native code, storage and the keychain are doubles.
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
@@ -66,7 +66,7 @@ afterEach(async () => {
 });
 
 describe("signing in", () => {
-  test("a password typed on the login screen signs in, and opens the manhwa session for a profile the server lets read", async () => {
+  test("a password typed on the login screen signs in, and opens the manhwa session with it", async () => {
     signedIn = await renderWithSession(<Login />);
     await typeServerAndConnect(server.url);
     await typeCredentialsAndSignIn(
@@ -83,7 +83,7 @@ describe("signing in", () => {
     expect(await appSessions()).toHaveLength(1);
 
     // The tabs layout learns from the server that it offers manhwa, and the
-    // exchange opens a reading session without a second sign-in.
+    // session reads it with the same sign-in.
     await waitFor(() => expect(store.get(manhwaFeatureAtom)).toBeDefined());
     await waitFor(() => expect(accessState()).toBe("ready"));
     expect(signedIn.shell.readTabVisible).toBe(true);
@@ -104,20 +104,6 @@ describe("signing in", () => {
     expect(store.get(userAtom)).toBeNull();
     expect(storage.getString("token")).toBeUndefined();
     expect(await appSessions()).toHaveLength(0);
-  });
-
-  test("a profile the server does not let read gets no Read tab", async () => {
-    signedIn = await renderWithSession();
-    await act(() => signedIn?.jellyfin().setServer({ address: server.url }));
-    await act(() =>
-      signedIn
-        ?.jellyfin()
-        .login(server.users.viewer.name, server.users.viewer.password),
-    );
-
-    await waitFor(() => expect(accessState()).toBe("not_enabled"));
-    expect(store.get(manhwaFeatureAtom)).toBeDefined();
-    expect(signedIn.shell.readTabVisible).toBe(false);
   });
 
   test("a stock Jellyfin, with no capability document, gets video only", async () => {

@@ -1,6 +1,6 @@
 import type { Api } from "@jellyfin/sdk";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
-import type { ManhwaApi2Feature } from "@/utils/capabilities/parse";
+import type { ManhwaFeature } from "@/utils/capabilities/parse";
 import {
   api2Source,
   coverUrl,
@@ -13,7 +13,7 @@ const JELLYFIN = "https://media.example.com/jellyfin";
 const BASE = `${JELLYFIN}/adafin/v1/manhwa`;
 /** The image URLs need only the server's address. */
 const API = { basePath: JELLYFIN } as Api;
-const FEATURE: ManhwaApi2Feature = {
+const FEATURE: ManhwaFeature = {
   api: 2,
   baseUrl: BASE,
   offline: true,
@@ -47,6 +47,7 @@ describe("parseLibrary2", () => {
             title: "A Series",
             cover: { itemId: "9a1e", tag: "c2b5" },
             description: "About it",
+            author: "A Writer",
             genres: ["Action", 3],
             chapters: 120,
             read: 41,
@@ -54,7 +55,7 @@ describe("parseLibrary2", () => {
             lastReadAt: "2026-12-03T21:14:05Z",
             new: ["120"],
             newAt: "2026-12-01T09:00:00Z",
-            resume: { chapterId: "77d2", number: "42", page: 3 },
+            resume: { chapterId: "77d2", number: "42", page: 3, pages: 12 },
             futureField: true,
           },
         ],
@@ -65,7 +66,7 @@ describe("parseLibrary2", () => {
       id: "4f0c",
       title: "A Series",
       coverUrl: `${JELLYFIN}/Items/9a1e/Images/Primary?fillWidth=600&quality=90&tag=c2b5`,
-      author: "",
+      author: "A Writer",
       status: "",
       genres: ["Action"],
       description: "About it",
@@ -74,7 +75,7 @@ describe("parseLibrary2", () => {
       newChapters: ["120"],
       lastReadAt: "2026-12-03T21:14:05Z",
       newAt: "2026-12-01T09:00:00Z",
-      resume: { bookId: "77d2", number: "42", page: 4, pages: 0 },
+      resume: { bookId: "77d2", number: "42", page: 4, pages: 12 },
       progressUnavailable: false,
     });
   });
@@ -124,6 +125,8 @@ describe("parseSeriesChapters", () => {
           id: "c1",
           number: "1",
           title: "Chapter 1",
+          pages: 12,
+          version: "3f9a",
           read: true,
           page: 0,
           lastReadAt: "2026-12-01T10:00:00Z",
@@ -151,7 +154,8 @@ describe("parseSeriesChapters", () => {
         id: "c1",
         number: "1",
         numberSort: 1,
-        pagesCount: 0,
+        pagesCount: 12,
+        version: "3f9a",
         addedAt: "2026-11-01T10:00:00Z",
         progress: {
           page: 1,

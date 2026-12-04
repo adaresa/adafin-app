@@ -1,6 +1,7 @@
 /**
- * The bridge's native library (`GET /manhwa-auth/v1/library`, app-v1-spec
- * §3.3), read defensively: an entry without an id or title is skipped, a
+ * The manhwa library's series, as the app keeps them. `parseLibrary` reads
+ * the bridge's shape of a series (app-v1-spec §3.3), which Home's server feed
+ * still sends, defensively: an entry without an id or title is skipped, a
  * field of the wrong type takes its empty value, unknown fields are ignored.
  */
 import { resolveReference } from "@/utils/capabilities/parse";
@@ -109,8 +110,8 @@ export const parseLibrary = (
 
 /**
  * Continue Reading: every series with somewhere to resume and a time it was
- * read, newest first (`lastReadAt` is Komga's readDate, so an offline read
- * synced later keeps its place).
+ * read, newest first (`lastReadAt` is the read's own time, so an offline
+ * read synced later keeps its place).
  */
 export const continueReading = (series: LibrarySeries[]): LibrarySeries[] =>
   series

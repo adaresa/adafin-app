@@ -25,6 +25,18 @@ const pagesOf = (count: number): ReaderPage[] =>
     sizeBytes: 1_000,
   }));
 
+/** A chapter's tiles at one version, two to its first page. */
+const tilesOf = (version: string): ReaderPage[] =>
+  [1, 1, 2].map((page, index) => ({
+    number: index + 1,
+    page,
+    version,
+    fileName: "",
+    mediaType: "image/jpeg",
+    width: 720,
+    height: 1600,
+  }));
+
 const chapter = (
   bookId: string,
   overrides: Partial<DownloadRecord> = {},
@@ -35,7 +47,6 @@ const chapter = (
   number: bookId.replace(/\D/g, "") || "1",
   numberSort: Number(bookId.replace(/\D/g, "")) || 1,
   pagesCount: 3,
-  fileHash: `hash-${bookId}`,
   ...overrides,
 });
 
@@ -178,7 +189,6 @@ describe("DownloadEngine", () => {
     expect(record?.job).toBeUndefined();
     expect(record?.copy).toEqual({
       pagesCount: 3,
-      fileHash: "hash-BOOK1",
       sizeBytes: 300,
       downloadedAt: NOW.toISOString(),
     });
@@ -419,6 +429,64 @@ describe("DownloadEngine", () => {
     ).toHaveLength(1);
   });
 
+  describe("tile versions", () => {
+    /** BOOK1's tiles at `version`, held part-way after its first tile. */
+    const heldPartWay = async (version: string) => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const pages: Record<string, ReaderPage[]> = { BOOK1: tilesOf(version) };
+      const h = harness({
+        pages,
+        onPage: async (url) => {
+          if (url.endsWith("/2")) await gate;
+        },
+        concurrency: 1,
+      });
+      h.engine.enqueue(OWNER, [chapter("BOOK1")]);
+      await h.idle();
+      const pausing = h.engine.pause(OWNER, "BOOK1");
+      release();
+      await pausing;
+      await h.idle();
+      expect(h.index.get(OWNER, "BOOK1")?.job).toMatchObject({
+        state: "paused",
+        version,
+      });
+      return { h, pages };
+    };
+
+    test("a held chapter resumed at the same version keeps the tiles it has", async () => {
+      const { h } = await heldPartWay("v1");
+      h.engine.resume(OWNER, "BOOK1");
+      await h.idle();
+      expect(
+        h.downloads.filter((url) => url.endsWith("BOOK1/pages/1")),
+      ).toHaveLength(1);
+      expect(h.committed.get("BOOK1")?.chapterVersion).toBe("v1");
+      expect(h.index.get(OWNER, "BOOK1")?.copy?.version).toBe("v1");
+    });
+
+    test("a held chapter whose file was replaced starts again, never mixing versions", async () => {
+      const { h, pages } = await heldPartWay("v1");
+      pages.BOOK1 = tilesOf("v2");
+      h.engine.resume(OWNER, "BOOK1");
+      await h.idle();
+      // Tile 1 again: the one held was cut from the old file.
+      expect(
+        h.downloads.filter((url) => url.endsWith("BOOK1/pages/1")),
+      ).toHaveLength(2);
+      const manifest = h.committed.get("BOOK1");
+      expect(manifest?.chapterVersion).toBe("v2");
+      expect(manifest?.pagesCount).toBe(2);
+      expect(h.index.get(OWNER, "BOOK1")?.copy).toMatchObject({
+        version: "v2",
+        pagesCount: 2,
+      });
+    });
+  });
+
   test("a queued chapter held before it starts is passed by, and held across a relaunch", async () => {
     const h = harness({ concurrency: 1 });
     h.setBlocker("wifi_only");
@@ -477,7 +545,7 @@ describe("DownloadEngine", () => {
   test("leaves downloaded and queued chapters alone; a stale one downloads its new edition and keeps the old copy until then", async () => {
     const oldCopy = {
       pagesCount: 3,
-      fileHash: "old",
+      version: "old",
       sizeBytes: 300,
       downloadedAt: "2026-11-01T00:00:00.000Z",
     };
@@ -490,11 +558,12 @@ describe("DownloadEngine", () => {
         { owner: OWNER, ...chapter("BOOK1"), copy: oldCopy },
         {
           owner: OWNER,
-          ...chapter("BOOK2", { fileHash: "new" }),
+          ...chapter("BOOK2", { version: "new" }),
           copy: oldCopy,
           stale: true,
         },
       ],
+      pages: { BOOK2: tilesOf("new") },
       onPage: async () => {
         await gate;
       },
@@ -503,7 +572,7 @@ describe("DownloadEngine", () => {
     expect(
       h.engine.enqueue(OWNER, [
         chapter("BOOK1"),
-        chapter("BOOK2", { fileHash: "new" }),
+        chapter("BOOK2", { version: "new" }),
       ]),
     ).toBe(1);
     await h.idle();
@@ -515,7 +584,7 @@ describe("DownloadEngine", () => {
     await h.idle();
     const record = h.index.get(OWNER, "BOOK2");
     expect(record?.stale).toBe(false);
-    expect(record?.copy?.fileHash).toBe("new");
+    expect(record?.copy?.version).toBe("new");
   });
 
   test("only runs the signed-in account's queue", async () => {
@@ -550,5 +619,6 @@ describe("downloadErrorStatus", () => {
     expect(classifyStatus(401)).toEqual({ kind: "renew" });
     expect(classifyStatus(403)).toEqual({ kind: "fail", reason: "forbidden" });
     expect(classifyStatus(404)).toEqual({ kind: "fail", reason: "gone" });
+    expect(classifyStatus(422)).toEqual({ kind: "fail", reason: "failed" });
   });
 });

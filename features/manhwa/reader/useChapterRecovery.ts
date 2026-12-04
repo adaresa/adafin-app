@@ -22,8 +22,8 @@ interface Options {
 
 /**
  * The chapter failures the strip reports, with one recovery: an image that
- * answers 404 means the chapter changed on the server (api 2's tiles carry
- * the chapter's version, and a replaced chapter has a new one). The image
+ * answers 404 means the chapter changed on the server (tiles carry the
+ * chapter's version, and a replaced chapter has a new one). The image
  * list is asked again once; a different list reloads the strip, the same one
  * (or none) leaves the chapter as changed, for the user's own reload.
  */

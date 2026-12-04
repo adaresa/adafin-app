@@ -1,14 +1,14 @@
 /**
  * Why a page image failed. The native image loader only says that it failed,
  * so the reader asks the server once more through the session, which tells a
- * lost session (renewed there, app-v1-spec §2.1) from an outage, a removed
- * chapter and a refused one. Only failed pages are probed.
+ * lost session from an outage, a changed chapter and a refused one. Only
+ * failed pages are probed.
  */
 import {
   ManhwaAccessError,
   ManhwaHttpError,
   ManhwaUnavailableError,
-} from "@/features/manhwa/session/ManhwaSession";
+} from "@/features/manhwa/session/transport";
 
 export type PageFailure =
   /** Worth another try: an outage, a network error, or nothing wrong now. */
@@ -55,18 +55,15 @@ export const classifyPageError = (error: unknown): PageFailure => {
 type Request = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
- * Asks for the page again: its headers only where the server answers HEAD
- * (api 1), the whole image where it does not (api 2's tiles, a few hundred
- * kilobytes, and only for a page that failed). The session renews itself on
- * a 401, so a retry after this one carries the new session.
+ * Asks for the page again, whole: the plugin answers GET only, and a tile is
+ * a few hundred kilobytes, asked again only after it failed.
  */
 export const probePage = async (
   request: Request,
   url: string,
-  method: "HEAD" | "GET" = "HEAD",
 ): Promise<PageFailure> => {
   try {
-    const response = await request(url, { method });
+    const response = await request(url, { method: "GET" });
     return classifyPageStatus(response.status);
   } catch (error) {
     return classifyPageError(error);

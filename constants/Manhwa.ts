@@ -14,15 +14,14 @@ export const MANHWA_CONCURRENCY_MAX = 6;
 /** Used when a document leaves `maxConcurrentRequests` out. */
 export const MANHWA_CONCURRENCY_DEFAULT = 4;
 
-/** How long one bridge or reading-service request may take. */
+/** How long one manhwa request may take. */
 export const MANHWA_REQUEST_TIMEOUT_MS = 20_000;
 
 /**
- * Exchange attempts before the tab shows "temporarily unavailable". A 503
- * carries Retry-After (2 s from the bridge); network errors back off from
- * MANHWA_RETRY_BASE_MS. Both waits are capped at MANHWA_RETRY_MAX_MS.
+ * Retries while the server is unavailable wait as long as its Retry-After
+ * says, else back off from MANHWA_RETRY_BASE_MS; both capped at
+ * MANHWA_RETRY_MAX_MS.
  */
-export const MANHWA_EXCHANGE_ATTEMPTS = 3;
 export const MANHWA_RETRY_BASE_MS = 1_000;
 export const MANHWA_RETRY_MAX_MS = 30_000;
 
@@ -44,9 +43,6 @@ export const MANHWA_LIBRARY_REFRESH_MS = 60_000;
  */
 export const MANHWA_LIBRARY_STALE_MS = 5 * 60_000;
 export const MANHWA_CHAPTERS_STALE_MS = 5 * 60_000;
-
-/** Komga's page size for a chapter list, as the web hub asks. */
-export const MANHWA_CHAPTER_PAGE_SIZE = 500;
 
 /**
  * The reader. Pages kept loaded around the current one, as the web reader's
@@ -99,7 +95,7 @@ export const MANHWA_DOWNLOAD_NEXT_COUNT = 5;
  */
 export const MANHWA_PROGRESS_TASK = "adafin-manhwa-progress";
 export const MANHWA_PROGRESS_TASK_INTERVAL_MINUTES = 15;
-/** How long a background run waits for the bridge session before giving up. */
+/** How long a background run waits for the session before giving up. */
 export const MANHWA_BACKGROUND_SESSION_WAIT_MS = 10_000;
 
 export const MANHWA_ACCESS_STORAGE_KEY = "adafin.manhwa.access.v1";
@@ -107,6 +103,12 @@ export const MANHWA_ACCESS_STORAGE_KEY = "adafin.manhwa.access.v1";
 export const MANHWA_PROGRESS_STORAGE_KEY = "adafin.manhwa.progress.v1";
 /** The offline chapter index: what is downloaded or queued, per account. */
 export const MANHWA_DOWNLOADS_STORAGE_KEY = "adafin.manhwa.downloads.v1";
+/**
+ * Set by the storage migration that dropped the bridge's downloads from the
+ * index: their files are deleted at the next sign-in, then this goes.
+ */
+export const MANHWA_DOWNLOADS_PURGE_STORAGE_KEY =
+  "adafin.manhwa.downloads.purge";
 /**
  * Download on cellular, delete after reading, paused. Its cellular and paused
  * values are the whole app's, video included.
@@ -117,7 +119,7 @@ export const MANHWA_DOWNLOAD_SETTINGS_STORAGE_KEY =
 /**
  * The newest place the reader left in each series, kept after the progress
  * queue has sent it (`progress/knownPlaces.ts`): cards show it while the
- * bridge library still lags.
+ * library still lags.
  */
 export const MANHWA_KNOWN_PLACES_STORAGE_KEY = "adafin.manhwa.places.v1";
 /** Places kept across every account; the oldest go first. */

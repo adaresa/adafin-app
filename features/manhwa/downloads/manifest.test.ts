@@ -16,7 +16,7 @@ const CHAPTER = {
 };
 
 describe("a downloaded chapter's manifest", () => {
-  test("api 2's tiles keep their pages and the chapter's version, read back as the strip", () => {
+  test("tiles keep their pages and the chapter's version, read back as the strip", () => {
     const tiles: ReaderPage[] = [1, 2, 2].map((page, index) => ({
       number: index + 1,
       page,
@@ -41,7 +41,7 @@ describe("a downloaded chapter's manifest", () => {
     expect(read && manifestPages(read)).toEqual(tiles);
   });
 
-  test("an api 1 chapter downloaded before tiles reads as it always did", () => {
+  test("images without tile pages read back as they were written", () => {
     const pages: ReaderPage[] = [1, 2].map((number) => ({
       number,
       fileName: `${number}.png`,

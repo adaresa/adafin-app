@@ -1,6 +1,13 @@
 import { MAX_BITRATE_KEY } from "@/constants/Bitrate";
 import { LOGS_STORAGE_KEY } from "@/constants/Logs";
 import {
+  MANHWA_ACCESS_STORAGE_KEY,
+  MANHWA_DOWNLOADS_PURGE_STORAGE_KEY,
+  MANHWA_DOWNLOADS_STORAGE_KEY,
+  MANHWA_KNOWN_PLACES_STORAGE_KEY,
+  MANHWA_PROGRESS_STORAGE_KEY,
+} from "@/constants/Manhwa";
+import {
   LEGACY_SEERR_COOKIES_STORAGE_KEY,
   LEGACY_SEERR_USER_STORAGE_KEY,
   SEERR_COOKIES_STORAGE_KEY,
@@ -128,6 +135,26 @@ const MIGRATIONS: Migration[] = [
       if (!settings || quality?.key !== MAX_BITRATE_KEY) return;
       settings.defaultBitrate = AUTO_BITRATE;
       store.set(SETTINGS_KEY, JSON.stringify(settings));
+    },
+  },
+  {
+    version: 6,
+    description:
+      "drop the bridge's manhwa data, now that manhwa comes from the Adafin plugin with other ids: queued reads, downloads, known places and the cached queries",
+    run: (store) => {
+      for (const key of [
+        MANHWA_PROGRESS_STORAGE_KEY,
+        MANHWA_DOWNLOADS_STORAGE_KEY,
+        MANHWA_KNOWN_PLACES_STORAGE_KEY,
+        MANHWA_ACCESS_STORAGE_KEY,
+        // The query cache on disk (TanStack's default key), Home's copy of the
+        // manhwa library included. It is only a cache: the app asks again.
+        "REACT_QUERY_OFFLINE_CACHE",
+      ]) {
+        store.remove(key);
+      }
+      // The downloads' files are deleted at the next sign-in.
+      store.set(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY, true);
     },
   },
 ];

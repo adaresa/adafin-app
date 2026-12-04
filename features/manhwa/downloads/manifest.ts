@@ -8,9 +8,9 @@ import type { ReaderPage } from "@/features/manhwa/reader/pages";
 export const MANIFEST_FILE = "manifest.json";
 
 export interface ManifestPage {
-  /** 1-based place in the strip: api 1's page number, api 2's tile + 1. */
+  /** 1-based place in the strip: the tile's index + 1. */
   n: number;
-  /** The 1-based source page of api 2's tiles; api 1's pages are `n`. */
+  /** The 1-based source page the tile was cut from. */
   p?: number;
   /** The file in the chapter's folder. */
   file: string;
@@ -29,10 +29,9 @@ export interface ChapterManifest {
   seriesTitle: string;
   number: string;
   numberSort: number;
-  /** Source pages, which progress counts (not the images, for api 2). */
+  /** Source pages, which progress counts (not the tiles). */
   pagesCount: number;
-  fileHash?: string;
-  /** Api 2's chapter version, when the images are its tiles. */
+  /** The chapter version the tiles were cut at. */
   chapterVersion?: string;
   sizeBytes: number;
   downloadedAt: string;

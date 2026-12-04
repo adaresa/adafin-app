@@ -2,10 +2,10 @@ import {
   ManhwaAccessError,
   ManhwaHttpError,
   ManhwaUnavailableError,
-} from "@/features/manhwa/session/ManhwaSession";
+} from "@/features/manhwa/session/transport";
 import { probePage } from "./probe";
 
-const URL = "https://m.example.com/manhwa/api/v1/books/B/pages/3";
+const URL = "https://m.example.com/adafin/v1/manhwa/chapters/B/tiles/2?v=v";
 
 const answering = (status: number) => async () =>
   ({ status }) as unknown as Response;
@@ -14,10 +14,10 @@ const throwing = (error: unknown) => async () => {
 };
 
 describe("probePage", () => {
-  test("asks for the headers only", async () => {
+  test("asks for the image again with GET, the only method the plugin answers", async () => {
     const request = jest.fn(answering(200));
     await probePage(request, URL);
-    expect(request).toHaveBeenCalledWith(URL, { method: "HEAD" });
+    expect(request).toHaveBeenCalledWith(URL, { method: "GET" });
   });
 
   test("a page that answers now is retried", async () => {

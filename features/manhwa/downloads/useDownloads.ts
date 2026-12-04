@@ -3,8 +3,8 @@ import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import { onProgressSettled } from "@/features/manhwa/progress/progressSync";
-import type { ManhwaAccess } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaAccessAtom } from "@/features/manhwa/session/state";
+import type { ManhwaAccess } from "@/features/manhwa/session/transport";
 import { onAppForeground } from "@/utils/onAppForeground";
 import type { DownloadRecord } from "./downloadIndex";
 import {
@@ -43,7 +43,7 @@ export const useDownloadRecord = (
 /**
  * Whether the Manhwa screens should show downloaded chapters only: the
  * reading service is unavailable, or the app is still connecting with no
- * network at all (an offline cold start, before the exchange gives up).
+ * network at all (an offline cold start).
  */
 export const useManhwaOffline = (access: ManhwaAccess): boolean => {
   const { isConnected } = useNetInfo();

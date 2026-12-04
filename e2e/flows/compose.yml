@@ -4,29 +4,21 @@
 # with `down -v`; only the generated media is bound, read-only.
 name: adafin-flows
 services:
-  # The app's server addresses. Routes like production's Caddy: the capability document,
-  # the manhwa bridge and the gated reading service on Jellyfin's origin; beside it the
-  # same server with the plugin's capability document (manhwa api 2), and a stock
+  # The app's server address, Jellyfin with the Adafin plugin, and beside it a stock
   # Jellyfin (`Caddyfile`).
   front:
     image: caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f
     ports:
       - "127.0.0.1:${FLOWS_PORT:-18400}:80"
-      - "127.0.0.1:${FLOWS_API2_PORT:-18402}:81"
       - "127.0.0.1:${FLOWS_JELLYFIN_PORT:-18401}:82"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-    environment:
-      FLOWS_PORT: ${FLOWS_PORT:-18400}
     depends_on:
       - jellyfin
-      - bridge
-      - komga
     restart: "no"
 
   # With the Adafin plugin built from its checkout, which the seed copies into the
-  # config volume before Jellyfin first starts. Its Books library reads the same chapters
-  # as Komga.
+  # config volume before Jellyfin first starts. Its Books library holds the manhwa.
   jellyfin:
     image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     volumes:
@@ -34,41 +26,6 @@ services:
       - jellyfin-cache:/cache
       - ./.state/media:/media:ro
       - ./.state/manhwa:/manhwa:ro
-    restart: "no"
-
-  komga:
-    image: gotson/komga:1.29.1@sha256:9fa656e8259bbd75c0f654bdfa91abf2b4813cbf4f40e80eb292495446ffdf1f
-    environment:
-      TZ: UTC
-      JAVA_TOOL_OPTIONS: -Xmx512m
-      SERVER_SERVLET_CONTEXTPATH: /manhwa
-    # The seed claims and fills it here; the app reaches it only through the front's gate.
-    ports:
-      - "127.0.0.1:${FLOWS_KOMGA_PORT:-18425}:25600"
-    volumes:
-      - komga-config:/config
-      - ./.state/manhwa:/data:ro
-    restart: "no"
-
-  # The production bridge, copied from the server repository by the seed.
-  bridge:
-    image: python:3.13-alpine
-    command: python /app/server.py
-    environment:
-      PUBLIC_ORIGIN: http://127.0.0.1:${FLOWS_PORT:-18400}
-      JELLYFIN_URL: http://jellyfin:8096
-      KOMGA_URL: http://komga:25600/manhwa
-      MANHWA_READING_DIRECTION: WEBTOON
-      MANHWA_UPDATE_SECONDS: "86400"
-      ADAFIN_FEATURES: manhwa
-      MANHWA_APP_CONCURRENCY: "4"
-    volumes:
-      - ./.state/bridge/server.py:/app/server.py:ro
-      - bridge-state:/state
-      # Publication reads /sources into /library; both stay empty, Komga reads the seed's own files.
-      - bridge-library:/library
-      - bridge-sources:/sources:ro
-      - bridge-rollback:/rollback
     restart: "no"
 
   seerr:
@@ -86,9 +43,4 @@ services:
 volumes:
   jellyfin-config:
   jellyfin-cache:
-  komga-config:
-  bridge-state:
-  bridge-library:
-  bridge-sources:
-  bridge-rollback:
   seerr-config:

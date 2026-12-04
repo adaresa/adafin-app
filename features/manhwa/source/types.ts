@@ -1,10 +1,9 @@
 /**
- * Where manhwa comes from. The server's capabilities pick one source (api 2,
- * the Adafin plugin, when offered; else api 1, the bridge and its reading
- * service), and everything else in the app reads through it: the library,
- * chapter lists, a chapter's images, the requests that check a failed image,
- * and reading progress. The app's own shapes (`LibrarySeries`, `Chapter`,
- * `ReaderPage`, `ProgressEntry`) are the same for both.
+ * Where manhwa comes from: the Adafin plugin's api 2 (`api2.ts`). Everything
+ * else in the app reads through it: the library, chapter lists, a chapter's
+ * images, the requests that check a failed image, and reading progress, in
+ * the app's own shapes (`LibrarySeries`, `Chapter`, `ReaderPage`,
+ * `ProgressEntry`).
  */
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
@@ -21,9 +20,7 @@ import type {
 } from "@/features/manhwa/session/transport";
 
 export interface OpenSessionOptions {
-  /** The Jellyfin access token, for api 1's exchange. */
-  token: () => string | undefined;
-  /** Jellyfin's whole `Authorization` header, for api 2's requests. */
+  /** Jellyfin's whole `Authorization` header. */
   authorization: () => string | undefined;
   limiter: Limiter;
   gatewayHeaders: (url: string) => Record<string, string> | undefined;
@@ -31,7 +28,6 @@ export interface OpenSessionOptions {
 }
 
 export interface ManhwaSource {
-  readonly api: 1 | 2;
   /** Changes when the server's routes do: the session is opened again. */
   readonly key: string;
   /** Requests at once, reader and downloads together. */

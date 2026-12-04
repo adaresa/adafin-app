@@ -75,9 +75,8 @@ export const signOut = async ({ api }: SignedIn): Promise<void> => {
  */
 export const startSignedIn = async (
   account: FlowAccount = flowServer().users.root,
-  { url }: { url?: string } = {},
 ): Promise<SignedIn & { end: () => Promise<void> }> => {
-  const session = await signIn(account, { url });
+  const session = await signIn(account);
   storage.set("serverUrl", session.api.basePath);
   storage.set("token", session.api.accessToken);
   storage.set("user", JSON.stringify(session.user));

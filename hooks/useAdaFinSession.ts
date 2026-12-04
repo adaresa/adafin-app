@@ -4,8 +4,7 @@
  * - refreshes the server's capabilities at sign-in, on a server or account
  *   switch, and on each return to the foreground;
  * - opens the manhwa session in the background when manhwa is offered (the
- *   home screen never waits for it), through the source the capabilities
- *   pick (api 2 needs no exchange; api 1 opens a bridge session), and ends it
+ *   home screen never waits for it), with the Jellyfin sign-in, and ends it
  *   when the Jellyfin session ends or changes: sign-out, the 401 that
  *   expires it, an account or server switch. Those all replace `apiAtom`, so no sign-out or
  *   switch code has to call in here. Cached manhwa data is keyed by server
@@ -18,14 +17,12 @@
  * @returns Whether the Manhwa tab should be shown.
  */
 import NetInfo from "@react-native-community/netinfo";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
-import { removeManhwaQueries } from "../features/manhwa/api/queryKeys";
 import { useDownloadsLifecycle } from "../features/manhwa/downloads/useDownloads";
 import { useProgressSync } from "../features/manhwa/progress/useProgressSync";
 import {
@@ -60,18 +57,6 @@ export const useAdaFinSession = (): boolean => {
   const sourceKey = source?.key;
   const maxConcurrentRequests = source?.maxConcurrentRequests;
 
-  // A server that moves to another manhwa API has other ids: the cached
-  // library and lists of the old one would open chapters it does not have.
-  const queryClient = useQueryClient();
-  const lastApi = useRef(source?.api);
-  useEffect(() => {
-    const api = source?.api;
-    if (api && lastApi.current && api !== lastApi.current) {
-      removeManhwaQueries(queryClient);
-    }
-    if (api) lastApi.current = api;
-  }, [source?.api, queryClient]);
-
   useEffect(() => {
     if (maxConcurrentRequests) manhwaLimiter.setLimit(maxConcurrentRequests);
   }, [maxConcurrentRequests]);
@@ -89,7 +74,6 @@ export const useAdaFinSession = (): boolean => {
     }
 
     const session = current.openSession({
-      token: () => token,
       authorization: () => {
         const jellyfin = store.get(apiAtom);
         return jellyfin?.accessToken === token

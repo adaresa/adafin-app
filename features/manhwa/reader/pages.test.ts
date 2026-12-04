@@ -12,9 +12,7 @@ import {
   pageIndexAt,
   pageRetryDelay,
   pageTops,
-  pageUrl,
   pageWindow,
-  parsePages,
   positionOfPage,
   type ReaderPage,
   readingPosition,
@@ -33,55 +31,6 @@ const stacked = (heights: number[]) => {
   }
   return (index: number) => layouts[index];
 };
-
-describe("parsePages", () => {
-  test("reads the page list in order, keeps sizes only when both are given, and the file size", () => {
-    expect(
-      parsePages([
-        {
-          number: 2,
-          fileName: "002.webp",
-          mediaType: "image/webp",
-          width: 800,
-          height: 2400,
-          sizeBytes: 1,
-        },
-        { number: 1, fileName: "001.jpg", mediaType: "image/jpeg", width: 800 },
-      ]),
-    ).toEqual([
-      { number: 1, fileName: "001.jpg", mediaType: "image/jpeg" },
-      {
-        number: 2,
-        fileName: "002.webp",
-        mediaType: "image/webp",
-        width: 800,
-        height: 2400,
-        // For the space a download needs (§2.6).
-        sizeBytes: 1,
-      },
-    ]);
-  });
-
-  test("drops entries without a usable number, duplicates and non-arrays", () => {
-    expect(parsePages({ content: [] })).toEqual([]);
-    expect(
-      parsePages([
-        null,
-        { number: 0 },
-        { number: 1.5 },
-        { number: "3" },
-        { number: 1, width: -5, height: 10 },
-        { number: 1 },
-      ]),
-    ).toEqual([{ number: 1, fileName: "", mediaType: "" }]);
-  });
-
-  test("pageUrl is 1-based and escapes the book id", () => {
-    expect(pageUrl("https://m.example.com/manhwa/api/v1", "A B", 3)).toBe(
-      "https://m.example.com/manhwa/api/v1/books/A%20B/pages/3",
-    );
-  });
-});
 
 describe("pageHeight", () => {
   const page = { number: 1, fileName: "", mediaType: "" };
@@ -312,7 +261,7 @@ describe("statusTops", () => {
   });
 });
 
-describe("source pages over api 2's tiles", () => {
+describe("source pages over tiles", () => {
   // Three pages; the second cut into two tiles.
   const TILES: ReaderPage[] = [1, 2, 2, 3].map((page, index) => ({
     number: index + 1,

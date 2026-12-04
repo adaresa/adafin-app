@@ -18,12 +18,12 @@ import {
   libraryFreshness,
   useCatchUpWithLibrary,
 } from "@/features/manhwa/library/freshness";
-import { ManhwaUnavailableError } from "@/features/manhwa/session/ManhwaSession";
 import {
   manhwaAccessAtom,
   manhwaSessionAtom,
   manhwaSourceAtom,
 } from "@/features/manhwa/session/state";
+import { ManhwaUnavailableError } from "@/features/manhwa/session/transport";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { serverKey } from "@/utils/capabilities/parse";
 

@@ -1,8 +1,8 @@
 /**
  * A chapter's images and where they sit in the reader.
  *
- * The list comes from the source (`features/manhwa/source/`): api 1's pages,
- * or api 2's tiles, several to a tall page. Its sizes give each image its
+ * The list comes from the source (`features/manhwa/source/`): tiles, several
+ * to a tall page. Its sizes give each image its
  * height before it arrives, so the strip never jumps as they load; one
  * without a size starts at MANHWA_UNKNOWN_PAGE_RATIO and is corrected once
  * it decodes. The strip's position counts images; reading progress counts
@@ -18,14 +18,11 @@ import {
 } from "@/constants/Manhwa";
 
 export interface ReaderPage {
-  /** 1-based place in the strip: api 1's page number, api 2's tile + 1. */
+  /** 1-based place in the strip: the tile's index + 1. */
   number: number;
-  /**
-   * The 1-based source page this image shows, when it is not `number`
-   * (api 2: the page a tile was cut from).
-   */
+  /** The 1-based source page this image shows: the page it was cut from. */
   page?: number;
-  /** The chapter's version, which api 2's tile URLs carry. */
+  /** The chapter's version, which tile URLs carry. */
   version?: string;
   fileName: string;
   mediaType: string;
@@ -34,14 +31,6 @@ export interface ReaderPage {
   /** The file's size, for the space a download needs. */
   sizeBytes?: number;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const dimension = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : undefined;
 
 /** The 1-based source page an image of the strip shows. */
 export const sourcePage = (
@@ -77,53 +66,14 @@ export const pageAtPosition = (
 };
 
 /**
- * The bytes an image will take: the server's size when it gives one (api 1),
- * else an estimate from its pixels (api 2's tiles), else 0.
+ * The bytes an image will take: its size when known, else an estimate from
+ * its pixels, else 0.
  */
 export const expectedBytes = (image: ReaderPage): number =>
   image.sizeBytes ??
   (image.width && image.height
     ? Math.round(image.width * image.height * MANHWA_TILE_BYTES_PER_PIXEL)
     : 0);
-
-export const pagesUrl = (komgaUrl: string, bookId: string): string =>
-  `${komgaUrl}/books/${encodeURIComponent(bookId)}/pages`;
-
-export const pageUrl = (
-  komgaUrl: string,
-  bookId: string,
-  page: number,
-): string => `${pagesUrl(komgaUrl, bookId)}/${page}`;
-
-/**
- * The page list, read defensively: entries without a usable number are
- * dropped, the rest sorted. A size counts only when both sides are given.
- */
-export const parsePages = (body: unknown): ReaderPage[] => {
-  if (!Array.isArray(body)) return [];
-  const pages: ReaderPage[] = [];
-  const seen = new Set<number>();
-  for (const entry of body) {
-    if (!isRecord(entry)) continue;
-    const number = entry.number;
-    if (typeof number !== "number" || !Number.isInteger(number) || number < 1) {
-      continue;
-    }
-    if (seen.has(number)) continue;
-    seen.add(number);
-    const width = dimension(entry.width);
-    const height = dimension(entry.height);
-    const sizeBytes = dimension(entry.sizeBytes);
-    pages.push({
-      number,
-      fileName: typeof entry.fileName === "string" ? entry.fileName : "",
-      mediaType: typeof entry.mediaType === "string" ? entry.mediaType : "",
-      ...(width && height ? { width, height } : {}),
-      ...(sizeBytes ? { sizeBytes } : {}),
-    });
-  }
-  return pages.sort((a, b) => a.number - b.number);
-};
 
 /**
  * Height over width of a page: the decoded image's when known, else the

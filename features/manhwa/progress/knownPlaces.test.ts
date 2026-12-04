@@ -228,8 +228,6 @@ test("a queued read becomes a place", () => {
       position: 13,
       pagesCount: 17,
       modified: new Date(T).toISOString(),
-      href: "13.jpg",
-      mediaType: "image/jpeg",
     }),
   ).toEqual({
     ...SCOPE,

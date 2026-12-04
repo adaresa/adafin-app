@@ -6,12 +6,11 @@
  * - A chapter is a list of tiles cut from its pages, sized up front, so the
  *   strip lays out before any image arrives. Tile URLs carry the chapter's
  *   version; a 404 means the chapter changed, and its list is asked again.
- * - Pages are 0-based on the wire and 1-based in the app, as api 1's are.
+ * - Pages are 0-based on the wire and 1-based in the app.
  * - Progress is the chapter's Jellyfin user data (`progressSenders.ts`).
  *
- * Read defensively, as api 1 is: an entry without an id or title is skipped,
- * a field of the wrong type takes its empty value, unknown fields are
- * ignored.
+ * Read defensively: an entry without an id or title is skipped, a field of
+ * the wrong type takes its empty value, unknown fields are ignored.
  */
 import type { Api } from "@jellyfin/sdk";
 import type { Chapter } from "@/features/manhwa/api/chapters";
@@ -23,7 +22,7 @@ import { userDataProgressSender } from "@/features/manhwa/progress/progressSende
 import type { ReaderPage } from "@/features/manhwa/reader/pages";
 import { probePage } from "@/features/manhwa/reader/probe";
 import { JellyfinManhwaSession } from "@/features/manhwa/session/JellyfinManhwaSession";
-import type { ManhwaApi2Feature } from "@/utils/capabilities/parse";
+import type { ManhwaFeature } from "@/utils/capabilities/parse";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import type { ManhwaSource } from "./types";
 
@@ -87,8 +86,7 @@ const parseResume = (value: unknown): ResumeTarget | null => {
     bookId,
     number: text(value.number),
     page: (wirePage(value.page) ?? 0) + 1,
-    // Not in the library: the chapter's page count comes with its tiles.
-    pages: 0,
+    pages: count(value.pages),
   };
 };
 
@@ -108,7 +106,6 @@ const parseSeries = (value: unknown, api: Api): LibrarySeries | undefined => {
     id,
     title,
     coverUrl: coverUrl(api, value.cover),
-    // Only the series' own answer carries it.
     author: text(value.author),
     status: "",
     genres: genres(value.genres),
@@ -144,15 +141,17 @@ const parseChapter = (value: unknown, index: number): Chapter | undefined => {
   const readDate = isoTime(value.lastReadAt);
   const page = wirePage(value.page) ?? 0;
   const read = value.read === true;
+  const version = text(value.version);
   // Started once it has a time, a position or is finished (as the plugin
-  // counts it); never started, it has no progress, as in api 1.
+  // counts it); never started, it has no progress.
   const started = read || page > 0 || Boolean(readDate);
   return {
     id,
     number,
     numberSort: Number.isFinite(numeric) ? numeric : UNNUMBERED_SORT + index,
-    // Not in the list: a chapter's pages are counted from its tiles.
-    pagesCount: 0,
+    // Source pages, as the tiles' `page` counts them; 0 when not sent.
+    pagesCount: count(value.pages),
+    ...(version ? { version } : {}),
     ...(addedAt ? { addedAt } : {}),
     ...(started
       ? {
@@ -205,16 +204,12 @@ export const parseTiles = (body: unknown): ReaderPage[] => {
 
 const path = (id: string) => encodeURIComponent(id);
 
-export const api2Source = (
-  feature: ManhwaApi2Feature,
-  api: Api,
-): ManhwaSource => {
+export const api2Source = (feature: ManhwaFeature, api: Api): ManhwaSource => {
   const base = feature.baseUrl;
   const jellyfinUrl = api.basePath.replace(/\/+$/, "");
   const pagesUrl = (chapterId: string) =>
     `${base}/chapters/${path(chapterId)}/pages`;
   return {
-    api: 2,
     key: `2|${base}|${jellyfinUrl}`,
     maxConcurrentRequests: feature.maxConcurrentRequests,
     openSession: (options) =>
@@ -244,9 +239,8 @@ export const api2Source = (
         ? `${tile}?v=${encodeURIComponent(page.version)}`
         : tile;
     },
-    // The plugin answers GET only; a failed tile is a few hundred kilobytes.
     probe: (session, url) =>
-      probePage((target, init) => session.request(target, init), url, "GET"),
+      probePage((target, init) => session.request(target, init), url),
     sendProgress: (session, entry) =>
       userDataProgressSender(
         (url, init) => session.request(url, init),

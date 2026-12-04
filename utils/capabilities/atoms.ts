@@ -39,7 +39,7 @@ const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
 
 /**
  * The cache with one outcome applied. A transient failure changes nothing:
- * the last definite answer stays, so a bridge restart never hides a tab.
+ * the last definite answer stays, so a server restart never hides a tab.
  */
 export const applyCapabilitiesOutcome = (
   cache: CapabilitiesCache,

@@ -8,7 +8,7 @@ import {
   ManhwaAccessError,
   ManhwaHttpError,
   ManhwaUnavailableError,
-} from "@/features/manhwa/session/ManhwaSession";
+} from "@/features/manhwa/session/transport";
 import { Neutral } from "./styles";
 
 const styles = StyleSheet.create({

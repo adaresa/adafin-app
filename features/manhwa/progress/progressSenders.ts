@@ -1,19 +1,12 @@
 /**
- * How one queued read reaches the server, per manhwa API. Both answer with
- * the status the queue reads (`classifyProgressResult`), so the queue itself
- * does not know which API it sends to.
+ * How one queued read reaches the server, answered with the status the queue
+ * reads (`classifyProgressResult`).
  */
-import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import {
   ManhwaHttpError,
   ManhwaUnavailableError,
 } from "@/features/manhwa/session/transport";
-import {
-  type ProgressEntry,
-  type ProgressSendResult,
-  progressionBody,
-  progressionUrl,
-} from "./progressQueue";
+import type { ProgressEntry, ProgressSendResult } from "./progressQueue";
 
 export type Request = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -27,27 +20,6 @@ const failure = (error: unknown): ProgressSendResult => {
   // No ready session (ManhwaAccessError) or a cancelled request.
   return { kind: "no_session" };
 };
-
-/**
- * Api 1: `PUT <komga>/books/{id}/progression`, through the bridge session.
- * The server keeps it only when `modified` is after its stored read (409).
- */
-export const progressSender =
-  (request: Request, komgaUrl: string, deviceId: string) =>
-  async (entry: ProgressEntry): Promise<ProgressSendResult> => {
-    try {
-      const response = await request(progressionUrl(komgaUrl, entry.bookId), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          progressionBody(entry, { id: deviceId, name: ADAFIN_CLIENT_NAME }),
-        ),
-      });
-      return { kind: "status", status: response.status };
-    } catch (error) {
-      return failure(error);
-    }
-  };
 
 /** Jellyfin's ticks per page: `PlaybackPositionTicks = page × 10000`. */
 export const TICKS_PER_PAGE = 10_000;
@@ -83,10 +55,9 @@ export const userDataBody = (entry: ProgressEntry) =>
       };
 
 /**
- * Api 2: the chapter's own Jellyfin user data, as Jellyfin's web reader
- * keeps it. Jellyfin keeps whatever it is sent, so the newer-read rule of
- * api 1 is kept here: a read older than the server's `LastPlayedDate` is not
- * sent and counts as a 409.
+ * The chapter's own Jellyfin user data, as Jellyfin's web reader keeps it.
+ * Jellyfin keeps whatever it is sent, so the newer read wins here: a read
+ * older than the server's `LastPlayedDate` is not sent and counts as a 409.
  */
 export const userDataProgressSender =
   (request: Request, jellyfinUrl: string) =>

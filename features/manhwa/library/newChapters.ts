@@ -3,10 +3,9 @@
  * series with new chapters, grouped by when the newest of them arrived,
  * Today, This week and Earlier, newest first. Pure.
  *
- * The bridge's library lists the new chapters' numbers but not when they
- * came (it keeps the time; `newAt` is the field it would send). Until it
- * does, the time is Komga's `created` date of the newest new chapter, from
- * the series' chapter list.
+ * The library lists the new chapters' numbers and when the newest came
+ * (`newAt`); without it, the time is the newest new chapter's `addedAt`,
+ * from the series' chapter list.
  */
 import type { TFunction } from "i18next";
 import type { Chapter } from "@/features/manhwa/api/chapters";

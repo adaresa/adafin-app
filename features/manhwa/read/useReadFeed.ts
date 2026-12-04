@@ -1,5 +1,5 @@
 /**
- * The Read tab's data (M10): the bridge library with the device's newest
+ * The Read tab's data (M10): the library with the device's newest
  * places applied, and from it the featured hero, Continue reading, New
  * chapters by day and All series. Home's own rules make the rows (`feed.ts`,
  * manhwa only), so the two tabs never disagree about a series.

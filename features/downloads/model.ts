@@ -46,7 +46,7 @@ export interface HubJob {
   /** Unique across both engines: `video:<item id>`, `chapter:<book id>`. */
   key: string;
   engine: HubEngine;
-  /** The engine's own id: the Jellyfin item, or the Komga book. */
+  /** The engine's own id: the Jellyfin item, video or chapter. */
   unitId: string;
   /** The title the unit belongs to: the series, the movie, the manhwa series. */
   titleId: string;

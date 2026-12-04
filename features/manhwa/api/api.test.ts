@@ -1,10 +1,4 @@
-import {
-  chapterStatus,
-  chaptersPageUrl,
-  fetchChapters,
-  filterChapters,
-  parseChapter,
-} from "./chapters";
+import { type Chapter, chapterStatus, filterChapters } from "./chapters";
 import { continueReading, filterByTitle, parseLibrary } from "./library";
 
 const LIBRARY_URL = "https://media.example.com/manhwa-auth/v1/library";
@@ -119,76 +113,24 @@ test("filterByTitle matches a case-insensitive substring", () => {
   expect(filterByTitle(series, "")).toHaveLength(2);
 });
 
-const book = (id: string, number: number, readProgress?: unknown) => ({
+const chapter = (
+  id: string,
+  number: number,
+  progress?: Chapter["progress"],
+): Chapter => ({
   id,
-  seriesId: "S",
-  deleted: false,
-  number,
-  metadata: { number: String(number), numberSort: number },
-  media: { pagesCount: 120 },
-  fileHash: `hash-${id}`,
-  ...(readProgress ? { readProgress } : {}),
+  number: String(number),
+  numberSort: number,
+  pagesCount: 120,
+  ...(progress ? { progress } : {}),
 });
 
 describe("chapters", () => {
-  test("pages through the list until the last page", async () => {
-    const urls: string[] = [];
-    const pages = [
-      { content: [book("B2", 2), book("B1", 1)], last: false },
-      { content: [book("B3", 3)], last: true },
-    ];
-    const chapters = await fetchChapters(
-      async (url) => {
-        urls.push(url);
-        return pages[urls.length - 1];
-      },
-      "https://media.example.com/manhwa/api/v1",
-      "S",
-    );
-    expect(chapters.map((chapter) => chapter.id)).toEqual(["B1", "B2", "B3"]);
-    expect(urls).toEqual([
-      chaptersPageUrl("https://media.example.com/manhwa/api/v1", "S", 0),
-      chaptersPageUrl("https://media.example.com/manhwa/api/v1", "S", 1),
-    ]);
-    expect(urls[0]).toBe(
-      "https://media.example.com/manhwa/api/v1/series/S/books?deleted=false&size=500&sort=metadata.numberSort,asc&page=0",
-    );
-  });
-
-  test("stops on an answer that is not a page", async () => {
-    let calls = 0;
-    const chapters = await fetchChapters(
-      async () => {
-        calls += 1;
-        return { error: "x" };
-      },
-      "https://k",
-      "S",
-    );
-    expect(chapters).toEqual([]);
-    expect(calls).toBe(1);
-  });
-
-  test("leaves out deleted books and other series' books", () => {
-    expect(
-      parseChapter({ ...book("X", 1), deleted: true }, "S"),
-    ).toBeUndefined();
-    expect(
-      parseChapter({ ...book("X", 1), seriesId: "T" }, "S"),
-    ).toBeUndefined();
-  });
-
   test("status follows the web hub: read, then new, then in progress", () => {
-    const read = parseChapter(
-      book("A", 53, { page: 120, completed: true }),
-      "S",
-    )!;
-    const started = parseChapter(
-      book("B", 53, { page: 4, completed: false }),
-      "S",
-    )!;
-    const fresh = parseChapter(book("C", 54), "S")!;
-    const old = parseChapter(book("D", 2), "S")!;
+    const read = chapter("A", 53, { page: 120, completed: true });
+    const started = chapter("B", 53, { page: 4, completed: false });
+    const fresh = chapter("C", 54);
+    const old = chapter("D", 2);
     expect(chapterStatus(read, ["53"])).toBe("read");
     expect(chapterStatus(started, ["53"])).toBe("new");
     expect(chapterStatus(started, [])).toBe("in_progress");
@@ -197,9 +139,7 @@ describe("chapters", () => {
   });
 
   test("chapter search takes 'Chapter N' or just N", () => {
-    const chapters = [book("A", 5), book("B", 15), book("C", 51)].map(
-      (value) => parseChapter(value, "S")!,
-    );
+    const chapters = [chapter("A", 5), chapter("B", 15), chapter("C", 51)];
     expect(filterChapters(chapters, "Chapter 5").map((c) => c.id)).toEqual([
       "A",
       "B",

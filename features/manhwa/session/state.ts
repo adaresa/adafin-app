@@ -4,7 +4,7 @@
  * The session object (and with it the session ID) is held in an atom so
  * screens can make requests through it; nothing here is persisted except
  * whether this profile was last allowed in, which only decides whether the
- * tab is drawn on a cold start before the first exchange answers.
+ * tab is drawn on a cold start before access first settles.
  */
 import { atom } from "jotai";
 import {
@@ -14,9 +14,9 @@ import {
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
-import { getOrSetDeviceId } from "@/utils/device";
 import { storage } from "@/utils/mmkv";
-import { createManhwaSource, type ManhwaSource } from "../source";
+import { api2Source } from "../source/api2";
+import type { ManhwaSource } from "../source/types";
 import { Limiter } from "./limiter";
 import type { ManhwaAccess, ManhwaTransport } from "./transport";
 
@@ -28,15 +28,31 @@ export const manhwaFeatureAtom = atom(
 );
 
 /**
- * The source the server's capabilities pick, for the signed-in server.
- * Undefined while manhwa is not offered.
+ * The same source object while its routes stay the same: a capabilities
+ * refresh (every foreground) answers with an equal feature, and the reader's
+ * and prefetch's effects should not run again for it.
+ */
+const sameByKey = () => {
+  let last: ManhwaSource | undefined;
+  return (next: ManhwaSource | undefined) => {
+    if (next && last?.key === next.key) return last;
+    last = next;
+    return next;
+  };
+};
+
+const keepSource = sameByKey();
+
+/**
+ * The manhwa source of the signed-in server. Undefined while manhwa is not
+ * offered.
  */
 export const manhwaSourceAtom = atom<ManhwaSource | undefined>((get) => {
   const feature = get(manhwaFeatureAtom);
   const api = get(apiAtom);
-  return feature && api?.basePath
-    ? createManhwaSource(feature, { api, deviceId: getOrSetDeviceId })
-    : undefined;
+  return keepSource(
+    feature && api?.basePath ? api2Source(feature, api) : undefined,
+  );
 });
 
 export const manhwaSessionAtom = atom<ManhwaTransport | null>(null);
@@ -104,7 +120,7 @@ export const recordLastAccessAtom = atom(
 /**
  * Whether the Manhwa tab is shown (app-v1-spec §1.3, §2.1):
  * - only when the server offers manhwa at an API this app speaks;
- * - hidden for a profile the bridge refuses;
+ * - hidden for a profile the server refuses;
  * - shown with a retry state while the service is unavailable, unless this
  *   profile was last refused;
  * - before the first answer, as it was last time, so a cold start does not

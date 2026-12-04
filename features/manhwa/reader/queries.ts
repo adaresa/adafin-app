@@ -6,7 +6,7 @@ import {
   useManhwaContext,
 } from "@/features/manhwa/library/queries";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
-import type { ManhwaSource } from "@/features/manhwa/source";
+import type { ManhwaSource } from "@/features/manhwa/source/types";
 
 /**
  * A chapter's image list changes only when the chapter does (an image then

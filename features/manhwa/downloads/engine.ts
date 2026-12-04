@@ -130,6 +130,9 @@ export const classifyStatus = (status: number | undefined): RequestOutcome => {
   if (status === 401) return { kind: "renew" };
   if (status === 403) return { kind: "fail", reason: "forbidden" };
   if (status === 404 || status === 410) return { kind: "fail", reason: "gone" };
+  // The server cannot read the chapter (chapter_unreadable): asking
+  // again gets the same answer.
+  if (status === 422) return { kind: "fail", reason: "failed" };
   // Network errors, timeouts, 408, 429 and 5xx: worth another try.
   return { kind: "retry" };
 };
@@ -210,7 +213,14 @@ export class DownloadEngine {
           ...(current?.serverProgress
             ? { serverProgress: current.serverProgress }
             : {}),
-          job: { state: "queued", queuedAt },
+          job: {
+            state: "queued",
+            queuedAt,
+            // The partial folder's tiles stay usable unless it was cleared.
+            ...(current?.job?.version && !current.stale
+              ? { version: current.job.version }
+              : {}),
+          },
         };
       });
     });
@@ -222,7 +232,11 @@ export class DownloadEngine {
   retry(owner: string, bookId: string) {
     this.#setJob(owner, bookId, (job) =>
       job?.state === "failed"
-        ? { state: "queued", queuedAt: this.#deps.now().toISOString() }
+        ? {
+            state: "queued",
+            queuedAt: this.#deps.now().toISOString(),
+            ...(job.version ? { version: job.version } : {}),
+          }
         : job,
     );
     this.kick();
@@ -426,6 +440,20 @@ export class DownloadEngine {
       );
       if (pages.length === 0) throw new JobFailure("gone");
 
+      // Tiles belong to one version of the chapter: tiles left from
+      // another (the file was replaced while this one waited) are dropped.
+      const version = pages[0]?.version;
+      if (deps.index.get(owner, bookId)?.job?.version !== version) {
+        deps.files.removePartial(owner, bookId);
+        this.#setJob(owner, bookId, (job) => {
+          if (!job) return job;
+          const next = { ...job };
+          if (version) next.version = version;
+          else delete next.version;
+          return next;
+        });
+      }
+
       const todo = pages.filter(
         (page) => !deps.files.hasPartialPage(owner, bookId, pageFileName(page)),
       );
@@ -455,7 +483,7 @@ export class DownloadEngine {
 
       if (signal.aborted) throw abortError(signal);
       const downloadedAt = deps.now().toISOString();
-      // Source pages, not images: api 2 cuts tall pages into tiles.
+      // Source pages, not images: tall pages are cut into tiles.
       const pagesCount = sourcePageCount(pages);
       const current = deps.index.get(owner, bookId) ?? record;
       const manifest = buildManifest(
@@ -466,8 +494,7 @@ export class DownloadEngine {
           number: current.number,
           numberSort: current.numberSort,
           pagesCount,
-          ...(pages[0]?.version ? { chapterVersion: pages[0].version } : {}),
-          ...(current.fileHash ? { fileHash: current.fileHash } : {}),
+          ...(version ? { chapterVersion: version } : {}),
           downloadedAt,
         },
         pages,
@@ -482,7 +509,7 @@ export class DownloadEngine {
           stale: false,
           copy: {
             pagesCount,
-            ...(latest.fileHash ? { fileHash: latest.fileHash } : {}),
+            ...(version ? { version } : {}),
             sizeBytes: manifest.sizeBytes,
             downloadedAt,
           },

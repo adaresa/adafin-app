@@ -36,8 +36,8 @@ import {
   StateView,
 } from "@/features/manhwa/library/StateView";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
-import { ManhwaHttpError } from "@/features/manhwa/session/ManhwaSession";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import { ManhwaHttpError } from "@/features/manhwa/session/transport";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
@@ -107,8 +107,8 @@ export const ReaderScreen: React.FC = () => {
     if (pages.isSuccess) perfStep("reader.firstPage", "pageList");
   }, [pages.isSuccess]);
   const [reloads, setReloads] = useState(0);
-  // An image that answers 404 asks for the list again once (api 2's tiles
-  // name the chapter's version); a new list draws the strip again.
+  // An image that answers 404 asks for the list again once (tiles name the
+  // chapter's version); a new list draws the strip again.
   const recovery = useChapterRecovery({
     pages: pages.data,
     refetch: pages.refetch,
