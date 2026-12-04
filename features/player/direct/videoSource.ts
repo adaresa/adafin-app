@@ -12,7 +12,6 @@ import {
 import { ticksToSeconds } from "@/utils/time";
 import type { DirectStream } from "./useDirectPlayerMedia";
 
-/** What the JS player hands its engine view. */
 export const buildVideoSource = ({
   stream,
   startTicks,
@@ -89,7 +88,6 @@ export const buildVideoSource = ({
   return source;
 };
 
-/** Control Center and lock screen metadata. */
 export const buildNowPlayingMetadata = (item: BaseItemDto, api: Api) => {
   const artworkUri = getItemImageUrl(api, item, "primary", {
     width: 500,

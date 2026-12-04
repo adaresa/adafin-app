@@ -4,8 +4,6 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { CONTROLS_CONSTANTS } from "./constants";
 
-// Slightly larger preview (scale 1.6 vs old 1.4) to give the overlay text
-// more room and feel closer to the Jellyfin web style.
 const BASE_IMAGE_SCALE = 1.6;
 const BUBBLE_LEFT_OFFSET = 62;
 const BUBBLE_WIDTH_MULTIPLIER = 1.5;
@@ -28,9 +26,7 @@ interface TrickplayBubbleProps {
     minutes: number;
     seconds: number;
   };
-  /** Scale factor for the image (default 1). Does not affect timestamp text. */
   imageScale?: number;
-  /** Chapter name at the scrubbed position, if any. */
   chapterName?: string | null;
 }
 
@@ -58,8 +54,6 @@ export const TrickplayBubble: FC<TrickplayBubbleProps> = ({
     <View
       style={{
         position: "absolute",
-        // Sit just above the slider — high enough not to overlap the
-        // progress bar, low enough to feel anchored to the thumb.
         left: -BUBBLE_LEFT_OFFSET * imageScale,
         bottom: 0,
         paddingTop: 12,
@@ -67,7 +61,6 @@ export const TrickplayBubble: FC<TrickplayBubbleProps> = ({
         width: tileWidth * BUBBLE_WIDTH_MULTIPLIER * imageScale,
         justifyContent: "center",
         alignItems: "center",
-        // Bring the bubble in front of the player title / overlays.
         zIndex: 999,
         elevation: 10,
       }}
@@ -97,12 +90,7 @@ export const TrickplayBubble: FC<TrickplayBubbleProps> = ({
           source={{ uri: url }}
           contentFit='cover'
         />
-        {/*
-         * Bottom-right overlay (Jellyfin web style) — chapter name (small,
-         * faded) above the timestamp (small, bold). Sits on top of the
-         * trickplay frame inside the same overflow:hidden container so it
-         * always stays within the bubble bounds.
-         */}
+        {/* Inside the frame's overflow:hidden box, so it stays in bounds. */}
         <View
           pointerEvents='none'
           style={{

@@ -53,9 +53,7 @@ declare class NativePlayerModuleType extends NativeModule<NativePlayerEvents> {
   getTechnicalInfo(): Promise<TechnicalInfo>;
 }
 
-// The NativePlayer module only ships on iOS (iPhone/iPad). Resolve it
-// optionally so Android/TV bundles that import this file don't crash —
-// same pattern as modules/top-shelf-cache.
+// Optional, so a build without the module does not crash on import.
 let NativePlayerNativeModule: NativePlayerModuleType | null = null;
 try {
   NativePlayerNativeModule =
@@ -84,11 +82,7 @@ export const applyNativePlayerSyncPlayCommand = (
 export const cancelNativePlayerSyncPlayCommands = (): Promise<void> =>
   NativePlayerNativeModule?.cancelSyncPlayCommands() ?? Promise.resolve();
 
-/**
- * Attach a NativePlayer event listener. IMPORTANT: attach every listener
- * BEFORE calling presentNativePlayer — module events emitted with no
- * listener are dropped.
- */
+/** Attach every listener before presentNativePlayer: an event with no listener is dropped. */
 export const addNativePlayerListener = <K extends keyof NativePlayerEvents>(
   event: K,
   listener: NativePlayerEvents[K],
@@ -106,7 +100,7 @@ export const presentNativePlayer = (
   return NativePlayerNativeModule.presentPlayer(config);
 };
 
-/** In-place stream swap while presented (re-negotiation / episode change). */
+/** In-place swap while presented. */
 export const loadNativePlayerStream = (
   config: NativePlayerConfig,
 ): Promise<void> => {
@@ -118,7 +112,7 @@ export const loadNativePlayerStream = (
   return NativePlayerNativeModule.load(config);
 };
 
-/** Idempotent — resolves even when no player is presented. */
+/** Resolves even when no player is presented. */
 export const dismissNativePlayer = (): Promise<void> =>
   NativePlayerNativeModule?.dismiss() ?? Promise.resolve();
 
@@ -150,24 +144,14 @@ export const updateNativePlayerSubtitleSearch = (
 ): Promise<void> =>
   NativePlayerNativeModule?.updateSubtitleSearch(state) ?? Promise.resolve();
 
-/**
- * Transient one-line notice on the player's own notice surface, the same one
- * the "… skipped" segment message uses. For anything the JS coordinator
- * decides and the native UI cannot know, such as the automatic subtitles
- * switching on while the sound is muted.
- */
+/** A transient notice on the player's own surface, for what only JS decides. */
 export const nativePlayerShowNotice = (text: string): Promise<void> =>
   NativePlayerNativeModule?.showNotice(text) ?? Promise.resolve();
 
-/**
- * Flip the player's own mute. Same entry point the TV controls use, so the
- * Jellyfin remote's ToggleMute reaches the native player the way it reaches the
- * JS one.
- */
 export const nativePlayerToggleMute = (): Promise<void> =>
   NativePlayerNativeModule?.toggleMute() ?? Promise.resolve();
 
-/** Adds a client-side downloaded sidecar subtitle to the live stream and selects it. */
+/** Adds a downloaded sidecar subtitle and selects it. */
 export const nativePlayerAddExternalSubtitle = (url: string): Promise<void> =>
   NativePlayerNativeModule?.addExternalSubtitle(url) ?? Promise.resolve();
 

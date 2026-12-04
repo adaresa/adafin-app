@@ -31,19 +31,15 @@ export const useCastState = (): CastStateValue | null => {
   return state;
 };
 
-/**
- * The current session, null while suspended: a suspended session cannot be
- * used until the SDK resumes it, and the screens treat the gap as a
- * disconnection, as they did with the library.
- */
+/** Null while suspended: the session is unusable until the SDK resumes it. */
 export const useCastSession = (): CastSessionInfo | null => {
   const [session, setSession] = useState<CastSessionInfo | null>(() =>
     currentCastSession(),
   );
 
   useEffect(() => {
-    // The native side builds a new object per read: the same session id keeps
-    // the object the consumers already hold, so a client is made once per session.
+    // Native builds a new object per read: keep the held one for the same id,
+    // so a client is made once per session.
     const read = () =>
       setSession((previous) => {
         const next = currentCastSession();
@@ -60,7 +56,7 @@ export const useCastSession = (): CastSessionInfo | null => {
     const stateEvents = onCastStateChanged((state) => {
       if (state === "connected") read();
     });
-    // Listeners first, then the read: a bootstrap finishing in between would be missed.
+    // Listeners first, or a bootstrap finishing in between is missed.
     read();
     return () => {
       sessionEvents.remove();
@@ -86,12 +82,11 @@ export const useCastDevices = (): CastDevice[] => {
   return devices;
 };
 
-/** Where playback goes, as the module holds it. */
 export const useRemoteTarget = (): RemoteTargetState => {
   const [state, setState] = useState<RemoteTargetState>(() => remoteTarget());
 
   useEffect(() => {
-    // Listener first, then the read: a change landing in between would be missed.
+    // Listener first, or a change in between is missed.
     const subscription = onRemoteTargetChanged(setState);
     setState(remoteTarget());
     return () => subscription.remove();
@@ -100,7 +95,7 @@ export const useRemoteTarget = (): RemoteTargetState => {
   return state;
 };
 
-/** One client object per session object, so effects keyed on it run once per session. */
+/** One client per session object, so effects keyed on it run once per session. */
 export const useCastClient = (): CastClient | null => {
   const session = useCastSession();
 

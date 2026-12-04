@@ -9,9 +9,6 @@ import { useTrickplay } from "@/hooks/useTrickplay";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { ticksToMs } from "@/utils/time";
 
-// The phone and TV controls' shared timeline: the playing version's runtime,
-// its trickplay, and the progress it starts at.
-
 /** The playing version's runtime (seek limit, remaining time, countdown) and trickplay. */
 export function usePlayingRuntime(
   item: BaseItemDto,
@@ -39,11 +36,9 @@ interface UsePlayerTimelineProps {
   progress: SharedValue<number>;
   max: SharedValue<number>;
   maxMs: number;
-  /** The route's playbackPosition param. */
   playbackPosition: string | undefined;
 }
 
-/** Seeds the progress with where the player starts, and keeps max current. */
 export function usePlayerTimeline({
   item,
   progress,

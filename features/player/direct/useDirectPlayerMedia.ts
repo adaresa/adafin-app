@@ -36,7 +36,7 @@ import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 
-/** One negotiation. Its identity is the playback session: only a new negotiation replaces it. */
+// Its identity is the playback session: only a new negotiation replaces it.
 export interface DirectStream {
   mediaSource: MediaSourceInfo;
   sessionId: string;
@@ -51,7 +51,6 @@ export interface DirectPlayerRoute {
   mediaSourceId: string;
   bitrateValue: string;
   offline: string;
-  /** Ticks. */
   playbackPosition?: string;
 }
 
@@ -59,10 +58,6 @@ const LOADING = { isLoading: true, isError: false };
 const DONE = { isLoading: false, isError: false };
 const FAILED = { isLoading: false, isError: true };
 
-/**
- * The JS player's data: the route's item, its download, and the negotiated
- * stream, whose live stream reference it gives back.
- */
 export const useDirectPlayerMedia = ({
   route,
   isPlaybackStoppedRef,
@@ -72,7 +67,6 @@ export const useDirectPlayerMedia = ({
   route: DirectPlayerRoute;
   isPlaybackStoppedRef: MutableRefObject<boolean>;
   setTracksReady: (ready: boolean) => void;
-  /** Scopes per-item page state to the incoming item. */
   onNewItem: () => void;
 }) => {
   const { itemId, mediaSourceId } = route;
@@ -95,14 +89,12 @@ export const useDirectPlayerMedia = ({
     null,
   );
 
-  // A route with no quality (a remote Play, a Top Shelf tile) plays at the
-  // default; Auto stays Auto, measured again for each stream.
+  // A route with no quality (a remote Play, a Top Shelf tile) plays at the default.
   const bitrateValue = withDefaultBitrate(
     parseBitrateParam(route.bitrateValue),
     settings.defaultBitrate,
   );
-  // Live TV with no quality in its route plays uncapped. Only a swap of the
-  // same item carries it.
+  // Live TV with no quality in its route plays uncapped.
   const effectiveBitrateValue = withDefaultBitrate(
     liveTvBitrateRequest(item, parseBitrateParam(route.bitrateValue)),
     settings.defaultBitrate,
@@ -153,16 +145,14 @@ export const useDirectPlayerMedia = ({
     };
     setItem(null);
     setDownloadedItem(null);
-    // The loader stays up until the new stream resolves: no stale frame.
     setTracksReady(false);
     setStream(null);
     onNewItem();
     fetchItem();
   }, [itemId, offline, api, user?.Id, queryClient]);
 
-  // Live TV opens a server-side live stream; one never closed fills the
-  // tuner limit. The stop report does not name it: a channel's stream is
-  // shared, and a second release cuts it for others.
+  // An unclosed live stream fills the tuner limit. The stop report does not name
+  // it: a channel's stream is shared, and a second release cuts it for others.
   const apiRef = useRef(api);
   useEffect(() => {
     apiRef.current = api;
@@ -174,9 +164,7 @@ export const useDirectPlayerMedia = ({
     },
     [offline],
   );
-  // Once per negotiation, keyed on the stream: a channel keeps its id across
-  // negotiations and the server counts each. stop() or this cleanup,
-  // whichever comes first.
+  // Keyed on the stream: a channel keeps its id across negotiations and the server counts each.
   const releasedStreamRef = useRef<DirectStream | null>(null);
   const releaseStream = useCallback(
     (negotiated: DirectStream | null) => {
@@ -193,7 +181,6 @@ export const useDirectPlayerMedia = ({
     let current = true;
     const abandoned = () => !current || isPlaybackStoppedRef.current;
     const fetchStream = async (): Promise<DirectStream | null> => {
-      // A remote Stop can leave the page up: it negotiates nothing more.
       if (isPlaybackStoppedRef.current) return null;
       setStreamStatus(LOADING);
       const fail = (message: string | null) => {
@@ -230,15 +217,13 @@ export const useDirectPlayerMedia = ({
             maxStreamingBitrate,
             mediaSourceId,
             subtitleStreamIndex: subtitleIndex,
-            // The profile of the player that renders it.
             deviceProfile: generateDeviceProfile({
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,
             }),
           });
           if (abandoned()) {
-            // Opened for a page that is gone or stopped: nothing else closes
-            // it. After a Stop the loader stays up, or the player mounts again.
+            // Nothing else closes it. After a Stop the loader stays up, or the player mounts again.
             releaseLiveStream(res?.mediaSource?.LiveStreamId ?? null);
             return null;
           }
@@ -260,8 +245,7 @@ export const useDirectPlayerMedia = ({
       } catch (error) {
         if (abandoned()) return null;
         writeErrorLog("Failed to fetch stream", error);
-        // The server declined, or the item has nothing to play (a deep link
-        // to a Book or a Season): say so.
+        // A declined stream, or nothing to play (a deep link to a Book or a Season).
         if (isExpectedError(error)) {
           Alert.alert(
             t("player.error"),

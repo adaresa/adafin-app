@@ -12,15 +12,7 @@ interface ClearConflictingSettingsResult {
   readonly updatedPerShow: Settings["playbackSpeedPerShow"];
 }
 
-/**
- * Clears conflicting playback speed settings based on the selected scope.
- *
- * When setting a playback speed at a certain scope, this function removes
- * any more specific settings that would override the new setting:
- * - "all" scope: clears both media-specific and show-specific settings
- * - "media" scope: clears show-specific settings
- * - "show" scope: clears media-specific settings
- */
+// Drops the narrower speeds that would override one set at this scope.
 const clearConflictingSettings = (
   scope: PlaybackSpeedScope,
   item: BaseItemDto | undefined,
@@ -31,7 +23,6 @@ const clearConflictingSettings = (
   const updatedPerShow = { ...perShow };
 
   if (scope === "all") {
-    // Clear both media-specific and show-specific settings
     if (item?.Id && updatedPerMedia[item.Id] !== undefined) {
       delete updatedPerMedia[item.Id];
     }
@@ -39,12 +30,10 @@ const clearConflictingSettings = (
       delete updatedPerShow[item.SeriesId];
     }
   } else if (scope === "media") {
-    // Clear show-specific setting only
     if (item?.SeriesId && updatedPerShow[item.SeriesId] !== undefined) {
       delete updatedPerShow[item.SeriesId];
     }
   } else if (scope === "show") {
-    // Clear media-specific setting only
     if (item?.Id && updatedPerMedia[item.Id] !== undefined) {
       delete updatedPerMedia[item.Id];
     }
@@ -53,15 +42,6 @@ const clearConflictingSettings = (
   return { updatedPerMedia, updatedPerShow };
 };
 
-/**
- * Updates playback speed settings based on the selected scope and speed.
- *
- * This function handles both clearing conflicting settings and updating
- * the appropriate setting based on the scope:
- * - "all": updates the default playback speed
- * - "media": sets a speed for the specific media item
- * - "show": sets a speed for the entire show
- */
 export const updatePlaybackSpeedSettings = (
   speed: number,
   scope: PlaybackSpeedScope,

@@ -2,10 +2,7 @@ import { PLAYBACK_REPORT_TIMEOUT_MS } from "@/constants/Playback";
 
 type ReportKind = "start" | "progress" | "final-progress" | "stop";
 
-/**
- * Jellyfin maintains one playback state per device, including across media
- * sessions. Preserve native event order across every Start/Progress/Stop write.
- */
+// Jellyfin keeps one playback state per device, across sessions: reports keep their order.
 export class NativePlaybackReportQueue {
   private tail: Promise<void> = Promise.resolve();
   private closedSessions = new WeakSet<object>();
@@ -14,11 +11,7 @@ export class NativePlaybackReportQueue {
 
   constructor(private readonly timeoutMs = PLAYBACK_REPORT_TIMEOUT_MS) {}
 
-  /**
-   * The queue moves on and the caller sees a failure. The request is
-   * cancelled first: one still on its way could reach the server after the
-   * reports behind it and put an older state back.
-   */
+  // Cancelled on timeout: a late request could put an older state back.
   private bounded(report: (signal: AbortSignal) => Promise<unknown>) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,8 +36,7 @@ export class NativePlaybackReportQueue {
     snapshot: T,
     report: (snapshot: T, signal: AbortSignal) => Promise<unknown>,
   ): Promise<void> {
-    // Native reporting DTOs contain scalar session fields. Copy before any
-    // subsequent decoder tick, drift correction or ref replacement can run.
+    // Copied before a later tick can change the session's fields.
     const payload = { ...snapshot };
     if (kind === "stop") this.closeSession(session);
     const queuedBehindAnother = this.waiting > 0;
@@ -54,9 +46,7 @@ export class NativePlaybackReportQueue {
       try {
         if (kind === "progress") {
           if (this.closedSessions.has(session)) return;
-          // The SDK client has no timeout. Behind a server that stopped
-          // answering, ticks would otherwise pile up and drain one per
-          // timeout: only the newest position is still worth sending.
+          // Behind a server that stopped answering, only the newest position is worth sending.
           if (
             queuedBehindAnother &&
             this.latestProgress.get(session) !== payload
@@ -68,7 +58,6 @@ export class NativePlaybackReportQueue {
         this.waiting--;
       }
     });
-    // A failed HTTP write must not suppress a later pause, Stop or new Start.
     this.tail = request.catch(() => {});
     return request;
   }

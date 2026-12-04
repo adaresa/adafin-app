@@ -27,12 +27,10 @@ interface HeaderControlsProps {
   aspectRatio?: AspectRatio;
   isZoomedToFill?: boolean;
   onZoomToggle?: () => void;
-  // Playback speed props
   playbackSpeed?: number;
   setPlaybackSpeed?: (speed: number, scope: PlaybackSpeedScope) => void;
   subtitleDelay?: number;
   onSubtitleDelayChange?: (seconds: number) => void;
-  // Technical info props
   showTechnicalInfo?: boolean;
   onToggleTechnicalInfo?: () => void;
   onOpenSubtitleScale?: () => void;
@@ -67,8 +65,7 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
 
   const onClose = async () => {
     lightHapticFeedback();
-    // Adafin: a player opened with nothing under it (a link, a notification)
-    // has no screen to go back to; "GO_BACK was not handled" otherwise.
+    // Opened from a link or a notification, there is nothing to go back to.
     if (router.canGoBack?.() === false) {
       router.replace("/(auth)/(tabs)/(home)");
       return;
@@ -193,7 +190,6 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
             />
           </TouchableOpacity>
         )}
-        {/* MPV Zoom Toggle */}
         <ZoomToggle
           isZoomedToFill={isZoomedToFill}
           onToggle={onZoomToggle ?? (() => {})}

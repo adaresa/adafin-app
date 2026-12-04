@@ -54,23 +54,19 @@ export const useGestureDetection = ({
     }
   }, []);
 
-  // Clear any pending timer on unmount
   useEffect(() => cancelLongPressTimer, [cancelLongPressTimer]);
 
   const handleTouchStart = useCallback(
     (event: GestureResponderEvent) => {
-      // A held long press owns the gesture, so ignore extra touches
       if (isLongPressing.current) {
         return;
       }
 
       const startY = event.nativeEvent.pageY;
 
-      // Define exclusion zones (15% from top and bottom)
       const topExclusionZone = windowHeight * 0.15;
       const bottomExclusionZone = windowHeight * 0.85;
 
-      // Check if touch started in exclusion zones
       if (startY < topExclusionZone || startY > bottomExclusionZone) {
         shouldIgnoreTouch.current = true;
         return;
@@ -106,12 +102,10 @@ export const useGestureDetection = ({
 
   const handleTouchMove = useCallback(
     (event: GestureResponderEvent) => {
-      // Ignore touch if it started in exclusion zone
       if (shouldIgnoreTouch.current) {
         return;
       }
 
-      // Ignore movement while a long press is held
       if (isLongPressing.current) {
         return;
       }
@@ -127,15 +121,11 @@ export const useGestureDetection = ({
       const absY = Math.abs(deltaY);
       const totalDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
 
-      // Lower threshold for starting gestures - make it more sensitive
       if (!hasMovedEnough.current && totalDistance > 8) {
         hasMovedEnough.current = true;
-        // Movement means this is a swipe or drag, not a long press
         cancelLongPressTimer();
 
-        // Determine gesture type based on initial movement direction
         if (absY > absX && absY > 5) {
-          // Vertical gesture - start drag immediately
           gestureType.current = "vertical";
           const side =
             touchStartPosition.current.x < windowWidth / 2 ? "left" : "right";
@@ -143,12 +133,10 @@ export const useGestureDetection = ({
           dragSide.current = side;
           onVerticalDragStart?.(side, touchStartPosition.current.y);
         } else if (absX > absY && absX > 10) {
-          // Horizontal gesture - mark for discrete swipe
           gestureType.current = "horizontal";
         }
       }
 
-      // Continue vertical drag if already dragging
       if (
         isDragging.current &&
         dragSide.current &&
@@ -174,7 +162,6 @@ export const useGestureDetection = ({
 
   const handleTouchEnd = useCallback(
     (event: GestureResponderEvent) => {
-      // Ignore touch if it started in exclusion zone
       if (shouldIgnoreTouch.current) {
         shouldIgnoreTouch.current = false;
         return;
@@ -182,7 +169,6 @@ export const useGestureDetection = ({
 
       cancelLongPressTimer();
 
-      // Release the long press without treating it as a tap or swipe
       if (isLongPressing.current) {
         isLongPressing.current = false;
         hasMovedEnough.current = false;
@@ -204,7 +190,6 @@ export const useGestureDetection = ({
       const absY = Math.abs(deltaY);
       const totalDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
 
-      // End vertical drag if we were dragging
       if (
         isDragging.current &&
         dragSide.current &&
@@ -218,14 +203,12 @@ export const useGestureDetection = ({
         return;
       }
 
-      // Check if gesture is too long for discrete actions
       if (touchDuration > maxDuration) {
         hasMovedEnough.current = false;
         gestureType.current = "none";
         return;
       }
 
-      // Handle discrete horizontal swipes (for skip) only if it was marked as horizontal
       if (
         gestureType.current === "horizontal" &&
         hasMovedEnough.current &&
@@ -242,7 +225,6 @@ export const useGestureDetection = ({
         touchDuration < 300 &&
         totalDistance < 10
       ) {
-        // It's a tap - short duration and small movement
         onTap?.();
       }
 
@@ -261,8 +243,7 @@ export const useGestureDetection = ({
     ],
   );
 
-  // A cancelled touch never delivers touchEnd, so release whatever is
-  // engaged without treating it as a tap or swipe
+  // A cancelled touch never delivers touchEnd.
   const handleTouchCancel = useCallback(() => {
     cancelLongPressTimer();
     if (isLongPressing.current) {

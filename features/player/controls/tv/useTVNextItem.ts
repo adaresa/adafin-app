@@ -21,11 +21,7 @@ interface Params {
   offline: boolean;
 }
 
-/**
- * Replaces the player with the next item, for autoplay. It carries the live
- * track picks, not the URL params the episode started with; the Next button
- * goes through the player's own goToNextItem when it has one.
- */
+/** Autoplay's next item, with the live track picks rather than the route's. */
 export function useTVNextItem({
   nextItem,
   settings,
@@ -36,8 +32,7 @@ export function useTVNextItem({
   offline,
 }: Params) {
   const router = useRouter();
-  // For where a matched alternate version starts. Cached will do: a server
-  // does not go back a major version.
+  // Where a matched alternate version starts; cached, servers never downgrade.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
   });

@@ -33,10 +33,7 @@ type Props = {
 
 export const seasonIndexAtom = atom<SeasonIndexState>({});
 
-/**
- * Room under each card for the title, the S:E line, the runtime and up to
- * seven lines of overview. The row reserves it; it cannot measure a slot.
- */
+// Title, S:E, runtime and seven lines of overview; the row cannot measure it.
 const FOOTER_HEIGHT = 190;
 
 export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
@@ -46,7 +43,6 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
   const isOffline = useOfflineMode();
   const insets = useControlsSafeAreaInsets();
 
-  // Set the initial season index
   useEffect(() => {
     if (item.SeriesId) {
       setSeasonIndexState((prev) => ({
@@ -56,11 +52,8 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
     }
   }, []);
 
-  // Read the live (cached) downloads DB inside the query rather than the
-  // provider's downloadedItems snapshot. The snapshot only refreshes on the
-  // provider refreshKey, so after updateDownloadedItem() invalidates
-  // ["episodes"]/["seasons"] (e.g. progress/played writes) the refetch would
-  // return stale data. getAllDownloadedItems() is cached, so this stays cheap.
+  // The live downloads DB, not the provider's snapshot, which lags the
+  // ["episodes"]/["seasons"] invalidation after a progress write.
   const { getDownloadedItems } = useDownload();
 
   const seasonIndex = seasonIndexState[item.ParentId ?? ""];
@@ -74,8 +67,7 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
           getDownloadedItems(),
           item.SeriesId,
         );
-        // Fake season objects, unnamed: SeasonDropdown names them in the
-        // app's language, which a name cached here would not follow.
+        // Unnamed: SeasonDropdown names them in the app's language.
         return seasonNumbers.map((seasonNumber) => ({
           Id: seasonNumber?.toString(),
           IndexNumber: seasonNumber,
@@ -139,8 +131,6 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
     [episodes],
   );
 
-  // The shared card plus the runtime line; the overview goes in the footer
-  // because it is far longer than anything a card carries.
   const episodeCards = useMemo(() => {
     const base = buildItemCards(episodes ?? [], {
       api,
@@ -188,7 +178,6 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
 
   const queryClient = useQueryClient();
   useEffect(() => {
-    // Don't prefetch when offline - data is already local
     if (isOffline) return;
 
     for (const e of episodes || []) {
@@ -259,15 +248,12 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
           kind='wide'
           useEpisodePoster
           cards={episodeCards}
-          // Everything but the episode playing is faded back, and the current
-          // one is brought into view once the row has measured.
           selectedId={item.Id}
           scrollToId={item.Id}
           textPlacement='below'
           slots={slots}
           footerHeight={FOOTER_HEIGHT}
-          // Deliberately not the shared navigation: the player swaps items with
-          // router.setParams so the MPV surface is never remounted.
+          // setParams, not the shared navigation: the MPV surface must not remount.
           onPressItem={goToItem}
         />
       )}

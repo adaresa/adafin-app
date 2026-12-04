@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Alert } from "react-native";
-import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { useTVEventHandler } from "@/hooks/useTVEventHandler";
 import i18n from "@/i18n";
@@ -8,60 +7,25 @@ import { useSettings } from "@/utils/atoms/settings";
 
 interface UseRemoteControlProps {
   showControls: boolean;
-  toggleControls: () => void;
-  /** When true, disables handling D-pad events (e.g., when settings modal is open) */
-  disableSeeking?: boolean;
-  /** Callback for back/menu button press (tvOS: menu, Android TV: back) */
-  onBack?: () => void;
-  /** Callback to hide controls (called on back press when controls are visible) */
-  onHideControls?: () => void;
-  /** Title of the video being played (shown in exit confirmation) */
-  videoTitle?: string;
-  /** Whether the progress bar currently has focus */
-  isProgressBarFocused?: boolean;
-  /** Callback for seeking left when progress bar is focused */
-  onSeekLeft?: () => void;
-  /** Callback for seeking right when progress bar is focused */
-  onSeekRight?: () => void;
-  /** Callback for seeking left when controls are hidden (minimal seek mode) */
-  onMinimalSeekLeft?: () => void;
-  /** Callback for seeking right when controls are hidden (minimal seek mode) */
-  onMinimalSeekRight?: () => void;
-  /** Callback for any interaction that should reset the controls timeout */
-  onInteraction?: () => void;
-  /** Callback when long press seek left starts (eventKeyAction: 0) */
-  onLongSeekLeftStart?: () => void;
-  /** Callback when long press seek right starts (eventKeyAction: 0) */
-  onLongSeekRightStart?: () => void;
-  /** Callback when long press seek ends (eventKeyAction: 1) */
-  onLongSeekStop?: () => void;
-  /** Callback when up/down D-pad pressed (to show controls with play button focused) */
-  onVerticalDpad?: () => void;
-  /** Called before the exit confirmation Alert is shown (e.g., to pause countdown) */
-  onWillExit?: () => void;
-  /** Called when the user cancels the exit confirmation Alert */
-  onCancelExit?: () => void;
-  // Legacy props - kept for backwards compatibility with mobile Controls.tsx
-  // These are ignored in the simplified implementation
-  progress?: SharedValue<number>;
-  min?: SharedValue<number>;
-  max?: SharedValue<number>;
-  isPlaying?: boolean;
-  seek?: (value: number) => void;
-  play?: () => void;
   togglePlay?: () => void;
-  calculateTrickplayUrl?: (progressInTicks: number) => void;
-  handleSeekForward?: (seconds: number) => void;
-  handleSeekBackward?: (seconds: number) => void;
+  onBack?: () => void;
+  onHideControls?: () => void;
+  videoTitle?: string;
+  isProgressBarFocused?: boolean;
+  onSeekLeft?: () => void;
+  onSeekRight?: () => void;
+  onMinimalSeekLeft?: () => void;
+  onMinimalSeekRight?: () => void;
+  onInteraction?: () => void;
+  onLongSeekLeftStart?: () => void;
+  onLongSeekRightStart?: () => void;
+  onLongSeekStop?: () => void;
+  onVerticalDpad?: () => void;
+  onWillExit?: () => void;
+  onCancelExit?: () => void;
 }
 
-/**
- * Hook to manage TV remote control interactions.
- * Simplified version - D-pad navigation is handled by native focus system.
- * This hook handles:
- * - Showing controls on any button press
- * - Play/pause button on TV remote
- */
+/** TV remote keys the native focus system does not handle: back, play/pause, seeks. */
 export function useRemoteControl({
   showControls,
   togglePlay,
@@ -86,14 +50,7 @@ export function useRemoteControl({
     settings.confirmBeforeStoppingPlayback,
   );
 
-  // Keep these for backward compatibility with the component
-  const remoteScrubProgress = useSharedValue<number | null>(null);
-  const isRemoteScrubbing = useSharedValue(false);
-  const [showRemoteBubble] = useState(false);
-  const [isSliding] = useState(false);
-  const [time] = useState({ hours: 0, minutes: 0, seconds: 0 });
-
-  // Use refs to avoid stale closures in BackHandler
+  // Refs: the back handler subscribes once.
   const showControlsRef = useRef(showControls);
   const onHideControlsRef = useRef(onHideControls);
   const onBackRef = useRef(onBack);
@@ -123,12 +80,10 @@ export function useRemoteControl({
   // react-native-tvos maps the Apple TV menu button to the same API.
   useTVBackPress(() => {
     if (showControlsRef.current && onHideControlsRef.current) {
-      // Controls are visible, so the first back press only hides them.
       onHideControlsRef.current();
       return true;
     }
     if (onBackRef.current) {
-      // Signal Controls that exit is imminent (pauses countdown, sets guard)
       onWillExitRef.current?.();
 
       if (!confirmBeforeStoppingRef.current) {
@@ -136,7 +91,6 @@ export function useRemoteControl({
         return true;
       }
 
-      // Controls are hidden, so confirm before leaving playback.
       Alert.alert(
         i18n.t("player.stopPlayback"),
         videoTitleRef.current
@@ -162,31 +116,25 @@ export function useRemoteControl({
     return false;
   }, []);
 
-  // TV remote control handling (no-op on non-TV platforms)
   useTVEventHandler((evt) => {
     if (!evt) return;
 
-    // Back/menu is handled by useTVBackPress above. Keep this handler focused
-    // on remote-control events like play/pause, D-pad, and long seek.
+    // Back/menu goes through useTVBackPress.
     if (evt.eventType === "menu") {
       return;
     }
 
-    // Handle play/pause button press on TV remote
     if (evt.eventType === "playPause") {
       togglePlay?.();
       onInteraction?.();
       return;
     }
 
-    // Handle long press D-pad for continuous seeking (works in both modes)
-    // Must be checked BEFORE the showControls check to work when controls are hidden
+    // Before the showControls check, so it works with the controls hidden.
     if (evt.eventType === "longLeft") {
       if (evt.eventKeyAction === 0 && onLongSeekLeftStart) {
-        // Key pressed - start continuous seeking backward
         onLongSeekLeftStart();
       } else if (evt.eventKeyAction === 1 && onLongSeekStop) {
-        // Key released - stop seeking
         onLongSeekStop();
       }
       return;
@@ -194,23 +142,18 @@ export function useRemoteControl({
 
     if (evt.eventType === "longRight") {
       if (evt.eventKeyAction === 0 && onLongSeekRightStart) {
-        // Key pressed - start continuous seeking forward
         onLongSeekRightStart();
       } else if (evt.eventKeyAction === 1 && onLongSeekStop) {
-        // Key released - stop seeking
         onLongSeekStop();
       }
       return;
     }
 
-    // Handle D-pad when controls are hidden
     if (!showControls) {
-      // Ignore select/enter events - let the native Pressable handle them
-      // This prevents controls from showing when pressing buttons like skip intro
+      // The focused Pressable (skip intro) takes select; controls stay hidden.
       if (evt.eventType === "select" || evt.eventType === "enter") {
         return;
       }
-      // Minimal seek mode for left/right
       if (evt.eventType === "left" && onMinimalSeekLeft) {
         onMinimalSeekLeft();
         return;
@@ -219,7 +162,6 @@ export function useRemoteControl({
         onMinimalSeekRight();
         return;
       }
-      // Up/down shows controls with play button focused
       if (
         (evt.eventType === "up" || evt.eventType === "down") &&
         onVerticalDpad
@@ -227,12 +169,9 @@ export function useRemoteControl({
         onVerticalDpad();
         return;
       }
-      // Ignore all other events (focus/blur, swipes, etc.)
-      // User can press up/down to show controls
       return;
     }
 
-    // Controls are showing - handle seeking when progress bar is focused
     if (isProgressBarFocused) {
       if (evt.eventType === "left" && onSeekLeft) {
         onSeekLeft();
@@ -244,15 +183,6 @@ export function useRemoteControl({
       }
     }
 
-    // Reset the timeout on any D-pad navigation when controls are showing
     onInteraction?.();
   });
-
-  return {
-    remoteScrubProgress,
-    isRemoteScrubbing,
-    showRemoteBubble,
-    isSliding,
-    time,
-  };
 }

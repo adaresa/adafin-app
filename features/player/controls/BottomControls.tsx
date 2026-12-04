@@ -21,24 +21,19 @@ import { episodeSubtitle } from "@/utils/episodeLabel";
 import { TimeDisplay } from "./TimeDisplay";
 import { TrickplayBubble } from "./TrickplayBubble";
 
-// Chapter tick height in dp — matches the slider track height for a clean,
-// flush look (no top/bottom overflow).
+// The slider track's height.
 const TICK_HEIGHT = 10;
 
 interface BottomControlsProps {
   item: BaseItemDto;
-  /** Item chapters, used for the tick overlay and chapter list. */
   chapters?: ChapterInfo[] | null;
-  /** Total media duration in milliseconds. */
   durationMs: number;
   showControls: boolean;
   isSliding: boolean;
-  showRemoteBubble: boolean;
   currentTime: number;
   remainingTime: number;
   handleControlsInteraction: () => void;
 
-  // Slider props
   min: SharedValue<number>;
   max: SharedValue<number>;
   effectiveProgress: SharedValue<number>;
@@ -48,10 +43,8 @@ interface BottomControlsProps {
   handleSliderChange: (value: number) => void;
   handleTouchStart: () => void;
   handleTouchEnd: () => void;
-  /** Programmatic seek (chapter list, hotkeys) — bypasses slide gesture state. */
   seekTo: (value: number) => void;
 
-  // Trickplay props
   trickPlayUrl: {
     x: number;
     y: number;
@@ -77,7 +70,6 @@ export const BottomControls: FC<BottomControlsProps> = ({
   durationMs,
   showControls,
   isSliding,
-  showRemoteBubble,
   currentTime,
   remainingTime,
   handleControlsInteraction,
@@ -108,15 +100,12 @@ export const BottomControls: FC<BottomControlsProps> = ({
     [chapters, durationMs],
   );
 
-  // Current chapter name for the always-visible header label (live playback).
   const currentChapterName = useMemo(
     () => (hasChapters ? chapterNameAt(currentTime, chapters) : null),
     [hasChapters, currentTime, chapters],
   );
 
-  // Chapter name at the scrubbed position for the trickplay bubble. `time` is
-  // an {h,m,s} object derived from the slider's dragged value — convert back
-  // to ms for the lookup. Only useful while actively scrubbing.
+  // At the scrubbed position: `time` is {h,m,s} from the dragged value.
   const scrubChapterName = useMemo(() => {
     if (!hasChapters) return null;
     const scrubMs =
@@ -189,8 +178,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
               height: 10,
               justifyContent: "center",
               alignItems: "stretch",
-              // Allow chapter ticks taller than the 10px track to bleed out
-              // top/bottom (RN defaults to overflow: "hidden" on Android).
+              // Android clips by default; ticks may overhang the track.
               overflow: "visible",
             }}
             onTouchStart={handleTouchStart}
@@ -214,7 +202,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
                 borderRadius: 100,
               }}
               renderBubble={() =>
-                (isSliding || showRemoteBubble) && (
+                isSliding && (
                   <TrickplayBubble
                     trickPlayUrl={trickPlayUrl}
                     trickplayInfo={trickplayInfo}

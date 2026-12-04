@@ -265,12 +265,7 @@ export const Controls: FC<Props> = ({
     }>();
   usePlayerTimeline({ item, progress, max, maxMs, playbackPosition });
 
-  const {
-    handleSeekBackward,
-    handleSeekForward,
-    handleSkipBackward,
-    handleSkipForward,
-  } = useVideoNavigation({
+  const { handleSkipBackward, handleSkipForward } = useVideoNavigation({
     progress,
     isPlaying,
     seek,
@@ -322,26 +317,7 @@ export const Controls: FC<Props> = ({
     }
   }, [showControls, setShowControls]);
 
-  const {
-    remoteScrubProgress,
-    isRemoteScrubbing,
-    showRemoteBubble,
-    isSliding: isRemoteSliding,
-    time: remoteTime,
-  } = useRemoteControl({
-    progress,
-    min,
-    max,
-    showControls,
-    isPlaying,
-    seek,
-    play,
-    togglePlay,
-    toggleControls,
-    calculateTrickplayUrl,
-    handleSeekForward,
-    handleSeekBackward,
-  });
+  useRemoteControl({ showControls, togglePlay });
 
   const {
     isSliding,
@@ -365,28 +341,16 @@ export const Controls: FC<Props> = ({
 
   const effectiveProgress = useSharedValue(0);
 
-  // The scrub position while scrubbing, else progress in steps of a second.
+  // Progress in steps of a second.
   useAnimatedReaction(
-    () => ({
-      isScrubbing: isRemoteScrubbing.value,
-      scrub: remoteScrubProgress.value,
-      actual: progress.value,
-    }),
-    (current, previous) => {
+    () => progress.value,
+    (actual, previous) => {
       if (
-        current.isScrubbing !== previous?.isScrubbing ||
-        current.isScrubbing
+        previous == null ||
+        Math.abs(actual - effectiveProgress.value) >=
+          CONTROLS_CONSTANTS.PROGRESS_UNIT_MS
       ) {
-        effectiveProgress.value =
-          current.isScrubbing && current.scrub != null
-            ? current.scrub
-            : current.actual;
-      } else {
-        const progressUnit = CONTROLS_CONSTANTS.PROGRESS_UNIT_MS;
-        const progressDiff = Math.abs(current.actual - effectiveProgress.value);
-        if (progressDiff >= progressUnit) {
-          effectiveProgress.value = current.actual;
-        }
+        effectiveProgress.value = actual;
       }
     },
     [],
@@ -432,12 +396,10 @@ export const Controls: FC<Props> = ({
   const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
 
-  // "Still watching?" at the end instead of autoplay, as the native player
-  // does. Armed only by a tick from mid-playback of this episode: right after
-  // an autoplay the times still hold the outgoing episode's.
+  // "Still watching?" instead of autoplay. Armed only by a mid-playback tick:
+  // right after an autoplay the times are the outgoing episode's.
   const stillWatchingArmedRef = useRef(false);
-  // Decided once per window and kept with the session (a remount keeps it),
-  // so time passing cannot swap the end-of-episode buttons around.
+  // Decided once per window, kept with the session across a remount.
   const isDueNow = () =>
     isStillWatchingDueAtEnd({
       preset: settings.stillWatchingPreset,
@@ -446,8 +408,6 @@ export const Controls: FC<Props> = ({
       tracksInput: true,
     });
   const inDecisionWindow = showSkipOutroButton || inCountdownWindow;
-  // Unarmed, a decision taken before a remount still holds the countdown
-  // back, but nothing is decided on the 0/0 placeholder values.
   const stillWatchingArmed = stillWatchingArmedRef.current;
   // Only read in render (it may be thrown away); the effect below takes it.
   const stillWatchingDue =
@@ -469,8 +429,7 @@ export const Controls: FC<Props> = ({
     }
   });
 
-  // Skip Credits yields to the countdown only when it can show. A shown
-  // prompt keeps it away even once a touch made the prompt no longer due.
+  // A shown prompt keeps the countdown away even once no longer due.
   const willShowNextEpisode =
     autoPlayWanted && !stillWatchingRequired && !stillWatchingVisible;
 
@@ -483,7 +442,6 @@ export const Controls: FC<Props> = ({
 
   const showNextEpisode =
     showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime;
-  // Not taken away by a pause: the remaining time stops too.
   const autoAdvanceNextEpisode = showNextEpisodeFromRemainingTime;
 
   useEffect(() => {
@@ -560,8 +518,7 @@ export const Controls: FC<Props> = ({
     ],
   );
 
-  // Any navigation the viewer picks is a play they started themselves: a new
-  // session, as in jellyfin-web. Autoplay goes through goToItemCommon alone.
+  // A pick by the viewer is a new session; autoplay uses goToItemCommon alone.
   const goToItemByUser = useCallback(
     (target: BaseItemDto) => {
       resetStillWatchingSession();
@@ -583,7 +540,6 @@ export const Controls: FC<Props> = ({
         return;
       }
 
-      // "Continue watching" is a deliberate advance too.
       if (!isAutoPlay) {
         goToItemByUser(nextItem);
         return;
@@ -620,7 +576,7 @@ export const Controls: FC<Props> = ({
 
   const { handleControlsInteraction } = useControlsTimeout({
     showControls,
-    isSliding: isSliding || isRemoteSliding,
+    isSliding,
     episodeView,
     onHideControls: hideControls,
     timeout: CONTROLS_CONSTANTS.TIMEOUT,
@@ -736,7 +692,6 @@ export const Controls: FC<Props> = ({
               durationMs={maxMs}
               showControls={showControls}
               isSliding={isSliding}
-              showRemoteBubble={showRemoteBubble}
               currentTime={currentTime}
               remainingTime={remainingTime}
               handleControlsInteraction={handleControlsInteraction}
@@ -752,7 +707,7 @@ export const Controls: FC<Props> = ({
               seekTo={seekTo}
               trickPlayUrl={trickPlayUrl}
               trickplayInfo={trickplayInfo}
-              time={isSliding || showRemoteBubble ? time : remoteTime}
+              time={time}
             />
           </Animated.View>
           {/* Outside the controls: tappable without summoning them. */}

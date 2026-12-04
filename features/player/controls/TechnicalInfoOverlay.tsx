@@ -40,14 +40,7 @@ interface TechnicalInfoOverlayProps {
   currentAudioIndex?: number;
 }
 
-/**
- * Resolve the nominal bitrate of the source file (bits/sec).
- *
- * The streamed PlaybackInfo mediaSource doesn't always carry per-stream
- * BitRate, so fall back to the original library item, which is probed and
- * reliably populated. Preference order: video-stream bitrate first (matches the
- * live measured value the overlay shows), then the whole-container bitrate.
- */
+// PlaybackInfo's mediaSource does not always carry BitRate: the library item does.
 const getSourceBitrate = (
   mediaSource?: MediaSourceInfo | null,
   item?: BaseItemDto | null,
@@ -77,7 +70,6 @@ const formatBitrate = (bitsPerSecond: number): string => {
 };
 
 const formatCodec = (codec: string): string => {
-  // Normalize common codec names
   const codecMap: Record<string, string> = {
     h264: "H.264",
     hevc: "HEVC",
@@ -93,7 +85,6 @@ const formatCodec = (codec: string): string => {
     flac: "FLAC",
     opus: "Opus",
     mp3: "MP3",
-    // Subtitle codecs
     srt: "SRT",
     subrip: "SRT",
     ass: "ASS",
@@ -139,7 +130,6 @@ const formatVideoRange = (range?: string | null): string | null => {
 };
 
 const formatFps = (fps: number): string => {
-  // Common frame rates
   if (Math.abs(fps - 23.976) < 0.01) return "23.976";
   if (Math.abs(fps - 29.97) < 0.01) return "29.97";
   if (Math.abs(fps - 59.94) < 0.01) return "59.94";
@@ -174,7 +164,6 @@ const getPlayMethodColor = (method: PlayMethod): string => {
 };
 
 const formatTranscodeReason = (reason: string): string => {
-  // Convert camelCase/PascalCase to readable format
   const reasonMap: Record<string, string> = {
     ContainerNotSupported: "Container not supported",
     VideoCodecNotSupported: "Video codec not supported",
@@ -223,8 +212,7 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
     const insets = useSafeAreaInsets();
     const safeInsets = useControlsSafeAreaInsets();
     const [info, setInfo] = useState<TechnicalInfo | null>(null);
-    // Only the server knows how its transcode is going, and only a transcode
-    // has anything to report, so nothing is asked in any other case.
+    // Asked only for a transcode: nothing else has a server-side progress.
     const transcoding = useTranscodingProgress(
       visible && playMethod === "Transcode",
       item?.Id,
@@ -232,7 +220,6 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
 
     const opacity = useSharedValue(0);
 
-    // Extract stream info from media source
     const streamInfo = useMemo(() => {
       if (!mediaSource?.MediaStreams) return null;
 
@@ -260,13 +247,11 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
         frameRate: getStreamFrameRate(videoStream),
         audioChannels: audioStream?.Channels,
         subtitleCodec: subtitleStream?.Codec,
-        // Nominal bitrate of the source file. Unlike info.videoBitrate this does
-        // not fluctuate and reflects the original file even while transcoding.
+        // The source file's, steady even while transcoding.
         sourceBitrate: getSourceBitrate(mediaSource, item),
       };
     }, [mediaSource, item, currentAudioIndex, currentSubtitleIndex]);
 
-    // Animate visibility based on visible prop only (stays visible regardless of controls)
     useEffect(() => {
       opacity.value = withTiming(visible ? 1 : 0, {
         duration: 300,
@@ -274,13 +259,12 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
       });
     }, [visible, opacity]);
 
-    // Fetch technical info periodically when visible
     const fetchInfo = useCallback(async () => {
       try {
         const data = await getTechnicalInfo();
         setInfo(data);
       } catch (_error) {
-        // Silently fail - the info is optional
+        // Optional info.
       }
     }, [getTechnicalInfo]);
 
@@ -289,10 +273,8 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
         return;
       }
 
-      // Fetch immediately
       fetchInfo();
 
-      // Then fetch every 2 seconds
       const interval = setInterval(fetchInfo, 2000);
       return () => clearInterval(interval);
     }, [visible, fetchInfo]);
@@ -301,10 +283,8 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
       opacity: opacity.value,
     }));
 
-    // Don't render if not visible
     if (!visible) return null;
 
-    // TV-specific styles
     const containerStyle = Platform.isTV
       ? {
           top: Math.max(insets.top, 48) + 20,
@@ -326,11 +306,8 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
       : styles.reasonText;
     const boxStyle = Platform.isTV ? styles.infoBoxTV : styles.infoBox;
 
-    // The player's own frame rate describes the stream being decoded, so it
-    // wins. Not every engine reports one (ExoPlayer leaves it out when the
-    // container does not carry it): the Jellyfin metadata fills that gap,
-    // except for a transcode. That metadata describes the source file, and
-    // the server may have capped or doubled (deinterlacing) the frame rate.
+    // The player's own rate wins. Jellyfin's fills a gap (ExoPlayer may omit
+    // it), never for a transcode, whose rate the server may cap or double.
     const videoFps =
       info?.fps ||
       (playMethod === "Transcode" ? undefined : streamInfo?.frameRate);
@@ -378,8 +355,7 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
             <Text style={textStyle}>
               {info.videoWidth}x{info.videoHeight}
               {streamInfo?.bitDepth ? ` ${streamInfo.bitDepth}bit` : ""}
-              {/* Prefer the player-reported HDR format (authoritative —
-                  what's actually being decoded) over Jellyfin metadata. */}
+              {/* The player's HDR format over Jellyfin's metadata. */}
               {info?.hdrFormat
                 ? ` ${info.hdrFormat}`
                 : (() => {
@@ -397,8 +373,7 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
           {info?.audioCodec && (
             <Text style={textStyle}>
               {t("player.technical_info.audio")} {formatCodec(info.audioCodec)}
-              {/* Prefer player-reported channel count; fall back to
-                  Jellyfin metadata for MPV which doesn't populate it. */}
+              {/* mpv reports no channel count: Jellyfin's fills in. */}
               {(() => {
                 const audioChannels =
                   info.audioChannels ?? streamInfo?.audioChannels;

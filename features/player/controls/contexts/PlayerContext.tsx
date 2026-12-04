@@ -59,7 +59,6 @@ export const PlayerProvider: React.FC<PlayerProviderProps> = ({
   );
 };
 
-// Core context hook
 export const usePlayerContext = () => {
   const context = useContext(PlayerContext);
   if (!context)
@@ -67,12 +66,10 @@ export const usePlayerContext = () => {
   return context;
 };
 
-// Player controls hook - MPV player only
 export const usePlayerControls = () => {
   const { playerRef } = usePlayerContext();
 
   return {
-    // Subtitle controls
     getSubtitleTracks: async () => {
       return playerRef.current?.getSubtitleTracks?.() ?? null;
     },
@@ -86,7 +83,6 @@ export const usePlayerControls = () => {
       playerRef.current?.addSubtitleFile?.(url, select);
     },
 
-    // Audio controls
     getAudioTracks: async () => {
       return playerRef.current?.getAudioTracks?.() ?? null;
     },
@@ -94,14 +90,12 @@ export const usePlayerControls = () => {
       playerRef.current?.setAudioTrack?.(trackId);
     },
 
-    // Playback controls
     play: () => playerRef.current?.play?.(),
     pause: () => playerRef.current?.pause?.(),
     seekTo: (position: number) => playerRef.current?.seekTo?.(position),
     seekBy: (offset: number) => playerRef.current?.seekBy?.(offset),
     setSpeed: (speed: number) => playerRef.current?.setSpeed?.(speed),
 
-    // Subtitle positioning
     setSubtitleScale: (scale: number) =>
       playerRef.current?.setSubtitleScale?.(scale),
     setSubtitlePosition: (position: number) =>
@@ -111,7 +105,6 @@ export const usePlayerControls = () => {
     setSubtitleStyle: (style: SubtitleStyleConfig) =>
       playerRef.current?.setSubtitleStyle?.(style),
 
-    // PiP
     startPictureInPicture: () => playerRef.current?.startPictureInPicture?.(),
     stopPictureInPicture: () => playerRef.current?.stopPictureInPicture?.(),
   };

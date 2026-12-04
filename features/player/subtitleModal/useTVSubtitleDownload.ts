@@ -41,8 +41,7 @@ export function useTVSubtitleDownload({
 
   const handleDownload = useCallback(
     async (result: SubtitleSearchResult) => {
-      // One download at a time: a second press in the same batch lands before
-      // downloadingId disables the cards.
+      // A second press in the same batch lands before downloadingId disables the cards.
       if (!submission.start()) return;
       setDownloadingId(result.id);
 
@@ -66,11 +65,10 @@ export function useTVSubtitleDownload({
         if (!isMountedRef.current) return;
 
         if (downloadResult.type === "server") {
-          // Give Jellyfin time to process the downloaded subtitle
+          // Jellyfin needs time to process the downloaded subtitle.
           await new Promise((resolve) => setTimeout(resolve, 5000));
           if (!isMountedRef.current) return;
 
-          // Stays open, on the new track
           if (modalState?.refreshSubtitleTracks) {
             const shown = await showRefreshedTracks(
               modalState,
@@ -91,7 +89,6 @@ export function useTVSubtitleDownload({
               modalState.refreshSubtitleTracks,
             );
           } else {
-            // No refreshSubtitleTracks (e.g. from the player): just close
             handleClose();
           }
         }

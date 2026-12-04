@@ -1,8 +1,4 @@
-/**
- * Final position on teardown: the later of the tracked and native positions, a
- * floor against a native 0. Both are untrusted native payloads: a NaN would
- * become 0 ticks and an Infinity would reach the server.
- */
+// Untrusted native payloads: a NaN would become 0 ticks, an Infinity would reach the server.
 export function resolveFinalPositionMs(
   trackedMs: number,
   finalPositionSec: number | undefined,

@@ -16,8 +16,7 @@ type PerfProbeNativeModule = {
   stopFrameCount(): Promise<FrameCount>;
 };
 
-// For the performance trace only (utils/perf/trace.ts). Wrapped so a build
-// without the module, or a test, reads "unknown" instead of throwing.
+// A build without the module, or a test, reads unknown instead of throwing.
 const PerfProbe: PerfProbeNativeModule | null = (() => {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
   try {
@@ -27,7 +26,6 @@ const PerfProbe: PerfProbeNativeModule | null = (() => {
   }
 })();
 
-/** Milliseconds since this process started, or undefined when unknown. */
 export const msSinceProcessStart = (): number | undefined => {
   const value = PerfProbe?.msSinceProcessStart();
   return value !== undefined && value >= 0 ? value : undefined;
@@ -36,7 +34,7 @@ export const msSinceProcessStart = (): number | undefined => {
 /** Whether iOS launched the app ahead of the user's tap. */
 export const isPrewarmed = (): boolean => PerfProbe?.isPrewarmed() ?? false;
 
-/** The process's memory (iOS: footprint; Android: total PSS), or 0 when unknown. */
+/** iOS: footprint; Android: total PSS; 0 when unknown. */
 export const memoryFootprintBytes = (): number =>
   PerfProbe?.memoryFootprintBytes() ?? 0;
 

@@ -44,11 +44,7 @@ import {
 } from "@/utils/subtitles";
 import type { DirectStream } from "./useDirectPlayerMedia";
 
-/**
- * The JS player's tracks: audio and subtitle picks, the subtitle style, the
- * mute automation, and the TV's episode and subtitle extras. A pick the
- * stream cannot make re-opens the route with a new negotiation.
- */
+/** A pick the stream cannot make re-opens the route with a new negotiation. */
 export const useDirectPlayerTracks = ({
   videoRef,
   stream,
@@ -111,11 +107,7 @@ export const useDirectPlayerTracks = ({
   const api = useAtomValue(apiAtom);
   const router = useRouter();
 
-  /**
-   * Opens the route again with new parameters, from the live position. The
-   * decoder goes first: Expo Router holds both players for a moment, and two
-   * decoders OOM low-RAM devices.
-   */
+  // The decoder goes first: Expo Router holds both players a moment, and two OOM low-RAM devices.
   const reopen = useCallback(
     (params: Record<string, string>) => {
       videoRef.current?.destroy().catch(() => {});
@@ -126,7 +118,6 @@ export const useDirectPlayerTracks = ({
     [router],
   );
 
-  /** A same-item re-negotiation with new tracks or quality. */
   const replaceWithTrackSelection = useCallback(
     (params: {
       subtitleIndex?: string;
@@ -158,8 +149,6 @@ export const useDirectPlayerTracks = ({
   const handleAudioIndexChange = useCallback(
     async (index: number) => {
       setCurrentAudioIndex(index);
-      // A transcode carries one audio track, a direct stream no external one:
-      // either needs a new stream.
       const target = resolveAudioSwitch(stream?.mediaSource, index);
       if (target.reload) {
         replaceWithTrackSelection({ audioIndex: String(index) });
@@ -170,7 +159,6 @@ export const useDirectPlayerTracks = ({
     [stream?.mediaSource, replaceWithTrackSelection],
   );
 
-  /** Resolves a Jellyfin subtitle index against the engine's real track list, by identity. */
   const applySubtitleSelection = useCallback(
     async (jellyfinSubtitleIndex: number) =>
       applyMpvSubtitleSelection(videoRef.current, {
@@ -200,7 +188,6 @@ export const useDirectPlayerTracks = ({
 
   const handleSubtitleIndexChange = useCallback(
     async (index: number) => {
-      // A local subtitle was added by file: only the index is tracked.
       if (isLocalSubtitleIndex(index)) {
         setCurrentSubtitleIndex(index);
         return;
@@ -210,7 +197,7 @@ export const useDirectPlayerTracks = ({
       const current = subtitleStreams.find(
         (s) => s.Index === currentSubtitleIndex,
       );
-      // Burned-in subtitles are pixels: to one or away from one needs the server.
+      // Burned-in subtitles are pixels: switching to or from one needs the server.
       if (
         isTranscoding &&
         ((target && isImageBasedSubtitle(target)) ||
@@ -221,7 +208,6 @@ export const useDirectPlayerTracks = ({
       }
       setCurrentSubtitleIndex(index);
       const result = await applySubtitleSelection(index);
-      // Listed but not selectable here (burned in, never added): the server's job.
       if (result.kind === "notFound" || result.kind === "burnedIn") {
         replaceWithTrackSelection({ subtitleIndex: String(index) });
       }
@@ -235,8 +221,6 @@ export const useDirectPlayerTracks = ({
     ],
   );
 
-  // The spoken language, for the automatic subtitle pick: with no pick yet,
-  // the source's default.
   const currentAudioLanguage = useMemo(() => {
     const audioStreams =
       stream?.mediaSource?.MediaStreams?.filter((s) => s.Type === "Audio") ??
@@ -272,7 +256,6 @@ export const useDirectPlayerTracks = ({
       onSelect: handleSubtitleIndexChange,
     });
 
-  /** TV: the next or previous episode, with the live track picks. */
   const goToAdjacentItem = useCallback(
     (target: BaseItemDto | null | undefined) => {
       if (!target || !settings) return;
@@ -322,11 +305,9 @@ export const useDirectPlayerTracks = ({
     if (!isPlaybackStopped) goToAdjacentItem(nextItem);
   }, [goToAdjacentItem, nextItem, isPlaybackStopped]);
 
-  /** TV: a client-side downloaded subtitle. */
   const addSubtitleFile = useCallback(
     async (path: string) => {
-      // The live index is this file's own local index, set before the add:
-      // the onTracksReady re-apply resolves it to notFound and leaves it.
+      // Set before the add: the onTracksReady re-apply resolves it to notFound and leaves it.
       const locals = itemId ? getSubtitlesForItem(itemId) : [];
       const pos = locals.findIndex((s) => s.filePath === path);
       setCurrentSubtitleIndex(localSubtitleIndex(Math.max(pos, 0)));
@@ -335,14 +316,12 @@ export const useDirectPlayerTracks = ({
     [itemId],
   );
 
-  /** TV: a new negotiation after a server-side subtitle download. */
   const handleRefreshSubtitleTracks = useCallback(async (): Promise<
     MediaStream[]
   > => {
     if (!refetchStreamRef.current) return [];
     setTracksReady(false);
     const newStream = await refetchStreamRef.current();
-    // A modal can call it after the player has gone.
     if (!isMounted || !newStream) return [];
     setStream(newStream);
     return (
@@ -381,13 +360,11 @@ export const useDirectPlayerTracks = ({
     });
   }, [tracksReady, settings, stream?.mediaSource, windowWidth, windowHeight]);
 
-  // TV: the downloaded subtitles join the track list, unselected.
   useEffect(() => {
     if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)
       return;
     const preloadLocalSubtitles = async () => {
       for (const sub of getSubtitlesForItem(itemId)) {
-        // The cache may have been cleared.
         if (!new File(sub.filePath).exists) continue;
         await videoRef.current?.addSubtitleFile?.(sub.filePath, false);
       }
@@ -396,7 +373,6 @@ export const useDirectPlayerTracks = ({
   }, [isVideoLoaded, itemId]);
 
   return {
-    subtitleStreams,
     applySubtitleSelection,
     handleAudioIndexChange,
     handleSubtitleIndexChange,

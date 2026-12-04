@@ -34,9 +34,7 @@ export function useTVSubtitleSheet() {
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(300)).current;
-  // Android TV can deliver one remote select twice in the same JS batch
-  // (react-native-tvos#110/#138, see useAppRouter): the sheet closes once and
-  // runs one download at a time.
+  // Android TV can deliver one select twice in a batch (see useAppRouter).
   const submission = useRef(createSubmission()).current;
 
   const {
@@ -63,7 +61,6 @@ export function useTVSubtitleSheet() {
     return trackIdx >= 0 ? trackIdx + 1 : 0;
   }, [subtitleTracks, currentSubtitleIndex]);
 
-  // For the download's async steps
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -95,7 +92,6 @@ export function useTVSubtitleSheet() {
       clearTimeout(timer);
       isMountedRef.current = false;
       submission.dismiss();
-      // So the atom retains no stale callbacks
       store.set(tvSubtitleModalAtom, null);
     };
   }, [overlayOpacity, sheetTranslateY, submission]);
@@ -129,7 +125,6 @@ export function useTVSubtitleSheet() {
     close();
   }, [close, submission]);
 
-  // Back/menu closes the sheet, not the player under it
   useTVBackPress(() => {
     handleClose();
     return true;
@@ -147,19 +142,14 @@ export function useTVSubtitleSheet() {
     (option: { setTrack?: () => void }) => {
       if (!submission.dismiss()) return;
       if (modalState?.deferApplyUntilDismissed) {
-        // Player: setTrack can navigate (replacePlayer for a burn-in switch
-        // while transcoding); a router.replace fired while this modal is the
-        // active route targets the MODAL and is swallowed. Close FIRST, apply
-        // after dismissal.
+        // setTrack can navigate, and a replace while the modal is the active
+        // route is swallowed: close first.
         close();
         deferToMicrotask(() => option.setTrack?.());
         return;
       }
-      // Detail page: setTrack only updates state. Run it BEFORE closing so the
-      // re-render happens while the modal is up; deferring it until after
-      // dismissal re-renders the detail page after focus returns and yanks TV
-      // focus, leaving navigation stuck. The guard is spent already, so the
-      // sheet closes even when the track throws.
+      // State only: before closing, or the re-render yanks the TV focus.
+      // The guard is spent, so the sheet closes even if it throws.
       try {
         option.setTrack?.();
       } finally {

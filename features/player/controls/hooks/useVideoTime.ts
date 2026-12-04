@@ -11,15 +11,9 @@ interface UseVideoTimeProps {
   isSeeking: SharedValue<boolean>;
 }
 
-/**
- * Hook to manage video time display.
- * MPV player uses milliseconds for time values.
- */
 export function useVideoTime({ progress, max, isSeeking }: UseVideoTimeProps) {
   const [currentTime, setCurrentTime] = useState(0);
-  // Start at 0 (not Infinity) so the controls' first paint — before the first
-  // progress/max update — shows "0:00" instead of formatting Infinity into
-  // "Infinityh NaNm NaNs" and an Invalid Date for "ends at".
+  // 0, not Infinity: the first paint would format "Infinityh NaNm NaNs".
   const [remainingTime, setRemainingTime] = useState(0);
 
   const lastCurrentTimeRef = useRef(0);
@@ -27,11 +21,10 @@ export function useVideoTime({ progress, max, isSeeking }: UseVideoTimeProps) {
 
   const updateTimes = useCallback(
     (currentProgress: number, maxValue: number) => {
-      // MPV uses milliseconds
       const current = currentProgress;
       const remaining = maxValue - currentProgress;
 
-      // Only update state if the displayed time actually changed (avoid sub-second updates)
+      // Only when the shown second changes.
       const currentSeconds = Math.floor(current / 1000);
       const remainingSeconds = Math.floor(remaining / 1000);
       const lastCurrentSeconds = Math.floor(lastCurrentTimeRef.current / 1000);

@@ -47,19 +47,14 @@ import {
 } from "./session";
 import { deliverPendingSubtitles } from "./tracks";
 
-/** Negotiates a stream and puts it in the player, by present or in-place swap. */
-
 interface BeginOptions {
   item?: BaseItemDto;
   replace: boolean;
-  /** The session a swap is for, when the caller holds it. */
   over?: NativeSession;
   isCurrent?: () => boolean;
-  /** The cap of a same-item, same-quality swap. */
   maxStreamingBitrate?: { value: number | undefined };
-  /** Auto adapting the stream this swap replaces. */
   adaptive?: AdaptiveAuto;
-  /** Asked by Auto, not the user: not worth holding a SyncPlay group. */
+  // Asked by Auto, not the user: not worth holding a SyncPlay group.
   byAuto?: boolean;
 }
 
@@ -72,7 +67,6 @@ const beginSession = async (
   const env = core.env.current;
   const settings = core.settingsRef.current;
   if (!settings) return false;
-  // Another session took the player first: not this swap's to replace.
   if (
     options.over &&
     sessionRef.current &&
@@ -83,8 +77,7 @@ const beginSession = async (
   core.syncBufferingReporter.reset();
   const token = ++playRequestTokenRef.current;
   const requestedOver = options.over ?? sessionRef.current;
-  // Overtaken by a newer request: never a decline, or the caller would open
-  // the JS player under the one that won.
+  // Never a decline, or the caller would open the JS player under the one that won.
   const overtaken = () =>
     token !== playRequestTokenRef.current || options.isCurrent?.() === false;
   const { t } = env;
@@ -111,12 +104,10 @@ const beginSession = async (
   });
   if (!built) return overtaken();
   if (options.isCurrent?.() === false) {
-    // The build may have opened a live stream nothing will play.
     releaseLiveStream(core, built.seed);
     return true;
   }
   if (options.byAuto && syncRef.current.enabled) {
-    // Joined a group during Auto's negotiation: loading would hold everyone.
     releaseLiveStream(core, built.seed);
     options.adaptive?.swapFailed(Date.now());
     return true;
@@ -149,9 +140,8 @@ const beginSession = async (
   );
 
   const previous = sessionRef.current;
-  // A swap whose player closed meanwhile: closed by its stream ending, a
-  // request for another item plays in a new player; closed any other way
-  // the request is dropped, or it would reopen a player just closed.
+  // A swap whose player closed meanwhile plays in a new player only after its
+  // stream ended and for another item; otherwise it would reopen a closed player.
   const continuesAfterStreamEnd = (closed: NativeSession | null) =>
     closed !== null &&
     core.lastDismissalRef.current?.session === closed &&
@@ -173,15 +163,13 @@ const beginSession = async (
   let swapIn = !!(options.replace && previous);
   try {
     if (swapIn && previous) {
-      // The old server session closes only now: a failed build above leaves
-      // it playing and reportable.
+      // Only now: a failed build above leaves it playing and reportable.
       await reportPlaybackStopped(core, previous);
       releaseLiveStream(core, previous);
       if (overtaken()) {
         releaseLiveStream(core, session);
         return true;
       }
-      // Dismissed during the round trip: no player to load into.
       if (sessionRef.current !== previous) {
         if (!continuesAfterStreamEnd(previous)) {
           dropSwap();
@@ -205,8 +193,7 @@ const beginSession = async (
         releaseLiveStream(core, session);
         return true;
       }
-      // Locked before presenting: a landscape-only player against a
-      // portrait-only window mask crashes iOS.
+      // Before presenting: a landscape-only player over a portrait-only window crashes iOS.
       if (settings.defaultVideoOrientation !== undefined) {
         env.lockOrientation(settings.defaultVideoOrientation);
       }
@@ -228,14 +215,12 @@ const beginSession = async (
       playerPresented: isNativePlayerPresented(),
     });
     if (outcome === "restore") {
-      // The swap failed with the old stream up and its server session
-      // closed: tear the player down rather than leave it half dead.
+      // The old server session is closed: tear down rather than leave it half dead.
       releaseLiveStream(core, session);
       sessionRef.current = previous;
       void dismissNativePlayer();
     } else if (outcome === "player-gone") {
-      // Closed during the swap, and no onDismiss can be relied on: nothing
-      // else would clear this session.
+      // No onDismiss can be relied on here.
       releaseLiveStream(core, session);
       sessionRef.current = null;
       env.setActiveItem(null);
@@ -247,12 +232,9 @@ const beginSession = async (
       sessionRef.current = null;
       env.unlockOrientation();
     }
-    // "closed" and "player-gone" are not declines: the player was closed or
-    // taken under this request.
     return outcome === "closed" || outcome === "player-gone";
   }
 
-  // Closed while the native call was in flight: onDismiss has torn it down.
   if (sessionRef.current !== session) return true;
   session.committed = true;
   env.setActiveItem(session.item);
@@ -279,24 +261,17 @@ const beginSession = async (
   return true;
 };
 
-/**
- * Plays a request in the native player, swapping in place when one is up.
- * Resolves false when it declined (unsupported, a failed build, a native
- * throw with the player still up), for the caller to fall back to the JS
- * player. True when taken, closed under it, or overtaken by a newer request.
- */
+// False when declined, for the caller to fall back to the JS player.
 export const presentFromRequest = (
   core: NativePlayerCore,
   req: PlayRequest,
   options?: { isCurrent?: () => boolean },
 ): Promise<boolean> => {
-  // A new player starts from an empty subtitle cache and warms again.
   if (core.sessionRef.current === null) {
     clearSubtitlePrefetchCache();
     core.warmedSubtitleItemIds.clear();
   }
   return beginSession(core, req, {
-    // The page the play came from usually holds the item already.
     item: req.offline
       ? undefined
       : cachedPlayItem(core.env.current.queryClient, req.itemId),
@@ -326,7 +301,6 @@ export const replaceStream = (
       item: session.item,
       replace: true,
       over: session,
-      // The same quality keeps its cap, or the one Auto stepped to.
       ...(overrides.bitrateValue === undefined && {
         maxStreamingBitrate: overrides.cap ?? {
           value: session.maxStreamingBitrate,
@@ -337,7 +311,6 @@ export const replaceStream = (
     },
   );
 
-/** Switches to another episode in place, carrying the live track picks. */
 export const playAdjacentItem = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -389,7 +362,7 @@ export const teardownSession = async (
   finalPositionSec?: number,
 ) => {
   const env = core.env.current;
-  // Released before the reports: a play landing meanwhile must see no session.
+  // Before the reports: a play landing meanwhile must see no session.
   if (core.sessionRef.current === session) {
     core.sessionRef.current = null;
     env.setActiveItem(null);
@@ -413,7 +386,6 @@ export const teardownSession = async (
   } else {
     core.reportQueue.closeSession(session);
   }
-  // Negotiated on the server whether or not it loaded.
   releaseLiveStream(core, session);
   env.revalidateProgressCache();
   // A play that landed meanwhile holds its own orientation lock.

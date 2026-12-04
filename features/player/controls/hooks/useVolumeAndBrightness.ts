@@ -7,13 +7,12 @@ import {
   setSystemVolume,
 } from "@/modules/system-volume";
 
-// Brightness type
 interface Brightness {
   getBrightnessAsync(): Promise<number>;
   setBrightnessAsync(brightness: number): Promise<void>;
 }
 
-// Dynamic import for TV compatibility
+// expo-brightness is not in TV builds.
 const Brightness: Brightness | null = !Platform.isTV
   ? require("expo-brightness")
   : null;
@@ -32,14 +31,12 @@ export const useVolumeAndBrightness = ({
   const dragStartY = useRef<number | null>(null);
   const brightnessSupported = useRef(true);
   const releaseVolumeIndicator = useRef<(() => void) | null>(null);
-  // Bumped when a volume drag starts or ends, so a starting volume read that
-  // lands after its drag ended is dropped.
+  // Bumped per drag start and end: a late starting read is dropped.
   const volumeDrag = useRef(0);
   const mounted = useRef(true);
 
-  // Picture in picture unmounts the controls mid-gesture, so the drag never
-  // ends, and a hold left behind would keep the system indicator away, and on
-  // Android the volume keys taken, for the life of the app.
+  // Picture in picture unmounts mid-drag: a hold left behind would keep the
+  // system indicator away (and the Android volume keys) for good.
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -70,8 +67,6 @@ export const useVolumeAndBrightness = ({
     async (deltaY: number) => {
       if (Platform.isTV || initialVolume.current === null) return;
 
-      // Convert deltaY to volume change (negative deltaY = volume up)
-      // More sensitive - easier to control
       const sensitivity = 0.006; // Doubled sensitivity for easier control
       const volumeChange = -deltaY * sensitivity;
       const newVolume = Math.max(
@@ -90,8 +85,7 @@ export const useVolumeAndBrightness = ({
     if (Platform.isTV) return;
 
     volumeDrag.current += 1;
-    // Held a little longer, so the gesture's last change does not bring the
-    // system indicator up as it ends.
+    // Held a little longer, or the last change brings the system indicator up.
     const release = releaseVolumeIndicator.current;
     releaseVolumeIndicator.current = null;
     if (release) setTimeout(release, VOLUME_SWIPE_INDICATOR_RELEASE_MS);
@@ -124,8 +118,6 @@ export const useVolumeAndBrightness = ({
         return;
 
       try {
-        // Convert deltaY to brightness change (negative deltaY = brightness up)
-        // More sensitive - easier to control
         const sensitivity = 0.004; // Doubled sensitivity for easier control
         const brightnessChange = -deltaY * sensitivity;
         const newBrightness = Math.max(

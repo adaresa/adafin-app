@@ -16,36 +16,25 @@ import type { SegmentType } from "@/hooks/useSegmentSkipper";
 import { SEGMENT_SKIPPED_KEY } from "@/utils/segments";
 
 interface Props {
-  /** Segment an automatic skip just jumped over, or null. */
   segment: SegmentType | null;
 }
 
 const ANIM_DURATION = 200;
-// Sits at the top, horizontally centred. The bottom of the player is taken on
-// both sides: the title block on the left, the skip pill and countdown on the
-// right. The top strip only holds the header icons, which hug the corners.
+// At the top: the bottom holds the title and the skip pill.
 const TOP_OFFSET = 16;
 
-/**
- * "Intro skipped" style notice, shown briefly after an automatic skip.
- *
- * Without it an auto-skip is silent and reads as the video jumping on its own,
- * which is the complaint every client with this feature eventually gets.
- */
+/** "Intro skipped", briefly: a silent auto-skip reads as the video jumping. */
 export const SegmentSkippedNotice: FC<Props> = ({ segment }) => {
   const { t } = useTranslation();
   const insets = useControlsSafeAreaInsets();
   const typography = useScaledTVTypography();
   const opacity = useSharedValue(0);
-  // The node outlives `segment` by one fade-out, so reading the label from it
-  // directly would empty the pill the instant the notice starts disappearing.
+  // Kept for the fade-out, which outlives `segment`.
   const lastLabel = useRef("");
 
   const label = segment ? t(SEGMENT_SKIPPED_KEY[segment]) : lastLabel.current;
 
-  // Persist the label for the fade-out in an effect, never during render:
-  // React can discard or replay a render, and a stray write from a discarded
-  // one would corrupt the label shown as the notice disappears.
+  // In an effect: a discarded render must not write it.
   useEffect(() => {
     if (segment) lastLabel.current = t(SEGMENT_SKIPPED_KEY[segment]);
   }, [segment, t]);
@@ -61,8 +50,6 @@ export const SegmentSkippedNotice: FC<Props> = ({ segment }) => {
     opacity: opacity.value,
   }));
 
-  // Keep the node mounted through the fade-out so the text does not vanish
-  // before the animation has played.
   if (!segment && opacity.value === 0) return null;
 
   return (
@@ -75,8 +62,6 @@ export const SegmentSkippedNotice: FC<Props> = ({ segment }) => {
       ]}
     >
       {Platform.isTV ? (
-        // TV wants a blurred surface and a size that reads from the couch,
-        // not the phone's translucent pill.
         <BlurView intensity={80} tint='dark' style={[styles.pill, styles.blur]}>
           <Text style={[styles.label, { fontSize: typography.callout }]}>
             {label}

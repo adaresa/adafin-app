@@ -92,7 +92,6 @@ interface Props {
   onAudioIndexChange?: (index: number) => void;
   onSubtitleIndexChange?: (index: number) => void;
   onBitrateChange?: (bitrate: BitrateRequest | undefined) => void;
-  /** Combined device-volume and player mute state. */
   isMuted?: boolean;
   /** Toggles the player's own mute; omit to hide the control. */
   onToggleMute?: () => void;
@@ -155,7 +154,6 @@ export const Controls: FC<Props> = ({
   const { width: windowWidth } = useWindowDimensions();
   const { t } = useTranslation();
 
-  // The bottom block's padding taken off.
   const progressBarWidth = useMemo(
     () => windowWidth - Math.max(insets.left, 48) - Math.max(insets.right, 48),
     [windowWidth, insets.left, insets.right],
@@ -300,7 +298,6 @@ export const Controls: FC<Props> = ({
       ? "intro"
       : (activeSegment.type.toLowerCase() as Lowercase<SegmentType>);
 
-  // A next item: the series' next episode, or the play queue's.
   const isCountdownActive =
     !!nextItem &&
     remainingTime > 0 &&
@@ -314,11 +311,6 @@ export const Controls: FC<Props> = ({
     (showSkipButton && !isCountdownActive) ||
     showCreditsCard ||
     isCountdownActive;
-
-  const toggleControls = useCallback(() => {
-    if (isSkipOrCountdownVisible) return;
-    setShowControls(!showControls);
-  }, [showControls, setShowControls, isSkipOrCountdownVisible]);
 
   const handleRemoteInteraction = useCallback(() => {
     controlsInteractionRef.current();
@@ -364,9 +356,8 @@ export const Controls: FC<Props> = ({
     setIsExiting(false);
   }, []);
 
-  const { isSliding: isRemoteSliding } = useRemoteControl({
+  useRemoteControl({
     showControls: showControls,
-    toggleControls,
     togglePlay,
     isProgressBarFocused,
     onSeekLeft: seeking.progressSeekLeft,
@@ -387,7 +378,7 @@ export const Controls: FC<Props> = ({
 
   const { handleControlsInteraction } = useControlsTimeout({
     showControls: showControls,
-    isSliding: isRemoteSliding,
+    isSliding: false,
     episodeView: false,
     onHideControls: hideControls,
     timeout: TV_AUTO_HIDE_TIMEOUT,

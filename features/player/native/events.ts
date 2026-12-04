@@ -51,7 +51,6 @@ import {
   reapplySubtitleOnTracksReady,
 } from "./tracks";
 
-/** Does what Auto asked of the session still on screen. */
 const adapt = (
   core: NativePlayerCore,
   session: NativeSession,
@@ -66,7 +65,6 @@ const adapt = (
   }
   const options = autoBitrateOptions(core.settingsRef.current);
   if (action.kind === "probe") {
-    // A measure ending after a same-quality swap is the new stream's to take.
     const settle = (bitrate: number | undefined) => {
       if (!core.aliveRef.current || core.sessionRef.current !== session) return;
       adapt(
@@ -112,7 +110,6 @@ const adapt = (
       ) {
         return;
       }
-      // The next playback on this network starts at this share of the link.
       keepPlaybackRate(api, action.cap / options.ratio);
     });
 };
@@ -134,7 +131,7 @@ const watchStall = (core: NativePlayerCore, session: NativeSession) => {
   }, ADAPTIVE_STALL_CHECK_MS);
 };
 
-/** The current session, unless the outgoing stream of a swap sent the event. */
+// Null while a swap's outgoing stream may still send events.
 const loaded = (core: NativePlayerCore) => {
   const session = core.sessionRef.current;
   return session && !session.awaitingLoad ? session : null;
@@ -161,7 +158,6 @@ const onNextEpisodeRequested = (
   }
   const isAutoplay = reason === "countdown";
   if (isAutoplay) {
-    // A countdown fired twice before the swap lands is one autoplay.
     if (core.countdownAdvanced.has(session)) return;
     core.countdownAdvanced.add(session);
     if (!(core.settingsRef.current?.autoPlayNextEpisode ?? false)) {
@@ -172,7 +168,6 @@ const onNextEpisodeRequested = (
   } else {
     resetStillWatchingSession();
   }
-  // Counted before the swap, taken back when it does not take.
   const onSwapSettled = () => {
     if (core.sessionRef.current !== session) return;
     core.countdownAdvanced.delete(session);
@@ -205,7 +200,6 @@ const onEpisodeSelected = async (
   await playAdjacentItem(core, session, target);
 };
 
-/** Subscribes to the native player's events; returns the unsubscribe. */
 export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
   const { sessionRef, syncRef } = core;
   const subscriptions = [
@@ -229,7 +223,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
     addNativePlayerListener("onLoad", (payload) => {
       const session = sessionRef.current;
       if (!session) return;
-      // A swap's outgoing stream can load late; its events must not land here.
       if (!applyLoadEvent(session, payload)) {
         // No URLs: they carry the access token.
         writeToLog(
@@ -240,7 +233,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       }
       perfStep("player.firstFrame", "load");
       if (session.localSubtitle?.active) {
-        // loadfile dropped the sidecar: re-add it and its menu row.
         void nativePlayerAddExternalSubtitle(session.localSubtitle.path);
         pushTrackMenus(core, session);
       }
@@ -321,7 +313,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       const changed = session.isPlaying !== nowPlaying;
       session.isPlaying = nowPlaying;
       if (nowPlaying) session.hasPlaybackStarted = true;
-      // Pause and resume report at once.
       if (changed && session.hasPlaybackStarted && !session.reportedStopKey) {
         reportNow(core, session);
       }
@@ -331,10 +322,8 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       const session = loaded(core);
       if (!session) return;
       session.subtitleTracksReady = true;
-      // Fires again after each sidecar add; re-applying is idempotent.
       void reapplySubtitleOnTracksReady(core, session);
-      // The mute policy waits for the tracks, or its pick would resolve to
-      // notFound and re-negotiate for nothing.
+      // Before the tracks, its pick would resolve to notFound and re-negotiate.
       evaluateAutoSubtitle(
         core,
         session,
@@ -343,8 +332,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       );
     }),
 
-    // No awaitingLoad gate on the sheet's requests: they come from taps, and
-    // dropping them would leave the sheet spinning.
+    // Not gated on awaitingLoad: a dropped tap would leave the sheet spinning.
     addNativePlayerListener("onSubtitleSearchRequested", (payload) => {
       const session = sessionRef.current;
       if (session) void handleSubtitleSearch(core, session, payload.language);
@@ -369,8 +357,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
         void handleAudioSelection(core, session, jellyfinIndex, positionSec);
         return;
       }
-      // A manual pick takes the subtitle back from the mute automation, if
-      // it ever held one.
       if (
         session.autoSubtitle.appliedIndex !== null ||
         session.autoSubtitle.carriedTrack !== null
@@ -396,8 +382,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       evaluateAutoSubtitle(core, session, payload.muted, payload.positionSec);
     }),
 
-    // The outgoing stream can reach its end during a swap: the gate keeps it
-    // from advancing twice.
     addNativePlayerListener("onNextEpisodeRequested", (payload) => {
       const session = loaded(core);
       if (!session) return;
@@ -435,7 +419,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       if (!session || session.offline) return;
       const requested = fromNativeQualityIndex(payload.bitrateValue);
       if (requested === session.bitrateValue) return;
-      // The user's pick goes first: no adapting while it is asked for.
       const { adaptive } = session;
       session.adaptive = undefined;
       void core
@@ -451,7 +434,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
     }),
 
     addNativePlayerListener("onSubtitleScaleChange", (payload) => {
-      // A global setting; native already applied it.
       if (sessionRef.current) {
         core.env.current.updateSettings({ subtitleSize: payload.scale });
       }
@@ -459,8 +441,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
 
     addNativePlayerListener("onOrientationChangeRequested", (payload) => {
       if (!sessionRef.current) return;
-      // The rotate button: a window-level lock from the landscape-on-open
-      // setting outvotes the player's own mask, so it is re-locked.
+      // A window-level lock from landscape-on-open outvotes the player's own mask.
       void core.env.current.lockOrientation(
         payload.orientation === "portrait"
           ? OrientationLock.PORTRAIT_UP
@@ -476,7 +457,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
         void nativePlayerSetSpeed(1);
         return;
       }
-      // Saved as the JS player's plain speed rows are, so the next load agrees.
       updatePlaybackSpeedSettings(
         payload.speed,
         PlaybackSpeedScope.All,
@@ -495,8 +475,6 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
     }),
 
     addNativePlayerListener("onPlaybackEnded", (payload) => {
-      // The gate keeps a swap's outgoing end from moving the tracked
-      // position a teardown may still need.
       const session = loaded(core);
       if (!session) return;
       session.positionMs = payload.positionSec * 1000;

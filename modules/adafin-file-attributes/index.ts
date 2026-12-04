@@ -5,8 +5,7 @@ type AdaFinFileAttributesNativeModule = {
   isExcludedFromBackup(uri: string): boolean;
 };
 
-// iOS only. Optional, so a development build made before this module existed
-// still runs: it simply cannot exclude anything until the next build.
+// iOS only, and optional: a build without the module excludes nothing.
 const native: AdaFinFileAttributesNativeModule | null =
   Platform.OS === "ios"
     ? requireOptionalNativeModule<AdaFinFileAttributesNativeModule>(
@@ -14,13 +13,9 @@ const native: AdaFinFileAttributesNativeModule | null =
       )
     : null;
 
-/** Whether this build can set backup exclusion at all. */
 export const canExcludeFromBackup = (): boolean => native !== null;
 
-/**
- * Keeps a file or folder (and everything in it) out of iCloud and device
- * backups. False where the module is missing or iOS refused.
- */
+/** Covers a folder's contents too. False where the module is missing or iOS refused. */
 export const excludeFromBackup = (uri: string): boolean => {
   try {
     return native?.excludeFromBackup(uri) ?? false;

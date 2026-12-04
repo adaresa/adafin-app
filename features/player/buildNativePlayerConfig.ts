@@ -22,8 +22,7 @@ import type {
   NativePlayerTrackMenus,
   NativePlayerTrickplay,
 } from "@/modules/mpv-player";
-// TV-safe wrapper: the native module is absent from TV binaries, so a value
-// import of expo-screen-orientation crashes on launch.
+// The native module is absent from TV binaries: a value import of expo-screen-orientation crashes there.
 import { OrientationLock } from "@/packages/expo-screen-orientation";
 import type { DownloadedItem } from "@/providers/Downloads/types";
 import type { Settings } from "@/utils/atoms/settings";
@@ -78,22 +77,19 @@ export interface NativePlayerStreamSeed {
   requiredHttpHeaders?: Record<string, string>;
 }
 
-/** Session state for reporting, re-negotiation and next-episode carry-over. */
 export interface NativePlayerSessionSeed {
   item: BaseItemDto;
   offline: boolean;
   downloadedItem: DownloadedItem | null;
   stream: NativePlayerStreamSeed;
   mediaSourceId?: string;
-  /** Kept as Auto; the next item re-measures once the detection is stale. */
   bitrateValue: BitrateRequest;
-  /** Cap asked at (Auto's measure), reused by a same-quality re-negotiation. */
+  // Reused by a same-quality re-negotiation.
   maxStreamingBitrate?: number;
   audioIndex?: number;
   subtitleIndex: number;
   startTicks: number;
   playMethod: PlayMethod;
-  /** ExoPlayer sidecars to side-load after start, index → remote URL. */
   subtitleDelivery: { remoteUrls: Record<number, string> };
 }
 
@@ -146,14 +142,14 @@ export const buildNativePlayerStrings = (
   goBack: t("player.go_back"),
   // Native substitutes %TIME%, appending it when a translation lacks it.
   endsAt: t("player.ends_at", { time: "%TIME%" }),
-  // TV Menu exit confirmation; native substitutes %TITLE%.
+  // Native substitutes %TITLE%.
   stop: t("common.stop"),
   stopPlayback: t("player.stopPlayback"),
   stopPlayingTitle: t("player.stopPlayingTitle", { title: "%TITLE%" }),
   stopPlayingConfirm: t("player.stopPlayingConfirm"),
 });
 
-// Params are deep-linkable, so only a whole non-negative tick count is trusted.
+// Deep-linkable: only a whole non-negative tick count is trusted.
 const resolveStartTicks = (
   raw: number | undefined,
   item: BaseItemDto,
@@ -173,12 +169,11 @@ const mapOrientationLock = (
     case OrientationLock.ALL:
       return "none";
     default:
-      // Landscape variants and unset: video defaults to landscape.
       return "landscape";
   }
 };
 
-/** Mirror of hooks/usePlaybackSpeed.ts (media > series > default). */
+// Mirror of hooks/usePlaybackSpeed.ts.
 const resolveInitialPlaybackSpeed = (
   item: BaseItemDto,
   settings: Settings,
@@ -196,14 +191,13 @@ const resolveInitialPlaybackSpeed = (
 const toFileUri = (path: string): string =>
   path.startsWith("/") ? `file://${path}` : path;
 
-/** Trickplay with full per-sheet URLs, so native needs no templating. */
 export const buildTrickplayDescriptor = (
   item: BaseItemDto,
   options: {
     api: Api | null;
     offline: boolean;
     downloadedItem: DownloadedItem | null;
-    /** The playing version; its thumbnails differ from the primary's. */
+    // The playing version's thumbnails differ from the primary's.
     mediaSourceId?: string | null;
   },
 ): NativePlayerTrickplay | undefined => {
@@ -246,8 +240,8 @@ export const buildTrickplayDescriptor = (
   };
 };
 
-// ISO 639-2/T → /B: Jellyfin sends /T ("fra"), the picker and OpenSubtitles
-// use /B ("fre"). ron maps to the app list's "rom", not the standard "rum".
+// Jellyfin sends ISO 639-2/T ("fra"), the picker and OpenSubtitles use /B ("fre").
+// ron maps to the app list's "rom", not the standard "rum".
 const ISO_639_2_T_TO_B: Record<string, string> = {
   bod: "tib",
   ces: "cze",
@@ -281,11 +275,9 @@ export const buildTrackMenus = (options: {
   offline: boolean;
   downloadedItem: DownloadedItem | null;
   offLabel: string;
-  /** Localized tag for the original-language audio track. */
   originalLabel: string;
   qualityLabel: (bitrate: Bitrate) => string;
   bitrateValue: BitrateRequest;
-  /** Client-side downloaded sidecar subtitle, listed after the server tracks. */
   localSubtitle?: { label: string; selected: boolean };
 }): NativePlayerTrackMenus => {
   const isTranscoding = Boolean(options.mediaSource.TranscodingUrl);
@@ -310,8 +302,7 @@ export const buildTrackMenus = (options: {
       isTranscoding,
       formatLabel: nativeLabel,
       localSubs: options.localSubtitle
-        ? // At most one sidecar (position 0); selection returns as an index, so
-          // the path is unused.
+        ? // Selection returns as an index: the path is unused.
           [{ name: options.localSubtitle.label, filePath: "" }]
         : undefined,
     },
@@ -325,7 +316,6 @@ export const buildTrackMenus = (options: {
     originalLabel: options.originalLabel,
   }).map(toMenuItem);
 
-  // Online only; every quality change re-negotiates the stream.
   const qualityItems: NativePlayerTrackMenuItem[] = options.offline
     ? []
     : PLAYBACK_BITRATES.map((bitrate) => {
@@ -364,13 +354,12 @@ const buildMetadata = (item: BaseItemDto, api: Api | null) => {
     title: item.Name ?? undefined,
     subtitle: subtitle || undefined,
     artworkUri: artworkUri ?? undefined,
-    // Fetched natively for the Control Center, so it needs the headers too.
+    // Fetched natively for the Control Center.
     artworkHeaders: getJellyfinHeadersForUrl(artworkUri, api?.basePath),
     isEpisode,
   };
 };
 
-/** Segments, next episode and episode list arrive later via update* calls. */
 export async function buildNativePlayerConfig(params: {
   api: Api | null;
   userId: string | undefined;
@@ -379,14 +368,11 @@ export async function buildNativePlayerConfig(params: {
   req: PlayRequest;
   getDownloadedItemById: (id: string) => DownloadedItem | undefined;
   strings: NativePlayerStrings;
-  /** Original-language audio tag; track labels are finished in JS. */
   originalLabel: string;
   qualityLabel: (bitrate: Bitrate) => string;
-  /** Skip the item refetch when the caller already has it (episode switch). */
   item?: BaseItemDto;
-  /** Same-quality re-negotiation cap: the old stream still loads, skewing Auto. */
+  // The old stream still loads, skewing Auto's measure.
   maxStreamingBitrate?: { value: number | undefined };
-  /** A swap's outgoing stream still plays: Auto keeps its earlier measure. */
   linkInUse?: boolean;
 }): Promise<{
   config: NativePlayerConfig;
@@ -412,8 +398,7 @@ export async function buildNativePlayerConfig(params: {
   if (!item?.Id) return null;
 
   const startTicks = resolveStartTicks(req.playbackPositionTicks, item);
-  // Bare requests (top shelf, Play commands) would otherwise get the server's
-  // defaults, skipping per-series memory and language preferences.
+  // Bare requests (top shelf, Play commands) would otherwise skip series memory and language preferences.
   const { audioIndex, subtitleIndex } = resolveTrackIndexes({
     item,
     settings,
@@ -425,7 +410,6 @@ export async function buildNativePlayerConfig(params: {
       mediaSourceId: req.mediaSourceId,
     },
   });
-  // No quality named → the default, except Live TV, which plays uncapped.
   const bitrateValue = withDefaultBitrate(
     liveTvBitrateRequest(item, req.bitrateValue),
     settings.defaultBitrate,
@@ -474,10 +458,7 @@ export async function buildNativePlayerConfig(params: {
       requiredHttpHeaders: res.requiredHttpHeaders,
     };
 
-    // ExoPlayer only: a sidecar it fetches itself over a slow path wedges its
-    // pipeline. Link cached sidecars now, strip remote URLs, and let the
-    // coordinator side-load the rest after start. mpv loads each sidecar on its
-    // own thread, so a slow one delays only that track.
+    // mpv loads each sidecar on its own thread; ExoPlayer wedges on a slow one.
     if (engine === "exoplayer") {
       try {
         subtitleRemoteUrls = linkCachedSubtitleDeliveryUrls({
@@ -486,7 +467,6 @@ export async function buildNativePlayerConfig(params: {
           api,
         });
       } catch (error) {
-        // Subtitles are optional: play without sidecars rather than not at all.
         writeErrorLog("NativePlayer subtitle linking failed", error);
       }
     }
@@ -518,8 +498,7 @@ export async function buildNativePlayerConfig(params: {
     if (api?.accessToken && !isRemoteStream) {
       built.Authorization = `MediaBrowser Token="${api.accessToken}"`;
     }
-    // Only when the stream comes from the server: MPV sends headers with every
-    // request, so a remote stream would leak them.
+    // MPV sends headers with every request: a remote stream would leak them.
     Object.assign(
       built,
       getJellyfinHeadersForUrl(stream.url, api?.basePath) ?? {},
@@ -527,7 +506,7 @@ export async function buildNativePlayerConfig(params: {
     if (stream.requiredHttpHeaders) {
       Object.assign(built, stream.requiredHttpHeaders);
     }
-    // Last, so a custom or required header of the same name is kept as is.
+    // Last, so a custom or required header of the same name is kept.
     const withLanguage = withAcceptLanguageForUrl(
       built,
       stream.url,
@@ -547,7 +526,6 @@ export async function buildNativePlayerConfig(params: {
       initialAudioMpvId: initialAudioId,
       playMethod,
       transcodeReasons: parseTranscodeReasons(mediaSource.TranscodingUrl),
-      // MPV-only: ExoPlayer sizes its own LoadControl and hides these settings.
       cacheConfig:
         engine === "mpv"
           ? {
@@ -559,21 +537,17 @@ export async function buildNativePlayerConfig(params: {
           : undefined,
       videoWidth: videoDimensions.width,
       videoHeight: videoDimensions.height,
-      // Only when opted in: the native side never reads settings.
       contentFrameRate:
         settings.matchRefreshRate === true
           ? (videoStream?.RealFrameRate ?? undefined)
           : undefined,
     },
-    // Ignored by iOS's mpv-only chrome.
     engine,
-    // MPV on Android only, like the setting.
     voDriver:
       Platform.OS === "android" && engine === "mpv"
         ? settings.mpvVoDriver
         : undefined,
     metadata: buildMetadata(item, api),
-    // Thumbnails are fetched natively; offline URLs are local.
     imageHeaders: offline
       ? undefined
       : (() => {
@@ -612,13 +586,11 @@ export async function buildNativePlayerConfig(params: {
       }),
       renderScaleMultiplier:
         Platform.OS === "android"
-          ? // Per engine: ExoPlayer's SubtitleView renders larger, so mpv's
-            // calibration would oversize it.
+          ? // ExoPlayer's SubtitleView renders larger than mpv.
             getSubtitleBaseScaleMultiplier(getActivePlayerType(settings))
           : undefined,
     },
     ui: {
-      // TV: no orientation, PiP, haptics or volume/brightness (remote/CEC).
       orientationLock: Platform.isTV
         ? "none"
         : mapOrientationLock(settings.defaultVideoOrientation),
@@ -629,7 +601,6 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      // Touch gestures — no equivalent on the Siri remote.
       horizontalSwipeSeekEnabled:
         !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
       brightnessSwipeEnabled:
@@ -641,7 +612,6 @@ export async function buildNativePlayerConfig(params: {
       pinchToZoomEnabled: !Platform.isTV && settings.enablePinchToZoom,
       doubleTapToSeekEnabled: !Platform.isTV && settings.enableDoubleTapToSeek,
       confirmExitEnabled: settings.confirmBeforeStoppingPlayback,
-      // Both server and OpenSubtitles search need the network.
       subtitleSearchEnabled: !offline && !!api,
       subtitleSearchLanguages: COMMON_SUBTITLE_LANGUAGES.map((l) => ({
         code: l.code,

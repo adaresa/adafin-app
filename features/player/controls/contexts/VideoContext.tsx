@@ -1,46 +1,7 @@
 /**
- * VideoContext.tsx
- *
- * Manages subtitle and audio track state for the video player UI.
- *
- * ============================================================================
- * ARCHITECTURE
- * ============================================================================
- *
- * - Jellyfin is source of truth for subtitle list (embedded + external)
- * - MPV only knows about:
- *   - Embedded subs it finds in the video stream
- *   - External subs we explicitly add via addSubtitleFile()
- * - UI shows Jellyfin's complete list
- * - On selection: either select embedded track or load external URL
- *
- * ============================================================================
- * INDEX TYPES
- * ============================================================================
- *
- * 1. SERVER INDEX (sub.Index / track.index)
- *    - Jellyfin's server-side stream index
- *    - Used to report playback state to Jellyfin server
- *    - Value of -1 means disabled/none
- *
- * 2. PLAYER TRACK (selected by IDENTITY, not position)
- *    - Selection resolves the server Index against MPV's REAL track list via
- *      applyMpvSubtitleSelection: externals matched by external-filename,
- *      embedded by language/title. `track.mpvIndex` stays -1 and is not used
- *      to select: positional mapping mis-selects when externals and embedded
- *      subs are reordered or the server hides embedded subs.
- *
- * ============================================================================
- * SUBTITLE HANDLING
- * ============================================================================
- *
- * Embedded & External:
- *   - Selected via applyMpvSubtitleSelection (identity match against the live
- *     track list). Menu order matches jellyfin-web (compareTracksForMenu:
- *     embedded first, externals last, forced/default float up).
- *
- * Image-based during transcoding:
- *   - Burned into video by Jellyfin, not in MPV → replacePlayer() to change.
+ * The player menu's subtitle and audio tracks. Jellyfin's list is the source of
+ * truth; a pick resolves against mpv's real track list by identity, never by
+ * position, which mis-selects once externals and embedded subs are reordered.
  */
 
 import { File } from "expo-file-system";
@@ -104,14 +65,8 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
   const router = useRouter();
   const { settings } = useSettings();
 
-  /**
-   * Persist a deliberate pick as the series preference, as the native player
-   * and the item pages do, so the next episode keeps it.
-   *
-   * Held in a ref: `settings` gets a new identity on every settings write, and
-   * depending on it would re-run the track fetch and blank the menus whenever
-   * an unrelated toggle moved.
-   */
+  // A ref: `settings` changes identity on every write, and depending on it
+  // would re-run the track fetch and blank the menus.
   const rememberRef = useRef<
     (kind: "audio" | "subtitle", row: TrackMenuRow) => void
   >(() => {});
@@ -146,7 +101,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
       downloaded: downloadedItem?.userData,
     });
 
-  /** Client-side downloads that still exist on disk (the cache may be cleared). */
+  // The cache may have been cleared.
   const localSubFiles = useMemo(() => {
     if (!Platform.isTV || !itemId) return [];
     return getSubtitlesForItem(itemId)
@@ -154,10 +109,6 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
       .map((s) => ({ name: s.name, filePath: s.filePath }));
   }, [itemId]);
 
-  /**
-   * Check if the currently selected subtitle is image-based.
-   * Used to determine if we need to refresh the player when changing subs.
-   */
   const isCurrentSubImageBased = useMemo(() => {
     if (subtitleIndex === "-1") return false;
     const currentSub = allSubs.find(
@@ -166,17 +117,11 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
     return currentSub ? isImageBasedSubtitle(currentSub) : false;
   }, [allSubs, subtitleIndex]);
 
-  /**
-   * Refresh the player with new parameters.
-   * This triggers Jellyfin to re-process the stream (e.g., burn in image subs).
-   */
   const replacePlayer = (params: {
     audioIndex?: string;
     subtitleIndex?: string;
   }) => {
-    // The URL param can hold a local-sub sentinel (selected via setParams) that
-    // only exists in the dying player — the server must get "none" (-1) instead.
-    // NaN (missing/blank param) fails the comparison and passes through as-is.
+    // A local sub exists only in the dying player: the server gets -1.
     const fallbackSubtitleIndex = isLocalSubtitleIndex(
       Number.parseInt(subtitleIndex, 10),
     )
@@ -196,9 +141,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
   useEffect(() => {
     if (!tracksReady) return;
 
-    // api?.basePath / isCurrentSubImageBased can flip mid-run and restart this
-    // effect; a late commit from an older run would overwrite the fresh track
-    // list with stale callbacks, so the cleanup flips `cancelled` to drop it.
+    // A restarted run must not be overwritten by a late commit from the old one.
     let cancelled = false;
     const commitSubtitleTracks = (next: Track[]) => {
       if (!cancelled) setSubtitleTracks(next);
@@ -229,21 +172,17 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
               index: downloadedTrack.Index ?? 0,
               mpvIndex: 1, // Only track in file (MPV uses 1-based indexing)
               setTrack: () => {
-                // Track is already selected (only one available)
                 router.setParams({ audioIndex: String(downloadedTrack.Index) });
               },
             },
           ];
           commitAudioTracks(audio);
         } else {
-          // Fallback: show no audio tracks if the stored track wasn't found
           commitAudioTracks([]);
         }
 
-        // A transcoded download carries only text subs; an image sub chosen at
-        // download time was burned into the video and is inert — the builder
-        // returns it as the sole row rather than advertising "Disable" and
-        // alternatives that cannot affect pixels.
+        // An image sub chosen at download time is burned in: the builder
+        // returns it as the only row.
         const subs: Track[] = buildSubtitleMenu(allSubs, {
           selectedIndex: currentSubtitleIndex,
           offLabel: "Disable",
@@ -257,8 +196,6 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
           index: row.index,
           mpvIndex: -1,
           setTrack: () => {
-            // Inert by construction — the row exists only to show what is
-            // baked into the file.
             if (row.kind === "burnedIn") return;
             rememberRef.current("subtitle", row);
             if (row.kind === "off") {
@@ -280,15 +217,10 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
         return;
       }
 
-      // MPV track handling
       const audioData = await playerControls.getAudioTracks().catch(() => null);
       if (cancelled) return;
       const playerAudio = (audioData as MpvAudioTrack[]) ?? [];
 
-      // Selection resolves against MPV's real track list by identity
-      // (applyMpvSubtitleSelection) — never positional index math, which
-      // mis-selects across external/embedded reordering and server-hidden
-      // embedded subs.
       const subs: Track[] = buildSubtitleMenu(allSubs, {
         selectedIndex: currentSubtitleIndex,
         offLabel: "Disable",
@@ -309,8 +241,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
             router.setParams({ subtitleIndex: String(row.index) });
             return;
           }
-          // Burned-in image subs are pixels: switching to one, and switching
-          // away from an active one, both need the server to re-process.
+          // To or away from a burned-in image sub needs the server.
           if (row.requiresReload) {
             replacePlayer({ subtitleIndex: String(row.index) });
             return;
@@ -324,15 +255,10 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
           void applyMpvSubtitleSelection(playerControls, {
             subtitleStreams: allSubs,
             jellyfinSubtitleIndex: row.index,
-            // Mirror how external subs are loaded into MPV (online: basePath +
-            // DeliveryUrl, offline: local DeliveryUrl) so identity matching by
-            // external-filename lines up.
             getExpectedExternalUrl: (s) =>
               getExternalSubtitleUrl(s, { offline, basePath: api?.basePath }),
           }).then((result) => {
-            // Safety net: a menu-listed sub the player can't select (server-
-            // burned Encode, sidecar never sub-added) only shows up after the
-            // server re-processes the stream with it.
+            // Listed but not selectable here (burned in, never added).
             if (result.kind === "notFound" || result.kind === "burnedIn") {
               replacePlayer({ subtitleIndex: String(row.index) });
             }
@@ -346,9 +272,8 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
         formatLabel: (a) => a.DisplayTitle || "Unknown",
         originalLabel: originalAudioLabel,
       }).map((row) => {
-        // mpv ids come from the player's own enumeration, so position against
-        // the file's own audio streams — not the row list, which drops streams
-        // with no Index and would shift every id below the gap.
+        // Against the file's audio, not the rows: rows drop streams with no
+        // Index and would shift every id below the gap.
         const position = fileAudio.findIndex((a) => a.Index === row.index);
         const mpvId =
           position < 0
@@ -379,10 +304,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
     return () => {
       cancelled = true;
     };
-    // api?.basePath: setTrack builds external-sub URLs from it — rebuild once the
-    // API is ready so online externals don't resolve with undefined.
-    // isCurrentSubImageBased: setTrack closes over it for the transcode replacePlayer
-    // decision — rebuild when it flips so we refresh the stream when we should.
+    // api?.basePath and isCurrentSubImageBased: setTrack closes over both.
   }, [
     tracksReady,
     mediaSource,

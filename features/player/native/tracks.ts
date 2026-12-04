@@ -41,8 +41,6 @@ import {
   type NativeSession,
 } from "./session";
 
-/** Audio and subtitle tracks of a native session: selection, sidecar delivery, search. */
-
 const engineSubtitles: SubtitleSelectablePlayer = {
   getSubtitleTracks: nativePlayerGetSubtitleTracks,
   setSubtitleTrack: nativePlayerSetSubtitleTrack,
@@ -52,7 +50,6 @@ const engineSubtitles: SubtitleSelectablePlayer = {
 const subtitleStreams = (session: NativeSession) =>
   session.stream.mediaSource.MediaStreams?.filter((s) => s.Type === "Subtitle");
 
-/** The index the menus and the mute policy see: an active sidecar reads as a sidecar. */
 const shownSubtitleIndex = (session: NativeSession) =>
   session.localSubtitle?.active
     ? localSubtitleIndex(0)
@@ -99,11 +96,7 @@ export const pushTrackMenus = (
   );
 };
 
-/**
- * Applies one sidecar fetch. Landed after the tracks are ready, it is added
- * and selected in place; earlier, onTracksReady attaches it. A miss turns the
- * selection off. A pick the user moved away from changes nothing.
- */
+// Before the tracks are ready, onTracksReady attaches it instead.
 const settleSubtitleDelivery = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -132,11 +125,6 @@ const settleSubtitleDelivery = async (
   }
 };
 
-/**
- * Fetches one planned sidecar, queued behind the session's other fetches and
- * deduped against one in flight. `retry` gives the session's own subtitle a
- * second try while it stays selected.
- */
 const deliverOneSubtitle = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -153,7 +141,6 @@ const deliverOneSubtitle = async (
   const run = session.subtitleDeliveryTail.then(async () => {
     let fileUrl: string | null = null;
     for (let attempt = 0; attempt < attempts; attempt++) {
-      // A close or swap while it waited its turn: nothing left to buy.
       if (core.sessionRef.current !== session) return;
       if (
         attempt > 0 &&
@@ -186,10 +173,7 @@ const deliverOneSubtitle = async (
   }
 };
 
-/**
- * Fetches the session's own subtitle once the player is up. Other planned
- * sidecars wait for a pick, sparing server extractions during the first buffer.
- */
+// Other planned sidecars wait for a pick, sparing server extractions during the first buffer.
 export const deliverPendingSubtitles = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -201,7 +185,6 @@ export const deliverPendingSubtitles = async (
   await deliverOneSubtitle(core, session, index, remoteUrl, { retry: true });
 };
 
-/** Re-selects the current subtitle once the engine lists its tracks. */
 export const reapplySubtitleOnTracksReady = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -210,8 +193,7 @@ export const reapplySubtitleOnTracksReady = async (
     await applyLocalSubtitleSelection(core, session);
     return;
   }
-  // A sidecar still downloading is attached by its settle; one that landed
-  // before the tracks were ready is attached here.
+  // A sidecar that landed before the tracks were ready is attached here.
   const index = session.currentSubtitleIndex;
   const result = await applySubtitleSelection(core, session, index);
   if (
@@ -242,8 +224,7 @@ const applyLocalSubtitleSelection = async (
     session.localSubtitleMisses = 0;
     await nativePlayerSetSubtitleTrack(track.id);
   } else if (core.sessionRef.current === session && session.localSubtitle) {
-    // One miss is a swap's tracks arriving before the re-added sidecar; two
-    // mean it is gone, so stop showing a checkmark with no subtitles.
+    // One miss is a swap's tracks arriving before the re-added sidecar; two mean it is gone.
     session.localSubtitleMisses += 1;
     if (session.localSubtitleMisses >= 2) {
       session.localSubtitle.active = false;
@@ -258,7 +239,6 @@ export const handleAudioSelection = async (
   jellyfinIndex: number,
   positionSec: number,
 ) => {
-  // A track the stream does not carry needs a re-negotiated stream.
   const target = resolveAudioSwitch(session.stream.mediaSource, jellyfinIndex);
   if (target.reload) {
     await core.replaceStream(session, {
@@ -292,7 +272,6 @@ export const handleSubtitleSelection = async (
     }
     return;
   }
-  // A server track or Off turns the sidecar off; it stays in the menu.
   if (session.localSubtitle) session.localSubtitle.active = false;
   const subs = subtitleStreams(session);
   const isTranscoding = Boolean(session.stream.mediaSource.TranscodingUrl);
@@ -310,7 +289,6 @@ export const handleSubtitleSelection = async (
 
   session.currentSubtitleIndex = jellyfinIndex;
   const result = await applySubtitleSelection(core, session, jellyfinIndex);
-  // A swap, a newer pick or a sidecar during the round trip makes this stale.
   if (
     core.sessionRef.current !== session ||
     session.currentSubtitleIndex !== jellyfinIndex ||
@@ -322,9 +300,8 @@ export const handleSubtitleSelection = async (
     pushTrackMenus(core, session);
     return;
   }
-  // An undelivered sidecar has no track yet. Cached already: attach it. Its
-  // fetch planned or running: keep the pick and let it land, rather than
-  // re-buffering. Otherwise re-negotiate for a fresh delivery plan.
+  // An undelivered sidecar: attach it if cached, let a planned fetch land
+  // rather than re-buffer, else re-negotiate.
   if (
     result.kind === "notFound" &&
     !session.offline &&
@@ -337,7 +314,6 @@ export const handleSubtitleSelection = async (
         pushTrackMenus(core, session);
         return;
       } catch {
-        // The cached file went away: fetch it again below.
         target.DeliveryUrl = undefined;
       }
     }
@@ -358,7 +334,6 @@ export const handleSubtitleSelection = async (
   await renegotiate();
 };
 
-/** The shared subtitles-on-mute policy (`utils/autoSubtitleOnMute`), as the JS controls run it. */
 export const evaluateAutoSubtitle = (
   core: NativePlayerCore,
   session: NativeSession,
@@ -447,10 +422,7 @@ export const handleSubtitleSearch = async (
   }
 };
 
-/**
- * A server download lands next to the media and the item refreshes later:
- * polls for a subtitle stream that was not there before.
- */
+// A server download lands next to the media and the item refreshes later.
 const waitForNewServerSubtitle = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -479,7 +451,6 @@ const waitForNewServerSubtitle = async (
   return undefined;
 };
 
-/** A download failure, as a banner over the intact result list. */
 const pushDownloadFailure = (session: NativeSession, message: string) => {
   void updateNativePlayerSubtitleSearch({
     status: "results",
@@ -508,8 +479,6 @@ export const handleSubtitleDownload = async (
       await core.remoteSubtitlesRef.current.downloadAsync(result);
     if (core.sessionRef.current !== session) return;
     if (downloaded.type === "server") {
-      // Now in the server library: re-negotiate from the live position so
-      // the fresh PlaybackInfo carries it, selected.
       const newIndex = await waitForNewServerSubtitle(core, session, result);
       if (core.sessionRef.current !== session) return;
       if (newIndex === undefined) {
@@ -526,7 +495,6 @@ export const handleSubtitleDownload = async (
       }
       applied();
     } else if (downloaded.type === "local" && downloaded.path) {
-      // A client-side file goes on the engine only; the server's index reads off.
       let target = session;
       const current = subtitleStreams(session)?.find(
         (s) => s.Index === session.currentSubtitleIndex,
@@ -536,7 +504,7 @@ export const handleSubtitleDownload = async (
         current &&
         isImageBasedSubtitle(current)
       ) {
-        // A burned-in subtitle would show under the sidecar: plain video first.
+        // A burned-in subtitle would show under the sidecar.
         const replaced = await core.replaceStream(session, {
           subtitleIndex: -1,
           positionTicks: msToTicks(session.positionMs),

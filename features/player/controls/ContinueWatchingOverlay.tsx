@@ -15,10 +15,8 @@ const ContinueWatchingOverlay: React.FC<ContinueWatchingOverlayProps> = ({
 }) => {
   const router = useRouter();
 
-  // Let the screen sleep while the prompt waits for an answer. The player's
-  // pause handler releases the wake lock too, but mpv can reach EOF without
-  // emitting a pause event — this covers that path. Choosing "Continue
-  // watching" re-acquires it via the next episode's playing event.
+  // The screen may sleep under the prompt: mpv can reach EOF without a pause
+  // event, which is what releases the wake lock otherwise.
   useEffect(() => {
     deactivateKeepAwake().catch(() => {});
   }, []);

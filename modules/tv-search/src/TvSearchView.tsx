@@ -5,9 +5,7 @@ import { Platform } from "react-native";
 
 import type { TvSearchViewProps } from "./TvSearchView.types";
 
-// The native TvSearchModule is Apple-only (tvOS SwiftUI `.searchable`).
-// On Android the component is never rendered, but we must avoid calling
-// `requireNativeView` at module-scope because it would crash on import.
+// Apple only: requireNativeView at module scope would crash the import on Android.
 const NativeView: React.ComponentType<
   TvSearchViewProps & React.RefAttributes<View>
 > =
@@ -15,11 +13,7 @@ const NativeView: React.ComponentType<
     ? requireNativeView("TvSearchModule")
     : ((() => null) as any);
 
-/**
- * Forwards its ref to the underlying native view so it can be used as a
- * `TVFocusGuideView` `destinations` target for routing focus into the native
- * search bar.
- */
+/** The ref reaches the native view, for a `TVFocusGuideView` `destinations` target. */
 const TvSearchView = React.forwardRef<View, TvSearchViewProps>((props, ref) => {
   return <NativeView ref={ref} {...props} />;
 });
