@@ -112,6 +112,8 @@ describe.each(flowManhwaApis().map((api) => [api.name, api] as const))(
     };
 
     beforeEach(() => resetReading());
+    // Leaves the server as it was found, for the next suite and a device run.
+    afterAll(() => resetReading());
 
     afterEach(async () => {
       while (views.length > 0) await close();
