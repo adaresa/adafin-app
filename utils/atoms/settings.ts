@@ -1,730 +1,53 @@
 // pluginSettingsAtom reads the stored plugin settings with storage.get while
-// this module loads, and nothing else this file imports adds that method.
+// this module loads; the augmentation adds that method.
 import "@/augmentations/mmkv";
-import {
-  type BaseItemKind,
-  type CultureDto,
-  type ItemFilter,
-  type ItemSortBy,
-  type SortOrder,
-  SubtitlePlaybackMode,
-} from "@jellyfin/sdk/lib/generated-client";
 import { isAxiosError } from "axios";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect } from "react";
-import { Platform } from "react-native";
-import {
-  BITRATE_DETECTION_TTL_MS,
-  DETECTED_BITRATE_RATIO,
-  IN_NETWORK_MIN_BITRATE,
-} from "@/constants/Bitrate";
-import {
-  DEFAULT_MUSIC_NORMALIZATION_MODE,
-  type MusicNormalizationMode,
-} from "@/constants/Music";
-import type { Bitrate } from "@/constants/Playback";
-import { REDACTED_PLACEHOLDER } from "@/constants/Privacy";
-import {
-  DEFAULT_STILL_WATCHING_PRESET,
-  type StillWatchingPreset,
-} from "@/constants/StillWatching";
-import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
-import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
 import { capabilitySeerrUrlAtom } from "@/utils/capabilities/atoms";
 import { withCapabilitySeerrUrl } from "@/utils/capabilities/seerr";
 import { isExpectedError } from "@/utils/errors";
-import { writeErrorLog, writeInfoLog } from "@/utils/log";
-import { coerceStillWatchingPreset } from "@/utils/stillWatching";
+import { writeErrorLog } from "@/utils/log";
 import {
   PLUGIN_APPLIED_DEFAULTS_KEY,
   PLUGIN_SETTINGS_KEY,
-  readStoredSettings,
-  SETTINGS_KEY,
 } from "@/utils/storedSettings";
 import { storage } from "../mmkv";
 import {
-  type AppliedPluginDefaults,
-  dropSeededSecrets,
-  hasMeaningfulSettingValue,
+  fetchPluginSettings,
+  loadAppliedPluginDefaults,
+  loadPluginSettings,
+  migratePluginSettings,
+  normalizePluginValue,
+  withoutSignIns,
+} from "./pluginSettings";
+import {
   pluginRefreshOverlay,
-  readIntegrationBlocks,
-  renameLegacySeerrSettings,
   resolveEffectiveSettings,
-  SENSITIVE_SETTING_KEYS,
 } from "./settingsOverrides";
-import { VideoPlayer } from "./videoPlayer";
+import {
+  defaultValues,
+  type PluginLockableSettings,
+  type Settings,
+} from "./settingsSchema";
+import { loadSettings, saveSettings } from "./settingsStorage";
 
+export { fetchPluginSettings, redactPluginSettings } from "./pluginSettings";
+export * from "./settingsSchema";
 // Which player plays, for the importers of the settings.
 export * from "./videoPlayer";
 
-import {
-  isFiniteNumber,
-  type LegacySubtitleSettings,
-  migrateStillWatchingSetting,
-  migrateSubtitleSettings,
-} from "./settingsMigrations";
-
-const STREAMYFIN_PLUGIN_SETTINGS = PLUGIN_SETTINGS_KEY;
-
-export type DownloadQuality = "original" | "high" | "low";
-
-export const ScreenOrientationEnum: Record<
-  (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock],
-  string
-> = {
-  [ScreenOrientation.OrientationLock.DEFAULT]:
-    "home.settings.other.orientations.DEFAULT",
-  [ScreenOrientation.OrientationLock.ALL]:
-    "home.settings.other.orientations.ALL",
-  [ScreenOrientation.OrientationLock.PORTRAIT]:
-    "home.settings.other.orientations.PORTRAIT",
-  [ScreenOrientation.OrientationLock.PORTRAIT_UP]:
-    "home.settings.other.orientations.PORTRAIT_UP",
-  [ScreenOrientation.OrientationLock.PORTRAIT_DOWN]:
-    "home.settings.other.orientations.PORTRAIT_DOWN",
-  [ScreenOrientation.OrientationLock.LANDSCAPE]:
-    "home.settings.other.orientations.LANDSCAPE",
-  [ScreenOrientation.OrientationLock.LANDSCAPE_LEFT]:
-    "home.settings.other.orientations.LANDSCAPE_LEFT",
-  [ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT]:
-    "home.settings.other.orientations.LANDSCAPE_RIGHT",
-  [ScreenOrientation.OrientationLock.OTHER]:
-    "home.settings.other.orientations.OTHER",
-  [ScreenOrientation.OrientationLock.UNKNOWN]:
-    "home.settings.other.orientations.UNKNOWN",
-};
-
-export type LibraryOptions = {
-  display: "row" | "list";
-  cardStyle: "compact" | "detailed";
-  imageStyle: "poster" | "cover";
-  showTitles: boolean;
-  showStats: boolean;
-};
-
-export type DefaultLanguageOption = {
-  value: string;
-  label: string;
-};
-
-export type Home = {
-  sections: Array<HomeSection>;
-};
-
-export type HomeSection = {
-  title?: string;
-  orientation?: "horizontal" | "vertical";
-  items?: HomeSectionItemResolver;
-  nextUp?: HomeSectionNextUpResolver;
-  latest?: HomeSectionLatestResolver;
-  custom?: HomeSectionCustomEndpointResolver;
-};
-
-export type HomeSectionItemResolver = {
-  title?: string;
-  sortBy?: Array<ItemSortBy>;
-  sortOrder?: Array<SortOrder>;
-  includeItemTypes?: Array<BaseItemKind>;
-  genres?: Array<string>;
-  parentId?: string;
-  limit?: number;
-  filters?: Array<ItemFilter>;
-};
-
-export type HomeSectionCustomEndpointResolver = {
-  title?: string;
-  endpoint: string;
-  headers?: any;
-  query?: any;
-};
-
-export type HomeSectionNextUpResolver = {
-  parentId?: string;
-  limit?: number;
-  enableResumable?: boolean;
-  enableRewatching?: boolean;
-};
-
-/**
- * The plugin may send object-typed settings as plain primitives.
- * Resolve to the proper option object from the available choices.
- */
-const normalizePluginValue = (
-  settingsKey: keyof Settings,
-  value: unknown,
-): unknown => {
-  if (settingsKey === "subtitleSize" && isFiniteNumber(value) && value >= 10) {
-    return value / 100;
-  }
-
-  // A preset this build does not know, or the old episode count sent under
-  // the new name, would otherwise turn the prompt off without a word. An
-  // empty value stays empty, so it is not mistaken for an admin's choice.
-  if (settingsKey === "stillWatchingPreset") {
-    return coerceStillWatchingPreset(value) ?? value;
-  }
-
-  if (typeof value !== "object" || value === null) {
-    const defaultVal = defaultValues[settingsKey];
-    if (
-      typeof defaultVal === "object" &&
-      defaultVal !== null &&
-      "key" in defaultVal &&
-      "value" in defaultVal
-    ) {
-      // defaultBitrate needs a lookup because its keys are human-readable
-      // (e.g. "8 Mb/s") that can't be derived from the raw value (e.g. 8000000).
-      // Anything else falls back to a key of String(value).
-      if (settingsKey === "defaultBitrate") {
-        // Jellyfin leaves a null out of the plugin's JSON, so a default
-        // without a value is the one the plugin ships: the app's own, Auto.
-        // The plugin names Max by its key, which the lookup below finds.
-        if (value === undefined || value === null) return AUTO_BITRATE;
-        const match = PLAYBACK_BITRATES.find(
-          (b) => b.key === value || b.value === value,
-        );
-        if (match) return match;
-      }
-      return { key: String(value), value };
-    }
-  }
-  return value;
-};
-
-export type HomeSectionLatestResolver = {
-  parentId?: string;
-  limit?: number;
-  groupItems?: boolean;
-  isPlayed?: boolean;
-  includeItemTypes?: Array<BaseItemKind>;
-};
-
-// TV Typography scale presets
-export enum TVTypographyScale {
-  Small = "small",
-  Default = "default",
-  Large = "large",
-  ExtraLarge = "extraLarge",
-}
-
-// Segment skip behavior options
-export type SegmentSkipMode = "none" | "ask" | "auto";
-
-// Audio transcoding mode - controls how surround audio is handled
-// This controls server-side transcoding behavior for audio streams.
-// MPV decodes via FFmpeg and supports most formats, but mobile devices
-// can't passthrough to external receivers, so this primarily affects
-// bandwidth usage and server load.
-export enum AudioTranscodeMode {
-  Auto = "auto", // Platform defaults (recommended)
-  ForceStereo = "stereo", // Always transcode to stereo
-  Allow51 = "5.1", // Allow up to 5.1, transcode 7.1+
-  AllowAll = "passthrough", // Direct play all audio formats
-}
-
-// Inactivity timeout for TV - auto logout after period of no activity
-export enum InactivityTimeout {
-  Disabled = 0,
-  OneMinute = 60000,
-  FiveMinutes = 300000,
-  FifteenMinutes = 900000,
-  ThirtyMinutes = 1800000,
-  OneHour = 3600000,
-  FourHours = 14400000,
-  TwentyFourHours = 86400000,
-}
-
-// MPV cache mode - controls how caching is enabled
-export type MpvCacheMode = "auto" | "yes" | "no";
-export type MpvVoDriver = "gpu-next" | "gpu";
-
-/** Content groups that can appear in the home hero carousel. */
-export type HomeHeroSection = "continueWatching" | "nextUp" | "recentlyAdded";
-/** Media kinds that can appear in the home hero carousel. */
-export type HomeHeroMediaType = "movie" | "tv";
-
-export type Settings = {
-  home?: Home | null;
-  deviceProfile?: "Expo" | "Native" | "Old";
-  preferedLanguage?: string;
-  searchEngine: "Marlin" | "Jellyfin" | "Streamystats";
-  /** Video player backend. Defaults to MPV when unset (see getActiveVideoPlayer). */
-  videoPlayer?: VideoPlayer;
-  marlinServerUrl?: string;
-  streamyStatsServerUrl?: string;
-  streamyStatsMovieRecommendations?: boolean;
-  streamyStatsSeriesRecommendations?: boolean;
-  streamyStatsPromotedWatchlists?: boolean;
-  /** iOS only: show a Lock Screen / Dynamic Island Live Activity while a download runs. */
-  showDownloadLiveActivity: boolean;
-  defaultBitrate?: Bitrate;
-  /** Auto: the share of the measured speed a stream may take. */
-  autoBitrateRatio: number;
-  /** Auto: how long a measure is used before the next, in minutes. */
-  autoBitrateTtlMinutes: number;
-  /** Auto: the least a stream gets in the server's network, in bit/s; 0 for none. */
-  autoBitrateInNetworkMin: number;
-  /** Auto: steps down when a stream stalls, and back up once the link allows. */
-  autoBitrateAdapt: boolean;
-  libraryOptions: LibraryOptions;
-  defaultAudioLanguage: CultureDto | null;
-  playDefaultAudioTrack: boolean;
-  rememberAudioSelections: boolean;
-  defaultSubtitleLanguage: CultureDto | null;
-  subtitleMode: SubtitlePlaybackMode;
-  rememberSubtitleSelections: boolean;
-  /** Turn subtitles on automatically while audio is muted, and off again after. */
-  subtitlesOnMute: boolean;
-  /**
-   * Let that automatic selection pick a subtitle the server must re-process the
-   * stream for (burned-in, or image-based while transcoding). Off by default:
-   * a volume key press should never interrupt playback.
-   */
-  subtitlesOnMuteAllowRestart: boolean;
-  defaultVideoOrientation: (typeof ScreenOrientation.OrientationLock)[keyof typeof ScreenOrientation.OrientationLock];
-  forwardSkipTime: number;
-  rewindSkipTime: number;
-  showCustomMenuLinks: boolean;
-  disableHapticFeedback: boolean;
-  subtitleSize: number;
-  subtitleBackground: boolean;
-  subtitleBackgroundOpacity: number;
-  subtitleBackgroundPadding: number;
-  subtitleFont: string;
-  subtitleColor: string;
-  subtitleMarginY?: number;
-  subtitleAlignX?: "left" | "center" | "right";
-  subtitleAlignY?: "top" | "center" | "bottom";
-  safeAreaInControlsEnabled: boolean;
-  seerrServerUrl?: string;
-  /** Seerr admin API key: signs the user in via their Jellyfin ID, no password. */
-  seerrApiKey?: string;
-  /**
-   * Sign in to Seerr automatically on launch using the Jellyfin password.
-   * Seerr's /auth/jellyfin endpoint takes the password rather than the
-   * Jellyfin token, so enabling this persists that password in the platform
-   * secure store. Nothing is stored unless a Seerr server is configured.
-   */
-  autoLoginSeerr: boolean;
-  useKefinTweaks: boolean;
-  hiddenLibraries?: string[];
-  /** "Still watching?" prompt, see constants/StillWatching.ts. */
-  stillWatchingPreset: StillWatchingPreset;
-  autoPlayNextEpisode: boolean;
-  /** TV only: ask "Stop playback?" when Back is pressed during playback. */
-  confirmBeforeStoppingPlayback: boolean;
-  /** SyncPlay: join groups without being waited for. Per device. */
-  syncPlayIgnoreWait: boolean;
-  // Media segment skip preferences
-  skipIntro: SegmentSkipMode;
-  skipOutro: SegmentSkipMode;
-  skipRecap: SegmentSkipMode;
-  skipCommercial: SegmentSkipMode;
-  skipPreview: SegmentSkipMode;
-  /** Ask whether to resume or start over when playing an in-progress item. */
-  showResumeDialog: boolean;
-  // Playback speed settings
-  defaultPlaybackSpeed: number;
-  playbackSpeedPerMedia: Record<string, number>;
-  playbackSpeedPerShow: Record<string, number>;
-  // MPV buffer/cache settings
-  mpvCacheEnabled?: MpvCacheMode;
-  mpvCacheSeconds?: number;
-  mpvDemuxerMaxBytes?: number; // MB
-  mpvDemuxerMaxBackBytes?: number; // MB
-  // MPV video output driver (Android only)
-  mpvVoDriver?: MpvVoDriver;
-  // Gesture controls
-  enableHorizontalSwipeSkip: boolean;
-  enableLeftSideBrightnessSwipe: boolean;
-  enableRightSideVolumeSwipe: boolean;
-  enableHoldToSpeed: boolean;
-  holdToSpeedRate: number;
-  enablePinchToZoom: boolean;
-  enableDoubleTapToSeek: boolean;
-  hideVolumeSlider: boolean;
-  hideBrightnessSlider: boolean;
-  mergeNextUpAndContinueWatching: boolean;
-  /** Home row of episodes about to air, from every TV library. Off by default. */
-  showUpcomingOnHome: boolean;
-  /**
-   * Home hero carousel filters. Both are "hidden" lists, so an empty list
-   * (the default) shows everything, and they combine: hiding the
-   * "recentlyAdded" group and the "movie" media type leaves only
-   * continue-watching and next-up episodes.
-   */
-  hiddenHomeHeroSections?: HomeHeroSection[];
-  hiddenHomeHeroMediaTypes?: HomeHeroMediaType[];
-  // Use the episode's own image (instead of the series thumb) for the
-  // "Next Up" and "Continue Watching" home rows.
-  useEpisodeImagesForNextUp: boolean;
-  // TV-specific settings
-  /** Apple TV only: use the fully-native tvOS player (default on; needs tvOS 26+). */
-  nativeVideoPlayerTV: boolean;
-  /** Android TV only: use the fully-native Android TV player (opt-in; default off). */
-  nativeVideoPlayerAndroidTV?: boolean;
-  /**
-   * Android TV only: switch the display to a refresh rate matching the
-   * video's frame rate (default off — the mode switch is non-seamless on
-   * most panels, a brief black flash on rate changes).
-   */
-  matchRefreshRate?: boolean;
-  showHomeBackdrop: boolean;
-  /**
-   * The home hero carousel, on every platform — the TV one and the iOS one
-   * are the same feature and share this single switch. Stored values from
-   * the old TV-only `showTVHeroCarousel` key are migrated in `loadSettings`.
-   */
-  showHeroCarousel: boolean;
-  tvTypographyScale: TVTypographyScale;
-  showSeriesPosterOnEpisode: boolean;
-  tvThemeMusicEnabled: boolean;
-  // Appearance
-  hideRemoteSessionButton: boolean;
-  hideWatchlistsTab: boolean;
-  // Audio look-ahead caching
-  audioLookaheadEnabled: boolean;
-  audioLookaheadCount: number;
-  audioMaxCacheSizeMB: number;
-  // Music playback
-  preferLocalAudio: boolean;
-  /** Evens out loudness between music tracks with the server's gains. */
-  musicNormalizationMode: MusicNormalizationMode;
-  // Audio transcoding mode
-  audioTranscodeMode: AudioTranscodeMode;
-  // Optional third-party lookups. Both call a service directly from the client
-  // rather than through Jellyfin, so each can be turned off on its own.
-  wikidataAwardsEnabled: boolean;
-  openSubtitlesEnabled: boolean;
-  // OpenSubtitles API key for client-side subtitle fetching
-  openSubtitlesApiKey?: string;
-  // TV-only: Inactivity timeout for auto-logout
-  inactivityTimeout: InactivityTimeout;
-};
-
-export interface Lockable<T> {
-  locked: boolean;
-  value: T;
-}
-
-export type PluginLockableSettings = {
-  [K in keyof Settings]: Lockable<Settings[K]>;
-};
-
-// Read first: the plugin sends the Seerr key under its old flat name and
-// inside the seerr block, and only the app's own name is on the list above.
-export const redactPluginSettings = (
-  sent: PluginLockableSettings | undefined,
-): PluginLockableSettings | undefined => {
-  const settings = readIntegrationBlocks(sent);
-  return (
-    settings &&
-    (Object.fromEntries(
-      Object.entries(settings).map(([key, lockable]) => [
-        key,
-        SENSITIVE_SETTING_KEYS.has(key as keyof Settings) && lockable?.value
-          ? { ...lockable, value: REDACTED_PLACEHOLDER }
-          : lockable,
-      ]),
-    ) as PluginLockableSettings)
-  );
-};
-
-// What the previous account signs in with, dropped as soon as another account
-// signs in: the secrets, and the Seerr address, where a Seerr sign-in starting
-// for the next account would send that account's password. No tab depends on
-// the address, unlike the locks that stay until the next account's arrive.
-const SIGN_IN_SETTING_KEYS: ReadonlySet<keyof Settings> = new Set([
-  ...SENSITIVE_SETTING_KEYS,
-  "seerrServerUrl",
-]);
-
-// Read first, as above, so nothing stays behind under an old name.
-const withoutSignIns = (
-  sent: PluginLockableSettings | undefined,
-): PluginLockableSettings | undefined => {
-  const settings = readIntegrationBlocks(sent);
-  return (
-    settings &&
-    (Object.fromEntries(
-      Object.entries(settings).filter(
-        ([key]) => !SIGN_IN_SETTING_KEYS.has(key as keyof Settings),
-      ),
-    ) as PluginLockableSettings)
-  );
-};
-
-export const defaultValues: Settings = {
-  home: null,
-  deviceProfile: "Expo",
-  preferedLanguage: undefined,
-  searchEngine: "Jellyfin",
-  // videoPlayer intentionally undefined — resolved at runtime via
-  // getActiveVideoPlayer() so existing installs are unaffected.
-  marlinServerUrl: "",
-  streamyStatsServerUrl: "",
-  streamyStatsMovieRecommendations: false,
-  streamyStatsSeriesRecommendations: false,
-  streamyStatsPromotedWatchlists: false,
-  showDownloadLiveActivity: true,
-  defaultBitrate: AUTO_BITRATE,
-  autoBitrateRatio: DETECTED_BITRATE_RATIO,
-  autoBitrateTtlMinutes: BITRATE_DETECTION_TTL_MS / 60_000,
-  autoBitrateInNetworkMin: IN_NETWORK_MIN_BITRATE,
-  autoBitrateAdapt: true,
-  libraryOptions: {
-    display: "list",
-    cardStyle: "detailed",
-    imageStyle: "cover",
-    showTitles: true,
-    showStats: true,
-  },
-  defaultAudioLanguage: null,
-  playDefaultAudioTrack: true,
-  rememberAudioSelections: true,
-  defaultSubtitleLanguage: null,
-  subtitleMode: SubtitlePlaybackMode.Default,
-  rememberSubtitleSelections: true,
-  subtitlesOnMute: true,
-  subtitlesOnMuteAllowRestart: false,
-  defaultVideoOrientation: ScreenOrientation.OrientationLock.DEFAULT,
-  forwardSkipTime: 30,
-  rewindSkipTime: 10,
-  showCustomMenuLinks: false,
-  disableHapticFeedback: false,
-  subtitleSize: 1.0,
-  subtitleBackground: false,
-  subtitleBackgroundOpacity: 60,
-  subtitleBackgroundPadding: 8,
-  subtitleFont: "System",
-  subtitleColor: "#FFFFFF",
-  subtitleMarginY: 25,
-  subtitleAlignX: "center",
-  subtitleAlignY: "bottom",
-  safeAreaInControlsEnabled: true,
-  seerrServerUrl: undefined,
-  seerrApiKey: undefined,
-  autoLoginSeerr: true,
-  useKefinTweaks: false,
-  hiddenLibraries: [],
-  stillWatchingPreset: DEFAULT_STILL_WATCHING_PRESET,
-  autoPlayNextEpisode: true,
-  confirmBeforeStoppingPlayback: false,
-  syncPlayIgnoreWait: false,
-  // Media segment skip defaults
-  skipIntro: "ask",
-  skipOutro: "ask",
-  skipRecap: "ask",
-  skipCommercial: "ask",
-  skipPreview: "ask",
-  showResumeDialog: false,
-  // Playback speed defaults
-  defaultPlaybackSpeed: 1.0,
-  playbackSpeedPerMedia: {},
-  playbackSpeedPerShow: {},
-  // MPV buffer/cache defaults.
-  // Android TV gets tighter caps — combined with libmpv 1.0's larger
-  // baseline (fontconfig + libxml2 + libplacebo HDR path + scudo
-  // retention) the larger mobile budget pushes 2 GB Android TV boxes
-  // into swap death during 4K HDR playback. Apple TV has more RAM and
-  // keeps the full budget. Users can override via the settings screen.
-  mpvCacheEnabled: "auto",
-  mpvCacheSeconds: 10,
-  mpvDemuxerMaxBytes: Platform.isTV && Platform.OS === "android" ? 75 : 150, // MB
-  mpvDemuxerMaxBackBytes: Platform.isTV && Platform.OS === "android" ? 30 : 50, // MB
-  // MPV video output driver defaults (Android only)
-  mpvVoDriver: "gpu-next",
-  // Gesture controls
-  enableHorizontalSwipeSkip: true,
-  enableLeftSideBrightnessSwipe: true,
-  enableRightSideVolumeSwipe: true,
-  enableHoldToSpeed: true,
-  holdToSpeedRate: 2.0,
-  enablePinchToZoom: true,
-  enableDoubleTapToSeek: false,
-  hideVolumeSlider: false,
-  hideBrightnessSlider: false,
-  mergeNextUpAndContinueWatching: false,
-  showUpcomingOnHome: false,
-  hiddenHomeHeroSections: [],
-  hiddenHomeHeroMediaTypes: [],
-  useEpisodeImagesForNextUp: false,
-  // TV-specific settings
-  nativeVideoPlayerTV: true,
-  nativeVideoPlayerAndroidTV: false,
-  matchRefreshRate: false,
-  showHomeBackdrop: true,
-  showHeroCarousel: true,
-  tvTypographyScale: TVTypographyScale.Default,
-  showSeriesPosterOnEpisode: false,
-  tvThemeMusicEnabled: true,
-  // Appearance
-  hideRemoteSessionButton: false,
-  hideWatchlistsTab: false,
-  // Audio look-ahead caching defaults
-  audioLookaheadEnabled: true,
-  audioLookaheadCount: 1,
-  audioMaxCacheSizeMB: 500,
-  // Music playback
-  preferLocalAudio: true,
-  musicNormalizationMode: DEFAULT_MUSIC_NORMALIZATION_MODE,
-  // Audio transcoding mode
-  audioTranscodeMode: AudioTranscodeMode.Auto,
-  // Optional third-party lookups
-  wikidataAwardsEnabled: true,
-  openSubtitlesEnabled: true,
-  // TV-only: Inactivity timeout (disabled by default)
-  inactivityTimeout: InactivityTimeout.Disabled,
-};
-
-const loadSettings = (): Partial<Settings> => {
-  const stored = readStoredSettings() as LegacySubtitleSettings & {
-    showTVHeroCarousel?: boolean;
-    maxAutoPlayEpisodeCount?: unknown;
-  };
-  let changed = migrateSubtitleSettings(stored);
-
-  // `showTVHeroCarousel` became `showHeroCarousel` once the hero shipped on
-  // phones too and the two were merged into one switch. Carry a stored TV
-  // preference across so a hero someone had turned off stays off.
-  if (
-    stored.showHeroCarousel === undefined &&
-    stored.showTVHeroCarousel !== undefined
-  ) {
-    stored.showHeroCarousel = stored.showTVHeroCarousel;
-    changed = true;
-  }
-  if ("showTVHeroCarousel" in stored) {
-    delete stored.showTVHeroCarousel;
-    changed = true;
-  }
-
-  // The episode cap became jellyfin-web 12's "Still watching?" presets, and
-  // the count it was checked against now lives with the in-memory session.
-  if (migrateStillWatchingSetting(stored as Record<string, unknown>)) {
-    changed = true;
-  }
-  if ("autoPlayEpisodeCount" in stored) {
-    delete (stored as Record<string, unknown>).autoPlayEpisodeCount;
-    changed = true;
-  }
-
-  // Seerr's settings were stored under the names they had as Jellyseerr.
-  if (renameLegacySeerrSettings(stored as Record<string, unknown>)) {
-    changed = true;
-  }
-
-  // An earlier build seeded the plugin's secrets here, where they stayed for
-  // every account signed in after the one they were served to. The record of
-  // what was seeded is read under the same names as the settings.
-  const applied = { ...loadAppliedPluginDefaults() } as Record<string, unknown>;
-  renameLegacySeerrSettings(applied);
-  if (dropSeededSecrets(stored as Record<string, unknown>, applied)) {
-    storage.setAny(PLUGIN_APPLIED_DEFAULTS_KEY, applied);
-    changed = true;
-  }
-
-  if (changed) {
-    storage.set(SETTINGS_KEY, JSON.stringify(stored));
-  }
-  return stored;
-};
-
-const EXCLUDE_FROM_SAVE = ["home"];
-
-const saveSettings = (settings: Settings) => {
-  try {
-    const persistedSettings = { ...settings };
-    for (const key of Object.keys(persistedSettings)) {
-      if (EXCLUDE_FROM_SAVE.includes(key)) {
-        delete persistedSettings[key as keyof Settings];
-      }
-    }
-    const jsonValue = JSON.stringify(persistedSettings);
-    storage.set(SETTINGS_KEY, jsonValue);
-  } catch (error) {
-    // The user's change is silently lost when this fails.
-    writeErrorLog("Saving settings failed", error);
-  }
-};
-
 export const settingsAtom = atom<Partial<Settings> | null>(null);
-
-/**
- * Server-side counterpart to the `showTVHeroCarousel` migration in
- * `loadSettings`: the Streamyfin plugin config still keys the hero switch
- * under the old name, so alias it or an admin's existing lock and default
- * would quietly stop being enforced after the rename. Seerr's settings are
- * read the same way, from the block or the old flat keys, which covers the
- * copy an earlier build stored as well as a fresh answer.
- */
-const migratePluginSettings = (
-  sent: PluginLockableSettings | undefined,
-): PluginLockableSettings | undefined => {
-  const settings = readIntegrationBlocks(sent);
-  if (!settings) {
-    return settings;
-  }
-  const migrated = { ...settings } as Record<string, unknown>;
-  // An admin's lock on the old episode cap keeps locking the preset, even
-  // when its value can't be read.
-  migrateStillWatchingSetting(
-    migrated,
-    (lockable) => (lockable as Lockable<unknown> | undefined)?.value,
-    (preset, lockable) => ({
-      ...(lockable as Lockable<unknown>),
-      value: preset,
-    }),
-    (lockable) =>
-      (lockable as Lockable<unknown> | undefined)?.locked
-        ? DEFAULT_STILL_WATCHING_PRESET
-        : undefined,
-    (lockable) => (lockable as Lockable<unknown> | undefined)?.locked === true,
-  );
-  // An empty preset is no choice: locked, it keeps the prompt on at the app
-  // default rather than pinning it off; unlocked, it supplies nothing.
-  const preset = migrated.stillWatchingPreset as Lockable<unknown> | undefined;
-  if (preset && !hasMeaningfulSettingValue(preset.value)) {
-    if (preset.locked) {
-      migrated.stillWatchingPreset = {
-        ...preset,
-        value: DEFAULT_STILL_WATCHING_PRESET,
-      };
-    } else {
-      delete migrated.stillWatchingPreset;
-    }
-  }
-  const legacy = migrated.showTVHeroCarousel;
-  if (migrated.showHeroCarousel === undefined && legacy !== undefined) {
-    migrated.showHeroCarousel = legacy;
-  }
-  return migrated as PluginLockableSettings;
-};
-
-const loadPluginSettings = () => {
-  try {
-    return migratePluginSettings(
-      storage.get<PluginLockableSettings>(STREAMYFIN_PLUGIN_SETTINGS),
-    );
-  } catch (error) {
-    // Without the plugin settings the server admin's policy is not applied.
-    writeErrorLog("Loading plugin settings failed", error);
-    return undefined;
-  }
-};
 
 export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
   loadPluginSettings(),
 );
 
 /**
- * User settings with the admin's plugin overrides applied — the same value
- * `useSettings().settings` returns, as an atom.
- *
- * Components that need a single setting should subscribe to this (or a
- * `selectAtom` of it) instead of calling `useSettings`, which also pulls in the
- * mutation helpers and a load effect.
+ * `useSettings().settings` as an atom. A component needing one setting
+ * subscribes to this (or a `selectAtom` of it) instead of `useSettings`, which
+ * also brings the mutation helpers and a load effect.
  */
 export const effectiveSettingsAtom = atom<Settings>((get) =>
   // Adafin: the server's advertised Seerr URL fills the gap last.
@@ -738,40 +61,6 @@ export const effectiveSettingsAtom = atom<Settings>((get) =>
     get(capabilitySeerrUrlAtom),
   ),
 );
-
-/**
- * The plugin's settings under the app's names, logged with their secrets
- * redacted. Undefined when the server has said there is nothing to apply,
- * which readPluginSettings (utils/pluginSettingsSource) decides.
- *
- * Every other failure rejects: a request that never arrived, or a server that
- * answered with an error of its own, says nothing about the plugin, and the
- * caller must not read it as "no plugin".
- */
-export const fetchPluginSettings = (api: {
-  getStreamyfinPluginSettings: () => Promise<
-    PluginLockableSettings | undefined
-  >;
-}): Promise<PluginLockableSettings | undefined> =>
-  api.getStreamyfinPluginSettings().then((settings) => {
-    if (settings) {
-      writeInfoLog("Got plugin settings", redactPluginSettings(settings));
-    }
-    return migratePluginSettings(settings);
-  });
-
-const loadAppliedPluginDefaults = (): AppliedPluginDefaults => {
-  try {
-    const applied =
-      storage.get<AppliedPluginDefaults>(PLUGIN_APPLIED_DEFAULTS_KEY) ?? {};
-    // Under the old name, a default applied then would be applied again over
-    // whatever the user has chosen since.
-    migrateStillWatchingSetting(applied as Record<string, unknown>);
-    return applied;
-  } catch {
-    return {};
-  }
-};
 
 export const useSettings = () => {
   const jotaiStore = useStore();
@@ -788,34 +77,31 @@ export const useSettings = () => {
   const setPluginSettings = useCallback(
     (settings: PluginLockableSettings | undefined) => {
       const migrated = migratePluginSettings(settings);
-      storage.setAny(STREAMYFIN_PLUGIN_SETTINGS, migrated);
+      storage.setAny(PLUGIN_SETTINGS_KEY, migrated);
       _setPluginSettings(migrated);
     },
     [_setPluginSettings],
   );
 
-  // At an account switch, before the next account's refresh: the Seerr
-  // sign-ins would otherwise run for the next account with the previous one's
-  // key or toward its Seerr. The locks stay until that refresh replaces them.
+  // At an account switch, before the next account's refresh, or the Seerr
+  // sign-ins would run for it with the previous one's key or toward its Seerr.
+  // The locks stay until that refresh replaces them.
   const forgetPluginSignIns = useCallback(() => {
     setPluginSettings(withoutSignIns(jotaiStore.get(pluginSettingsAtom)));
   }, [jotaiStore, setPluginSettings]);
 
   const refreshStreamyfinPluginSettings = useCallback(
     async ({ atSignIn = false }: { atSignIn?: boolean } = {}) => {
-      // Read when called, not when rendered: a sign-in sets the new api and
-      // refreshes straight away, before a render hands this callback the new
-      // one.
+      // Read when called: a sign-in sets the new api and refreshes before a
+      // render hands this callback the new one.
       const api = jotaiStore.get(apiAtom);
       if (!api) {
         return;
       }
-      // The answer belongs to the session that asked. A sign-out or an account
-      // switch while it was on its way has moved on, and writing it now would
-      // hand the previous user's settings, credentials included, to the next.
-      // Compared by session rather than by object: the same session's api is
-      // rebuilt at launch, once the stored session is read back, and when the
-      // network changes the server's address, and its answer is still its own.
+      // The answer belongs to the session that asked; written after a sign-out
+      // or switch it would hand the previous user's settings, credentials
+      // included, to the next. Compared by token, not object: the same
+      // session's api is rebuilt at launch and when the address changes.
       const stillCurrent = () => {
         const current = jotaiStore.get(apiAtom);
         return !!current && current.accessToken === api.accessToken;
@@ -824,22 +110,16 @@ export const useSettings = () => {
       try {
         newPluginSettings = await fetchPluginSettings(api);
       } catch (error) {
-        // No answer about the plugin, so what is stored stands. This runs on
-        // every return to the foreground, where a request fails for no better
-        // reason than the network not being back yet, and clearing here
-        // dropped the admin's locks and the tabs the plugin turns on until a
-        // later refresh got through.
-        //
-        // An HTTP failure is the server's or the network's and is left quiet,
-        // and so is an answer that is not the plugin's, which the transport
-        // marks expected: something in front of the server sent it. Anything
-        // else broke while reading an answer that did arrive, and would
-        // otherwise fail the same way on every refresh without a trace.
+        // No answer about the plugin, so what is stored stands: this runs on
+        // every return to the foreground, often before the network is back,
+        // and clearing dropped the admin's locks and the plugin's tabs.
+        // HTTP failures and answers that are not the plugin's (marked expected)
+        // stay quiet; anything else broke reading a real answer and would fail
+        // on every refresh without a trace.
         if (!isAxiosError(error) && !isExpectedError(error)) {
           writeErrorLog("Refreshing plugin settings failed", error);
         }
-        // Except at a sign-in: what is stored is then the previous account's,
-        // kept only until this answer.
+        // Except at a sign-in: what is stored is the previous account's.
         if (atSignIn && stillCurrent()) {
           setPluginSettings(undefined);
         }
@@ -850,10 +130,9 @@ export const useSettings = () => {
       }
       setPluginSettings(newPluginSettings);
 
-      // Write against the atom's value at apply time, not the hook's render
-      // snapshot: this runs while the user can be changing settings (the intro
-      // sheet is up during first-run login), and a merge built from the
-      // snapshot resurrected whatever the user had just overwritten.
+      // Merged into the atom's value at apply time, not the render snapshot:
+      // the user can be changing settings meanwhile (the intro sheet is up
+      // during first-run login), and the snapshot resurrected what they wrote.
       if (newPluginSettings) {
         setSettings((currentSettings) => {
           if (!currentSettings) return currentSettings;
@@ -883,10 +162,8 @@ export const useSettings = () => {
   );
 
   const updateSettings = (update: Partial<Settings>) => {
-    // Admin-locked settings are enforced at write time too: a control that
-    // isn't disabled in the UI must not persist a value the admin pinned.
-    // The read memo already overrides locked keys, but without this guard the
-    // write would silently land in user storage and resurface once unlocked.
+    // Admin locks hold at write time too: a control left enabled must not
+    // store a pinned value that would resurface once unlocked.
     const sanitizedUpdate = Object.fromEntries(
       Object.entries(update).filter(
         ([key]) => pluginSettings?.[key as keyof Settings]?.locked !== true,

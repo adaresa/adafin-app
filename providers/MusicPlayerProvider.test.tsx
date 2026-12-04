@@ -1187,14 +1187,21 @@ describe("MusicPlayerProvider and a Cast session", () => {
   // As on Spotify: connected to a TV, play sends the paused queue there, from
   // the track and the place it paused on, and the phone stays silent.
   test("play on a paused queue while a session is connected sends it to the receiver from where it paused", async () => {
-    await castAlbum();
-    await receiverStatus("t2", "playing", 30);
-    await disconnectCast();
-    await settle();
-    await connectCast();
-    await settle();
+    // The view moves a playing status on by the time since it came; a still
+    // clock keeps the place the receiver reported.
+    const clock = jest.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    try {
+      await castAlbum();
+      await receiverStatus("t2", "playing", 30);
+      await disconnectCast();
+      await settle();
+      await connectCast();
+      await settle();
 
-    await run((p) => p.togglePlayPause());
+      await run((p) => p.togglePlayPause());
+    } finally {
+      clock.mockRestore();
+    }
 
     const sent = playNows();
     expect(sent).toHaveLength(2);

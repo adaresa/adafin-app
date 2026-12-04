@@ -1,11 +1,6 @@
 /**
- * Audio Storage Module
- *
- * Unified storage manager for audio files supporting:
- * - Look-ahead cache (auto-managed, ephemeral, stored in cache directory)
- * - Future: Full music downloads (user-initiated, permanent, stored in documents)
- *
- * getLocalPath() checks permanent storage first, then cache.
+ * Audio storage: the look-ahead cache (ephemeral, in the cache directory) and
+ * permanent music downloads (in documents). getLocalPath() checks both.
  */
 
 import { EventEmitter } from "eventemitter3";
@@ -28,18 +23,15 @@ import type {
   StoredTrackInfo,
 } from "./types";
 
-// Directory names
 const AUDIO_CACHE_DIR = "streamyfin-audio-cache";
 const AUDIO_PERMANENT_DIR = "streamyfin-audio";
 
-// Default limits
 const DEFAULT_MAX_CACHE_TRACKS = 10;
 const DEFAULT_MAX_CACHE_SIZE_BYTES = 500 * 1024 * 1024; // 500MB
 
-// Configurable limits (can be updated at runtime)
+// Set from the settings at runtime.
 let configuredMaxCacheSizeBytes = DEFAULT_MAX_CACHE_SIZE_BYTES;
 
-// Event emitter for notifying about download completion
 class AudioStorageEventEmitter extends EventEmitter<{
   complete: (event: DownloadCompleteEvent) => void;
   error: (event: DownloadErrorEvent) => void;
@@ -47,42 +39,38 @@ class AudioStorageEventEmitter extends EventEmitter<{
 
 export const audioStorageEvents = new AudioStorageEventEmitter();
 
-// Track active downloads: taskId -> { itemId, permanent }
+// taskId -> what it downloads
 const activeDownloads = new Map<
   number,
   { itemId: string; permanent: boolean }
 >();
 
-// Track items being downloaded by itemId for quick lookup
 const downloadingItems = new Set<string>();
 
-// Track permanent downloads separately for UI indicator
+// User downloads only: the UI shows no spinner for the look-ahead cache.
 const permanentDownloadingItems = new Set<string>();
 
-// Cached index (loaded from storage on init)
 let storageIndex: AudioStorageIndex | null = null;
 
-// Directories (initialized on first use)
 let cacheDir: Directory | null = null;
 let permanentDir: Directory | null = null;
 
-// Event listener subscriptions (for cleanup)
 let _completeSubscription: EventSubscription | null = null;
 let _errorSubscription: EventSubscription | null = null;
 let listenersSetup = false;
 
 /**
- * Points every stored track at the directory it is in now. The index keeps each path whole, and
- * an iOS app update can move the app's container, which left downloaded music unplayable and
- * its files on disk (#2252). Android's files directory never moves, so nothing changes there.
- * Mutates and returns the index.
+ * Points every stored track at the directory it is in now: an iOS app update
+ * can move the container, which left downloaded music unplayable with its files
+ * on disk (#2252). Android's files directory never moves. Mutates and returns
+ * the index.
  */
 function withCurrentContainerPaths(
   index: AudioStorageIndex,
 ): AudioStorageIndex {
   if (Platform.OS !== "ios") return index;
   const documents = Paths.document.uri;
-  // Downloads live in Documents and the look-ahead cache in Library/Caches. A path is only
+  // Downloads in Documents, the cache in Library/Caches. A path is only
   // rebased onto the directory it was in, so trying both is safe.
   const rebasers = [documents, Paths.cache.uri].map((directory) =>
     appDirectoryRebaser(directory, documents),
@@ -106,12 +94,19 @@ const hasPath = (track: unknown): track is StoredTrackInfo =>
 const sizeOrZero = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 
+// The File constructor needs a file:// URI, and TrackPlayer takes one.
+const fileUriOf = (localPath: string) =>
+  localPath.startsWith("file://") ? localPath : `file://${localPath}`;
+
+const stopTrackingItem = (itemId: string) => {
+  downloadingItems.delete(itemId);
+  permanentDownloadingItems.delete(itemId);
+};
+
 /**
- * The index as stored, without the entries that are not tracks and with the numbers an older or
- * damaged one lacks, so every walk over it below can rely on them, as the downloads database
- * does with its own sections. A size that is not a number counts as 0 rather than turning the
- * totals into NaN, and the totals are summed again from the tracks kept: the stored ones can
- * count dropped entries, and eviction compares the cache total with the limit.
+ * The index as stored, keeping only tracks and filling the numbers an older or
+ * damaged one lacks. Totals are summed again from the tracks kept: the stored
+ * ones can count dropped entries, and eviction compares the cache total.
  */
 function toStorageIndex(stored: Record<string, unknown>): AudioStorageIndex {
   const tracks: Record<string, StoredTrackInfo> = {};
@@ -133,9 +128,6 @@ function toStorageIndex(stored: Record<string, unknown>): AudioStorageIndex {
   return { ...stored, tracks, totalCacheSize, totalPermanentSize };
 }
 
-/**
- * Get the storage index from MMKV
- */
 function getStorageIndex(): AudioStorageIndex {
   if (storageIndex) {
     return storageIndex;
@@ -148,7 +140,7 @@ function getStorageIndex(): AudioStorageIndex {
       stored = JSON.parse(data);
     }
   } catch {
-    // Ignore parse errors
+    // Unreadable: starts empty.
   }
 
   if (!isRecord(stored)) {
@@ -164,28 +156,22 @@ function getStorageIndex(): AudioStorageIndex {
   try {
     withCurrentContainerPaths(storageIndex);
   } catch {
-    // The paths stay as stored. An empty index here would be saved over every track by the
-    // next write.
+    // The paths stay as stored: an empty index here would be saved over every
+    // track by the next write.
   }
   return storageIndex;
 }
 
-/**
- * Save the storage index to MMKV
- */
 function saveStorageIndex(): void {
   if (storageIndex) {
     try {
       storage.set(AUDIO_STORAGE_INDEX_KEY, JSON.stringify(storageIndex));
     } catch {
-      // Ignore save errors
+      // The in-memory index stands until the next save.
     }
   }
 }
 
-/**
- * Ensure directories exist
- */
 async function ensureDirectories(): Promise<void> {
   try {
     if (!cacheDir) {
@@ -206,10 +192,6 @@ async function ensureDirectories(): Promise<void> {
   }
 }
 
-/**
- * Set the maximum cache size in megabytes
- * Call this when settings change
- */
 export function setMaxCacheSizeMB(sizeMB: number): void {
   configuredMaxCacheSizeBytes = sizeMB * 1024 * 1024;
   console.log(
@@ -217,9 +199,6 @@ export function setMaxCacheSizeMB(sizeMB: number): void {
   );
 }
 
-/**
- * Initialize audio storage - call this on app startup
- */
 export async function initAudioStorage(): Promise<void> {
   console.log("[AudioStorage] Initializing...");
   try {
@@ -232,12 +211,8 @@ export async function initAudioStorage(): Promise<void> {
   }
 }
 
-/**
- * Set up BackgroundDownloader event listeners
- * Safe to call multiple times - will only set up once
- */
+/** Once: later calls do nothing. */
 function setupEventListeners(): void {
-  // Prevent duplicate listeners
   if (listenersSetup) return;
   listenersSetup = true;
 
@@ -280,9 +255,6 @@ function setupEventListeners(): void {
   }
 }
 
-/**
- * Handle download completion
- */
 async function handleDownloadComplete(
   event: BGDownloadCompleteEvent,
   downloadInfo: { itemId: string; permanent: boolean },
@@ -296,7 +268,6 @@ async function handleDownloadComplete(
 
     const index = getStorageIndex();
 
-    // Add to index
     const trackInfo: StoredTrackInfo = {
       itemId,
       localPath: event.filePath,
@@ -319,35 +290,27 @@ async function handleDownloadComplete(
       `[AudioStorage] Downloaded ${itemId} (${(size / 1024 / 1024).toFixed(1)}MB, permanent=${permanent})`,
     );
 
-    // Emit completion event
     audioStorageEvents.emit("complete", {
       itemId,
       localPath: event.filePath,
       permanent,
     });
 
-    // Clean up tracking
     activeDownloads.delete(event.taskId);
-    downloadingItems.delete(itemId);
-    permanentDownloadingItems.delete(itemId);
+    stopTrackingItem(itemId);
 
-    // Evict old cache if needed (only for cache downloads)
     if (!permanent) {
       evictCacheIfNeeded().catch(() => {
-        // Ignore eviction errors
+        // The next cache download evicts again.
       });
     }
   } catch (error) {
     console.error(`[AudioStorage] Error handling download complete:`, error);
     activeDownloads.delete(event.taskId);
-    downloadingItems.delete(itemId);
-    permanentDownloadingItems.delete(itemId);
+    stopTrackingItem(itemId);
   }
 }
 
-/**
- * Handle download error
- */
 function handleDownloadError(
   event: BGDownloadErrorEvent,
   downloadInfo: { itemId: string; permanent: boolean },
@@ -362,15 +325,10 @@ function handleDownloadError(
   });
 
   activeDownloads.delete(event.taskId);
-  downloadingItems.delete(itemId);
-  permanentDownloadingItems.delete(itemId);
+  stopTrackingItem(itemId);
 }
 
-/**
- * Get the local file path for a track if it exists
- * Checks permanent storage first, then cache
- * Returns the path WITH file:// prefix for TrackPlayer
- */
+/** The stored track's file:// URI, a permanent download or a cached one, or null. */
 export function getLocalPath(itemId: string | undefined): string | null {
   if (!itemId) return null;
 
@@ -379,18 +337,14 @@ export function getLocalPath(itemId: string | undefined): string | null {
     const info = index.tracks[itemId];
 
     if (info) {
-      // Verify file still exists (File constructor needs file:// URI)
       try {
-        const fileUri = info.localPath.startsWith("file://")
-          ? info.localPath
-          : `file://${info.localPath}`;
+        const fileUri = fileUriOf(info.localPath);
         const file = new File(fileUri);
         if (file.exists) {
-          // Return the URI with file:// prefix for TrackPlayer
           return fileUri;
         }
       } catch {
-        // File doesn't exist, remove from index
+        // The file is gone: off the index.
         if (info.permanent) {
           index.totalPermanentSize -= info.size;
         } else {
@@ -401,32 +355,24 @@ export function getLocalPath(itemId: string | undefined): string | null {
       }
     }
   } catch {
-    // Ignore errors
+    // Treated as not stored.
   }
 
   return null;
 }
 
-/**
- * Check if a track is currently being downloaded (any type)
- */
+/** Any download, the look-ahead cache's included. */
 export function isDownloading(itemId: string | undefined): boolean {
   if (!itemId) return false;
   return downloadingItems.has(itemId);
 }
 
-/**
- * Check if a track is currently being permanently downloaded (user-initiated)
- * Use this for UI indicators - we don't want to show spinners for auto-caching
- */
+/** A user download in progress, for the UI's spinner. */
 export function isPermanentDownloading(itemId: string | undefined): boolean {
   if (!itemId) return false;
   return permanentDownloadingItems.has(itemId);
 }
 
-/**
- * Check if a track is permanently downloaded (not just cached)
- */
 export function isPermanentlyDownloaded(itemId: string | undefined): boolean {
   if (!itemId) return false;
 
@@ -435,29 +381,23 @@ export function isPermanentlyDownloaded(itemId: string | undefined): boolean {
     const info = index.tracks[itemId];
 
     if (info?.permanent) {
-      // Verify file still exists
       try {
-        const fileUri = info.localPath.startsWith("file://")
-          ? info.localPath
-          : `file://${info.localPath}`;
-        const file = new File(fileUri);
+        const file = new File(fileUriOf(info.localPath));
         if (file.exists) {
           return true;
         }
       } catch {
-        // File doesn't exist
+        // Not on disk.
       }
     }
   } catch {
-    // Ignore errors
+    // Treated as not stored.
   }
 
   return false;
 }
 
-/**
- * Check if a track is cached (not permanently downloaded)
- */
+/** In the look-ahead cache, not downloaded for good. */
 export function isCached(itemId: string | undefined): boolean {
   if (!itemId) return false;
 
@@ -466,16 +406,11 @@ export function isCached(itemId: string | undefined): boolean {
     const info = index.tracks[itemId];
 
     if (info && !info.permanent) {
-      // Verify file still exists
       try {
-        const fileUri = info.localPath.startsWith("file://")
-          ? info.localPath
-          : `file://${info.localPath}`;
-        const file = new File(fileUri);
+        const file = new File(fileUriOf(info.localPath));
         if (file.exists) {
           return true;
         }
-        // File doesn't exist - clean up stale index entry
         console.log(
           `[AudioStorage] Cleaning up stale cache entry: ${itemId} (file missing)`,
         );
@@ -483,25 +418,19 @@ export function isCached(itemId: string | undefined): boolean {
         delete index.tracks[itemId];
         saveStorageIndex();
       } catch {
-        // File check failed - clean up stale index entry
         index.totalCacheSize -= info.size;
         delete index.tracks[itemId];
         saveStorageIndex();
       }
     }
   } catch {
-    // Ignore errors
+    // Treated as not stored.
   }
 
   return false;
 }
 
-/**
- * Download a track to storage
- * @param itemId - Jellyfin item ID
- * @param url - Stream URL to download from
- * @param options - Download options (permanent: true for user downloads, false for cache)
- */
+/** `permanent: true` for a user download, false for the look-ahead cache. */
 export async function downloadTrack(
   itemId: string,
   url: string,
@@ -509,17 +438,15 @@ export async function downloadTrack(
 ): Promise<void> {
   const { permanent } = options;
 
-  // Skip if already downloading
   if (isDownloading(itemId)) {
     return;
   }
 
-  // Skip if already permanently downloaded
   if (isPermanentlyDownloaded(itemId)) {
     return;
   }
 
-  // If requesting permanent download and file is only cached, delete cached version first
+  // A cached copy is replaced by the permanent one.
   if (permanent && isCached(itemId)) {
     console.log(
       `[AudioStorage] Upgrading cached track to permanent: ${itemId}`,
@@ -527,12 +454,10 @@ export async function downloadTrack(
     await deleteTrack(itemId);
   }
 
-  // Skip if already cached and not requesting permanent
   if (!permanent && getLocalPath(itemId)) {
     return;
   }
 
-  // Ensure listeners are set up
   setupEventListeners();
 
   await ensureDirectories();
@@ -544,9 +469,9 @@ export async function downloadTrack(
     return;
   }
 
-  // Use the actual container format as extension, fallback to m4a. The id and the container are
-  // the server's to choose and native replaces whatever is at the path it is handed, so neither
-  // goes into the name as it came.
+  // The container as extension, m4a otherwise. The id and the container are
+  // the server's to choose and native replaces whatever is at the path, so
+  // neither goes into the name as it came.
   const extension = safeNamePart(options.container?.toLowerCase() || "m4a");
   const filename = `${safeNamePart(itemId)}.${extension}`;
   const destinationPath =
@@ -573,34 +498,26 @@ export async function downloadTrack(
     );
   } catch (error) {
     console.error(`[AudioStorage] Failed to start download:`, error);
-    downloadingItems.delete(itemId);
-    permanentDownloadingItems.delete(itemId);
+    stopTrackingItem(itemId);
   }
 }
 
-/**
- * Cancel a download in progress
- */
 export function cancelDownload(itemId: string): void {
   for (const [taskId, info] of activeDownloads.entries()) {
     if (info.itemId === itemId) {
       try {
         BackgroundDownloader.cancelDownload(taskId);
       } catch {
-        // Ignore cancel errors
+        // Untracked either way.
       }
       activeDownloads.delete(taskId);
-      downloadingItems.delete(itemId);
-      permanentDownloadingItems.delete(itemId);
+      stopTrackingItem(itemId);
       console.log(`[AudioStorage] Cancelled download: ${itemId}`);
       break;
     }
   }
 }
 
-/**
- * Delete a stored track
- */
 export async function deleteTrack(itemId: string): Promise<void> {
   const index = getStorageIndex();
   const info = index.tracks[itemId];
@@ -627,21 +544,17 @@ export async function deleteTrack(itemId: string): Promise<void> {
   console.log(`[AudioStorage] Deleted track: ${itemId}`);
 }
 
-/**
- * Evict old cache entries if limits are exceeded
- */
+/** Oldest cached tracks first, until both limits hold. */
 async function evictCacheIfNeeded(
   maxTracks: number = DEFAULT_MAX_CACHE_TRACKS,
   maxSizeBytes: number = configuredMaxCacheSizeBytes,
 ): Promise<void> {
   const index = getStorageIndex();
 
-  // Get all cache entries sorted by storedAt (oldest first)
   const cacheEntries = Object.values(index.tracks)
     .filter((t) => !t.permanent)
     .sort((a, b) => a.storedAt - b.storedAt);
 
-  // Evict if over track limit or size limit
   while (
     cacheEntries.length > maxTracks ||
     index.totalCacheSize > maxSizeBytes
@@ -659,7 +572,7 @@ async function evictCacheIfNeeded(
         await file.delete();
       }
     } catch {
-      // Ignore deletion errors
+      // Off the index regardless.
     }
 
     index.totalCacheSize -= oldest.size;
@@ -669,9 +582,7 @@ async function evictCacheIfNeeded(
   saveStorageIndex();
 }
 
-/**
- * Clear all cached tracks (keeps permanent downloads)
- */
+/** The look-ahead cache only; permanent downloads stay. */
 export async function clearCache(): Promise<void> {
   const index = getStorageIndex();
 
@@ -684,7 +595,7 @@ export async function clearCache(): Promise<void> {
         await file.delete();
       }
     } catch {
-      // Ignore deletion errors
+      // Off the index regardless.
     }
     delete index.tracks[entry.itemId];
   }
@@ -695,9 +606,7 @@ export async function clearCache(): Promise<void> {
   console.log(`[AudioStorage] Cache cleared`);
 }
 
-/**
- * Clear all permanent downloads (keeps cache)
- */
+/** Permanent downloads only; the cache stays. */
 export async function clearPermanentDownloads(): Promise<void> {
   const index = getStorageIndex();
 
@@ -707,15 +616,12 @@ export async function clearPermanentDownloads(): Promise<void> {
 
   for (const entry of permanentEntries) {
     try {
-      const fileUri = entry.localPath.startsWith("file://")
-        ? entry.localPath
-        : `file://${entry.localPath}`;
-      const file = new File(fileUri);
+      const file = new File(fileUriOf(entry.localPath));
       if (file.exists) {
         await file.delete();
       }
     } catch {
-      // Ignore deletion errors
+      // Off the index regardless.
     }
     delete index.tracks[entry.itemId];
   }
@@ -726,9 +632,6 @@ export async function clearPermanentDownloads(): Promise<void> {
   console.log(`[AudioStorage] Permanent downloads cleared`);
 }
 
-/**
- * Get storage statistics
- */
 export function getStorageStats(): {
   cacheCount: number;
   cacheSize: number;
