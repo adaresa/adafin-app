@@ -25,8 +25,7 @@ export const useSessions = ({
         activeWithinSeconds: activeWithinSeconds,
       });
 
-      // A reverse proxy can answer this route with a non-array body (an HTML
-      // error page, an error object) that axios passes through as-is.
+      // A reverse proxy can answer with a non-array body, passed through as-is.
       const sessions = Array.isArray(response.data) ? response.data : [];
       const result = sessions
         .filter((s) => s.NowPlayingItem)
@@ -36,7 +35,6 @@ export const useSessions = ({
           ),
         );
 
-      // Notifications.setBadgeCountAsync(result.length);
       return result;
     },
     refetchInterval: refetchInterval,

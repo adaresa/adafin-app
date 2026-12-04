@@ -8,19 +8,15 @@ import {
   getHeadersForUrl,
 } from "@/utils/customHeaders";
 
-// Every image in the app runs this hook, so it subscribes to the one setting it
-// needs rather than to all of them through useSettings().
+// Every image runs this hook: subscribe to the one setting it needs.
 const seerrServerUrlAtom = selectAtom(
   effectiveSettingsAtom,
   (settings) => settings.seerrServerUrl,
 );
 
 /**
- * Custom proxy auth headers for a URL, picked by the server it belongs to:
- * the Jellyfin server, the Seerr server, or nothing at all for a public
- * host such as TMDB.
- *
- * Returns `undefined` when no headers apply, so a source can be left untouched.
+ * Custom proxy auth headers for a URL, by its server (Jellyfin, Seerr), or
+ * undefined for a public host such as TMDB.
  */
 export function useHeadersForUrl(
   uri?: string | null,

@@ -18,10 +18,7 @@ interface TrickplayUrl {
   url: string;
 }
 
-/**
- * Hook to handle trickplay logic for a given item.
- * @param mediaSourceId The playing version, see getTrickplayInfo.
- */
+/** @param mediaSourceId The playing version, see getTrickplayInfo. */
 export const useTrickplay = (
   item: BaseItemDto,
   mediaSourceId?: string | null,
@@ -37,11 +34,9 @@ export const useTrickplay = (
     [item, mediaSourceId],
   );
 
-  /** Generates the trickplay URL for the given item and sheet index.
-   * We change between offline and online trickplay URLs depending on the state of the app. */
+  /** The downloaded sheet when the item is downloaded, else the server's. */
   const getTrickplayUrl = useCallback(
     (item: BaseItemDto, sheetIndex: number) => {
-      // If we are offline, we can use the downloaded item's trickplay data path
       const downloadedItem = getDownloadedItemById(item.Id!);
       if (isOffline && downloadedItem?.trickPlayData?.path) {
         return `${downloadedItem.trickPlayData.path}${sheetIndex}.jpg`;
@@ -51,7 +46,6 @@ export const useTrickplay = (
     [trickplayInfo, isOffline, getDownloadedItemById, api, mediaSourceId],
   );
 
-  /** Calculates the trickplay URL for the current progress. */
   const calculateTrickplayUrl = useCallback(
     (progress: number) => {
       const now = Date.now();
@@ -72,7 +66,7 @@ export const useTrickplay = (
     [trickplayInfo, item, throttleDelay, getTrickplayUrl],
   );
 
-  /** Prefetches all the trickplay images for the item, limiting concurrency to avoid I/O spikes. */
+  /** Limited concurrency, to avoid I/O spikes. */
   const prefetchAllTrickplayImages = useCallback(async () => {
     if (!trickplayInfo || !item.Id) return;
     const maxConcurrent = 4;
@@ -89,7 +83,6 @@ export const useTrickplay = (
           (url) => prefetchServerImage(url, api?.basePath).catch(() => {}), // Ignore errors
         ),
       );
-      // Yield to the event loop between batches to avoid blocking
       await Promise.resolve();
     }
   }, [trickplayInfo, item, getTrickplayUrl, api?.basePath]);
@@ -102,21 +95,7 @@ export const useTrickplay = (
   };
 };
 
-export interface TrickplayData {
-  Interval?: number;
-  TileWidth?: number;
-  TileHeight?: number;
-  Height?: number;
-  Width?: number;
-  ThumbnailCount?: number;
-}
-
-/**
- * Calculates the specific image sheet and tile offset for a given time.
- * @param progressTicks The current playback time in ticks.
- * @param trickplayInfo The parsed trickplay information object.
- * @returns An object with the image sheet index, and the X/Y coordinates for the tile.
- */
+/** The image sheet and the tile's X/Y offset in it for a time in ticks. */
 const calculateTrickplayTile = (
   progressTicks: number,
   trickplayInfo: TrickplayInfo,

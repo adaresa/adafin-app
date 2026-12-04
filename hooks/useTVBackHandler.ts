@@ -22,30 +22,19 @@ const TAB_ROUTES = [
 
 export type TabRoute = (typeof TAB_ROUTES)[number];
 
-/** Check if a segment string is a tab route. */
 export function isTabRoute(s: string): s is TabRoute {
   return (TAB_ROUTES as readonly string[]).includes(s);
 }
 
-/**
- * Check if we're at the root of a tab
- */
 export function isAtTabRoot(segments: string[]): boolean {
   return isTabRoute(segments[segments.length - 1]);
 }
 
-/**
- * Get the current tab name from segments
- */
 function getCurrentTab(segments: string[]): TabRoute | undefined {
   return segments.find(isTabRoute);
 }
 
-/**
- * Keeps tvOS menu key interception disabled on the home tab root so the system
- * can apply its native app-exit behavior. Other routes can opt into
- * interception when they need JS-owned back handling.
- */
+/** Keeps tvOS menu key interception off on the home tab root, so it exits the app. */
 export function useTVHomeBackHandler() {
   const segments = useSegments();
 
@@ -66,12 +55,8 @@ export function useTVHomeBackHandler() {
 }
 
 /**
- * Handles back press at a non-Home tab root on Android TV by navigating to Home.
- *
- * Without NativeTabs, the Stack navigator used for the Android TV nav bar has no
- * built-in tab-level back handling — pressing back at a tab root would pop the
- * Stack entirely and exit the tab navigator. This hook intercepts that and routes
- * to Home instead.
+ * Back at a non-Home tab root on Android TV goes to Home: the Stack behind its
+ * nav bar has no tab-level back handling and would exit the tab navigator.
  */
 export function useTVTabRootBackHandler(
   onNavigateHome: () => void,

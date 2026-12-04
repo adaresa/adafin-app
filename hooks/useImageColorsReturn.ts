@@ -5,7 +5,6 @@ import { Platform } from "react-native";
 import type * as ImageColorsType from "react-native-image-colors";
 import { apiAtom } from "@/providers/JellyfinProvider";
 
-// Conditionally import react-native-image-colors only on non-TV platforms
 const ImageColors = Platform.isTV
   ? null
   : (require("react-native-image-colors") as typeof ImageColorsType);
@@ -32,14 +31,7 @@ const DEFAULT_COLORS: ThemeColors = {
   text: "#000000",
 };
 
-/**
- * Custom hook to extract and return image colors for a given item.
- * Returns colors as state instead of updating global atom.
- *
- * @param item - The BaseItemDto object representing the item.
- * @param disabled - A boolean flag to disable color extraction.
- * @returns ThemeColors object with primary and text colors
- */
+/** The item image's theme colors, as state rather than the global atom. */
 export const useImageColorsReturn = ({
   item,
   url,
@@ -69,7 +61,6 @@ export const useImageColorsReturn = ({
   }, [api, item, url]);
 
   useEffect(() => {
-    // Reset to default colors when item changes
     if (!item && !url) {
       setColors(DEFAULT_COLORS);
       return;
@@ -89,12 +80,9 @@ export const useImageColorsReturn = ({
         return;
       }
 
-      // Extract colors from the image
       if (!ImageColors?.getColors) return;
 
-      // The image lives on the Jellyfin server, which may sit behind an access
-      // gateway — without the proxy headers the download 403s and the screen
-      // keeps the default colors.
+      // Behind an access gateway the download 403s without the proxy headers.
       const headers =
         ("headers" in source ? source.headers : undefined) ??
         getJellyfinHeadersForUrl(source.uri, api?.basePath);
@@ -114,7 +102,6 @@ export const useImageColorsReturn = ({
           let text = "#000";
           let backup = "#fff";
 
-          // Select the appropriate color based on the platform
           if (colors.platform === "android") {
             primary = colors.dominant;
             backup = colors.vibrant;
@@ -123,13 +110,11 @@ export const useImageColorsReturn = ({
             backup = colors.primary;
           }
 
-          // Adjust the primary color if it's too close to black
           if (primary && isCloseToBlack(primary)) {
             if (backup && !isCloseToBlack(backup)) primary = backup;
             primary = adjustToNearBlack(primary);
           }
 
-          // Calculate the text color based on the primary color
           if (primary) text = calculateTextColor(primary);
 
           const newColors = {
@@ -139,7 +124,6 @@ export const useImageColorsReturn = ({
 
           setColors(newColors);
 
-          // Cache the colors in storage
           if (source.uri && primary) {
             storage.set(`${source.uri}-primary`, primary);
             storage.set(`${source.uri}-text`, text);

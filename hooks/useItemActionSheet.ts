@@ -10,9 +10,7 @@ import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 
-// What the sheet opens for. The containers (Series, Season, BoxSet, Folder) go
-// through the same played call as a single video: the server walks down from
-// the id it is given and marks every child.
+// Containers take the same played call: the server marks every child.
 const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
   "Movie",
   "Episode",
@@ -24,12 +22,9 @@ const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
 ]);
 
 /**
- * The long-press action sheet for a media item: played state, favorite, and —
- * offline — deleting the download.
- *
- * Returns a function that presents the sheet and resolves once it closes, so a
- * caller that mounts it on demand knows when to unmount again. Unsupported item
- * types present nothing and resolve immediately.
+ * The long-press sheet of a media item: played, favorite and, offline,
+ * deleting the download. Resolves once it closes, so an on-demand caller knows
+ * when to unmount; an unsupported type resolves at once.
  */
 export function useItemActionSheet(item: BaseItemDto) {
   const { t } = useTranslation();

@@ -6,10 +6,8 @@ import { fetchOfficialRatings } from "@/features/watch/library/officialRatings";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 /**
- * The official ratings a library's items carry, asked for the kind of item its
- * grid lists (see fetchOfficialRatings). The phone chip and the TV sheet read
- * it with the same key, so they share one request. `enabled` is false until
- * the library has loaded: the item type comes from it.
+ * A library's official ratings (see fetchOfficialRatings); the phone chip and
+ * TV sheet share the key. Off until the library loads: it gives the item type.
  */
 export const useOfficialRatingOptions = (
   libraryId: string,
@@ -21,7 +19,7 @@ export const useOfficialRatingOptions = (
   const itemTypes = getLibraryItemTypes(collectionType);
 
   const { data } = useQuery({
-    // The user is part of it: the server only lists what that user may see.
+    // Per user: only what the user may see.
     queryKey: ["filters", "OfficialRatings", libraryId, itemTypes, user?.Id],
     queryFn: async () => {
       if (!api) return [];
@@ -32,8 +30,7 @@ export const useOfficialRatingOptions = (
       });
     },
     enabled: enabled && !!api && !!user?.Id && !!libraryId,
-    // A reader that is off (the page on a phone, where the chip reads it) is
-    // not re-rendered when the other one's answer lands.
+    // An off reader is not re-rendered when the other's answer lands.
     subscribed: enabled,
   });
 

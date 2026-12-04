@@ -13,11 +13,8 @@ type NetworkAwareQueryClient = QueryClient & {
 };
 
 /**
- * Returns a queryClient wrapper with network-aware invalidation.
- * Use this instead of useQueryClient when you need to invalidate queries.
- *
- * - invalidateQueries: Only invalidates when online (preserves offline cache)
- * - forceInvalidateQueries: Always invalidates (use sparingly)
+ * useQueryClient whose invalidateQueries runs only online, keeping the offline
+ * cache; forceInvalidateQueries always does.
  */
 export function useNetworkAwareQueryClient(): NetworkAwareQueryClient {
   const queryClient = useQueryClient();
@@ -36,9 +33,8 @@ export function useNetworkAwareQueryClient(): NetworkAwareQueryClient {
   );
 
   return useMemo(() => {
-    // Use a Proxy to wrap the queryClient and override invalidateQueries.
-    // Object.create doesn't work because QueryClient uses private fields (#)
-    // which can only be accessed on the exact instance they were defined on.
+    // A Proxy, not Object.create: QueryClient's private (#) fields only work
+    // on the instance itself.
     const forceInvalidate = queryClient.invalidateQueries.bind(queryClient);
 
     return new Proxy(queryClient, {
@@ -50,7 +46,6 @@ export function useNetworkAwareQueryClient(): NetworkAwareQueryClient {
           return forceInvalidate;
         }
         const value = Reflect.get(target, prop, target);
-        // Bind methods to the original target to preserve private field access
         if (typeof value === "function") {
           return value.bind(target);
         }

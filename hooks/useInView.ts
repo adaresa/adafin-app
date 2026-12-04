@@ -29,7 +29,6 @@ export const useInView = (
   const onLayout = useCallback(() => {
     if (!nodeRef.current) return;
 
-    // Use measure to get absolute position
     nodeRef.current.measure(
       (
         _x: number,
@@ -47,11 +46,9 @@ export const useInView = (
   useEffect(() => {
     if (!enabled || hasBeenInView || !layout) return;
 
-    // Calculate if the section is in view or about to be
     const sectionTop = layout.y;
     const viewportBottom = scrollY + windowHeight;
 
-    // Check if section is within threshold distance of viewport
     const isNearView = viewportBottom + threshold >= sectionTop;
 
     if (isNearView) {

@@ -21,9 +21,9 @@ import {
 import { useOrderedWrites } from "./useOrderedWrites";
 
 /**
- * The signed in person's notification choices on this server, changed optimistically: a
- * switch moves at once, and comes back with a message when the server refuses. Each change
- * replaces what the plugin stores, so it carries the ones before it.
+ * The person's notification choices, changed optimistically and reverted with
+ * a message on refusal. Each change replaces the plugin's copy, so it carries
+ * the earlier ones.
  */
 export const useMyNotifications = () => {
   const api = useAtomValue(apiAtom);

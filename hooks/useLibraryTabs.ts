@@ -16,16 +16,11 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const TAB_COUNT_STALE_TIME = 60 * 1000;
 
-/**
- * The Items / Collections / Playlists tabs of a library screen: which ones the
- * server and the library type allow, which of those hold anything, and the one
- * that is selected.
- */
+/** The Items / Collections / Playlists tabs allowed, non-empty and selected. */
 export function useLibraryTabs(library: BaseItemDto | null | undefined) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  // The selection belongs to the library it was made for: the screen can be
-  // handed another library, which opens on its own items.
+  // Per library: a screen handed another library opens on its items.
   const [selection, setSelection] = useState<{
     libraryId?: string;
     tab: LibraryTab;
@@ -46,8 +41,7 @@ export function useLibraryTabs(library: BaseItemDto | null | undefined) {
 
   const tabs = useQueries({
     queries: containerTabs.map((tab) => ({
-      // Under "library-items" so a LibraryChanged event refreshes the counts
-      // along with the grid.
+      // Under "library-items" so LibraryChanged refreshes the counts too.
       queryKey: [
         "library-items",
         library?.Id,
@@ -61,7 +55,6 @@ export function useLibraryTabs(library: BaseItemDto | null | undefined) {
           userId: user?.Id,
           parentId: library.Id,
           recursive: true,
-          // One item is enough: only the total is read.
           limit: 1,
           enableTotalRecordCount: true,
           enableUserData: false,
@@ -86,8 +79,7 @@ export function useLibraryTabs(library: BaseItemDto | null | undefined) {
 
   return {
     tabs,
-    // A tab can empty out while it is selected, when its last collection is
-    // deleted for instance: the selection then falls back to the items.
+    // A tab can empty out while selected (its last collection deleted).
     activeTab: tabs.includes(selectedTab) ? selectedTab : "items",
     setActiveTab,
   };

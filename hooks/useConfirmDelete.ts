@@ -4,22 +4,16 @@ import { Alert, Platform } from "react-native";
 import { useActionSheet } from "@/hooks/useActionSheet";
 
 interface ConfirmDeleteOptions {
-  /** Heading for the prompt, usually the name of what is being deleted. */
   title?: string;
-  /** Supporting copy explaining what the delete removes. */
   message?: string;
-  /** Label for the destructive button. Defaults to `common.delete`. */
+  /** Defaults to `common.delete`. */
   confirmLabel?: string;
   onConfirm: () => void;
 }
 
 /**
- * Single entry point for "are you sure?" prompts on destructive actions, so
- * every delete in the app gets the same buttons in the same order.
- *
- * Mobile gets a native action sheet, TV an Alert - action sheets can't be
- * navigated with a remote. Feedback on the result (haptics, toasts) is left
- * to the caller, which is the only one that knows whether the delete worked.
+ * The "are you sure?" prompt for every delete: an action sheet on phones, an
+ * Alert on TV (a remote can't navigate sheets). Feedback is the caller's.
  */
 export const useConfirmDelete = () => {
   const { t } = useTranslation();

@@ -9,15 +9,11 @@ import {
 } from "react-native-safe-area-context";
 import { sideInsetPadding } from "@/utils/sideInsetPadding";
 
-// The insets a sheet is padded with, read when it opens. One component keeps
-// them: subscribed in the hook, every poster with an item menu rendered again
-// each time the player hid or showed the system bars.
+// Read when a sheet opens. Subscribed in the hook, every poster with an item
+// menu re-rendered each time the player toggled the system bars.
 let currentInsets: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-/**
- * Keeps the insets `useActionSheet` pads with. Rendered once, in the root
- * layout, under the safe area provider expo-router puts around it.
- */
+/** Rendered once in the root layout, under expo-router's safe area provider. */
 export const ActionSheetInsets = () => {
   const insets = useSafeAreaInsets();
   useEffect(() => {
@@ -26,10 +22,7 @@ export const ActionSheetInsets = () => {
   return null;
 };
 
-/**
- * The library's hook, padded clear of the Android navigation bar it ignores:
- * below the sheet, and on the bar's side in landscape.
- */
+/** The library's hook, padded clear of the Android navigation bar it ignores. */
 export const useActionSheet = (): ActionSheetProps => {
   const { showActionSheetWithOptions } = useLibraryActionSheet();
 

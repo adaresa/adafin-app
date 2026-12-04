@@ -44,7 +44,6 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
         );
       }
 
-      // Process all items
       try {
         await Promise.all(
           items.map((item) => {
@@ -53,8 +52,7 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
           }),
         );
       } catch (error) {
-        // The optimistic update is rolled back, so without a report this
-        // user action fails with zero trace anywhere.
+        // The update is rolled back: without a report it fails without a trace.
         writeErrorLog("Marking item played/unplayed failed", error);
         for (const { queries } of previousQueriesByItemId) {
           for (const [queryKey, data] of queries) {

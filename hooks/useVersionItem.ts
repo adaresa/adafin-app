@@ -11,10 +11,9 @@ import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { getVersionItemId } from "@/utils/jellyfin/versionItem";
 
 /**
- * The item whose UserData (resume point, progress, played state) belongs to
- * the selected version, like jellyfin-web's GET /Items/{selectedSourceId}.
- * Falls back to `item` until the version item loads or when it does not apply.
- * `mediaSources` are the item's versions; the item page's `item` lacks them.
+ * The item whose UserData belongs to the selected version, like jellyfin-web's
+ * GET /Items/{selectedSourceId}; `item` until it loads or when it does not
+ * apply. `mediaSources` are the versions: the item page's `item` lacks them.
  */
 export const useVersionItem = (
   item: BaseItemDto | null | undefined,
@@ -24,12 +23,9 @@ export const useVersionItem = (
   useVersionItemState(item, mediaSources, mediaSourceId).versionItem;
 
 /**
- * `useVersionItem`, plus whether the version item is still on its way.
- *
- * While it is, `versionItem` is the primary item standing in, so its resume
- * point and played state are another version's: a control that acts on them
- * (Play, the played toggle) waits. A request that failed is not pending, and
- * the primary's data is then all there is.
+ * Also says whether the version item is still loading: meanwhile `versionItem`
+ * is the primary standing in, so controls acting on its UserData wait. A
+ * failed request is not pending.
  */
 export const useVersionItemState = (
   item: BaseItemDto | null | undefined,
@@ -50,8 +46,7 @@ export const useVersionItemState = (
     offline,
   );
 
-  // Under ["item", id] so the played toggle's optimistic update and the
-  // post-playback ["item"] invalidation both reach it.
+  // Under ["item", id] so the played toggle and post-playback invalidation reach it.
   const { data: versionItem, isLoading } = useQuery({
     queryKey: ["item", versionItemId, "version"],
     queryFn: () =>

@@ -20,7 +20,7 @@ export const useTVOptionModal = () => {
 
   const showOptions = useCallback(
     <T>(params: ShowOptionsParams<T>) => {
-      // Use store.set for synchronous update before navigation
+      // Synchronous, before navigation.
       store.set(tvOptionModalAtom, {
         title: params.title,
         options: params.options,

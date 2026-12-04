@@ -13,15 +13,12 @@ import {
 export const useEpisodeAirLabels = () => {
   const { t, i18n } = useTranslation();
   const locale = i18n?.language;
-  // The labels are relative to today, so they are built again once the day
-  // has turned: a screen that stays mounted in its tab overnight would
-  // otherwise keep calling yesterday "Today".
+  // Rebuilt when the day turns: a tab mounted overnight would call yesterday "Today".
   const today = localDayKey(new Date());
 
   return useMemo(() => {
     const now = new Date();
     return {
-      /** "Today", "Tomorrow", or the day written out. */
       dayLabel: (day: string): string => {
         const offset = airDayOffset(day, now);
         if (offset === -1) return t("upcoming.yesterday");
@@ -29,10 +26,10 @@ export const useEpisodeAirLabels = () => {
         if (offset === 1) return t("upcoming.tomorrow");
         return formatAirDay(day, locale);
       },
-      // No language: 12 or 24 hours is the device's setting, not the app's.
+      // No language: 12 or 24 hours is the device's setting.
       timeLabel: (item: BaseItemDto): string | null =>
         formatAirTime(item.AirTime),
-      /** Set for an episode without a file, so it does not look playable. */
+      /** So an episode without a file does not look playable. */
       availabilityLabel: (item?: BaseItemDto | null): string | null => {
         const availability = episodeAvailability(item, now);
         if (availability === "unaired") return t("item_card.not_yet_aired");

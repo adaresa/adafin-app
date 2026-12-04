@@ -88,8 +88,8 @@ export const useWebSocket = ({
     if (!lastMessage) return;
     if (offline) return;
 
-    // SyncPlay commands are scheduled by its coordinator. Handling them as
-    // ordinary remote commands would echo pause/seek back into the group.
+    // SyncPlay's coordinator schedules these: handled here they would echo
+    // pause and seek back into the group.
     if (
       lastMessage.MessageType !== "GeneralCommand" &&
       lastMessage.MessageType !== "Playstate"
@@ -152,8 +152,7 @@ export const useWebSocket = ({
       goHome ? goHome() : router.push("/");
     } else if (command === "GoToSettings") {
       console.log("Command ~ GoToSettings");
-      // TV keeps Settings as a tab of its own (utils/tvTabs.ts); the page in
-      // More, where a phone has it, cannot be reached there.
+      // TV keeps Settings as a tab of its own (utils/tvTabs.ts).
       goToSettings
         ? goToSettings()
         : router.push(
@@ -193,9 +192,7 @@ export const useWebSocket = ({
           setSubtitleStreamIndex?.(index);
         }
       }
-    }
-    // Neue Befehle hier implementieren
-    else if (command === "MoveUp") {
+    } else if (command === "MoveUp") {
       console.log("Command ~ MoveUp");
       moveUp?.();
     } else if (command === "MoveDown") {

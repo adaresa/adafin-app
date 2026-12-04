@@ -11,11 +11,8 @@ import {
 import { supportsLanguageFilters } from "@/utils/jellyfin/serverVersion";
 
 /**
- * The audio and subtitle languages a library can be filtered by.
- *
- * `enabled` is false, and Filters2 is never asked, on a server older than
- * Jellyfin 12 and on a library the filters do not apply to. One request feeds
- * both filters on mobile and on TV.
+ * The audio and subtitle languages a library can be filtered by, one request
+ * for both. Off before Jellyfin 12 and where the filters don't apply.
  */
 export const useLanguageFilters = (library: BaseItemDto | null | undefined) => {
   const api = useAtomValue(apiAtom);
@@ -28,8 +25,7 @@ export const useLanguageFilters = (library: BaseItemDto | null | undefined) => {
   const enabled = supportsLanguageFilters(serverVersion) && !!itemTypes;
 
   const { data } = useQuery({
-    // The user is part of it: the server only lists the languages of the
-    // items that user may see.
+    // Per user: only the languages of what the user may see.
     queryKey: ["filters", "languages", libraryId, itemTypes, user?.Id],
     queryFn: async () => {
       if (!api || !libraryId || !itemTypes) return NO_LANGUAGE_FILTERS;

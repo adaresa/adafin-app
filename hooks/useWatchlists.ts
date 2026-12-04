@@ -15,9 +15,6 @@ import type {
   StreamystatsWatchlist,
 } from "@/utils/streamystats/types";
 
-/**
- * Hook to check if Streamystats is configured
- */
 export const useStreamystatsEnabled = () => {
   const { settings } = useSettings();
   return useMemo(
@@ -26,9 +23,6 @@ export const useStreamystatsEnabled = () => {
   );
 };
 
-/**
- * Hook to get the Jellyfin server ID needed for Streamystats API calls
- */
 export const useJellyfinServerId = () => {
   const api = useAtomValue(apiAtom);
   const streamystatsEnabled = useStreamystatsEnabled();
@@ -50,9 +44,7 @@ export const useJellyfinServerId = () => {
   };
 };
 
-/**
- * Hook to get all watchlists (own + public)
- */
+/** Own and public watchlists. */
 export const useWatchlistsQuery = () => {
   const queryClient = useQueryClient();
   const api = useAtomValue(apiAtom);
@@ -83,9 +75,8 @@ export const useWatchlistsQuery = () => {
     },
     enabled: streamystatsEnabled && Boolean(api?.accessToken),
     staleTime: 60 * 1000, // 1 minute
-    // The first load is asked once: a server that never answers costs a whole
-    // timeout per attempt, and the tab's failed state offers Retry. A refresh
-    // behind lists already shown retries like the app's other queries.
+    // A first load is asked once: an unanswering server costs a timeout per
+    // attempt, and the tab offers Retry. Refreshes retry as usual.
     retry: (failureCount) =>
       queryClient.getQueryData(queryKey) !== undefined &&
       onlineManager.isOnline() &&
@@ -93,9 +84,6 @@ export const useWatchlistsQuery = () => {
   });
 };
 
-/**
- * Hook to get a single watchlist with its items
- */
 export const useWatchlistDetailQuery = (
   watchlistId: number | undefined,
   params?: GetWatchlistItemsParams,
@@ -143,9 +131,7 @@ export const useWatchlistDetailQuery = (
   });
 };
 
-/**
- * Hook to get watchlist items enriched with Jellyfin item data
- */
+/** Watchlist items with their Jellyfin item data. */
 export const useWatchlistItemsQuery = (
   watchlistId: number | undefined,
   params?: GetWatchlistItemsParams,
@@ -182,7 +168,6 @@ export const useWatchlistItemsQuery = (
         jellyfinToken: api.accessToken,
       });
 
-      // Get watchlist item IDs from Streamystats
       const watchlistDetail = await streamystatsApi.getWatchlistItemIds({
         watchlistId,
         jellyfinServerId,
@@ -193,7 +178,6 @@ export const useWatchlistItemsQuery = (
         return [];
       }
 
-      // Fetch full item details from Jellyfin
       const response = await getLibraryApi(api).getItems({
         userId: user.Id,
         ids: itemIds,
@@ -218,9 +202,7 @@ export const useWatchlistItemsQuery = (
   });
 };
 
-/**
- * Hook to get the user's own watchlists only (for add-to-watchlist picker)
- */
+/** The user's own watchlists, for the add-to-watchlist picker. */
 export const useMyWatchlistsQuery = () => {
   const user = useAtomValue(userAtom);
   const { data: allWatchlists, ...rest } = useWatchlistsQuery();
@@ -236,9 +218,6 @@ export const useMyWatchlistsQuery = () => {
   };
 };
 
-/**
- * Hook to check which of the user's watchlists contain a specific item
- */
 export const useItemInWatchlists = (itemId: string | undefined) => {
   const { data: myWatchlists } = useMyWatchlistsQuery();
   const api = useAtomValue(apiAtom);
@@ -270,7 +249,6 @@ export const useItemInWatchlists = (itemId: string | undefined) => {
         jellyfinToken: api.accessToken,
       });
 
-      // Check each watchlist to see if it contains the item
       const watchlistsContainingItem: number[] = [];
 
       for (const watchlist of myWatchlists) {
@@ -283,7 +261,7 @@ export const useItemInWatchlists = (itemId: string | undefined) => {
             watchlistsContainingItem.push(watchlist.id);
           }
         } catch {
-          // Ignore errors for individual watchlists
+          // One failing watchlist does not fail the others.
         }
       }
 

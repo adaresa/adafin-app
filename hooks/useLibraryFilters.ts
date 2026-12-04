@@ -29,25 +29,12 @@ export interface LibraryFilters {
 }
 
 /**
- * The filters a library or collection screen queries with, or null while it
- * has none of its own yet.
- *
- * The filter atoms are global, and a screen only writes its selection into
- * them in its focus effect. Read directly, they hand a screen whatever was
- * there before that effect ran: the atoms' initial values on the first library
- * of a session, the previous library's genres, years and sort after that. The
- * screen queried with those, then again with its own a moment later, so every
- * library opened cost the server two item queries, one of them for another
- * library's filters. The same happened to a library left mounted under the
- * one opened on top of it.
- *
- * So the atoms are only followed while filterOwnerAtom names this screen. When
- * another screen takes them over, the last selection this one held is kept.
- *
- * The screen puts its name there itself, in the focus effect that writes its
- * selection. It comes off again here when the screen unmounts: a later visit
- * to the same library is a new screen with the same id, and has to wait for
- * its own focus effect like any other.
+ * The filters a library or collection screen queries with, or null until it
+ * has its own. The filter atoms are global and a screen writes them only in
+ * its focus effect, so read directly they hand it the previous library's
+ * filters and cost an extra item query. The atoms are followed only while
+ * filterOwnerAtom names this screen; the screen sets that in its focus effect
+ * and it is cleared here on unmount.
  */
 export const useLibraryFilters = (screenId: string): LibraryFilters | null => {
   const owner = useAtomValue(filterOwnerAtom);
@@ -99,9 +86,8 @@ export const useLibraryFilters = (screenId: string): LibraryFilters | null => {
     [screenId, setOwner],
   );
 
-  // Set while rendering rather than in an effect: an effect would leave one
-  // render where the screen holds the atoms and still queries with the
-  // selection it kept from before.
+  // While rendering: an effect would leave one render querying with the
+  // selection kept from before.
   if (owner === screenId) {
     if (own?.screenId !== screenId || own.filters !== shared) {
       setOwn({ screenId, filters: shared });

@@ -22,7 +22,6 @@ export const useItemQuery = (
   const [user] = useAtom(userAtom);
   const { getDownloadedItemById } = useDownload();
 
-  // Calculate final fields: use excludeFields if provided, otherwise use fields
   const finalFields = excludeFields
     ? Object.values(ItemFields).filter(
         (field) => !excludeFields.includes(field),
@@ -34,8 +33,7 @@ export const useItemQuery = (
     queryFn: async () => {
       if (!itemId) throw new Error("Item ID is required");
 
-      // null, never undefined: React Query treats a queryFn that resolves
-      // undefined as an error ("<key> data is undefined" thrown at the user).
+      // null, never undefined: React Query takes undefined data for an error.
       if (isOffline) {
         return getDownloadedItemById(itemId)?.item ?? null;
       }

@@ -20,7 +20,6 @@ export function useTVUserSwitchModal() {
       currentUserId: string,
       options: UseTVUserSwitchModalOptions,
     ) => {
-      // Need at least 2 accounts (current + at least one other)
       if (server.accounts.length < 2) {
         return;
       }

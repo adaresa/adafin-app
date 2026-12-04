@@ -24,15 +24,9 @@ import {
 } from "@/utils/atoms/filters";
 
 /**
- * Single source of truth for the library filter bar's reset action and its
- * visibility. The mobile ResetFiltersButton and the TV filter header both use
- * this so they can't drift: sort and order used to be reset on neither path, so
- * the reset (X) never reflected a changed sort.
- *
- * A reset clears the active filters AND the library's saved preferences (sort,
- * order, filterBy, genres, official ratings, years, tags, audio and subtitle languages);
- * otherwise the stored preference resurfaces when the screen's focus effect
- * re-applies it the next time the screen gains focus.
+ * The library filter bar's reset action and visibility, for the phone and TV
+ * bars alike. Also clears the library's saved preferences, which the focus
+ * effect would otherwise apply again.
  */
 export const useFilterReset = (libraryId: string) => {
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
@@ -62,8 +56,7 @@ export const useFilterReset = (libraryId: string) => {
     subtitleLanguagePreferenceAtom,
   );
 
-  // SortName / Ascending is the baseline a library opens with (the mount-effect
-  // fallback), so any other value counts as an active, resettable sort.
+  // SortName / Ascending is what a library opens with.
   const hasActiveFilters =
     selectedGenres.length > 0 ||
     selectedOfficialRatings.length > 0 ||

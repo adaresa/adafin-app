@@ -36,10 +36,8 @@ interface UseSegmentSkipperReturn {
 }
 
 /**
- * Generic hook for a single media segment type (intro, outro, recap, commercial, preview).
- * Reports the segment currently under the playhead, its skip mode, and a skip action.
- * Auto-skip is NOT performed here: the consumer drives it from the priority-resolved
- * active segment so overlapping segments can't trigger competing seeks.
+ * One media segment type: the segment under the playhead, its skip mode and a
+ * skip action. No auto-skip here: useMediaSegments drives it for all types.
  */
 export const useSegmentSkipper = ({
   segments,
@@ -51,8 +49,7 @@ export const useSegmentSkipper = ({
   const { settings } = useSettings();
   const haptic = useHaptic();
 
-  // Mirror the declared default rather than "none": settings is only missing
-  // while it loads, and hiding the button there would contradict defaultValues.
+  // The declared default, not "none": settings is only missing while loading.
   const skipMode: SegmentSkipMode =
     settings?.[SEGMENT_TO_SETTING[segmentType]] ?? "ask";
 
@@ -64,9 +61,8 @@ export const useSegmentSkipper = ({
     [segments, currentTime],
   );
 
-  // Refs keep skipSegment's identity stable across seek/haptic changes
-  // (haptic is unstable when disabled), so the consumer's auto-skip effect
-  // doesn't re-fire spuriously.
+  // Stable skipSegment (haptic is unstable when disabled), so the auto-skip
+  // effect doesn't re-fire.
   const seekRef = useRef(seek);
   const hapticRef = useRef(haptic);
   useEffect(() => {
@@ -78,9 +74,8 @@ export const useSegmentSkipper = ({
     (useHaptics = true) => {
       if (!currentSegment || skipMode === "none") return;
 
-      // Outro endTime sometimes exceeds the actual file duration. Keep a 2s
-      // buffer so the player's natural end-of-video flow (next-episode
-      // countdown, etc.) still fires instead of stalling at the exact end.
+      // Outro ends can exceed the file duration: stop 2s short so the
+      // end-of-video flow (next-episode countdown) still fires.
       let target = currentSegment.endTime;
       if (
         segmentType === "Outro" &&
@@ -89,9 +84,7 @@ export const useSegmentSkipper = ({
         target >= totalDuration
       ) {
         target = Math.max(0, totalDuration - 2);
-        // Deep inside such an outro the clamped target sits behind the
-        // playhead, and seeking there would rewind. Nothing left to skip, so
-        // let playback run into the end-of-video flow on its own.
+        // Deep in such an outro the target is behind the playhead: don't rewind.
         if (target <= currentTime) return;
       }
 

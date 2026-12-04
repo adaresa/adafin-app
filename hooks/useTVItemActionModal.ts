@@ -13,10 +13,8 @@ export const useTVItemActionModal = () => {
   const { markItemPlayed, markItemUnplayed } = usePlaybackManager();
   const invalidatePlaybackProgressCache = useInvalidatePlaybackProgressCache();
 
-  // usePlaybackManager and useInvalidatePlaybackProgressCache return new
-  // functions on every render. Read through a ref, they leave showItemActions
-  // stable, so the memoized TV rows and cards it is passed to don't re-render
-  // with every render of the screen that owns it.
+  // These hooks return new functions every render: through a ref,
+  // showItemActions stays stable for the memoized TV rows and cards.
   const latest = useRef({
     markItemPlayed,
     markItemUnplayed,
@@ -54,7 +52,6 @@ export const useTVItemActionModal = () => {
           onPress: async () => {
             if (!item.Id) return;
 
-            // Optimistic update
             queryClient.setQueriesData<BaseItemDto | null | undefined>(
               { queryKey: ["item", item.Id] },
               (old) => {
@@ -79,8 +76,7 @@ export const useTVItemActionModal = () => {
                 await markItemUnplayed(item.Id);
               }
             } catch (error) {
-              // Revert on failure — and report it, since the user gets no
-              // other signal that the action didn't stick.
+              // Reported: the user gets no other sign it didn't stick.
               writeErrorLog("Marking item played/unplayed failed", error);
               queryClient.invalidateQueries({
                 queryKey: ["item", item.Id],

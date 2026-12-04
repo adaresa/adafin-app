@@ -12,9 +12,8 @@ import {
 import { Orientation } from "../packages/expo-screen-orientation.tv";
 
 /**
- * The orientation the window is laid out in. The native module has nothing to
- * report until it has seen an orientation, and a simulator that is never
- * rotated never shows it one, but the window always has a shape.
+ * The window's orientation: the module reports nothing until it has seen one,
+ * and a never-rotated simulator shows it none.
  */
 const windowOrientationLock =
   (): (typeof OrientationLock)[keyof typeof OrientationLock] => {
@@ -43,8 +42,7 @@ const orientationToOrientationLock = (
 };
 
 export const useOrientation = () => {
-  // The module answers a render after mount: start from the window, so a page
-  // sized by the orientation does not open in the wrong layout meanwhile.
+  // The module answers a render after mount: start from the window.
   const [orientation, setOrientation] = useState(() =>
     Platform.isTV ? OrientationLock.LANDSCAPE : windowOrientationLock(),
   );

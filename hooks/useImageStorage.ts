@@ -12,7 +12,6 @@ const useImageStorage = () => {
   const api = useAtomValue(apiAtom);
   const saveBase64Image = useCallback(async (base64: string, key: string) => {
     try {
-      // Save the base64 string to storage
       storage.set(key, base64);
     } catch (error) {
       console.error("Error saving image:", error);
@@ -20,10 +19,7 @@ const useImageStorage = () => {
     }
   }, []);
 
-  /**
-   * expo-file-system instead of fetch+Blob+FileReader: the latter silently
-   * resolves to an empty payload under RN's New Architecture.
-   */
+  /** Not fetch+Blob+FileReader: under the New Architecture it reads empty. */
   const image2Base64 = useCallback(
     async (url?: string | null) => {
       if (!url) return null;
@@ -73,10 +69,8 @@ const useImageStorage = () => {
 
   const loadImage = useCallback(async (key: string) => {
     try {
-      // Retrieve the base64 string from storage
       const base64Image = storage.getString(key);
       if (base64Image !== null) {
-        // Set the loaded image state
         return `data:image/jpeg;base64,${base64Image}`;
       }
       return null;

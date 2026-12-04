@@ -10,21 +10,18 @@ const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 /** Wikidata property for an IMDb ID — the bridge from a Jellyfin item. */
 const P_IMDB_ID = "P345";
 
-/** Awards do not change. Refetching them is pure waste. */
 const STALE_TIME_MS = 24 * 60 * 60 * 1000;
 
 /** Wikimedia asks that clients identify themselves. */
 const USER_AGENT = `${ADAFIN_CLIENT_NAME} (${ADAFIN_SOURCE_URL})`;
 
 const SEARCH_TIMEOUT_MS = 15000;
-/** The awards query walks award statements and is routinely slower. */
 const SPARQL_TIMEOUT_MS = 30000;
 
 const DEFAULT_RETRY_DELAY_MS = 2000;
 /** Wikimedia's Retry-After can be generous; do not sit on a query forever. */
 const MAX_RETRY_DELAY_MS = 60000;
 
-/** An error carrying how long Wikidata asked us to wait, when it said. */
 interface WikidataError extends Error {
   retryAfterMs?: number;
 }
@@ -32,35 +29,28 @@ interface WikidataError extends Error {
 function wikidataError(message: string, retryAfterMs?: number): WikidataError {
   const error: WikidataError = new Error(message);
   error.retryAfterMs = retryAfterMs;
-  // The badge is decoration and Wikidata is a third party the user can't do
-  // anything about: 429s are Wikimedia throttling by design, 403s its UA
-  // policy. Failures still propagate for React Query's Retry-After retry.
+  // A decoration from a third party: 429s are Wikimedia throttling, 403s its
+  // UA policy. Still thrown, for React Query's Retry-After retry.
   return markExpectedError(error);
 }
 
-/** Parse a Retry-After header given in seconds. */
 function retryAfterMs(response: Response): number | undefined {
   const seconds = Number(response.headers.get("retry-after"));
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined;
 }
 
 export interface WikidataAwards {
-  /** Total awards won, across every award body Wikidata knows about. */
+  /** Across every award body Wikidata knows about. */
   wins: number;
-  /** Total nominations that did not become wins. */
+  /** Nominations that did not become wins. */
   nominations: number;
-  /** Of those wins, how many are Academy Awards. */
   oscarWins: number;
-  /** Of those nominations, how many are Academy Awards. */
   oscarNominations: number;
 }
 
 /**
- * Both Wikidata endpoints throw rather than return null on failure, and that
- * distinction carries weight: a dropped response must not be read as "this
- * title won nothing". Wikimedia throttles bursts, and swallowing that would
- * silently under-report awards. Failures propagate so React Query can retry;
- * only a genuine absence of data returns null.
+ * Throws on failure rather than answering null: a throttled response must not
+ * read as "this title won nothing". Only a real absence of data is null.
  */
 async function fetchWithTimeout(
   url: string,
@@ -77,7 +67,6 @@ async function fetchWithTimeout(
       signal: controller.signal,
     });
     if (!response.ok) {
-      // Wikimedia throttles bursts with a 429 and a Retry-After in seconds.
       throw wikidataError(
         `Wikidata responded ${response.status}`,
         retryAfterMs(response),
@@ -89,7 +78,6 @@ async function fetchWithTimeout(
   }
 }
 
-/** Find the Wikidata item that carries this IMDb id, if there is one. */
 async function findEntityId(imdbId: string): Promise<string | null> {
   const params = new URLSearchParams({
     action: "query",
@@ -115,14 +103,10 @@ async function findEntityId(imdbId: string): Promise<string | null> {
 }
 
 /**
- * Every award tied to this title, won or nominated, flagged for Oscar-ness.
- *
- * The two `pq:P1686` ("for work") branches are what make the counts match what
- * people expect. Most craft Oscars — cinematography, editing, score — are
- * recorded against the person who won them rather than the film, so reading
- * only the film's own statements reports Dune as winning nothing when it won
- * six. Oscar-ness is decided structurally, by the category being part of or an
- * instance of the Academy Awards, rather than by matching label text.
+ * Every award tied to this title, won or nominated. The `pq:P1686` ("for
+ * work") branches count the craft Oscars recorded against the person rather
+ * than the film. Oscar-ness is structural (part of or instance of the Academy
+ * Awards), not label matching.
  */
 const awardsQuery = (
   entityId: string,
@@ -145,8 +129,7 @@ async function fetchWikidataAwards(
 ): Promise<WikidataAwards | null> {
   const entityId = await findEntityId(imdbId);
   if (!entityId) return null;
-  // The id goes straight into a query, so refuse anything that is not the
-  // Q-number the search is supposed to return.
+  // The id goes straight into a query: only a Q-number.
   if (!/^Q\d+$/.test(entityId)) return null;
 
   const params = new URLSearchParams({ query: awardsQuery(entityId) });
@@ -167,8 +150,7 @@ async function fetchWikidataAwards(
     if (row.type?.value === "won") won.add(award);
     else if (row.type?.value === "nom") nominated.add(award);
   }
-  // Wikidata often records both the nomination and the win for the same award.
-  // Counting it twice would read as an extra nomination that never happened.
+  // Wikidata often records both the nomination and the win.
   for (const award of won) nominated.delete(award);
 
   if (won.size === 0 && nominated.size === 0) return null;
@@ -185,22 +167,15 @@ async function fetchWikidataAwards(
 }
 
 /**
- * Award and Oscar status for an item, from Wikidata.
- *
- * Silent by design — it returns null rather than surfacing an error, because
- * this is decoration on a detail page. It stays null when the lookup is turned
- * off, when Jellyfin has no IMDb id for the item, when Wikidata has no matching
- * item or records no awards for it, or when a request fails.
+ * Award and Oscar status for an item, from Wikidata. Null rather than an error
+ * when the lookup is off, there is no IMDb id or award, or a request fails.
  */
 export function useWikidataAwards(item?: BaseItemDto | null) {
   const { settings } = useSettings();
 
   const imdbId = item?.ProviderIds?.Imdb;
-  // Awards only mean anything for a whole title, not a single episode.
   const isSupportedType = item?.Type === "Movie" || item?.Type === "Series";
-  // This is the only thing that reaches Wikidata, so turning the setting off
-  // stops the request rather than just hiding the badge. Treated as on unless
-  // explicitly false, so an older stored settings blob keeps working.
+  // Off stops the request, not just the badge. Unset counts as on.
   const lookupEnabled = settings?.wikidataAwardsEnabled !== false;
   const enabled = Boolean(lookupEnabled && imdbId && isSupportedType);
 
@@ -208,10 +183,8 @@ export function useWikidataAwards(item?: BaseItemDto | null) {
     queryKey: ["wikidata", "awards", imdbId],
     enabled,
     staleTime: STALE_TIME_MS,
-    // Wikimedia throttles bursts, so give a failed lookup one more go before
-    // giving up — waiting as long as it asked us to, since retrying sooner
-    // just earns another 429. A title with no awards resolves to null
-    // successfully and is never retried.
+    // One retry, after the Retry-After Wikimedia asked for. No awards is a
+    // successful null, never retried.
     retry: 1,
     retryDelay: (_attempt, error: WikidataError) =>
       Math.min(
@@ -221,8 +194,6 @@ export function useWikidataAwards(item?: BaseItemDto | null) {
     queryFn: () => fetchWikidataAwards(imdbId as string),
   });
 
-  // `enabled: false` stops the next request but still hands back anything
-  // already cached, so turning the setting off would otherwise leave the badge
-  // on screen for every title looked up beforehand.
+  // `enabled: false` still returns cached data, so the badge would stay up.
   return lookupEnabled ? (data ?? null) : null;
 }

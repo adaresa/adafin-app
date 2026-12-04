@@ -5,8 +5,7 @@ import { atom, useAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
-// Shared atom to store favorite status across all components
-// Maps itemId -> isFavorite
+// itemId -> isFavorite, shared by every component.
 const favoritesAtom = atom<Record<string, boolean>>({});
 
 export const useFavorite = (item: BaseItemDto) => {
@@ -17,12 +16,10 @@ export const useFavorite = (item: BaseItemDto) => {
 
   const itemId = item.Id ?? "";
 
-  // Get current favorite status from shared state, falling back to item data
   const isFavorite = itemId
     ? (favorites[itemId] ?? item.UserData?.IsFavorite)
     : item.UserData?.IsFavorite;
 
-  // Update shared state when item data changes
   useEffect(() => {
     if (itemId && item.UserData?.IsFavorite !== undefined) {
       setFavorites((prev) => ({
@@ -32,7 +29,6 @@ export const useFavorite = (item: BaseItemDto) => {
     }
   }, [itemId, item.UserData?.IsFavorite, setFavorites]);
 
-  // Helper to update favorite status in shared state
   const setIsFavorite = useCallback(
     (value: boolean | undefined) => {
       if (!itemId) return;
@@ -46,12 +42,11 @@ export const useFavorite = (item: BaseItemDto) => {
     [itemId, setFavorites],
   );
 
-  // Use refs to avoid stale closure issues in mutationFn
+  // Read by mutationFn, which would otherwise close over stale values.
   const itemRef = useRef(item);
   const apiRef = useRef(api);
   const userRef = useRef(user);
 
-  // Keep refs updated
   useEffect(() => {
     itemRef.current = item;
   }, [item]);

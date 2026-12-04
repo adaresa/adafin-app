@@ -6,7 +6,7 @@ import {
 } from "@/utils/atoms/tvLibrarySheet";
 import { store } from "@/utils/store";
 
-/** Opens the TV library sheet, a navigation based modal like every TV modal. */
+/** Opens the TV library sheet, a navigation-based modal. */
 export const useTVLibrarySheet = () => {
   const router = useRouter();
 

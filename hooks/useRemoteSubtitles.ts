@@ -38,9 +38,7 @@ export interface SubtitleSearchResult {
   hearingImpaired?: boolean;
   aiTranslated?: boolean;
   machineTranslated?: boolean;
-  /** For OpenSubtitles: file ID to download */
   fileId?: number;
-  /** Source: 'jellyfin' or 'opensubtitles' */
   source: "jellyfin" | "opensubtitles";
 }
 
@@ -50,9 +48,6 @@ interface UseRemoteSubtitlesOptions {
   mediaSourceId?: string | null;
 }
 
-/**
- * Convert Jellyfin RemoteSubtitleInfo to unified SubtitleSearchResult
- */
 function jellyfinToResult(sub: RemoteSubtitleInfo): SubtitleSearchResult {
   return {
     id: sub.Id ?? "",
@@ -70,9 +65,6 @@ function jellyfinToResult(sub: RemoteSubtitleInfo): SubtitleSearchResult {
   };
 }
 
-/**
- * Convert OpenSubtitles result to unified SubtitleSearchResult
- */
 function openSubtitlesToResult(
   sub: OpenSubtitlesResult,
 ): SubtitleSearchResult | null {
@@ -98,10 +90,8 @@ function openSubtitlesToResult(
 }
 
 /**
- * Hook for searching and downloading remote subtitles
- *
- * Primary: Uses Jellyfin's subtitle API (server-side OpenSubtitles plugin)
- * Fallback: Direct OpenSubtitles API when server has no provider
+ * Searches and downloads remote subtitles through Jellyfin's subtitle API,
+ * falling back to OpenSubtitles directly when the server has no provider.
  */
 export function useRemoteSubtitles({
   itemId,
@@ -117,18 +107,13 @@ export function useRemoteSubtitles({
       ? undefined
       : settings.openSubtitlesApiKey?.trim();
 
-  // Check if we can use OpenSubtitles fallback
   const hasOpenSubtitlesApiKey = Boolean(openSubtitlesApiKey);
 
-  // Create OpenSubtitles API client when API key is available
   const openSubtitlesApi = useMemo(() => {
     if (!openSubtitlesApiKey) return null;
     return new OpenSubtitlesApi(openSubtitlesApiKey);
   }, [openSubtitlesApiKey]);
 
-  /**
-   * Search for subtitles via Jellyfin API
-   */
   const searchJellyfin = useCallback(
     async (language: string): Promise<SubtitleSearchResult[]> => {
       if (!api) throw new Error("API not available");
@@ -144,19 +129,14 @@ export function useRemoteSubtitles({
     [api, itemId],
   );
 
-  /**
-   * Search for subtitles via OpenSubtitles direct API
-   */
   const searchOpenSubtitles = useCallback(
     async (language: string): Promise<SubtitleSearchResult[]> => {
       if (!openSubtitlesApi) {
         throw new Error("OpenSubtitles API key not configured");
       }
 
-      // Get IMDB ID from item if available
       const imdbId = item.ProviderIds?.Imdb;
 
-      // Build search params
       const params: Parameters<OpenSubtitlesApi["search"]>[0] = {
         languages: language,
       };
@@ -164,12 +144,10 @@ export function useRemoteSubtitles({
       if (imdbId) {
         params.imdbId = imdbId;
       } else {
-        // Fall back to title search
         params.query = item.Name || "";
         params.year = item.ProductionYear || undefined;
       }
 
-      // For TV episodes, add season/episode info
       if (item.Type === "Episode") {
         params.seasonNumber = item.ParentIndexNumber || undefined;
         params.episodeNumber = item.IndexNumber || undefined;
@@ -184,9 +162,7 @@ export function useRemoteSubtitles({
     [openSubtitlesApi, item],
   );
 
-  /**
-   * Download subtitle via Jellyfin API (saves to server library)
-   */
+  /** Saves the subtitle to the server's library. */
   const downloadJellyfin = useCallback(
     async (subtitleId: string): Promise<void> => {
       if (!api) throw new Error("API not available");
@@ -201,12 +177,9 @@ export function useRemoteSubtitles({
   );
 
   /**
-   * Download subtitle via OpenSubtitles API (returns local file path)
-   *
-   * On TV: Downloads to cache directory and persists metadata in MMKV
-   * On mobile: Downloads to cache directory (ephemeral, no persistence)
-   *
-   * Uses a flat filename structure with itemId prefix to avoid tvOS permission issues
+   * Returns a local file in the cache directory (tvOS has permission issues
+   * with documents). TV prefixes the name with the item id and persists the
+   * metadata in MMKV; the phone keeps it for the session only.
    */
   const downloadOpenSubtitles = useCallback(
     async (
@@ -217,42 +190,32 @@ export function useRemoteSubtitles({
         throw new Error("OpenSubtitles API key not configured");
       }
 
-      // Get download link
       const response = await openSubtitlesApi.download(fileId);
-      // The name is OpenSubtitles' to choose, and whatever sits at the destination is deleted
-      // before the write: only its last segment is used, so the file stays in the cache.
+      // OpenSubtitles picks the name, and the destination is deleted before the
+      // write: only its last segment is used, so the file stays in the cache.
       const suggestedFileName = response.file_name?.split(/[/\\]/).pop();
       const originalFileName = isPlainFileName(suggestedFileName)
         ? suggestedFileName
         : `subtitle_${fileId}.srt`;
 
-      // Use cache directory for both platforms (tvOS has permission issues with documents)
-      // TV: Uses itemId prefix for organization and persists metadata
-      // Mobile: Simple filename, no persistence
       const subtitlesDir = new Directory(Paths.cache, "streamyfin-subtitles");
 
-      // Ensure directory exists
       if (!subtitlesDir.exists) {
         subtitlesDir.create();
       }
 
-      // TV: Prefix filename with itemId for organization
-      // Mobile: Use original filename
       const fileName = Platform.isTV
         ? `${safeNamePart(itemId)}_${originalFileName}`
         : originalFileName;
 
-      // Create file and download
       const destination = new File(subtitlesDir, fileName);
 
-      // Delete existing file if it exists (re-download)
       if (destination.exists) {
         destination.delete();
       }
 
       await File.downloadFileAsync(response.link, destination);
 
-      // TV: Persist metadata for future sessions
       if (Platform.isTV) {
         const subtitleMetadata: DownloadedSubtitle = {
           id: result.id,
@@ -273,9 +236,6 @@ export function useRemoteSubtitles({
     [openSubtitlesApi, itemId],
   );
 
-  /**
-   * Search mutation - tries Jellyfin first, falls back to OpenSubtitles
-   */
   const searchMutation = useMutation({
     mutationFn: async ({
       language,
@@ -284,30 +244,25 @@ export function useRemoteSubtitles({
       language: string;
       preferOpenSubtitles?: boolean;
     }) => {
-      // If user prefers OpenSubtitles and has API key, use it
       if (preferOpenSubtitles && hasOpenSubtitlesApiKey) {
         return searchOpenSubtitles(language);
       }
 
-      // A user without the subtitle management permission gets a 403 from
-      // the server's search. That is an answer about the account, not a
-      // failure: don't ask, and say so unless the client-side lookup can
-      // take over.
+      // Without the subtitle management permission the server's search is a
+      // 403, an answer about the account: don't ask.
       if (!canSearchServerSubtitles(user)) {
         if (hasOpenSubtitlesApiKey) return searchOpenSubtitles(language);
         throw markExpectedError(new SubtitleSearchNotAllowedError());
       }
 
-      // Try Jellyfin first
       try {
         const results = await searchJellyfin(language);
-        // If no results and we have OpenSubtitles fallback, try it
         if (results.length === 0 && hasOpenSubtitlesApiKey) {
           return searchOpenSubtitles(language);
         }
         return results;
       } catch (error) {
-        // If Jellyfin fails (no provider configured) and we have fallback, use it
+        // No provider configured on the server.
         if (hasOpenSubtitlesApiKey) {
           return searchOpenSubtitles(language);
         }
@@ -320,9 +275,6 @@ export function useRemoteSubtitles({
     },
   });
 
-  /**
-   * Download mutation
-   */
   const downloadMutation = useMutation({
     mutationFn: async (result: SubtitleSearchResult) => {
       if (result.source === "jellyfin") {
@@ -341,7 +293,6 @@ export function useRemoteSubtitles({
   });
 
   return {
-    // State
     hasOpenSubtitlesApiKey,
     isSearching: searchMutation.isPending,
     isDownloading: downloadMutation.isPending,
@@ -349,7 +300,6 @@ export function useRemoteSubtitles({
     downloadError: downloadMutation.error,
     searchResults: searchMutation.data,
 
-    // Actions
     search: searchMutation.mutate,
     searchAsync: searchMutation.mutateAsync,
     download: downloadMutation.mutate,

@@ -27,9 +27,6 @@ import { storage } from "@/utils/mmkv";
 import { offerSettingsLinkOnce } from "@/utils/notificationPermissions";
 import { isPlainTap, notificationRoute } from "@/utils/notificationRoute";
 
-/**
- * Asks for notifications once per install, and says whether they are allowed.
- */
 const checkAndRequestPermissions = async (Notifications: any) => {
   try {
     const hasAskedBefore = storage.getString(PERMISSION_ASKED_KEY);
@@ -48,7 +45,6 @@ const checkAndRequestPermissions = async (Notifications: any) => {
       }
       storage.set(PERMISSION_ASKED_KEY, "true");
     } else {
-      // Already asked before, check current status
       const { status } = await Notifications.getPermissionsAsync();
       granted = status === "granted";
       if (granted && Platform.OS === "ios") {
@@ -75,18 +71,10 @@ const checkAndRequestPermissions = async (Notifications: any) => {
 };
 
 /**
- * Listens for notifications from mount on, and registers this device for them.
- * Returns the Expo push token once it is known.
- *
- * The listeners are registered once on mount and never re-added: a response
- * must never be missed. The registration runs in the effect, not after the
- * first paint: React Native's `InteractionManager` runs its task through
- * `setImmediate`, which is a microtask, so deferring through it changes
- * nothing. It re-runs for a different user or a changed admin flag only, not
- * for each new `user` object: `userAtom` takes a new object with the same Id
- * twice per launch. The push token is fetched once per mount of the hook, not
- * per process. A failed fetch is retried only when the user or the admin flag
- * changes.
+ * Listens for notifications from mount on and registers this device; returns
+ * the Expo push token once known. Listeners are added once, so no response is
+ * missed. The registration re-runs for another user or admin flag only:
+ * `userAtom` takes a new object with the same Id twice per launch.
  */
 export const useNotificationRegistration = (): ExpoPushToken | undefined => {
   const user = useAtomValue(userAtom);
@@ -100,8 +88,7 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
 
   const [expoPushToken, setExpoPushToken] = useState<ExpoPushToken>();
   const tokenFetch = useRef<"idle" | "pending" | "done">("idle");
-  // A newer registration run supersedes one still awaiting: only the latest
-  // may register or unregister the sessions task.
+  // Only the latest run may register or unregister the sessions task.
   const registrationRunRef = useRef(0);
 
   useEffect(() => {
@@ -111,9 +98,8 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
     const received: EventSubscription =
       Notifications.addNotificationReceivedListener(
         (notification: Notification) => {
-          // Log only the title — serializing the whole notification touches
-          // the deprecated dataString getter (deprecation warning) and dumps
-          // noisy payloads into the console.
+          // Only the title: the whole notification hits the deprecated
+          // dataString getter.
           console.log(
             "Notification received while app running:",
             notification.request.content.title,
@@ -124,11 +110,10 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
     const response: EventSubscription =
       Notifications.addNotificationResponseReceivedListener(
         (response: NotificationResponse) => {
-          // A button is carried out by useNotificationActions, and opens nothing.
+          // Buttons are useNotificationActions' and open nothing.
           if (!isPlainTap(response, Notifications.DEFAULT_ACTION_IDENTIFIER)) {
             return;
           }
-          // Currently the notifications supported by the plugin will send data for deep links.
           const { title, data } = response.notification.request.content;
           writeInfoLog(`Notification ${title} opened`, data);
 
@@ -141,11 +126,9 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
         },
       );
 
-    // The device push token can roll while the app runs, and the Expo token
-    // built from the old one stops delivering. Only a roll: the native side
-    // also emits the token the registration below asked for, and Android hands
-    // over a new FCM token whatever the permission says, so the listener
-    // refreshes nothing until the registration got a token.
+    // The device token can roll while the app runs, and the old Expo token
+    // stops delivering. The native side also emits the token the registration
+    // asked for, so this refreshes nothing until that got a token.
     const pushToken: EventSubscription = Notifications.addPushTokenListener(
       (devicePushToken: DevicePushToken) => {
         if (tokenFetch.current !== "done") return;
@@ -176,9 +159,8 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
 
     const registerNotifications = async () => {
       const run = ++registrationRunRef.current;
-      // The task survives an admin signing out or switching to a non-admin
-      // account, and would keep polling sessions under the wrong one. Before
-      // the permission check: a revoked permission must not keep it running.
+      // The task would keep polling sessions under a non-admin account.
+      // Before the permission check: a revoked permission must not keep it.
       if (!isAdministrator) {
         void unregisterBackgroundFetchAsyncSessions().then((unregistered) => {
           if (!unregistered) {
@@ -191,7 +173,6 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
           name: "default",
         });
 
-        // Create dedicated channel for download notifications
         await Notifications.setNotificationChannelAsync("downloads", {
           name: "Downloads",
           importance: Notifications.AndroidImportance.DEFAULT,
@@ -202,8 +183,7 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
 
       const granted = await checkAndRequestPermissions(Notifications);
       if (!granted) {
-        // The task only sets the app badge, which shows nothing without the
-        // permission, and it would keep polling sessions in the background.
+        // Without the permission the badge shows nothing; don't poll for it.
         if (isAdministrator && run === registrationRunRef.current) {
           void unregisterBackgroundFetchAsyncSessions();
         }
@@ -212,23 +192,19 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
         );
         return;
       }
-      // A newer run started while the permission check was out: it owns
-      // whatever comes next.
       if (run !== registrationRunRef.current) return;
 
       if (isAdministrator) {
         await registerBackgroundFetchAsyncSessions();
       }
 
-      // only create push token for real devices (pointless for emulators)
       if (Device.isDevice && tokenFetch.current === "idle") {
         tokenFetch.current = "pending";
         Notifications.getExpoPushTokenAsync({
           projectId: EXPO_PROJECT_ID,
         })
           .then((token: ExpoPushToken) => {
-            // The roll listener may already have refreshed it: that token is
-            // newer than the one this fetch was started with.
+            // The roll listener's token is newer than this fetch's.
             if (tokenFetch.current === "done") return;
             if (token) {
               console.log("Expo push token obtained");

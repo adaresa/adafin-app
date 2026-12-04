@@ -2,16 +2,10 @@ import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 /**
- * Presents a BottomSheetModal while `open` is true and dismisses it when
- * `open` goes back to false. Returns the handler to pass to the modal's
- * `onDismiss`.
- *
- * The sheet is only dismissed while it is actually up. A modal told to dismiss
- * when it has nothing on screen, because it was never presented or because the
- * user already swiped it away, stays in the library's "dismissing" state with
- * nothing left to finish it, and from then on ignores every present(). A sheet
- * that mounts closed would never open, and one closed by a swipe would never
- * open again.
+ * Presents a BottomSheetModal while `open` and dismisses it when it goes false;
+ * returns the modal's `onDismiss`. Dismisses only while the sheet is up: told
+ * to dismiss with nothing on screen, the modal stays "dismissing" and ignores
+ * every later present().
  */
 export const useSheetOpenState = (
   sheetRef: RefObject<BottomSheetModal | null>,
@@ -30,8 +24,7 @@ export const useSheetOpenState = (
     }
   }, [open, sheetRef]);
 
-  // The modal reports every dismissal here, its own included. One that
-  // already happened must not be asked for again when `open` follows.
+  // Every dismissal lands here, the modal's own included: not asked again.
   return useCallback(() => {
     presented.current = false;
   }, []);
