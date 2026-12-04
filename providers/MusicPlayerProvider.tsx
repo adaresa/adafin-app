@@ -132,7 +132,7 @@ const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
     setState,
     subscribe,
   );
-  const engine = useEngineCallbacks(env, settings);
+  const engine = useEngineCallbacks(env, settings, reports.reportTrackChanged);
   const remote = receiver.remote;
   const onReceiver = useReceiverControls({
     remote,

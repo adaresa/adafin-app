@@ -6,7 +6,7 @@ const mockContext = {
   setProgress: () => undefined,
   setDuration: () => undefined,
   setIsPlaying: () => undefined,
-  reportProgress: () => undefined,
+  reportProgress: jest.fn(),
   onTrackEnd: () => undefined,
   syncFromTrackPlayer: () => undefined,
   triggerLookahead: () => undefined,
@@ -56,6 +56,7 @@ beforeEach(() => {
   mockHooks.usePlaybackState.mockClear();
   mockHooks.useActiveTrack.mockClear();
   mockHooks.subscribed = [];
+  mockContext.reportProgress.mockClear();
 });
 
 describe("MusicPlaybackEngine", () => {
@@ -94,5 +95,23 @@ describe("MusicPlaybackEngine", () => {
     await screen.rerender(<MusicPlaybackEngine />);
 
     expect(mockHooks.subscribed).toHaveLength(2);
+  });
+
+  // The heartbeat goes every 10 s of position. A new track starts again from 0, and its heartbeats
+  // waited until it passed where the last one had been reported: minutes of the server showing nothing new.
+  test("offers heartbeats again once the position went back, as at a new track", async () => {
+    mockContext.isPlayerReady = true;
+    const at = (position: number) =>
+      mockHooks.useProgress.mockReturnValue({ position, duration: 300 });
+    at(200);
+    const screen = await render(<MusicPlaybackEngine />);
+    expect(mockContext.reportProgress).toHaveBeenCalledTimes(1);
+
+    at(0);
+    await screen.rerender(<MusicPlaybackEngine />);
+    at(10);
+    await screen.rerender(<MusicPlaybackEngine />);
+
+    expect(mockContext.reportProgress).toHaveBeenCalledTimes(2);
   });
 });

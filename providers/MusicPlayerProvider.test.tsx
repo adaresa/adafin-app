@@ -2912,8 +2912,8 @@ describe("MusicPlayerProvider and the server's reports of a play on the phone", 
     expect(reports(PROGRESS_URL)[before]).toMatchObject({ IsPaused: true });
   });
 
-  // A skip reports the track it leaves stopped, and the next one plays on with its heartbeats and no start of its
-  // own: the pauses of that one are reported too.
+  // A skip reports the track it leaves stopped, and the next one's start comes with the native track change, which
+  // this spec leaves out: the pauses of that one are reported all the same.
   test.each([
     ["next", (p: Player) => p.next(), "t1"],
     ["previous", (p: Player) => p.previous(), "t4"],
@@ -3003,5 +3003,111 @@ describe("MusicPlayerProvider and the position as it moves", () => {
     ] as const) {
       expect(player[name]).toBe(before[name]);
     }
+  });
+});
+
+// The native player moves to the next track by itself at a track's end, and on a lock screen or headset press. The
+// app only hears it through the engine's sync.
+describe("MusicPlayerProvider and the track the native player moves to", () => {
+  /** The native player's track change, as the engine passes it on. */
+  const nativeMovesTo = async (index: number) => {
+    mockNative.activeIndex = index;
+    await run((p) => p.syncFromTrackPlayer());
+    await settleRequests();
+  };
+
+  test("a track the player moved on to by itself is reported started, the one that ended stopped", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    expect(nativeIds()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+
+    await nativeMovesTo(1);
+
+    expect(player.currentTrack?.Id).toBe("t1");
+    expect(reports(STOPPED_URL)).toEqual([
+      expect.objectContaining({ ItemId: "t0" }),
+    ]);
+    expect(reports(START_URL)).toEqual([
+      expect.objectContaining({ ItemId: "t0" }),
+      expect.objectContaining({ ItemId: "t1", IsPaused: false }),
+    ]);
+    expect(reports(START_URL)[1].PositionTicks).toBeUndefined();
+  });
+
+  test("the track after that is reported the same way", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+
+    await nativeMovesTo(1);
+    await nativeMovesTo(2);
+
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0", "t1"]);
+    expect(reports(START_URL).map((r) => r.ItemId)).toEqual(["t0", "t1", "t2"]);
+  });
+
+  // The skip reports the track it leaves; the change it causes must not report it a second time.
+  test.each([
+    ["next", (p: Player) => p.next(), 1],
+    ["a jump", (p: Player) => p.jumpToIndex(3), 3],
+  ])("%s reports one stop and one start", async (_, skip, index) => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+
+    await run(skip);
+    await nativeMovesTo(index);
+    await nativeMovesTo(index);
+
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0"]);
+    expect(reports(START_URL).map((r) => r.ItemId)).toEqual([
+      "t0",
+      ALBUM[index].Id,
+    ]);
+  });
+
+  // The native change can reach the engine before the jump reports its own stop.
+  test("a jump whose track change comes first reports the track it leaves once", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    const native = jest.requireMock("react-native-track-player").default;
+    const skip = native.skip;
+    native.skip = async (index: number) => {
+      await skip(index);
+      await player.syncFromTrackPlayer();
+    };
+
+    try {
+      await run((p) => p.jumpToIndex(3));
+    } finally {
+      native.skip = skip;
+    }
+    await settleRequests();
+
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0"]);
+    expect(reports(START_URL).map((r) => r.ItemId)).toEqual(["t0", "t3"]);
+  });
+
+  // The engine's sync may still hold the previous render when the native change of a new queue reaches it.
+  test("a new queue's track change reports no second start", async () => {
+    await mount();
+    await run((p) => p.playQueue(ALBUM, 0));
+    const staleSync = player.syncFromTrackPlayer;
+
+    await run((p) => p.playQueue(ALBUM, 2));
+    await act(async () => staleSync());
+    await run((p) => p.syncFromTrackPlayer());
+    await settleRequests();
+
+    expect(reports(STOPPED_URL).map((r) => r.ItemId)).toEqual(["t0"]);
+    expect(reports(START_URL).map((r) => r.ItemId)).toEqual(["t0", "t2"]);
+  });
+
+  test("a restored queue that was never played reports nothing", async () => {
+    persistQueue(ALBUM, 1);
+    await mount();
+    mockNative.queue = ALBUM.map((t) => ({ id: t.Id! }));
+
+    await nativeMovesTo(2);
+
+    expect(api.mock.history.post).toEqual([]);
   });
 });

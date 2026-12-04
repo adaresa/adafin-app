@@ -18,6 +18,11 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
   const playbackModesRef = useRef(playbackModes);
   playbackModesRef.current = playbackModes;
   const lastReportRef = useRef(0);
+  // The track the server shows the phone playing: a start names it, its stop clears it.
+  const liveRef = useRef<{
+    track: BaseItemDto;
+    sessionId: string | null;
+  } | null>(null);
 
   const reportPlaybackStart = useCallback(
     async (
@@ -28,6 +33,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     ) => {
       if (!api || !userId || !track.Id) return;
       core.phoneSessionOpen.current = true;
+      liveRef.current = { track, sessionId };
 
       try {
         await getSessionApi(api).reportPlaybackStart({
@@ -121,6 +127,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
       sessionId: string | null,
     ) => {
       if (!api || !userId || !track.Id) return;
+      if (liveRef.current?.track.Id === track.Id) liveRef.current = null;
 
       try {
         await getSessionApi(api).reportPlaybackStopped({
@@ -140,6 +147,9 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     (endsSession = false) => {
       if (!state.currentTrack || !state.playSessionId) return;
       if (endsSession) core.phoneSessionOpen.current = false;
+      // The track change got there first and reported this stop already.
+      const live = liveRef.current;
+      if (live && live.track.Id !== state.currentTrack.Id) return;
       reportPlaybackStopped(
         state.currentTrack,
         core.progress.current * 10000000,
@@ -149,8 +159,34 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     [state.currentTrack, state.playSessionId, reportPlaybackStopped, core],
   );
 
+  /**
+   * The native player moved to `track`: at a track's end, from the lock screen,
+   * or after a skip that reported its own stop. The server hears a stop for the
+   * track it still shows and a start for this one, from 0.
+   */
+  const reportTrackChanged = useCallback(
+    (track: BaseItemDto) => {
+      // A new queue reports its own start.
+      if (!core.phoneSessionOpen.current || core.phoneStart.current !== null) {
+        return;
+      }
+      const live = liveRef.current;
+      if (live?.track.Id === track.Id) return;
+      if (live) {
+        reportPlaybackStopped(
+          live.track,
+          core.progress.current * 10000000,
+          live.sessionId,
+        );
+      }
+      reportPlaybackStart(track, state.playSessionId);
+    },
+    [state.playSessionId, reportPlaybackStart, reportPlaybackStopped, core],
+  );
+
   return {
     reportPlaybackStart,
+    reportTrackChanged,
     reportPlaybackProgress,
     reportPlaybackStopped,
     reportCurrentStopped,
