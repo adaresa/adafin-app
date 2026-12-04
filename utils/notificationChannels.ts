@@ -1,9 +1,6 @@
 import { NOTIFICATION_FAMILIES } from "@/constants/Notifications";
 
-/**
- * The Android channels, one per family the plugin sends. The person can tune each in the
- * system settings; once created, only they can change how loud it is.
- */
+// Once a channel exists only the person can change its importance.
 export const NOTIFICATION_CHANNELS = [
   {
     id: NOTIFICATION_FAMILIES.newContent,
@@ -36,7 +33,6 @@ type ChannelApi = {
   AndroidImportance: { DEFAULT: number; HIGH: number };
 };
 
-/** Creates the channels, or renames them in the app's language when they exist. */
 export const createNotificationChannels = async (
   notifications: ChannelApi,
   t: (key: string) => string,

@@ -1,8 +1,3 @@
-/**
- * Jellyfin items as cards: movies, series and episodes. Images go through
- * `resolveItemImageUrl`, so the image convention's fallback chains and sizes
- * hold; taps go where the app's other cards go.
- */
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
@@ -35,16 +30,10 @@ import {
 export interface JellyfinCardOptions {
   api: Api | null | undefined;
   t: TFunction;
-  /**
-   * New units since the last visit. Jellyfin has no such count, so the feed
-   * that knows passes it.
-   */
+  /** Jellyfin has no such count, so the feed that knows passes it. */
   newCount?: number;
-  /** A downloaded copy is on this device. */
   downloaded?: boolean;
-  /** An unstarted unit offered as the next one to play. */
   nextUp?: boolean;
-  /** The widths the card draws its images at, for the request size. */
   posterWidth?: number;
   wideWidth?: number;
 }
@@ -55,11 +44,7 @@ const KINDS: Record<string, { kind: CardKind; media: MediaKind }> = {
   Episode: { kind: "episode", media: "show" },
 };
 
-/**
- * `getItemNavigation` for these three types. It lives in
- * TouchableItemRouter, whose imports reach the whole provider tree, too much
- * for an adapter that only builds data.
- */
+// `getItemNavigation` for these types; importing it would pull in the whole provider tree.
 const routeOf = (kind: CardKind, id: string): Href =>
   kind === "series"
     ? { pathname: "/series/[id]", params: { id } }
@@ -85,7 +70,6 @@ const image = (
   };
 };
 
-/** Where you are and what's left, for a movie or an episode. */
 const playbackProgress = (
   item: BaseItemDto,
   where: string | undefined,
@@ -116,10 +100,7 @@ const playbackProgress = (
   return undefined;
 };
 
-/**
- * A movie, series or episode as a card; undefined for any other item type,
- * which the caller leaves out.
- */
+/** Undefined for any other item type than movie, series or episode. */
 export const fromJellyfin = (
   item: BaseItemDto,
   options: JellyfinCardOptions,
@@ -188,7 +169,6 @@ export const fromJellyfin = (
   };
 };
 
-/** An episode as a unit row on a series page. */
 export const unitFromJellyfin = (
   item: BaseItemDto,
   options: JellyfinCardOptions & { isNew?: boolean },

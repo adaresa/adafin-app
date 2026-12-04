@@ -1,26 +1,15 @@
 /**
- * The player's first frame, for the performance trace. The native player
- * reports no event for it, and its first progress report can come before it
- * (the duration arriving sends one). Its clock can tell, though: once the
- * position has moved on from where playback began, playback began that much
- * earlier than now, at normal speed.
+ * The native player reports no first-frame event, and its first progress
+ * report can come before the frame; once the position has moved, playback
+ * began that much earlier than now.
  */
 import { perfTrace } from "./trace";
 
-/**
- * How far the clock must have moved to show it runs, in seconds. The first
- * tick that moved at all is the one to use: a later one carries any stall
- * since the start (a stall measured on the emulator cost a second).
- */
+// Seconds. The first tick that moved is the one to use: a later one carries any stall since.
 const PLAYED_ENOUGH_S = 0.1;
 /** Further than this, the user seeked: no estimate. */
 const PLAYED_TOO_FAR_S = 5;
 
-/**
- * When playback began, from the first position reported (`fromS`) and a
- * later one (`toS`) reported at `nowMs`; undefined while the clock has not
- * moved far enough to tell, or moved too far to be playback alone.
- */
 export const playbackStartedAt = (
   fromS: number,
   toS: number,
@@ -33,7 +22,6 @@ export const playbackStartedAt = (
 
 let first: { spanStart: number; positionS: number } | undefined;
 
-/** Every progress report of the native player, while the trace is on. */
 export const perfPlayerProgress = (positionS: number) => {
   if (!perfTrace) return;
   const spanStart = perfTrace.spanStart("player.firstFrame");
@@ -55,7 +43,6 @@ export const perfPlayerProgress = (positionS: number) => {
     perfTrace.now(),
   );
   if (startedAt === undefined) {
-    // Seeked or jumped: this run tells nothing about the first frame.
     if (playedPast > PLAYED_TOO_FAR_S) perfTrace.cancel("player.firstFrame");
     return;
   }

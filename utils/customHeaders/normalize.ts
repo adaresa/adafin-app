@@ -1,14 +1,10 @@
 import type { CustomHeader } from "./types";
 
-/** RFC 7230 token characters — anything else is not a legal header name. */
+// RFC 7230 token characters.
 const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
-/**
- * Headers the app sets itself. A custom header of the same name would replace
- * the Jellyfin session token (or a service's own token) and log the user out,
- * so it is dropped instead of sent. `X-Emby-*` are the aliases Jellyfin still
- * accepts for the same credentials.
- */
+// Headers the app sets itself; a custom one would replace the session token
+// and log the user out. X-Emby-* are Jellyfin's aliases for the same.
 const RESERVED_HEADER_NAMES = new Set([
   "authorization",
   "x-emby-authorization",
@@ -24,12 +20,7 @@ function hasInvalidHeaderValueCharacters(value: string): boolean {
   return false;
 }
 
-/**
- * Converts stored header entries into a plain header map, dropping everything
- * that must never reach a request: disabled, blank, malformed, or duplicated
- * (case-insensitively) entries. The single source of truth for every call site
- * that turns configuration into request headers.
- */
+// Drops disabled, blank, malformed and (case-insensitively) duplicated rows.
 export function normalizeCustomHeaders(
   headers?: CustomHeader[] | null,
 ): Record<string, string> {
@@ -65,12 +56,7 @@ export function normalizeCustomHeaders(
   return result;
 }
 
-/**
- * The stored rows that survive `normalizeCustomHeaders`, in row form. Used
- * where rows are persisted rather than sent — a preset that was added but only
- * half filled in must not reach storage, where it would sit as a dead row and
- * hold a SecureStore key for an empty secret.
- */
+// For persisting: a half-filled preset must not hold a SecureStore key.
 export function usableCustomHeaders(
   headers?: CustomHeader[] | null,
 ): CustomHeader[] {

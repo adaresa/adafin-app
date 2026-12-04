@@ -28,21 +28,18 @@ type CategoryApi = {
   ) => Promise<unknown> | unknown;
 };
 
-/** Declares the buttons of each category, or renames them in the app's language. */
 export const registerNotificationCategories = async (
   notifications: CategoryApi,
   t: (key: string) => string,
 ): Promise<void> => {
-  // One after the other: on iOS each call reads the categories and writes them back, and two
-  // at once on a first start can both read none and keep only one.
+  // Sequential: on iOS each call reads and writes back all categories.
   for (const [category, actions] of Object.entries(NOTIFICATION_CATEGORIES)) {
     await notifications.setNotificationCategoryAsync(
       category,
       actions.map((action) => ({
         identifier: action,
         buttonTitle: t(TITLES[action]),
-        // A button that leaves the app closed is never heard on iOS once the app was
-        // killed, so each one opens it to be carried out.
+        // A background button is never heard on iOS once the app was killed.
         options: { opensAppToForeground: true },
       })),
     );
@@ -54,10 +51,6 @@ type ActionResponse = {
   notification: { request: { content: { data?: Record<string, unknown> } } };
 };
 
-/**
- * Carries out a notification button: which one it was and the choices the server answered
- * with, or null for none.
- */
 export const handleNotificationAction = async (
   response: ActionResponse,
   api: Api,
@@ -69,8 +62,7 @@ export const handleNotificationAction = async (
         mine: await pauseNotifications(api, ACTION_PAUSE_HOURS),
       };
     case NOTIFICATION_ACTIONS.muteShow: {
-      // Anyone with the device's push token can send a notification, so its data is only
-      // used when it is what the plugin puts there.
+      // Anyone with the push token can send one, so the data is validated.
       const seriesId = response.notification.request.content.data?.seriesId;
       if (typeof seriesId !== "string" || !ITEM_ID.test(seriesId)) return null;
       return { done: "muted", mine: await muteShow(api, seriesId) };

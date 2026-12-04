@@ -21,9 +21,8 @@ const LogContext = createContext<ReturnType<typeof useLogProvider> | null>(
 );
 function useLogProvider() {
   const [watchers, setWatchers] = useState(0);
-  // gcTime 0 keeps the query out of the persisted cache, and it polls only
-  // while the logs page reads it: every fetch emits a cache event, and the
-  // persister rewrites the whole cache on each one.
+  // Polls only while watched, with gcTime 0: each fetch makes the persister
+  // rewrite the whole cache.
   const { data: logs } = useQuery({
     queryKey: ["logs"],
     queryFn: async () => readFromLog(),
@@ -41,17 +40,12 @@ function useLogProvider() {
   return useMemo(() => ({ logs, watch }), [logs, watch]);
 }
 
-// Callers pass what they caught: an error is reduced before it is stored,
-// whoever logs it.
 export const writeToLog = (level: LogLevel, message: string, data?: any) => {
   storeLogEntry(level, message, reduceErrorsForLog(data));
 };
 
-// The local log is exportable (Settings → Logs shares it as logs.txt), so a
-// caught error is reduced to a curated shape before it is persisted: a raw
-// AxiosError serializes its request config INCLUDING the Authorization and
-// X-Api-Key headers, and a plain Error stringifies to "{}" (message/stack
-// are non-enumerable) — both wrong, in opposite directions.
+// The log is exportable: a raw AxiosError serializes its auth headers, and a
+// plain Error stringifies to "{}", so errors are reduced before storing.
 const describeErrorForLog = (error: unknown): unknown => {
   if (isAxiosError(error)) {
     return {
@@ -73,13 +67,11 @@ const describeErrorForLog = (error: unknown): unknown => {
   return error;
 };
 
-// A spread copy of an AxiosError is a plain object that still carries
-// isAxiosError and its config, so it counts as the request it is.
+// A spread copy of an AxiosError still carries isAxiosError and its config.
 const isErrorForLog = (value: unknown): boolean =>
   isAxiosError(value) || value instanceof Error;
 
-// A value that serializes itself is read the way storage's JSON.stringify
-// reads it, through its own toJSON: what that leaves out stays out.
+// Read through its own toJSON, as storage's JSON.stringify would.
 const serializedForLog = (value: unknown): unknown =>
   typeof value === "object" &&
   value !== null &&
@@ -87,15 +79,12 @@ const serializedForLog = (value: unknown): unknown =>
     ? (value as { toJSON: (key: string) => unknown }).toJSON("")
     : value;
 
-// A caller can wrap what it caught ({ itemId, error }) or list several, so
-// the values one level down are reduced too. Only a plain object or an array
-// that holds an error is rebuilt: anything else keeps the JSON it already had.
+// Errors one level down ({ itemId, error }, or a list) are reduced too; only a
+// plain object or array holding one is rebuilt.
 const reduceErrorsForLog = (data: unknown): unknown => {
-  // Reading a value can throw (a getter) and the logger must not. The value
-  // unreduced is no fallback: it would keep what reduction is there to drop.
+  // A getter can throw; the unreduced value is no fallback, it keeps the secrets.
   try {
     if (isErrorForLog(data)) return describeErrorForLog(data);
-    // An error the wrapper's toJSON hands back is reduced like any other.
     const value = serializedForLog(data);
     if (isErrorForLog(value)) return describeErrorForLog(value);
     if (!Array.isArray(value) && !isPlainObject(value)) return value;

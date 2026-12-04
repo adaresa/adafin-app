@@ -39,9 +39,8 @@ function parseHeaderConfig(stored?: string): HeaderConfig {
         : [],
     };
   } catch (error) {
-    // Falling back silently drops the user's custom auth headers, which then
-    // looks exactly like a server outage on every request. Report once per
-    // session — this parser can run on every outgoing request.
+    // A silent fallback looks like a server outage; reported once per session,
+    // as this runs on every request.
     if (!reportedCorruptHeaderConfig) {
       reportedCorruptHeaderConfig = true;
       writeErrorLog("Custom-header config failed to parse", error);
@@ -50,12 +49,8 @@ function parseHeaderConfig(stored?: string): HeaderConfig {
   }
 }
 
-/**
- * Seerr's headers as a build from before the rename filed them, under
- * "jellyseerr". Moved on first use, secret values included, and the old
- * configuration and keys deleted: SecureStore values belong to the scope
- * that wrote them, so leaving them under the old one would orphan them.
- */
+// Seerr headers filed under "jellyseerr" move on first use, values included:
+// SecureStore values belong to the scope that wrote them.
 function moveLegacySeerrHeaders(): void {
   const legacyKey = `${INTEGRATION_CONFIG_KEY_PREFIX}${LEGACY_SEERR_HEADERS_NAME}`;
   const legacy = storage.getString(legacyKey);
@@ -85,8 +80,7 @@ export function updateIntegrationHeaderConfig(
   const previousConfig = parseHeaderConfig(
     storage.getString(configStorageKey(integrationKey)),
   );
-  // `config` carries the values as typed; re-reading them from SecureStore here
-  // would hand back the previous secret and silently discard the edit.
+  // `config` holds the typed values; re-reading SecureStore would discard the edit.
   const customHeaders = secureCustomHeaderMetadata(
     `integration:${integrationKey}`,
     config.customHeaders,
@@ -116,13 +110,8 @@ export function getIntegrationHeaderConfig(
 
 const INTEGRATION_KEYS: IntegrationKey[] = ["seerr", "streamystats", "marlin"];
 
-/**
- * Moves the header values an earlier build stored to items that can be read
- * while the phone is locked: see `recreateLegacySecureValues`. Run at startup.
- *
- * Seerr's headers still filed under their old name are left to
- * `moveLegacySeerrHeaders`, which stores them as new items anyway.
- */
+// Run at startup; see recreateLegacySecureValues. Old-name Seerr headers are
+// left to moveLegacySeerrHeaders.
 export function makeIntegrationHeadersReadableWhileLocked(): void {
   try {
     for (const integrationKey of INTEGRATION_KEYS) {
@@ -147,13 +136,7 @@ export function makeIntegrationHeadersReadableWhileLocked(): void {
   }
 }
 
-/**
- * Effective headers for an integration: either the ones configured for the
- * Jellyfin server (same proxy), its own set, or none.
- *
- * `jellyfinHeaders` is passed in so this stays independent of how the Jellyfin
- * server URL is resolved at the call site.
- */
+/** The Jellyfin server's headers (same proxy), the integration's own, or none. */
 export function resolveIntegrationHeaders(
   config: HeaderConfig,
   jellyfinHeaders: () => Record<string, string>,

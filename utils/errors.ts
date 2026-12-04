@@ -6,12 +6,7 @@ import {
 import { type AxiosResponse, isAxiosError, isCancel } from "axios";
 import { JELLYFIN_ID_PATTERN } from "@/constants/Jellyfin";
 
-/**
- * Marks errors that are user-facing outcomes rather than app defects — a
- * wrong password, a denied permission — so a caller can tell them apart. The
- * underlying technical failure should already have been logged before the
- * marked error is thrown for the UI.
- */
+/** A user-facing outcome (wrong password, denied permission), not an app defect; log the cause first. */
 const EXPECTED_ERROR = Symbol.for("adafin.expectedError");
 
 export const markExpectedError = <T>(error: T): T => {
@@ -21,14 +16,12 @@ export const markExpectedError = <T>(error: T): T => {
   return error;
 };
 
-// expo/fetch rejects a cancelled request with a plain Error whose message
-// carries the native exception name, not with an AbortError — without this
-// match a timeout abort or an iOS backgrounding cancel reads as a failure.
+// expo/fetch rejects a cancel with a plain Error naming the native exception,
+// not an AbortError.
 const FETCH_CANCEL_PATTERN =
   /FetchRequestCanceledException|fetch request has been canceled/i;
 
-/** True for cancelled/aborted requests (navigation away, new keystroke) —
- * routine control flow that should never be reported as a failure. */
+/** Cancelled requests are routine control flow, never a reported failure. */
 export const isAbortLikeError = (error: unknown): boolean =>
   isCancel(error) ||
   (error instanceof Error &&
@@ -36,29 +29,20 @@ export const isAbortLikeError = (error: unknown): boolean =>
       error.name === "CanceledError" ||
       FETCH_CANCEL_PATTERN.test(error.message)));
 
-// A gateway status means the proxy in front of the server answered but the
-// server did not: an unreachable server, not an app bug. 52x and 530 are
-// Cloudflare's own, never sent by an origin; 421 and nginx's 444 are a proxy
-// turning the request away before any server saw it. Reported, one
-// origin-down blip would fan out into one issue per in-flight route.
+// The proxy answered but the server did not: unreachable, not an app bug.
+// 52x and 530 are Cloudflare's own; 421 and nginx's 444 are a proxy refusing.
 const GATEWAY_STATUSES = new Set([
   421, 444, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530,
 ]);
 
-/** Whether a status is a proxy's way of saying the server did not answer. */
 export const isGatewayStatus = (status: number): boolean =>
   GATEWAY_STATUSES.has(status);
 
-// expo/fetch, the global fetch on native, rejects a request that got no
-// answer with "fetch failed: " and the native error: on iOS wrapped as
-// "UnexpectedException: <text in the user's language> (at …)", on Android
-// the OkHttp IOException's toString(), class name first. Expo's own
-// rejections (a cancel, a refused redirect) match neither form.
+// expo/fetch with no answer: "fetch failed: " plus iOS's "UnexpectedException: …"
+// or Android's OkHttp exception class. Expo's own rejections match neither.
 const FETCH_NO_RESPONSE_PATTERN =
   /^fetch failed: (?:UnexpectedException: |(?:[a-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)(?=:|$))/;
 
-// A status or a response attached to an error says the request was answered,
-// whatever the message reads like.
 const carriesHttpAnswer = (error: Error): boolean => {
   const { status, response } = error as {
     status?: unknown;
@@ -67,13 +51,7 @@ const carriesHttpAnswer = (error: Error): boolean => {
   return typeof status === "number" || (response ?? null) !== null;
 };
 
-/**
- * True for requests that never got a usable HTTP response — the server is
- * unreachable (LAN-only server while roaming, DNS failure, timeout) or its
- * proxy could not reach it. That is the user's environment, not an app bug.
- * Covers axios errors, React Native's
- * fetch TypeError and expo/fetch's "fetch failed".
- */
+/** No usable HTTP response (unreachable server or its proxy): the user's environment, not an app bug. */
 export const isConnectivityError = (error: unknown): boolean => {
   if (isAxiosError(error)) {
     return !error.response || isGatewayStatus(error.response.status);
@@ -87,14 +65,9 @@ export const isConnectivityError = (error: unknown): boolean => {
   );
 };
 
-// How far into a body the HTML check reads: room for a byte order mark, some
-// leading whitespace and the opening tag, and no more. An error page can be
-// large and this runs for every 403.
+// Room for a BOM, whitespace and the opening tag; this runs for every 403.
 const HTML_SNIFF_CHARS = 256;
 
-// The start of an HTML document: "<!doctype html" or "<html", in any case,
-// after optional whitespace (which in a JS regex includes the byte order
-// mark). The lookahead keeps "<htmlfoo" out.
 const HTML_DOCUMENT_START = /^\s*<(?:!doctype\s+html|html)(?=[\s>])/i;
 
 const HTML_CONTENT_TYPE = /^text\/html\b/i;
@@ -103,13 +76,11 @@ const isHtmlDocument = (body: unknown): boolean =>
   typeof body === "string" &&
   HTML_DOCUMENT_START.test(body.slice(0, HTML_SNIFF_CHARS));
 
-// Labelled as a page or starting as one: a gateway does not always label its
-// page, and sometimes labels it wrong.
+// A gateway does not always label its page, and sometimes labels it wrong.
 const isHtmlPage = (response: AxiosResponse): boolean =>
   HTML_CONTENT_TYPE.test(String(response.headers?.["content-type"] ?? "")) ||
   isHtmlDocument(response.data);
 
-/** A plain object, as parsed JSON gives: not an array, a class instance or null. */
 export const isPlainObject = (
   value: unknown,
 ): value is Record<string, unknown> =>
@@ -118,13 +89,8 @@ export const isPlainObject = (
   Object.getPrototypeOf(value) === Object.prototype;
 
 /**
- * True for a page a gateway answered with in the server's place under a
- * success status: a captive portal, or the sign-in page of a proxy whose
- * session ran out. The app never asks its servers for a page.
- *
- * axios resolves every 2xx, so such an answer is only an error where a call
- * site finds the body is not what the route returns and throws it with the
- * response (utils/jellyfin/queryResult.ts). Any other body is still reported.
+ * A 2xx page from a captive portal or a proxy's sign-in, thrown by call sites
+ * that find the wrong body (utils/jellyfin/queryResult.ts). The app never asks for a page.
  */
 export const isGatewayPageError = (error: unknown): boolean => {
   if (!isAxiosError(error) || !error.response) return false;
@@ -137,20 +103,10 @@ export const isExpectedError = (error: unknown): boolean =>
   typeof error === "object" &&
   (error as Record<symbol, unknown>)[EXPECTED_ERROR] === true;
 
-// Path segments that identify a record rather than name a route: GUIDs (with
-// or without dashes), hex hashes and bare numbers.
 const ID_SEGMENT = new RegExp(`^(?:${JELLYFIN_ID_PATTERN}|\\d+)$`, "i");
-// Anything else that isn't a plain route word (URL-encoded names, search
-// text, filenames) is a parameter too.
 const ROUTE_WORD = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
-/**
- * Reduces a request URL to its route shape: origin and query string dropped,
- * record identifiers and free-text segments replaced by placeholders.
- * "https://host/Users/3f2a…/Items/12?api_key=x" → "/Users/:id/Items/:id".
- * Stable across users and items, so it can key grouping and dedupe without
- * carrying the user's server address or what they were looking at.
- */
+/** "https://host/Users/3f2a…/Items/12?api_key=x" → "/Users/:id/Items/:id": groups without leaking host or item. */
 export const templateRequestPath = (url: string | undefined): string => {
   if (!url) return "?";
   const path = url
@@ -173,11 +129,6 @@ export type HttpErrorDescription = {
   status: number;
 };
 
-/**
- * The route-level identity of a failed HTTP request: method, templated path
- * and status. Null when the
- * error isn't an HTTP response (not axios, or no response at all).
- */
 export const describeHttpError = (
   error: unknown,
 ): HttpErrorDescription | null => {
@@ -189,42 +140,26 @@ export const describeHttpError = (
   };
 };
 
-// Jellyfin's ExceptionMiddleware, for any exception outside development mode.
-// In development mode it sends the exception message instead, which can hold
-// a library path.
+// Jellyfin's ExceptionMiddleware outside development mode.
 const JELLYFIN_EXCEPTION_REASON = "Error processing request.";
 
-// The reasons a server gives in fixed words: the same sentence for every
-// user, so it says who answered and nothing about whom it answered. Only
-// these are quoted. A reason goes on the list once it is known to be fixed,
-// by the server's source and not by having seen it twice.
+// The only reasons quoted: fixed in the server's source, so they say nothing about the user.
 const FIXED_RESPONSE_REASONS: ReadonlySet<string> = new Set([
   JELLYFIN_EXCEPTION_REASON,
 ]);
 
-// A top-level key that reads as a field name ("title", "traceId", "ray_id").
-// An object keyed by something the server chose (a host, a path, a name) is
-// data, and its keys do not pass.
+// Keys chosen by the server (a host, a path, a name) are data and do not pass.
 const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
 const MAX_RESPONSE_BODY_KEYS = 12;
-// A key of the `errors` object in ASP.NET validation problem details: the
-// request parameter the server could not bind ("sortBy"), or the body field
-// ("$.PlayableMediaTypes"). Dots are not let through beyond that prefix, so a
-// host name used as a key does not pass.
+// ASP.NET problem details `errors` keys: "sortBy" or "$.PlayableMediaTypes", never a host.
 const ERROR_FIELD_NAME = /^(?:\$\.)?[A-Za-z_][A-Za-z0-9_]{0,31}$/;
 
 type ResponseBodyDescription = {
   bodyKind: "empty" | "html" | "text" | "json" | "other";
-  /** Characters in a text or HTML body. */
   bodyLength?: number;
-  /** The field names of a JSON object, in the order they came. */
   bodyKeys?: string[];
-  /**
-   * The names under a JSON object's `errors`: for a 400 from Jellyfin, the
-   * parameters it rejected, which is what tells an app bug from a server one.
-   */
+  /** For a Jellyfin 400, the rejected parameters: tells an app bug from a server one. */
   errorFields?: string[];
-  /** The body itself, only when it is one of FIXED_RESPONSE_REASONS. */
   body?: string;
 };
 
@@ -252,7 +187,6 @@ const describeResponseBody = (
       ...(FIXED_RESPONSE_REASONS.has(reason) ? { body: reason } : {}),
     };
   }
-  // What axios makes of a JSON body.
   if (Array.isArray(data)) return { bodyKind: "json" };
   if (isPlainObject(data)) {
     const { errors } = data;
@@ -272,23 +206,15 @@ const describeResponseBody = (
   return { bodyKind: "other" };
 };
 
-// The product a Server header opens with: "Kestrel", "nginx/1.25.3". The
-// header is free text and can hold a host name, so the name must end where a
-// product token does; a dot or a colon after it makes it a host
-// ("nas:8096") and nothing matches. The version is kept only as one to three
-// numbers that do not run into a colon or a slash: anything more can be an
-// address, a port or a path.
+// "Kestrel", "nginx/1.25.3". The header can hold a host ("nas:8096"), so a dot
+// or colon after the name, or a version running into ":" or "/", matches nothing.
 const SERVER_PRODUCT =
   /^([A-Za-z][A-Za-z0-9_-]{0,31})(?=$|[\s/(,;])(?:\/(\d{1,5}(?:\.\d{1,5}){0,2})(?![.\d:/]))?/;
 
-// What stands in for a header that was sent and is not repeated, in the
-// brackets the log's other redactions use. That a header was there still
-// says something: Kestrel always names itself, so any other Server header is
-// a proxy's, and a missing one is a proxy that strips it.
+// Kestrel always names itself, so even a withheld Server header says a proxy answered.
 const WITHHELD_HEADER = "[withheld]";
 
-// A header as text. axios hands over a string, or a list of them when the
-// header came more than once, which reads as its entries with commas between.
+// axios gives a list for a repeated header, which stringifies comma-joined.
 const headerText = (header: unknown): string =>
   header ? String(header).trim() : "";
 
@@ -301,22 +227,14 @@ const describeServer = (header: unknown): string | undefined => {
   return version ? `${name}/${version}` : name;
 };
 
-// A media type whose two halves are plain words: "text/plain",
-// "application/problem+json". No dots, which leaves the vendor types out
-// ("application/vnd.api+json") along with any host written where a subtype
-// goes; no server the app talks to answers with one.
+// No dots, so vendor types and a host in the subtype are withheld.
 const MEDIA_TYPE =
   /^([a-z0-9][a-z0-9_+-]{0,31})\/([a-z0-9][a-z0-9_+-]{0,63})(?=$|[\s;,])/i;
 
-// The charset parameter, quoted or not. This finds the text "charset="
-// wherever it stands, inside another parameter's quoted value included, so
-// what it finds is only repeated when it is one of KNOWN_CHARSETS.
+// Can match inside another parameter's quoted value, so only KNOWN_CHARSETS are repeated.
 const CHARSET_PARAMETER =
   /;\s*charset\s*=\s*"?([a-z0-9][a-z0-9_-]{0,23})"?\s*(?=$|;)/i;
 
-// The charsets a server or a proxy labels an error with. A charset is a
-// closed set of names, unlike a product, so any other word in its place is
-// free text and is left off.
 const KNOWN_CHARSETS: ReadonlySet<string> = new Set([
   "utf-8",
   "utf8",
@@ -341,20 +259,8 @@ const describeContentType = (header: unknown): string | undefined => {
 };
 
 /**
- * What the server said about a rejected request, enough to tell who answered:
- * Jellyfin answers with `Server: Kestrel` and a text/plain reason or ASP.NET
- * problem details, Seerr with a JSON message, a proxy with its own Server
- * header and an HTML page.
- *
- * The log is exportable, so the body is described, not quoted: text from an
- * unknown machine can name a host, a path, a title or a user. Kept are the
- * kind of body, its length, a JSON object's field names, and the text only
- * when it is one of FIXED_RESPONSE_REASONS. An HTML page counts as one under
- * any content type, since a proxy does not always label its page.
- *
- * The Server header is cut to the product it names, the content type to the
- * media type and its charset. One sent that names neither is given as
- * WITHHELD_HEADER, so it still tells from one that was not sent.
+ * Enough to tell who answered (Kestrel, Seerr, a proxy) without quoting it:
+ * the log is exportable and a body can name a host, path, title or user.
  */
 export const describeHttpResponse = (
   error: unknown,
@@ -373,8 +279,7 @@ export const describeHttpResponse = (
 
 type RequestQuery = { url?: string; params?: unknown } | undefined;
 
-// An escape that does not decode is kept as it came: this runs while an
-// error is being handled and must not throw.
+// Runs while an error is handled, so it must not throw.
 const decodeQueryPart = (part: string): string => {
   try {
     return decodeURIComponent(part.replace(/\+/g, " "));
@@ -383,9 +288,7 @@ const decodeQueryPart = (part: string): string => {
   }
 };
 
-// What a request sent under one query parameter: from its url, where the SDK
-// writes it, and from the params axios appends. The name is matched in any
-// case, the way ASP.NET binds it.
+// From the url (the SDK) and axios params, the name in any case as ASP.NET binds it.
 const queryValues = (config: RequestQuery, name: string): string[] => {
   const wanted = name.toLowerCase();
   const values: string[] = [];
@@ -410,10 +313,8 @@ const queryValues = (config: RequestQuery, name: string): string[] => {
   return values;
 };
 
-// The entries Jellyfin's CommaDelimitedCollectionModelBinder makes of what a
-// list parameter carried: a value sent once is split on commas and loses its
-// empty pieces, a parameter sent more than once gives one entry per value,
-// left whole. Each entry is trimmed before it is converted.
+// Jellyfin's CommaDelimitedCollectionModelBinder: one value splits on commas
+// (empties dropped), repeated values stay whole; each entry is trimmed.
 const boundEntries = (values: string[]): string[] =>
   (values.length === 1
     ? values[0].split(",").filter((piece) => piece !== "")
@@ -423,7 +324,6 @@ const boundEntries = (values: string[]): string[] =>
 const lowerCased = (names: readonly string[]): ReadonlySet<string> =>
   new Set(names.map((name) => name.toLowerCase()));
 
-// The names of an SDK enum, which the binder reads in any case.
 const enumNames = (values: Record<string, string>): ReadonlySet<string> =>
   lowerCased(Object.values(values));
 
@@ -431,9 +331,7 @@ const SORT_FIELDS = enumNames(ItemSortBy);
 const SORT_ORDERS = enumNames(SortOrder);
 const ITEM_KINDS = enumNames(BaseItemKind);
 
-// An entry that names no value of the enum fails to convert, and the binder
-// drops it without a word: only the others reach the controller, lowercased
-// here.
+// The binder silently drops an entry that names no enum value.
 const keptEnumEntries = (
   values: string[],
   names: ReadonlySet<string>,
@@ -442,8 +340,6 @@ const keptEnumEntries = (
     .map((entry) => entry.toLowerCase())
     .filter((entry) => names.has(entry));
 
-// A year the binder can convert to an Int32: digits with an optional sign,
-// within range.
 const INT32_TEXT = /^[+-]?\d+$/;
 const INT32_MIN = -(2 ** 31);
 const INT32_MAX = 2 ** 31 - 1;
@@ -454,15 +350,11 @@ const isInt32 = (text: string): boolean => {
   return value >= INT32_MIN && value <= INT32_MAX;
 };
 
-// Routes as templateRequestPath writes them, under whatever base path the
-// server is published at ("/jellyfin"). Only route words may come before
-// them, which keeps "/Users/:id/Items" and "/Playlists/:id/Items" out.
+// Any base path ("/jellyfin"), but only route words, so "/Users/:id/Items" stays out.
 const ITEMS_QUERY_ROUTE = /^(?:\/[A-Za-z][\w-]*)*\/Items(?:\/Filters)?$/;
 
-// GET /Items answers faults of the request itself in the same words as an
-// unknown parent: a year that is not an Int32, or more sort orders than kept
-// sort fields (with none, GetOrderBy never reads a sort order). Follows
-// Jellyfin's CommaDelimitedCollectionModelBinder and RequestHelpers.GetOrderBy.
+// GET /Items answers these request faults in the same words as an unknown
+// parent: a non-Int32 year, or more sort orders than kept sort fields (GetOrderBy).
 const carriesItemsQueryFault = (config: RequestQuery): boolean => {
   const years = boundEntries(queryValues(config, "years"));
   if (years.some((year) => !isInt32(year))) return true;
@@ -477,10 +369,8 @@ const carriesItemsQueryFault = (config: RequestQuery): boolean => {
   return sortFields > 0 && sortOrders > sortFields;
 };
 
-// The item types that, asked for alone, keep Jellyfin 10.10 and 10.11 from
-// looking the parent up, so a 400 there is about something else. Jellyfin 12
-// looks it up in more of these cases, but its answer does not say which
-// version sent it, so the rule follows the versions that skip the lookup.
+// Asked for alone, these keep Jellyfin 10.10 and 10.11 from looking the parent
+// up. Jellyfin 12 looks it up more often, but its answer does not say its version.
 const PARENT_SKIPPED_ON_ITEMS = lowerCased([BaseItemKind.BoxSet]);
 const PARENT_SKIPPED_ON_FILTERS = lowerCased([
   BaseItemKind.BoxSet,
@@ -500,9 +390,7 @@ const skipsParentLookup = (path: string, config: RequestQuery): boolean => {
   return kinds.length === 1 && skipping.has(kinds[0]);
 };
 
-// Guid.Empty in any form .NET reads: every hex digit is zero once the rest is
-// gone. Jellyfin turns it away as a parent in the same words as an unknown
-// one, but it is a fault of the request, which named no record at all.
+// Guid.Empty in any form .NET reads: refused like an unknown parent, but it names no record.
 const isEmptyGuid = (guid: string): boolean => {
   const digits = guid.replace(/0x/gi, "").replace(/[\s{}(),+-]/g, "");
   return /^0+$/.test(digits);
@@ -515,16 +403,9 @@ const namesParent = (id: string): boolean => {
 };
 
 /**
- * True for a request that named a library the server no longer has (a
- * rename gives a library a new id). The query cache is restored from disk for
- * up to a day, so an earlier session's id is asked for again until a fresh
- * list replaces it: never reported, never retried, written to the local log.
- *
- * Only the answer that means nothing else: GET /Items or /Items/Filters, a
- * 400 with JELLYFIN_EXCEPTION_REASON, for a request that named a parent
- * Jellyfin looks up and carries no fault of its own. Every other 4xx is what
- * an app bug looks like, a series' 404 included: Jellyfin sends it for any id
- * that is not a series the user can see.
+ * A library the server no longer has (a rename gives a new id), asked for again
+ * from the day-old restored cache: never reported or retried. Every other 4xx,
+ * a series' 404 included, looks like an app bug.
  */
 export const isStaleIdError = (error: unknown): boolean => {
   if (!isAxiosError(error)) return false;

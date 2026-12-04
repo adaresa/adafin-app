@@ -7,26 +7,16 @@ import type { DeviceProfile } from "@jellyfin/sdk/lib/generated-client/models";
 import { type AudioTranscodeModeType, generateDeviceProfile } from "./native";
 import { getSubtitleProfiles } from "./subtitles";
 
-/**
- * Generates a device profile optimized for downloads.
- * Uses the same audio codec logic as streaming but with download-specific bitrate limits.
- */
 export const generateDownloadProfile = (
   audioMode: AudioTranscodeModeType = "auto",
 ): DeviceProfile => {
-  // Get the base profile with proper audio codec configuration
   const baseProfile = generateDeviceProfile({ audioMode });
 
-  // Override with download-specific settings
   return {
     ...baseProfile,
     Name: "1. MPV Download",
-    // No bitrate cap of its own: "Max" in the quality picker has to mean the
-    // source bitrate, and any lower choice is already sent as
-    // maxStreamingBitrate on the PlaybackInfo request.
-    // Text subtitles come down as sidecar files, image ones are burned in.
+    // No bitrate cap: "Max" means the source, lower picks go as maxStreamingBitrate.
     SubtitleProfiles: getSubtitleProfiles({ target: "download" }),
-    // Update transcoding profiles with download-specific settings
     TranscodingProfiles: baseProfile.TranscodingProfiles.map((profile) => {
       if (profile.Type === "Video") {
         return {
@@ -42,5 +32,4 @@ export const generateDownloadProfile = (
   };
 };
 
-// Default export for backward compatibility
 export default generateDownloadProfile();

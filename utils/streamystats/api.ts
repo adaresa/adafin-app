@@ -215,10 +215,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Get all watchlists (own + public)
-   * GET /api/watchlists
-   */
+  /** Own and public. */
   const getWatchlists = async (
     signal?: AbortSignal,
   ): Promise<GetWatchlistsResponse> => {
@@ -231,10 +228,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Create a new watchlist
-   * POST /api/watchlists
-   */
   const createWatchlist = async (
     data: CreateWatchlistRequest,
   ): Promise<CreateWatchlistResponse> => {
@@ -243,10 +236,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Get a single watchlist with items
-   * GET /api/watchlists/[id]
-   */
   const getWatchlistDetail = async (
     watchlistId: number,
     params?: GetWatchlistItemsParams,
@@ -266,10 +255,7 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Update a watchlist (owner only)
-   * PATCH /api/watchlists/[id]
-   */
+  /** Owner only, as are the writes below. */
   const updateWatchlist = async (
     watchlistId: number,
     data: UpdateWatchlistRequest,
@@ -279,10 +265,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Delete a watchlist (owner only)
-   * DELETE /api/watchlists/[id]
-   */
   const deleteWatchlist = async (
     watchlistId: number,
   ): Promise<DeleteWatchlistResponse> => {
@@ -291,10 +273,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Add an item to a watchlist (owner only)
-   * POST /api/watchlists/[id]/items
-   */
   const addWatchlistItem = async (
     watchlistId: number,
     itemId: string,
@@ -304,10 +282,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Remove an item from a watchlist (owner only)
-   * DELETE /api/watchlists/[id]/items/[itemId]
-   */
   const removeWatchlistItem = async (
     watchlistId: number,
     itemId: string,
@@ -325,7 +299,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     getRecommendationIds,
     getPromotedWatchlists,
     getWatchlistItemIds,
-    // Watchlist CRUD
     getWatchlists,
     createWatchlist,
     getWatchlistDetail,

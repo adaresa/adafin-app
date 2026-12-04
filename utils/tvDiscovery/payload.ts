@@ -19,22 +19,12 @@ export interface TVDiscoveryItem {
   title: string;
   subtitle?: string;
   imageUrl?: string;
-  /** Opens the item's page: the Select action on a Top Shelf tile. */
   route: string;
-  /**
-   * What Play does: the Play button on a Top Shelf tile, and the tile itself
-   * on Android TV, where a preview program has a single intent. The player for
-   * an item that has a stream, the same page as `route` for a container.
-   */
+  /** Top Shelf's Play button, and the whole tile on Android TV (a single intent). */
   playRoute?: string;
 }
 
-/**
- * Apple TV renders Top Shelf items as 2:3 posters. The refreshed Google TV home
- * ignores poster_art_aspect_ratio and forces its own landscape tile shape,
- * cropping portrait posters — so Android gets pre-shaped landscape backdrops
- * instead. Each platform requests art matching the surface it displays on.
- */
+/** Google TV ignores poster_art_aspect_ratio and crops to landscape; Apple TV shows 2:3. */
 export type TVDiscoveryImageShape = "poster" | "landscape";
 
 export interface TVDiscoverySection {
@@ -54,13 +44,9 @@ function getTVDiscoveryImage(
   shape: TVDiscoveryImageShape,
   useEpisodeImages: boolean,
 ): { url: string } | undefined {
-  // Both shapes get null, never an untagged URL, when the item has no art the
-  // server can fulfill: no tile image instead of a broken one.
+  // No art means no image, never an untagged URL that breaks.
   if (shape === "landscape") {
-    // Google TV home tiles are landscape. Mirror the continue-watching cards'
-    // image selection (the `wide` kind honors the useEpisodeImagesForNextUp
-    // setting): series/season Thumb by default, the episode's own still when
-    // the toggle is on.
+    // As the continue-watching cards, honoring useEpisodeImagesForNextUp.
     const url = getItemImageUrl(api, item, "wide", {
       preferEpisodeImage: useEpisodeImages,
       height: TV_DISCOVERY_LANDSCAPE_HEIGHT,
@@ -69,12 +55,7 @@ function getTVDiscoveryImage(
     return url ? { url } : undefined;
   }
 
-  // Top Shelf items render in poster shape (portrait 2:3), so request the
-  // matching Primary poster art. Requesting backdrops here would force the
-  // extension to crop them into a poster, which looked bad. For episodes the
-  // season -> show poster beats the episode's own primary, a landscape still
-  // that crops badly; useEpisodeImagesForNextUp keeps the user's preference
-  // for the episode's own image.
+  // An episode's own primary is a landscape still that crops badly into a poster.
   const url = getItemImageUrl(
     api,
     item,
@@ -134,8 +115,7 @@ function getTVDiscoveryRoute(item: BaseItemDto): string {
     `type=${encodeURIComponent(item.Type || "")}`,
   ];
 
-  // A season has no page of its own: the app shows it as the series page with
-  // that season selected, so the link has to say which series and which one.
+  // A season opens as its series page, so the link names both.
   if (item.Type === "Season" && item.SeriesId) {
     params.push(`seriesId=${encodeURIComponent(item.SeriesId)}`);
     if (item.IndexNumber != null) {
@@ -147,11 +127,7 @@ function getTVDiscoveryRoute(item: BaseItemDto): string {
 }
 
 function getTVDiscoveryPlayRoute(item: BaseItemDto, route: string): string {
-  // The play link carries nothing but an id, and the player asks the server
-  // for a stream of exactly that id. A series or a season has none, so Play
-  // opens its page instead, where the app picks the episode to continue with.
-  // Pointing at the page rather than leaving the action out keeps the Play
-  // button on the remote from being a dead key on those tiles.
+  // A container has no stream: Play opens its page rather than being a dead key.
   if (!isPlayableItem(item)) return route;
 
   return `${ADAFIN_URL_SCHEME}://topshelf/play?id=${encodeURIComponent(item.Id!)}`;

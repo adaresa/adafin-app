@@ -14,17 +14,12 @@ import type { PlatformType } from "./native";
 import { getSubtitleProfiles } from "./subtitles";
 
 export interface TrackPlayerProfileOptions {
-  /** Target platform */
   platform?: PlatformType;
 }
 
-/**
- * Audio direct play profiles for react-native-track-player.
- * iOS uses AVPlayer, Android uses ExoPlayer - each has different codec support.
- */
+// react-native-track-player: AVPlayer on iOS, ExoPlayer on Android.
 const getDirectPlayProfile = (platform: PlatformType): DirectPlayProfile => {
   if (platform === "ios") {
-    // iOS AVPlayer supported formats
     return {
       Type: MediaTypes.Audio,
       Container: "mp3,m4a,aac,flac,alac,wav,aiff,caf",
@@ -32,7 +27,6 @@ const getDirectPlayProfile = (platform: PlatformType): DirectPlayProfile => {
     };
   }
 
-  // Android ExoPlayer supported formats
   return {
     Type: MediaTypes.Audio,
     Container: "mp3,m4a,aac,ogg,flac,wav,webm,mka",
@@ -40,32 +34,20 @@ const getDirectPlayProfile = (platform: PlatformType): DirectPlayProfile => {
   };
 };
 
-/**
- * Audio codec profiles for react-native-track-player.
- */
 const getCodecProfile = (platform: PlatformType): CodecProfile => {
   if (platform === "ios") {
-    // iOS AVPlayer codec constraints
     return {
       Type: MediaTypes.Audio,
       Codec: "aac,ac3,eac3,mp3,flac,alac,opus,pcm",
     };
   }
 
-  // Android ExoPlayer codec constraints
   return {
     Type: MediaTypes.Audio,
     Codec: "aac,ac3,eac3,mp3,flac,vorbis,opus,pcm",
   };
 };
 
-/**
- * Generates a device profile for music playback via react-native-track-player.
- *
- * This profile is specifically for standalone audio playback using:
- * - AVPlayer on iOS
- * - ExoPlayer on Android
- */
 const generateTrackPlayerProfile = (
   options: TrackPlayerProfileOptions = {},
 ): DeviceProfile => {

@@ -9,8 +9,7 @@ import {
 const families = new Set(PERSISTED_QUERY_FAMILIES);
 const untrimmedFamilies = new Set(UNTRIMMED_INFINITE_FAMILIES);
 
-// serializeData receives the data and not the query, so shouldDehydrateQuery
-// marks the data of the families that keep every page.
+// serializeData gets the data, not the query, so shouldDehydrateQuery marks the untrimmed.
 const untrimmedData = new WeakSet<object>();
 
 const isInfiniteData = (
@@ -21,11 +20,7 @@ const isInfiniteData = (
   Array.isArray((data as { pages?: unknown }).pages) &&
   Array.isArray((data as { pageParams?: unknown }).pageParams);
 
-/**
- * What the query cache writes to disk. A save snapshots the whole cache, so a
- * query this rejects is gone from disk at the first save after an update, while
- * the restored copy keeps serving the session that restored it.
- */
+/** A save snapshots the whole cache, so a rejected query leaves disk at the next save. */
 export const queryDehydrateOptions: DehydrateOptions = {
   // gcTime 0 is how a query keeps itself off disk, and must stay excluded.
   shouldDehydrateQuery: (query) => {
@@ -53,22 +48,14 @@ export const queryDehydrateOptions: DehydrateOptions = {
           pageParams: data.pageParams.slice(0, MAX_PERSISTED_PAGES),
         }
       : data,
-  // TanStack persists paused mutations by default, the ones started while
-  // offline. A restored mutation only gets its mutationFn back from
-  // setMutationDefaults, which the app never calls, so resuming one after a
-  // restart threw "No mutationFn found". withoutPersistedMutations drops them on
-  // restore as well, so making mutations survive a restart means changing both.
+  // A restored mutation has no mutationFn (no setMutationDefaults), so resuming it
+  // throws. withoutPersistedMutations drops them on restore too; change both together.
   shouldDehydrateMutation: () => false,
 };
 
-/**
- * Drops the mutations from a restored cache. A cache written before mutations
- * stopped being persisted can still hold paused ones, and hydrating them would
- * replay the failure once more on the first launch after the update.
- */
+/** Drops mutations from a restored cache, which an older build may have written. */
 export const withoutPersistedMutations = (persister: Persister): Persister => ({
-  // Delegated rather than spread: a spread would lose methods a persister
-  // keeps on its prototype.
+  // Not spread: that would lose methods on the persister's prototype.
   persistClient: (persisted) => persister.persistClient(persisted),
   removeClient: () => persister.removeClient(),
   restoreClient: async () => {
@@ -82,11 +69,8 @@ export const withoutPersistedMutations = (persister: Persister): Persister => ({
 });
 
 /**
- * Skips a save that would write what the last one wrote. The persister saves
- * the whole cache on every cache event, including those of the queries it
- * never writes: the Sessions badge polls `["sessions"]` every 5 s for an admin,
- * and each poll rewrote the cache. A persisted query only changes on disk when
- * its data or its invalidation does, so those decide.
+ * Skips a save identical to the last: the persister saves on every cache event, even
+ * of queries it never writes (an admin's 5 s sessions poll).
  */
 export const withoutRedundantSaves = (persister: Persister): Persister => {
   let lastWritten: string | undefined;
@@ -94,8 +78,7 @@ export const withoutRedundantSaves = (persister: Persister): Persister => {
     persistClient: (persisted) => {
       const written = persisted.clientState.queries
         .map(
-          // The count as well: setQueryData stamps dataUpdatedAt with
-          // Date.now(), so two writes in one millisecond share it.
+          // Two setQueryData writes in one millisecond share dataUpdatedAt.
           ({ queryHash, state }) =>
             `${queryHash}@${state.dataUpdatedAt}.${state.dataUpdateCount}${state.isInvalidated ? "!" : ""}`,
         )
@@ -105,7 +88,6 @@ export const withoutRedundantSaves = (persister: Persister): Persister => {
       return persister.persistClient(persisted);
     },
     restoreClient: () => persister.restoreClient(),
-    // A later save must not be skipped against what is no longer on disk.
     removeClient: () => {
       lastWritten = undefined;
       return persister.removeClient();

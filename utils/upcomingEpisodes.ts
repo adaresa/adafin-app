@@ -5,18 +5,12 @@ const DAY_MS = 86_400_000;
 const dayKey = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-/** The device's own calendar day, as "YYYY-MM-DD". */
 export const localDayKey = (now: Date) =>
   dayKey(now.getFullYear(), now.getMonth(), now.getDate());
 
 /**
- * The calendar day an episode airs, as "YYYY-MM-DD", or null without a usable
- * premiere date.
- *
- * Metadata providers give an episode a day, not a moment, and the server
- * stores it as midnight UTC: read in the device's time zone it lands on the
- * day before anywhere west of UTC. Anything else was written with a time zone
- * (an NFO parsed in the server's own), and is read in the device's.
+ * Providers give a day, stored as midnight UTC, which local time would shift to the day
+ * before west of UTC; any other time carries a zone and is read locally.
  */
 export const airDayKey = (premiereDate?: string | null): string | null => {
   if (!premiereDate) return null;
@@ -30,12 +24,7 @@ export const airDayKey = (premiereDate?: string | null): string | null => {
 
 export type AirDayGroup = { day: string; items: BaseItemDto[] };
 
-/**
- * Episodes by the day they air, earliest day first. Pages can overlap when the
- * library changes between two requests, so an episode is only listed once.
- * `/Shows/Upcoming` filters on the premiere date, so an item without one does
- * not come from it and has no day to be listed under.
- */
+/** Earliest day first, each episode once: pages overlap if the library changes between them. */
 export const groupByAirDay = (items: BaseItemDto[]): AirDayGroup[] => {
   const groups = new Map<string, BaseItemDto[]>();
   const seen = new Set<string>();
@@ -50,11 +39,9 @@ export const groupByAirDay = (items: BaseItemDto[]): AirDayGroup[] => {
     .map(([day, dayItems]) => ({ day, items: dayItems }));
 };
 
-/** Whole days from today to `day`: -1 is yesterday, 1 is tomorrow. */
 export const airDayOffset = (day: string, now: Date): number =>
   Math.round((Date.parse(day) - Date.parse(localDayKey(now))) / DAY_MS);
 
-/** "Tuesday, October 6", in the app's language. */
 export const formatAirDay = (day: string, locale?: string): string =>
   new Date(day).toLocaleDateString(locale, {
     weekday: "long",
@@ -63,11 +50,7 @@ export const formatAirDay = (day: string, locale?: string): string =>
     timeZone: "UTC",
   });
 
-/**
- * A series' air time, in the clock format of `locale` or of the device when
- * none is given. Providers write it freely ("21:00", "9:00 PM"), so anything
- * that is not a time of day is shown as is.
- */
+/** Providers write it freely ("21:00", "9:00 PM"); anything else is shown as is. */
 export const formatAirTime = (
   airTime?: string | null,
   locale?: string,
@@ -88,11 +71,7 @@ export const formatAirTime = (
   });
 };
 
-/**
- * Where the next page of `/Shows/Upcoming` starts, or undefined after the
- * last one. The endpoint reports the size of the page as its total record
- * count, so only a short page tells the list has ended.
- */
+/** `/Shows/Upcoming` reports the page size as its total, so only a short page ends it. */
 export const nextUpcomingStartIndex = (
   pages: BaseItemDto[][],
   pageSize: number,
@@ -101,11 +80,7 @@ export const nextUpcomingStartIndex = (
     ? undefined
     : pages.reduce((count, page) => count + page.length, 0);
 
-/**
- * Why an episode has no file to play: it has not aired yet, or it has and the
- * library lacks it. Null for anything playable. Jellyfin Web draws the same
- * line: unaired until the premiere date, missing from then on.
- */
+/** As Jellyfin Web: unaired until the premiere date, missing from then on. */
 export const episodeAvailability = (
   item: BaseItemDto | null | undefined,
   now: Date = new Date(),

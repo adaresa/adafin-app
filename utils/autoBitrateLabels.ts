@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 
-/** A share of the measured speed, as a percentage of the app's language. */
 export const autoBitrateRatioLabel = (ratio: number, language: string) =>
   new Intl.NumberFormat(language, { style: "percent" }).format(ratio);
 
@@ -13,26 +12,20 @@ const TTL_KEYS: Record<number, string> = {
   1440: "home.settings.security.inactivity_timeout.24_hours",
 };
 
-/** How long a measure is used, named by the inactivity timeout's durations. */
 export const autoBitrateTtlLabel = (t: TFunction, minutes: number): string =>
   TTL_KEYS[minutes] ? t(TTL_KEYS[minutes]) : `${minutes} min`;
 
-/** A floor in the server's network: in Mb/s, as the qualities are named. */
 export const autoBitrateFloorLabel = (t: TFunction, bitrate: number): string =>
   bitrate === 0
     ? t("home.settings.quality.in_network_min_none")
     : `${bitrate / 1_000_000} Mb/s`;
 
-/** A measured bitrate in Mb/s, to a tenth. */
 export const megabitsLabel = (bitrate: number, language: string) =>
   `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(
     bitrate / 1_000_000,
   )} Mb/s`;
 
-/**
- * What the settings say of Auto's last measure: the bitrate it streams at,
- * kept next to why a later measure failed, as playback still uses it.
- */
+/** A failed later measure shows next to the kept bitrate, which playback still uses. */
 export const lastMeasureLabel = (
   t: TFunction,
   last: { bitrate?: number; failure?: string },

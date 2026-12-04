@@ -1,12 +1,7 @@
 /**
- * The cold start, for the performance trace: from the process starting to
- * Home showing its first rows. `index.ts` imports this first, so the span
- * opens as soon as JavaScript runs; the native part of the launch before that
- * is read from the process's own start time and counted as `preMs`.
- *
- * A launch the user did not wait for is left out: an iOS prewarmed launch,
- * and a process that was already running when Home first drew (a warm start
- * draws nothing new).
+ * The cold start, from the process starting to Home's first rows. `index.ts`
+ * imports this first; the native launch before it counts as `preMs`. An iOS
+ * prewarmed launch is left out.
  */
 import { perfTrace } from "./trace";
 
@@ -29,15 +24,11 @@ if (perfTrace) {
   }
 }
 
-/** Records the app's memory now, under a label. */
 export const perfMemorySample = (label: string) => {
   if (perfTrace) perfTrace.memory(label, probe().memoryFootprintBytes());
 };
 
-/**
- * Home drew its first rows (not skeletons). Called by Home after the commit,
- * on the next frame; only the first call of a process counts.
- */
+/** Home drew its first rows (not skeletons); only the first call of a process counts. */
 export const perfHomeShown = () => {
   if (!perfTrace || homeRecorded) return;
   homeRecorded = true;

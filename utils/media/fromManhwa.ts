@@ -1,8 +1,3 @@
-/**
- * The bridge's manhwa series and chapters as cards.
- * Covers need the manhwa session's header and a slot of the server's request
- * budget; the caller passes both, so the cards stay unaware of the source.
- */
 import type { TFunction } from "i18next";
 import { aspect } from "@/design/space";
 import {
@@ -39,11 +34,10 @@ export interface ManhwaCardOptions {
   imageHeaders?: (uri: string) => Record<string, string> | undefined;
   /** The request budget a cover's first load waits for (`manhwaLimiter.run`). */
   admit?: CardImage["admit"];
-  /** A downloaded copy is on this device (a chapter, or any of a series'). */
+  /** A chapter, or any of a series'. */
   downloaded?: boolean;
 }
 
-/** The series a chapter belongs to, as much as a chapter card needs. */
 export type ChapterSeries = Pick<
   LibrarySeries,
   "id" | "title" | "coverUrl" | "newChapters"
@@ -60,8 +54,7 @@ const cover = (
     uri,
     headers: remote && uri ? options.imageHeaders?.(uri) : undefined,
     aspect: shape === "poster" ? aspect.poster : aspect.landscape,
-    // Covers are close to 2:3: crop a poster, never letterbox; a landscape
-    // box draws the cover sharp on a blurred copy.
+    // Covers are close to 2:3.
     fit: shape === "poster" ? "fill" : "inset",
     admit: remote ? options.admit : undefined,
   };
@@ -85,7 +78,6 @@ const pageProgress = (
       : t("adafin.media.next_up"),
 });
 
-/** A series as a poster: Read's shelves, New for you, search results. */
 export const fromManhwaSeries = (
   series: LibrarySeries,
   options: ManhwaCardOptions,
@@ -139,10 +131,7 @@ export const fromManhwaSeries = (
   };
 };
 
-/**
- * Where to pick a series up, as a chapter card for Continue; undefined when
- * the series has nothing to resume. A tap opens the reader at the page.
- */
+/** A chapter card for Continue; undefined when the series has nothing to resume. */
 export const fromManhwaResume = (
   series: LibrarySeries,
   options: ManhwaCardOptions,
@@ -186,7 +175,6 @@ const UNIT_STATUS: Record<ChapterStatus, UnitStatus> = {
   unread: "unplayed",
 };
 
-/** A chapter as a unit row on a series page, or a card in a chapter list. */
 export const unitFromManhwaChapter = (
   chapter: Chapter,
   series: ChapterSeries,

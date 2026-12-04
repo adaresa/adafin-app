@@ -21,7 +21,6 @@ const MULTI_ACCOUNT_MIGRATED_KEY = "multiAccountMigrated";
 
 export type AccountSecurityType = "none" | "pin" | "password";
 
-/** One account's credential, in secure storage. */
 export interface ServerCredential {
   serverUrl: string;
   serverName: string;
@@ -34,7 +33,6 @@ export interface ServerCredential {
   primaryImageTag?: string;
 }
 
-/** The account as the saved-server list shows it, in MMKV. */
 export interface SavedServerAccount {
   userId: string;
   username: string;
@@ -76,7 +74,6 @@ interface LegacyServerCredential {
   savedAt: number;
 }
 
-/** The single-account key, read only by the migration. */
 function serverUrlToKey(serverUrl: string): string {
   const encoded = btoa(serverUrl).replace(/[^a-zA-Z0-9]/g, "_");
   return `${CREDENTIAL_KEY_PREFIX}${encoded}`;
@@ -138,12 +135,8 @@ export async function getAccountCredential(
   return null;
 }
 
-/**
- * The credential a saved account signs in with, or null once an account with
- * none is forgotten. The list and the credentials are two stores, and an
- * account can be listed with nothing behind it (REACT-NATIVE-2K, tvOS); it
- * comes off the list as a rejected token does, and signing in puts it back.
- */
+// The list and the credentials are two stores, so an account can be listed
+// with nothing behind it (seen on tvOS); such an account is forgotten.
 export async function getCredentialOrForgetAccount(
   serverUrl: string,
   userId: string,
@@ -167,7 +160,6 @@ export async function deleteAccountCredential(
   removeAccountFromServer(serverUrl, userId);
 }
 
-/** Adds or replaces the account in its server's list, adding the server when missing. */
 export function addAccountToServer(
   serverUrl: string,
   serverName: string,
@@ -239,7 +231,6 @@ export function getPreviousServers(): SavedServer[] {
   return [];
 }
 
-/** Forgets a server with its accounts' credentials and header values. */
 export async function removeServerFromList(serverUrl: string): Promise<void> {
   const servers = getPreviousServers();
   const server = servers.find((s) => s.address === serverUrl);
@@ -254,11 +245,9 @@ export async function removeServerFromList(serverUrl: string): Promise<void> {
 
   const filtered = servers.filter((s) => s.address !== serverUrl);
   storage.set("previousServers", JSON.stringify(filtered));
-  // The header values are gone; anything caching them has to re-read.
   bumpCustomHeadersVersion();
 }
 
-/** Lists a server with no accounts yet, as it is picked to sign in to. */
 export function addServerToList(serverUrl: string, serverName?: string): void {
   const servers = getPreviousServers();
   const existing = servers.find((s) => s.address === serverUrl);
@@ -279,7 +268,6 @@ export function addServerToList(serverUrl: string, serverName?: string): void {
     accounts: [],
   };
 
-  // The ten most recent.
   const updatedServers = [newServer, ...servers].slice(0, 10);
   storage.set("previousServers", JSON.stringify(updatedServers));
 }
@@ -309,11 +297,7 @@ export function getServerLocalConfig(
   return server?.localNetworkConfig;
 }
 
-/**
- * Replaces a server's proxy headers: the values go to SecureStore, only names
- * and keys to MMKV. Creates the entry when missing, since headers are set
- * during login, before the server has accounts.
- */
+// Creates the entry when missing: headers are set at login, before accounts.
 export function updateServerCustomHeaders(
   serverUrl: string,
   headers: CustomHeader[],
@@ -323,8 +307,7 @@ export function updateServerCustomHeaders(
   const previousHeaders =
     existingIndex >= 0 ? (servers[existingIndex].customHeaders ?? []) : [];
 
-  // `headers` carries the values as typed; re-read from SecureStore, the
-  // previous secret would come back and the edit be lost.
+  // `headers` holds the typed values; re-reading SecureStore would lose the edit.
   const customHeaders = secureCustomHeaderMetadata(
     `server:${serverUrl}`,
     headers,
@@ -343,20 +326,14 @@ export function updateServerCustomHeaders(
   bumpCustomHeadersVersion();
 }
 
-/** A server's proxy headers with their SecureStore values filled in. */
 export function getServerCustomHeaders(serverUrl: string): CustomHeader[] {
   const servers = getPreviousServers();
   const server = servers.find((s) => s.address === serverUrl);
-  // Never writes: it runs during render (every <Image> resolves its headers
-  // through it).
+  // Never writes: every <Image> calls this during render.
   return resolveCustomHeaderValues(server?.customHeaders ?? []);
 }
 
-/**
- * The credential an account saved under both addresses keeps: the fresher
- * token, and the stricter protection, so a move never takes a PIN or password
- * prompt off an account.
- */
+// The fresher token and the stricter protection, so a move never drops a PIN.
 function mergeCredentials(
   moving: ServerCredential,
   present: ServerCredential | null,
@@ -378,12 +355,7 @@ function mergeCredentials(
   };
 }
 
-/**
- * Copies an account's keychain items (credential with its protection, Seerr
- * password) to another address. The old ones stay: until the list names the
- * new address, saved logins are looked up under the old. Resolves to the
- * credential now at the new address, or null.
- */
+// The old items stay: until the list names the new address, logins read them.
 async function copyAccountSecrets(
   from: string,
   to: string,
@@ -406,10 +378,6 @@ async function copyAccountSecrets(
   return kept;
 }
 
-/**
- * Removes what `copyAccountSecrets` left under the old address. A refusal
- * leaves an item nothing reads, and does not undo a move already done.
- */
 async function removeAccountSecrets(
   from: string,
   userId: string,
@@ -420,11 +388,8 @@ async function removeAccountSecrets(
   ]);
 }
 
-/**
- * One entry per user, the more recently saved. Its protection comes from the
- * credential the account ended up with: the sign-in screen asks for a PIN or
- * password by the list, so a disagreement could skip the prompt.
- */
+// Protection comes from the kept credential: the sign-in screen prompts by
+// the list, so a disagreement could skip the PIN.
 function mergeAccounts(
   moved: SavedServerAccount[],
   present: SavedServerAccount[],
@@ -445,13 +410,8 @@ function mergeAccounts(
   });
 }
 
-/**
- * Moves a saved server to another spelling of its address: accounts and their
- * keychain items, local network config and custom headers, merged with what
- * the new address has. Copy, write the list, then empty the old address: a run
- * cut short before the write leaves the old entry whole, and the next run
- * moves it again.
- */
+// Copy, write the list, then empty the old address: an interrupted run leaves
+// the old entry whole and the next run moves it again.
 export async function renameSavedServer(
   from: string,
   to: string,
@@ -499,11 +459,7 @@ export async function renameSavedServer(
   bumpCustomHeadersVersion();
 }
 
-/**
- * Moves header values an earlier build stored to items readable while the
- * phone is locked (`recreateLegacySecureValues`). At startup; on a locked
- * phone it does nothing and the next launch tries again.
- */
+// See recreateLegacySecureValues; on a locked phone the next launch retries.
 export function makeServerHeadersReadableWhileLocked(): void {
   try {
     const replaced: CustomHeader[] = [];
@@ -526,7 +482,6 @@ export function makeServerHeadersReadableWhileLocked(): void {
   }
 }
 
-/** The single-account format to the multi-account one, once, at startup. */
 export async function migrateToMultiAccount(): Promise<void> {
   if (storage.getBoolean(MULTI_ACCOUNT_MIGRATED_KEY)) {
     return;
@@ -586,7 +541,7 @@ export async function migrateToMultiAccount(): Promise<void> {
               savedAt: legacyCred.savedAt,
             });
           } catch {
-            // Skip invalid credentials
+            // An unreadable credential is skipped.
           }
         }
       }
@@ -607,7 +562,6 @@ export async function migrateToMultiAccount(): Promise<void> {
   }
 }
 
-/** After a password sign-in to a saved account: its new token and picture. */
 export async function updateAccountToken(
   serverUrl: string,
   userId: string,

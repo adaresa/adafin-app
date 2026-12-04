@@ -13,8 +13,7 @@ const BackgroundTaskModule = !Platform.isTV ? BackgroundTask : null;
 export const BACKGROUND_FETCH_TASK = "background-fetch";
 export const BACKGROUND_FETCH_TASK_SESSIONS = "background-fetch-sessions";
 
-// Registration and unregistration must not interleave: a slow earlier call
-// would otherwise land after a later one decided the opposite.
+// Serialized: a slow earlier call would otherwise land after a later opposite one.
 let sessionsTaskChain: Promise<unknown> = Promise.resolve();
 const enqueueSessionsTask = (op: () => Promise<boolean>): Promise<boolean> => {
   const next = sessionsTaskChain.then(op);
@@ -32,7 +31,6 @@ async function unregisterBackgroundFetchAsyncSessionsNow(): Promise<boolean> {
     console.log("Successfully unregistered background fetch sessions task");
     return true;
   } catch (error) {
-    // Log error but don't throw - unregistering is not critical
     console.warn("Failed to unregister background fetch sessions task:", error);
     writeErrorLog("Error unregistering background fetch sessions task", error);
     return false;
@@ -48,13 +46,11 @@ async function registerBackgroundFetchAsyncSessionsNow(): Promise<boolean> {
   }
 
   try {
-    // Check if task is already registered
     const isRegistered = await TaskManager.isTaskRegisteredAsync(
       BACKGROUND_FETCH_TASK_SESSIONS,
     );
-    // Registering restarts the schedule on Android, so a task already running
-    // at this interval is left alone. One registered by a build that passed
-    // seconds (600, 900: ten and fifteen hours) is registered again once.
+    // Registering restarts the schedule on Android, so a task at this interval
+    // is left alone. One registered with seconds (read as minutes) is redone.
     if (
       isRegistered &&
       storage.getNumber(SESSIONS_TASK_INTERVAL_KEY) ===
@@ -75,7 +71,6 @@ async function registerBackgroundFetchAsyncSessionsNow(): Promise<boolean> {
     console.log("Successfully registered background fetch sessions task");
     return true;
   } catch (error) {
-    // Log error but don't throw - background fetch is not critical
     console.warn("Failed to register background fetch sessions task:", error);
     writeErrorLog("Error registering background fetch sessions task", error);
     return false;

@@ -114,8 +114,7 @@ export enum TVTypographyScale {
 
 export type SegmentSkipMode = "none" | "ask" | "auto";
 
-// How the server transcodes surround audio. Mobile devices cannot pass it
-// through to a receiver, so this mostly steers bandwidth and server load.
+// Phones cannot pass surround through, so this mostly steers bandwidth.
 export enum AudioTranscodeMode {
   Auto = "auto", // Platform defaults (recommended)
   ForceStereo = "stereo",
@@ -158,7 +157,6 @@ export type Settings = {
   defaultBitrate?: Bitrate;
   /** Auto: the share of the measured speed a stream may take. */
   autoBitrateRatio: number;
-  /** Auto: how long a measure is used before the next, in minutes. */
   autoBitrateTtlMinutes: number;
   /** Auto: the least a stream gets in the server's network, in bit/s; 0 for none. */
   autoBitrateInNetworkMin: number;
@@ -171,7 +169,6 @@ export type Settings = {
   defaultSubtitleLanguage: CultureDto | null;
   subtitleMode: SubtitlePlaybackMode;
   rememberSubtitleSelections: boolean;
-  /** Subtitles on while audio is muted, and off again after. */
   subtitlesOnMute: boolean;
   /** Lets that pick a subtitle the server must re-process the stream for; off, so a volume key never interrupts playback. */
   subtitlesOnMuteAllowRestart: boolean;
@@ -191,7 +188,6 @@ export type Settings = {
   subtitleAlignY?: "top" | "center" | "bottom";
   safeAreaInControlsEnabled: boolean;
   seerrServerUrl?: string;
-  /** Seerr admin API key: signs the user in via their Jellyfin ID, no password. */
   seerrApiKey?: string;
   /** Seerr's /auth/jellyfin takes the password, not the token, so this keeps it in the secure store (only with a Seerr server). */
   autoLoginSeerr: boolean;
@@ -209,7 +205,6 @@ export type Settings = {
   skipRecap: SegmentSkipMode;
   skipCommercial: SegmentSkipMode;
   skipPreview: SegmentSkipMode;
-  /** Ask whether to resume or start over when playing an in-progress item. */
   showResumeDialog: boolean;
   defaultPlaybackSpeed: number;
   playbackSpeedPerMedia: Record<string, number>;
@@ -230,16 +225,11 @@ export type Settings = {
   hideVolumeSlider: boolean;
   hideBrightnessSlider: boolean;
   mergeNextUpAndContinueWatching: boolean;
-  /** Episodes about to air, from every TV library. */
   showUpcomingOnHome: boolean;
-  /** "Hidden" lists that combine: empty shows everything. */
   hiddenHomeHeroSections?: HomeHeroSection[];
   hiddenHomeHeroMediaTypes?: HomeHeroMediaType[];
-  /** The episode's own image instead of the series thumb in Next Up and Continue Watching. */
   useEpisodeImagesForNextUp: boolean;
-  /** Apple TV only: the fully native tvOS player (needs tvOS 26+). */
   nativeVideoPlayerTV: boolean;
-  /** Android TV only: the fully native player (opt-in). */
   nativeVideoPlayerAndroidTV?: boolean;
   /** Android TV only: match the display's refresh rate to the video; off, as most panels flash black on the switch. */
   matchRefreshRate?: boolean;
@@ -255,7 +245,6 @@ export type Settings = {
   audioLookaheadCount: number;
   audioMaxCacheSizeMB: number;
   preferLocalAudio: boolean;
-  /** Evens out loudness between music tracks with the server's gains. */
   musicNormalizationMode: MusicNormalizationMode;
   audioTranscodeMode: AudioTranscodeMode;
   // Third-party lookups straight from the client, so each can be turned off.
@@ -279,8 +268,7 @@ export const defaultValues: Settings = {
   deviceProfile: "Expo",
   preferedLanguage: undefined,
   searchEngine: "Jellyfin",
-  // videoPlayer stays unset: getActiveVideoPlayer() resolves it, so existing
-  // installs are unaffected.
+  // videoPlayer stays unset: getActiveVideoPlayer() resolves it.
   marlinServerUrl: "",
   streamyStatsServerUrl: "",
   streamyStatsMovieRecommendations: false,
@@ -340,8 +328,7 @@ export const defaultValues: Settings = {
   defaultPlaybackSpeed: 1.0,
   playbackSpeedPerMedia: {},
   playbackSpeedPerShow: {},
-  // Android TV gets tighter caps: with libmpv 1.0's larger baseline the mobile
-  // budget pushed 2 GB boxes into swap death during 4K HDR playback.
+  // Tighter on Android TV: the mobile budget swapped 2 GB boxes to death in 4K HDR.
   mpvCacheEnabled: "auto",
   mpvCacheSeconds: 10,
   mpvDemuxerMaxBytes: Platform.isTV && Platform.OS === "android" ? 75 : 150, // MB

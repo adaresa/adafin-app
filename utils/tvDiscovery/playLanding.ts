@@ -5,14 +5,7 @@ import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { getTopShelfItemPath } from "./itemPath";
 
-/**
- * Where a `adafin://topshelf/play` link goes instead of the player, or
- * null when the item is one the player can be given.
- *
- * `payload.ts` writes no play link for a container, but a tile published by an
- * older build keeps its link until Home runs again, and anyone can write one by
- * hand. The page is the same one the tile's own `route` opens.
- */
+/** The page a play link opens for a container (an old tile or a hand-written link), or null. */
 export function getTopShelfPlayLanding(
   item:
     | Pick<
@@ -32,11 +25,7 @@ export function getTopShelfPlayLanding(
   });
 }
 
-/**
- * The item behind a play link, or null when the server did not say in time.
- * Never rejects and never waits longer than `timeoutMs`: no answer means the
- * link is played as it is.
- */
+/** Never rejects or waits past `timeoutMs`; null means the link is played as it is. */
 export async function lookUpTopShelfPlayItem({
   api,
   userId,

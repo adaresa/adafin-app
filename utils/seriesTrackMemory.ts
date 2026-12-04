@@ -3,16 +3,10 @@ import type { TrackMenuRow } from "@/features/player/trackMenu";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 
-/**
- * Per-series audio/subtitle preference, written when a track is deliberately
- * picked inside the player and read by getDefaultPlaySettings when a fresh
- * session of the same series starts. Stored by language (not stream index)
- * because indexes differ between episode files.
- */
+/** By language, not stream index: indexes differ between episode files. */
 export interface SeriesTrackMemory {
-  /** ISO 639-2 code of the last audio track picked. */
   audioLang?: string;
-  /** ISO 639-2 code of the last subtitle picked, or "off" for subtitles off. */
+  /** ISO 639-2, or "off". */
   subtitleLang?: string;
   updatedAt: number;
 }
@@ -38,27 +32,14 @@ export function getSeriesTrackMemory(
   return readAll()[seriesId];
 }
 
-/** The two toggles that gate writing — a subset of Settings, so callers can
- * pass the settings object straight through. */
 export interface RememberTrackSettings {
   rememberAudioSelections?: boolean;
   rememberSubtitleSelections?: boolean;
 }
 
 /**
- * Persist a deliberate track pick as the series preference.
- *
- * Takes the menu row the user actually pressed rather than an index plus a
- * stream list. That difference matters: the row carries its own language, so
- * the write cannot consult a list that was refetched since the menu was built —
- * which is how a just-downloaded subtitle used to store nothing at all. It also
- * makes the inert rows unrepresentable rather than something each call site has
- * to remember to skip.
- *
- * Shared by every surface that lets the user choose a track. Memory only some
- * of them write is memory the user can't trust: picking English on the details
- * page and having the next episode come back Turkish is indistinguishable from
- * the feature being broken.
+ * Takes the pressed row, not an index into a stream list that may have been refetched
+ * since the menu was built. Every track picker must call it, or the memory can't be trusted.
  */
 export function rememberSeriesTrackFromRow(options: {
   item: BaseItemDto | null | undefined;
@@ -75,8 +56,7 @@ export function rememberSeriesTrackFromRow(options: {
       : settings?.rememberSubtitleSelections;
   if (!enabled) return;
 
-  // A sidecar has no server-side identity and a burned-in row is inert — there
-  // is nothing about either that the next episode could act on.
+  // Nothing about a sidecar or burned-in row carries over to the next episode.
   if (row.kind === "sidecar" || row.kind === "burnedIn") return;
 
   if (kind === "subtitle" && row.kind === "off") {
@@ -86,9 +66,7 @@ export function rememberSeriesTrackFromRow(options: {
   if (row.kind !== "server") return;
 
   if (!row.language) {
-    // A stream with no Language tag can't be matched in the next episode
-    // (indexes don't carry over), so there is nothing worth storing. Logged
-    // because from the outside this is indistinguishable from "not saved".
+    // Unmatchable next episode; logged since it looks like "not saved".
     writeInfoLog("Series track memory: stream has no language, not stored", {
       seriesId: item.SeriesId,
       kind,

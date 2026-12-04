@@ -10,14 +10,10 @@ export type TVLibrarySheetOption = {
 export type TVLibrarySheetGroup = {
   key: string;
   label: string;
-  /** What is set right now, shown next to the label. */
   summary: string;
   options: TVLibrarySheetOption[];
   onSelect: (value: string) => void;
-  /**
-   * A set being built: the options stay up after a pick. Without it a pick is
-   * the whole answer and the sheet moves on.
-   */
+  /** Multi-select: the options stay up after a pick. */
   multi?: boolean;
   /** Short labels (letters), drawn as a grid of small cards. */
   compact?: boolean;
@@ -28,12 +24,8 @@ export type TVLibrarySheetState = {
   groups: TVLibrarySheetGroup[];
   /** Clears every group. Only offered while something is set. */
   onReset?: () => void;
-  /** The sheet has left the screen, however it was closed. */
   onClose?: () => void;
 } | null;
 
-/**
- * The library page's sheet. The page keeps it up to date while the sheet is
- * open, so a pick shows in the sheet without closing it.
- */
+// The page keeps this current while open, so a pick shows without closing.
 export const tvLibrarySheetAtom = atom<TVLibrarySheetState>(null);

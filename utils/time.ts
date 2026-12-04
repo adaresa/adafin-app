@@ -1,10 +1,3 @@
-/**
- * Converts ticks to a formatted string of hours and minutes.
- * Assumes that ticks are in milliseconds.
- *
- * @param ticks The number of milliseconds.
- * @returns A string formatted as "Xh Ym" where X is hours and Y is minutes.
- */
 export const runtimeTicksToMinutes = (
   ticks: number | null | undefined,
 ): string => {
@@ -36,7 +29,6 @@ export const runtimeTicksToSeconds = (
   return `${minutes}m ${seconds}s`;
 };
 
-// t: ms
 export const formatTimeString = (
   t: number | null | undefined,
   unit: "s" | "ms" | "tick" = "ms",
@@ -55,7 +47,7 @@ export const formatTimeString = (
       seconds = Math.floor(t / 10000000);
       break;
     default:
-      seconds = Math.floor(t / 1000); // Default to ms if an invalid type is provided
+      seconds = Math.floor(t / 1000);
   }
 
   if (seconds < 0) return "0:00";
@@ -90,10 +82,7 @@ export const secondsToMs = (seconds?: number | undefined) => {
   return Math.floor(seconds * 1000);
 };
 
-/**
- * Formats ticks to a compact duration string (MM:SS or HH:MM:SS).
- * Useful for music track durations.
- */
+/** MM:SS or HH:MM:SS. */
 export const formatDuration = (ticks: number | null | undefined): string => {
   if (!ticks) return "0:00";
 

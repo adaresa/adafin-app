@@ -1,18 +1,11 @@
 /**
- * How admin (Streamyfin plugin) settings combine with the user's own.
- *
- * The rule, in one line: **locked pins a value, unlocked only supplies a
- * default.** An unlocked setting is one the admin left the user free to change,
- * so it may seed storage once and must never win at read time.
- *
- * Kept free of runtime imports (types only) so the policy is unit-testable
- * without dragging in i18n, the settings atom or React.
+ * How admin (plugin) settings combine with the user's own: locked pins a value,
+ * unlocked only supplies a default. Types-only imports keep it unit-testable.
  */
 import type { PluginLockableSettings, Settings } from "./settings";
 
 export type AppliedPluginDefaults = Partial<Record<keyof Settings, unknown>>;
 
-/** Coerce a raw plugin value into the shape a given setting expects. */
 export type NormalizePluginValue = (
   key: keyof Settings,
   value: unknown,
@@ -21,45 +14,23 @@ export type NormalizePluginValue = (
 export const hasMeaningfulSettingValue = (value: unknown): boolean =>
   value !== undefined && value !== null && value !== "";
 
-// Settings whose values are secrets. They must never reach the app log, which
-// users read in-app and paste into bug reports.
+// Secrets: never in the app log, which users paste into bug reports.
 export const SENSITIVE_SETTING_KEYS: ReadonlySet<keyof Settings> = new Set([
   "seerrApiKey",
   "openSubtitlesApiKey",
 ] as const);
 
-/**
- * Settings an unlocked plugin default must never seed: the secrets. The
- * settings belong to the device, so a seeded key stayed
- * for every account signed in after the one it was served to. They apply at
- * read time instead, while the plugin serves them to whoever is signed in.
- */
+// Settings belong to the device, so a seeded secret would outlive the account
+// it was served to; secrets apply at read time only.
 const NEVER_SEED_KEYS: ReadonlySet<keyof Settings> = new Set(
   SENSITIVE_SETTING_KEYS,
 );
 
 /**
- * Effective settings, in precedence order:
- *
- *   app defaults → unlocked plugin values (fallback only) → the user's stored
- *   values → admin-**locked** plugin values (pinned on top)
- *
- * An unlocked plugin value may only *fill a gap*. It applies when the user has
- * nothing meaningful of their own for that key — an admin-supplied server URL
- * has to work before the user has ever touched it — but it must never win over
- * a value the user holds, or the setting is unlocked in name only.
- *
- * The rule used to be "unlocked wins unless the user diverged from the app
- * default", which could not work: `updateSettings` backfills every default into
- * storage on the first write, so it could not tell "the user chose this" from
- * "never touched". Any setting whose plugin value differed from the app default
- * became permanently unchangeable — the displayed value came from the plugin,
- * so pressing a toggle wrote the value already in storage and the write was
- * discarded as a no-op.
- *
- * Briefly it was "unlocked never applies at read time", which broke the other
- * way: a plugin-supplied value was invisible until a plugin refresh seeded it,
- * so the Streamystats watchlists tab disappeared after a reload.
+ * Precedence: app defaults → unlocked plugin values → stored user values →
+ * locked plugin values. An unlocked value only fills a key the user has no
+ * meaningful value for; `updateSettings` backfills defaults into storage, so
+ * "differs from the default" cannot tell a user's choice from untouched.
  */
 export const resolveEffectiveSettings = (
   raw: Partial<Settings> | null,
@@ -90,11 +61,8 @@ export const resolveEffectiveSettings = (
 };
 
 /**
- * Unlocked plugin values that still need seeding into user storage.
- *
- * Seeded once per distinct admin default: `applied` records what was last
- * written, so re-running this is a no-op and a user's later change is never
- * reverted — while an admin *changing* the default does propagate.
+ * Unlocked plugin values still to seed. `applied` records what was last written,
+ * so a user's later change is never reverted but a changed admin default is.
  */
 export const pendingPluginDefaults = (
   plugin: PluginLockableSettings | undefined,
@@ -119,14 +87,9 @@ export const pendingPluginDefaults = (
 };
 
 /**
- * The overlay a plugin refresh should write, and the applied-defaults record
- * to persist with it, or null when there is nothing to seed.
- *
- * The refresh runs while the user can be changing settings (the intro sheet
- * is up during first-run login), so the caller merges this into the settings
- * inside the settings write rather than into a render-time snapshot. Building
- * the merge from the snapshot instead resurrected whatever the user had just
- * overwritten when the refresh's fetch resolved after their toggle.
+ * The overlay a plugin refresh writes plus the applied record, or null. The
+ * caller merges it inside the settings write, not into a render-time snapshot:
+ * the user may toggle settings while the refresh is in flight.
  */
 export const pluginRefreshOverlay = (
   plugin: PluginLockableSettings | undefined,
@@ -136,13 +99,8 @@ export const pluginRefreshOverlay = (
   overlay: Partial<Settings>;
   applied: AppliedPluginDefaults;
 } | null => {
-  // Only what the admin declared is applied. An admin who wants to impose a
-  // search engine declares searchEngine, locked to impose it or unlocked to
-  // propose it, like any other setting: inferring it from a Streamystats
-  // address took the choice away without saying so.
-  //
-  // A record an earlier build wrote names Seerr's settings as Jellyseerr's:
-  // read under the old names, a default applied then would be applied again.
+  // A record may still use the Jellyseerr names; read as is, its defaults
+  // would be applied again.
   const applied = { ...recorded } as Record<string, unknown>;
   renameLegacySeerrSettings(applied);
 
@@ -156,11 +114,7 @@ export const pluginRefreshOverlay = (
   };
 };
 
-/**
- * The three Seerr settings under the names they had when Seerr was called
- * Jellyseerr, and their names now. Earlier builds stored them under the old
- * names, and the plugin still sends them so for the apps already in the field.
- */
+// [Jellyseerr-era name, current name]; the plugin still sends the old names.
 const LEGACY_SEERR_SETTINGS = [
   ["jellyseerrServerUrl", "seerrServerUrl"],
   ["jellyseerrApiKey", "seerrApiKey"],
@@ -182,16 +136,9 @@ export const renameLegacySeerrSettings = (
 };
 
 /**
- * Seerr as the plugin serves it, under the app's own names.
- *
- * The plugin serves the same three settings twice while its wire moves: as a
- * `seerr` block, the shape it is moving to, and as flat keys still spelt
- * jellyseerr, which every earlier app reads by name and every plugin from
- * before the block sends alone. The block is read first and the flat keys fill
- * what it leaves out; where the plugin sends both it keeps them in step.
- * Neither old shape is handed on. The flat keys leave the plugin in its
- * breaking release, once the apps in the field read the block, and this
- * fallback goes with them.
+ * Seerr under the app's own names. The plugin sends both a `seerr` block and
+ * flat jellyseerr* keys (older plugins only the latter): the block wins and the
+ * flat keys fill what it leaves out.
  */
 export const readIntegrationBlocks = (
   plugin: PluginLockableSettings | undefined,
@@ -209,8 +156,7 @@ export const readIntegrationBlocks = (
     return plugin;
   }
 
-  // Bare, not wrapped like a setting: the block has no lock of its own, each
-  // of its entries carries one (SeerrSettings in the plugin).
+  // The block has no lock of its own; each entry carries one.
   const { seerr: block, ...read } = sent;
   const inBlock =
     block && typeof block === "object"
@@ -235,12 +181,8 @@ export const readIntegrationBlocks = (
 };
 
 /**
- * Drops the secrets an earlier build seeded into the user's settings, and
- * their entries in the record of what was seeded, since none is seeded now.
- *
- * A copy that still matches the record came from the plugin and was never
- * changed; one that differs is the user's own and stays. True if it changed
- * either.
+ * Drops seeded secrets and their applied entries. A stored copy that still
+ * matches the record came from the plugin; one that differs is the user's own.
  */
 export const dropSeededSecrets = (
   stored: Record<string, unknown>,

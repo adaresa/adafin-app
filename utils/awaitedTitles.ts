@@ -13,10 +13,8 @@ import {
 } from "@/features/seerr/types";
 import type { MyEvent } from "@/utils/notificationPreferences";
 
-/** Seerr's two kinds of title, which the plugin matches the same way. */
 export type AwaitedMediaType = "movie" | "tv";
 
-/** A title the signed in person waits for, as the plugin describes it. */
 export type AwaitedTitle = {
   mediaType: AwaitedMediaType;
   tmdbId: number;
@@ -28,7 +26,6 @@ export type AwaitedTitle = {
   arrived: boolean;
 };
 
-/** What the app sends to wait for a title. */
 export type AwaitTitleRequest = {
   mediaType: AwaitedMediaType;
   tmdbId: number;
@@ -88,17 +85,14 @@ const yearOf = (date: string | undefined): number | undefined => {
   return Number.isNaN(year) ? undefined : year;
 };
 
-/**
- * What a Seerr page asks the plugin to wait for. A show carries its TVDB id when Seerr has it:
- * many shows in Jellyfin only have that one. Undefined for a title it cannot name.
- */
+/** A show carries its TVDB id when Seerr has it: many shows in Jellyfin only have that one. */
 export const awaitRequestFrom = (
   details: MovieDetails | TvDetails | undefined,
   mediaType: MediaType,
 ): AwaitTitleRequest | undefined => {
   if (!details?.id) return undefined;
   const movie = mediaType === MediaType.MOVIE;
-  // Trimmed and cut to what the plugin keeps, which refuses a blank or longer title.
+  // The plugin refuses a blank or longer title.
   const title = (
     movie ? (details as MovieDetails).title : (details as TvDetails).name
   )
@@ -126,10 +120,7 @@ const ON_THE_SERVER: ReadonlySet<MediaStatus> = new Set([
   MediaStatus.PARTIALLY_AVAILABLE,
 ]);
 
-/**
- * Whether a Seerr page offers to wait for its title: one the server does not have, which the
- * person did not ask for themselves, since Seerr already tells them, while the event reaches them.
- */
+/** Not for a title the person requested themselves: Seerr already tells them about it. */
 export const showsAwaitButton = ({
   details,
   seerrUserId,
@@ -152,8 +143,7 @@ export const showsAwaitButton = ({
     (request) =>
       seerrUserId !== undefined &&
       request.requestedBy?.id === seerrUserId &&
-      // Seerr tells about a request it completes: never a declined one, and a 4K one only
-      // about the 4K copy.
+      // Seerr never tells about a declined request, and a 4K one only about the 4K copy.
       request.status !== MediaRequestStatus.DECLINED &&
       !request.is4k,
   );

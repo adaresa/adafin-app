@@ -1,18 +1,9 @@
-/**
- * The arithmetic behind the performance trace (utils/perf/trace.ts): how much
- * of a wait was spent on the network, and the summary of repeated runs.
- */
-
 export interface Interval {
   start: number;
   end: number;
 }
 
-/**
- * How long `intervals` cover inside [from, to], counting overlaps once: two
- * requests in flight together are one stretch of waiting on the network, not
- * two.
- */
+/** How long `intervals` cover inside [from, to], counting overlaps once. */
 export const coveredMs = (
   intervals: readonly Interval[],
   from: number,
@@ -42,7 +33,6 @@ export const coveredMs = (
   return total;
 };
 
-/** The middle value; the mean of the two middle ones for an even count. */
 export const median = (values: readonly number[]): number | undefined => {
   if (values.length === 0) return undefined;
   const sorted = [...values].sort((a, b) => a - b);
@@ -59,7 +49,6 @@ export interface Summary {
   max: number;
 }
 
-/** Median and spread of repeated runs, rounded to whole milliseconds. */
 export const summarize = (values: readonly number[]): Summary | undefined => {
   const middle = median(values);
   if (middle === undefined) return undefined;
@@ -71,10 +60,7 @@ export const summarize = (values: readonly number[]): Summary | undefined => {
   };
 };
 
-/**
- * A request's address without its origin or query: the query can carry an
- * access token, and the host says nothing the path does not.
- */
+/** Without origin or query: the query can carry an access token. */
 export const requestPath = (url: string): string => {
   const withoutQuery = url.split(/[?#]/)[0];
   const origin = withoutQuery.match(/^([a-z][a-z0-9+.-]*:)?\/\/[^/]*/i);

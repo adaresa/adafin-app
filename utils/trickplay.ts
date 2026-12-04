@@ -4,7 +4,6 @@ import { isAlternateVersion } from "@/utils/jellyfin/mediaSourceVersion";
 import { ticksToMs } from "@/utils/time";
 
 export interface TrickplayInfo {
-  /** The media source the sheets belong to, see getTrickplayInfo. */
   sourceId: string;
   resolution: string;
   aspectRatio: number;
@@ -13,13 +12,8 @@ export interface TrickplayInfo {
 }
 
 /**
- * Parses the trickplay metadata from a BaseItemDto.
- * @param item The Jellyfin media item.
- * @param mediaSourceId The playing version. `Trickplay` is keyed by media
- * source ID, so an alternate version has its own thumbnails; defaults to the
- * primary version, whose source ID is the item ID. A source that is not a
- * version (a plugin stream) and has no entry of its own uses the item's.
- * @returns Parsed trickplay information or null if not available.
+ * `Trickplay` is keyed by media source id, so an alternate version has its own; a
+ * plugin stream with no entry of its own uses the item's.
  */
 export const getTrickplayInfo = (
   item: BaseItemDto,
@@ -60,8 +54,7 @@ export const getTrickplayInfo = (
   }
 
   const tilesPerSheet = TileWidth * TileHeight;
-  // RunTimeTicks is the primary version's, and another cut can run longer or
-  // shorter, so an alternate version counts its own thumbnails.
+  // RunTimeTicks is the primary version's; another cut can differ in length.
   const totalTiles =
     sourceId !== item.Id && ThumbnailCount
       ? ThumbnailCount
@@ -77,10 +70,6 @@ export const getTrickplayInfo = (
   };
 };
 
-/**
- * URL of one trickplay sheet. The server serves the primary version's sheets
- * unless MediaSourceId names another one.
- */
 export const trickplaySheetUrl = (
   api: Api,
   itemId: string,
@@ -95,7 +84,6 @@ export const trickplaySheetUrl = (
   return `${api.basePath}/Videos/${itemId}/Trickplay/${resolution}/${sheetIndex}.jpg?ApiKey=${api.accessToken}${version}`;
 };
 
-/** Generates a trickplay URL based on the item, resolution, and sheet index. */
 export const generateTrickplayUrl = (
   item: BaseItemDto,
   sheetIndex: number,

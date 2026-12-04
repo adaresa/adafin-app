@@ -1,15 +1,13 @@
 import { writeErrorLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 
-// Raw readers for the persisted settings blobs. They exist so early-startup
-// code (before Jotai hydrates) and the settings atoms parse the same storage
-// the same way; keep key names and parsing in sync here, not in call sites.
+// Shared by early startup (before Jotai hydrates) and the settings atoms, so
+// both parse storage the same way.
 export const SETTINGS_KEY = "settings";
 export const PLUGIN_SETTINGS_KEY = "STREAMYFIN_PLUGIN_SETTINGS";
 export const PLUGIN_APPLIED_DEFAULTS_KEY = "STREAMYFIN_PLUGIN_APPLIED_DEFAULTS";
 
-// A corrupt blob silently resets every setting to defaults, so log it, once
-// per blob per session.
+// A corrupt blob resets every setting, so log it once per blob per session.
 let reportedCorruptSettings = false;
 let reportedCorruptPluginSettings = false;
 
@@ -43,14 +41,9 @@ const readStoredPluginSettings = (): Record<
 };
 
 /**
- * The app language in effect, read before the settings atoms hydrate: the one
- * the plugin locks, else the one the user picked, else the plugin's default.
- * The same order `resolveEffectiveSettings` gives it once they have.
- *
- * i18n starts from this. The atoms hydrate in an effect, after the first
- * requests have left, and those carry the current language to the server
- * (`Accept-Language`): starting in the device language would have a Jellyfin 12
- * server answer them in it, and open the websocket in it.
+ * The app language before the atoms hydrate (locked, user, plugin default, as
+ * resolveEffectiveSettings). The first requests carry it as Accept-Language,
+ * which a Jellyfin 12 server answers in.
  */
 export const readStoredAppLanguage = (): string | undefined => {
   const own = readStoredSettings().preferedLanguage;

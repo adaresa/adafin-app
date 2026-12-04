@@ -12,11 +12,7 @@ import {
 
 type Fetch = typeof fetch;
 
-/**
- * Asks a server for its capabilities. Public, no credentials: only the
- * gateway headers the user configured for this server (Cloudflare Access and
- * friends), without which the request would never reach it.
- */
+// No credentials, only the user's gateway headers (Cloudflare Access) to reach the server.
 const fetchCapabilities = async (
   serverUrl: string,
   fetchImpl: Fetch = fetch,
@@ -43,10 +39,7 @@ const fetchCapabilities = async (
 
 const inFlight = new Map<string, Promise<CapabilitiesOutcome>>();
 
-/**
- * Fetches and records the capabilities of `serverUrl`. Concurrent calls for
- * one server share a request.
- */
+/** Concurrent calls for one server share a request. */
 export const refreshCapabilities = (
   serverUrl: string,
   fetchImpl: Fetch = fetch,

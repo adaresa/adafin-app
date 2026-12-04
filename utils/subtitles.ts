@@ -3,35 +3,22 @@ import { Platform } from "react-native";
 export { hasCustomSubtitleStyle } from "@/features/player/subtitleStyle";
 
 /**
- * Shared subtitle scaling logic.
- *
- * mpv renders subtitles in the video's coordinate space and scales them onto
- * the screen with the video (`sub-scale-with-window=no`). When a video is
- * letterboxed inside the player — a landscape movie on a phone held vertically,
- * or a portrait video in a landscape player — the subtitle shrinks by the
- * video→screen fit factor and looks tiny. mpv's own `sub-scale-with-window=yes`
- * would compensate but it is uncapped, so it overshoots to comically large.
- *
- * Instead we keep mpv's scaling video-relative and apply a capped boost in JS,
- * matching what mpv would do but with a sane ceiling.
+ * mpv scales subtitles with the video, so a letterboxed video shrinks them.
+ * `sub-scale-with-window=yes` would compensate but is uncapped, so the boost
+ * is applied here, capped.
  */
 
-/** Sample video used by the subtitle preview (16:9). */
+/** The subtitle preview's sample video. */
 export const SUBTITLE_PREVIEW_VIDEO_WIDTH = 1280;
 export const SUBTITLE_PREVIEW_VIDEO_HEIGHT = 720;
 
 const MAX_SUBTITLE_BOOST = 3;
 
-// TV subtitles are read from much farther away than mobile subtitles. Keep the
-// stored user-facing scale consistent (1.0 still means "normal" in settings),
-// but render it larger on TV.
+// TV is read from farther away; the stored scale stays the same, only the render grows.
 const TV_SUBTITLE_SCALE_MULTIPLIER = 1.25;
 
-// Native subtitle baselines differ by player and platform. Android MPV keeps
-// its renderer calibration, normal Android/iOS receive mobile readability
-// adjustments, and TV MPV is tuned independently after viewing-distance testing.
-// ExoPlayer's tested Android TV size remains unchanged. Keep these render-time
-// only so the stored user scale remains consistent across player changes.
+// Tuned per player and platform on devices. Render-time only, so the stored
+// scale means the same across players.
 const ANDROID_MPV_SUBTITLE_SCALE_MULTIPLIER = 1.25 * 1.15;
 const ANDROID_EXOPLAYER_SUBTITLE_SCALE_MULTIPLIER = 1.25 * 0.6;
 const ANDROID_MOBILE_MPV_SUBTITLE_SCALE_MULTIPLIER = 1.2;
@@ -67,32 +54,20 @@ const getPlatformScaleMultiplier = (playerType: "mpv" | "exoplayer") => {
   );
 };
 
-// Keep equal stored margins visually aligned across mobile platforms while
-// preserving the already-tested TV placement.
+// Equal stored margins look the same across platforms.
 const ANDROID_MOBILE_SUBTITLE_MARGIN_Y_MULTIPLIER = 1.4;
 const IOS_MOBILE_SUBTITLE_MARGIN_Y_MULTIPLIER = 1.2;
 const TV_SUBTITLE_MARGIN_Y_MULTIPLIER = 2;
 
-// mpv's default subtitle font size is calibrated for desktop windowed
-// playback; on mobile/TV it renders noticeably larger than expected. A user
-// scale of 1.0 should read as a comfortable default, so we apply this fixed
-// factor before any portrait/letterbox compensation. (1.0 ≈ the old 0.6.)
+// mpv's default font size is calibrated for desktop windows and reads too
+// large on mobile and TV.
 const SUBTITLE_BASE_FACTOR = 0.6;
 
 export const getSubtitleBaseScaleMultiplier = (
   playerType: "mpv" | "exoplayer" = "mpv",
 ): number => SUBTITLE_BASE_FACTOR * getPlatformScaleMultiplier(playerType);
 
-/**
- * Returns the effective subtitle scale to pass to `setSubtitleScale`.
- *
- * @param baseScale      The user's chosen subtitle size (1.0 = normal).
- * @param videoWidth     Video frame width in pixels (from MediaStreams).
- * @param videoHeight    Video frame height in pixels.
- * @param screenWidth    Player surface width in pixels.
- * @param screenHeight   Player surface height in pixels.
- * @param playerType     Native subtitle renderer receiving the scale.
- */
+/** The scale to pass to `setSubtitleScale`; `baseScale` 1.0 is normal. */
 export const getEffectiveSubtitleScale = (
   baseScale: number,
   videoWidth?: number | null,
@@ -103,9 +78,8 @@ export const getEffectiveSubtitleScale = (
 ): number => {
   const scaled = baseScale * getSubtitleBaseScaleMultiplier(playerType);
 
-  // ExoPlayer sizes text as a fraction of SubtitleView's viewport, so it is
-  // already independent of video resolution and letterboxing. Applying MPV's
-  // video-to-screen compensation here makes ExoPlayer subtitles enormous.
+  // ExoPlayer sizes text as a share of its viewport, already independent of
+  // letterboxing; mpv's compensation would make it enormous.
   if (
     playerType === "exoplayer" ||
     !videoWidth ||
@@ -123,8 +97,7 @@ export const getEffectiveSubtitleScale = (
   const boost =
     containScale < 1 ? Math.min(1 / containScale, MAX_SUBTITLE_BOOST) : 1;
 
-  // Video zoom is not a subtitle-style input. Native renderers map this
-  // calibrated size into their visible viewport exactly once.
+  // Video zoom is not an input: native renderers map this size into their viewport once.
   return Math.round(scaled * boost * 100) / 100;
 };
 

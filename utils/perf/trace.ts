@@ -1,22 +1,9 @@
 /**
- * A small performance trace for measuring the app on real phones: how long
- * the waits a user feels take (a cold start to Home, a tap to the first video
- * frame, a tap to the first manhwa page), and how much of each was spent
- * waiting on the network.
- *
- * A span runs from a start (the tap) to an end (the frame drawn). Requests
- * report when they start and finish; a span's network time is the stretch of
- * it during which at least one request was in flight, and the rest is app
- * time. Image fetches the native loader makes on its own (covers) are not
- * seen; the reader's page fetches are, because the reader asks for them.
- *
- * Results are kept in MMKV, so a cold start can be measured five times over,
- * and each one is also written to the console as one line tagged
- * `AdafinPerf`, which `adb logcat` reads on Android.
- *
- * Off unless the build sets EXPO_PUBLIC_PERF_TRACE=1: every entry point
- * returns at once, and the request hooks are not even installed.
- * The knowledge base documents how to read the results (how-we-work/on-device-performance).
+ * Measures the waits a user feels on a real phone. A span's network time is
+ * the part with at least one request in flight; the rest is app time. Image
+ * fetches the native loader makes on its own are not seen. Results stay in
+ * MMKV and go to the console tagged `AdafinPerf` (adb logcat). Off unless the
+ * build sets EXPO_PUBLIC_PERF_TRACE=1.
  */
 import {
   PERF_TRACE_ENABLED,
@@ -44,18 +31,13 @@ export interface SpanRequest {
 
 export interface SpanResult {
   name: SpanName;
-  /** Wall-clock time the span ended. */
   at: string;
-  /**
-   * Time that belongs to the wait but passed before the span could start:
-   * for a cold start, the native launch before JavaScript ran.
-   */
+  /** Wait that passed before the span could start: a cold start's native launch. */
   preMs: number;
-  /** preMs plus the span itself. */
   totalMs: number;
   networkMs: number;
   appMs: number;
-  /** Named points inside the span, in ms from its start. */
+  /** In ms from the span's start. */
   steps: Record<string, number>;
   requestCount: number;
   /** The longest requests overlapping the span. */
@@ -66,7 +48,6 @@ export interface SpanResult {
 export interface MemorySample {
   label: string;
   at: string;
-  /** Seconds since JavaScript started. */
   uptimeS: number;
   mb: number;
 }
@@ -77,7 +58,6 @@ export interface FrameSample {
   seconds: number;
   frames: number;
   dropped: number;
-  /** Dropped as a share of the frames the display should have shown. */
   droppedPct: number;
   longestFrameMs: number;
   /** Frames JavaScript itself got to run in the same window. */
@@ -109,7 +89,6 @@ interface RequestRecord {
 export interface TraceDeps {
   /** Monotonic milliseconds (performance.now()). */
   now: () => number;
-  /** Wall-clock time, as an ISO string. */
   wallClock: () => string;
   load: () => string | undefined;
   save: (json: string) => void;
@@ -169,15 +148,13 @@ export class PerfTrace {
     );
   }
 
-  /** When JavaScript started, on the trace's clock. */
   get startedAt(): number {
     return this.#startedAt;
   }
 
   /**
-   * Opens a span, replacing one of the same name that never ended (a tap the
-   * user gave up on). `start` and `preMs` let a span begin before its caller
-   * ran: the cold start begins with the process.
+   * Replaces a same-named span that never ended (a tap the user gave up on).
+   * `start` and `preMs` let the cold start begin with the process.
    */
   begin(name: SpanName, meta: Meta = {}, start = this.#deps.now(), preMs = 0) {
     this.#active.set(name, { start, preMs, steps: {}, meta: { ...meta } });
@@ -187,7 +164,6 @@ export class PerfTrace {
     return this.#active.has(name);
   }
 
-  /** When an open span started, on the trace's clock. */
   spanStart(name: SpanName): number | undefined {
     return this.#active.get(name)?.start;
   }
@@ -196,7 +172,7 @@ export class PerfTrace {
     return this.#deps.now();
   }
 
-  /** Notes when a named point inside an open span was reached; the first one counts. */
+  /** The first time a step is reached counts. */
   step(name: SpanName, step: string) {
     const span = this.#active.get(name);
     if (!span || step in span.steps) return;
@@ -208,11 +184,7 @@ export class PerfTrace {
     this.#prune();
   }
 
-  /**
-   * Closes an open span and records it; nothing when none is open. `at`
-   * ends it earlier than now, for an end only known after the fact (the
-   * player's first frame, worked out from its clock).
-   */
+  /** `at` ends it earlier than now, for an end known only after the fact (the player's first frame). */
   end(name: SpanName, meta: Meta = {}, at?: number): SpanResult | undefined {
     const span = this.#active.get(name);
     if (!span) return undefined;
@@ -267,10 +239,7 @@ export class PerfTrace {
     return result;
   }
 
-  /**
-   * Notes a request starting; call what it returns when it finished, with
-   * the status or what went wrong.
-   */
+  /** Call what it returns when the request finished, with the status or the failure. */
   request(kind: RequestKind, url: string): (status?: string | number) => void {
     const record: RequestRecord = {
       kind,
@@ -335,7 +304,6 @@ export class PerfTrace {
     return this.#stored;
   }
 
-  /** Medians and spread per span, memory label and frame label. */
   summary() {
     const { spans, memory, frames } = this.#stored;
     const groups = <T>(list: T[], key: (item: T) => string) => {
@@ -397,7 +365,6 @@ const createTrace = (): PerfTrace | null => {
   });
 };
 
-/** The app's trace, or null in a build without it. */
 export const perfTrace: PerfTrace | null = createTrace();
 
 const NO_OP = () => {};
@@ -414,10 +381,7 @@ export const perfRequest = (
 ): ((status?: string | number) => void) =>
   perfTrace ? perfTrace.request(kind, url) : NO_OP;
 
-/**
- * A navigation is where a tap starts its wait: opening the reader starts the
- * first-page span. Called by `useAppRouter` for every push.
- */
+/** Called by `useAppRouter` for every push: opening the reader starts its wait. */
 export const perfNavigation = (href: unknown) => {
   if (!perfTrace) return;
   const pathname =
