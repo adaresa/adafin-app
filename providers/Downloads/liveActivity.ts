@@ -10,22 +10,14 @@ import { getItemImage } from "@/utils/getItemImage";
 import { liveActivityPosterFileName } from "./utils";
 
 /**
- * Builds the payload for the iOS download Live Activity.
- *
- * The activity is driven natively from the URLSession delegate, which keeps running after iOS has
- * torn down the JS runtime. Nothing here can therefore be resolved later — every string and the
- * poster file must be in place before the download starts.
- *
- * iOS-only. Android already shows download progress through the foreground service in
- * `modules/background-downloader/android/.../DownloadService.kt`.
+ * Payload for the iOS download Live Activity. Native drives it from the URLSession delegate,
+ * which outlives the JS runtime, so every string and the poster must be ready before the
+ * download starts. Android shows progress through its foreground service instead.
  */
 
 const isSupported = Platform.OS === "ios" && !Platform.isTV;
 
-/**
- * Title/subtitle for the activity, matching the phrasing `getNotificationContent` uses for the
- * completion notification so the two never disagree.
- */
+/** Phrased as `getNotificationContent` phrases the completion notification. */
 function getActivityText(item: BaseItemDto): {
   title: string;
   subtitle: string;
@@ -54,18 +46,13 @@ function getActivityText(item: BaseItemDto): {
   return { title: item.Name || "", subtitle: "" };
 }
 
-/** Posters staged longer ago than this are from a previous download session and safe to remove. */
+/** Older staged posters are from a previous session. */
 const POSTER_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Copies the item's poster into the App Group container. The widget extension runs in its own
- * process and cannot read the app's Documents directory, so the image has to be staged somewhere
- * both can reach.
- *
- * Only stale files are pruned — never the whole directory. When several episodes are queued, each
- * one stages its poster at enqueue time, and the Live Activity still renders the *first* episode's
- * poster while the rest are staged; wiping the directory here deleted it mid-display.
- * Returns `undefined` on any failure — the activity falls back to an SF Symbol.
+ * Copies the poster into the App Group container, which the widget's process can read. Only
+ * stale files are pruned: the activity still shows the first queued episode's poster while the
+ * rest are staged. `undefined` on failure, and the activity falls back to an SF Symbol.
  */
 async function stagePoster(
   item: BaseItemDto,
@@ -92,8 +79,7 @@ async function stagePoster(
       try {
         if (!(entry instanceof File)) continue;
         const modified = entry.info().modificationTime ?? 0;
-        // modificationTime has historically been reported in seconds by some backends; treat
-        // small values as seconds so a unit change can never mass-delete fresh posters.
+        // Some backends report seconds; treat small values as seconds so fresh posters survive.
         const modifiedMs = modified < 1e12 ? modified * 1000 : modified;
         if (Date.now() - modifiedMs > POSTER_RETENTION_MS) {
           entry.delete();
@@ -139,7 +125,7 @@ export async function buildDownloadActivityMetadata({
     subtitle,
     posterFileName,
     estimatedTotalBytes: estimatedTotalBytes ?? 0,
-    // Resolved here rather than in Swift so translations stay in translations/*.json only.
+    // Resolved here so translations stay in translations/ only.
     labels: {
       downloading: t("home.downloads.live_activity.downloading"),
       completed: t("home.downloads.live_activity.completed"),

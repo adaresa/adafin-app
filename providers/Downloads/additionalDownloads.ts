@@ -16,10 +16,6 @@ import { generateTrickplayUrl, getTrickplayInfo } from "@/utils/trickplay";
 import type { TrickPlayData } from "./types";
 import { subtitleFileName, trickplayDirName } from "./utils";
 
-/**
- * Downloads trickplay images for an item
- * @returns TrickPlayData with path and size, or undefined if not available
- */
 export async function downloadTrickplayImages(
   item: BaseItemDto,
   api: Api,
@@ -32,7 +28,6 @@ export async function downloadTrickplayImages(
 
   const trickplayDir = new Directory(Paths.document, trickplayDirName(item));
 
-  // Create directory if it doesn't exist
   if (!trickplayDir.exists) {
     trickplayDir.create({ intermediates: true });
   }
@@ -46,7 +41,6 @@ export async function downloadTrickplayImages(
 
     const destination = new File(trickplayDir, `${index}.jpg`);
 
-    // Skip if already exists
     if (destination.exists) {
       totalSize += destination.size;
       continue;
@@ -81,10 +75,7 @@ export async function downloadTrickplayImages(
   };
 }
 
-/**
- * Downloads external subtitle files and updates their delivery URLs to local paths
- * @returns Updated media source with local subtitle paths
- */
+/** Downloads external subtitles and points their delivery URLs at the local files. */
 export async function downloadSubtitles(
   mediaSource: MediaSourceInfo,
   item: BaseItemDto,
@@ -99,8 +90,7 @@ export async function downloadSubtitles(
     return mediaSource;
   }
 
-  // Sequential on purpose: concurrent subtitle requests make Jellyfin's
-  // first-time extraction race with itself and serve corrupted files
+  // Sequential: concurrent requests race Jellyfin's first-time extraction into corrupt files.
   for (const subtitle of externalSubtitles) {
     const url = getExternalSubtitleUrl(subtitle, {
       offline: false,
@@ -113,7 +103,6 @@ export async function downloadSubtitles(
       subtitleFileName(item, subtitle),
     );
 
-    // Skip if already exists
     if (destination.exists) {
       subtitle.DeliveryUrl = destination.uri;
       continue;
@@ -143,10 +132,6 @@ export async function downloadSubtitles(
   return mediaSource;
 }
 
-/**
- * Downloads and saves the cover image for an item
- * @returns Path to the saved image, or undefined if failed
- */
 async function downloadCoverImage(
   item: BaseItemDto,
   api: Api,
@@ -179,10 +164,6 @@ async function downloadCoverImage(
   }
 }
 
-/**
- * Downloads and saves the series primary image for an episode
- * @returns Path to the saved image, or undefined if failed
- */
 async function downloadSeriesImage(
   item: BaseItemDto,
   saveSeriesImageFn: (item: BaseItemDto) => Promise<void>,
@@ -198,17 +179,12 @@ async function downloadSeriesImage(
   }
 }
 
-/**
- * Fetches intro and credit segments for an item
- */
 async function fetchSegments(
   itemId: string,
   api: Api,
 ): Promise<Partial<SegmentBuckets>> {
   try {
-    // Persist every bucket, not just intro and outro: the player offers a skip
-    // mode per segment type, so recap, commercial and preview have to survive
-    // into offline playback too.
+    // Every segment type: the player offers a skip mode for each, offline too.
     return await fetchAndParseSegments(itemId, api);
   } catch (error) {
     console.error(`[SEGMENTS] Failed to fetch segments:`, error);
@@ -216,10 +192,6 @@ async function fetchSegments(
   }
 }
 
-/**
- * Orchestrates all additional downloads for a completed item
- * Called after main video download completes
- */
 export async function downloadAdditionalAssets(params: {
   item: BaseItemDto;
   mediaSource: MediaSourceInfo;
@@ -234,19 +206,13 @@ export async function downloadAdditionalAssets(params: {
 > {
   const { item, mediaSource, api, saveImageFn, saveSeriesImageFn } = params;
 
-  // Run all downloads in parallel for speed
-  const [
-    trickPlayData,
-    updatedMediaSource,
-    segments,
-    // Cover images (fire and forget, errors are logged)
-  ] = await Promise.all([
+  const [trickPlayData, updatedMediaSource, segments] = await Promise.all([
     downloadTrickplayImages(item, api, mediaSource.Id),
     downloadSubtitles(mediaSource, item, api),
     item.Id
       ? fetchSegments(item.Id, api)
       : Promise.resolve({} as Partial<SegmentBuckets>),
-    // Cover image downloads (run but don't wait for results)
+    // Cover images: results unused, errors are logged.
     downloadCoverImage(item, api, saveImageFn).catch((err) => {
       console.error("[COVER] Error downloading cover:", err);
       return undefined;

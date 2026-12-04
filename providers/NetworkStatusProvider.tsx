@@ -28,10 +28,8 @@ const NetworkStatusContext = createContext<NetworkStatusContextType | null>(
   null,
 );
 
-// Probe the canonical unauthenticated endpoint (/System/Info/Public) instead
-// of a HEAD on the server root: subpath reverse proxies, auth-gated web roots
-// and HEAD-blocking setups made the root check report the server offline
-// while the API worked fine, leaving the home screen empty (#1257).
+// /System/Info/Public, not a HEAD on the root: subpath proxies, auth-gated web roots and
+// HEAD-blocking setups fail the root while the API works.
 export async function checkApiReachable(basePath?: string): Promise<boolean> {
   if (!basePath) return false;
   const controller = new AbortController();
@@ -84,7 +82,6 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, [validateConnection]);
 
-  // Refetch active queries when server becomes reachable
   useEffect(() => {
     if (serverConnected && wasServerConnected.current === false) {
       queryClient.refetchQueries({ type: "active" });

@@ -38,16 +38,10 @@ import { generateFilename, getDownloadToastId, uriToFilePath } from "../utils";
 import { clearSpeedData } from "./useDownloadSpeedCalculator";
 
 /**
- * Starts that have not finished handing their download to native yet, by item id.
- *
- * A start is in here from its first step, which is what keeps a second start of the same item
- * out while the first is still writing its subtitles and trickplay sheets: neither the card nor
- * the pending record exists yet at that point.
- *
- * It is also what a cancel goes by. The card, with its cancel button, is on screen before the
- * pending record that cancelDownload works from, and the record has no task id until native
- * answers. A cancel in that stretch removes what the start wrote, takes the start out of here so
- * the item can be started again, and leaves a mark for the start to stop at its next step.
+ * Starts not yet handed to native, by item id. A start is here from its first step, which keeps
+ * a second start of the item out while the first writes its assets, before any card or record.
+ * A cancel in that stretch (the card is up before the record, and the record has no task id
+ * until native answers) cleans up, drops the entry and marks the start to stop at its next step.
  */
 type StartInFlight = {
   cancelled: boolean;
@@ -65,9 +59,6 @@ interface UseDownloadOperationsProps {
   onDataChange?: () => void;
 }
 
-/**
- * Hook providing download operation functions (start, cancel, delete)
- */
 export function useDownloadOperations({
   processes,
   setProcesses,
@@ -100,8 +91,7 @@ export function useDownloadOperations({
       try {
         const deviceId = getOrSetDeviceId();
 
-        // Check if already downloading — in-memory process, persisted pending record, or a
-        // start that has produced neither yet
+        // Already downloading: a process, a pending record, or a start that has neither yet.
         const existingProcess = processes.find((p) => p.id === processId);
         if (
           existingProcess ||
@@ -117,7 +107,6 @@ export function useDownloadOperations({
         }
         startsInFlight.set(processId, start);
 
-        // Download all additional assets BEFORE starting native video download
         const additionalAssets = await downloadAdditionalAssets({
           item,
           mediaSource,
@@ -126,7 +115,6 @@ export function useDownloadOperations({
           saveSeriesImageFn: saveSeriesPrimaryImage,
         });
 
-        // Ensure URL is absolute (not relative) before storing
         let downloadUrl = url;
         if (url.startsWith("/")) {
           const basePath = api.basePath || "";
@@ -136,7 +124,6 @@ export function useDownloadOperations({
           );
         }
 
-        // Create job status with pre-downloaded assets
         const jobStatus: JobStatus = {
           id: processId,
           inputUrl: downloadUrl,
@@ -159,8 +146,8 @@ export function useDownloadOperations({
           subtitleStreamIndex,
         };
 
-        // Cancelled before its card was up, so the cancel ran before the assets above were all
-        // written. They go now, unless the item has been started again since and owns them.
+        // Cancelled before its card was up, so before the assets above were written. They go
+        // now, unless the item has been started again and owns them.
         if (start.cancelled) {
           if (
             !startsInFlight.has(processId) &&
@@ -175,10 +162,9 @@ export function useDownloadOperations({
           return;
         }
 
-        // Add to processes. From here on the card, and its cancel button, is on screen.
+        // From here on the card, and its cancel button, is on screen.
         setProcesses((prev) => [...prev, jobStatus]);
 
-        // Generate destination path
         const filename = generateFilename(item);
         const videoFileName = `${filename}.mp4`;
         const videoFile = new File(Paths.document, videoFileName);
@@ -189,10 +175,9 @@ export function useDownloadOperations({
           `[DOWNLOAD] Download URL: ${redactCredentials(downloadUrl)}`,
         );
 
-        // Download metadata for native: drives the iOS Live Activity, and its itemId is echoed
-        // back in every download event on both platforms — it is how events find their way back
-        // here without any taskId bookkeeping. Poster staging can fail; itemId must not, so a
-        // minimal payload is always produced.
+        // Drives the iOS Live Activity, and its itemId comes back in every download event on
+        // both platforms. Poster staging can fail; itemId must not, so a minimal payload is
+        // always produced.
         let activityMetadata: Awaited<
           ReturnType<typeof buildDownloadActivityMetadata>
         >;
@@ -217,13 +202,11 @@ export function useDownloadOperations({
           labels: {},
         };
 
-        // cancelDownload has already taken the card down, removed what this start wrote and
-        // told the user. Nothing is cleaned up here: the item may have been started again in
-        // the meantime, and those files would be the new start's.
+        // cancelDownload has cleaned up and told the user. Nothing more here: the item may have
+        // been started again, and the files would be the new start's.
         if (start.cancelled) return;
 
-        // Persist the pending record BEFORE handing the download to native, so there is no window
-        // where a transfer exists that a later app session cannot account for.
+        // Saved before native gets it, so a later session can account for every transfer.
         savePendingDownload({
           itemId: processId,
           status: "queued",
@@ -245,7 +228,6 @@ export function useDownloadOperations({
           activityMetadata,
         });
 
-        // Start the download using enqueueDownload for sequential processing
         const taskId = await BackgroundDownloader.enqueueDownload(
           downloadUrl,
           destinationPath,
@@ -253,9 +235,8 @@ export function useDownloadOperations({
           getJellyfinHeadersForUrl(downloadUrl, api?.basePath),
         );
 
-        // A cancel while native was taking the download found the record, so the files are
-        // gone, but not the task id: it could only try the queue, where the download was not
-        // yet, or no longer.
+        // A cancel while native was taking it found the record but no task id, so it could
+        // only try the queue.
         if (start.cancelled) {
           if (taskId !== -1) {
             BackgroundDownloader.cancelDownload(taskId);
@@ -265,8 +246,8 @@ export function useDownloadOperations({
           return;
         }
 
-        // Native can report a failure before this answer comes back: the error handler then
-        // removed the record and put the reason under the toast id this one would take over.
+        // Native can fail before answering: the error handler then removed the record and
+        // took this toast id.
         if (!getPendingDownload(processId)) return;
 
         if (taskId !== -1) {
@@ -294,8 +275,7 @@ export function useDownloadOperations({
           { id: getDownloadToastId(processId) },
         );
       } catch (error) {
-        // The user cancelled this start and has been told so. cancelDownload cleaned up, and
-        // the record and the files of the item may belong to a newer start by now.
+        // Cancelled and told; the record and files may belong to a newer start by now.
         if (start.cancelled) {
           console.warn("[DOWNLOAD] Cancelled start failed afterwards:", error);
           return;
@@ -306,8 +286,7 @@ export function useDownloadOperations({
           const record = getPendingDownload(item.Id);
           removePendingDownload(item.Id);
           removeProcess(item.Id);
-          // A start that fails before the record is saved has still written its subtitles
-          // and trickplay sheets.
+          // A start that fails before saving the record has still written its assets.
           deletePendingDownloadFiles(
             record ?? { itemId: item.Id, item, mediaSource },
           );
@@ -330,18 +309,16 @@ export function useDownloadOperations({
       const start = startsInFlight.get(id);
       if (start) {
         start.cancelled = true;
-        // Out of the map right away: the cancelled start may take a while to notice, and the
-        // item can be started again before it does.
+        // Removed now: the item can be started again before the cancelled start notices.
         startsInFlight.delete(id);
       }
 
       const record = getPendingDownload(id);
 
       if (record?.status === "downloading" && record.taskId !== undefined) {
-        // Cancel active download by taskId
         BackgroundDownloader.cancelDownload(record.taskId);
       } else if (record) {
-        // Still queued natively — cancel by URL
+        // Still queued natively.
         BackgroundDownloader.cancelQueuedDownload(record.inputUrl);
       }
 
@@ -349,9 +326,8 @@ export function useDownloadOperations({
       removeProcess(id);
       clearSpeedData(id);
 
-      // The record knows which files the enqueue step wrote. A start cancelled before it saved
-      // one is cleaned up here as well, not when it resumes: by then the same names may belong
-      // to a new start of the item.
+      // Cleaned up here, not when a cancelled start resumes: by then the names may belong to
+      // a new start of the item.
       if (record) {
         deletePendingDownloadFiles(record);
       } else if (start) {
@@ -399,8 +375,7 @@ export function useDownloadOperations({
   const deleteAllFiles = useCallback(async () => {
     const allItems = getAllDownloadedItems();
 
-    // Out of the database first: downloads that share a file name would otherwise keep each
-    // other's files alive.
+    // Database first: downloads sharing a file name would otherwise keep each other's files.
     clearAllDownloadedItems();
 
     for (const item of allItems) {
@@ -466,9 +441,7 @@ export function useDownloadOperations({
   const appSizeUsage = useCallback(async () => {
     let totalSize = calculateTotalDownloadedSize();
 
-    // Also count in-progress downloads (they write straight to their final
-    // path) so the growing file shows up as app usage instead of drifting
-    // into the generic device share until completion.
+    // In-progress downloads write straight to their final path, so they count as app usage.
     for (const process of processes) {
       try {
         const file = new File(
@@ -479,11 +452,10 @@ export function useDownloadOperations({
           totalSize += file.size ?? 0;
         }
       } catch {
-        // File not created yet — ignore.
+        // Not created yet.
       }
     }
 
-    // The volume that holds Documents, where downloads are written.
     try {
       return {
         total: Paths.totalDiskSpace,

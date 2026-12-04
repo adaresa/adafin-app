@@ -59,8 +59,8 @@ const createCore = (): MusicPlayerCore => ({
 const ignoreOnReceiver = () => {};
 
 /**
- * Wiring only: the layers in `features/music/player/` share `core` (refs read
- * at call time) and the state. Their order is the order their effects run in.
+ * Wiring only: the layers in `features/music/player/` share `core` (refs read at call time)
+ * and the state, and run their effects in this order.
  */
 const MobileMusicPlayerProvider: React.FC<{ children: ReactNode }> = ({
   children,

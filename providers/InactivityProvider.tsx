@@ -29,37 +29,26 @@ const InactivityContext = createContext<InactivityContextValue | undefined>(
 );
 
 /**
- * TV-only provider that tracks user inactivity and auto-logs out
- * when the configured timeout is exceeded.
- *
- * Features:
- * - Tracks last activity timestamp (persisted to MMKV)
- * - Resets timer on any focus change (via resetInactivityTimer)
- * - Pauses timer during video playback (via pauseInactivityTimer/resumeInactivityTimer)
- * - Handles app backgrounding: logs out immediately if timeout exceeded while away
- * - Only counts while a user is signed in, from the sign-in on
- * - Measures a session restored at launch from its last activity
- * - No-op on mobile platforms
+ * TV only: signs out after the configured inactivity timeout. Focus changes reset the count,
+ * video playback pauses it, and the last activity is persisted, so time spent backgrounded or
+ * closed counts too. Only counts while a user is signed in.
  */
 export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const { settings } = useSettings();
   const { logout } = useJellyfin();
-  // Only a signed-in user can be signed out. On the login screen a sign-out
-  // would tear down the server the form is signing in to, and the next Log in
-  // would throw "API not initialized".
+  // Only a signed-in user can be signed out: on the login screen a sign-out would tear down
+  // the server being signed in to.
   const userId = useAtomValue(userAtom)?.Id;
-  // The local settings load after the first render; until then the timeout
-  // is not known, only a plugin lock restored with the session.
+  // Until the local settings load, the timeout is unknown.
   const settingsLoaded = useAtomValue(settingsAtom) !== null;
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const appStateRef = useRef<string | null | undefined>(AppState.currentState);
   const isPausedRef = useRef(false);
-  // The user whose activity the record holds.
   const countedUserRef = useRef(userId);
-  // The session restored at launch keeps its record until the timeout is
-  // known, and is then measured from it once.
+  // A session restored at launch keeps its record until the timeout is known, then is
+  // measured from it once.
   const launchCheckRef = useRef(Boolean(userId));
   const wasEnabledRef = useRef(false);
 
@@ -110,12 +99,10 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
 
     isPausedRef.current = true;
     clearTimer();
-    // Update last activity so when we resume, we start fresh
     updateLastActivity();
   }, [isEnabled, clearTimer, updateLastActivity]);
 
   const resumeInactivityTimer = useCallback(() => {
-    // Whatever happened meanwhile, the video no longer holds the count.
     isPausedRef.current = false;
     if (!isEnabled) return;
 
@@ -133,7 +120,6 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
       const isNowActive = nextAppState === "active";
 
       if (wasBackground && isNowActive) {
-        // Paused (a video playing): the timeout is not checked.
         if (isPausedRef.current) {
           appStateRef.current = nextAppState;
           return;
@@ -150,7 +136,6 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
           startTimer(remainingMs);
         }
       } else if (nextAppState === "background" || nextAppState === "inactive") {
-        // The count goes on through the stored timestamp.
         clearTimer();
       }
 
@@ -167,13 +152,10 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
     };
   }, [isEnabled, timeoutMs, getLastActivity, startTimer, clearTimer, logout]);
 
-  // The one place that decides when a count starts, and arms the timer.
   useEffect(() => {
     if (!Platform.isTV) return;
 
     if (!userId) {
-      // Signed out: nothing is counted until the next sign-in, and a video
-      // that was playing no longer holds the count.
       countedUserRef.current = undefined;
       launchCheckRef.current = false;
       wasEnabledRef.current = false;
@@ -184,9 +166,8 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
     }
 
     if (userId !== countedUserRef.current) {
-      // A sign-in, or a switch to another user, starts a new count whatever
-      // the timeout is now: one set right after, by the plugin's lock or in
-      // Settings, is measured from here and not from an earlier session.
+      // A sign-in or user switch starts a new count, so a timeout set right after is measured
+      // from here.
       countedUserRef.current = userId;
       launchCheckRef.current = false;
       isPausedRef.current = false;
@@ -206,11 +187,8 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
     }
     if (isPausedRef.current) return;
 
-    // Turned on during a session: counted from now, not from an activity
-    // recorded while it was off. At launch the record stands, which is how a
-    // TV left alone while the app was closed is signed out when it opens.
-    // Without a record (a first launch, or one a sign-out removed) the count
-    // starts now too, so a return to the foreground has a start to measure.
+    // Turned on mid-session or with no record: counted from now. At launch the record stands,
+    // which is how a TV left alone while the app was closed is signed out when it opens.
     if (
       (turnedOn && !atLaunch) ||
       storage.getNumber(INACTIVITY_LAST_ACTIVITY_KEY) === undefined
@@ -252,10 +230,7 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
   );
 };
 
-/**
- * Hook to access the inactivity timer controls.
- * Returns no-op functions if not within the provider (safe on mobile).
- */
+/** No-op functions outside the provider. */
 export const useInactivity = (): InactivityContextValue => {
   const context = useContext(InactivityContext);
 

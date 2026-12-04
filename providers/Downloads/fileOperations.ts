@@ -19,12 +19,9 @@ type FileOwner = Pick<DownloadedItem, "item" | "mediaSource"> & {
 type OwnedNames = { video?: string; subtitles: string[]; trickplay: string };
 
 /**
- * Names in Documents of everything `owner` wrote, or was about to write.
- *
- * The subtitle and trickplay names come from the item, through the builders the writer uses,
- * never from a stored DeliveryUrl: a subtitle whose download failed still carries the server's
- * URL, while on Android its partial file sits at the name the writer picked. The builders only
- * give plain file names. The video name is read back as it was stored, so it is checked here.
+ * Names in Documents of everything `owner` wrote, or was about to write. Subtitle and trickplay
+ * names come from the item through the writer's builders, never a stored DeliveryUrl: a failed
+ * subtitle keeps the server's URL while its partial file sits at the writer's name.
  */
 function ownedNames(owner: FileOwner): OwnedNames {
   // A download saved before videoFileName existed only carries the path.
@@ -42,10 +39,8 @@ function ownedNames(owner: FileOwner): OwnedNames {
 }
 
 /**
- * Names in use by every download other than the one being cleaned up, which is left out by its
- * item id: `pending` when it is a pending record, `finished` when it is a finished download.
- * generateFilename maps different items to the same name (movies of one title and year, episodes
- * of series that normalise alike), so two downloads can share files.
+ * Names in use by every download other than `self`. generateFilename maps different items to
+ * the same name, so two downloads can share files.
  */
 function namesUsedByOthers(self: {
   pending?: string;
@@ -97,9 +92,6 @@ function deleteSidecars(
   }
 }
 
-/**
- * Delete a video file and all associated files (subtitles, trickplay, etc.)
- */
 function deleteVideoFile(filePath: string): void {
   try {
     const videoFile = new File(filePathToUri(filePath));
@@ -113,13 +105,7 @@ function deleteVideoFile(filePath: string): void {
   }
 }
 
-/**
- * Delete all associated files for a downloaded item
- * Includes: video, subtitles, trickplay images
- *
- * Files another download uses are left alone. The item itself may still be in the database, so
- * it is left out of that check by its id.
- */
+/** Deletes an item's video, subtitles and trickplay, leaving files another download uses. */
 export function deleteAllAssociatedFiles(item: DownloadedItem): void {
   try {
     const names = ownedNames(item);
@@ -138,26 +124,16 @@ export function deleteAllAssociatedFiles(item: DownloadedItem): void {
   }
 }
 
-/**
- * A pending record, or as much of one as exists: a start that fails before the record is saved
- * has no video file name yet.
- */
+/** A pending record, or what exists of one: a start that fails early has no video file name. */
 type AbandonedDownload = Pick<
   PendingDownload,
   "itemId" | "item" | "mediaSource"
 > & { videoFileName?: string };
 
 /**
- * Delete what an abandoned download left on disk.
- *
- * Subtitles and trickplay sheets are written before the video is handed to native, so a download
- * that is cancelled or fails has already put them in Documents. The video itself is staged
- * elsewhere until it is complete: iOS keeps it in a system temp file, Android in
- * `<name>.part`, which native removes on cancel and on error but cannot remove when the process
- * is killed mid-transfer.
- *
- * Best effort, never throws: this runs on failure paths where a throw would skip the error
- * handling that follows it. Files another download uses are left alone.
+ * Deletes what an abandoned download left: subtitles and trickplay are written before native
+ * gets the video, and Android's `<name>.part` survives a process kill. Never throws: it runs on
+ * failure paths. Files another download uses are left alone.
  */
 export function deletePendingDownloadFiles(download: AbandonedDownload): void {
   try {
@@ -179,15 +155,9 @@ export function deletePendingDownloadFiles(download: AbandonedDownload): void {
 }
 
 /**
- * Delete a video that native reported complete and that no download accounts for.
- *
- * That is a download cancelled while its last bytes came in: the native cancel is asynchronous,
- * so the transfer can still finish and land in Documents after the cancel dropped the record
- * and cleaned up.
- *
- * A name in use is left alone, and that is what tells a cancelled download from a finished one:
- * a download finalized before its completion event arrived owns the file, and so does a new
- * download of the same item. Never throws, it runs in an event handler.
+ * Deletes a completed video no download accounts for: the native cancel is asynchronous, so a
+ * cancelled transfer can still land. A name in use belongs to a finished or newer download of
+ * the same item and is left alone. Never throws, it runs in an event handler.
  */
 export function deleteUnclaimedVideo(filePath: string): void {
   try {
@@ -199,10 +169,7 @@ export function deleteUnclaimedVideo(filePath: string): void {
   }
 }
 
-/**
- * Get the size of a downloaded item by ID
- * Includes video file size and trickplay data size
- */
+/** Video plus trickplay bytes. */
 export function getDownloadedItemSize(id: string): number {
   const item = getDownloadedItemById(id);
   if (!item) return 0;
@@ -213,19 +180,13 @@ export function getDownloadedItemSize(id: string): number {
   return videoSize + trickplaySize;
 }
 
-/**
- * Calculate total size of all downloaded items
- */
 export function calculateTotalDownloadedSize(): number {
   const items = getAllDownloadedItems();
   return items.reduce((sum, item) => {
-    // Trickplay bytes count too — getDownloadedItemSize models per-item size
-    // as video + trickplay, the total must match.
+    // Trickplay counts too, as in getDownloadedItemSize.
     const trickplaySize = item.trickPlayData?.size ?? 0;
-    // Read the live file size on disk so the total reflects actual usage and
-    // self-heals items whose stored videoFileSize is 0 (old schema, or
-    // `fileInfo.size` was undefined at download time). Fall back to the stored
-    // value if the file can't be stat'd.
+    // The size on disk self-heals items stored with a videoFileSize of 0; the
+    // stored value is the fallback.
     if (item.videoFilePath) {
       try {
         const file = new File(filePathToUri(item.videoFilePath));

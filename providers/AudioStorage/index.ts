@@ -1,7 +1,4 @@
-/**
- * Audio storage: the look-ahead cache (ephemeral, in the cache directory) and
- * permanent music downloads (in documents). getLocalPath() checks both.
- */
+// The look-ahead cache (cache directory) and permanent music downloads (Documents).
 
 import { EventEmitter } from "eventemitter3";
 import { Directory, File, Paths } from "expo-file-system";
@@ -29,7 +26,6 @@ const AUDIO_PERMANENT_DIR = "streamyfin-audio";
 const DEFAULT_MAX_CACHE_TRACKS = 10;
 const DEFAULT_MAX_CACHE_SIZE_BYTES = 500 * 1024 * 1024; // 500MB
 
-// Set from the settings at runtime.
 let configuredMaxCacheSizeBytes = DEFAULT_MAX_CACHE_SIZE_BYTES;
 
 class AudioStorageEventEmitter extends EventEmitter<{
@@ -39,7 +35,6 @@ class AudioStorageEventEmitter extends EventEmitter<{
 
 export const audioStorageEvents = new AudioStorageEventEmitter();
 
-// taskId -> what it downloads
 const activeDownloads = new Map<
   number,
   { itemId: string; permanent: boolean }
@@ -60,18 +55,15 @@ let _errorSubscription: EventSubscription | null = null;
 let listenersSetup = false;
 
 /**
- * Points every stored track at the directory it is in now: an iOS app update
- * can move the container, which left downloaded music unplayable with its files
- * on disk (#2252). Android's files directory never moves. Mutates and returns
- * the index.
+ * Points every stored track at the directory it is in now: an iOS app update can move the
+ * container. Android's never moves. Mutates and returns the index.
  */
 function withCurrentContainerPaths(
   index: AudioStorageIndex,
 ): AudioStorageIndex {
   if (Platform.OS !== "ios") return index;
   const documents = Paths.document.uri;
-  // Downloads in Documents, the cache in Library/Caches. A path is only
-  // rebased onto the directory it was in, so trying both is safe.
+  // A path is only rebased onto the directory it was in, so trying both is safe.
   const rebasers = [documents, Paths.cache.uri].map((directory) =>
     appDirectoryRebaser(directory, documents),
   );
@@ -86,15 +78,13 @@ function withCurrentContainerPaths(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object";
 
-// Every reader opens a track by its path.
 const hasPath = (track: unknown): track is StoredTrackInfo =>
   isRecord(track) && typeof track.localPath === "string";
 
-// A size is a count of bytes: anything else, negative included, counts as 0.
 const sizeOrZero = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 
-// The File constructor needs a file:// URI, and TrackPlayer takes one.
+// TrackPlayer and the File constructor take a file:// URI.
 const fileUriOf = (localPath: string) =>
   localPath.startsWith("file://") ? localPath : `file://${localPath}`;
 
@@ -104,9 +94,8 @@ const stopTrackingItem = (itemId: string) => {
 };
 
 /**
- * The index as stored, keeping only tracks and filling the numbers an older or
- * damaged one lacks. Totals are summed again from the tracks kept: the stored
- * ones can count dropped entries, and eviction compares the cache total.
+ * Keeps only tracks and fills what an older or damaged index lacks. Totals are summed again:
+ * stored ones can count dropped entries, and eviction compares the cache total.
  */
 function toStorageIndex(stored: Record<string, unknown>): AudioStorageIndex {
   const tracks: Record<string, StoredTrackInfo> = {};
@@ -114,8 +103,7 @@ function toStorageIndex(stored: Record<string, unknown>): AudioStorageIndex {
     isRecord(stored.tracks) ? stored.tracks : {},
   )) {
     if (hasPath(track)) {
-      // Keyed by the index key: deleting goes by the entry's own id, which an
-      // older or damaged entry can lack or get wrong.
+      // Keyed by the index key: an older or damaged entry's own id can be missing or wrong.
       tracks[itemId] = { ...track, itemId, size: sizeOrZero(track.size) };
     }
   }
@@ -156,8 +144,7 @@ function getStorageIndex(): AudioStorageIndex {
   try {
     withCurrentContainerPaths(storageIndex);
   } catch {
-    // The paths stay as stored: an empty index here would be saved over every
-    // track by the next write.
+    // The paths stay as stored: an empty index would be saved over every track.
   }
   return storageIndex;
 }
@@ -211,7 +198,6 @@ export async function initAudioStorage(): Promise<void> {
   }
 }
 
-/** Once: later calls do nothing. */
 function setupEventListeners(): void {
   if (listenersSetup) return;
   listenersSetup = true;
@@ -328,7 +314,7 @@ function handleDownloadError(
   stopTrackingItem(itemId);
 }
 
-/** The stored track's file:// URI, a permanent download or a cached one, or null. */
+/** The stored track's file:// URI, permanent or cached, or null. */
 export function getLocalPath(itemId: string | undefined): string | null {
   if (!itemId) return null;
 
@@ -344,7 +330,6 @@ export function getLocalPath(itemId: string | undefined): string | null {
           return fileUri;
         }
       } catch {
-        // The file is gone: off the index.
         if (info.permanent) {
           index.totalPermanentSize -= info.size;
         } else {
@@ -397,7 +382,6 @@ export function isPermanentlyDownloaded(itemId: string | undefined): boolean {
   return false;
 }
 
-/** In the look-ahead cache, not downloaded for good. */
 export function isCached(itemId: string | undefined): boolean {
   if (!itemId) return false;
 
@@ -430,7 +414,6 @@ export function isCached(itemId: string | undefined): boolean {
   return false;
 }
 
-/** `permanent: true` for a user download, false for the look-ahead cache. */
 export async function downloadTrack(
   itemId: string,
   url: string,
@@ -446,7 +429,6 @@ export async function downloadTrack(
     return;
   }
 
-  // A cached copy is replaced by the permanent one.
   if (permanent && isCached(itemId)) {
     console.log(
       `[AudioStorage] Upgrading cached track to permanent: ${itemId}`,
@@ -469,9 +451,7 @@ export async function downloadTrack(
     return;
   }
 
-  // The container as extension, m4a otherwise. The id and the container are
-  // the server's to choose and native replaces whatever is at the path, so
-  // neither goes into the name as it came.
+  // The id and container are the server's and native overwrites the path, so both are cleaned.
   const extension = safeNamePart(options.container?.toLowerCase() || "m4a");
   const filename = `${safeNamePart(itemId)}.${extension}`;
   const destinationPath =
@@ -544,7 +524,6 @@ export async function deleteTrack(itemId: string): Promise<void> {
   console.log(`[AudioStorage] Deleted track: ${itemId}`);
 }
 
-/** Oldest cached tracks first, until both limits hold. */
 async function evictCacheIfNeeded(
   maxTracks: number = DEFAULT_MAX_CACHE_TRACKS,
   maxSizeBytes: number = configuredMaxCacheSizeBytes,
@@ -582,7 +561,6 @@ async function evictCacheIfNeeded(
   saveStorageIndex();
 }
 
-/** The look-ahead cache only; permanent downloads stay. */
 export async function clearCache(): Promise<void> {
   const index = getStorageIndex();
 
@@ -606,7 +584,6 @@ export async function clearCache(): Promise<void> {
   console.log(`[AudioStorage] Cache cleared`);
 }
 
-/** Permanent downloads only; the cache stays. */
 export async function clearPermanentDownloads(): Promise<void> {
   const index = getStorageIndex();
 

@@ -5,15 +5,11 @@ import { Platform } from "react-native";
 import { DOWNLOAD_NOTIFICATION_CHANNEL } from "@/constants/Notifications";
 import type { DownloadFailureReason } from "./downloadErrors";
 
-// Conditionally import expo-notifications only on non-TV platforms
 const Notifications = Platform.isTV
   ? null
   : (require("expo-notifications") as typeof NotificationsType);
 
-/**
- * Generate notification content based on item type. A failed download's body says why it failed,
- * naming the item the way a completed download's body does.
- */
+/** A failed download's body says why, naming the item as a completed one's does. */
 export function getNotificationContent(
   item: BaseItemDto,
   t: TFunction,
@@ -62,10 +58,7 @@ function getNotificationItemName(item: BaseItemDto): string {
   return item.Name || "Unknown item";
 }
 
-/**
- * Send a local notification for download events. Resolves to whether it will be shown: it is not
- * on TV, nor when the user has not allowed notifications.
- */
+/** Resolves to whether it will be shown: not on TV, nor without notification permission. */
 export async function sendDownloadNotification(
   title: string,
   body: string,

@@ -36,8 +36,7 @@ import {
 import { SocketLifecycle } from "@/utils/jellyfin/socketLifecycle";
 import { writeErrorLog } from "@/utils/log";
 
-// Query keys that depend on the set of library items and should be refreshed
-// when the server reports that the library changed (items added/removed/updated).
+// Refreshed when the server reports that the library changed.
 const LIBRARY_CHANGE_QUERY_KEYS = [
   ["home"],
   ["library-items"],
@@ -48,10 +47,8 @@ const LIBRARY_CHANGE_QUERY_KEYS = [
   ["episodes"],
 ] as const;
 
-// Query keys that depend on per-user playback state (resume position, played
-// status, favorites) and should be refreshed when the server reports a
-// `UserDataChanged`. Scoped to the progression-based sections so finishing an
-// episode does not pointlessly refetch "recently added" or suggestions.
+// Refreshed on `UserDataChanged`: only the progression-based sections, so finishing an episode
+// does not refetch "recently added".
 const USER_DATA_CHANGE_QUERY_KEYS = [
   ["home", "continueAndNextUp"],
   ["home", "resumeItems"],
@@ -65,33 +62,22 @@ const USER_DATA_CHANGE_QUERY_KEYS = [
 interface WebSocketMessage {
   MessageType: string;
   Data: any;
-  // Add other fields as needed
 }
 
 interface WebSocketProviderProps {
   children: ReactNode;
 }
 
-/**
- * Handler invoked for every message of a given `MessageType`. Receives the
- * message `Data` payload and the full message.
- */
 type WebSocketMessageHandler = (data: any, message: WebSocketMessage) => void;
 
 interface WebSocketContextType {
   ws: WebSocket | null;
   isConnected: boolean;
   /**
-   * @deprecated Prefer `subscribe`. `lastMessage` only keeps the most recent
-   * message, so bursts arriving in the same tick are coalesced and lost. Kept
-   * for `useWebsockets` (GeneralCommand handling) until it is migrated.
+   * @deprecated Prefer `subscribe`: bursts in one tick coalesce here. Kept for `useWebsockets`.
    */
   lastMessage: WebSocketMessage | null;
-  /**
-   * Subscribe to a given message type. The handler is called synchronously for
-   * every matching message (no coalescing, unlike `lastMessage`). Returns an
-   * unsubscribe function to call on cleanup.
-   */
+  /** Calls the handler for every matching message, uncoalesced. Returns the unsubscribe. */
   subscribe: (
     messageType: string,
     handler: WebSocketMessageHandler,
@@ -104,7 +90,6 @@ interface WebSocketContextType {
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
 
-/** React Native's WebSocket constructor, which also takes request headers. */
 type RNWebSocketConstructor = new (
   url: string,
   protocols: string[] | string | undefined,
@@ -117,9 +102,8 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     useNetworkStatus();
   // Report a failed fast retry window once; recovery keeps retrying slowly.
   const reportedSocketRetryExhaustionRef = useRef(false);
-  // The server localizes what it sends over the socket from the language of
-  // the handshake, so a new language needs a new socket. useTranslation is
-  // what re-renders this provider when the language changes.
+  // The server localizes socket messages by the handshake's language, so a new language needs
+  // a new socket; useTranslation re-renders this provider on a change.
   useTranslation();
   const acceptLanguage = getAcceptLanguage();
   const serverConnectedRef = useRef(serverConnected);
@@ -147,8 +131,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     typeof setTimeout
   > | null>(null);
 
-  // Pub/sub registry: messageType -> set of handlers. Stored in a ref so
-  // subscribing/dispatching never triggers a re-render.
+  // messageType -> handlers, in a ref so dispatching never re-renders.
   const listenersRef = useRef<Map<string, Set<WebSocketMessageHandler>>>(
     new Map(),
   );
@@ -164,10 +147,8 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       handlers.add(handler);
       return () => {
         handlers?.delete(handler);
-        // Only drop the map entry if it still points at THIS set. After an
-        // unsubscribe + re-subscribe for the same type, a stale second call to
-        // this cleanup would otherwise delete the new subscribers' set and
-        // silently stop delivering their messages.
+        // Only if the entry is still this set: a stale cleanup after a re-subscribe would
+        // otherwise drop the new subscribers.
         if (
           handlers &&
           handlers.size === 0 &&
@@ -185,8 +166,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     if (!handlers || handlers.size === 0) return;
     // Copy to tolerate handlers that unsubscribe during dispatch.
     for (const handler of [...handlers]) {
-      // Isolate each handler so one throwing subscriber can't abort the rest
-      // (and isn't misreported as a parse failure by the outer onmessage catch).
+      // One throwing subscriber must not abort the rest, nor read as a parse failure.
       try {
         handler(message.Data, message);
       } catch (error) {
@@ -196,9 +176,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
   }, []);
 
   const connectWebSocket = useCallback(() => {
-    // Cancel any reconnect queued by a previous onerror before opening a new
-    // socket, so we never end up with two live sockets — each would double the
-    // message fan-out and double-invalidate queries.
+    // Never two live sockets: each would double the fan-out and the invalidations.
     socketLifecycle.cancelReconnect();
 
     if (
@@ -211,17 +189,15 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     }
 
     const url = getWebSocketUrl(api.basePath, api.accessToken, deviceId);
-    // Not an http(s) base path: go without live updates rather than throw out
-    // of this effect, which would unmount every provider below the root. The
-    // address stays out of the message.
+    // Not an http(s) base path: no live updates rather than a throw that unmounts every
+    // provider below the root. The address stays out of the message.
     if (!url) {
       writeErrorLog("WebSocket: server address is not an http(s) URL");
       return;
     }
 
-    // React Native's WebSocket takes request headers as a third argument (the
-    // DOM typings don't know about it), so a server behind an access gateway
-    // can complete the upgrade handshake.
+    // RN's WebSocket takes headers as a third argument, so a gateway-protected server can
+    // complete the handshake.
     const headers = withAcceptLanguage(
       getJellyfinHeaders(api.basePath),
       acceptLanguage,
@@ -263,8 +239,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         serverConnectedRef.current === true &&
         !reportedSocketRetryExhaustionRef.current
       ) {
-        // The close event following an error supplies the failure reason.
-        // Keep proxy refusals out of reports, and continue capped slow retries.
+        // The close event after an error gives the reason. Proxy refusals stay out of reports.
         reportedSocketRetryExhaustionRef.current = true;
         setTimeout(() => {
           if (socketLifecycle.isCurrent(newWebSocket))
@@ -286,7 +261,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
 
     newWebSocket.onerror = (event) => {
       if (!socketLifecycle.isCurrent(newWebSocket)) return;
-      // Don't log errors - this is expected when offline or server unreachable
+      // Not logged: expected offline.
       setIsConnected(false);
       failure.error(event);
       scheduleReconnect();
@@ -305,12 +280,10 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       if (!socketLifecycle.isCurrent(newWebSocket)) return;
       try {
         const message = JSON.parse(e.data);
-        // Native PiP/backgrounding can suspend JS interval timers. Respond
-        // in the message handler rather than wait for the next heartbeat.
+        // Native PiP or backgrounding can suspend JS timers, so answer here, not on the next
+        // heartbeat.
         socketLifecycle.respondToKeepAlive(newWebSocket, message.MessageType);
-        // Legacy single-slot state, still consumed by useWebsockets.
         setLastMessage(message);
-        // Pub/sub: deliver to every subscriber without coalescing.
         dispatchMessage(message);
       } catch (error) {
         writeErrorLog("Error parsing WebSocket message", error);
@@ -335,8 +308,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
 
   const handleLibraryChanged = useCallback(
     (data: any) => {
-      // Jellyfin sends LibraryChanged when a scan adds/updates/removes items.
-      // Only refresh when something actually changed in the item set.
+      // Only refresh when the item set actually changed.
       const hasChanges =
         (data?.ItemsAdded?.length ?? 0) > 0 ||
         (data?.ItemsRemoved?.length ?? 0) > 0 ||
@@ -348,8 +320,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         return;
       }
 
-      // A single scan can emit several LibraryChanged messages in quick
-      // succession, so debounce the invalidation to refetch only once.
+      // One scan can send several, so debounce.
       if (libraryChangeDebounceRef.current) {
         clearTimeout(libraryChangeDebounceRef.current);
       }
@@ -364,15 +335,11 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
 
   const handleUserDataChanged = useCallback(
     (data: any) => {
-      // Jellyfin sends UserDataChanged when playback position, played status
-      // or favorites change (e.g. finishing an episode). Only the
-      // progression-based home sections care about it.
       if (!((data?.UserDataList?.length ?? 0) > 0)) {
         return;
       }
 
-      // Finishing an item can emit several UserDataChanged messages, so
-      // debounce to invalidate the affected sections only once.
+      // Finishing an item can send several, so debounce.
       if (userDataChangeDebounceRef.current) {
         clearTimeout(userDataChangeDebounceRef.current);
       }
@@ -385,13 +352,11 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     [queryClient],
   );
 
-  // Refresh library-dependent queries when the server reports a change.
   useEffect(
     () => subscribe("LibraryChanged", handleLibraryChanged),
     [subscribe, handleLibraryChanged],
   );
 
-  // Refresh "Continue Watching" / "Next Up" when playback state changes.
   useEffect(
     () => subscribe("UserDataChanged", handleUserDataChanged),
     [subscribe, handleUserDataChanged],
@@ -409,23 +374,19 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     };
   }, [socketLifecycle]);
 
-  // The server-initiated "Play me this item" command is handled by
-  // NativePlayerProvider (mounted below this provider): it presents the
-  // native player when active, and falls back to the JS player route.
+  // The server's "Play" command is handled by NativePlayerProvider, below this one.
 
   useEffect(() => {
     const cleanup = connectWebSocket();
     return () => {
       cleanup?.();
-      // A foreground/error reconnect may have replaced the initial socket.
-      // Session/network teardown must close the current one even with a lease.
+      // Close the current socket, which a reconnect may have replaced, even with a lease.
       socketLifecycle.close();
       setIsConnected(false);
     };
   }, [connectWebSocket, socketLifecycle]);
 
-  // Home's Retry proves that an unreachable server has recovered. Restart
-  // the fast retry window immediately, without replacing a healthy socket.
+  // Home's Retry proves the server is back: restart the fast retry window, keeping a healthy socket.
   useEffect(() => {
     const previous = previousServerConnectedRef.current;
     previousServerConnectedRef.current = serverConnected;
@@ -457,29 +418,19 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
           },
         });
       } catch (error) {
-        // Connectivity failures are filtered centrally; 401 is routine
-        // session expiry (the auth interceptor handles it). What remains is
-        // a server rejection that silently breaks remote control — and the
-        // response's content type, Server header and the kind of body it
-        // came with are what tell Jellyfin's own refusal apart from a proxy
-        // that blocks the POST, or turns it into a GET via an http→https
-        // redirect (405). The body itself is not sent: describeHttpResponse
-        // only quotes a reason it knows to be fixed words, and cuts the two
-        // headers down to the product and the media type they name.
+        // Connectivity failures are filtered centrally; 401 is routine session expiry. A
+        // rejection left silently breaks remote control; the response's content type and Server
+        // header tell Jellyfin's refusal from a proxy's (405 after an http→https redirect).
         if (isAxiosError(error) && error.response?.status === 401) return;
         if (isAxiosError(error) && error.response?.status === 404) {
-          // Jellyfin's own ExceptionMiddleware answers 404 ("Error processing
-          // request.", text/plain) when this POST races session registration
-          // at start/resume; the session appears moments later and the effect
-          // re-posts on the next api/network change. Timing, not an app bug —
-          // local log only.
+          // Jellyfin answers 404 when this POST races session registration at start or
+          // resume; the effect posts again shortly. Local log only.
           writeErrorLog(
             "Posting session capabilities failed",
             describeHttpResponse(error),
           );
           return;
         }
-        // writeErrorLog describes the response on the event itself.
         writeErrorLog("Posting session capabilities failed", error);
       }
     };
@@ -506,7 +457,7 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       if (ws && isConnected) {
         ws.send(JSON.stringify(message));
       }
-      // Silently fail when not connected - expected when offline
+      // Expected offline.
     },
     [ws, isConnected],
   );

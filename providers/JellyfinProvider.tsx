@@ -39,12 +39,10 @@ import { store } from "@/utils/store";
 import { clearTVDiscoverySafely } from "@/utils/tvDiscovery/sync";
 
 export { getServerUrlFromStorage } from "@/features/sign-in/session/storedSession";
-// Re-exported so the many importers of the atoms from here keep working.
 export { apiAtom, userAtom };
 export const cacheVersionAtom = atom<number>(0);
-// Set by a login flow that wants the account saved: the picker shows once the
-// session is authorized, at the root, since the login screen unmounts then
-// (PendingAccountSaveModal).
+// Set by a login that wants the account saved; the picker shows at the root once authorized,
+// since the login screen unmounts then.
 export const pendingAccountSaveAtom = atom<{ serverName?: string } | null>(
   null,
 );
@@ -53,10 +51,7 @@ const JellyfinContext = createContext<JellyfinContextValue | undefined>(
   undefined,
 );
 
-/**
- * Wiring only: the layers live in `features/sign-in/session/`. Their order is
- * the order their effects run in.
- */
+/** Wiring only; the layers in `features/sign-in/session/` run their effects in this order. */
 export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
@@ -114,8 +109,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       );
       storage.set("token", AccessToken);
       storage.set("user", JSON.stringify(User));
-      // As every other sign-in does, or the plugin's locks and Seerr address
-      // waited for the next return to the foreground.
+      // Or the plugin's locks and Seerr address would wait for the next foreground.
       await refreshStreamyfinPluginSettings();
     },
   });
@@ -170,9 +164,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   const contextValue: JellyfinContextValue = {
     discoverServers,
-    // A deep link hands the address over as typed, trailing slash included,
-    // while the SDK strips it off `api.basePath`; every later read keys on the
-    // spelling stored here.
+    // Kept as typed (a deep link keeps the trailing slash); later reads key on this spelling.
     setServer: (server) =>
       setServerMutation.mutateAsync({
         ...server,

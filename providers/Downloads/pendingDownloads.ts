@@ -12,29 +12,19 @@ import type { DownloadedItem, MediaTimeSegment, TrickPlayData } from "./types";
 import { isPlainFileName } from "./utils";
 
 /**
- * Persisted record of an in-flight download, written at enqueue time and removed on completion.
- *
- * This is what lets a download survive the death of the JS runtime. The native layer keeps
- * transferring after the app is killed and moves the file into place on relaunch, but the
- * downloads database entry used to be assembled from in-memory React state — so a download that
- * finished while JS was dead produced a file on disk the app never learned about. Everything the
- * final `DownloadedItem` needs is known at enqueue time except the file size, which is read from
- * the file itself; persisting it here makes completion bookkeeping possible at any later point,
- * including a cold start (see `useDownloadReconciliation`).
+ * Persisted record of an in-flight download, written at enqueue and removed on completion. Native
+ * keeps transferring after the app is killed, so everything the final `DownloadedItem` needs is
+ * kept here (the size is read from the file) for `useDownloadReconciliation` to finish it later.
  */
 export interface PendingDownload {
-  /** Jellyfin item id; the record key, and how native events are correlated back. */
+  /** The record key, and how native events are matched back. */
   itemId: string;
   /** `queued` until the native started event fires, then `downloading`. */
   status: "queued" | "downloading";
   enqueuedAt: string;
-  /** Native task id, known once the download actually starts. */
   taskId?: number;
   inputUrl: string;
-  /**
-   * File name inside the app Documents directory. Deliberately never an absolute path — the iOS
-   * container path changes between app updates, so absolute paths go stale.
-   */
+  /** Never an absolute path: the iOS container path changes between app updates. */
   videoFileName: string;
   item: BaseItemDto;
   mediaSource: MediaSourceInfo;
@@ -48,14 +38,13 @@ export interface PendingDownload {
   previewSegments?: MediaTimeSegment[];
   audioStreamIndex?: number;
   subtitleStreamIndex?: number;
-  /** Metadata originally handed to native; reused when re-enqueueing after a relaunch. */
+  /** Reused when re-enqueueing after a relaunch. */
   activityMetadata?: DownloadActivityMetadata;
 }
 
 const PENDING_DOWNLOADS_KEY = "downloads.pending.v1.json";
 
-// readAll runs on every accessor call, so log corruption only once per
-// session instead of flooding the log.
+// readAll runs on every call, so corruption is logged once per session.
 let reportedCorruptStore = false;
 
 function readAll(): Record<string, PendingDownload> {
@@ -64,8 +53,7 @@ function readAll(): Record<string, PendingDownload> {
   try {
     return JSON.parse(raw) as Record<string, PendingDownload>;
   } catch (error) {
-    // Falling back to {} forgets every in-flight download, so make the
-    // corruption visible instead of losing them silently.
+    // Falling back to {} forgets every in-flight download, so make it visible.
     if (!reportedCorruptStore) {
       reportedCorruptStore = true;
       writeErrorLog("Pending-downloads store is corrupt", error);
@@ -113,11 +101,8 @@ export function removePendingDownload(itemId: string): void {
 }
 
 /**
- * URI of the video file a pending download writes to (derived, never stored).
- *
- * Throws when the stored name is not a plain file name. A record saved before the name builders
- * cleaned what the server sends can still carry a path, and this URI is where native writes the
- * video and what a finished download later deletes.
+ * Where native writes the video. Throws when the stored name is not a plain file name, as an old
+ * record's can be.
  */
 export function pendingDownloadFileUri(record: PendingDownload): string {
   if (!isPlainFileName(record.videoFileName)) {
@@ -127,10 +112,8 @@ export function pendingDownloadFileUri(record: PendingDownload): string {
 }
 
 /**
- * Turns a pending record into a permanent downloads-database entry and removes the record.
- *
- * `isTranscoded` can be passed when the live progress events already told us (no Content-Length);
- * after a relaunch that signal is gone and the presence of a TranscodingUrl is the fallback.
+ * Moves a pending record into the downloads database. `isTranscoded` comes from live progress
+ * events (no Content-Length); after a relaunch a TranscodingUrl is the fallback.
  */
 export function finalizePendingDownload(
   record: PendingDownload,

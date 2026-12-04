@@ -8,12 +8,7 @@ import {
   type Schema,
 } from "./api-spec";
 
-/**
- * Regenerates the types from the pinned spec.
- *
- * Nothing here is imported by the app: the generated `.d.ts` is, and it is
- * written by `bun run seerr:types` rather than by hand.
- */
+// Regenerates the types from the pinned spec (`bun run seerr:types`).
 const generate = async (): Promise<void> => {
   const pinPath = "features/seerr/generated/pin.json";
   const pin = (await Bun.file(pinPath).json()) as Pin;
@@ -29,9 +24,7 @@ const generate = async (): Promise<void> => {
 
   checkPin(pin, sha256);
 
-  // The text that was hashed, not the address it came from: passing the URL
-  // would make openapi-typescript fetch the spec a second time, and the types
-  // would come from bytes the pin never saw.
+  // The hashed text, not the URL: a second fetch could differ from what the pin saw.
   const types = astToString(await openapiTS(source));
   const header = [
     `// Generated from ${pin.repo}@${pin.ref}, sha256 ${sha256}.`,

@@ -14,10 +14,7 @@ import { BackHandler, Platform } from "react-native";
 interface ModalOptions {
   enableDynamicSizing?: boolean;
   enablePanDownToClose?: boolean;
-  /**
-   * Off for content that has drags of its own (a reorderable list): the sheet
-   * then moves by its handle only, and scrolling stays with the content.
-   */
+  /** Off for content with drags of its own: the sheet then moves by its handle only. */
   enableContentPanningGesture?: boolean;
   backgroundStyle?: object;
   handleIndicatorStyle?: object;
@@ -73,7 +70,7 @@ export const GlobalModalProvider: React.FC<GlobalModalProviderProps> = ({
   const hideModal = useCallback(() => {
     modalRef.current?.dismiss();
     setIsVisible(false);
-    // Clear content after dismiss animation completes
+    // After the dismiss animation.
     requestAnimationFrame(() => {
       setModalState({ content: null, options: undefined });
     });

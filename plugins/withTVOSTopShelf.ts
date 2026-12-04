@@ -5,25 +5,18 @@ import {
   withInfoPlist,
   withXcodeProject,
 } from "expo/config-plugins";
+import {
+  addEasAppExtension,
+  ensureEntry,
+  getBuildConfigurations,
+  getBundleIdentifier,
+} from "./appExtension";
 
 const EXTENSION_TARGET_NAME = "StreamyfinTopShelf";
 const TARGET_SOURCE_DIR = "../targets/StreamyfinTopShelf";
 const APP_GROUP_INFO_PLIST_KEY = "StreamyfinAppGroupIdentifier";
 const KEYCHAIN_ACCESS_GROUP_INFO_PLIST_KEY =
   "StreamyfinKeychainAccessGroupIdentifier";
-
-interface AppExtensionConfig {
-  targetName: string;
-  bundleIdentifier: string;
-  entitlements: {
-    "com.apple.security.application-groups": string[];
-    "keychain-access-groups": string[];
-  };
-}
-
-function getBundleIdentifier(config: ExpoConfig): string {
-  return config.ios?.bundleIdentifier || "com.kvaus.adafin";
-}
 
 function getAppGroupIdentifier(config: ExpoConfig): string {
   return `group.${getBundleIdentifier(config)}.tvtopshelf`;
@@ -33,124 +26,44 @@ function getKeychainAccessGroupIdentifier(config: ExpoConfig): string {
   return `$(AppIdentifierPrefix)${getBundleIdentifier(config)}`;
 }
 
-// The xcode project object has no usable typings — keep `any` here.
-function getBuildConfigurations(project: any, configurationListId: string) {
-  const configurationList =
-    project.hash.project.objects.XCConfigurationList[configurationListId];
-
-  if (!configurationList?.buildConfigurations) return [];
-
-  const buildConfigurations = project.pbxXCBuildConfigurationSection();
-  return configurationList.buildConfigurations
-    .map((config: { value: string }) => buildConfigurations[config.value])
-    .filter(Boolean);
-}
-
-function ensureAppGroup(value: unknown, appGroupIdentifier: string): string[] {
-  const groups = Array.isArray(value) ? value : [];
-  return groups.includes(appGroupIdentifier)
-    ? groups
-    : [...groups, appGroupIdentifier];
-}
-
-function ensureKeychainAccessGroup(
-  value: unknown,
-  keychainAccessGroupIdentifier: string,
-): string[] {
-  const groups = Array.isArray(value) ? value : [];
-  return groups.includes(keychainAccessGroupIdentifier)
-    ? groups
-    : [...groups, keychainAccessGroupIdentifier];
-}
-
-function ensureAppExtension(
-  appExtensions: unknown,
-  targetName: string,
-  bundleIdentifier: string,
-  appGroupIdentifier: string,
-  keychainAccessGroupIdentifier: string,
-): AppExtensionConfig[] {
-  const extensionConfig: AppExtensionConfig = {
-    targetName,
-    bundleIdentifier,
-    entitlements: {
-      "com.apple.security.application-groups": [appGroupIdentifier],
-      "keychain-access-groups": [keychainAccessGroupIdentifier],
-    },
-  };
-  const extensions: AppExtensionConfig[] = Array.isArray(appExtensions)
-    ? appExtensions
-    : [];
-  // Keep plugin runs idempotent and preserve unrelated app extension entries.
-  const existingIndex = extensions.findIndex(
-    (appExtension) => appExtension?.targetName === targetName,
-  );
-
-  if (existingIndex === -1) {
-    return [...extensions, extensionConfig];
+const withTVOSTopShelf: ConfigPlugin = (config) => {
+  if (process.env.EXPO_TV !== "1") {
+    return config;
   }
 
-  return extensions.map((appExtension, index) =>
-    index === existingIndex ? extensionConfig : appExtension,
-  );
-}
-
-const withTVOSTopShelf: ConfigPlugin = (config) => {
   const appGroupIdentifier = getAppGroupIdentifier(config);
   const keychainAccessGroupIdentifier =
     getKeychainAccessGroupIdentifier(config);
   const bundleIdentifier = getBundleIdentifier(config);
   const extensionBundleIdentifier = `${bundleIdentifier}.tvtopshelf`;
-  const isTVBuild = process.env.EXPO_TV === "1";
 
-  if (isTVBuild) {
-    config.extra = {
-      ...config.extra,
-      eas: {
-        ...config.extra?.eas,
-        build: {
-          ...config.extra?.eas?.build,
-          experimental: {
-            ...config.extra?.eas?.build?.experimental,
-            ios: {
-              ...config.extra?.eas?.build?.experimental?.ios,
-              appExtensions: ensureAppExtension(
-                config.extra?.eas?.build?.experimental?.ios?.appExtensions,
-                EXTENSION_TARGET_NAME,
-                extensionBundleIdentifier,
-                appGroupIdentifier,
-                keychainAccessGroupIdentifier,
-              ),
-            },
-          },
-        },
-      },
-    };
+  addEasAppExtension(config, {
+    targetName: EXTENSION_TARGET_NAME,
+    bundleIdentifier: extensionBundleIdentifier,
+    entitlements: {
+      "com.apple.security.application-groups": [appGroupIdentifier],
+      "keychain-access-groups": [keychainAccessGroupIdentifier],
+    },
+  });
 
-    config = withInfoPlist(config, (config) => {
-      config.modResults[APP_GROUP_INFO_PLIST_KEY] = appGroupIdentifier;
-      config.modResults[KEYCHAIN_ACCESS_GROUP_INFO_PLIST_KEY] =
-        keychainAccessGroupIdentifier;
-      return config;
-    });
-
-    config = withEntitlementsPlist(config, (config) => {
-      config.modResults["com.apple.security.application-groups"] =
-        ensureAppGroup(
-          config.modResults["com.apple.security.application-groups"],
-          appGroupIdentifier,
-        );
-      config.modResults["keychain-access-groups"] = ensureKeychainAccessGroup(
-        config.modResults["keychain-access-groups"],
-        keychainAccessGroupIdentifier,
-      );
-      return config;
-    });
-  }
-
-  if (!isTVBuild) {
+  config = withInfoPlist(config, (config) => {
+    config.modResults[APP_GROUP_INFO_PLIST_KEY] = appGroupIdentifier;
+    config.modResults[KEYCHAIN_ACCESS_GROUP_INFO_PLIST_KEY] =
+      keychainAccessGroupIdentifier;
     return config;
-  }
+  });
+
+  config = withEntitlementsPlist(config, (config) => {
+    config.modResults["com.apple.security.application-groups"] = ensureEntry(
+      config.modResults["com.apple.security.application-groups"],
+      appGroupIdentifier,
+    );
+    config.modResults["keychain-access-groups"] = ensureEntry(
+      config.modResults["keychain-access-groups"],
+      keychainAccessGroupIdentifier,
+    );
+    return config;
+  });
 
   return withXcodeProject(config, (config) => {
     const project = config.modResults;

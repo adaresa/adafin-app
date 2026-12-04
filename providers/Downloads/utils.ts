@@ -8,35 +8,24 @@ import {
   DOWNLOAD_TRICKPLAY_DIR_SUFFIX,
 } from "@/constants/Downloads";
 
-/**
- * One part of a file name, with everything that is not a letter, a digit, "_" or "-" replaced.
- *
- * The names below are built from what the Jellyfin server sends (the item id, the subtitle
- * codec, and numbers that nothing stops from arriving as strings), and they are joined onto
- * Documents as they are. A separator or a ".." segment in one would put the file somewhere else.
- * Real ids, codecs and indexes only use these characters, so the name of a download that is
- * already on disk does not change.
- */
 /** The id of an item's download toasts: a failure takes the place of the toast that said it started. */
 export const getDownloadToastId = (itemId: string): string =>
   `download-${itemId}`;
 
+/**
+ * Replaces all but letters, digits, "_" and "-": names built from server data are joined onto
+ * Documents, where a separator or ".." would put the file elsewhere.
+ */
 export function safeNamePart(value: unknown): string {
   return String(value).replace(/[^A-Za-z0-9_-]/g, "_");
 }
 
-/**
- * A single file name: no separators and not a relative-path segment. For a name that has to be
- * kept as it is (one read back from storage, one a subtitle provider chose) rather than built.
- */
+/** A single file name, for one kept as given (read from storage, chosen by a subtitle provider). */
 export function isPlainFileName(name: string | undefined): name is string {
   return !!name && name !== "." && name !== ".." && !/[/\\]/.test(name);
 }
 
-/**
- * Generate a safe filename from item metadata: always a plain file name with no dot in it,
- * whatever the server put in the item.
- */
+/** Always a plain file name with no dot, whatever the server sent. */
 export function generateFilename(item: BaseItemDto): string {
   if (item.Type === "Episode") {
     const season = String(item.ParentIndexNumber || 0).padStart(2, "0");
@@ -72,18 +61,12 @@ export function trickplayDirName(item: BaseItemDto): string {
   return `${generateFilename(item)}${DOWNLOAD_TRICKPLAY_DIR_SUFFIX}`;
 }
 
-/**
- * Name, in the Live Activity directory, of the poster staged for an item's download. Unlike the
- * names above it is built from the item id for every item type.
- */
+/** Built from the item id for every item type, unlike the names above. */
 export function liveActivityPosterFileName(item: BaseItemDto): string {
   return `${safeNamePart(item.Id)}.jpg`;
 }
 
-/**
- * Strip file:// prefix from URI to get plain file path
- * Required for native modules that expect plain paths
- */
+/** Native modules expect plain paths. */
 export function uriToFilePath(uri: string): string {
   return uri.replace(/^file:\/\//, "");
 }
@@ -93,15 +76,9 @@ export function uriToFilePath(uri: string): string {
 const CONTAINER_PATH_MIN_SEGMENTS = 3;
 
 /**
- * Moves a stored location inside Documents onto the Documents directory the app has now.
- *
- * iOS puts the app's data in a container whose path holds a UUID, and an app update can move
- * it to a new one: the files come along, but a location stored as an absolute path or URI
- * still names the old container, and the player gets "No such file or directory" for a
- * download that is on disk. A location already under the current Documents and one outside
- * Documents altogether (a server URL) come back unchanged. The result keeps the stored form,
- * URI or plain path. Callers skip Android, where the directory never moves: its layout of
- * app directories would match another app's.
+ * Moves a stored location inside Documents onto the current Documents directory: an iOS app
+ * update can move the app's UUID container, leaving stored paths on the old one. Other locations
+ * come back unchanged, in their stored form. Callers skip Android, where it never moves.
  */
 export function rebaseOntoDocuments(
   stored: string,
@@ -111,11 +88,8 @@ export function rebaseOntoDocuments(
 }
 
 /**
- * Moves a stored location inside one of the app's directories onto that directory as the app
- * has it now, as {@link rebaseOntoDocuments} does for Documents.
- *
- * `directoryUri` is the directory now, Documents or one deeper in the container such as
- * Library/Caches. `documentsUri` locates the container: on iOS, Documents sits at its top.
+ * {@link rebaseOntoDocuments} for any app directory (`directoryUri`, now); `documentsUri`
+ * locates the container, Documents sits at its top on iOS.
  */
 export function rebaseOntoAppDirectory(
   stored: string,
@@ -125,21 +99,15 @@ export function rebaseOntoAppDirectory(
   return appDirectoryRebaser(directoryUri, documentsUri)(stored);
 }
 
-/**
- * {@link rebaseOntoAppDirectory} for one directory, with what only depends on the directory
- * worked out once, for a caller that rebases many locations onto it.
- */
+/** {@link rebaseOntoAppDirectory} with the directory's work done once, for many locations. */
 export function appDirectoryRebaser(
   directoryUri: string,
   documentsUri: string,
 ): (stored: string) => string {
   const directory = withoutTrailingSlashes(uriToFilePath(directoryUri));
 
-  // Only the same directory in a sibling container is the old one: the same directory of
-  // containers as now (on iOS ".../Containers/Data/Application/"), then any UUID, then the
-  // directory's place in the container. A "Documents" anywhere else (a user's own folder, a
-  // lookalike layout outside the app) is left alone. "/private/var" is the same directory as
-  // "/var" on iOS, so a path stored through either one matches.
+  // Only the same directory in a sibling container (same parent, any UUID) is the old one, so a
+  // "Documents" elsewhere is left alone. iOS "/private/var" is "/var", so both forms match.
   const documents = withoutTrailingSlashes(uriToFilePath(documentsUri));
   const container = withoutPrivate(
     documents.slice(0, documents.lastIndexOf("/")),
@@ -181,10 +149,7 @@ function withoutPrivate(path: string): string {
   return path.replace(/^\/private(?=\/)/, "");
 }
 
-/**
- * Convert plain file path to file:// URI
- * Required for expo-file-system File constructor
- */
+/** expo-file-system's File constructor needs a file:// URI. */
 export function filePathToUri(path: string): string {
   if (path.startsWith("file://")) {
     return path;

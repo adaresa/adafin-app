@@ -11,7 +11,6 @@ interface SpeedDataPoint {
   bytesDownloaded: number;
 }
 
-// Private state
 const dataPoints = new Map<string, SpeedDataPoint[]>();
 
 function isValidBytes(bytes: number): boolean {
@@ -28,7 +27,6 @@ export function addSpeedDataPoint(
   processId: string,
   bytesDownloaded: number,
 ): void {
-  // Validate input
   if (!isValidBytes(bytesDownloaded)) {
     console.warn(
       `[SpeedCalc] Invalid bytes value for ${processId}: ${bytesDownloaded}`,
@@ -49,26 +47,22 @@ export function addSpeedDataPoint(
 
   const points = dataPoints.get(processId)!;
 
-  // Validate that bytes are increasing (or at least not decreasing)
   if (points.length > 0) {
     const lastPoint = points[points.length - 1];
     if (bytesDownloaded < lastPoint.bytesDownloaded) {
       console.warn(
         `[SpeedCalc] Bytes decreased for ${processId}: ${lastPoint.bytesDownloaded} -> ${bytesDownloaded}. Resetting.`,
       );
-      // Reset the data for this process
       points.length = 0;
       emaETA.delete(processId);
     }
   }
 
-  // Add new data point
   points.push({
     timestamp: now,
     bytesDownloaded,
   });
 
-  // Remove data points older than the window
   const cutoffTime = now - DOWNLOAD_SPEED_WINDOW_MS;
   let evicted = false;
   while (points.length > 0 && points[0].timestamp < cutoffTime) {
@@ -80,13 +74,12 @@ export function addSpeedDataPoint(
   }
 }
 
-// Bytes over elapsed time, and not an average of the gaps between events: progress arrives in
-// bursts, and a weighted average of the gaps let the last few events of a lull decide the number.
+// Bytes over elapsed time, not an average of gaps: progress arrives in bursts.
 export function calculateSpeed(processId: string): number | undefined {
   const points = dataPoints.get(processId);
 
-  // Two points give a rate; how far apart they are decides whether it can be trusted. A count
-  // of events would not: native reports only when bytes arrive, so a slow transcode sends few.
+  // Trusted by the time span, not the event count: native reports only when bytes arrive, so a
+  // slow transcode sends few.
   if (!points || points.length < 2) {
     return undefined;
   }
@@ -94,17 +87,8 @@ export function calculateSpeed(processId: string): number | undefined {
   const oldest = points[0];
   const newest = points[points.length - 1];
 
-  // Validate data points
-  if (
-    !isValidBytes(oldest.bytesDownloaded) ||
-    !isValidBytes(newest.bytesDownloaded) ||
-    !isValidTimestamp(oldest.timestamp) ||
-    !isValidTimestamp(newest.timestamp)
-  ) {
-    console.warn(`[SpeedCalc] Invalid data points for ${processId}`);
-    return undefined;
-  }
-
+  // Points are validated on the way in and never decrease (a drop resets them),
+  // so the delta is finite and not negative.
   const timeDelta = (newest.timestamp - oldest.timestamp) / 1000; // seconds
   const bytesDelta = newest.bytesDownloaded - oldest.bytesDownloaded;
 
@@ -112,21 +96,9 @@ export function calculateSpeed(processId: string): number | undefined {
     return undefined;
   }
 
-  if (bytesDelta < 0) {
-    console.warn(
-      `[SpeedCalc] Negative bytes delta for ${processId}: ${bytesDelta}`,
-    );
-    return undefined;
-  }
-
   const speed = bytesDelta / timeDelta; // bytes per second
 
-  // Sanity check: if speed is unrealistically high, something is wrong
-  if (
-    !Number.isFinite(speed) ||
-    speed < 0 ||
-    speed > DOWNLOAD_SPEED_MAX_BYTES_PER_SECOND
-  ) {
+  if (speed > DOWNLOAD_SPEED_MAX_BYTES_PER_SECOND) {
     console.warn(`[SpeedCalc] Unrealistic speed for ${processId}: ${speed}`);
     return undefined;
   }
@@ -134,7 +106,6 @@ export function calculateSpeed(processId: string): number | undefined {
   return speed;
 }
 
-// Calculate ETA in seconds
 export function calculateETA(
   processId: string,
   bytesDownloaded: number,
@@ -153,7 +124,6 @@ export function calculateETA(
 
   const secondsRemaining = bytesRemaining / speed;
 
-  // Sanity check
   if (!Number.isFinite(secondsRemaining) || secondsRemaining < 0) {
     return undefined;
   }
@@ -161,8 +131,7 @@ export function calculateETA(
   return secondsRemaining;
 }
 
-// Calculate smoothed ETA using Exponential Moving Average (EMA)
-// This provides much smoother ETA estimates, reducing jumpy time estimates
+// ETA smoothed with an exponential moving average, so it does not jump.
 const emaETA = new Map<string, number>();
 
 export function calculateSmoothedETA(
@@ -187,8 +156,7 @@ export function calculateSmoothedETA(
     return currentETA;
   }
 
-  // EMA formula: EMA(t) = α * current + (1 - α) * EMA(t-1)
-  // Lower alpha = smoother but slower to respond
+  // Lower alpha: smoother but slower to respond.
   const smoothed =
     DOWNLOAD_ETA_EMA_ALPHA * currentETA +
     (1 - DOWNLOAD_ETA_EMA_ALPHA) * previousEma;
@@ -207,7 +175,6 @@ export function resetAllSpeedData(): void {
   emaETA.clear();
 }
 
-// Debug function to inspect current state
 export function getSpeedDataDebug(
   processId: string,
 ): SpeedDataPoint[] | undefined {

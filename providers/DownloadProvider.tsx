@@ -42,8 +42,7 @@ function useDownloadProvider() {
   const successHapticFeedback = useHaptic("success");
   const { settings } = useSettings();
 
-  // Native owns the Live Activity, so the preference has to be pushed across rather than read at
-  // the point of use — the URLSession delegate runs when JS does not.
+  // Pushed to native, whose URLSession delegate runs when JS does not.
   const liveActivityEnabled = settings?.showDownloadLiveActivity ?? true;
   useEffect(() => {
     setDownloadLiveActivityEnabled(liveActivityEnabled);
@@ -95,7 +94,7 @@ function useDownloadProvider() {
 
   const removeProcess = useCallback(
     (id: string) => {
-      // Use setTimeout to defer removal and avoid race conditions during rendering
+      // Deferred so removal does not race the render.
       setTimeout(() => {
         setProcesses((prev) => prev.filter((process) => process.id !== id));
       }, 0);
@@ -111,8 +110,6 @@ function useDownloadProvider() {
     onDataChange: triggerRefresh,
   });
 
-  // Settle downloads left over from a previous app session (finished while JS was dead,
-  // still transferring natively, or queued and lost with the process).
   useDownloadReconciliation({
     setProcesses,
     onDataChange: triggerRefresh,
@@ -164,11 +161,8 @@ function useDownloadProvider() {
 type DownloadContextValue = ReturnType<typeof useDownloadProvider>;
 
 /**
- * A video download's progress events arrive twice a second and replace
- * `processes`. On the context they would re-render every `useDownload()`
- * consumer, the mounted tab screens among them, on each one. So the context
- * value is stable, and `processes` is read through a getter that subscribes
- * only the components that read it while rendering.
+ * Progress events replace `processes` twice a second, which would re-render every consumer. So
+ * the context value is stable and `processes` is a getter that subscribes only its readers.
  */
 export function useDownload() {
   const context = useContext(DownloadContext);
@@ -256,11 +250,9 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
   const { downloadedItems, refreshKey, APP_CACHE_DOWNLOAD_DIRECTORY } =
     downloadUtils;
 
-  // A new value only when the data consumers render changes;
   // `processes` is read live through `useDownload()`, never from here.
   const value = useMemo(
     () => ({ ...downloadUtils, ...functions }),
-    // The rest of downloadUtils is functions (forwarded) and processes (read live).
     [downloadedItems, refreshKey, APP_CACHE_DOWNLOAD_DIRECTORY, functions],
   );
 

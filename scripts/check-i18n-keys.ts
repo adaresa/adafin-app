@@ -1,28 +1,11 @@
 #!/usr/bin/env bun
 /**
- * i18n key checker.
+ * Fails on MISSING keys (a static `t("a.b")` / `i18nKey` not in en.json) and,
+ * unless `--unused=warn|off`, on UNUSED ones (referenced nowhere, statically or
+ * through a dynamic prefix `t(`a.b.${x}`)`). A fully dynamic `t(`${x}`)` is only
+ * reported. Allow-list what the scan cannot see in the config file.
  *
- * Detects:
- *   - MISSING keys: a static `t("a.b.c")` / `i18nKey="a.b.c"` referenced in the code
- *     that does not exist in the source locale (translations/en.json). These are bugs —
- *     the app renders the raw key. Always fails CI.
- *   - UNUSED (dead) keys: a key in the source locale that is referenced nowhere in the
- *     code, neither statically nor via a detected dynamic prefix (`t(`a.b.${x}`)`).
- *     These are dead weight.
- *
- * Dynamic usage is handled conservatively:
- *   - `t(`prefix.${x}`)`  -> every key starting with `prefix.` is considered used.
- *   - `t(`${x}`)`         -> fully dynamic, reported for manual review, never used to
- *                            whitelist keys (in this app these are user-defined section
- *                            titles, not translation keys).
- *   - Edge cases the static scan cannot see can be allow-listed in the config file.
- *
- * Usage:
- *   bun scripts/check-i18n-keys.ts                # report + exit 1 on missing OR unused
- *   bun scripts/check-i18n-keys.ts --unused=warn  # exit 1 only on missing; unused = warning
- *   bun scripts/check-i18n-keys.ts --unused=off   # ignore unused entirely
- *   bun scripts/check-i18n-keys.ts --json         # machine-readable output
- *   bun scripts/check-i18n-keys.ts --fix-unused   # remove dead keys from en.json
+ * Flags: --unused=warn|off, --json, --fix-unused (removes dead keys from en.json).
  */
 
 import {
@@ -57,13 +40,11 @@ const UNUSED_MODE = String(flag("unused", "error")); // error | warn | off
 const JSON_OUT = !!flag("json", false);
 const FIX_UNUSED = !!flag("fix-unused", false);
 
-// ---- config ----
 const CONFIG_PATH = join(ROOT, "scripts", "i18n-keys.config.json");
 const DEFAULT_CONFIG: I18nConfig = {
   localesDir: "translations",
   sourceLocale: "en",
-  // Scan the whole repo by default so keys referenced outside the obvious dirs
-  // (e.g. packages/, key constants in utils/atoms) are not wrongly flagged as dead.
+  // The whole repo, so keys used outside the obvious dirs are not called dead.
   srcDirs: ["."],
   srcExtensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
   excludeDirs: [
@@ -77,7 +58,7 @@ const DEFAULT_CONFIG: I18nConfig = {
     "translations",
     "scripts",
   ],
-  // Keys (or glob-ish prefixes ending with .* or *) known to be used dynamically / externally.
+  // Keys, or prefixes ending in .* or *, used dynamically or externally.
   ignoreUnused: [],
 };
 const config: I18nConfig = existsSync(CONFIG_PATH)
@@ -87,7 +68,6 @@ const config: I18nConfig = existsSync(CONFIG_PATH)
     }
   : DEFAULT_CONFIG;
 
-// ---- helpers ----
 const flatten = (
   obj: LocaleTree,
   prefix = "",
@@ -133,14 +113,12 @@ const walk = (dir: string, files: string[] = []): string[] => {
   return files;
 };
 
-// ---- load source keys ----
 const sourcePath = join(ROOT, config.localesDir, `${config.sourceLocale}.json`);
 const sourceKeys = Object.keys(
   flatten(JSON.parse(readFileSync(sourcePath, "utf8")) as LocaleTree),
 );
 const sourceKeySet = new Set(sourceKeys);
 
-// ---- scan code ----
 const STATIC_RE = /\bt\(\s*(['"])((?:\\.|(?!\1).)+?)\1/g; // t("a.b") / t('a.b')
 const TPL_STATIC_RE = /\bt\(\s*`([^`$]+)`/g; // t(`a.b`) no interpolation
 const TPL_DYN_RE = /\bt\(\s*`([^`$]*)\$\{/g; // t(`a.b.${x}`) -> prefix "a.b."
@@ -152,10 +130,8 @@ const dynamicPrefixes = new Set<string>();
 const fullyDynamic: Array<{ file: string; line: number }> = [];
 let codeBlob = ""; // all (comment-stripped) source text — searched for delimited key literals
 
-// Strip comments so keys mentioned in comments (e.g. `// t("old.key")`) are not counted as
-// usage. Block comments and JSX {/* */} are blanked (preserving newlines for line numbers);
-// line comments are only stripped when `//` follows start/whitespace/punctuation, which keeps
-// `://` inside string URLs intact.
+// Keys in comments are not usage. Block comments are blanked keeping newlines;
+// `//` is stripped only after whitespace or punctuation, so `://` survives.
 const stripComments = (src: string): string =>
   src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
@@ -182,10 +158,9 @@ for (const file of files) {
 }
 
 const prefixList = [...dynamicPrefixes];
-// A key counts as used if its EXACT delimited literal ("k" / 'k' / `k`) appears anywhere in
-// the code (covers t("k"), <Trans i18nKey>, and keys stored as bare string constants in
-// arrays/config then resolved via t(variable)), or it is reached via a dynamic prefix, or
-// explicitly allow-listed. Delimited search avoids substring false-matches (e.g. a.b vs a.b_c).
+// Used: the exact quoted literal appears anywhere (covers keys kept as string
+// constants and resolved via t(variable)), a dynamic prefix reaches it, or it
+// is allow-listed. Quoting avoids a.b matching a.b_c.
 const literalUsed = (key: string): boolean =>
   codeBlob.includes(`"${key}"`) ||
   codeBlob.includes(`'${key}'`) ||
@@ -195,20 +170,14 @@ const isUsed = (key: string): boolean =>
   prefixList.some((p) => key.startsWith(p)) ||
   config.ignoreUnused.some((g) => globMatch(key, g));
 
-// ---- compute ----
 const unused = sourceKeys.filter((k) => !isUsed(k)).sort();
-// Static references are always validated, even under a dynamic prefix: a dynamic prefix only
-// affects the UNUSED calculation, never MISSING.
+// A dynamic prefix affects UNUSED only, never MISSING.
 const missing = [...usedStatic]
   .filter((k) => KEY_SHAPE.test(k) && !sourceKeySet.has(k))
   .sort();
-// Known limitation: only keys seen in a static t("…") / i18nKey="…" / t(`…`) call are
-// validated for MISSING. A key stored as a bare string constant and resolved via t(variable)
-// counts as USED (via literalUsed → not flagged unused) but its existence in en.json is not
-// checked here — static analysis can't resolve which key a runtime variable holds. The app's
-// keys are static literals in practice; revisit if dynamic key constants become common.
+// Only static references are checked for MISSING; a key resolved through
+// t(variable) cannot be.
 
-// ---- optional fix: strip dead keys from the source locale (en.json) ----
 const removeKey = (obj: LocaleTree, parts: string[]): void => {
   const [head, ...rest] = parts;
   if (!(head in obj)) return;
@@ -230,7 +199,6 @@ if (FIX_UNUSED && unused.length) {
   );
 }
 
-// ---- report ----
 if (JSON_OUT) {
   console.log(
     JSON.stringify(

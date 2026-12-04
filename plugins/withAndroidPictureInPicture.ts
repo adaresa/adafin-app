@@ -10,11 +10,7 @@ interface ManifestLike {
   };
 }
 
-/**
- * Flags `.MainActivity` for picture in picture: the player's PiP control needs it, and
- * nothing else in the generated manifest sets it. Exported on its own so a test can run
- * it without expo/config-plugins.
- */
+/** The player's PiP control needs it. Exported so a test can run it alone. */
 export const enablePictureInPicture = (manifest: ManifestLike): void => {
   const mainActivity = manifest.manifest.application?.[0]?.activity?.find(
     (activity) => activity.$?.["android:name"] === ".MainActivity",

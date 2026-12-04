@@ -95,7 +95,6 @@ const withRuntimeFrameworkHeaders: ConfigPlugin = (config) => {
   return withPodfile(config, (config) => {
     let podfile = config.modResults.contents;
 
-    // 1️⃣ ensure there's a post_install block
     if (!/^\s*post_install\s+do\s+\|installer\|/m.test(podfile)) {
       podfile += `
 
@@ -107,13 +106,11 @@ end
     const patch = buildPatch();
 
     if (podfile.includes(PATCH_START)) {
-      // 🔄 update existing patch
       podfile = podfile.replace(
         new RegExp(`${PATCH_START}[\\s\\S]*?${PATCH_END}`),
         patch,
       );
     } else {
-      // ➕ insert right after the post_install opening line
       podfile = podfile.replace(
         /^\s*post_install\s+do\s+\|installer\|.*$/m,
         (match) => `${match}\n\n${patch}`,

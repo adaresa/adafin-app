@@ -52,7 +52,6 @@ import { useVideoSession } from "@/utils/videoSession";
 /** The JS side of the native player: wires its layers in `features/player/native/`. */
 
 interface NativePlayerContextValue {
-  /** See `presentFromRequest` in `features/player/native/lifecycle`. */
   presentFromRequest: (
     req: PlayRequest,
     options?: { isCurrent?: () => boolean },
@@ -114,8 +113,8 @@ type CoreSeed = Pick<
 >;
 
 /**
- * Seeded with the first render's values: children's mount effects run before
- * the provider's, and one may already play (SyncPlayPlaybackBridge).
+ * Seeded with the first render's values: children's mount effects run before the provider's,
+ * and one may already play (SyncPlayPlaybackBridge).
  */
 const useNativePlayerCore = (seed: CoreSeed): NativePlayerCore => {
   const [core] = useState(() => {
@@ -231,7 +230,6 @@ const NativePlayerProviderInner: React.FC<{
 
   useEffect(() => subscribeNativePlayerEvents(core), [core]);
 
-  // The next-episode card, whenever the adjacent-items query resolves.
   useEffect(() => {
     const session = core.sessionRef.current;
     if (!isActive || !session) return;
@@ -252,8 +250,7 @@ const NativePlayerProviderInner: React.FC<{
     [subscribe],
   );
 
-  // Subscribed, not read off `lastMessage`: that slot keeps only the newest
-  // message, and session broadcasts overwrite commands before an effect runs.
+  // Subscribed: `lastMessage` keeps only the newest, and broadcasts overwrite commands.
   useEffect(() => {
     const unsubscribeGeneral = subscribe("GeneralCommand", (data: any) =>
       handleRemoteCommand(core, data?.Name, data?.Arguments),
@@ -268,7 +265,6 @@ const NativePlayerProviderInner: React.FC<{
     };
   }, [subscribe]);
 
-  // Logout mid-playback closes the player.
   useEffect(() => {
     if (!user && core.sessionRef.current) void dismissNativePlayer();
   }, [user]);

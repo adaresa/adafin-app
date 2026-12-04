@@ -1,19 +1,11 @@
-/*
- * What the type generator decides, apart from fetching and writing: plain
- * functions, so they run under Jest as well as under Bun.
- */
+// The type generator's decisions as plain functions, so Jest can run them.
 import { createHash } from "node:crypto";
 
 export interface Pin {
-  /** The repository the spec is published from. */
   repo: string;
   /** A tag, so the generated types never move under us. */
   ref: string;
-  /**
-   * Of the spec source. It catches a tag that moved, which is the one thing
-   * a ref alone cannot promise. It says nothing about the generated files:
-   * regenerating and finding a clean tree is what covers those.
-   */
+  /** Of the spec source: catches a tag that moved. */
   sha256: string;
 }
 
@@ -23,12 +15,7 @@ export const pinUrl = (pin: Pin): string =>
 export const fingerprint = (text: string): string =>
   createHash("sha256").update(text).digest("hex");
 
-/**
- * Refuses a spec whose tag moved under us.
- *
- * A pin with no fingerprint is the first run, which records one rather than
- * having something to compare against.
- */
+/** Refuses a spec whose tag moved. A pin with no fingerprint records one. */
 export const checkPin = (pin: Pin, sha256: string): void => {
   if (pin.sha256 && pin.sha256 !== sha256) {
     throw new Error(
@@ -40,12 +27,8 @@ export const checkPin = (pin: Pin, sha256: string): void => {
 export type Schema = Record<string, unknown>;
 
 /**
- * The property paths one response declares, flattened.
- *
- * The contract test compares these against what a real server sends, so the
- * answer is a flat list of names rather than a schema: it is compared, not
- * validated. An array contributes its own name and `[]`, so a property under
- * it reads as `results[].id`.
+ * The property paths each response declares, as flat names for the contract
+ * test to compare; a property under an array reads as `results[].id`.
  */
 export const declaredShapes = (spec: Schema): Record<string, string[]> => {
   const schemas = ((spec.components as Schema)?.schemas ?? {}) as Record<
@@ -53,9 +36,8 @@ export const declaredShapes = (spec: Schema): Record<string, string[]> => {
     Schema
   >;
 
-  // Schema names already on this path are refused rather than every name
-  // already seen, so a type reached twice by different properties is still
-  // described under both.
+  // Only names already on this path are refused, so a type reached by two
+  // properties is described under both.
   const deref = (
     node: Schema | undefined,
     seen: string[],
@@ -81,10 +63,8 @@ export const declaredShapes = (spec: Schema): Record<string, string[]> => {
     const [resolved, names] = deref(node, seen);
     if (!resolved) return [];
 
-    // allOf is one shape assembled from parts. anyOf and oneOf are several
-    // shapes a caller may receive, and the caller gets the union of them,
-    // so both collapse the same way here. Duplicates are dropped because a
-    // property two variants share would otherwise be listed twice.
+    // allOf, anyOf and oneOf all collapse to the union of their parts, without
+    // duplicates.
     const parts = (resolved.allOf ?? resolved.anyOf ?? resolved.oneOf) as
       | Schema[]
       | undefined;
@@ -93,9 +73,7 @@ export const declaredShapes = (spec: Schema): Record<string, string[]> => {
       return [...new Set(parts.flatMap((part) => walk(part, prefix, names)))];
     }
 
-    // `items` rather than `type`, because the spec has both: WatchProviders
-    // declares `buy` as an array and `flatrate` with items alone, and reading
-    // only `type` dropped everything under the second one.
+    // `items`, not `type`: WatchProviders declares `flatrate` with items alone.
     if (resolved.items) {
       const inner = `${prefix}[]`;
       return [inner, ...walk(resolved.items as Schema, inner, names)];
@@ -106,10 +84,8 @@ export const declaredShapes = (spec: Schema): Record<string, string[]> => {
       | undefined;
 
     if (!properties) {
-      // A map whose keys are data, such as the certifications keyed by
-      // country code. Describing the keys would describe the server's
-      // content, so the value shape is described once under `*` and the
-      // contract test matches any key against it.
+      // Keys that are data (certifications by country): the value shape is
+      // described once under `*`, which the contract test matches any key to.
       const values = resolved.additionalProperties;
       if (values && typeof values === "object") {
         const any = prefix ? `${prefix}.*` : "*";
