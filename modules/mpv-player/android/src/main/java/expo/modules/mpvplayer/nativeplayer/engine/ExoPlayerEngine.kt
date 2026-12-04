@@ -3,8 +3,6 @@
 package expo.modules.mpvplayer.nativeplayer.engine
 
 import android.content.Context
-import android.graphics.Color
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -16,9 +14,7 @@ import android.view.Surface
 import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -27,18 +23,12 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.VideoSize
-import androidx.media3.decoder.ffmpeg.FfmpegLibrary
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.AudioCapabilities
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
@@ -50,30 +40,22 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.ceil
-import androidx.media3.ui.CaptionStyleCompat
-import androidx.media3.ui.SubtitleView
 import expo.modules.mpvplayer.DeviceKind
 import expo.modules.mpvplayer.redactStreamUrls
 import expo.modules.mpvplayer.MpvPauseReport
 import expo.modules.mpvplayer.nativeplayer.MpvOwnership
 
 /**
- * Media3/ExoPlayer implementation of [PlayerEngine] for the native chrome.
+ * Media3/ExoPlayer [PlayerEngine] for the native chrome. It mirrors the JS route's ExoPlayerView
+ * (modules/exoplayer-player); the session owns the SurfaceView (the engine sizes it for zoom),
+ * and subtitles draw into the engine's [subtitleOverlay].
  *
- * The engine logic mirrors the JS-route ExoPlayerView (modules/exoplayer-player):
- * same Dolby passthrough probe, same mpv-cache→LoadControl mapping, same
- * 1-based-per-kind track id scheme, same side-loaded subtitle id stamping, and
- * the same mpv-matched 1.5x subtitle size baseline. Differences are the
- * hosting model: the session owns the SurfaceView (the engine resizes it for
- * zoom), subtitles render into the engine-owned [subtitleOverlay] stacked
- * between the video surface and the ComposeView, and callbacks drive the
- * shared [PlayerEngine.Delegate] instead of JS events.
+ * Threading: the module layer reads tracks and technical info on a background thread and some
+ * setters arrive off-main, but Media3 is main-only, so player calls post to main and the getters
+ * return snapshots kept on main.
  *
- * Threading: the chrome's module layer reads track lists and technical info
- * on a background HandlerThread, and some setters arrive off-main. Media3's
- * Player throws on off-looper access, so every player-touching method posts
- * to the main handler and the getters return main-thread-maintained
- * snapshots.
+ * Around it: [ExoPlayerFactory] builds the player, [ExoSubtitleStyle] draws subtitles,
+ * [buildTrackLists] maps tracks to ids, [ExoTechnicalInfo] and [StallWatchdog].
  */
 class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
@@ -81,79 +63,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         private const val TAG = "ExoPlayerEngine"
         private const val PROGRESS_INTERVAL_MS = 1000L
 
-        // Prefix stamped into Format.id of side-loaded subtitle tracks so
-        // getSubtitleTracks() can report the source URL the JS resolver
-        // matches against (mirrors mpv's external-filename field).
-        private const val SIDELOAD_ID_PREFIX = "sideload:"
-
-        // Excludes the platform's DTS decoders from the MediaCodec decode
-        // path for the DTS formats FFmpeg decodes, handing them to the FFmpeg
-        // renderer instead — see ensurePlayer for why, and
-        // dtsAwareDecoderInfos for the formats that stay. DTS passthrough
-        // never consults this selector.
-        private val dtsExcludingMediaCodecSelector =
-            MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-                dtsAwareDecoderInfos(mimeType, FfmpegLibrary::supportsFormat) { mime ->
-                    MediaCodecSelector.DEFAULT.getDecoderInfos(
-                        mime,
-                        requiresSecureDecoder,
-                        requiresTunnelingDecoder,
-                    )
-                }
-            }
-
-        // Only steer DTS away from MediaCodec when the FFmpeg audio renderer
-        // is in the binary — without it the DTS track would have no renderer
-        // at all. Same class discovery DefaultRenderersFactory itself uses.
-        private val hasFfmpegAudioRenderer: Boolean by lazy {
-            runCatching {
-                Class.forName("androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer")
-            }.isSuccess
-        }
-
-        // LoadControl: a BOUND byte pool. 2026-11-05, a ~100+ Mbps Dolby
-        // Vision remux filled the 256 MB Java heap with the allocator's
-        // 64 KiB segments — ~19 MB/s of live heap at playback start, 235 MB
-        // of LOS freed on player release; the loader OOM'd into
-        // ERROR_CODE_IO_UNSPECIFIED, and on another run an unrelated React
-        // Native thread OOM'd inside WebView's cookie manager and killed the
-        // process. Under the previous min == max = 10s with no byte target,
-        // total allocator memory was ≈ bitrate × 20s — anything ≳100 Mbps
-        // needs more heap than the box has. The pool must stay well under
-        // the 256 MB heap: the allocator shares it with React Native.
-        //
-        // ⚠ TWIN: modules/exoplayer-player/.../ExoPlayerView.kt carries the
-        // same mapping for the JS-route view — these were duplicated, not
-        // shared, because the Kotlin modules are independent. Keep them in
-        // lockstep; this divergence is how the bug survived in one engine
-        // after being fixed in the other.
-        private const val MIN_BUFFER_MS = 5_000
-        private const val MAX_BUFFER_MS = 30_000
-        private const val BUFFER_FOR_PLAYBACK_MS = 2_500
-        private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 5_000
-        // Back-buffer retention is time-gated only — the byte target does NOT
-        // cap it — so on a fast file every retained back-second costs
-        // bitrate/8 MB of heap: 10s held ~120-190 MB on the ~100-150 Mbps
-        // remux above. 3s keeps the worst case ≈ 36-56 MB; longer backwards
-        // seeks re-fetch over the LAN. Worst-case allocator memory is now
-        // ≈ bitrate × (back + min) — ≈150 MB even at 150 Mbps, and under the
-        // byte target for anything up to ~96 Mbps. The 50s an earlier
-        // mapping used OOM'd the heap (~337 MB at 45 Mbps); the 10s that
-        // replaced it still OOM'd at remux bitrates.
-        private const val BACK_BUFFER_MS = 3_000
-        // Binding byte pool: caps the allocator's total high-water. Loading
-        // stops in the (min, max) band once reached; the forced below-min
-        // load ignores it, which is what keeps starvation impossible.
-        private const val TARGET_BUFFER_BYTES = 100663296
-
-        // Stall watchdog (StallWatchdog): once media has flowed since the last
-        // load or seek, buffering while playing with an (almost) empty forward
-        // buffer for this long means the source stopped answering (dead
-        // connection, wedged proxy path) — reload the same URL at the current
-        // position with fresh connections. Converts a minutes-long spinner into
-        // a same-spot hiccup. The cap is five recoveries per load: the
-        // watchdog's own reloads spend the budget, and only a genuinely new load
-        // (force == false) earns a fresh set — a STATE_READY does not re-arm it.
+        // See StallWatchdog and exoplayer-engine-loads.
         private const val STALL_RELOAD_AFTER_MS = 10_000L
         private const val MAX_STALL_RELOADS_PER_EPISODE = 5
 
@@ -167,30 +77,25 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    /** Viewport size the session reports via [updateSurfaceSize]; drives the zoom layout. */
+    /** From [updateSurfaceSize]; drives the zoom layout. */
     private var viewportWidth = 0
     private var viewportHeight = 0
 
-    /** The session's video surface; attached on player creation and surface (re)creation. */
     private var surfaceView: SurfaceView? = null
 
     private var player: ExoPlayer? = null
 
-    /** Engine-owned subtitle layer stacked over the video surface, under the chrome. */
-    override val subtitleOverlay: View = SubtitleView(context).apply {
-        layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT,
-        )
-    }
+    private val subtitles = ExoSubtitleStyle(context)
 
-    // Ownership token from MpvOwnership.claim — serializes with the mpv
-    // engines so a chrome and an embedded view can never run at once.
+    /** Stacked over the video surface, under the chrome. */
+    override val subtitleOverlay: View = subtitles.view
+
+    // From MpvOwnership.claim: a chrome and an embedded view never run at once.
     @Volatile private var pendingOwnershipToken: Any? = null
     @Volatile private var activeOwnershipToken: Any? = null
     @Volatile private var isRunning = false
 
-    /** Retained across player re-creation; see setMute. */
+    /** Retained across player re-creation. */
     private var isMuted = false
     private var volumeBoostPercent = 100
 
@@ -203,8 +108,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     private var currentHeaders: Map<String, String>? = null
     private var currentLoop: Boolean = false
     private var currentExternalSubtitles: List<String> = emptyList()
-    // The sidecars the last load was given, without the ones addSubtitleFile
-    // added since: the same-stream guard compares a new load with these.
+    // What the last load was given, without later addSubtitleFile adds: the same-stream guard uses it.
     private var suppliedExternalSubtitles: List<String> = emptyList()
     private var pendingConfig: VideoLoadConfig? = null
     private var tracksReadyFired: Boolean = false
@@ -214,72 +118,44 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     /** Retained across player re-creation: a rebuilt ExoPlayer starts at 1x. */
     private var playbackSpeed = 1f
 
-    // Resume position handed to setMediaSource() on load. seekTo() uses it to
-    // drop the redundant re-seek the JS layer fires once tracks are ready.
+    // The resume position given to setMediaSource; seekTo drops the JS layer's matching re-seek.
     private var loadStartPositionMs: Long = 0L
     @Volatile private var seekReportGeneration = 0L
     private var seekReportRequestId: Long? = null
 
-    // Side-loaded subtitle configurations supplied at load time.
     private var sideLoadedSubs: List<MediaItem.SubtitleConfiguration> = emptyList()
 
-    // App-parsed sidecar tracks added mid-play via addSubtitleFile; rendered
-    // through the engine's caption funnel without touching the media source.
+    // Sidecars added mid-play through addSubtitleFile; the media source is left alone.
     private val sidecarCallbackToken = Any()
     @Volatile private var sidecarLoadGeneration = 0L
-    // Bumped when a selection call arrives, before its post runs, so a sidecar
-    // still being read can tell a later pick from an earlier one.
+    // Bumped when a selection call arrives, so a sidecar still being read can tell a later pick.
     private val subtitleSelectionGeneration = AtomicLong()
     private val runtimeSidecarTracks = mutableListOf<SidecarTrack>()
     private var activeSidecarUrl: String? = null
 
-    // 1-based track ID mappings (matching MPV's contract), rebuilt on
-    // onTracksChanged. Also cached in bridge-map form for the module layer's
-    // off-main reads.
+    // Rebuilt on onTracksChanged.
     private var subtitleTrackList: List<TrackEntry> = emptyList()
     private var audioTrackList: List<TrackEntry> = emptyList()
 
-    // Written on main (setters + Player.Listener); read off-main by the
-    // module layer's getCurrent*Track from the props HandlerThread.
+    // Written on main, read off-main by the module layer.
     @Volatile private var currentSubtitleId: Int = 0
     @Volatile private var currentAudioId: Int = 0
 
     @Volatile private var cachedSubtitleTracks: List<Map<String, Any>> = emptyList()
     @Volatile private var cachedAudioTracks: List<Map<String, Any>> = emptyList()
 
-    // Subtitle styling state — applied to the engine-owned SubtitleView.
-    private var subtitleScale: Float = 1f
-    private var subtitleFontSizePct: Int? = null // 0-100
-    private var subtitleBottomFraction: Float? = null
-    private var subtitleAlignY: String = "bottom"
-    private var subtitleBackgroundColor: Int = Color.argb(0, 0, 0, 0)
-    private var currentSubtitleCues: List<Cue> = emptyList()
-    private var subtitleForegroundColor: Int = Color.WHITE
-    private var subtitleTypeface: Typeface = Typeface.SANS_SERIF
-    private var subtitleBorderStyle: String = "outline-and-shadow"
-
     private var isZoomedToFill: Boolean = false
     private var currentVideoAspectRatio: Float? = null
 
-    // Captured by analyticsListener; surfaced via getTechnicalInfo().
-    private var videoDecoderName: String? = null
-    private var audioDecoderName: String? = null
-    private var cumulativeDroppedFrames: Int = 0
+    private val technicalInfo = ExoTechnicalInfo()
 
-    // Selected video/audio codec at the last onTracksChanged; see the
-    // decoder-name clearing in playerListener.onTracksChanged.
-    private var lastVideoDecoderKey: String? = null
-    private var lastAudioDecoderKey: String? = null
-
-    // Main-thread snapshots for the engine getters (the module layer reads
-    // them from the props HandlerThread).
+    // Main-thread snapshots for the getters, read off-main.
     @Volatile private var cachedPositionSec: Double = 0.0
     @Volatile private var cachedDurationSec: Double = 0.0
     @Volatile private var cachedCacheSeconds: Double = 0.0
     @Volatile private var cachedPlayWhenReady: Boolean = false
     @Volatile private var cachedVideoWidth: Int = 0
     @Volatile private var cachedVideoHeight: Int = 0
-    @Volatile private var latestTechnicalInfo: Map<String, Any> = emptyMap()
 
     override val isTv: Boolean = DeviceKind.isTelevision(context)
 
@@ -340,17 +216,12 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     override fun attachSurfaceView(surfaceView: SurfaceView) {
         this.surfaceView = surfaceView
-        // Media3 attaches through setVideoSurfaceView; a player created later
-        // picks the stored view up in ensurePlayer().
+        // A player created later picks the view up in ensurePlayer().
         player?.setVideoSurfaceView(surfaceView)
         updateVideoSurfaceLayout()
     }
 
-    /**
-     * Deliberately a no-op: with setVideoSurfaceView Media3 manages the
-     * holder callback lifecycle itself (re-attaches on surfaceCreated), so
-     * mpv's keep-the-VO-alive dance does not apply.
-     */
+    /** A no-op: with setVideoSurfaceView, Media3 re-attaches on surfaceCreated itself. */
     override fun detachSurface() {}
 
     override fun updateSurfaceSize(width: Int, height: Int) {
@@ -365,12 +236,8 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     /** [retry] is the stall watchdog's own reload; see [StallWatchdog.onReload]. */
     private fun load(config: VideoLoadConfig, force: Boolean, retry: Boolean = false) {
-        // Same-URL guard, mirroring the JS-route view: a redundant load of the
-        // running stream (e.g. a replayed startStream) is skipped. Quality and
-        // track re-negotiations always change the URL. Recovery callers must
-        // pass force=true — they reload the SAME url/loop on purpose, and the
-        // guard would silently no-op them (the player is still non-null after
-        // an error; STATE_IDLE just means the pipeline needs prepare() again).
+        // A replayed load of the running stream is skipped; recovery reloads the same URL on
+        // purpose and passes force.
         if (!force && isRunning(config)) return
 
         Log.i(
@@ -382,22 +249,11 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         )
 
         invalidateSeekReports()
-        // A new load never prepares its source on the previous item's player
-        // instance. The next-episode swap used to setMediaSource() on the
-        // instance that had just played the outgoing stream to its end, and
-        // that in-place handover stalled for minutes on this box before
-        // restarting the stream from 0:00 — direct play, no error surfaced.
-        // The JS-route view never sees this: it builds a fresh view (and
-        // player) per episode. Rebuilding also drops state a source-replace
-        // silently keeps — the previous item's track-selection overrides and
-        // text-disable among them. mpv is unaffected: loadfile always builds
-        // a fresh demuxer.
+        // Every load gets a fresh player: reusing the ended one stalled a next-episode swap for
+        // minutes (see exoplayer-engine-loads).
         releasePlayer()
-        // releasePlayer removes the listener before media3's parting empty
-        // cue group, so the outgoing item's cues would otherwise survive on
-        // the subtitle view until the incoming player's text renderer resets.
-        currentSubtitleCues = emptyList()
-        applySubtitleCues()
+        // releasePlayer drops the listener before media3's parting empty cues.
+        subtitles.showCues(emptyList())
         if (!force) {
             sidecarLoadGeneration++
             mainHandler.removeCallbacksAndMessages(sidecarCallbackToken)
@@ -409,13 +265,9 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         currentExternalSubtitles = config.externalSubtitles ?: emptyList()
         if (!force) suppliedExternalSubtitles = currentExternalSubtitles
         pendingConfig = config
-        // The chrome coordinator re-applies carried subtitle selections on
-        // every onTracksReady (mpv fires per FILE_LOADED), so the flag must
-        // reset per load — unlike the JS-route view, which fires once per view.
+        // Per load, unlike the JS route's view: the chrome re-applies its picks on each one.
         tracksReadyFired = false
-        // Only a genuinely new load (item switch, quality re-negotiation)
-        // earns a fresh reload budget. The engine's own reloads pass force=true
-        // and keep counting, or the per-episode cap never binds.
+        // Only a new load earns a fresh reload budget; the engine's own reloads keep counting.
         if (force) stallWatchdog.onReload(retry) else stallWatchdog.onNewLoad()
         cachedVideoWidth = 0
         cachedVideoHeight = 0
@@ -428,15 +280,8 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         if (force) {
             rebindSidecarTrackAfterReload()
         }
-        // A fresh ExoPlayer starts paused — media3 initializes playWhenReady
-        // to false — so an autoplay=false load never fires
-        // onPlayWhenReadyChanged, and the outgoing player's last "playing"
-        // would survive onto this load (chrome, PiP, JS state). Deliver the
-        // fresh paused state; an autoplay=true load delivers its own
-        // false→true transition when play() runs right after. Not for the
-        // engine's own reloads: their caller restores the play state at once,
-        // and a pause delivered for them reaches the server as a pause and a
-        // resume.
+        // A fresh player starts paused without an event, so the old "playing" would linger.
+        // Not for the engine's own reloads, whose caller restores play at once.
         cachedPlayWhenReady = false
         if (force) return
         MpvPauseReport(
@@ -453,11 +298,8 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     }
 
     /**
-     * Whether [config] is the load already running. The sidecars count: a
-     * renegotiation that brings a left-out sidecar back keeps the URL of a
-     * remote-path source (an IPTV or .strm item streams its Path on every
-     * negotiation) and changes only them. They are the ones that load was
-     * given, so a sidecar added since does not make a replayed load new.
+     * Whether [config] is the load already running. The sidecars count: a remote-path source keeps
+     * its URL across negotiations and may change only them.
      */
     private fun isRunning(config: VideoLoadConfig): Boolean =
         player != null &&
@@ -474,114 +316,22 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         player = null
     }
 
-    private fun buildLoadControl(): DefaultLoadControl {
-        // The mpv cache settings (cacheConfig) are deliberately NOT consulted:
-        // the settings UI hides them when ExoPlayer is the engine, so a stale
-        // persisted value must not steer playback it cannot explain.
-        //
-        // setPrioritizeTimeOverSizeThresholds(true) is the fix that matters:
-        // media3's default false lets a reached targetBufferBytes veto loading
-        // even below minBufferMs — with a byte target and a long retained
-        // back buffer counting against the same allocator, streams at ≳20
-        // Mbps pinned cacheSeconds at ~0.x until a seek discarded back-buffer
-        // bytes and lifted the veto (media3 logs "Target buffer size reached
-        // with less than 500ms of buffered media data" in exactly that
-        // state). Under true, loading below min never stops, so that state is
-        // impossible. See the companion constants for the pool.
-        return DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs = */ MIN_BUFFER_MS,
-                /* maxBufferMs = */ MAX_BUFFER_MS,
-                /* bufferForPlaybackMs = */ BUFFER_FOR_PLAYBACK_MS,
-                /* bufferForPlaybackAfterRebufferMs = */ BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
-            )
-            .setTargetBufferBytes(TARGET_BUFFER_BYTES)
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .setBackBuffer(BACK_BUFFER_MS, /* retainBackBufferFromKeyframe = */ true)
-            .build()
-    }
-
     private fun ensurePlayer() {
         if (player != null) return
 
-        val loadControl = buildLoadControl()
-
-        // Bitstream (passthrough) capable sinks change the renderer ordering:
-        // on E-AC-3/JOC-capable output, MediaCodecAudioRenderer hands the
-        // untouched bitstream to AudioTrack — the only path that preserves
-        // Atmos. On PCM-only output, PREFER lets the FFmpeg decoder take over
-        // formats MediaCodec has no hardware decoder for.
-        val audioCaps = AudioCapabilities.getCapabilities(context)
-        val bitstreamCapable =
-            audioCaps.supportsEncoding(C.ENCODING_E_AC3_JOC) ||
-                audioCaps.supportsEncoding(C.ENCODING_AC3) ||
-                audioCaps.supportsEncoding(C.ENCODING_E_AC3)
-        Log.i(
-            TAG,
-            "Audio output bitstream-capable=$bitstreamCapable " +
-                "(JOC=${audioCaps.supportsEncoding(C.ENCODING_E_AC3_JOC)}, " +
-                "EAC3=${audioCaps.supportsEncoding(C.ENCODING_E_AC3)}, " +
-                "AC3=${audioCaps.supportsEncoding(C.ENCODING_AC3)}, " +
-                "DTS=${audioCaps.supportsEncoding(C.ENCODING_DTS)}, " +
-                "DTSHD=${audioCaps.supportsEncoding(C.ENCODING_DTS_HD)})",
-        )
-        val renderersFactory = DefaultRenderersFactory(context)
-            .setExtensionRendererMode(
-                if (bitstreamCapable) {
-                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-                } else {
-                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
-                }
-            )
-            .setEnableDecoderFallback(true)
-            // On bitstream-capable output MediaCodecAudioRenderer precedes
-            // FfmpegAudioRenderer and wins every DTS track the platform claims
-            // a decoder for. Vendor DTS decoders (Amlogic's
-            // c2.amlogic.audio.decoder.dtshd among them) fail on DTS-HD
-            // extension frames — "process Invalid dts frame" — and output
-            // silence without throwing, so neither decoder fallback nor the
-            // audio-renderer recovery retry ever fires. Excluding the platform
-            // decoders hands DTS to FFmpeg. DTS passthrough is unaffected: a
-            // sink that accepts the DTS bitstream gets the track directly
-            // (MediaCodecAudioRenderer.supportsFormat in media3 1.11.1), with
-            // no decoder asked of this selector unless the track has DRM.
-            // PCM-only output keeps DEFAULT — PREFER already orders FFmpeg
-            // ahead of MediaCodec there.
-            .setMediaCodecSelector(
-                if (bitstreamCapable && hasFfmpegAudioRenderer) {
-                    dtsExcludingMediaCodecSelector
-                } else {
-                    MediaCodecSelector.DEFAULT
-                }
-            )
-
-        val exo = ExoPlayer.Builder(context, renderersFactory)
-            .setLoadControl(loadControl)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build(),
-                // MediaSessionController owns audio focus + ducking for the
-                // chrome; a second owner here would double-pause on focus loss.
-                /* handleAudioFocus = */ false,
-            )
-            .build()
+        val exo = ExoPlayerFactory.build(context)
 
         exo.addListener(playerListener)
         exo.addAnalyticsListener(analyticsListener)
         exo.repeatMode = Player.REPEAT_MODE_OFF
         exo.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
-        // Re-apply the retained mute flag: a fresh ExoPlayer always starts at
-        // full volume, which would contradict the state the session still holds.
+        // A fresh player starts at full volume and 1x; nothing re-sends them for a reload.
         exo.volume = effectiveVolume()
-        // And the speed: the engine's own reloads (resume recovery, stall
-        // watchdog) rebuild the player, and nothing re-sends it for them.
         exo.playbackParameters = PlaybackParameters(playbackSpeed)
         surfaceView?.let { exo.setVideoSurfaceView(it) }
         player = exo
 
-        applySubtitleStyle()
+        subtitles.apply()
     }
 
     private fun loadInternal(config: VideoLoadConfig) {
@@ -595,9 +345,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         val sourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         val mediaSource = sourceFactory.createMediaSource(mediaItem)
 
-        // Prepare from the resume position directly — calling prepare() first
-        // and seeking afterwards replays the opening seconds (C.TIME_UNSET
-        // falls back to the media's default start position).
+        // Prepared at the resume position: a seek after prepare() replays the opening seconds.
         val startMs = config.startPosition?.let { sp ->
             if (sp > 0) (sp * 1000).toLong() else C.TIME_UNSET
         } ?: C.TIME_UNSET
@@ -605,8 +353,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
         p.setMediaSource(mediaSource, startMs)
         p.prepare()
-        // Autoplay is driven by the session (it calls play() exactly like it
-        // does for mpv), so the engine stays load-only here.
+        // Load only: the session calls play(), as for mpv.
 
         startProgressLoop()
     }
@@ -614,17 +361,12 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     private fun buildMediaItem(config: VideoLoadConfig): MediaItem {
         val builder = MediaItem.Builder().setUri(config.url)
 
-        // External subtitles: side-loaded SubtitleConfigurations, MIME sniffed
-        // from the extension, URL stamped into the config id so it reaches
-        // Format.id in the track list (the JS resolver matches by that URL).
         val subs = config.externalSubtitles
         if (!subs.isNullOrEmpty()) {
             val subtitleConfigs = subs.mapNotNull { subUrl ->
                 val mime = mimeTypeForSubtitleUrl(subUrl) ?: return@mapNotNull null
-                // No default flag: the player is rebuilt on every load, and a
-                // fresh one would select a default-flagged sidecar on its own
-                // and draw its cues, subtitles off included, until the
-                // session's selection lands after onTracksReady.
+                // No default flag: a fresh player would show a flagged sidecar on its own until
+                // the session's pick lands.
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
                     .setMimeType(mime)
                     .setId(SIDELOAD_ID_PREFIX + subUrl)
@@ -637,17 +379,6 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         }
 
         return builder.build()
-    }
-
-    private fun mimeTypeForSubtitleUrl(url: String): String? {
-        val lower = url.substringBeforeLast('?').lowercase()
-        return when {
-            lower.endsWith(".vtt") || lower.endsWith(".webvtt") -> "text/vtt"
-            lower.endsWith(".srt") -> "application/x-subrip"
-            lower.endsWith(".ssa") || lower.endsWith(".ass") -> "text/x-ssa"
-            lower.endsWith(".ttml") || lower.endsWith(".xml") -> "application/ttml+xml"
-            else -> null
-        }
     }
 
     // MARK: - Transport
@@ -674,9 +405,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         val p = player ?: return
         seekReportRequestId = requestId
         val targetMs = (seconds * 1000).toLong()
-        // Drop the redundant initial seek that mirrors the resume position we
-        // already applied via setMediaSource(). Only the first seek after load
-        // is eligible, so a genuine seek to ~the start later still works.
+        // Drops the first seek after a load when it repeats the resume position.
         if (!exact && loadStartPositionMs > 0 && Math.abs(targetMs - loadStartPositionMs) <= 100L) {
             loadStartPositionMs = 0L
             if (p.playbackState == Player.STATE_READY) reportSeekCompletion(p)
@@ -685,9 +414,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         loadStartPositionMs = 0L
         stallWatchdog.onSeek()
         p.seekTo(targetMs)
-        // A buffered seek can stay READY without another state transition.
-        // Read Media3's position even while paused; group readiness cannot
-        // acknowledge a synthetic JS target or wait for playing-only ticks.
+        // A buffered seek can stay READY without another state change.
         if (p.playbackState == Player.STATE_READY) reportSeekCompletion(p)
     }
 
@@ -712,21 +439,17 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     }
 
     override fun getSpeed(): Double {
-        // playbackParameters is not safe to read off-main; 1.0 is the only
-        // value the chrome ever needs back (speed lives in the view model).
+        // playbackParameters is main-only, and the chrome keeps the speed in its view model.
         return 1.0
     }
 
-    /**
-     * Engine mute; the device volume is left untouched. Retained across
-     * player re-creation so the next stream comes back muted.
-     */
+    /** Mutes the engine, not the device. Retained across player re-creation. */
     override fun setMute(muted: Boolean) {
         isMuted = muted
         post { player?.volume = effectiveVolume() }
     }
 
-    /** Volume boost maps onto the player volume (mpv has volume-max; Media3 has 0..1). */
+    /** Media3's volume tops out at 1, so a boost above 100 % does nothing here. */
     override fun setVolumeBoost(percent: Int) {
         volumeBoostPercent = percent
         post { player?.volume = effectiveVolume() }
@@ -738,17 +461,9 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     override fun getChapters(): List<Map<String, Any>> = emptyList()
 
     /**
-     * Prepares the item again, once, after an audio renderer failed.
-     *
-     * A bitstream track (AC3, E-AC3) is mapped to the passthrough renderer
-     * while the HDMI sink accepts it, and nothing maps it anew when the sink
-     * stops doing so (the TV or receiver is switched off or to another
-     * input, a Bluetooth headset connects): the renderer then fails on a
-     * format it reports as unsupported. Preparing again maps the track with
-     * the capabilities as they are now, which puts it on the software decoder.
-     *
-     * Once per item, so a track nothing can decode still ends in the error
-     * it is. Inferred from REACT-NATIVE-8A; not reproduced on a device.
+     * Prepares the item again, once, after an audio renderer failed: a passthrough track stays
+     * mapped to the bitstream renderer after the sink stops taking it (TV off, a headset
+     * connects). Inferred from a crash report, not reproduced.
      */
     private fun recoverFromAudioRendererError(error: PlaybackException): Boolean {
         val p = player ?: return false
@@ -764,11 +479,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         return true
     }
 
-    /**
-     * The error as it is reported: Media3's message, the name of its error
-     * code and the class of what caused it. The message alone reads the same
-     * for a sink that went away and for a decoder that was never there.
-     */
+    /** Message, error code name and cause class: the message alone hides which failure it was. */
     private fun describePlaybackError(error: PlaybackException): String {
         val message = error.message ?: "Unknown playback error"
         val cause = error.cause?.javaClass?.simpleName
@@ -785,8 +496,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
                 headers = currentHeaders,
                 startPosition = cachedPositionSec,
                 initialAudioId = currentAudioId,
-                // Active sidecars rebind directly in load(force = true); passing
-                // the numeric id could select a Media3 track if track counts shift.
+                // An active sidecar rebinds in load(force = true); its id could name a Media3 track.
                 initialSubtitleId = if (activeSidecarUrl != null) null else currentSubtitleId,
                 loop = currentLoop,
                 externalSubtitles = currentExternalSubtitles,
@@ -806,8 +516,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     override fun recoverVideoOutput(surface: Surface?) {
         val url = currentUrl ?: return
         Log.w(TAG, "recoverVideoOutput: reloading current item at " + cachedPositionSec + "s")
-        // The forced load below rebuilds the player, and ensurePlayer()
-        // re-attaches surfaceView to the fresh instance — no explicit rebind.
+        // The rebuilt player gets surfaceView in ensurePlayer().
         load(
             VideoLoadConfig(
                 url = url,
@@ -825,19 +534,6 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     // MARK: - Tracks (bridge id scheme)
 
-    private data class SidecarTrack(
-        val url: String,
-        val cueTrack: SidecarCueTrack,
-    )
-
-    private data class TrackEntry(
-        val id: Int,          // 1-based JS-facing ID
-        val trackGroupIndex: Int,
-        val trackIndex: Int,
-        val format: Format,
-        val sidecar: SidecarTrack? = null,
-    )
-
     override fun getSubtitleTracks(): List<Map<String, Any>> = cachedSubtitleTracks
 
     override fun setSubtitleTrack(trackId: Int) {
@@ -853,9 +549,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
             selectSidecarTrack(p, entry.id, sidecar)
             return
         }
-        // trackGroupIndex is from the last onTracksChanged snapshot; a
-        // MediaItem rebuild can shift/shrink the groups array before the next
-        // onTracksChanged refreshes it — guard rather than crash.
+        // The groups can shrink before the next onTracksChanged refreshes the index.
         val matchedGroup =
             p.currentTracks.groups.getOrNull(entry.trackGroupIndex)?.mediaTrackGroup ?: return
 
@@ -991,8 +685,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         activeSidecarUrl = null
         stopSidecarCueClock()
         if (wasActive) {
-            currentSubtitleCues = emptyList()
-            applySubtitleCues()
+            subtitles.showCues(emptyList())
         }
     }
 
@@ -1005,8 +698,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         cachedSubtitleTracks = emptyList()
     }
 
-    // The rebuilt player has no tracks until onTracksChanged, which rebuilds the
-    // lists; until then the pre-reload lists stand, so only the selection is reapplied.
+    // The rebuilt player has no tracks until onTracksChanged; the old lists stand till then.
     private fun rebindSidecarTrackAfterReload() {
         val p = player ?: return
         val active = activeSidecarTrack() ?: return
@@ -1028,15 +720,13 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         val track = activeSidecarTrack() ?: return
         val p = player ?: return
         val positionUs = p.currentPosition.coerceAtLeast(0L) * 1000L
-        currentSubtitleCues = track.cueTrack.cuesAt(positionUs)
-        applySubtitleCues()
+        subtitles.showCues(track.cueTrack.cuesAt(positionUs))
         if (!p.isPlaying) return
         val nextBoundaryUs = track.cueTrack.nextBoundaryAfter(positionUs) ?: return
         val speed = p.playbackParameters.speed.takeIf { it > 0f }
             ?: playbackSpeed.takeIf { it > 0f }
             ?: 1f
-        // Round up and clamp to 1ms so sub-millisecond boundaries never spin
-        // while Media3's millisecond currentPosition stays on the same ms.
+        // At least 1 ms, or a sub-millisecond boundary spins on Media3's millisecond clock.
         val delayMs = ceil((nextBoundaryUs - positionUs) / (speed * 1000.0))
             .toLong()
             .coerceAtLeast(1L)
@@ -1067,93 +757,11 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     private fun rebuildTrackMaps(tracks: Tracks?) {
         if (tracks == null) return
-
-        val subtitles = mutableListOf<TrackEntry>()
-        val audios = mutableListOf<TrackEntry>()
-
-        tracks.groups.forEachIndexed { groupIndex, group ->
-            for (trackIdx in 0 until group.length) {
-                if (!group.isTrackSupported(trackIdx)) continue
-                val format = group.getTrackFormat(trackIdx)
-                val entry = TrackEntry(
-                    id = 0, // assigned per-list below
-                    trackGroupIndex = groupIndex,
-                    trackIndex = trackIdx,
-                    format = format,
-                )
-                when (group.type) {
-                    C.TRACK_TYPE_TEXT -> subtitles.add(entry)
-                    C.TRACK_TYPE_AUDIO -> audios.add(entry)
-                    else -> { /* video / metadata ignored */ }
-                }
-            }
-        }
-
-        for (sidecar in runtimeSidecarTracks) {
-            subtitles.add(
-                TrackEntry(
-                    id = 0, // assigned per-list below
-                    trackGroupIndex = -1,
-                    trackIndex = -1,
-                    format = Format.Builder().build(),
-                    sidecar = sidecar,
-                ),
-            )
-        }
-
-        subtitles.forEachIndexed { i, e -> subtitles[i] = e.copy(id = i + 1) }
-        audios.forEachIndexed { i, e -> audios[i] = e.copy(id = i + 1) }
-
-        subtitleTrackList = subtitles
-        audioTrackList = audios
-        cachedSubtitleTracks = subtitles.map { entry ->
-            val sidecar = entry.sidecar
-            if (sidecar != null) {
-                mapOf(
-                    "id" to entry.id,
-                    "title" to "",
-                    "lang" to "",
-                    "external" to true,
-                    "externalFilename" to sidecar.url,
-                )
-            } else {
-                val map = mutableMapOf<String, Any>(
-                    "id" to entry.id,
-                    "title" to (entry.format.label ?: ""),
-                    "lang" to (entry.format.language ?: ""),
-                )
-                // Mirror mpv's external / externalFilename fields for side-loaded
-                // tracks. Media3's MergingMediaPeriod prefixes every merged
-                // Format.id with its child source index — strip that first.
-                val formatId = stripMergingSourcePrefix(entry.format.id)
-                if (formatId?.startsWith(SIDELOAD_ID_PREFIX) == true) {
-                    map["external"] = true
-                    map["externalFilename"] = formatId.removePrefix(SIDELOAD_ID_PREFIX)
-                }
-                map
-            }
-        }
-        cachedAudioTracks = audios.map { entry ->
-            val channels = if (entry.format.channelCount == Format.NO_VALUE) 0
-            else entry.format.channelCount
-            mapOf(
-                "id" to entry.id,
-                "title" to (entry.format.label ?: ""),
-                "lang" to (entry.format.language ?: ""),
-                "codec" to (entry.format.sampleMimeType ?: ""),
-                "channels" to channels,
-            )
-        }
-    }
-
-    private fun stripMergingSourcePrefix(id: String?): String? {
-        if (id == null) return null
-        val colon = id.indexOf(':')
-        return if (colon > 0 && id.substring(0, colon).all { it.isDigit() }) {
-            id.substring(colon + 1)
-        } else {
-            id
-        }
+        val lists = buildTrackLists(tracks, runtimeSidecarTracks)
+        subtitleTrackList = lists.subtitles
+        audioTrackList = lists.audios
+        cachedSubtitleTracks = lists.subtitleMaps
+        cachedAudioTracks = lists.audioMaps
     }
 
     private fun syncCurrentSubtitleIdFromSelection(tracks: Tracks) {
@@ -1179,215 +787,48 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         if (cfg.initialAudioId != null && cfg.initialAudioId > 0) {
             setAudioTrack(cfg.initialAudioId)
         }
-        // Only disable text when JS asked for no subtitle (id 0) or passed an
-        // explicit id. When absent, JS defers selection to onTracksReady and
-        // resolves by URL identity via getSubtitleTracks().
+        // No initial id means JS picks on onTracksReady, by URL.
         val initialSub = cfg.initialSubtitleId
         if (initialSub != null) {
             if (initialSub <= 0) disableSubtitles() else setSubtitleTrack(initialSub)
         }
 
-        // Only apply once per source load.
+        // Once per source load.
         pendingConfig = null
     }
 
-    // MARK: - Subtitle rendering (engine-owned SubtitleView)
+    // MARK: - Subtitle rendering (ExoSubtitleStyle)
 
-    override fun setSubtitlePosition(position: Int) {
-        // 0-100 (mpv convention: 100 = bottom). Map to the bottom-padding
-        // fraction; reserve a small margin so 100 doesn't hug the edge.
-        val clamped = position.coerceIn(0, 100)
-        subtitleBottomFraction = 0.95f - (clamped / 100f) * 0.87f
-        applySubtitleStyle()
-    }
+    override fun setSubtitlePosition(position: Int) = subtitles.setPosition(position)
 
-    override fun setSubtitleScale(scale: Double) {
-        subtitleScale = scale.toFloat()
-        applySubtitleStyle()
-    }
+    override fun setSubtitleScale(scale: Double) = subtitles.setScale(scale)
 
-    override fun setSubtitleMarginY(margin: Int) {
-        // Margin in px; SubtitleView only accepts a single bottom-padding
-        // fraction — heuristic conversion, last-write-wins vs position.
-        val fraction = (margin / 1000f).coerceIn(0.02f, 0.95f)
-        subtitleBottomFraction = fraction
-        applySubtitleStyle()
-    }
+    override fun setSubtitleMarginY(margin: Int) = subtitles.setMarginY(margin)
 
     override fun setSubtitleAlignX(alignment: String) {
         // Media3 cues follow their authored alignment; no override exists.
     }
 
-    override fun setSubtitleAlignY(alignment: String) {
-        subtitleAlignY = alignment
-        if (alignment != "bottom") {
-            subtitleBottomFraction = null
-        }
-        applySubtitleStyle()
-    }
+    override fun setSubtitleAlignY(alignment: String) = subtitles.setAlignY(alignment)
 
-    override fun setSubtitleStyle(config: Map<String, Any>) {
-        // The chrome sends the same map mpv's setSubtitleStyle gets:
-        // { color?, font?, background?, backgroundPadding? }.
-        (config["color"] as? String)?.let {
-            subtitleForegroundColor = parseColor(it, subtitleForegroundColor)
-        }
-        (config["font"] as? String)?.let { font ->
-            subtitleTypeface = when (font) {
-                "System", "sans-serif" -> Typeface.SANS_SERIF
-                "serif" -> Typeface.SERIF
-                "monospace" -> Typeface.MONOSPACE
-                "opendyslexic" -> loadOpenDyslexicTypeface()
-                else -> Typeface.SANS_SERIF
-            }
-        }
-        (config["background"] as? String)?.let { bg ->
-            subtitleBackgroundColor = parseColor(bg, Color.argb(0, 0, 0, 0))
-            // Mirror the JS wrapper: a visible background switches to the
-            // padded box style, anything else back to outline-and-shadow.
-            subtitleBorderStyle =
-                if (Color.alpha(subtitleBackgroundColor) > 0) "background-box"
-                else "outline-and-shadow"
-        }
-        // backgroundPadding has no SubtitleView equivalent (the window box has
-        // no padding control) — accepted and ignored.
-        applySubtitleStyle()
-    }
+    override fun setSubtitleStyle(config: Map<String, Any>) = subtitles.setStyle(config)
 
-    override fun setSubtitleFontSize(size: Int) {
-        subtitleFontSizePct = size
-        applySubtitleStyle()
-    }
+    override fun setSubtitleFontSize(size: Int) = subtitles.setFontSize(size)
 
-    override fun setSubtitleBorderStyle(style: String) {
-        subtitleBorderStyle = style
-        applySubtitleStyle()
-    }
+    override fun setSubtitleBorderStyle(style: String) = subtitles.setBorderStyle(style)
 
-    override fun setSubtitleBackgroundColor(color: String) {
-        subtitleBackgroundColor = parseColor(color, subtitleBackgroundColor)
-        applySubtitleStyle()
-    }
+    override fun setSubtitleBackgroundColor(color: String) = subtitles.setBackgroundColor(color)
 
-    override fun setSubtitleAssOverride(mode: String) {
-        // libass-specific; Media3 has no equivalent (same no-op as the JS route).
-    }
+    // mpv-only settings, also unsupported on the JS route's ExoPlayer.
+    override fun setSubtitleAssOverride(mode: String) {}
 
-    override fun setSubtitleDelay(seconds: Double) {
-        // mpv-only; Media3 subtitle offsets would need a custom TimeBar/
-        // MediaPeriod shift — not wired for the chrome (JS route matches).
-    }
+    override fun setSubtitleDelay(seconds: Double) {}
 
-    override fun setAudioDelay(seconds: Double) {
-        // mpv-only.
-    }
+    override fun setAudioDelay(seconds: Double) {}
 
-    override fun setDialogueBoost(enabled: Boolean) {
-        // mpv-only (lavfi equalizer chain).
-    }
+    override fun setDialogueBoost(enabled: Boolean) {}
 
-    override fun setMonoDownmix(enabled: Boolean) {
-        // mpv-only (audio-channels).
-    }
-
-    private fun loadOpenDyslexicTypeface(): Typeface {
-        return try {
-            Typeface.createFromAsset(context.assets, "fonts/OpenDyslexic-Regular.otf")
-        } catch (error: Exception) {
-            Log.w(TAG, "Failed to load OpenDyslexic font: ${error.message}")
-            Typeface.SANS_SERIF
-        }
-    }
-
-    private fun parseColor(hex: String, fallback: Int): Int {
-        return try {
-            when {
-                hex.startsWith("#") && hex.length == 9 -> {
-                    // #RRGGBBAA
-                    val r = hex.substring(1, 3).toInt(16)
-                    val g = hex.substring(3, 5).toInt(16)
-                    val b = hex.substring(5, 7).toInt(16)
-                    val a = hex.substring(7, 9).toInt(16)
-                    Color.argb(a, r, g, b)
-                }
-                hex.startsWith("#") && hex.length == 7 -> Color.parseColor(hex)
-                else -> fallback
-            }
-        } catch (_: Exception) {
-            fallback
-        }
-    }
-
-    private fun applySubtitleStyle() {
-        val sv = subtitleOverlay as? SubtitleView ?: return
-
-        // Text size: explicit % wins; otherwise scale the default. The base
-        // matches MPV's look (mpv renders at sub-font-size 55 on libass's
-        // 720-normalized canvas ≈ 7.6% of frame height vs Media3's 5.33%).
-        val mpvMatchedBaseFraction = SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.5f
-        val textSizeFraction = if (subtitleFontSizePct != null) {
-            (subtitleFontSizePct!! / 100f) * mpvMatchedBaseFraction
-        } else {
-            mpvMatchedBaseFraction * subtitleScale
-        }
-        sv.setFractionalTextSize(textSizeFraction)
-
-        // Vertical position: explicit fraction wins; otherwise alignY mapping.
-        val alignYFraction = when (subtitleAlignY) {
-            "top" -> 0.9f
-            "center" -> 0.5f
-            else -> 0.08f // bottom
-        }
-        val bottomFraction = subtitleBottomFraction ?: alignYFraction
-        sv.setBottomPaddingFraction(bottomFraction.coerceIn(0.02f, 0.95f))
-
-        val foreground = subtitleForegroundColor
-        val edgeType: Int
-        val backgroundColor: Int
-        when (subtitleBorderStyle) {
-            "background-box" -> {
-                edgeType = CaptionStyleCompat.EDGE_TYPE_NONE
-                backgroundColor = Color.TRANSPARENT
-            }
-            else -> {
-                edgeType = if (subtitleAlignY == "center")
-                    CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-                else
-                    CaptionStyleCompat.EDGE_TYPE_OUTLINE
-                backgroundColor = Color.TRANSPARENT
-            }
-        }
-
-        val style = CaptionStyleCompat(
-            foreground,
-            backgroundColor,
-            Color.TRANSPARENT,
-            edgeType,
-            Color.BLACK,
-            subtitleTypeface,
-        )
-        sv.setApplyEmbeddedStyles(true)
-        sv.setApplyEmbeddedFontSizes(false)
-        sv.setStyle(style)
-        applySubtitleCues()
-    }
-
-    private fun applySubtitleCues() {
-        val sv = subtitleOverlay as? SubtitleView ?: return
-        val useBackground =
-            subtitleBorderStyle == "background-box" && Color.alpha(subtitleBackgroundColor) > 0
-
-        val windowColor = if (useBackground) subtitleBackgroundColor else Color.TRANSPARENT
-        val styledCues = currentSubtitleCues.map { cue ->
-            val cueText = cue.text ?: return@map cue
-            cue.buildUpon()
-                .setWindowColor(windowColor)
-                .setText(cueText.toString())
-                .build()
-        }
-
-        sv.setCues(styledCues)
-    }
+    override fun setMonoDownmix(enabled: Boolean) {}
 
     // MARK: - Video scaling
 
@@ -1396,7 +837,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         updateVideoSurfaceLayout()
     }
 
-    /** Sizes the session's SurfaceView for fit/zoom from the viewport dims. */
+    /** Sizes the session's SurfaceView: zoom crops the overflow, fit letterboxes. */
     private fun updateVideoSurfaceLayout() {
         val surface = surfaceView ?: return
         val aspectRatio = currentVideoAspectRatio ?: return
@@ -1409,7 +850,6 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         val surfaceWidth: Int
         val surfaceHeight: Int
         if (isZoomedToFill) {
-            // Zoom: fill the constraining dimension, crop the overflow.
             if (aspectRatio > viewAspectRatio) {
                 surfaceHeight = viewHeight
                 surfaceWidth = (viewHeight * aspectRatio).toInt()
@@ -1418,7 +858,6 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
                 surfaceHeight = (viewWidth / aspectRatio).toInt()
             }
         } else {
-            // Fit: match the constraining dimension, letterbox the rest.
             if (aspectRatio > viewAspectRatio) {
                 surfaceWidth = viewWidth
                 surfaceHeight = (viewWidth / aspectRatio).toInt()
@@ -1444,137 +883,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
     // MARK: - Technical info
 
-    override fun getTechnicalInfo(): Map<String, Any> = latestTechnicalInfo
-
-    private fun refreshTechnicalInfo() {
-        val p = player ?: return
-        val tracks = p.currentTracks
-
-        // Prefer the currently-selected track within each renderer group;
-        // fall back to the first supported track if none is selected yet.
-        val videoFormat = pickFormat(tracks, C.TRACK_TYPE_VIDEO)
-        val audioFormat = pickFormat(tracks, C.TRACK_TYPE_AUDIO)
-
-        val cacheSec = if (p.bufferedPosition > p.currentPosition) {
-            (p.bufferedPosition - p.currentPosition) / 1000.0
-        } else 0.0
-
-        val info = LinkedHashMap<String, Any>()
-        info["cacheSeconds"] = cacheSec
-
-        if (cumulativeDroppedFrames > 0) {
-            info["droppedFrames"] = cumulativeDroppedFrames
-        }
-
-        // For ExoPlayer this replaces MPV's voDriver/hwdec pairing. The FFmpeg
-        // extension reports names beginning with "FFmpeg" (software); anything
-        // else is MediaCodec (hardware).
-        videoDecoderName?.let { name ->
-            info["decoderName"] = name
-            info["decoderType"] = if (name.lowercase().startsWith("ffmpeg")) {
-                "software"
-            } else {
-                "hardware"
-            }
-        }
-
-        videoFormat?.let { f ->
-            if (f.width != Format.NO_VALUE) info["videoWidth"] = f.width
-            if (f.height != Format.NO_VALUE) info["videoHeight"] = f.height
-            f.sampleMimeType?.let { info["videoCodec"] = it }
-            if (f.frameRate > 0f) {
-                info["fps"] = f.frameRate.toDouble()
-            }
-            val vBitrate = if (f.averageBitrate != Format.NO_VALUE) {
-                f.averageBitrate
-            } else {
-                f.peakBitrate
-            }
-            if (vBitrate != Format.NO_VALUE && vBitrate > 0) {
-                info["videoBitrate"] = vBitrate.toDouble()
-            }
-            f.codecs?.let { info["videoCodecs"] = it }
-
-            f.colorInfo?.let { ci ->
-                deriveHdrFormat(ci)?.let { info["hdrFormat"] = it }
-                colorSpaceName(ci.colorSpace)?.let { info["colorSpace"] = it }
-                colorRangeName(ci.colorRange)?.let { info["colorRange"] = it }
-                colorTransferName(ci.colorTransfer)?.let { info["colorTransfer"] = it }
-            }
-            // SDR content usually declares no color metadata at all, which
-            // would leave the page without any color line (mpv reads live
-            // decoder properties and never goes quiet). State it explicitly.
-            // NOTE: deliberately not polluting hdrFormat — the JS-route
-            // overlay prints hdrFormat verbatim as an HDR label.
-            if (f.colorInfo == null) {
-                info["colorTransfer"] = "SDR"
-            }
-        }
-
-        audioFormat?.let { f ->
-            f.sampleMimeType?.let { info["audioCodec"] = it }
-            val aBitrate = if (f.averageBitrate != Format.NO_VALUE) {
-                f.averageBitrate
-            } else {
-                f.peakBitrate
-            }
-            if (aBitrate != Format.NO_VALUE && aBitrate > 0) {
-                info["audioBitrate"] = aBitrate.toDouble()
-            }
-            if (f.channelCount > 0) info["audioChannels"] = f.channelCount
-            if (f.sampleRate > 0) info["audioSampleRate"] = f.sampleRate
-        }
-
-        latestTechnicalInfo = info
-    }
-
-    private fun pickFormat(tracks: Tracks, type: Int): Format? {
-        val group = tracks.groups.firstOrNull { it.type == type } ?: return null
-        for (i in 0 until group.length) {
-            if (group.isTrackSelected(i)) return group.getTrackFormat(i)
-        }
-        for (i in 0 until group.length) {
-            if (group.isTrackSupported(i)) return group.getTrackFormat(i)
-        }
-        return null
-    }
-
-    /** Identity of what a decoder would be initialized for (mime + codec). */
-    private fun decoderKey(format: Format?): String? =
-        format?.let { "${it.sampleMimeType}/${it.codecs}" }
-
-    /** HDR10 vs HDR10+ isn't distinguishable from Format alone; both report HDR10. */
-    private fun deriveHdrFormat(ci: ColorInfo): String? {
-        return when (ci.colorTransfer) {
-            C.COLOR_TRANSFER_HLG -> "HLG"
-            C.COLOR_TRANSFER_ST2084 -> "HDR10"
-            else -> null
-        }
-    }
-
-    private fun colorSpaceName(value: Int): String? = when (value) {
-        Format.NO_VALUE -> null
-        C.COLOR_SPACE_BT709 -> "BT.709"
-        C.COLOR_SPACE_BT601 -> "BT.601"
-        C.COLOR_SPACE_BT2020 -> "BT.2020"
-        else -> "Unknown"
-    }
-
-    private fun colorRangeName(value: Int): String? = when (value) {
-        Format.NO_VALUE -> null
-        C.COLOR_RANGE_LIMITED -> "Limited"
-        C.COLOR_RANGE_FULL -> "Full"
-        else -> "Unknown"
-    }
-
-    private fun colorTransferName(value: Int): String? = when (value) {
-        Format.NO_VALUE -> null
-        C.COLOR_TRANSFER_SDR -> "SDR"
-        C.COLOR_TRANSFER_ST2084 -> "ST2084 (PQ)"
-        C.COLOR_TRANSFER_HLG -> "HLG"
-        C.COLOR_TRANSFER_GAMMA_2_2 -> "Gamma 2.2"
-        else -> "Unknown"
-    }
+    override fun getTechnicalInfo(): Map<String, Any> = technicalInfo.latest
 
     // MARK: - Listeners
 
@@ -1584,15 +893,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
             decoderName: String,
             initializedTimestampMs: Long,
         ) {
-            videoDecoderName = decoderName
-        }
-
-        override fun onAudioDecoderInitialized(
-            eventTime: AnalyticsListener.EventTime,
-            decoderName: String,
-            initializedTimestampMs: Long,
-        ) {
-            audioDecoderName = decoderName
+            technicalInfo.onVideoDecoderInitialized(decoderName)
         }
 
         override fun onVideoInputFormatChanged(
@@ -1600,10 +901,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
             format: Format,
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
-            // The rate the codec is being configured with; the vendor HDMI
-            // frame-rate adaptation makes its one mode-switch decision from
-            // this value, so a 30 here on content the server rates at 25 is
-            // the whole 60 Hz story.
+            // The rate the codec is configured with, which the HDMI frame-rate switch follows.
             Log.i(
                 TAG,
                 "Video input format: " + format.width + "x" + format.height +
@@ -1616,8 +914,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
             droppedFrames: Int,
             elapsedMs: Long,
         ) {
-            // Accumulate for a cumulative total matching mpv's semantics.
-            cumulativeDroppedFrames += droppedFrames
+            technicalInfo.onDroppedFrames(droppedFrames)
         }
 
         override fun onLoadError(
@@ -1627,10 +924,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
             error: IOException,
             wasCanceled: Boolean,
         ) {
-            // Fires per failed load attempt, before the loader's retry/backoff
-            // policy decides. A read timeout here is the dead-idle-connection
-            // signature (pause with a full buffer, Wi-Fi roam); anything else
-            // narrows the stall to the server or the network path.
+            // Per failed attempt, before the retry policy; a read timeout is a dead idle connection.
             Log.w(
                 TAG,
                 "Load error (" + (if (wasCanceled) "canceled" else "retrying") + ")" +
@@ -1643,8 +937,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     private val playerListener = object : Player.Listener {
         override fun onCues(cueGroup: CueGroup) {
             if (activeSidecarUrl != null) return
-            currentSubtitleCues = cueGroup.cues
-            applySubtitleCues()
+            subtitles.showCues(cueGroup.cues)
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -1660,10 +953,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_BUFFERING -> {
-                    // Rebuffer diagnosis: buffered≈0 means the source stopped
-                    // delivering ahead of the playhead (network throughput
-                    // dip, dead idle connection after a pause, speed >1x); a
-                    // healthy buffered value points at decoder/track churn.
+                    // buffered near 0 is the source; a healthy buffer points at the decoder.
                     val p = player
                     if (p != null) {
                         val bufferedSec =
@@ -1684,12 +974,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
                     player?.let { reportSeekCompletion(it) }
                     delegate?.onLoadingChanged(false)
                     delegate?.onReadyToSeek()
-                    // Media has flowed; a later stall may therefore be
-                    // treated by the watchdog. The reload budget deliberately
-                    // does NOT re-arm here: a stream that gets a few seconds
-                    // of media and then wedges again is exactly the failure
-                    // the watchdog exists for, and a reset on every READY
-                    // would make the per-episode cap dead.
+                    // Arms the watchdog; READY never re-arms its budget.
                     stallWatchdog.onReady()
                     if (!tracksReadyFired) {
                         tracksReadyFired = true
@@ -1703,14 +988,12 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            // Authoritative pause intent — fires on pause/resume even while
-            // buffering. Mirrors mpv reporting the `pause` property.
+            // The pause intent, even while buffering: mpv's `pause` property.
             cachedPlayWhenReady = playWhenReady
             val paused = !playWhenReady
             val currentPlayer = player
             if (paused && currentPlayer != null) cachePosition(currentPlayer)
-            // The paused callback immediately persists the last JS progress
-            // tick. Capture Media3's physical clock first, not its 1Hz cache.
+            // The pause report persists the position, so it reads Media3's clock, not the 1 Hz cache.
             MpvPauseReport(
                 paused,
                 if (paused && currentPlayer != null) cachedPositionSec else null,
@@ -1760,28 +1043,10 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
 
         override fun onTracksChanged(tracks: Tracks) {
             rebuildTrackMaps(tracks)
-            // currentSubtitleId is a hand-maintained cache; re-derive from the
-            // actual selection before applying the initial selections so an
-            // explicit initial selection still wins.
+            // Re-derived from the real selection first, so an explicit initial pick still wins.
             syncCurrentSubtitleIdFromSelection(tracks)
             applyInitialTrackSelections()
-            // A codec change re-initializes the decoder under a different
-            // name; clear the stale one. But onTracksChanged also fires for
-            // selection changes that keep the codecs (a text-track override,
-            // say), and the decoder init callbacks only fire again on a real
-            // re-init — clearing unconditionally would blank the technical
-            // overlay until the next codec init. Only clear per codec, keyed
-            // on what actually picks the decoder.
-            val videoKey = decoderKey(pickFormat(tracks, C.TRACK_TYPE_VIDEO))
-            if (videoKey != lastVideoDecoderKey) {
-                lastVideoDecoderKey = videoKey
-                videoDecoderName = null
-            }
-            val audioKey = decoderKey(pickFormat(tracks, C.TRACK_TYPE_AUDIO))
-            if (audioKey != lastAudioDecoderKey) {
-                lastAudioDecoderKey = audioKey
-                audioDecoderName = null
-            }
+            technicalInfo.onTracksChanged(tracks)
         }
     }
 
@@ -1790,19 +1055,16 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     private val progressRunnable = object : Runnable {
         override fun run() {
             val p = player ?: return
-            refreshTechnicalInfo()
+            technicalInfo.refresh(p)
 
-            // mpv goes silent while paused — the chrome's Choreographer clock
-            // interpolates instead. Match that: no ticks while paused.
+            // No ticks while paused, like mpv; the chrome's clock interpolates.
             if (p.playWhenReady) {
                 reportPosition(p)
             } else {
                 cachePosition(p)
             }
 
-            // Scheduled before the watchdog: a stall reload runs
-            // startProgressLoop, whose stopProgressLoop must catch THIS
-            // posting, or the old runnable keeps a second loop alive.
+            // Before the watchdog: its reload's stopProgressLoop must catch this posting.
             mainHandler.postDelayed(this, PROGRESS_INTERVAL_MS)
 
             checkStallWatchdog(p)
@@ -1810,17 +1072,8 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     }
 
     /**
-     * Reload the current URL at the cached position when playing playback has
-     * been buffering against an empty forward buffer for too long: the source
-     * stopped answering this connection (observed on a remote reverse-proxy
-     * path right after a next-episode swap — the video and a side-loaded
-     * subtitle both wedged for ~50s, spinner until an eventual error). A
-     * rebuild means fresh sockets; the position survives, so the stall reads
-     * as a hiccup instead of a restart from 0:00.
-     *
-     * Gated in [StallWatchdog] on media having flowed since the last load or
-     * seek: an initial load that never got media is a dead server, not a
-     * stall, and stays with the normal error path.
+     * Reloads at the cached position, with fresh sockets, when playing has buffered against an
+     * empty buffer for too long (see exoplayer-engine-loads).
      */
     private fun checkStallWatchdog(p: ExoPlayer) {
         val buffering = p.playbackState == Player.STATE_BUFFERING
@@ -1886,7 +1139,7 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
     override val currentPosition: Double get() = cachedPositionSec
     override val duration: Double get() = cachedDurationSec
 
-    /** Post to main if not already there — media3 Player access is main-only. */
+    /** Media3 is main-only: run here on main, else post. */
     private fun post(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             block()
