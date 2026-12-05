@@ -23,18 +23,10 @@ import {
 
 const DEFAULT_AUTO_BITRATE_OPTIONS = autoBitrateOptions(undefined);
 
-/**
- * What a detection found: the rate measured, raw, so a new share or floor
- * from the settings applies to it without measuring again, and whether the
- * client was in the server's network.
- */
+/** The raw rate, so new settings apply to it without measuring again. */
 type Measure = { rate?: number; inNetwork: boolean; at: number };
 
-/** A detection that measured nothing: why, and what it handed back. */
-/**
- * A detection that measured nothing: why, and the measure that stood in for
- * it, which the settings of the moment turn into a bitrate.
- */
+/** A detection that measured nothing: why, and the measure that stood in. */
 type Failure = {
   at: number;
   cause: string;
@@ -42,13 +34,9 @@ type Failure = {
 };
 
 /**
- * What the Auto quality streams at, measured the way jellyfin-web's bitrate
- * test does, kept per server address and per network: the app moves between
- * the server's local and remote address as the Wi-Fi changes, and one address
- * is reached at home and over cellular alike, so what one link carries says
- * nothing of another. Stored, so a launch on a network measured within the
- * settings' time does not measure it again, and a device back on a network it
- * left finds that network's measure.
+ * Auto's measures, per server address and per network: one address is reached
+ * over Wi-Fi and cellular alike, so one link's rate says nothing of another.
+ * Stored, so a network measured lately is not measured again.
  */
 type Measures = Record<string, Record<string, Measure>>;
 let measures: Measures = {};
@@ -95,7 +83,7 @@ const loadMeasures = () => {
       }
     }
   } catch {
-    // Unreadable, it is measured again, as Auto did before it was stored.
+    // Unreadable: measured again.
   }
 };
 
@@ -104,7 +92,6 @@ const measureOn = (basePath: string, net: string): Measure | undefined => {
   return measures[basePath]?.[net];
 };
 
-/** Keeps a measure, and drops the ones no setting can use any more. */
 const keepMeasure = (basePath: string, net: string, measure: Measure) => {
   loadMeasures();
   putMeasure(measures, basePath, net, measure);
@@ -121,19 +108,13 @@ const keepMeasure = (basePath: string, net: string, measure: Measure) => {
   storage.set(AUTO_BITRATE_MEASURES_STORAGE_KEY, JSON.stringify(kept));
 };
 
-/**
- * The network the device is on, as NetInfo reports it. A detection that
- * outlives it is not kept: part of it ran on the next one.
- */
+// A detection that outlives its network is not kept: part ran on the next.
 let network: string | undefined;
 let networkChanges = 0;
 let watchingNetwork = false;
 
-/**
- * What tells a network from another: mobile data has no address, so its
- * generation and carrier stand in for one, and a Wi-Fi's name needs the
- * location permission, so its address and subnet do without it.
- */
+// Mobile data has no address, so generation and carrier stand in; a Wi-Fi's
+// name needs the location permission, so address and subnet do without it.
 const networkKey = (state: NetInfoState | null | undefined) => {
   const details = state?.details as {
     ipAddress?: string;
@@ -161,8 +142,7 @@ const watchNetwork = () => {
     if (network !== undefined && key !== network) networkChanges += 1;
     network = key;
   });
-  // iOS may not tell a network change made while the app was away: back in
-  // the foreground, the network is asked again before a measure is reused.
+  // iOS may not report a change made while the app was away: ask again.
   AppState.addEventListener("change", (state) => {
     if (state !== "active") return;
     network = undefined;
@@ -170,7 +150,6 @@ const watchNetwork = () => {
   });
 };
 
-/** The network the device is on now, asked of NetInfo when it has not said yet. */
 const currentNetwork = async (): Promise<string> => {
   watchNetwork();
   if (network !== undefined) return network;
@@ -191,32 +170,21 @@ const isInServerNetwork = async (api: Api): Promise<boolean> => {
     });
     return data.IsInNetwork === true;
   } catch {
-    // The tests run without it, short of the floor of the server's network.
+    // The tests run without it, short of the in-network floor.
     return false;
   }
 };
 
-/** 8 bits a byte, 1000 ms a second. */
 const toBitsPerSecond = (bytes: number, ms: number) =>
   Math.round((bytes * 8 * 1000) / ms);
 
 /**
- * The rate at which the server sends a test body, timed from the moment the
- * headers arrive to the end of the body: the wait before them is the server's
- * latency, not the link's bandwidth. Hence expo/fetch, which resolves on the
- * headers and streams the body after them, where the SDK's axios and React
- * Native's own fetch only hand the response over once all of it is in.
- *
- * The body is read as it comes and its bytes counted: Jellyfin sends more than
- * it is asked for, a pooled buffer rounded up to a power of two (4 MiB for
- * 3 MB). One still coming at the deadline is cut off there and measured on
- * what has arrived of it: on a slow link that is the only measure there is.
- * Headers that have not come by then fail the test. Either way the request is
- * aborted at the end: cancelling the body only stops reading it, and iOS would
- * go on downloading the rest behind the next test and the stream.
- *
- * Sent with the headers of every request to the server, the user's custom
- * ones included: a gateway in front of it turns away what lacks them.
+ * Timed from the headers to the end of the body, so latency is left out;
+ * expo/fetch streams the body, axios and RN fetch hand it over whole. Bytes
+ * are counted as they come: Jellyfin rounds the size up to a power of two. A
+ * body cut at the deadline is measured on what arrived. The request is aborted
+ * at the end, or iOS keeps downloading behind the stream. Custom headers go
+ * along, since a gateway may require them.
  */
 const measureRate = async (api: Api, bytes: number): Promise<number> => {
   const url = api.getUri(BITRATE_TEST_PATH, { Size: bytes });
@@ -297,12 +265,8 @@ const toBitrate = (
 const failure = (cause: string) =>
   new Error(`The bitrate test could not measure the server: ${cause}`);
 
-/** What a detection is asked in. */
 export type DetectionContext = {
-  /**
-   * A stream still plays over the link, a swap's outgoing one: it shares the
-   * link with the tests and drags their measure down.
-   */
+  /** A stream still plays over the link and would drag the measure down. */
   linkInUse?: boolean;
 };
 
@@ -313,8 +277,7 @@ const detect = async (
   keep: boolean,
 ): Promise<number> => {
   const changesAtStart = networkChanges;
-  // Together: asked first, the network check put a round trip, up to its
-  // timeout, before the first test.
+  // In parallel, so the network check adds no round trip before the tests.
   const [inNetwork, { rate, cause }] = await Promise.all([
     isInServerNetwork(api),
     runTests(api),
@@ -329,10 +292,8 @@ const detect = async (
     }
     return toBitrate(measure, options) as number;
   }
-  // With nothing measured, the rate measured before stands, with its own
-  // time: stamped as new, a stale one would stand for another detection's
-  // worth. The failure is remembered for a while, so the plays after it do
-  // not each wait on the same tests.
+  // The earlier measure stands with its own time, not restamped. The failure
+  // is remembered a while so the next plays do not each rerun the tests.
   const before = sameNetwork ? measureOn(api.basePath, net) : undefined;
   const fallback = {
     rate: before?.rate,
@@ -352,11 +313,9 @@ const detect = async (
 };
 
 /**
- * What the settings show of Auto for `api`'s server on the network the device
- * is on: the bitrate it streams at now from its last detection, with the
- * options of now, and when that was measured; or why the last detection
- * measured nothing, when it came after. Nothing before the network is known
- * (`ensureNetworkKnown`).
+ * What the settings show of Auto on this network: the current bitrate and when
+ * it was measured, or why the later detection failed. Empty until the network
+ * is known (`ensureNetworkKnown`).
  */
 export const lastDetection = (
   api: Api,
@@ -374,13 +333,7 @@ export const lastDetection = (
   };
 };
 
-/**
- * Keeps the rate, in bits/s, that a playback showed the link to `api`'s
- * server carries, as the measure of the network the device is on: the next
- * playback there starts from it, until it is older than the settings allow.
- * In the server's network the minimum set for it still applies. Nothing is
- * kept before the network is known.
- */
+/** Keeps a rate (bits/s) a playback showed as this network's measure. */
 export const keepPlaybackRate = (api: Api, rate: number): void => {
   if (network === undefined || !(rate > 0)) return;
   const before = measureOn(api.basePath, network);
@@ -410,7 +363,6 @@ const resolveDetection = async (
     lastFailure &&
     now - lastFailure.at <= BITRATE_DETECTION_RETRY_MS
   ) {
-    // With the settings of now, as the settings show it.
     const bitrate = toBitrate(lastFailure.fallback, options);
     if (bitrate === undefined) throw failure(lastFailure.cause);
     return bitrate;
@@ -423,21 +375,15 @@ const resolveDetection = async (
     if (before !== undefined) return before;
     if (away) throw failure("the app is not in the foreground");
   }
-  // Under a stream, a first measure is for that stream only: kept, its low
-  // rate would stand for the network until the settings let it expire.
+  // A measure taken under a stream is not kept: its low rate would stand.
   return detect(api, net, options, !linkInUse);
 };
 
 /**
- * The bitrate to stream at from `api`'s server on the network the device is
- * on, measured again once that network's last detection is older than the
- * settings allow, or when `force`d. Callers asking while one runs get that
- * one. Rejects when the server could never be measured, or not lately.
- *
- * Out of the foreground nothing is measured: Android holds JS timers while
- * the app is paused, the deadline of a test with them, and a test that stalled
- * there held every Auto playback until the app came back. The detection before
- * stands there, however old, and while a stream plays over the link too.
+ * The bitrate to stream at, measured again once this network's measure is
+ * older than the settings allow, or when `force`d; concurrent callers share
+ * one run. Nothing is measured out of the foreground: Android pauses JS timers
+ * there, so a test's deadline never fires.
  */
 export const detectBitrate = (
   api: Api,

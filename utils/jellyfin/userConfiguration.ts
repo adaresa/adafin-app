@@ -1,24 +1,10 @@
-/**
- * Mapping between the app's local settings and the Jellyfin user profile.
- *
- * Types-only imports so the mapping is unit-testable: the hook that uses it
- * pulls in the Jellyfin SDK, react-query and jotai, which is more than a test
- * runner can load.
- */
+// Types-only imports, so the mapping stays unit-testable apart from its hook.
 import type { UserConfiguration } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Settings } from "@/utils/atoms/settings";
 
 /**
- * Translate an app settings patch into a Jellyfin user-configuration
- * patch.
- *
- * Only fields present in `update` are emitted in the payload. Omitted keys
- * are left out so spreading the payload onto `user.Configuration` preserves
- * existing server values — avoiding wiping preferences if an edit occurs
- * before local seeding completes.
- *
- * An explicit `null` language (the picker's "None" row) is mapped to `""`
- * to clear the preference on the server.
+ * Only the keys in `update`, so spreading onto `user.Configuration` keeps the
+ * server's other values. A `null` language ("None") becomes `""` to clear it.
  */
 export function buildUserConfigurationPayload(
   update: Partial<Settings>,

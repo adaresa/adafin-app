@@ -14,7 +14,6 @@ import {
 } from "@/utils/secureCredentials";
 import { stripLegacyRoutePrefix } from "@/utils/serverUrl/legacyRoutePrefix";
 
-/** Thrown when the server answered but is older than the app supports. */
 export class ServerTooOldError extends Error {
   constructor() {
     super("Server too old");
@@ -30,13 +29,10 @@ export interface CheckedServer {
   id?: string;
 }
 
-/** LAN probes either answer near-instantly or never; don't let one candidate
- * hang the whole check. */
+/** LAN probes answer near-instantly or never; one must not hang the check. */
 export const PROBE_TIMEOUT_MS = 10_000;
 
-/** The app needs 10.10 or newer. Anything unparseable is given the benefit
- * of the doubt — a server that answers but reports an odd version string must
- * not be locked out. */
+/** 10.10 or newer; an unparseable version is not locked out. */
 function isSupportedVersion(version?: string | null): boolean {
   const [major, minor] = (version ?? "").split(".").map(Number);
   if (!Number.isFinite(major) || !Number.isFinite(minor)) return true;
@@ -47,13 +43,9 @@ const errorText = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
 /**
- * The host in an address whose scheme is already off, read the way the
- * probe's URL is built from it: what precedes the path, less any credentials
- * in front and the port behind, and without the brackets of an IPv6 address.
- *
- * Not parseServerInput: that one reads the address for the server URL field,
- * takes `admin@host` for the host and gives up on `user:password@host`, and
- * where the two readings differ the host is not found and stays in the log.
+ * The host of a schemeless address, read as the probe URL is: no credentials,
+ * port or IPv6 brackets. Not parseServerInput, which reads `admin@host` as the
+ * host, so the host would stay in the log.
  */
 const hostNameOf = (host: string): string => {
   const authority = host.split(/[/\\?#]/)[0];
@@ -64,14 +56,9 @@ const hostNameOf = (host: string): string => {
 };
 
 /**
- * What a failed probe says for itself, fit to be a log message.
- *
- * A platform's network error names the host in words of its own ('Unable to
- * resolve host "…"', "pretending to be “…”"), so the name is taken out here,
- * where it is known. Only the first line is kept: a certificate error goes on
- * to list the names the certificate is for, which are the same server's.
- *
- * @param host The address as it is probed, without its scheme.
+ * A failed probe's error as a log message, host redacted: platform errors
+ * name it in their own words. Only the first line, since a certificate error
+ * goes on to list the server's names.
  */
 function describeProbeFailure(error: unknown, host: string): string {
   const detail = errorText(error).split("\n")[0];
@@ -82,16 +69,10 @@ function describeProbeFailure(error: unknown, host: string): string {
 }
 
 /**
- * Probes a user-entered address for a Jellyfin server and returns the URL
- * that answered. An explicitly typed scheme is trusted as-is — a typed
- * `http://` is never upgraded and a typed `https://` never silently
- * downgraded; only schemeless input probes https first, http as fallback.
- *
- * Custom proxy headers are attached so a server behind Cloudflare Access (or a
- * similar gateway) can be reached at all. Passing `customHeaders` — even as an
- * empty list — means "these are the headers the user just entered": they
- * replace whatever is saved and are persisted once the server answers. Omit it
- * to reuse the headers already stored for the server.
+ * Probes a typed address and returns the URL that answered. A typed scheme is
+ * kept as is; schemeless input tries https, then http. `customHeaders`, even
+ * empty, replaces the saved headers once the server answers; omit it to reuse
+ * them.
  *
  * @throws ServerTooOldError when the server is reachable but unsupported.
  */
@@ -104,9 +85,8 @@ export async function checkJellyfinServer(
   const typedScheme = /^(https?):\/\//i.exec(trimmed)?.[1]?.toLowerCase();
   const host = trimmed.replace(/^https?:\/\//i, "");
   const protocols = typedScheme ? [typedScheme] : ["https", "http"];
-  // Jellyfin 12 no longer answers under /emby or /mediabrowser, and older
-  // servers answer at the root as well, so the root goes first. The address
-  // as typed stays a fallback, for a proxy that serves Jellyfin there.
+  // Jellyfin 12 no longer answers under /emby or /mediabrowser, so the root
+  // goes first; the address as typed stays a fallback for a proxy.
   const rootHost = stripLegacyRoutePrefix(host);
   const hosts = rootHost === host ? [host] : [rootHost, host];
   const candidates = protocols.flatMap((protocol) =>
@@ -115,7 +95,7 @@ export async function checkJellyfinServer(
       typedUrl: `${protocol}://${host}`,
     })),
   );
-  // The address goes with the entry as data, not into the message.
+  // The address goes in the entry's data, not the message.
   const typed = { address: trimmed };
   writeInfoLog(
     `Server check: probing via ${protocols.join(", ")} (custom headers: ${
@@ -126,13 +106,11 @@ export async function checkJellyfinServer(
 
   for (const { url, typedUrl } of candidates) {
     const isRoot = url !== typedUrl;
-    // A dead HTTPS port on a LAN IP can leave the connection hanging instead
-    // of refusing it, which would block the http fallback forever.
+    // A dead HTTPS port on a LAN IP can hang instead of refusing.
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(), probeTimeoutMs);
     try {
-      // The root has no saved headers of its own yet: it borrows those of
-      // the address as typed, and keeps them once they get through.
+      // The root borrows the typed address's saved headers, kept if they work.
       const saved = customHeaders ?? getServerCustomHeaders(url);
       const borrowed =
         customHeaders === undefined && isRoot && saved.length === 0;
@@ -146,8 +124,7 @@ export async function checkJellyfinServer(
         ),
       );
       if (!response.ok) {
-        // WARN, not ERROR: probe failures are routine (http probe against an
-        // https-only server, typos, offline).
+        // WARN: probe failures are routine.
         writeToLog(
           "WARN",
           `Server check: ${url} answered HTTP ${response.status}`,
@@ -157,9 +134,7 @@ export async function checkJellyfinServer(
 
       const data = (await response.json()) as PublicSystemInfo;
       const supported = isSupportedVersion(data.Version);
-      // The root is a guess, and what answers there can be another service
-      // than the one typed. What it calls itself goes with the entry as
-      // data, out of the breadcrumb, like the server name below.
+      // What answers at the root can be another service than the one typed.
       if (
         isRoot &&
         (data.ProductName !== JELLYFIN_PRODUCT_NAME || !supported)
@@ -172,21 +147,19 @@ export async function checkJellyfinServer(
       }
       if (!supported) throw new ServerTooOldError();
 
-      // Only persist the headers once they are known to reach the server.
       if (customHeaders !== undefined) {
         updateServerCustomHeaders(url, customHeaders);
       } else if (borrowed && sentHeaders.length > 0) {
         updateServerCustomHeaders(url, sentHeaders);
       }
-      // The name is the admin's to choose, and is often the host again.
+      // The name is often the host again, so it stays out of the message.
       writeInfoLog(`Server check: ${url} OK — v${data.Version}`, {
         name: data.ServerName,
       });
       return { url, name: data.ServerName || "", id: data.Id ?? undefined };
     } catch (e) {
       if (e instanceof ServerTooOldError) throw e;
-      // The error as it came goes with the entry as data: the lines cut
-      // from the message are what a user fixing their certificate reads.
+      // The full error goes in the data, for a user fixing a certificate.
       writeToLog(
         "WARN",
         `Server check: ${url} failed — ${
@@ -201,8 +174,7 @@ export async function checkJellyfinServer(
     }
   }
 
-  // Environmental (wrong address, server down), not an app defect — local
-  // log only.
+  // Environmental, not an app defect: local log only.
   writeToLog("WARN", "Server check: no protocol worked", typed);
   return undefined;
 }

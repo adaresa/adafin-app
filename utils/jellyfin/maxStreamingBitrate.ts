@@ -8,12 +8,7 @@ import {
 } from "./autoBitrateOptions";
 import { type DetectionContext, detectBitrate } from "./bitrateTest";
 
-/**
- * The max streaming bitrate to ask the server for a quality: its own, none
- * for Max, and for Auto what the connection to the server measures. Auto that
- * cannot be measured sets no cap, as Max does. A swap tells the detection its
- * outgoing stream still plays over the link.
- */
+/** None for Max, the measure for Auto; Auto that cannot measure sets none. */
 export const resolveMaxStreamingBitrate = async (
   api: Api | null | undefined,
   request: BitrateRequest,

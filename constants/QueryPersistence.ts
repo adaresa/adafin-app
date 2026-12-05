@@ -1,30 +1,22 @@
 /**
- * First segment of the query keys written to disk. Every launch parses what is
- * written here, so a family belongs only if launch or a screen opened without
- * a connection reads it. A new query is not persisted until it is added here.
- *
- * Left out on purpose: `search`, `item` and the other per item detail pages,
- * `library-items` (deep pages, one entry per filter), `seerr`, `livetv`,
- * `sessions` and playback info. Downloaded video never needs the cache: its
- * queries answer from the downloads database.
+ * Query key families written to disk. Every launch parses them, so a family
+ * belongs only if launch or an offline screen reads it. Downloaded video
+ * answers from the downloads database instead.
  */
 export const PERSISTED_QUERY_FAMILIES: readonly string[] = [
-  // Home's sections, hero and favourites rows.
   "home",
-  // The Favorites tab's see-all grids; the tab's rows come from `home`.
+  // The Favorites tab's see-all grids; its rows come from `home`.
   "favorites",
-  // Home's Streamystats rows wait for the server info before they render.
+  // Home's Streamystats rows wait for the server info.
   "jellyfin",
   "streamystats",
-  // Settings > Audio & Subtitles, mobile and TV: the server's language
-  // preferences and the languages to pick from.
+  // Audio & Subtitles settings: language preferences and choices.
   "authUser",
   "cultures",
-  // The Libraries tab: the list and each library's header.
   "user-views",
   "library",
   "library-data",
-  // Music browsing, which the cache is the only offline source for.
+  // The cache is the only offline source for browsing music.
   "music-latest",
   "music-recently-played",
   "music-frequently-played",
@@ -38,24 +30,14 @@ export const PERSISTED_QUERY_FAMILIES: readonly string[] = [
   "music-album-tracks",
   "music-playlist",
   "music-playlist-tracks",
-  // How many tracks of each playlist are downloaded: the badge that tells
-  // which playlists play without a connection.
+  // The badge telling which playlists play offline.
   "playlist-tracks-status",
 ];
 
-/**
- * Pages of an infinite query kept on disk. The first pages are what a screen
- * shows on opening, and a refetch starts from them. Scrolling a library to its
- * end must not turn into a blob that every launch parses. The families in
- * `UNTRIMMED_INFINITE_FAMILIES` are the exception.
- */
+/** A library scrolled to its end must not become a blob every launch parses. */
 export const MAX_PERSISTED_PAGES = 3;
 
-/**
- * Infinite queries written with every page they hold. The music lists are the
- * only offline source for browsing music, and an album, artist or playlist
- * past the cut would be unreachable without a connection.
- */
+/** Offline music browsing would lose whatever lies past the cut. */
 export const UNTRIMMED_INFINITE_FAMILIES: readonly string[] = [
   "music-albums",
   "music-artists",

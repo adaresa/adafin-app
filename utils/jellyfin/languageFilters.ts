@@ -22,22 +22,17 @@ export interface LanguageFilters {
 
 export const NO_LANGUAGE_FILTERS: LanguageFilters = { audio: [], subtitle: [] };
 
-// SDK 0.13 was generated before Jellyfin 12 and knows neither the two language
-// lists on Filters2 nor the two query parameters on /Items. SDK 1.0.0 types
-// both: this type and languageFilterRequestOptions() go away with that bump.
+// SDK 0.13 lacks Jellyfin 12's language lists and parameters; drop this and
+// languageFilterRequestOptions() with SDK 1.0.0.
 type QueryFiltersWithLanguages = QueryFilters & {
   AudioLanguages?: NameValuePair[] | null;
   SubtitleLanguages?: NameValuePair[] | null;
 };
 
 /**
- * The item types to ask Filters2 about for a library, or null when the library
- * has no language filters.
- *
- * The server only fills the language lists when the request names Movie,
- * Series, Season or Episode, so the types are not optional: a Filters2 call
- * without them answers with two empty lists. The set mirrors jellyfin-web,
- * which offers the filters on movie, show and mixed libraries.
+ * The item types to ask Filters2 about, or null for no language filters. The
+ * server fills the lists only when the request names video types; the set
+ * mirrors jellyfin-web.
  */
 export const getLanguageFilterItemTypes = (
   library: Pick<BaseItemDto, "Type" | "CollectionType"> | null | undefined,
@@ -45,9 +40,7 @@ export const getLanguageFilterItemTypes = (
   if (!library) return null;
   if (library.CollectionType === "movies") return ["Movie"];
   if (library.CollectionType === "tvshows") return ["Series"];
-  // A mixed library is a collection folder without a collection type. The Type
-  // check keeps out a playlist, which this screen also renders and which has
-  // no collection type either.
+  // A mixed library; the Type check keeps out a playlist.
   if (library.Type === "CollectionFolder" && !library.CollectionType) {
     return ["Movie", "Series"];
   }
@@ -77,10 +70,7 @@ export const fetchLanguageFilters = async (
   };
 };
 
-/**
- * The library's languages plus any selected one it no longer reports, under
- * its tag, so a saved selection can always be seen and taken back.
- */
+/** Plus any selected language no longer reported, so it can be taken back. */
 export const withSelectedLanguages = (
   options: LanguageFilterOption[],
   selected: string[],
@@ -98,12 +88,8 @@ export const getLanguageFilterLabel = (
 ) => options.find((option) => option.value === value)?.label ?? value;
 
 /**
- * Carries the selected languages to getItems as its second argument.
- *
- * They cannot ride on the request object: SDK 0.13 reads every parameter off
- * it by name, so an unknown key cast onto it never reaches the URL and the
- * filter silently does nothing. Axios appends `params` to the query string the
- * SDK built, and the server splits a comma delimited value itself.
+ * getItems' second argument: SDK 0.13 drops unknown keys on the request
+ * object, while axios appends `params` to the query it built.
  */
 export const languageFilterRequestOptions = ({
   audioLanguages,

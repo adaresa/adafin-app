@@ -1,14 +1,3 @@
-/**
- * getDefaultPlaySettings.ts
- *
- * Determines default audio/subtitle tracks and bitrate for playback.
- *
- * Two use cases:
- * 1. INITIAL PLAY: No previous state, uses media defaults + user language preferences
- * 2. SEQUENTIAL PLAY: Has previous state (e.g., next episode), uses StreamRanker
- *    to find matching tracks in the new media
- */
-
 import type {
   BaseItemDto,
   MediaSourceInfo,
@@ -45,20 +34,9 @@ export interface PreviousIndexes {
 }
 
 /**
- * Find a track by language code.
- *
- * Comparison goes through {@link langEq} rather than string equality: the stored
- * preference is a Jellyfin CultureDto code (.NET-style 639-2/T — "deu", "fra",
- * "swe") while MediaStreams carry 639-2/B ("ger", "fre") or bare 639-1 ("de",
- * "sv"). The previous `substring(0, 2)` fallback was not a language mapping at
- * all — it turned "swe" into "sw", which is Swahili, so a Swedish preference
- * matched Swahili tracks and missed "sv"-tagged Swedish ones.
- *
- * Among the matches only the closest tags compete: a remembered "pt-BR" takes
- * the "pt-BR" track over a bare "por" one, and the other way round. The
- * default-track rule then applies within that set.
- *
- * @param forcedOnly - If true, only match forced subtitles
+ * Matched through {@link langEq}, not string equality: the preference is a
+ * 639-2/T code ("deu") while streams carry 639-2/B ("ger") or 639-1 ("de").
+ * Only the closest tags compete ("pt-BR" over "por"), then the default track.
  */
 function findTrackByLanguage(
   streams: MediaStream[],
@@ -74,21 +52,11 @@ function findTrackByLanguage(
     (s) => s.Language,
   );
 
-  // Prefer default track if multiple match
   const defaultTrack = candidates.find((s) => s.IsDefault);
   return defaultTrack?.Index ?? candidates[0]?.Index;
 }
 
-/**
- * Apply subtitle mode logic to determine the final subtitle index.
- *
- * @param streams - Available media streams
- * @param settings - User settings containing subtitleMode
- * @param defaultIndex - The current default subtitle index
- * @param audioLanguage - The selected audio track's language (for Smart mode)
- * @param subtitleLanguageCode - The user's preferred subtitle language
- * @returns The final subtitle index (-1 for disabled)
- */
+/** The subtitle index the subtitle mode picks, -1 for off. */
 function applySubtitleMode(
   streams: MediaStream[],
   settings: Settings,
@@ -101,11 +69,9 @@ function applySubtitleMode(
 
   switch (mode) {
     case SubtitlePlaybackMode.None:
-      // Always disable subtitles
       return -1;
 
     case SubtitlePlaybackMode.OnlyForced: {
-      // Only show forced subtitles, prefer matching language
       const forcedMatch = findTrackByLanguage(
         streams,
         subtitleLanguageCode,
@@ -113,32 +79,27 @@ function applySubtitleMode(
         true,
       );
       if (forcedMatch !== undefined) return forcedMatch;
-      // Fallback to any forced subtitle
       const anyForced = subtitleStreams.find((s) => s.IsForced);
       return anyForced?.Index ?? -1;
     }
 
     case SubtitlePlaybackMode.Always: {
-      // Always enable subtitles, prefer language match
       const alwaysMatch = findTrackByLanguage(
         streams,
         subtitleLanguageCode,
         "Subtitle",
       );
       if (alwaysMatch !== undefined) return alwaysMatch;
-      // Fallback to first available or current default
       return subtitleStreams[0]?.Index ?? defaultIndex;
     }
 
     case SubtitlePlaybackMode.Smart: {
-      // Enable subtitles only when audio language differs from subtitle preference
+      // On only when the audio is not already in the subtitle language.
       if (audioLanguage && subtitleLanguageCode) {
-        // If audio matches subtitle preference, disable subtitles
         if (langEq(audioLanguage, subtitleLanguageCode)) {
           return -1;
         }
       }
-      // Audio doesn't match preference, enable subtitles
       const smartMatch = findTrackByLanguage(
         streams,
         subtitleLanguageCode,
@@ -147,7 +108,6 @@ function applySubtitleMode(
       return smartMatch ?? subtitleStreams[0]?.Index ?? -1;
     }
     default:
-      // Use language preference if set, else keep Jellyfin default
       if (subtitleLanguageCode) {
         const langMatch = findTrackByLanguage(
           streams,
@@ -161,12 +121,8 @@ function applySubtitleMode(
 }
 
 /**
- * The version of `item` matching the one played before it, by name.
- *
- * Jellyfin 12 groups alternate episode versions in MediaSources the way it
- * groups movie versions, with a fresh source ID per episode. jellyfin-web's
- * getMatchingMediaSource keeps the user's version across episodes by Name, so
- * do the same and fall back to the first source.
+ * The version of `item` matching the one played before it, by Name as
+ * jellyfin-web does: Jellyfin 12 gives each episode's versions fresh source IDs.
  */
 export function getMatchingMediaSource(
   item: BaseItemDto,
@@ -181,13 +137,10 @@ export function getMatchingMediaSource(
 }
 
 /**
- * Where to start `item` when advancing onto it with `mediaSource`.
- *
- * The item's UserData is its primary version's, and on Jellyfin 12 each
- * version keeps its own, so a matched alternate version starts from the top
- * rather than at another version's resume point. Before Jellyfin 12 the
- * primary's is the one every version shares, and an unknown server version
- * counts as one of those: it keeps the resume point.
+ * Where to start `item` when advancing onto it with `mediaSource`. The item's
+ * UserData is its primary version's; on Jellyfin 12 each version has its own,
+ * so an alternate version starts from the top. Older or unknown servers share
+ * one resume point.
  */
 export function getAdjacentStartTicks(
   item: BaseItemDto,
@@ -205,13 +158,9 @@ export function getAdjacentStartTicks(
 }
 
 /**
- * Get default play settings for an item.
- *
- * @param item - The media item to play
- * @param settings - User settings (language preferences, bitrate, etc.)
- * @param previous - Optional previous track selections to carry over (for sequential play)
- *   and, online, the version to keep. With `pickedOn`, the indexes are picks made
- *   for this same item on another of its versions, each on the version named.
+ * @param previous - Track picks to carry over (sequential play) and, online,
+ *   the version to keep. With `pickedOn`, the indexes are picks for this same
+ *   item on another of its versions, each on the version named.
  */
 export function getDefaultPlaySettings(
   item: BaseItemDto | null | undefined,
@@ -221,20 +170,18 @@ export function getDefaultPlaySettings(
     source?: MediaSourceInfo;
     // A downloaded item lists every server version, not only the one on disk.
     offline?: boolean;
-    // Picks for this same item: carried whatever the remember settings say,
-    // which carry a track to the next item, and from the version each was
-    // picked on. The series memory still follows the remember settings.
+    // Carried whatever the remember settings say; those govern carrying to
+    // the next item and the series memory.
     pickedOn?: { audio?: MediaSourceInfo; subtitle?: MediaSourceInfo };
   },
 ): PlaySettings {
   const bitrate = settings?.defaultBitrate ?? AUTO_BITRATE;
 
-  // Handle undefined/null item
   if (!item) {
     return { item: {} as BaseItemDto, bitrate };
   }
 
-  // Live TV programs don't have media sources
+  // Live TV programs have no media sources.
   if (item.Type === "Program") {
     return { item, bitrate };
   }
@@ -244,15 +191,12 @@ export function getDefaultPlaySettings(
     : getMatchingMediaSource(item, previous?.source);
   const streams = mediaSource?.MediaStreams ?? [];
 
-  // Start with media source defaults
   let audioIndex = mediaSource?.DefaultAudioStreamIndex;
   let subtitleIndex = mediaSource?.DefaultSubtitleStreamIndex ?? -1;
 
-  // Track whether we matched previous selections (for language preference fallback)
   let matchedPreviousAudio = false;
   let matchedPreviousSubtitle = false;
 
-  // Try to match previous selections (sequential play)
   const picked = previous?.pickedOn;
   const subtitleSource = picked ? picked.subtitle : previous?.source;
   const audioSource = picked ? picked.audio : previous?.source;
@@ -273,8 +217,8 @@ export function getDefaultPlaySettings(
         streams,
         result,
       );
-      // Use the ranker's explicit match signal — this also covers a deliberate
-      // "subtitles off" (-1) and the case where the match equals the default.
+      // `matched` also covers a deliberate "off" (-1) and a match that equals
+      // the default.
       if (result.matched) {
         subtitleIndex = result.DefaultSubtitleStreamIndex;
         matchedPreviousSubtitle = true;
@@ -294,7 +238,6 @@ export function getDefaultPlaySettings(
         streams,
         result,
       );
-      // Use the ranker's explicit match signal
       if (result.matched) {
         audioIndex = result.DefaultAudioStreamIndex;
         matchedPreviousAudio = true;
@@ -302,9 +245,8 @@ export function getDefaultPlaySettings(
     }
   }
 
-  // Per-series memory: a track deliberately picked in the player is stored
-  // by language per series and beats server defaults on a fresh session.
-  // The sequential-play carry-over above is fresher and wins when it matched.
+  // Per-series memory beats server defaults; the carry-over above is fresher
+  // and wins when it matched.
   if (item.Type === "Episode" && item.SeriesId && settings) {
     const memory = getSeriesTrackMemory(item.SeriesId);
     if (memory) {
@@ -338,25 +280,14 @@ export function getDefaultPlaySettings(
     }
   }
 
-  // Language preferences + subtitle mode, applied on every path.
-  //
-  // This used to be opt-in per caller, and the callers disagreed: the item pages
-  // and the mobile next-episode handler passed the flag while every TV and
-  // native-player next-episode handler did not. The result was that advancing an
-  // episode on Apple TV kept the *server's* DefaultSubtitleStreamIndex — which
-  // comes from the server-side user profile, a different setting the user likely
-  // never touched — and could land on a track in an unrelated language while the
-  // same show on the phone resolved correctly.
-  //
-  // Unconditional is safe: with no preference set and subtitleMode Default, both
-  // blocks below are no-ops, so only users who configured a preference see any
-  // change. The carry-over still wins where it matched (the matched* guards).
+  // Language preferences and subtitle mode apply on every path, or a player
+  // would keep the server profile's default subtitle. With no preference and
+  // mode Default both blocks are no-ops.
   if (settings) {
     const preferredAudioLanguage =
       settings.defaultAudioLanguage?.ThreeLetterISOLanguageName ?? undefined;
-    // The original-language preference is not an ISO code: the server already
-    // resolved it into DefaultAudioStreamIndex, so leave that choice alone
-    // instead of matching the sentinel against the stream languages.
+    // The original-language sentinel is no ISO code: the server already
+    // resolved it into DefaultAudioStreamIndex.
     const audioLanguageCode =
       preferredAudioLanguage === ORIGINAL_LANGUAGE
         ? undefined
@@ -364,7 +295,6 @@ export function getDefaultPlaySettings(
     const subtitleLanguageCode =
       settings.defaultSubtitleLanguage?.ThreeLetterISOLanguageName ?? undefined;
 
-    // Apply audio language preference if no previous selection matched
     if (!matchedPreviousAudio && audioLanguageCode) {
       const langMatch = findTrackByLanguage(
         streams,
@@ -376,7 +306,6 @@ export function getDefaultPlaySettings(
       }
     }
 
-    // Get the selected audio track's language for Smart mode
     const selectedAudioTrack = streams.find(
       (s) => s.Type === "Audio" && s.Index === audioIndex,
     );
@@ -385,7 +314,6 @@ export function getDefaultPlaySettings(
       selectedAudioTrack?.DisplayTitle ??
       undefined;
 
-    // Apply subtitle mode logic if no previous selection matched
     if (!matchedPreviousSubtitle) {
       subtitleIndex = applySubtitleMode(
         streams,

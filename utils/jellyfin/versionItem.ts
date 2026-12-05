@@ -5,11 +5,7 @@ import type {
 import { isAlternateVersion } from "./mediaSourceVersion";
 import { supportsPerVersionUserData } from "./serverVersion";
 
-/**
- * The item to fetch for the selected version's UserData, or undefined when
- * the item's own UserData already applies: the primary version, a source
- * that is not a version, offline, or a server older than Jellyfin 12.
- */
+/** The item holding the version's UserData, or undefined when the item's own applies. */
 export const getVersionItemId = (
   item: BaseItemDto | null | undefined,
   mediaSources: MediaSourceInfo[] | null | undefined,

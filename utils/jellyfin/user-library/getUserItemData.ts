@@ -4,15 +4,6 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { AxiosError } from "axios";
 import { isJellyfinItem } from "@/utils/jellyfin/jellyfin";
 
-/**
- *  Fetches the media info for a given item.
- *
- * @param {Api} api - The Jellyfin API instance.
- * @param  {string} itemId - The ID of the media to fetch info for.
- * @param {string} userId - The ID of the user to fetch info for.
- *
- * @returns {Promise<BaseItemDto>} - The media info.
- */
 export const getUserItemData = async ({
   api,
   itemId,
@@ -26,10 +17,8 @@ export const getUserItemData = async ({
     return null;
   }
   const response = await getLibraryApi(api).getItem({ itemId, userId });
-  // Resolved with, such an answer was cached and saved on the device as the
-  // item, and a page reading it as one threw. Thrown
-  // with the response, it fails the query, which keeps the item it had and
-  // retries, and the app's reporting describes the answer.
+  // Thrown, so a portal page is never cached as the item; the query keeps
+  // what it had and retries.
   if (!isJellyfinItem(response.data)) {
     throw new AxiosError(
       "Response is not an item",

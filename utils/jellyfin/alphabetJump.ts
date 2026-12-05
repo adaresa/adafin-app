@@ -13,14 +13,9 @@ export type AlphabetJumpParams = {
 };
 
 /**
- * The `GET /Items` name bounds that make a library sorted by name start at a
- * letter. The list is cut off before the letter instead of filtered down to
- * it, so paging carries on into the letters that follow.
- *
- * Both bounds compare against the sort name, which is why "The Matrix" is an
- * M title. `/Items` has taken them since long before Jellyfin 12; the three
- * 10.11 releases that got them wrong are left out by `supportsNameBounds`,
- * where the page decides whether to offer the jump at all.
+ * Name bounds that start a name-sorted list at a letter: cut, not filtered,
+ * so paging carries on. They compare the sort name ("The Matrix" is an M);
+ * `supportsNameBounds` gates the 10.11 releases that got them wrong.
  */
 export const alphabetJumpParams = (
   letter: string | null,
@@ -30,25 +25,18 @@ export const alphabetJumpParams = (
   if (index < 0) return {};
 
   if (descending) {
-    // Z to A, a letter's titles lead once everything sorted after them is
-    // gone. Nothing is cut for Z: an upper bound past "z" would have to assume
-    // how the server's database collates punctuation.
+    // Nothing is cut for Z: a bound past "z" would assume the collation.
     const next = ALPHABET[index + 1];
     return next ? { nameLessThan: next } : {};
   }
 
-  // Digits and punctuation sort ahead of the letters, so A to Z the
-  // non-letters are simply the top of the list.
+  // Non-letters sort first, so they are the top of the list.
   return letter === NON_LETTER
     ? {}
     : { nameStartsWithOrGreater: ALPHABET[index] };
 };
 
-/**
- * The entry at an index, held to the ends of the alphabet. An index that is
- * not a number at all (a rail not measured yet, a touch with no position)
- * counts as the first.
- */
+/** Clamped to the alphabet; a non-finite index counts as the first. */
 export const letterAtIndex = (index: number): string =>
   ALPHABET[
     Math.min(
@@ -57,19 +45,13 @@ export const letterAtIndex = (index: number): string =>
     )
   ];
 
-/**
- * The entry under a touch on a rail of this height that spreads the alphabet
- * evenly. A finger dragged past either end stays on the letter at that end.
- */
+/** The entry under a touch on an evenly spread rail. */
 export const letterAtOffset = (offset: number, railHeight: number): string =>
   letterAtIndex(Math.floor((offset / railHeight) * ALPHABET.length));
 
 /**
- * The top margin that keeps a rail off whatever fills the first `clearTop` of
- * its area, the list's own header. The rail is centred in what the margin
- * leaves and no taller than `maxRailHeight`, so the margin is only as large
- * as it takes: a rail whose centred place is already below the header gets
- * none and stays where it was.
+ * The smallest top margin that keeps a centred rail, at most `maxRailHeight`
+ * tall, below the first `clearTop` of its area.
  */
 export const railMarginToClear = (
   areaHeight: number,

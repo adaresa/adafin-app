@@ -6,8 +6,7 @@ type ImageUrlParams = Record<
   string | number | boolean | null | undefined
 >;
 
-// The query order is part of the image cache key. A fixed order gives one key
-// per image, whatever order the caller's object lists its params in.
+// The query order is part of the image cache key, so it is fixed.
 const CANONICAL_PARAM_ORDER = [
   "fillWidth",
   "fillHeight",
@@ -21,9 +20,7 @@ const CANONICAL_PARAM_ORDER = [
 ];
 const CANONICAL_PARAM_SET = new Set(CANONICAL_PARAM_ORDER);
 
-// axios encodes a query value this way (helpers/buildURL.js). The replaces
-// only rewrite escapes, so a value that needs none skips them: sizes, quality
-// and tags never do.
+// axios's query encoding (helpers/buildURL.js); a value with no escape skips the replaces.
 const encode = (value: string) => {
   const encoded = encodeURIComponent(value);
   if (!encoded.includes("%")) return encoded;
@@ -35,11 +32,8 @@ const encode = (value: string) => {
 };
 
 /**
- * An item's image URL, the one `getImageApi(api).getItemImageUrlById` returns
- * for the same arguments, built without its cost. The SDK creates an API
- * client and runs `axios.getUri` for each URL, which merges the whole axios
- * configuration on every call, and a library grid builds thousands of them.
- * Spec: itemImageUrl.test.ts holds the two to the same output.
+ * The URL `getItemImageUrlById` returns, without the SDK's per-call axios
+ * config merge; a grid builds thousands. The spec holds the two equal.
  */
 export const itemImageUrl = (
   api: Api,
@@ -47,8 +41,6 @@ export const itemImageUrl = (
   imageType: ImageType | `${ImageType}`,
   params: ImageUrlParams = {},
 ): string => {
-  // One pass per list, no intermediate arrays: a library grid builds this for
-  // every card on every page it loads.
   const pairs: string[] = [];
   const add = (key: string) => {
     const value = params[key];

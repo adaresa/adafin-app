@@ -7,8 +7,6 @@ declare module "react-native-mmkv" {
   }
 }
 
-// Add the augmentation methods directly to the MMKV prototype
-// This follows the recommended pattern while adding the helper methods your app uses
 (storage as any).get = function <T>(key: string): T | undefined {
   try {
     const serializedItem = this.getString(key);

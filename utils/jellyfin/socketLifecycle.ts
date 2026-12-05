@@ -4,8 +4,9 @@ export interface LifecycleSocket {
   send(data: string): void;
 }
 
-/** Transient inactivity and presented playback must not replace a healthy
- * socket. Background leases let native playback own its leave/PiP decision.
+/**
+ * Inactivity and presented playback must not replace a healthy socket;
+ * background leases let native playback own its leave/PiP decision.
  */
 export class SocketLifecycle {
   private socket: LifecycleSocket | null = null;
@@ -27,7 +28,7 @@ export class SocketLifecycle {
   }
 
   private hasLiveSocket() {
-    // WebSocket CONNECTING=0, OPEN=1; constants remain available in unit tests.
+    // CONNECTING=0, OPEN=1, literal so unit tests need no WebSocket.
     return this.socket?.readyState === 0 || this.socket?.readyState === 1;
   }
 
@@ -56,7 +57,7 @@ export class SocketLifecycle {
     return this.reconnectTimer !== null;
   }
 
-  /** Error and close often arrive together; retain one retry and deadline. */
+  /** Error and close often arrive together; keep one retry and deadline. */
   scheduleReconnect(
     socket: LifecycleSocket,
     delayMs: number,
@@ -77,7 +78,6 @@ export class SocketLifecycle {
     this.reconnectTimer = null;
   }
 
-  /** Returns true only when foregrounding needs a fresh connection. */
   onAppState(state: string) {
     if (state === "background" && this.backgroundLeases.size === 0)
       this.close();
@@ -104,8 +104,7 @@ export class SocketLifecycle {
   closeSocket(socket: LifecycleSocket) {
     if (this.isCurrent(socket)) {
       this.cancelReconnect();
-      // close() can synchronously deliver callbacks. Invalidate first so
-      // intentional teardown never retries an old account or server.
+      // close() can call back synchronously: invalidate first.
       this.socket = null;
       this.onDisconnect();
     }

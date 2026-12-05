@@ -1,40 +1,20 @@
 import { TVTypographyScale, useSettings } from "@/utils/atoms/settings";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * TV Typography Scale
- *
- * Consistent text sizes for TV interface components.
- * Base values are designed for 1920x1080 and scaled to the actual viewport via
- * scaleSize(), then further adjusted by the user's tvTypographyScale setting.
- */
-
-// =============================================================================
-// BASE VALUES (at Default scale)
-// =============================================================================
+// Base values are at 1920x1080, scaled to the screen with scaleSize() and then by
+// the tvTypographyScale setting.
 
 export const TVTypography = {
-  /** Hero titles, movie/show names */
+  /** Hero titles, movie and show names. */
   display: 70,
-
-  /** Episode series name, major headings */
   title: 42,
-
-  /** Section headers (Cast, Technical Details, From this Series) */
+  /** Section headers. */
   heading: 32,
-
-  /** Overview, actor names, card titles, metadata */
+  /** Overview, actor names, card titles, metadata. */
   body: 40,
-
-  /** Secondary text, labels, subtitles */
+  /** Secondary text and labels. */
   callout: 26,
 };
-
-export type TVTypographyKey = keyof typeof TVTypography;
-
-// =============================================================================
-// SCALING
-// =============================================================================
 
 const scaleMultipliers: Record<TVTypographyScale, number> = {
   [TVTypographyScale.Small]: 0.6,
@@ -42,10 +22,6 @@ const scaleMultipliers: Record<TVTypographyScale, number> = {
   [TVTypographyScale.Large]: 0.84,
   [TVTypographyScale.ExtraLarge]: 0.98,
 };
-
-// =============================================================================
-// HOOKS
-// =============================================================================
 
 export type ScaledTVTypography = {
   display: number;
@@ -55,10 +31,6 @@ export type ScaledTVTypography = {
   callout: number;
 };
 
-/**
- * Hook that returns scaled TV typography values based on user settings.
- * Use this instead of the static TVTypography constant for dynamic scaling.
- */
 export const useScaledTVTypography = (): ScaledTVTypography => {
   const { settings } = useSettings();
   const scale =
