@@ -202,6 +202,7 @@ export const reanimatedModule = {
   withDelay: (_delay: unknown, animation: unknown) => animation,
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},
+  useReducedMotion: () => false,
   interpolate,
   // Colors are not blended: the end one once the input reaches its end.
   interpolateColor: (

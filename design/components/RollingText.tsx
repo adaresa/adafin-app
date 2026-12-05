@@ -40,18 +40,18 @@ export const sharedStart = (a: string, b: string): number => {
 };
 
 /** The time between one letter's start and the next, for `count` letters. */
-export const rollStep = (count: number): number =>
+const rollStep = (count: number): number =>
   Math.min(STAGGER_MS, MAX_SPREAD_MS / Math.max(count - 1, 1));
 
 /** How long a roll of `count` letters takes, from the first leaving to the last landed. */
-export const rollDuration = (count: number): number =>
+const rollDuration = (count: number): number =>
   ARRIVAL_DELAY_MS + LETTER_MS + rollStep(count) * Math.max(count - 1, 0);
 
 /**
  * Where a letter is in its own move, 0 to 1, `elapsed` ms into the roll:
  * letters start one after another and each takes `LETTER_MS`.
  */
-export const rollLetterProgress = (
+const rollLetterProgress = (
   elapsed: number,
   index: number,
   step: number,

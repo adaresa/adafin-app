@@ -75,6 +75,11 @@ describe("How far a page is from its end", () => {
     expect(scrollEndGap(2000, 800, 1240)).toBe(-40);
   });
 
+  test("a pull to refresh leaves it where it was", () => {
+    expect(scrollEndGap(2000, 800, -90)).toBe(1200);
+    expect(scrollEndGap(500, 800, -90)).toBe(0);
+  });
+
   test("a page shorter than its view rests at its end", () => {
     expect(scrollEndGap(500, 800, 0)).toBe(0);
     expect(scrollEndGap(500, 800, 30)).toBe(-30);

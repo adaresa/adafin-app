@@ -85,7 +85,8 @@ export const scrollEndGap = (
   offset: number,
 ): number => {
   "worklet";
-  return Math.max(0, contentHeight - viewHeight) - offset;
+  // A pull to refresh takes the offset below zero: that is no nearer the end.
+  return Math.max(0, contentHeight - viewHeight) - Math.max(offset, 0);
 };
 
 /**

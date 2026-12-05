@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withSequence,
   withTiming,
@@ -145,7 +146,12 @@ function MovingWave({
   drawIn = false,
 }: LiveWaveProps) {
   const still = useSharedValue(0);
-  const gap = endGap ?? still;
+  const far = endGap ?? still;
+  // Only the last stretch before the end and a pull past it matter here, so
+  // the wave hears nothing of the scroll while the page is anywhere else.
+  const gap = useDerivedValue(() =>
+    Math.min(Math.max(far.value, -PULL_FULL), DRAW_FROM_GAP),
+  );
   const draw = useSharedValue(drawIn ? 0 : 1);
   const energy = useSharedValue(0);
   const turn = useSharedValue(0);
