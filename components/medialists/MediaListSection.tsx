@@ -21,13 +21,7 @@ interface Props extends ViewProps {
   enableLazyLoading?: boolean; // Enable/disable lazy loading
 }
 
-/**
- * A home row for a server-defined media list: one query to resolve the
- * collection, then its children paged into the standard card row.
- *
- * The lazy mount stays here rather than in the row — whether a section is on
- * screen is the home feed's business, not the row's.
- */
+// The lazy mount stays here, not in the row: whether a section is on screen is the home feed's business.
 export const MediaListSection: React.FC<Props> = ({
   queryFn,
   queryKey,

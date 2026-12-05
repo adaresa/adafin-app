@@ -23,14 +23,11 @@ const ITEMS_PER_PAGE = 20;
 
 const MemoizedLiveTVGuideRow = React.memo(LiveTVGuideRow);
 
-// Covered by components/livetv/liveTvGuidePage.test.tsx and
-// components/livetv/liveTvGuidePage.layout.test.tsx.
 export default function LiveTvGuidePage() {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const insets = useSafeAreaInsets();
   const [date, _setDate] = useState<Date>(new Date());
-  // The header and every channel row count from the start of this hour.
   const guideStart = useMemo(() => {
     const start = new Date(date);
     start.setMinutes(0, 0, 0);

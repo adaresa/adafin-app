@@ -18,9 +18,8 @@ export interface TVFocusablePosterProps {
   onFocus?: () => void;
   onBlur?: () => void;
   disabled?: boolean;
-  /** When true, the item remains focusable even when disabled (for navigation purposes) */
+  /** Stays focusable while disabled, for navigation. */
   focusableWhenDisabled?: boolean;
-  /** Setter function for the ref (for focus guide destinations) */
   refSetter?: (ref: ViewInstance | null) => void;
 }
 

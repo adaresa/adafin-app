@@ -13,26 +13,15 @@ export interface UnitRowProps {
   unit: UnitModel;
   /** The trailing download control; absent where a unit can't download. */
   download?: DownloadControlProps;
-  /**
-   * Drawn in the control's place instead: a control that owns its own flow
-   * (the video download sheet) and draws `DownloadControl`.
-   */
+  /** Drawn in the control's place: a control that owns its own flow and draws `DownloadControl`. */
   trailing?: ReactNode;
   onPress?: (unit: CardModel) => void;
-  /** Mark watched or read, and the rest of the unit's menu. */
   onLongPress?: (unit: CardModel) => void;
-  /**
-   * The unit open right now (the reader's Chapters sheet): drawn on
-   * accentSoft with an accent edge, and read out as selected.
-   */
+  /** The unit open now (the reader's Chapters sheet), drawn and read out as selected. */
   current?: boolean;
 }
 
-/**
- * One episode or chapter on a detail page: a 16:9 thumbnail, the title,
- * length · status ("New" in accent), and the download control. The row and
- * its control are two VoiceOver elements, so the control stays reachable.
- */
+/** The row and its download control are two VoiceOver elements, so the control stays reachable. */
 export function UnitRow({
   unit,
   download,
@@ -95,7 +84,6 @@ export function UnitRow({
   );
 }
 
-/** The hairline between unit rows, starting under the text. */
 export function UnitSeparator() {
   return <View style={styles.separator} />;
 }

@@ -8,29 +8,19 @@ import { GlassPanel } from "./GlassPanel";
 import { KindMarker } from "./KindMarker";
 import { TideText } from "./TideText";
 
-/** The thumbnail of a queue row (mockup B: 104). */
 const QUEUE_THUMB_WIDTH = 104;
 
 export interface DownloadQueueRowProps {
-  /** What is downloading: its title, artwork and kind. */
   card: CardModel;
-  /** Which unit: "S2 · E4 · The Undertow", "Chapters 54–57". */
   detail: string;
-  /** How far: "1.3 of 2.1 GB", "12 of 61 pages", "Waiting for Wi-Fi". */
   meta: string;
   /** `waiting` and `danger` colour the meta line (Wi-Fi, a failure). */
   metaTone?: "normal" | "waiting" | "danger";
-  /** While it downloads: "2.4 MB/s · 6 min left". */
   rate?: string;
   download: DownloadControlProps;
 }
 
-/**
- * One job in the Downloads queue, as a glass card (Direction B's Downloads
- * layout in Liquid Glass): the unit's still, its title, which unit, how far,
- * and the download control. The card and the control are separate VoiceOver
- * elements.
- */
+/** One job in the Downloads queue. The card and its control are separate VoiceOver elements. */
 export function DownloadQueueRow({
   card,
   detail,

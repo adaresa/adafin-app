@@ -7,34 +7,18 @@ import { TideText } from "./TideText";
 
 export interface SectionHeaderProps {
   title: string;
-  /** A count after the title: "Shows 48". */
   count?: string;
-  /** One line under the title: why a row is there. */
   caption?: string;
-  /** "See all", or a chevron alone when `compact`. */
   onSeeAll?: () => void;
-  /**
-   * The action as a chevron alone, and the whole header pressable (Watch's
-   * shelves), instead of "See all ›".
-   */
+  /** The action as a chevron alone, and the whole header pressable, instead of "See all ›". */
   compact?: boolean;
-  /** A custom action label instead of "See all" ("Last read ▾"). */
   actionLabel?: string;
-  /**
-   * The action's glyph: a chevron right for "See all", down for a custom
-   * label (a menu); null for a plain command ("Pause all").
-   */
   actionIcon?: "chevronRight" | "chevronDown" | null;
   /** A command rather than navigation: accent text ("Pause all"). */
   actionAccent?: boolean;
-  /** The first header under a large title sits closer. */
   first?: boolean;
 }
 
-/**
- * A section's header (design brief §5.3; mockup `.sh`): New York 21 with an
- * optional count, caption and "See all". 26 pt above, 12 below.
- */
 export function SectionHeader({
   title,
   count,

@@ -2,13 +2,11 @@ import { Slot, Stack } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { Platform } from "react-native";
 
-// Opens on Programs. Expo Router 58 dropped initialRouteName; without an
-// anchor the tabs open on the first route by name, Channels.
+// Opens on Programs; without an anchor the tabs open on the first by name, Channels.
 export const unstable_settings = { anchor: "programs" };
 
 const Layout = () => {
-  // On TV, skip the Material Top Tab Navigator and render children directly
-  // The TV version handles its own tab navigation internally
+  // The TV page draws its own tabs.
   if (Platform.isTV) {
     return (
       <>

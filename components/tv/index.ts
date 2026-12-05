@@ -1,18 +1,14 @@
-// Hooks
 export type {
   UseTVFocusAnimationOptions,
   UseTVFocusAnimationReturn,
 } from "./hooks/useTVFocusAnimation";
 export { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
-// Settings components (re-export from settings/)
 export * from "./settings";
-// Item content components
 export type { TVActorCardProps } from "./TVActorCard";
 export { TVActorCard } from "./TVActorCard";
 export type { TVBackdropProps } from "./TVBackdrop";
 export { TVBackdrop } from "./TVBackdrop";
 export { TVBelowTabBar, useTVBelowTabBarContentTop } from "./TVBelowTabBar";
-// Core components
 export type { TVButtonProps } from "./TVButton";
 export { TVButton } from "./TVButton";
 export type { TVCancelButtonProps } from "./TVCancelButton";
@@ -23,7 +19,6 @@ export type { TVCastSectionProps } from "./TVCastSection";
 export { TVCastSection } from "./TVCastSection";
 export type { TVCollectionsSectionProps } from "./TVCollectionsSection";
 export { TVCollectionsSection } from "./TVCollectionsSection";
-// Player control components
 export type { TVControlButtonProps } from "./TVControlButton";
 export { TVControlButton } from "./TVControlButton";
 export type { TVFavoriteButtonProps } from "./TVFavoriteButton";
@@ -60,7 +55,5 @@ export type { TVTabButtonProps } from "./TVTabButton";
 export { TVTabButton } from "./TVTabButton";
 export type { TVTechnicalDetailsProps } from "./TVTechnicalDetails";
 export { TVTechnicalDetails } from "./TVTechnicalDetails";
-// Subtitle sheet components
-// User switching
 export type { TVUserCardProps } from "./TVUserCard";
 export { TVUserCard } from "./TVUserCard";

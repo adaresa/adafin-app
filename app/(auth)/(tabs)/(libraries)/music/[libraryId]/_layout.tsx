@@ -6,8 +6,7 @@ import { MusicLibraryIdContext } from "@/features/music/MusicLibraryContext";
 const TAB_LABEL_FONT_SIZE = 13;
 const TAB_ITEM_HORIZONTAL_PADDING = 12;
 
-// Opens on Suggestions. Expo Router 58 dropped initialRouteName; without an
-// anchor the tabs open on the first route by name, Albums.
+// Opens on Suggestions; without an anchor the tabs open on the first by name, Albums.
 export const unstable_settings = { anchor: "suggestions" };
 
 const Layout = () => {

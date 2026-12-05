@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Easing,
   ScrollView,
   StyleSheet,
   TVFocusGuideView,
@@ -15,6 +14,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { TVButton, TVOptionSelector } from "@/components/tv";
 import type { TVOptionItem } from "@/components/tv/TVOptionSelector";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { canRequestForOthers, requestTagIds } from "@/features/seerr/requests";
 import { rootFolderLabel } from "@/features/seerr/rootFolder";
@@ -40,10 +40,9 @@ export default function TVRequestModalPage() {
   const { seerrApi, seerrUser, requestMedia } = useSeerr();
 
   const [isReady, setIsReady] = useState(false);
-  // Only what the user changes: the media itself comes from the request body
-  // the modal was opened with. No user named until one is picked: Seerr
-  // refuses a request naming one, even the caller's own, from anyone who may
-  // not request for others.
+  // Only what the user changes; the media comes from the request body. No user
+  // until one is picked: Seerr refuses a request naming one, even the caller's,
+  // from anyone who may not request for others.
   const [requestOverrides, setRequestOverrides] = useState<
     Partial<MediaRequestBody>
   >({});
@@ -57,26 +56,12 @@ export default function TVRequestModalPage() {
   const sheetTranslateY = useRef(new Animated.Value(200)).current;
   const submission = useRef(createSubmission()).current;
 
-  // Animate in on mount
   useEffect(() => {
     submission.show();
     overlayOpacity.setValue(0);
     sheetTranslateY.setValue(200);
 
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
 
     const timer = setTimeout(() => setIsReady(true), 100);
     return () => {
@@ -152,7 +137,6 @@ export default function TVRequestModalPage() {
     );
   }, [defaultServiceDetails]);
 
-  // Option builders
   const qualityProfileOptions: TVOptionItem<number>[] = useMemo(
     () =>
       defaultServiceDetails?.profiles.map((profile) => ({
@@ -205,7 +189,6 @@ export default function TVRequestModalPage() {
     );
   }, [defaultServiceDetails?.tags, defaultTags, requestOverrides.tags]);
 
-  // Selected display values
   const selectedProfileName = useMemo(() => {
     const profile = defaultServiceDetails?.profiles.find(
       (p) => p.id === (requestOverrides.profileId || defaultProfile?.id),
@@ -241,7 +224,6 @@ export default function TVRequestModalPage() {
     return user?.displayName || seerrUser?.displayName || t("seerr.select");
   }, [users, requestOverrides.userId, seerrUser, t]);
 
-  // Handlers
   const handleProfileChange = useCallback((profileId: number) => {
     setRequestOverrides((prev) => ({ ...prev, profileId }));
     setActiveSelector(null);
@@ -420,7 +402,6 @@ export default function TVRequestModalPage() {
         </BlurView>
       </Animated.View>
 
-      {/* Sub-selectors */}
       <TVOptionSelector
         visible={activeSelector === "profile"}
         title={t("seerr.quality_profile")}
@@ -451,19 +432,7 @@ export default function TVRequestModalPage() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    width: "100%",
-  },
-  blurContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    overflow: "hidden",
-  },
+  ...tvSheetStyles,
   content: {
     paddingTop: 24,
     paddingBottom: 50,

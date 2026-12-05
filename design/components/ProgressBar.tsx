@@ -12,23 +12,14 @@ import { duration, easing } from "../motion";
 import { sizes } from "../space";
 
 export interface ProgressBarProps {
-  /** 0–1. */
   fraction: number;
-  /** Drawn over artwork: a lighter track. */
   onImage?: boolean;
-  /**
-   * Set for a bar that stands alone; a bar inside a card is part of the
-   * card's own label and stays hidden from VoiceOver.
-   */
+  /** Only for a bar that stands alone; a bar inside a card is part of the card's label. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * The one progress bar (design brief §4.3): 3 pt, accent on 18% white. It
- * appears at its value and fills from the old value when the value changes;
- * under Reduce Motion it jumps.
- */
+/** Fills from the old value when the value changes; under Reduce Motion it jumps. */
 export function ProgressBar({
   fraction,
   onImage,

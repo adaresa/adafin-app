@@ -19,7 +19,6 @@ export interface TVSeriesSeasonCardProps {
   imageUrl: string | null;
   onPress: () => void;
   hasTVPreferredFocus?: boolean;
-  /** Setter function for the ref (for focus guide destinations) */
   refSetter?: (ref: ViewInstance | null) => void;
 }
 
@@ -35,7 +34,6 @@ export const TVSeriesSeasonCard: React.FC<TVSeriesSeasonCardProps> = ({
   const sizes = useScaledTVSizes();
   const [focused, setFocused] = useState(false);
 
-  // Scale animation for focus
   const scale = useRef(new Animated.Value(1)).current;
   const animateTo = (value: number) =>
     Animated.timing(scale, {

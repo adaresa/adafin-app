@@ -16,17 +16,12 @@ import { useStudioItems } from "@/hooks/useStudioItems";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { scaleSize } from "@/utils/scaleSize";
 
-// The room every TV page leaves above and below its content, and under a
-// page's heading.
+// The room every TV page leaves above and below its content, and under its heading.
 const TOP_PADDING = 100;
 const BOTTOM_PADDING = 60;
 const HEADING_GAP = 40;
 
-/**
- * A studio's movies and series on the TV: its name, then the posters in a
- * grid that grows as it is scrolled. The grid wraps in a ScrollView rather
- * than a FlatList with columns, which sizes its cells unevenly.
- */
+// ScrollView + wrap, not a FlatList with columns, which sizes its cells unevenly.
 export const TVStudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -36,10 +31,8 @@ export const TVStudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
   const { showItemActions } = useTVItemActionModal();
   const { studio, items, isLoading, loadMore } = useStudioItems(studioId);
 
-  // The next page is asked for as the grid is scrolled, and a page that does
-  // not fill the screen cannot be: at the smallest poster size one page of
-  // posters fits on it. So a grid that is not taller than the screen asks by
-  // itself, a page at a time, until it is or there is nothing left.
+  // Pages load as the grid scrolls, and one page of the smallest posters fits on screen: a grid no
+  // taller than the screen asks for the next page itself until it is or nothing is left.
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   useEffect(() => {
@@ -106,8 +99,7 @@ export const TVStudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
               key={item.Id}
               item={item}
               orientation='vertical'
-              // The grid is the only focusable zone, so its first poster
-              // takes the initial focus.
+              // The grid is the only focusable zone, so its first poster takes the initial focus.
               hasTVPreferredFocus={index === 0}
               onPress={() =>
                 router.push(getItemNavigation(item, "(search)") as any)

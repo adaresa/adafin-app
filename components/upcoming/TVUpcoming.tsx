@@ -22,11 +22,10 @@ import type { AirDayGroup } from "@/utils/upcomingEpisodes";
 const TOP_PADDING = scaleSize(100);
 
 type Props = {
-  /** Library to list. Every library when left out. */
+  /** Every library when left out. */
   parentId?: string;
 };
 
-/** Upcoming episodes on TV: one focusable row of episodes per air day. */
 export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -39,9 +38,8 @@ export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
   const { dayLabel, timeLabel } = useEpisodeAirLabels();
   const padding = insets.left + sizes.padding.horizontal;
   const headingSize = typography.heading;
-  // The first card asks for the focus once, when the screen opens. The list
-  // unmounts the rows far from view, and a refetch can change the first day:
-  // a first card that mounts later must not pull the focus back to the top.
+  // The first card takes the focus once: rows far from view unmount and a
+  // refetch can change the first day, and neither may pull the focus back.
   const [focusGiven, setFocusGiven] = useState(false);
 
   const renderGroup = useCallback(

@@ -1,9 +1,4 @@
-/**
- * Columns of a poster grid on a phone or a tablet, from the window's width. The
- * library, collection and watchlist pages share it, so each picks a new count
- * when the window changes (a rotation, split view). TV lays its grids out
- * itself.
- */
+/** Poster grid columns on a phone or tablet, from the window's width. TV lays out its own. */
 export const posterGridColumns = (windowWidth: number): number => {
   if (windowWidth < 300) return 2;
   if (windowWidth < 500) return 3;

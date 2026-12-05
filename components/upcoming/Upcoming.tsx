@@ -15,7 +15,6 @@ type Props = {
   parentId?: string;
 };
 
-/** Upcoming episodes, one row per air day. The TV screen is `TVUpcoming`. */
 export const Upcoming: React.FC<Props> = ({ parentId }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();

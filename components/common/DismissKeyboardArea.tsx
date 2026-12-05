@@ -11,12 +11,7 @@ interface DismissKeyboardAreaProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Closes the keyboard on a tap on an empty part of its area. A number pad has
- * no return key, so a tap beside the field is how it goes away. Buttons and
- * fields inside keep their own presses; a disabled button takes none, so a tap
- * on one closes the keyboard too.
- */
+/** A tap on an empty part closes the keyboard (a number pad has no return key). */
 export const DismissKeyboardArea: React.FC<DismissKeyboardAreaProps> = ({
   children,
   style,

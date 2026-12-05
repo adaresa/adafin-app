@@ -20,9 +20,7 @@ export const ItemContentSkeletonTV: React.FC = () => {
         paddingHorizontal: insets.left + scaleSize(80),
       }}
     >
-      {/* Left side - Content placeholders */}
       <View style={{ flex: 1 }}>
-        {/* Logo placeholder */}
         <View
           style={{
             height: scaleSize(150),
@@ -33,7 +31,6 @@ export const ItemContentSkeletonTV: React.FC = () => {
           }}
         />
 
-        {/* Metadata badges row */}
         <View
           style={{
             flexDirection: "row",
@@ -67,7 +64,6 @@ export const ItemContentSkeletonTV: React.FC = () => {
           />
         </View>
 
-        {/* Genres placeholder */}
         <View
           style={{
             flexDirection: "row",
@@ -101,8 +97,7 @@ export const ItemContentSkeletonTV: React.FC = () => {
           />
         </View>
 
-        {/* Overview placeholder - the real layout renders the overview above
-            the action row, so keep the same order here to avoid a shift on load */}
+        {/* Overview above the action row, as the real layout, so nothing shifts on load */}
         <View
           style={{
             maxWidth: windowWidth * TV_DETAIL_OVERVIEW_MAX_WIDTH_RATIO,
@@ -137,8 +132,6 @@ export const ItemContentSkeletonTV: React.FC = () => {
           />
         </View>
 
-        {/* Action buttons placeholder - Play + favorite, matching the real
-            layout's action row that sits below the overview */}
         <View
           style={{
             flexDirection: "row",
@@ -164,7 +157,6 @@ export const ItemContentSkeletonTV: React.FC = () => {
         </View>
       </View>
 
-      {/* Right side - Poster placeholder */}
       <View
         style={{
           width: windowWidth * TV_DETAIL_POSTER_WIDTH_RATIO,

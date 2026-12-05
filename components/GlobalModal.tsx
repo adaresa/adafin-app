@@ -8,15 +8,7 @@ import { useWindowDimensions } from "react-native";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
-/**
- * GlobalModal Component
- *
- * This component renders a global bottom sheet modal that can be controlled
- * from anywhere in the app using the useGlobalModal hook.
- *
- * Place this component at the root level of your app (in _layout.tsx)
- * after BottomSheetModalProvider.
- */
+// Mounted at the root, after BottomSheetModalProvider; driven by useGlobalModal.
 export const GlobalModal = () => {
   const { hideModal, modalState, modalRef, isVisible } = useGlobalModal();
   // Derived here rather than passed in by callers: this component re-renders on
@@ -62,7 +54,6 @@ export const GlobalModal = () => {
     },
   };
 
-  // Merge default options with provided options
   const modalOptions = { ...defaultOptions, ...modalState.options };
 
   return (
@@ -77,11 +68,8 @@ export const GlobalModal = () => {
       enablePanDownToClose={modalOptions.enablePanDownToClose}
       enableContentPanningGesture={modalOptions.enableContentPanningGesture}
       enableDismissOnClose
-      // Left at gorhom's defaults on purpose. `adjustResize` only means
-      // something when the window actually resizes for the keyboard, and this
-      // app draws edge to edge, so it never does — setting it drove the sheet
-      // down behind the keyboard instead. Sheets with inputs scroll their own
-      // content out of the way (see CustomHeaderSheet).
+      // gorhom's defaults on purpose: the app draws edge to edge, so the window never resizes for the
+      // keyboard and `adjustResize` pushed the sheet behind it. Sheets with inputs scroll their content.
       keyboardBlurBehavior='restore'
       stackBehavior='push'
       style={{ zIndex: 1000 }}

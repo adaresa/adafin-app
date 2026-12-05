@@ -7,24 +7,16 @@ import { TideIcon } from "./TideIcon";
 import { TideText } from "./TideText";
 import { Wave } from "./Wave";
 
-/** The wave's width in an empty state, and at the end of a feed. */
 const EMPTY_WAVE_WIDTH = 72;
 const END_WAVE_WIDTH = 54;
 
 export interface EmptyStateProps {
   title: string;
   message?: string;
-  /** One way forward: "Browse the library", "Open Downloads". */
   action?: { label: string; onPress: () => void };
-  /** Offline: the offline glyph over the wave. */
   offline?: boolean;
 }
 
-/**
- * An empty or offline screen (design brief §5.5; mockup's wave): the wave,
- * a serif title, one line, and at most one action. Centred in the space it
- * is given.
- */
 export function EmptyState({
   title,
   message,
@@ -61,7 +53,6 @@ export function EmptyState({
   );
 }
 
-/** The offline state with its own words and the way to Downloads. */
 export function OfflineState({
   onOpenDownloads,
 }: {
@@ -85,7 +76,6 @@ export function OfflineState({
   );
 }
 
-/** The end of a feed: the wave and "You're up to date" (mockup `.wave-end`). */
 export function FeedEnd({ label }: { label?: string }) {
   const { t } = useTranslation();
   return (

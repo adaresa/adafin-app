@@ -9,22 +9,13 @@ import {
 import type { ServerUrlResolverState } from "@/hooks/useServerUrlResolver";
 import { Text } from "./Text";
 
-/**
- * Compact status line for the server-URL resolver, for screens whose layout
- * (e.g. ListItem rows) doesn't fit the full `ServerUrlField`. Renders nothing
- * while idle.
- */
+// For layouts (ListItem rows) that don't fit the full `ServerUrlField`. Renders nothing while idle.
 export function ServerUrlStatusText({
   state,
   style,
 }: {
   state: ServerUrlResolverState;
-  /**
-   * Spacing from the caller. NativeWind resolves a `className` written on
-   * this component into `style` before the props get here, so `style` is the
-   * one to read: reading `className` left every caller's margin and padding
-   * unapplied.
-   */
+  /** NativeWind turns a `className` on this component into `style` before it gets here: read `style`. */
   style?: StyleProp<ViewStyle & TextStyle>;
   className?: string;
 }) {

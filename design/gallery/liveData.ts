@@ -3,10 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 
-/**
- * The signed-in server's resume, next up and latest items, for the gallery's
- * live cards and the glass demo's backdrop. One query, shared by both.
- */
+/** One query shared by the gallery's live cards and the glass demo's backdrop. */
 export const useGalleryVideo = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);

@@ -3,7 +3,6 @@ import { Platform } from "react-native";
 import { StudioPage } from "@/components/studios/StudioPage";
 import { TVStudioPage } from "@/components/studios/TVStudioPage";
 
-// The requests behind this screen are covered by utils/jellyfin/search.test.ts.
 export default function StudioRoute() {
   const { studioId } = useLocalSearchParams() as { studioId: string };
 

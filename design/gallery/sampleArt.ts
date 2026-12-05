@@ -1,15 +1,10 @@
-/**
- * Made-up artwork for the gallery, in the spirit of the mockups' generated
- * art: a gradient, one motif and, on posters, the title. Every title is
- * invented. Drawn as SVG data URIs so the gallery needs no server.
- */
+/** Made-up gallery artwork as SVG data URIs, so the gallery needs no server. */
 
 export type Motif = "sun" | "waves" | "moon" | "circles" | "glow" | "stripes";
 
 export interface SampleTitle {
   title: string;
   motif: Motif;
-  /** Deep, mid, highlight. */
   colors: [string, string, string];
   serif?: boolean;
 }
@@ -114,7 +109,6 @@ const motifShapes = (
 const escapeXml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** A poster (2:3) or still (16:9) for a sample title, as a data URI. */
 export const sampleArt = (
   sample: SampleTitle,
   shape: "poster" | "wide",

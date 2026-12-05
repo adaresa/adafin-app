@@ -186,7 +186,6 @@ const VideoStreamInfo = ({ source }: { source?: MediaSourceInfo }) => {
 
   const frameRate = getStreamFrameRate(videoStream);
 
-  // Dolby Vision video check
   const isDolbyVision =
     videoStream.VideoRangeType === "DOVI" ||
     videoStream.DvVersionMajor != null ||

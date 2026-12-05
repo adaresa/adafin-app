@@ -8,6 +8,7 @@ import { RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { MusicScreenLoader } from "@/components/music/MusicDetail";
 import { MusicAlbumRowCard } from "@/features/music/MusicAlbumRowCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -66,11 +67,7 @@ export default function AlbumsScreen() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isLoading) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Loader />
-      </View>
-    );
+    return <MusicScreenLoader />;
   }
 
   if (albums.length === 0) {

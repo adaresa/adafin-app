@@ -28,7 +28,6 @@ export const AddToWatchlist: FC<Props> = ({ item, ...props }) => {
     sheetRef.current?.open(item);
   }, [item]);
 
-  // Don't render if Streamystats is not enabled
   if (!streamystatsEnabled) return null;
 
   return (

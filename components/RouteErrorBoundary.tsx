@@ -3,13 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text, View } from "react-native";
 
-/**
- * Fallback UI for render-phase crashes, exported as `ErrorBoundary` from
- * route layouts so expo-router mounts it instead of a blank screen. Kept
- * free of app providers and styling systems (plain RN primitives, inline
- * styles, no TVTypography) so it still renders when the crash happened
- * inside a provider or the style pipeline itself.
- */
+// expo-router mounts this instead of a blank screen. Plain RN and inline styles, no providers or
+// TVTypography, so it still renders when a provider or the style pipeline crashed.
 export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);

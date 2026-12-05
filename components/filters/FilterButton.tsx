@@ -19,7 +19,6 @@ interface FilterButtonProps<T> extends ViewProps {
 // One or the other: a chip given neither would render and never open.
 type FilterSource<T> =
   | { queryFn: (params: any) => Promise<any>; options?: undefined }
-  // Options the caller already holds. The query is skipped.
   | { options: T[]; queryFn?: undefined };
 
 export const FilterButton = <T,>({
@@ -59,8 +58,7 @@ export const FilterButton = <T,>({
         multiple={multiple}
         onClose={hideModal}
       />,
-      // No snap points: the sheet grows with its options and stops at the
-      // shared ceiling, so a two-entry sort order opens small.
+      // No snap points: the sheet grows up to the shared ceiling, so a short list opens small.
     );
   };
 

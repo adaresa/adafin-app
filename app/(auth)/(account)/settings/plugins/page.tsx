@@ -13,7 +13,6 @@ export default function PluginsPage() {
   const { refreshStreamyfinPluginSettings } = useSettings();
 
   const handleRefreshFromServer = useCallback(async () => {
-    // Returns undefined when the API call fails (handled internally).
     const refreshed = await refreshStreamyfinPluginSettings();
     if (refreshed) {
       toast.success(t("home.settings.plugins.streamystats.toasts.refreshed"));
@@ -38,8 +37,6 @@ export default function PluginsPage() {
       >
         <PluginSettings />
 
-        {/* Pulls the centralised Streamyfin plugin settings for every plugin,
-            so it lives on the plugins index rather than inside Streamystats. */}
         <TouchableOpacity
           onPress={handleRefreshFromServer}
           className='py-3 rounded-xl bg-neutral-800'

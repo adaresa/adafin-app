@@ -5,13 +5,11 @@ import {
 } from "@/constants/LiveTVGuide";
 import { Text } from "../common/Text";
 
-/** The guide's hours, from `startTime` to midnight. */
 export const HourHeader = ({
   height,
   startTime,
 }: {
   height: number;
-  /** The first hour shown, the same the channel rows count from. */
   startTime: number;
 }) => {
   const hours = guideHours(startTime);
@@ -44,11 +42,8 @@ const HourCell = ({ hour }: { hour: Date }) => (
   </View>
 );
 
-/**
- * The guide's hours from `startTime` to the next local midnight, one elapsed
- * hour apart, as the rows place programs. Stepping the local hour instead, a
- * spring-forward day showed 3:00 twice and the header ran an hour off them.
- */
+// One elapsed hour apart up to the next local midnight, as the rows place programs: stepping the
+// local hour showed 3:00 twice on a spring-forward day.
 export const guideHours = (startTime: number): Date[] => {
   const midnight = new Date(startTime);
   midnight.setHours(24, 0, 0, 0);

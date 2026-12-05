@@ -14,11 +14,8 @@ interface Props {
   title: string;
 }
 
-/**
- * The library page's official ratings chip. It reads the ratings itself, not
- * through the filter bar: the bar is rebuilt whenever one of its inputs
- * changes, so the ratings arriving there remounted every chip in it.
- */
+// Reads the ratings itself, not through the filter bar: the bar is rebuilt when an input changes,
+// so ratings arriving there remounted every chip.
 export const OfficialRatingsFilterButton = ({
   libraryId,
   collectionType,

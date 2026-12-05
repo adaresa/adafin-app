@@ -16,7 +16,7 @@ import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 
 export interface QueueRow {
-  /** Unique within the list, and stable while the row moves. */
+  /** Stable while the row moves. */
   key: string;
   title: string;
   subtitle?: string;
@@ -26,58 +26,36 @@ export interface QueueRow {
 interface Props {
   rows: QueueRow[];
   currentIndex: number;
-  /** Square album art, or a 2:3 poster. */
   artwork?: "square" | "poster";
-  /** Shown where a row has no image, and on the row that is playing. */
   icon: keyof typeof Ionicons.glyphMap;
   header?: string;
   emptyText: string;
-  /**
-   * Off when something around the list already scrolls (a sheet, a screen).
-   * The list then lays out every row and leaves the scrolling to its parent,
-   * which is the one nesting React Native accepts for a virtualized list.
-   */
+  /** Off inside a parent that scrolls: every row is laid out and the parent scrolls,
+   * the one nesting React Native accepts for a virtualized list. */
   scrollable?: boolean;
-  /** Rows show but ignore presses: a request is pending or the list is stale. */
   disabled?: boolean;
-  /** Whether the playing row can be removed. Music cannot drop its own track. */
+  /** Music cannot drop its own track. */
   canRemoveCurrent?: boolean;
-  /**
-   * Off when rows cannot be moved or removed, as while a Cast receiver plays
-   * the music queue: the rows then show no handle and no remove button.
-   */
+  /** Off while rows cannot change, as while a Cast receiver plays the music queue. */
   editable?: boolean;
   testID?: string;
   onPressRow: (index: number) => void;
   onRemoveRow: (index: number) => void;
   onMoveRow: (from: number, to: number) => void;
-  /**
-   * Whether a row is being dragged. For a parent that scrolls: it has to
-   * stand still meanwhile, or on iOS its own pan takes the drag.
-   */
+  /** A scrolling parent must stand still meanwhile, or on iOS its own pan takes the drag. */
   onDragActiveChange?: (active: boolean) => void;
 }
 
 const ACCENT = "#9334E9";
-/**
- * A drag starts on the handle at once: the rest of a row stays free to
- * scroll and to be pressed, in a list that scrolls itself as in a sheet.
- */
+/** The drag starts on the handle at once, so the rest of the row stays free to scroll and press. */
 const HANDLE_DRAG_DELAY_MS = 0;
 
-// Module level: drax resets the rows whenever this changes, which during a
-// drag throws back the rows it has moved.
+// Module level: drax resets the rows when this changes, mid-drag too.
 const rowKey = (row: QueueRow) => row.key;
 
-/**
- * drax maps the finger with the provider's screen position, measured when
- * the provider lays out only. In a sheet that scrolls, the provider moves
- * without a layout and a drag lands off by the distance scrolled, so a touch
- * on the handle measures it again, before the pan activates.
- *
- * The handle sits beside the row's touchable, not in it: the pan does not
- * take a tap, which would otherwise press the row.
- */
+/** drax measures the provider's position on layout only, so in a scrolling sheet a
+ * drag lands off by the distance scrolled: a touch on the handle measures it again.
+ * The handle sits beside the row's touchable so a tap does not press the row. */
 const QueueHandle: React.FC = () => {
   const { rootViewRef, rootOffsetSV } = useDraxContext();
   const measureRoot = useCallback(() => {
@@ -98,10 +76,7 @@ const QueueHandle: React.FC = () => {
   );
 };
 
-/**
- * A queue as the music player shows it: artwork, title and subtitle, a drag
- * handle to reorder and a button to remove. Shared with the SyncPlay queue.
- */
+/** The music queue, shared with SyncPlay's: drag to reorder, a button to remove. */
 export const DraggableQueueList: React.FC<Props> = ({
   rows,
   currentIndex,
@@ -143,14 +118,12 @@ export const DraggableQueueList: React.FC<Props> = ({
       if (fromIndex !== toIndex) onMoveRow(fromIndex, toIndex);
     },
     onDragStart: () => setDragging(true),
-    // The list hears only of a drop inside it; the dragged row's own end,
-    // below, covers one outside.
+    // The list hears only of a drop inside it; the row's own end covers one outside.
     onDragEnd: endDrag,
   });
 
-  // drax renders its own copy of the rows, which a drop the parent accepts
-  // leaves in the old order (it moves them with transforms): a rendered row
-  // finds its place in the queue by key, not by where drax renders it.
+  // drax leaves its rendered copy in the old order after a drop, so a row finds its
+  // queue index by key, not by where drax renders it.
   const indexByKey = useMemo(
     () => new Map(rows.map((item, index) => [item.key, index])),
     [rows],
@@ -188,7 +161,6 @@ export const DraggableQueueList: React.FC<Props> = ({
               testID={testID ? `${testID}-row-${item.key}` : undefined}
               onPress={() => index >= 0 && onPressRow(index)}
               disabled={disabled}
-              // Without a handle, the row keeps the margin the handle gave it.
               className={`flex-1 flex-row items-center py-3 pr-4 ${editable ? "" : "pl-4"}`}
             >
               <View
@@ -197,7 +169,7 @@ export const DraggableQueueList: React.FC<Props> = ({
                 }`}
               >
                 {item.imageUrl ? (
-                  // A recycled row kept the cover it had, the previous queue's after a cast handed the queue back.
+                  // A recycled row keeps its cover, the previous queue's after a cast hands it back.
                   <ArtworkImage
                     source={{ uri: item.imageUrl }}
                     style={{ width: "100%", height: "100%" }}
@@ -276,9 +248,6 @@ export const DraggableQueueList: React.FC<Props> = ({
   );
 
   if (!scrollable) {
-    // Inside something else that scrolls: every row is laid out here and
-    // the parent scrolls, so a swipe on a row (off its handle) moves the
-    // parent, and the queue never hides what comes after it.
     return (
       <DraxProvider>
         <SortableContainer sortable={sortable} scrollRef={columnRef}>

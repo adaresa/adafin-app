@@ -29,10 +29,6 @@ const INTEGRATIONS: { key: IntegrationKey; label: string }[] = [
   { key: "marlin", label: "Marlin Search" },
 ];
 
-/**
- * TV settings section for custom proxy auth headers — Jellyfin plus each
- * integration, matching what the mobile network and plugin screens expose.
- */
 export function TVCustomHeadersSection({
   serverUrl,
 }: {

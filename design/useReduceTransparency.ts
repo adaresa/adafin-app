@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 
-/**
- * Whether iOS's Reduce Transparency is on (design brief §5.6: glass becomes
- * solid). Android has no such setting, so it is always false there.
- */
+/** Android has no Reduce Transparency setting, so it is always false there. */
 export const useReduceTransparency = (): boolean => {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {

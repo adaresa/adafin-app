@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Easing,
   ScrollView,
   StyleSheet,
   TVFocusGuideView,
@@ -13,6 +12,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { TVButton, TVOptionCard } from "@/components/tv";
 import { TVSettingsTextInput } from "@/components/tv/settings/TVSettingsTextInput";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { IssueType, IssueTypeName } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
@@ -31,11 +31,7 @@ const ISSUE_TYPES = [
   IssueType.OTHER,
 ];
 
-/**
- * The TV's report issue sheet, as the phone's (a title's page): the kind of
- * issue, what is wrong, and Seerr files it against the title. Like the phone,
- * it asks for both before it sends.
- */
+/** The TV's report issue sheet: the kind of issue and what is wrong, both required. */
 export default function TVIssueModal() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -53,20 +49,7 @@ export default function TVIssueModal() {
 
   useEffect(() => {
     submission.show();
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
     // Leaves no title behind for the next sheet, and no answer to come.
     return () => {
       submission.dismiss();
@@ -196,11 +179,7 @@ export default function TVIssueModal() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
+  overlay: tvSheetStyles.overlay,
   sheet: {
     borderTopLeftRadius: scaleSize(24),
     borderTopRightRadius: scaleSize(24),

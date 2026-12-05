@@ -12,20 +12,15 @@ import {
 } from "@/providers/JellyfinProvider";
 import { writeErrorLog } from "@/utils/log";
 
-/**
- * Post-login save-account prompt. Login flows (password or Quick Connect)
- * only flag the intent via pendingAccountSaveAtom; the protection picker
- * shows here, AFTER the session is authorized — the login screen itself
- * unmounts as soon as the user is set, so it can't host the modal.
- */
+// Login flows only set pendingAccountSaveAtom; the picker shows here, after authorization, because
+// the login screen unmounts as soon as the user is set.
 export const PendingAccountSaveModal: React.FC = () => {
   const [pending, setPending] = useAtom(pendingAccountSaveAtom);
   const user = useAtomValue(userAtom);
   const { saveCurrentAccount } = useJellyfin();
   const { t } = useTranslation();
 
-  // A logout before answering drops the intent — it must not resurface on
-  // the next (possibly different) login.
+  // A logout before answering drops the intent, so it can't resurface on the next login.
   useEffect(() => {
     if (!user && pending) setPending(null);
   }, [user, pending, setPending]);

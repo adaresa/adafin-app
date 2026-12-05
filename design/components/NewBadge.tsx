@@ -4,11 +4,7 @@ import { radii } from "../space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "../type";
 import { TideText } from "./TideText";
 
-/**
- * The one "N new" capsule (design brief §4.2), for new episodes and new
- * chapters alike. Its text is part of the card's label, so it is hidden from
- * VoiceOver here.
- */
+/** Its text is part of the card's label, so it is hidden from VoiceOver here. */
 export function NewBadge({ label }: { label: string }) {
   return (
     <View

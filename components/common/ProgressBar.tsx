@@ -6,10 +6,7 @@ interface ProgressBarProps {
   item: BaseItemDto;
 }
 
-/**
- * How far through an item the user is, 0-100. A live TV program has no watch
- * state, so it reports how much of its air time has elapsed instead.
- */
+// 0-100; a live TV program has no watch state, so it reports how much of its air time has elapsed.
 export const getItemProgressPercentage = (item: BaseItemDto): number => {
   if (item.Type === "Program") {
     if (!item.StartDate || !item.EndDate) {

@@ -7,13 +7,8 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Presents the item action sheet for as long as it is mounted, then calls
- * `onClose`. The sheet's hooks are bound to a single item, so a caller that
- * only knows which item was long-pressed at runtime — a native list handing
- * back an id — mounts this with `key={item.Id}` instead of rendering a
- * TouchableItemRouter per row.
- */
+// The sheet's hooks are bound to one item, so a list that only knows the long-pressed id
+// at runtime mounts this with `key={item.Id}`.
 export const ItemActionSheetHost: React.FC<Props> = ({ item, onClose }) => {
   const showActionSheet = useItemActionSheet(item);
   // Present once per mount: the callback identity changes as the item's

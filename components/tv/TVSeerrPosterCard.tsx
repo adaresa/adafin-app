@@ -23,13 +23,7 @@ export interface TVSeerrPosterCardProps {
   hasTVPreferredFocus?: boolean;
 }
 
-/**
- * Seerr movie/TV poster rendered through the standard TVPosterCard so
- * search and discover share the interface-wide focus style instead of a
- * bespoke glow. The TMDB result is adapted to a minimal BaseItemDto, and
- * Seerr's own badges sit over the poster, as on the phone: the type at the
- * top left, where the title stands at the top right.
- */
+/** A Seerr result drawn through TVPosterCard for the shared focus style, with Seerr's badges over the poster as on the phone. */
 export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
   item,
   onPress,

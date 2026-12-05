@@ -9,19 +9,16 @@ import { useCastCrew, useCreditLines } from "@/hooks/useCastCrew";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVFilterButton } from "./TVFilterButton";
 
-// The least of the row the cast names accept before wrapping under the
-// credits lines.
+// The least of the row the cast names accept before wrapping under the credits lines.
 const CAST_MIN_ROW_SHARE = "40%";
 
 export interface TVCastCrewTextProps {
-  /** Everyone credited on the item; the credits lines are picked from it. */
   people?: BaseItemPerson[] | null;
   /** Opens a person. Without it the names are plain text, as when offline. */
   onPersonPress?: (personId: string) => void;
   /** Keeps the remote off the names, as while a modal covers the page. */
   disabled?: boolean;
   style?: ViewStyle;
-  /** Show the cast text line when visual cast cards are not shown. */
   showCast?: boolean;
 }
 
@@ -107,8 +104,7 @@ export const TVCastCrewText: React.FC<TVCastCrewTextProps> = React.memo(
           </View>
         ))}
         {showCastLine && (
-          // A basis rather than flex: 1, which on a wrapping row would squeeze
-          // the names into whatever sliver the credits lines leave over.
+          // A basis, not flex: 1, which on a wrapping row squeezes the names into the leftover sliver.
           <View
             style={{
               flexGrow: 1,
@@ -137,10 +133,8 @@ export const TVCastCrewText: React.FC<TVCastCrewTextProps> = React.memo(
         >
           {t("item_card.cast_and_crew")}
         </Text>
-        {/* The names sit at the left edge, under rows that scroll sideways:
-            the guide spans the page so focus coming down from anywhere in
-            such a row lands on the first name instead of finding nothing.
-            Without a name to focus it would be a dead end for the remote. */}
+        {/* The guide spans the page so focus coming down from anywhere in a sideways row above lands on
+            the first name; without a name to focus it would be a dead end. */}
         {hasLinks ? (
           <TVFocusGuideView autoFocus={!disabled} style={linesStyle}>
             {lines}

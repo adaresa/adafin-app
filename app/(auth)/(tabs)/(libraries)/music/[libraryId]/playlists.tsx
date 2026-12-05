@@ -12,6 +12,10 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import {
+  MusicScreenLoader,
+  musicLibraryGate,
+} from "@/components/music/MusicDetail";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { MusicPlaylistCard } from "@/features/music/MusicPlaylistCard";
@@ -103,35 +107,13 @@ export default function PlaylistsScreen() {
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  if (!api || !user?.Id) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Loader />
-      </View>
-    );
-  }
-
-  if (!libraryId) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black px-6'>
-        <Text className='text-neutral-500 text-center'>
-          {t("music.missing_library_id")}
-        </Text>
-      </View>
-    );
-  }
+  const gate = musicLibraryGate(!!api && !!user?.Id, libraryId, t);
+  if (gate) return gate;
 
   // Only show loading if we have no cached data to display
-  if (isLoading && playlists.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Loader />
-      </View>
-    );
-  }
+  if (isLoading && playlists.length === 0) return <MusicScreenLoader />;
 
-  // Only show error if we have no cached data to display
-  // This allows offline access to previously cached playlists
+  // Cached data wins over an error, so the list works offline.
   if (isError && playlists.length === 0) {
     return (
       <View className='flex-1 justify-center items-center bg-black px-6'>

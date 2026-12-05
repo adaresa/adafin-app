@@ -9,18 +9,12 @@ import { TideText } from "./TideText";
 export interface ChipProps {
   label: string;
   icon?: TideIconName;
-  /** A filter that is on. */
   selected?: boolean;
   onPress?: () => void;
   /** What a tap does, when the label alone does not say ("Sort order"). */
   accessibilityHint?: string;
 }
 
-/**
- * A chip (design brief §2.1, mockup `.pill`): a 34 pt capsule with a
- * hairline outline, for Watch's and Read's shortcuts and filters. Selected,
- * it fills with accentSoft and its text turns accent.
- */
 export function Chip({
   label,
   icon,

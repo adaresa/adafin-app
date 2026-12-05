@@ -6,15 +6,11 @@ const VIEW_WIDTH = 60;
 const VIEW_HEIGHT = 17;
 
 export interface WaveProps {
-  /** Drawn width; the height follows. */
   width?: number;
   color?: string;
 }
 
-/**
- * The brand motif (design brief §5.5): the logo's two waves as a 1.6 pt line,
- * the second one fainter. At most once per screen, never on artwork.
- */
+/** The brand motif: at most once per screen, never on artwork. */
 export function Wave({ width = VIEW_WIDTH, color = tide.text3 }: WaveProps) {
   return (
     <Svg

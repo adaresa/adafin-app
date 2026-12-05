@@ -7,13 +7,8 @@ import { TideIcon, type TideIconName } from "./TideIcon";
 import { TideText } from "./TideText";
 
 /**
- * - `primary`: the one action of a page, 50 pt, accent fill (Resume, Play,
- *   Request).
- * - `secondary`: 34 pt on surface2 (Edit, Pause all).
- * - `soft`: 34 pt on accentSoft with accent text, an action that adds
- *   (Request in a list).
- * - `quiet`: the primary's shape on surface2, for a done state
- *   (Requested).
+ * `primary` is a page's one action; `secondary` is 34 pt on surface2; `soft`
+ * is an action that adds; `quiet` is the primary's shape for a done state.
  */
 export type ButtonVariant = "primary" | "secondary" | "soft" | "quiet";
 
@@ -23,7 +18,6 @@ export interface ButtonProps {
   variant?: ButtonVariant;
   icon?: TideIconName;
   disabled?: boolean;
-  /** Read instead of the label when it needs more words. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
@@ -39,7 +33,6 @@ const LOOK: Record<
   soft: { fill: tide.accentSoft, text: "accentText", large: false },
 };
 
-/** Tide's buttons (design brief §5.3; mockup `.btn`, `.btn2`): capsules. */
 export function Button({
   label,
   onPress,

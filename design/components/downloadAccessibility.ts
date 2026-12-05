@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 import { clampFraction } from "@/utils/media/cardModel";
 
-/** The states of one unit's download. */
 export type DownloadStatus =
   | "none"
   | "queued"

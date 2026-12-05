@@ -9,28 +9,19 @@ import { duration } from "../motion";
 import { aspect as aspects, hairline, radii } from "../space";
 import { TideText } from "./TideText";
 
-/** How far a chapter's blurred cover is blurred and dimmed. */
 const INSET_BLUR_RADIUS = 18;
 const INSET_DIM = "rgba(0, 0, 0, 0.22)";
-/** The inset cover's margin inside the landscape box. */
 const INSET_MARGIN = 10;
 
 export interface CardImageProps {
   image: CardImageModel;
-  /** What stands in while there is no picture (the title, as on the web). */
   placeholder?: string;
-  /** Corner radius; images are 9 by default. */
   radius?: number;
-  /** Badges, the downloaded check, the progress bar: drawn over the image. */
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * The image's source once its request budget admits it (a manhwa cover waits
- * for a slot of the bridge's `maxConcurrentRequests`), and whether it failed.
- * Shared by the cards and the featured hero.
- */
+/** The image's source once its request budget admits it (a manhwa cover waits for a bridge slot), and whether it failed. */
 export const useAdmittedSource = (image: CardImageModel) => {
   const { uri, headers, admit } = image;
   const [admitted, setAdmitted] = useState(!admit);
@@ -61,12 +52,7 @@ export const useAdmittedSource = (image: CardImageModel) => {
   return { source, failed, setFailed };
 };
 
-/**
- * A card's artwork: the image at its aspect, cropped, with a hairline inner
- * edge so dark art keeps its shape. An `inset` image is a portrait cover drawn
- * sharp on a blurred copy of itself. An image with a request budget waits for
- * its slot before its first load.
- */
+/** A card's artwork with a hairline inner edge. An `inset` image is a portrait cover drawn sharp on a blurred copy of itself. */
 export function CardImage({
   image,
   placeholder,

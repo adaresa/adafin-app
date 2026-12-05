@@ -39,9 +39,7 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
     ? t("home.settings.disabled_by_admin")
     : subtitle;
   const isDisabled = disabled || disabledByAdmin;
-  // Keep the row floor uniform; Android trims padding slightly (its native
-  // controls sit taller). Switch height is capped via SettingSwitch so toggle
-  // rows match non-toggle rows.
+  // Android trims the padding (its controls sit taller); SettingSwitch caps the switch height.
   const rowSizing =
     Platform.OS === "android" ? "min-h-[42px] py-1.5" : "min-h-[42px] py-2";
   if (onPress)
@@ -106,12 +104,7 @@ const ListItemContent = ({
             <Ionicons name={icon} size={20} color={Colors.primary} />
           </View>
         )}
-        {/* The label sizes to its content and only shrinks if it alone
-            overflows; the value column takes whatever is left. That ordering
-            matters — the label used to be `flex-1` with a zero basis, so a long
-            value (the dev build string, say) collapsed it to an ellipsis, while
-            the value itself had no shrink of its own and ran straight past the
-            row to be clipped by the screen edge. */}
+        {/* The label shrinks only if it alone overflows; the value column takes the rest. */}
         <View className='shrink'>
           <Text
             className={
@@ -133,18 +126,14 @@ const ListItemContent = ({
           )}
         </View>
         {value && (
-          // Values here are diagnostics — build string, token, server URL —
-          // that are only useful in full, so wrap rather than truncate. The row
-          // has a min height, not a fixed one, so it grows to fit.
+          // Diagnostics (build string, token, URL) are only useful in full: wrap, the row grows to fit.
           <View className='flex-1 items-end pl-3'>
             <Text selectable className='text-right text-[#9899A1]'>
               {value}
             </Text>
           </View>
         )}
-        {/* Capped so a control that sizes to its content, a text field
-            holding a URL, cannot squeeze the label, which wraps, to a column
-            of single letters. */}
+        {/* Capped so a control sized to its content (a URL field) can't squeeze the label to single letters. */}
         {children && (
           <View className='ml-auto pl-3 max-w-[70%]'>{children}</View>
         )}

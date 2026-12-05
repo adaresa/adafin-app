@@ -11,7 +11,6 @@ import { useStudioItems } from "@/hooks/useStudioItems";
 
 const COLUMNS = 3;
 
-/** A studio's movies and series as a poster grid, titled with its name. */
 export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
   const { t } = useTranslation();
   const navigation = useNavigation();

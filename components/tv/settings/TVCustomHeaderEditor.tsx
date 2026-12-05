@@ -17,7 +17,6 @@ import { TVSettingsTextInput } from "./TVSettingsTextInput";
 import { TVSettingsToggle } from "./TVSettingsToggle";
 
 export interface TVCustomHeaderEditorProps {
-  /** Which service the headers belong to, e.g. "Jellyfin". */
   serviceLabel: string;
   headers: CustomHeader[];
   /** Every keystroke; keep the owner's state in sync without persisting. */
@@ -27,11 +26,7 @@ export interface TVCustomHeaderEditorProps {
   disabled?: boolean;
 }
 
-/**
- * TV counterpart of `CustomHeaderList`: a focusable row per header with the
- * same preset/add/clear actions, used by both TV settings and the TV
- * add-server screen.
- */
+// TV counterpart of `CustomHeaderList`, for TV settings and the TV add-server screen.
 export function TVCustomHeaderEditor({
   serviceLabel,
   headers,

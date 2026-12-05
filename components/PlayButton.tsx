@@ -1,19 +1,10 @@
 import { Feather, Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useAtom, useAtomValue } from "jotai";
-import { useCallback, useEffect } from "react";
+import { useAtomValue } from "jotai";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Platform, TouchableOpacity, View } from "react-native";
-import Animated, {
-  Easing,
-  interpolate,
-  interpolateColor,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { AUTO_BITRATE_VALUE } from "@/constants/Bitrate";
 import {
@@ -46,7 +37,6 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { itemThemeColorAtom } from "@/utils/atoms/primaryColor";
 import { useSettings } from "@/utils/atoms/settings";
 import {
   AUTO_BITRATE,
@@ -60,6 +50,7 @@ import { formatDuration, runtimeTicksToMinutes } from "@/utils/time";
 import { Button } from "./Button";
 import { Text } from "./common/Text";
 import type { SelectedOptions } from "./ItemContent";
+import { usePlayButtonAnimation } from "./usePlayButtonAnimation";
 
 interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   item: BaseItemDto;
@@ -67,14 +58,9 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   colors?: ThemeColors;
 }
 
-const ANIMATION_DURATION = 500;
-const MIN_PLAYBACK_WIDTH = 15;
-
 /**
- * The Play button's choice between a connected Chromecast and this device,
- * as a hook, so Home's Continue and hero ask it the same way. With no
- * receiver connected it plays on the device at once. A request without a
- * quality casts at the default one from the settings.
+ * Chromecast or this device, shared with Home's Continue and hero. With no
+ * receiver it plays on the device; no quality casts at the settings' default.
  */
 export const useCastOrDevicePlay = () => {
   const { showActionSheetWithOptions } = useActionSheet();
@@ -125,7 +111,6 @@ export const useCastOrDevicePlay = () => {
                 if (state && state !== PlayServicesState.SUCCESS) {
                   showPlayServicesErrorDialog(state);
                 } else {
-                  // Validate required parameters before casting
                   if (!api) {
                     console.warn("API not available for Chromecast streaming");
                     Alert.alert(
@@ -153,12 +138,8 @@ export const useCastOrDevicePlay = () => {
                     return;
                   }
 
-                  // The official Jellyfin receiver negotiates playback on its
-                  // own: it is handed the item plus the chosen streams and runs
-                  // PlaybackInfo itself, which is what opens a real Jellyfin
-                  // session and makes the cast visible in the dashboard. So no
-                  // stream URL, device profile or sidecar subtitle track is
-                  // built here.
+                  // The Jellyfin receiver runs PlaybackInfo itself, which opens a real
+                  // session; it gets the item and the chosen streams, no stream URL.
                   if (!client) return;
                   try {
                     const userId = user.Id;
@@ -171,10 +152,8 @@ export const useCastOrDevicePlay = () => {
                       receiverName:
                         (await currentReceiverName()) ??
                         receiverNameFor(castDevice),
-                      // The receiver negotiates the stream itself and knows
-                      // no Auto: it is handed the bitrate measured here, and
-                      // its own ceiling for no cap, since a cast that names
-                      // none leaves it on the cap of the one before.
+                      // The receiver knows no Auto: it gets the bitrate measured here, or its own
+                      // ceiling for no cap (a cast naming none keeps the previous cast's cap).
                       maxBitrate:
                         (await resolveMaxStreamingBitrate(
                           api,
@@ -246,9 +225,8 @@ export const useCastOrDevicePlay = () => {
 };
 
 /**
- * What pressing Play does, as a hook, so the detail template's own button
- * starts playback the same way: the resume question, the downloaded-copy
- * question, then the Chromecast question. PlayButton calls it.
+ * What pressing Play does (resume, downloaded copy, then Chromecast),
+ * shared with the detail template's own button.
  */
 export const usePlayButtonPress = (
   item: BaseItemDto | undefined,
@@ -290,7 +268,6 @@ export const usePlayButtonPress = (
         ? getDownloadedItemById(item.Id)
         : undefined;
 
-      // If already in offline mode, play downloaded file directly
       if (isOffline && downloadedItem) {
         await playMedia(
           {
@@ -303,10 +280,8 @@ export const usePlayButtonPress = (
         return;
       }
 
-      // If online but file is downloaded, ask user which version to play
       if (downloadedItem) {
         if (Platform.OS === "android") {
-          // Show bottom sheet for Android
           showModal(
             // Scrolls, so a short window still reaches the second button.
             <SheetScrollView>
@@ -350,7 +325,6 @@ export const usePlayButtonPress = (
             { enablePanDownToClose: true },
           );
         } else {
-          // Show alert for iOS
           Alert.alert(
             t("player.downloaded_file_title"),
             t("player.downloaded_file_message"),
@@ -385,7 +359,6 @@ export const usePlayButtonPress = (
         return;
       }
 
-      // If not downloaded, proceed with normal flow
       handleNormalPlayFlow(positionTicks);
     },
     [item, isOffline, handleNormalPlayFlow, playMedia, t, showModal, hideModal],
@@ -396,9 +369,8 @@ export const usePlayButtonPress = (
 
     lightHapticFeedback();
 
-    // Same prompt the TV item page shows: an in-progress item asks whether
-    // to resume or restart instead of silently resuming. Users can turn the
-    // prompt off in settings, in which case playback resumes right away.
+    // Like the TV item page, an in-progress item asks resume or restart, unless
+    // the setting turns the prompt off.
     const progressTicks = item.UserData?.PlaybackPositionTicks ?? 0;
     if (progressTicks > 0 && !settings.showResumeDialog) {
       void startPlayback(progressTicks);
@@ -445,106 +417,17 @@ export const PlayButton: React.FC<Props> = ({
   const client = useCastClient();
   const { t } = useTranslation();
 
-  const [globalColorAtom] = useAtom(itemThemeColorAtom);
-
-  // Use colors prop if provided, otherwise fallback to global atom
-  const effectiveColors = colors || globalColorAtom;
-
-  const startWidth = useSharedValue(0);
-  const targetWidth = useSharedValue(0);
-  const endColor = useSharedValue(effectiveColors);
-  const startColor = useSharedValue(effectiveColors);
-  const widthProgress = useSharedValue(0);
-  const colorChangeProgress = useSharedValue(0);
   const { enabled: inSyncPlayGroup } = useSyncPlay();
 
   const onPress = usePlayButtonPress(item, selectedOptions);
 
-  const derivedTargetWidth = useDerivedValue(() => {
-    if (!item?.RunTimeTicks) return 0;
-    const userData = item.UserData;
-    if (userData?.PlaybackPositionTicks) {
-      return userData.PlaybackPositionTicks > 0
-        ? Math.max(
-            (userData.PlaybackPositionTicks / item.RunTimeTicks) * 100,
-            MIN_PLAYBACK_WIDTH,
-          )
-        : 0;
-    }
-    return 0;
-  }, [item]);
-
-  useAnimatedReaction(
-    () => derivedTargetWidth.value,
-    (newWidth) => {
-      targetWidth.value = newWidth;
-      widthProgress.value = 0;
-      widthProgress.value = withTiming(1, {
-        duration: ANIMATION_DURATION,
-        easing: Easing.bezier(0.7, 0, 0.3, 1.0),
-      });
-    },
-    [item],
-  );
-
-  useAnimatedReaction(
-    () => effectiveColors,
-    (newColor) => {
-      endColor.value = newColor;
-      colorChangeProgress.value = 0;
-      colorChangeProgress.value = withTiming(1, {
-        duration: ANIMATION_DURATION,
-        easing: Easing.bezier(0.9, 0, 0.31, 0.99),
-      });
-    },
-    [effectiveColors],
-  );
-
-  useEffect(() => {
-    const timeout_2 = setTimeout(() => {
-      startColor.value = effectiveColors;
-      startWidth.value = targetWidth.value;
-    }, ANIMATION_DURATION);
-
-    return () => {
-      clearTimeout(timeout_2);
-    };
-  }, [effectiveColors, item]);
-
-  /**
-   * ANIMATED STYLES
-   */
-  const animatedAverageStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      colorChangeProgress.value,
-      [0, 1],
-      [startColor.value.primary, endColor.value.primary],
-    ),
-  }));
-
-  const animatedPrimaryStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      colorChangeProgress.value,
-      [0, 1],
-      [startColor.value.primary, endColor.value.primary],
-    ),
-  }));
-
-  const animatedWidthStyle = useAnimatedStyle(() => ({
-    width: `${interpolate(
-      widthProgress.value,
-      [0, 1],
-      [startWidth.value, targetWidth.value],
-    )}%`,
-  }));
-
-  const animatedTextStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(
-      colorChangeProgress.value,
-      [0, 1],
-      [startColor.value.text, endColor.value.text],
-    ),
-  }));
+  const {
+    effectiveColors,
+    animatedAverageStyle,
+    animatedPrimaryStyle,
+    animatedWidthStyle,
+    animatedTextStyle,
+  } = usePlayButtonAnimation(item, colors);
 
   return (
     <TouchableOpacity

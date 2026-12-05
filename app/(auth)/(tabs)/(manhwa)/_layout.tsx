@@ -6,11 +6,8 @@ import {
 } from "@/components/stacks/NestedTabPageStack";
 import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 
-// The Read tab. The screens live in features/manhwa/read and features/manhwa/library;
-// these route files only place them. The reader is not here: it is full
-// screen, above the tabs, at app/(auth)/manhwa-reader. The anchor seeds the
-// library under a page reached from outside the tab, so it always has a back
-// button. `(manhwa)` sorts after `(home)`, so cold boot still lands on Home.
+// The Read tab (features/manhwa/); the reader is full screen at app/(auth)/manhwa-reader.
+// The anchor gives a page reached from outside a back button; `(manhwa)` sorts after `(home)`.
 export const unstable_settings = { anchor: "index" };
 
 export default function ManhwaLayout() {
@@ -21,8 +18,7 @@ export default function ManhwaLayout() {
         name='index'
         options={{
           ...tabRootHeaderOptions,
-          // The Read tab draws its own top (the featured hero, or its title
-          // and the avatar); the title stays for the back button.
+          // The tab draws its own top; the title stays for the back button.
           headerShown: false,
           headerTitle: t("adafin.shell.read"),
         }}

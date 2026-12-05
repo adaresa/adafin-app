@@ -9,10 +9,7 @@ import { openCustomLink } from "@/utils/customLinks";
 
 const WebBrowser = !Platform.isTV ? require("expo-web-browser") : null;
 
-/**
- * The server's custom links, one row each in the More menu. Phone only: a TV
- * has no browser to hand a link to. Spec: utils/customLinks.test.tsx.
- */
+// Phone only: a TV has no browser to hand a link to.
 export const CustomLinksGroup: React.FC = () => {
   const { t } = useTranslation();
   const { data: links = [], isError, isFetching, refetch } = useMenuLinks();
@@ -23,16 +20,14 @@ export const CustomLinksGroup: React.FC = () => {
         browser: (address) => WebBrowser.openBrowserAsync(address),
         system: (address) => Linking.openURL(address),
       });
-      // A tap that does nothing reads as a broken app, when it is the address
-      // the admin entered that nothing can open.
+      // A dead tap reads as a broken app, when it's the admin's address that nothing can open.
       if (!opened) toast.error(t("custom_links.could_not_open_link"));
     },
     [t],
   );
 
-  // The load failed with nothing cached. More stays mounted, so without this
-  // row the links would stay hidden until the app restarts or the network
-  // comes back.
+  // Failed with nothing cached: More stays mounted, so without this row the links would stay hidden
+  // until a restart or the network comes back.
   if (isError && links.length === 0) {
     return (
       <ListGroup title={t("tabs.custom_links")}>
@@ -53,8 +48,7 @@ export const CustomLinksGroup: React.FC = () => {
     <ListGroup title={t("tabs.custom_links")}>
       {links.map((link, index) => (
         <ListItem
-          // Names come from a file the admin edits by hand: nothing makes
-          // them unique.
+          // Names come from a hand-edited file: nothing makes them unique.
           key={`${index}-${link.name}`}
           icon='link'
           title={link.name}

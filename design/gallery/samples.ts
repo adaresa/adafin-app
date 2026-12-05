@@ -1,7 +1,3 @@
-/**
- * The gallery's cards, built by the real adapters from made-up items, with
- * the made-up artwork put in afterwards.
- */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
 import type { Chapter } from "@/features/manhwa/api/chapters";
@@ -17,7 +13,6 @@ import { SAMPLES, type SampleTitle, sampleArt } from "./sampleArt";
 
 const MINUTE = 600_000_000;
 
-/** Gallery cards open nothing. */
 const withArt = <T extends CardModel>(
   card: T,
   sample: SampleTitle,
@@ -172,7 +167,6 @@ export const buildSamples = (t: TFunction) => {
       )!,
       SAMPLES.lowtide,
     ),
-    // No artwork: the title stands in.
     {
       ...fromJellyfin(
         { Id: "p4", Type: "Series", Name: "Signal Lost" },

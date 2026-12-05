@@ -22,9 +22,7 @@ interface Props extends ViewProps {
 export const Ratings: React.FC<Props> = ({ item, className, ...props }) => {
   if (!item) return null;
   return (
-    // The caller's className is appended, not spread over the top: spreading
-    // props last replaces this one outright, which cost the row its layout and
-    // let the badges ride up over whatever sat above them.
+    // Appended, not spread last: spreading props replaces this className and drops the row's layout.
     <View
       {...props}
       className={`flex flex-row flex-wrap items-center mt-2 gap-2 ${className ?? ""}`}

@@ -35,12 +35,10 @@ import {
 } from "@/utils/atoms/settings";
 import { storage } from "@/utils/mmkv";
 
-// Covered by components/tv/settings/settingsTabRoot.test.tsx: a spec under app/
-// would become a route.
+// Spec: components/tv/settings/settingsTabRoot.test.tsx (one under app/ would be a route).
 export default function SettingsTV() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  // The title rests where it did, whether or not the area starts below a tab bar.
   const contentTop = useTVBelowTabBarContentTop(120);
   const { settings, updateSettings } = useSettings();
   const { available: syncPlayAvailable } = useSyncPlay();
@@ -53,9 +51,7 @@ export default function SettingsTV() {
   const accountSwitch = useTVAccountSwitch();
   const handleClearCache = useTVClearCache();
 
-  // MPV is the default; ExoPlayer is an opt-in on Android TV only. These read
-  // the engine, not the effective renderer: the native toggle picks the
-  // controls layer only, and the chrome decodes with the selected engine.
+  // ExoPlayer is opt-in on Android TV only. This reads the engine, not the renderer.
   const isAndroidTv = Platform.OS === "android" && Platform.isTV;
   const currentVideoPlayer = getActiveVideoPlayerEngine(settings);
   const isMpv = currentVideoPlayer !== VideoPlayer.ExoPlayer;
@@ -121,16 +117,13 @@ export default function SettingsTV() {
 
           <TVOpenSubtitlesSettings />
 
-          {/* The buffer knobs steer mpv's demuxer cache and the vo driver is a
-              libmpv concept; ExoPlayer derives its LoadControl itself, so a
-              stale value there could imply it still steers playback. */}
+          {/* mpv-only knobs; ExoPlayer derives its LoadControl itself. */}
           {isMpv && <TVMpvSettings />}
 
           <TVSegmentSkipSettings />
 
           <TVAppearanceSettings />
 
-          {/* Custom proxy auth headers for Jellyfin and each integration */}
           <TVCustomHeadersSection serverUrl={storage.getString("serverUrl")} />
 
           <TVSectionHeader title={t("home.settings.storage.storage_title")} />

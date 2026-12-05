@@ -8,10 +8,7 @@ import { TVButton } from "./TVButton";
 export interface TVFavoriteButtonProps {
   item: BaseItemDto;
   disabled?: boolean;
-  /**
-   * For a screen whose usual first focus target is absent: the item page
-   * hands it over when there is no Play button to hold it.
-   */
+  /** The item page hands the first focus here when there is no Play button. */
   hasTVPreferredFocus?: boolean;
 }
 

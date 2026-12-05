@@ -26,7 +26,6 @@ const page: React.FC = () => {
   const local = useLocalSearchParams();
   const { personId } = local as { personId: string };
 
-  // Render TV-optimized page on TV platforms
   if (Platform.isTV) {
     return <TVActorPage personId={personId} />;
   }

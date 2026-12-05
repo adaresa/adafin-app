@@ -22,20 +22,9 @@ interface Props<T> {
 const SEARCH_THRESHOLD = 15;
 const ROW_RADIUS = 20;
 
-/**
- * Sheet content for FilterButton, rendered inside the GlobalModal bottom
- * sheet. The GlobalModal stores its content as a static snapshot, so this
- * component owns the selection state locally and mirrors changes back to the
- * caller through `set`.
- *
- * Uses a virtualized BottomSheetFlatList — filter lists (genres, tags, years)
- * can contain thousands of entries.
- *
- * The sheet sizes itself to this content, and it measures the scrollable's
- * content rather than the view tree: a title sitting next to the list is not
- * counted, and the sheet then opens too short and clips its last rows. So the
- * title, the count and the search box are the list's header instead.
- */
+// GlobalModal keeps its content as a static snapshot, so the selection lives here and goes back
+// through `set`. The sheet measures the scrollable's content, not the view tree, so the title, count
+// and search box are the list's header (beside it, the sheet opened too short).
 export const FilterSheetContent = <T,>({
   title,
   data,
@@ -110,8 +99,6 @@ export const FilterSheetContent = <T,>({
       )}
       renderItem={({ item, index }) => {
         const selected = values.some((v) => isEqual(v, item));
-        // The rounded block used to come from a wrapper around the list; the
-        // list now carries its own header, so the ends round themselves.
         const isFirst = index === 0;
         const isLast = index === filteredData.length - 1;
         return (

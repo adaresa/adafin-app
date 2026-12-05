@@ -62,7 +62,6 @@ interface SessionCardProps {
   session: SessionInfoDto;
 }
 
-/** Width of the poster on a session card (`w-20`), in points. */
 const SESSION_POSTER_WIDTH = 80;
 
 const SessionCard = ({ session }: SessionCardProps) => {
@@ -99,7 +98,6 @@ const SessionCard = ({ session }: SessionCardProps) => {
     }
   }, [session]);
 
-  // Handle session controls
   const [isControlLoading, setIsControlLoading] = useState<
     Record<string, boolean>
   >({});
@@ -242,7 +240,6 @@ const SessionCard = ({ session }: SessionCardProps) => {
               />
             </View>
 
-            {/* Session controls */}
             <View className='flex flex-row mt-2 space-x-4 justify-center'>
               <TouchableOpacity
                 onPress={handlePrevious}
@@ -343,11 +340,7 @@ const SessionCard = ({ session }: SessionCardProps) => {
               </TouchableOpacity>
             </View>
 
-            {/* Shuffle and repeat, on a row of their own: the one above
-                already holds seven buttons. Keyed by session, because the
-                list reuses a card for another session when it re-sorts, and
-                a mode asked of one must not show on the next. Covered by
-                components/sessions/SessionModeControls.test.tsx. */}
+            {/* Keyed by session: the list reuses a card when it re-sorts, and a mode must not carry over. */}
             <SessionModeControls key={session.Id} session={session} />
           </View>
         </View>

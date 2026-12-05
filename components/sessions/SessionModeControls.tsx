@@ -20,19 +20,13 @@ import {
   sessionSupportsCommand,
 } from "@/utils/jellyfin/playbackModes";
 
-/**
- * Shows a mode from the moment it is requested until the session reports it.
- * The session only does so with its next progress report and the page only
- * sees that on its next poll, and a repeat button that kept its old icon
- * meanwhile would send the same mode again on a second tap instead of moving
- * on to the next one. A report of any other mode is not an answer yet: after
- * two quick taps the poll can catch the session between the two.
- */
+// Shows a mode from its request until the session reports it (its next progress report, seen on the
+// page's next poll): meanwhile a repeat button with its old icon would resend the same mode. Another
+// mode isn't an answer yet: after two quick taps the poll can catch the session between them.
 const useRequestedMode = <T,>(reported: T) => {
   const [requested, setRequested] = useState<{ value: T } | null>(null);
 
-  // Confirmed: from here on the session speaks for itself again, also when it
-  // changes its mind a moment later.
+  // Confirmed: the session speaks for itself again, also if it changes its mind a moment later.
   useEffect(() => {
     if (requested?.value === reported) setRequested(null);
   }, [requested, reported]);
@@ -48,10 +42,7 @@ const useRequestedMode = <T,>(reported: T) => {
 
   return {
     mode: requested ? requested.value : reported,
-    /**
-     * Returns what takes this request back, and only this one: a failure that
-     * comes in late must not cancel the request of a tap made since.
-     */
+    /** Returns the undo for this request only: a late failure must not cancel a newer tap's request. */
     request: (value: T) => {
       const mine = { value };
       setRequested(mine);
@@ -65,10 +56,7 @@ interface Props {
   session: SessionInfoDto;
 }
 
-/**
- * Shuffle and repeat for a session playing on another client, shown only for
- * the commands that client says it handles.
- */
+// Shown only for the commands the other client says it handles.
 export const SessionModeControls = ({ session }: Props) => {
   const api = useAtomValue(apiAtom);
   const { t } = useTranslation();
@@ -102,8 +90,7 @@ export const SessionModeControls = ({ session }: Props) => {
         generalCommand: { Name: name, Arguments: args },
       });
     } catch {
-      // The button going back to the state the session reports is the
-      // feedback: the command did not go out.
+      // Reverting to the reported state is the feedback: the command didn't go out.
       onFailure();
     }
   };

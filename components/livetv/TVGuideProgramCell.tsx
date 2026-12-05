@@ -71,7 +71,6 @@ export const TVGuideProgramCell: React.FC<TVGuideProgramCellProps> = ({
           focused && styles.focusedShadow,
         ]}
       >
-        {/* LIVE badge */}
         {isCurrentlyAiring && (
           <View style={styles.liveBadge}>
             <Text
@@ -82,7 +81,6 @@ export const TVGuideProgramCell: React.FC<TVGuideProgramCellProps> = ({
           </View>
         )}
 
-        {/* Program name */}
         <Text
           numberOfLines={2}
           style={[
@@ -96,7 +94,6 @@ export const TVGuideProgramCell: React.FC<TVGuideProgramCellProps> = ({
           {program.Name}
         </Text>
 
-        {/* Time range */}
         <Text
           numberOfLines={1}
           style={[

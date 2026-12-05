@@ -11,7 +11,6 @@ export interface TVMetadataBadgesProps {
   duration?: string | null;
   officialRating?: string | null;
   communityRating?: number | null;
-  /** Extra badges to sit at the end of the row. */
   trailing?: React.ReactNode;
 }
 

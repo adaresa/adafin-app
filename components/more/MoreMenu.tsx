@@ -9,10 +9,6 @@ import useRouter from "@/hooks/useAppRouter";
 import { userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 
-/**
- * The More tab on a phone: what does not fit in the tab bar, as a grouped
- * list. Spec: components/more/MoreMenu.test.tsx.
- */
 export const MoreMenu: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();

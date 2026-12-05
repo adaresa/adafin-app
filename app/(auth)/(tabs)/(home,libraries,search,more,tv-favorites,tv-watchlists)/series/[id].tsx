@@ -34,10 +34,8 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { storage } from "@/utils/mmkv";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 
-// Height of the backdrop header, in layout points.
 const HEADER_HEIGHT = 400;
 
-// Cast is off on TV.
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 const page: React.FC = () => {
@@ -67,19 +65,15 @@ const page: React.FC = () => {
   const [api] = useAtom(apiAtom);
   const { startShuffle } = useShuffleQueue();
 
-  // The series and its episodes, from the server or, offline, from the
-  // downloads. Covered by features/detail/useSeriesQueries.test.tsx.
+  // From the server or, offline, from the downloads.
   const { item, allEpisodes, isLoading } = useSeriesQueries(
     seriesId,
     isOffline,
   );
 
-  // Offline, the series is nothing but its downloaded episodes, so the series
-  // query answers null once the last one is deleted. There is nothing left to
-  // show here: go back to the downloads instead of leaving an empty screen.
+  // Offline the series is only its downloads; when the last goes, leave instead of showing nothing.
   useLeaveWhenGone(isOffline && item === null);
 
-  // For offline mode, use stored base64 image
   const base64Image = useMemo(() => {
     if (isOffline) {
       return storage.getString(seriesId);
@@ -136,10 +130,8 @@ const page: React.FC = () => {
   }, [allEpisodes, requestedSeasonIndex]);
 
   useEffect(() => {
-    // The TV page has its own Shuffle button, with a choice of season.
-    // startShuffle is covered by hooks/useLibraryPlayQueue.test.tsx.
-    // Counted the way the queue is built: a series of placeholders for
-    // missing episodes has nothing to shuffle, and one episode is no shuffle.
+    // The TV page has its own Shuffle. Counted the way the queue is built: placeholders
+    // for missing episodes have nothing to shuffle, and one episode is no shuffle.
     const shuffleButton =
       !Platform.isTV &&
       allEpisodes &&
@@ -187,7 +179,6 @@ const page: React.FC = () => {
 
   if (!item) return null;
 
-  // TV version
   if (Platform.isTV) {
     return (
       <OfflineModeProvider isOffline={isOffline}>
@@ -258,5 +249,4 @@ const page: React.FC = () => {
   );
 };
 
-// The phone's show page is the detail template; TV keeps the page above.
 export default Platform.isTV ? page : ShowDetailScreen;

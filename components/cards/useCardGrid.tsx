@@ -8,24 +8,14 @@ import { useItemCardBehavior } from "./useItemCardBehavior";
 
 type Options = {
   items: BaseItemDto[];
-  /** Cards per row, as the screen's own breakpoints decide. */
   columns: number;
   kind?: CardKind;
-  /** Replaces the default navigation. */
   onPressItem?: (item: BaseItemDto) => void;
-  /** Replaces the long-press action sheet. */
   onLongPressItem?: (item: BaseItemDto) => void;
   enableActionSheet?: boolean;
 };
 
-/**
- * The grid counterpart to `CardRow` — the same cards, laid out in columns.
- *
- * It hands back the pieces a list needs rather than a list of its own, so a
- * screen keeps its header, filters, paging and empty state and only borrows
- * the cells. Card width comes from the column count, since a grid fills the
- * screen where a row's cards are a fixed size.
- */
+/** `CardRow`'s cards as grid cells; the screen keeps its own list, header and paging. */
 export function useCardGrid({
   items,
   columns,
@@ -49,7 +39,6 @@ export function useCardGrid({
     return Math.floor(available / safeColumns);
   }, [windowWidth, insets.left, insets.right, columns, layout]);
 
-  // The artwork is requested for the column width, not the kind's row width.
   const { cards, handlePress, handleLongPress, actionSheet } =
     useItemCardBehavior({
       items,
@@ -60,14 +49,10 @@ export function useCardGrid({
       enableActionSheet,
     });
 
-  // A library can mix poster art with square album art, and a grid row is as
-  // tall as its tallest cell — so without a common height the short cards
-  // leave ragged gaps. Reserve the tallest card's height for every cell and
-  // let the shorter ones sit at the top of it. A grid of one shape (the usual
-  // case) reserves exactly that shape and wastes nothing.
+  // A grid row is as tall as its tallest cell, so mixed poster and square art would leave
+  // ragged gaps: every cell reserves the tallest card's height.
   const cellHeight = useMemo(() => {
     if (cards.length === 0) return cardWidth / layout.aspectRatio;
-    // A smaller ratio is a taller card.
     const tallest = cards.reduce(
       (min, card) => Math.min(min, card.aspectRatio ?? layout.aspectRatio),
       Number.POSITIVE_INFINITY,
@@ -75,9 +60,8 @@ export function useCardGrid({
     return cardWidth / tallest;
   }, [cards, cardWidth, layout.aspectRatio]);
 
-  // A column is wider than the card it holds, so each card is nudged within
-  // its column to land on the row inset and keep even gutters. Doing it here
-  // rather than padding the list keeps a header spanning the full width.
+  // Nudge each card within its wider column to keep even gutters; padding the list would
+  // stop a header spanning the full width.
   const columnOffset = useCallback(
     (index: number) => {
       const safeColumns = Math.max(columns, 1);
@@ -114,13 +98,11 @@ export function useCardGrid({
   const keyExtractor = useCallback((card: CardData) => card.id, []);
 
   return {
-    /** Feed the list these instead of the raw items. */
     data: cards,
     renderItem,
     keyExtractor,
-    /** Vertical gap between rows. */
     rowGap: layout.spacing,
-    /** Mount alongside the list; renders nothing until a long press. */
+    /** Renders nothing until a long press. */
     actionSheet,
   };
 }

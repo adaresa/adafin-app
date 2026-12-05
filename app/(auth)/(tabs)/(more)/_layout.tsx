@@ -11,11 +11,9 @@ import {
 import useRouter from "@/hooks/useAppRouter";
 import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
-// The menu sits under every page of this tab, whichever way it was reached: a
-// page pushed from another tab (the intro sheet's Settings button, the link to
-// the notification settings) still gets a back button to the menu. `(more)`
-// sorts after `(home)`, so the anchor does not take cold boot away from Home;
-// see the `(home)` layout.
+// The menu sits under every page of this tab, so a page pushed from another
+// tab still gets a back button to it. `(more)` sorts after `(home)`, so the
+// anchor keeps cold boot on Home.
 export const unstable_settings = { anchor: "index" };
 
 export default function MoreLayout() {
@@ -222,7 +220,6 @@ export default function MoreLayout() {
           headerShadowVisible: false,
         }}
       />
-      {/* Adafin: About and the licences (features/about/). */}
       {(
         [
           ["settings/about/page", t("adafin.about.title")],

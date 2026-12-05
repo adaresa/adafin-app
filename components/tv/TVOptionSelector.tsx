@@ -2,7 +2,6 @@ import { BlurView } from "expo-blur";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
-  Easing,
   ScrollView,
   StyleSheet,
   TVFocusGuideView,
@@ -10,6 +9,7 @@ import {
   type ViewInstance,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import { animateTVSheetIn } from "@/components/tv/tvSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
@@ -61,20 +61,7 @@ export const TVOptionSelector = <T,>({
       overlayOpacity.setValue(0);
       sheetTranslateY.setValue(200);
 
-      Animated.parallel([
-        Animated.timing(overlayOpacity, {
-          toValue: 1,
-          duration: 250,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(sheetTranslateY, {
-          toValue: 0,
-          duration: 300,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]).start();
+      animateTVSheetIn(overlayOpacity, sheetTranslateY);
     }
   }, [visible, overlayOpacity, sheetTranslateY]);
 

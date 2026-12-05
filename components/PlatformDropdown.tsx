@@ -7,10 +7,8 @@ import { SheetScrollView } from "@/components/common/SheetContent";
 import { Text } from "@/components/common/Text";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import evaluates requireNativeModule('ExpoUI') at module
-// load and crashes the entire route tree on tvOS (expo-router requires every
-// route file). Load it lazily and only off-TV; TV never renders these.
+// ExpoUI doesn't exist in tvOS builds, and expo-router loads every route file, so a static import
+// crashes the whole route tree there: load it lazily, off TV.
 const { Button, Host } = Platform.isTV
   ? ({} as typeof import("@expo/ui/swift-ui"))
   : require("@expo/ui/swift-ui");
@@ -18,7 +16,6 @@ const { disabled } = Platform.isTV
   ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
   : require("@expo/ui/swift-ui/modifiers");
 
-// Option types
 export type RadioOption<T = any> = {
   type: "radio";
   label: string;
@@ -45,7 +42,6 @@ export type ActionOption = {
 
 export type Option = RadioOption | ToggleOption | ActionOption;
 
-// Option group structure
 export type OptionGroup = {
   title?: string;
   options: Option[];
@@ -53,12 +49,8 @@ export type OptionGroup = {
 
 interface PlatformDropdownProps {
   trigger?: React.ReactNode;
-  /**
-   * iOS: a SwiftUI view from @expo/ui to label the menu with, in place of the
-   * trigger. A React Native trigger inside the Menu is hosted in a view whose
-   * frame both layout engines set; a SwiftUI label has nothing to host. The
-   * trigger still sizes the dropdown, unseen.
-   */
+  // iOS: a SwiftUI label for the menu in place of the trigger (an RN trigger is hosted in a view both
+  // layout engines place). The trigger still sizes the dropdown, unseen.
   nativeLabel?: React.ReactNode;
   title?: string;
   groups: OptionGroup[];
@@ -154,7 +146,6 @@ const BottomSheetContent: React.FC<{
   onOptionSelect?: (value?: any) => void;
   onClose?: () => void;
 }> = ({ title, groups, onOptionSelect, onClose }) => {
-  // Wrap the groups to call onOptionSelect when an option is pressed
   const wrappedGroups = groups.map((group) => ({
     ...group,
     options: group.options.map((option) => {
@@ -215,7 +206,6 @@ const PlatformDropdownComponent = ({
   const { t } = useTranslation();
   const { showModal, hideModal, isVisible } = useGlobalModal();
 
-  // Handle controlled open state for Android
   useEffect(() => {
     if (Platform.OS === "android" && controlledOpen === true && !isDisabled) {
       showModal(
@@ -229,16 +219,14 @@ const PlatformDropdownComponent = ({
           }}
         />,
         {
-          // No snap points: sized to its options, so a two-entry dropdown
-          // opens small and a long one stops at the shared ceiling.
+          // No snap points: sized to its options, up to the shared ceiling.
           enablePanDownToClose: bottomSheetConfig?.enablePanDownToClose ?? true,
         },
       );
     }
   }, [controlledOpen, isDisabled]);
 
-  // Watch for modal dismissal on Android (e.g., swipe down, backdrop tap)
-  // and sync the controlled open state
+  // Sync the controlled state when Android dismisses it (swipe down, backdrop tap).
   useEffect(() => {
     if (Platform.OS === "android" && controlledOpen === true && !isVisible) {
       controlledOnOpenChange?.(false);
@@ -255,15 +243,12 @@ const PlatformDropdownComponent = ({
         </View>
         <Host
           style={[StyleSheet.absoluteFill, expoUIConfig?.hostStyle as any]}
-          // SwiftUI would otherwise keep the Menu clear of the keyboard, and
-          // in a Host this small that leaves it nothing to be tapped on: a
-          // dropdown next to a focused input drew and never opened. Under a
-          // bar it was pushed down the same way, off its trigger's place.
+          // SwiftUI keeps the Menu clear of the keyboard and bars, and in a Host this small that left nothing
+          // to tap: a dropdown beside a focused input drew and never opened.
           ignoreSafeArea='all'
         >
           <FixedOrderMenu label={nativeLabel ?? trigger}>
             {groups.flatMap((group, groupIndex) => {
-              // Check if this group has radio options
               const radioOptions = group.options.filter(
                 (opt) => opt.type === "radio",
               ) as RadioOption[];
@@ -276,15 +261,10 @@ const PlatformDropdownComponent = ({
 
               const items = [];
 
-              // Group radio options under a submenu ONLY if there's a title
-              // Otherwise render as individual buttons
+              // Radio options go under a submenu only when the group has a title.
               if (radioOptions.length > 0) {
                 if (group.title) {
-                  // Use a nested Menu as a submenu for grouped options. This
-                  // reads as "Title: Selected" and expands to the choices on
-                  // tap, keeping the nested look while staying a dropdown.
-                  // (Menu opens on a single tap and nests cleanly; ContextMenu
-                  // would require a long-press and read as a context menu.)
+                  // A nested Menu reads "Title: Selected" and opens on one tap; a ContextMenu needs a long-press.
                   const selectedOption = radioOptions.find(
                     (opt) => opt.selected,
                   );
@@ -315,7 +295,6 @@ const PlatformDropdownComponent = ({
                     </FixedOrderMenu>,
                   );
                 } else {
-                  // Render radio options as direct buttons
                   radioOptions.forEach((option, optionIndex) => {
                     items.push(
                       <Button
@@ -337,7 +316,6 @@ const PlatformDropdownComponent = ({
                 }
               }
 
-              // Add Buttons for toggle options
               toggleOptions.forEach((option, optionIndex) => {
                 items.push(
                   <Button
@@ -355,7 +333,6 @@ const PlatformDropdownComponent = ({
                 );
               });
 
-              // Add Buttons for action options (no icon)
               actionOptions.forEach((option, optionIndex) => {
                 items.push(
                   <Button
@@ -377,7 +354,6 @@ const PlatformDropdownComponent = ({
     );
   }
 
-  // Android: Direct modal trigger
   const handlePress = () => {
     showModal(
       <BottomSheetContent
@@ -387,8 +363,7 @@ const PlatformDropdownComponent = ({
         onClose={hideModal}
       />,
       {
-        // No snap points: sized to its options, so a two-entry dropdown opens
-        // small and a long one stops at the shared ceiling.
+        // No snap points: sized to its options, up to the shared ceiling.
         enablePanDownToClose: bottomSheetConfig?.enablePanDownToClose ?? true,
       },
     );
@@ -405,11 +380,9 @@ const PlatformDropdownComponent = ({
   );
 };
 
-// Memoize to prevent unnecessary re-renders when parent re-renders
 export const PlatformDropdown = React.memo(
   PlatformDropdownComponent,
   (prevProps, nextProps) => {
-    // Custom comparison - only re-render if these props actually change
     return (
       prevProps.title === nextProps.title &&
       prevProps.open === nextProps.open &&

@@ -11,49 +11,25 @@ import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
 interface TVHorizontalListProps<T> {
-  /** Data items to render */
   data: T[];
-  /** Unique key extractor */
   keyExtractor: (item: T, index: number) => string;
-  /** Render function for each item */
   renderItem: (info: { item: T; index: number }) => React.ReactElement | null;
-  /** Optional section title */
   title?: string;
-  /** Text to show when data array is empty */
   emptyText?: string;
   /** Whether to use FlatList (for large/infinite lists) or ScrollView (for small lists) */
   useFlatList?: boolean;
-  /** Called when end is reached (only for FlatList) */
   onEndReached?: () => void;
-  /** Ref for the scroll view */
   scrollViewRef?: React.RefObject<ScrollViewInstance | FlatList<T> | null>;
-  /** Footer component (only for FlatList) */
   ListFooterComponent?: React.ReactElement;
   /** Whether this is the first section (for initial focus) */
   isFirstSection?: boolean;
-  /** Loading state */
   isLoading?: boolean;
-  /** Skeleton item count when loading */
   skeletonCount?: number;
-  /** Skeleton render function */
   renderSkeleton?: () => React.ReactElement;
-  /**
-   * Custom horizontal padding (overrides default sizes.padding.scale).
-   * Use this when the list needs to extend beyond its parent's padding.
-   * The list will use negative margin to extend beyond the parent,
-   * then add this padding inside to align content properly.
-   */
+  /** Overrides sizes.padding.scale; the list extends past its parent by a negative margin of the same size. */
   horizontalPadding?: number;
 }
 
-/**
- * TVHorizontalList - A unified horizontal list component for TV.
- *
- * Provides consistent spacing and layout for horizontal lists:
- * - Uses `sizes.gaps.item` (24px default) for gap between items
- * - Uses `sizes.padding.scale` (20px default) for padding to accommodate focus scale
- * - Supports both ScrollView (small lists) and FlatList (large/infinite lists)
- */
 export function TVHorizontalList<T>({
   data,
   keyExtractor,
@@ -72,12 +48,9 @@ export function TVHorizontalList<T>({
   const sizes = useScaledTVSizes();
   const typography = useScaledTVTypography();
 
-  // Use custom horizontal padding if provided, otherwise use default scale padding
   const effectiveHorizontalPadding = horizontalPadding ?? sizes.padding.scale;
-  // Apply negative margin when using custom padding to extend beyond parent
   const marginHorizontal = horizontalPadding ? -horizontalPadding : 0;
 
-  // Wrap renderItem to add consistent gap
   const renderItemWithGap = useCallback(
     ({ item, index }: { item: T; index: number }) => {
       const isLast = index === data.length - 1;
@@ -90,7 +63,6 @@ export function TVHorizontalList<T>({
     [data.length, renderItem, sizes.gaps.item],
   );
 
-  // Empty state
   if (!isLoading && data.length === 0 && emptyText) {
     return (
       <View style={{ overflow: "visible" }}>
@@ -121,7 +93,6 @@ export function TVHorizontalList<T>({
     );
   }
 
-  // Loading state
   if (isLoading && renderSkeleton) {
     return (
       <View style={{ overflow: "visible" }}>

@@ -18,13 +18,8 @@ export interface TVControlButtonProps {
   hasTVPreferredFocus?: boolean;
   size?: number;
   delayLongPress?: number;
-  /** Callback ref setter for focus guide destination pattern */
   refSetter?: (ref: ViewInstance | null) => void;
-  /**
-   * Whether this button can receive TV focus. Defaults to true.
-   * Set to false while the controls are hidden so the native TV focus
-   * engine can't strand focus on an invisible (opacity 0) button.
-   */
+  /** False while the controls are hidden, so TV focus can't strand on an invisible button. */
   focusable?: boolean;
 }
 

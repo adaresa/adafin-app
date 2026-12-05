@@ -6,64 +6,38 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
 
-/** One card. Everything is prebuilt here; the card view is presentational. */
+/** One card, prebuilt; the card view is presentational. */
 export type CardData = {
-  /** Item id, handed back by the press handlers. */
   id: string;
   title: string;
   subtitle?: string | null;
   imageUrl?: string | null;
-  /** Watch progress in 0...1. Draws the progress bar when > 0. */
+  /** 0...1. */
   progress?: number;
-  /** Unwatched movie or episode — draws the accent dot. */
   unwatched?: boolean;
-  /** Episodes left on a series/box set — draws the count badge when > 0. */
   unplayedCount?: number;
-  /**
-   * Text for the corner pill when it isn't an unplayed count — the number of
-   * downloaded episodes, say. Takes precedence over `unplayedCount`.
-   */
+  /** Corner pill text other than the unplayed count (downloaded episodes); wins over it. */
   badgeLabel?: string | null;
-  /**
-   * A third line, after the subtitle — a runtime, a file size. Only a string
-   * derivable from the item belongs here; anything that has to subscribe to
-   * something is a slot the screen fills in.
-   */
+  /** A third line derivable from the item; anything that subscribes is a slot. */
   detail?: string | null;
-  /** A Live TV program broadcast live — draws the LIVE pill in the corner. */
   live?: boolean;
-  /** Faded back because another card in the row is the current one. */
   dimmed?: boolean;
-  /**
-   * Overrides the kind's aspect ratio, for items whose artwork isn't the shape
-   * the container expects — an album among posters, say.
-   */
   aspectRatio?: number;
 };
 
 export type CardKind = "wide" | "portrait" | "rowWide";
 
-/**
- * Per-item extras a screen hangs on a card. The card never knows what they
- * mean — it only reserves the space. Memoize these at the call site: a new
- * function identity re-renders every cell in the list.
- */
+/** Per-item extras a screen hangs on a card. Memoize them: a new identity re-renders every cell. */
 export type CardSlots = {
-  /** Layer over the artwork: a play glyph, a status icon. */
   overlay?: (card: CardData) => React.ReactNode;
-  /** The right-hand end of a list row: a download button, a menu. */
   trailing?: (card: CardData) => React.ReactNode;
-  /** Below the metadata: an overview, a file size. */
   footer?: (card: CardData) => React.ReactNode;
 };
 
-/** Breathing room above/below the cards so their shadow isn't clipped. */
+/** Room so the cards' shadow isn't clipped. */
 const CARD_VERTICAL_PADDING = 6;
 
-/**
- * Card geometry — the single source of truth for every kind of row, so a card
- * and the space reserved for it can never drift apart.
- */
+/** Card geometry for every kind of row, so a card and its reserved space never drift. */
 export const CARD_LAYOUTS: Record<
   CardKind,
   {
@@ -76,7 +50,6 @@ export const CARD_LAYOUTS: Record<
     verticalPadding: number;
   }
 > = {
-  // Landscape stills.
   wide: {
     cardWidth: 200,
     aspectRatio: 16 / 9,
@@ -86,8 +59,7 @@ export const CARD_LAYOUTS: Record<
     frostFraction: 0.45,
     verticalPadding: CARD_VERTICAL_PADDING,
   },
-  // Portrait posters. The title sits on the card, and a shallower frost covers
-  // less of a tall poster.
+  // A shallower frost covers less of a tall poster.
   portrait: {
     cardWidth: 118,
     aspectRatio: 10 / 15,
@@ -97,8 +69,7 @@ export const CARD_LAYOUTS: Record<
     frostFraction: 0.33,
     verticalPadding: CARD_VERTICAL_PADDING,
   },
-  // The thumbnail on a list row, where the text sits beside the artwork
-  // rather than on it — so no frost band.
+  // Text sits beside the artwork on a list row, so no frost band.
   rowWide: {
     cardWidth: 128,
     aspectRatio: 16 / 9,
@@ -110,27 +81,16 @@ export const CARD_LAYOUTS: Record<
   },
 };
 
-/** Height a row of this kind occupies, shadow padding included. */
 export const cardRowHeight = (kind: CardKind) => {
   const { cardWidth, aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
   return cardWidth / aspectRatio + verticalPadding * 2;
 };
 
-/**
- * The width, in physical pixels, to request artwork for: the card's own, held
- * to the widest card artwork the app asks for. Converted once per build, not
- * once per card: a library grid rebuilds every card on every page it loads.
- */
+/** Artwork request width in pixels, capped to the widest card. Converted once per build. */
 const cardImageWidth = (cardWidth: number) =>
   Math.min(toImagePixels(cardWidth), MAX_CARD_IMAGE_WIDTH_PX);
 
-/**
- * The second line under a title: which episode this is, or when it came out.
- * Exported so anything building cards outside `buildItemCards` — the offline
- * downloads, say — labels an item the same way.
- *
- * @param episodeLabel Text shown after an episode number. Defaults to its series.
- */
+/** Which episode this is, or when it came out; shared with cards built outside `buildItemCards`. */
 export const cardSubtitle = (
   item: BaseItemDto,
   episodeLabel?: string,
@@ -155,7 +115,6 @@ const isMovieOrEpisode = (item: BaseItemDto) =>
 const isAggregate = (item: BaseItemDto) =>
   item.Type === "Series" || item.Type === "BoxSet";
 
-/** Anything that holds other items rather than being watchable itself. */
 const isContainer = (item: BaseItemDto) =>
   item.Type === "Series" ||
   item.Type === "Season" ||
@@ -167,21 +126,11 @@ const isContainer = (item: BaseItemDto) =>
   item.Type === "MusicAlbum" ||
   item.Type === "MusicArtist";
 
-/**
- * Watch progress in 0...1, or 0 for anything that isn't a single watchable
- * thing. A container's PlayedPercentage describes some episode inside it, so a
- * bar across a series card would be claiming something it can't know — how far
- * through the series you are. The unplayed-episode badge says that instead.
- */
+/** 0 for containers: their PlayedPercentage describes some episode inside, not the series. */
 export const itemProgressFraction = (item: BaseItemDto): number =>
   isContainer(item) ? 0 : getItemProgressPercentage(item) / 100;
 
-/**
- * Only these have a poster; an episode borrows its series', and a person has a
- * portrait headshot. Everything else a library can hold — albums, artists,
- * playlists, folders — has square artwork, and stretching it to 10:15 would
- * crop the cover.
- */
+/** Only these have portrait artwork; albums, artists, playlists and folders are square. */
 const hasPortraitArtwork = (item: BaseItemDto) =>
   item.Type === "Movie" ||
   item.Type === "Series" ||
@@ -190,7 +139,6 @@ const hasPortraitArtwork = (item: BaseItemDto) =>
   item.Type === "Episode" ||
   item.Type === "Person";
 
-/** Returns parent-first labels for latest season and episode cards. */
 const latestCardText = (item: BaseItemDto) => {
   if (!item.SeriesName) return null;
   if (item.Type === "Season") {
@@ -207,23 +155,16 @@ const latestCardText = (item: BaseItemDto) => {
 type BuildOptions = {
   api?: Api | null;
   kind: CardKind;
-  /**
-   * Width the cards are drawn at, in layout points, which sizes the artwork
-   * request. Defaults to the kind's own width; a grid passes its column width.
-   */
+  /** Layout points; sizes the artwork request. A grid passes its column width. */
   cardWidth?: number;
-  /** Prefer the episode's own still over the series thumbnail. */
   useEpisodePoster?: boolean;
-  /** Show a TV child's series name before its own name, as Jellyfin Web does. */
+  /** A TV child's series name before its own, as Jellyfin Web does. */
   showParentTitle?: boolean;
-  /** Item to keep at full opacity; every other card is faded back. */
+  /** Every other card is faded back. */
   selectedId?: string | null;
 };
 
-/**
- * `BaseItemDto` → card. The one place the labels, image selection and badge
- * rules live, so every row says the same thing about the same item.
- */
+/** `BaseItemDto` → card: the one place for labels, images and badges. */
 export function buildItemCards(
   items: BaseItemDto[],
   {
@@ -265,7 +206,7 @@ export function buildItemCards(
           });
 
     const progress = itemProgressFraction(item);
-    // Strict === false: items without UserData (unknown state) get no dot.
+    // Strict === false: no UserData means unknown, so no dot.
     const unwatched = isMovieOrEpisode(item) && item.UserData?.Played === false;
     const unplayedCount =
       isAggregate(item) && !item.UserData?.Played ? unplayed : 0;

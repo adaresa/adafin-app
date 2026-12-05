@@ -1,7 +1,4 @@
-/**
- * The gallery's samples of what Tide borrows from Direction B: the featured
- * hero of Home and Read, and Downloads in glass. Made-up titles and art.
- */
+/** The gallery's samples of the featured hero and Downloads in glass. */
 import type { TFunction } from "i18next";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
@@ -92,7 +89,6 @@ export function ReadHeroDemo() {
   );
 }
 
-/** Downloads in B's layout, as glass over an ambient wash of the artwork. */
 export function GlassDownloadsDemo({ t }: { t: TFunction }) {
   const [cellular, setCellular] = useState(false);
   const { continueRow, newForYou, posterStates } = useMemo(
@@ -199,7 +195,6 @@ export function GlassDownloadsDemo({ t }: { t: TFunction }) {
   );
 }
 
-/** Three columns across a 393 pt phone, as B's grid. */
 const GRID_CELL = 108;
 
 const styles = StyleSheet.create({

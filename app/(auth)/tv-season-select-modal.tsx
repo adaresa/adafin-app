@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import {
 import { Text } from "@/components/common/Text";
 import { TVButton } from "@/components/tv";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { SeerrStatusColors } from "@/constants/Colors";
 import { SEERR_BLOCKED_OPACITY } from "@/constants/Seerr";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -136,11 +136,7 @@ const TVSeasonToggleCard: React.FC<{
   );
 };
 
-/**
- * The TV's sheet to request seasons, as the phone's (RequestModal): the same
- * seasons, the same quota and the same button, from the hook both share
- * (useSeerrSeasonRequest), laid out for the remote.
- */
+/** The TV's season request sheet, on the same hook as the phone's (useSeerrSeasonRequest). */
 export default function TVSeasonSelectModalPage() {
   const typography = useScaledTVTypography();
   const router = useRouter();
@@ -182,20 +178,7 @@ export default function TVSeasonSelectModalPage() {
     submission.show();
     overlayOpacity.setValue(0);
     sheetTranslateY.setValue(200);
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
     return () => {
       submission.dismiss();
       store.set(tvSeasonSelectModalAtom, null);
@@ -398,19 +381,7 @@ export default function TVSeasonSelectModalPage() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    width: "100%",
-  },
-  blurContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    overflow: "hidden",
-  },
+  ...tvSheetStyles,
   content: {
     paddingTop: 24,
     paddingBottom: 50,

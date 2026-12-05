@@ -1,8 +1,4 @@
-/**
- * A modal listing an item's chapters. Each row shows the chapter name and its
- * timestamp; the current chapter is highlighted. Tapping a row seeks to that
- * chapter and closes the modal. Player-agnostic — the seek is injected.
- */
+/** An item's chapters; a tap seeks there and closes. The seek is injected. */
 
 import { Ionicons } from "@expo/vector-icons";
 import type { ChapterInfo } from "@jellyfin/sdk/lib/generated-client/models";
@@ -22,9 +18,7 @@ import {
 interface ChapterListProps {
   visible: boolean;
   chapters: ChapterInfo[] | null | undefined;
-  /** Current playback position in milliseconds (to highlight the row). */
   currentPositionMs: number;
-  /** Seek the player to this millisecond position. */
   onSeek: (positionMs: number) => void;
   onClose: () => void;
 }
@@ -43,8 +37,6 @@ function ChapterListComponent({
   const listRef = useRef<FlatList<ChapterEntry>>(null);
 
   const entries = useMemo(() => sortedChapters(chapters), [chapters]);
-  // Memoize starts so currentChapterIndex computation doesn't re-sort/filter
-  // every tick — chapters is the only input that drives the underlying array.
   const starts = useMemo(() => chapterStartsMs(chapters), [chapters]);
   const activeIndex = useMemo(() => {
     let idx = -1;
@@ -55,9 +47,7 @@ function ChapterListComponent({
     return idx;
   }, [currentPositionMs, starts]);
 
-  // FlatList.initialScrollIndex only fires at first mount; <Modal> keeps its
-  // children mounted across visible toggles, so subsequent opens never scroll.
-  // Trigger an imperative scroll each time the sheet becomes visible.
+  // <Modal> keeps its children mounted, so initialScrollIndex fires on first open only.
   useEffect(() => {
     if (!visible || activeIndex < 0 || entries.length === 0) return;
     const raf = requestAnimationFrame(() => {
@@ -76,8 +66,7 @@ function ChapterListComponent({
       transparent
       animationType='slide'
       onRequestClose={onClose}
-      // iOS defaults <Modal> to portrait-only; without this it rotates the app
-      // back to portrait when opened from the landscape player. Android ignores it.
+      // iOS defaults <Modal> to portrait and would rotate the landscape player back.
       supportedOrientations={["portrait", "landscape"]}
     >
       <Pressable onPress={onClose} style={styles.backdrop}>
@@ -113,10 +102,7 @@ function ChapterListComponent({
               index,
             })}
             onScrollToIndexFailed={(info) => {
-              // Required when getItemLayout is provided and the target index
-              // is outside the currently rendered window. Fallback to an
-              // offset-based scroll, then retry the precise scroll once a
-              // frame has elapsed.
+              // Needed when the target is outside the rendered window: scroll by offset, then retry.
               listRef.current?.scrollToOffset({
                 offset: info.averageItemLength * info.index,
                 animated: false,

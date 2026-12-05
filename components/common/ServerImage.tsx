@@ -35,10 +35,7 @@ function ServerImage({ source, ...props }: ImageProps) {
   return <ExpoImage source={sourceWithHeaders} {...props} />;
 }
 
-/**
- * `Image.prefetch` with the headers configured for the Jellyfin server, so a
- * warm cache still works behind an access gateway.
- */
+// With the server's custom headers, so a warm cache still works behind an access gateway.
 export async function prefetchServerImage(
   uri: string,
   jellyfinBaseUrl: string | null | undefined,
@@ -51,21 +48,8 @@ export async function prefetchServerImage(
   );
 }
 
-/**
- * Drop-in replacement for expo-image's `<Image>` that attaches the custom proxy
- * auth headers configured for the server the image is hosted on (Cloudflare
- * Access, Pangolin, ...). Sources that don't belong to a configured server —
- * TMDB artwork, bundled assets, data URIs — are passed through untouched.
- *
- * Import this instead of `expo-image` for anything loaded from the Jellyfin or
- * Seerr server; the props are expo-image's and its statics are carried
- * over, so only the import changes:
- *
- *     import { Image } from "@/components/common/ServerImage";
- *
- * `prefetch` is the one that behaves differently: it resolves the headers for
- * each URL, which the plain expo-image one cannot do.
- */
+// expo-image's Image plus the custom proxy auth headers of the server hosting the image;
+// sources from no configured server (TMDB, bundled assets, data URIs) pass through untouched.
 export const Image = Object.assign(ServerImage, {
   Image: ExpoImage.Image,
   clearDiskCache: ExpoImage.clearDiskCache,

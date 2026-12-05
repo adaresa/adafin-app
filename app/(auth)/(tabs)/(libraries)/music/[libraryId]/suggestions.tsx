@@ -3,19 +3,18 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HorizontalScroll } from "@/components/common/HorizontalScroll";
 import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
-import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
+import {
+  MusicScreenLoader,
+  MusicSection,
+  musicLibraryGate,
+  useTrackSheets,
+} from "@/components/music/MusicDetail";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
-import { MusicTrackItem } from "@/features/music/MusicTrackItem";
-import { PlaylistPickerSheet } from "@/features/music/PlaylistPickerSheet";
-import { TrackOptionsSheet } from "@/features/music/TrackOptionsSheet";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { writeDebugLog } from "@/utils/log";
 
@@ -26,23 +25,7 @@ export default function SuggestionsScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
-  const [selectedTrack, setSelectedTrack] = useState<BaseItemDto | null>(null);
-  const [trackOptionsOpen, setTrackOptionsOpen] = useState(false);
-  const [playlistPickerOpen, setPlaylistPickerOpen] = useState(false);
-  const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
-
-  const handleTrackOptionsPress = useCallback((track: BaseItemDto) => {
-    setSelectedTrack(track);
-    setTrackOptionsOpen(true);
-  }, []);
-
-  const handleAddToPlaylist = useCallback(() => {
-    setPlaylistPickerOpen(true);
-  }, []);
-
-  const handleCreateNewPlaylist = useCallback(() => {
-    setCreatePlaylistOpen(true);
-  }, []);
+  const { onTrackOptionsPress, renderSheets } = useTrackSheets();
 
   const isReady = Boolean(api && user?.Id && libraryId);
 
@@ -95,7 +78,7 @@ export default function SuggestionsScreen() {
     enabled: isReady,
   });
 
-  // Recently played - matches web: SortBy=DatePlayed, Filters=IsPlayed
+  // Matches web: SortBy=DatePlayed, Filters=IsPlayed
   const {
     data: recentlyPlayed,
     isLoading: loadingRecentlyPlayed,
@@ -124,7 +107,7 @@ export default function SuggestionsScreen() {
     enabled: isReady,
   });
 
-  // Frequently played - matches web: SortBy=PlayCount, Filters=IsPlayed
+  // Matches web: SortBy=PlayCount, Filters=IsPlayed
   const {
     data: frequentlyPlayed,
     isLoading: loadingFrequent,
@@ -168,7 +151,6 @@ export default function SuggestionsScreen() {
       type: "albums" | "tracks";
     }[] = [];
 
-    // Latest albums section
     if (latestAlbums && latestAlbums.length > 0) {
       result.push({
         title: t("music.recently_added"),
@@ -177,7 +159,6 @@ export default function SuggestionsScreen() {
       });
     }
 
-    // Recently played tracks
     if (recentlyPlayed && recentlyPlayed.length > 0) {
       result.push({
         title: t("music.recently_played"),
@@ -186,7 +167,6 @@ export default function SuggestionsScreen() {
       });
     }
 
-    // Frequently played tracks
     if (frequentlyPlayed && frequentlyPlayed.length > 0) {
       result.push({
         title: t("music.frequently_played"),
@@ -198,35 +178,13 @@ export default function SuggestionsScreen() {
     return result;
   }, [latestAlbums, frequentlyPlayed, recentlyPlayed, t]);
 
-  if (!api || !user?.Id) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Loader />
-      </View>
-    );
-  }
-
-  if (!libraryId) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black px-6'>
-        <Text className='text-neutral-500 text-center'>
-          {t("music.missing_library_id")}
-        </Text>
-      </View>
-    );
-  }
+  const gate = musicLibraryGate(!!api && !!user?.Id, libraryId, t);
+  if (gate) return gate;
 
   // Only show loading if we have no cached data to display
-  if (isLoading && sections.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Loader />
-      </View>
-    );
-  }
+  if (isLoading && sections.length === 0) return <MusicScreenLoader />;
 
-  // Only show error if we have no cached data to display
-  // This allows offline access to previously cached suggestions
+  // Cached data wins over an error, so the suggestions work offline.
   if (
     (isLatestError || isRecentlyPlayedError || isFrequentError) &&
     sections.length === 0
@@ -269,49 +227,14 @@ export default function SuggestionsScreen() {
           />
         }
         renderItem={({ item: section }) => (
-          <View className='mb-6'>
-            <Text className='text-lg font-bold px-4 mb-3'>{section.title}</Text>
-            {section.type === "albums" ? (
-              <HorizontalScroll
-                data={section.data}
-                height={178}
-                keyExtractor={(item) => item.Id!}
-                renderItem={(item) => <MusicAlbumCard album={item} />}
-              />
-            ) : (
-              section.data
-                .slice(0, 5)
-                .map((track, index, _tracks) => (
-                  <MusicTrackItem
-                    key={track.Id}
-                    track={track}
-                    index={index + 1}
-                    queue={section.data}
-                    onOptionsPress={handleTrackOptionsPress}
-                  />
-                ))
-            )}
-          </View>
+          <MusicSection
+            {...section}
+            onTrackOptionsPress={onTrackOptionsPress}
+          />
         )}
         keyExtractor={(item) => item.title}
       />
-      <TrackOptionsSheet
-        open={trackOptionsOpen}
-        setOpen={setTrackOptionsOpen}
-        track={selectedTrack}
-        onAddToPlaylist={handleAddToPlaylist}
-      />
-      <PlaylistPickerSheet
-        open={playlistPickerOpen}
-        setOpen={setPlaylistPickerOpen}
-        trackToAdd={selectedTrack}
-        onCreateNew={handleCreateNewPlaylist}
-      />
-      <CreatePlaylistModal
-        open={createPlaylistOpen}
-        setOpen={setCreatePlaylistOpen}
-        initialTrackId={selectedTrack?.Id}
-      />
+      {renderSheets()}
     </View>
   );
 }

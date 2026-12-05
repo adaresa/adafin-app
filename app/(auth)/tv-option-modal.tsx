@@ -3,7 +3,6 @@ import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
-  Easing,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/common/Text";
 import { TVOptionCard } from "@/components/tv";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
@@ -24,11 +24,8 @@ import { store } from "@/utils/store";
 import { createSubmission } from "@/utils/submission";
 
 /**
- * Above this many options the card strip virtualizes; below it, it doesn't.
- *
- * Set well clear of the app-language list (28 entries) so only the Jellyfin
- * culture lists (~200) take the windowed path — adding a translation should not
- * silently change how an unrelated sheet mounts.
+ * Above this many options the card strip virtualizes. Well clear of the
+ * app-language list (28), so only Jellyfin's culture lists (~200) do.
  */
 const VIRTUALIZE_ABOVE = 60;
 
@@ -44,9 +41,8 @@ export default function TVOptionModal() {
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  // Android TV can deliver one remote select twice in the same JS batch
-  // (react-native-tvos#110/#138, see useAppRouter): the sheet closes once, or
-  // the second router.back() pops the screen under it as well.
+  // Android TV can deliver one remote select twice in the same JS batch: the
+  // sheet closes once, or the second router.back() pops the screen under it.
   const submission = useRef(createSubmission()).current;
 
   const initialSelectedIndex = useMemo(() => {
@@ -55,28 +51,13 @@ export default function TVOptionModal() {
     return Math.max(idx, 0);
   }, [modalState?.options]);
 
-  // Animate in on mount and cleanup atom on unmount
   useEffect(() => {
     submission.show();
     overlayOpacity.setValue(0);
     sheetTranslateY.setValue(200);
 
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: TVSheetTiming.fadeInMs,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: TVSheetTiming.slideInMs,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
 
-    // Delay focus setup to allow layout
     const timer = setTimeout(
       () => setIsReady(true),
       TVSheetTiming.contentDelayMs,
@@ -84,12 +65,10 @@ export default function TVOptionModal() {
     return () => {
       clearTimeout(timer);
       submission.dismiss();
-      // Clear the atom on unmount to prevent stale callbacks from being retained
       store.set(tvOptionModalAtom, null);
     };
   }, [overlayOpacity, sheetTranslateY, submission]);
 
-  // Request focus on the first card when ready
   useEffect(() => {
     if (isReady && firstCardRef.current) {
       const timer = setTimeout(() => {
@@ -111,11 +90,9 @@ export default function TVOptionModal() {
       deferToMicrotask(() => onSelect(value));
       return;
     }
-    // State-only callers (detail page, library filters, settings): run before
-    // closing so the re-render happens while the modal is up. Deferring it until
-    // after dismissal re-renders the page after focus returns and yanks TV
-    // focus, leaving navigation stuck. The guard is spent already, so the
-    // sheet closes even when the choice throws.
+    // State-only callers run before closing, so the re-render happens while the
+    // modal is up; after dismissal it would yank TV focus. The guard is spent
+    // already, so the sheet closes even when the choice throws.
     try {
       modalState.onSelect(value);
     } finally {
@@ -130,13 +107,12 @@ export default function TVOptionModal() {
     router.back();
   }, [router, submission]);
 
-  // Intercept back/menu press to close the modal instead of the player
   useTVBackPress(() => {
     handleClose();
     return true;
   }, [handleClose]);
 
-  // If no modal state, just go back (shouldn't happen in normal usage)
+  // No modal state (not in normal use): just go back.
   if (!modalState) {
     return null;
   }
@@ -145,11 +121,8 @@ export default function TVOptionModal() {
   const scaledCardWidth = scaleSize(160);
   const scaledCardHeight = scaleSize(75);
   const cardGap = scaleSize(12);
-  // Every sheet is the same card strip. Past a few dozen options the plain
-  // ScrollView becomes the problem — it mounts a Pressable and a focus
-  // animation per option, and the language pickers carry the whole Jellyfin
-  // culture list — so those render through a virtualized list instead. Same
-  // cards, same layout; only the mounting strategy differs.
+  // Long lists (the culture pickers) mount through a virtualized list: a
+  // ScrollView mounts a Pressable and a focus animation per option.
   const shouldVirtualize = options.length > VIRTUALIZE_ABOVE;
 
   return (
@@ -182,16 +155,13 @@ export default function TVOptionModal() {
                   keyExtractor={(_, index) => String(index)}
                   showsHorizontalScrollIndicator={false}
                   initialScrollIndex={initialSelectedIndex}
-                  // Fixed card metrics, so this is exact rather than estimated —
-                  // and initialScrollIndex needs it to open on the current pick.
+                  // Fixed card metrics, so exact; initialScrollIndex needs it.
                   getItemLayout={(_, index) => ({
                     length: scaledCardWidth + cardGap,
                     offset: (scaledCardWidth + cardGap) * index,
                     index,
                   })}
-                  // Render a generous buffer either side of the viewport: TV
-                  // focus moves card by card, and focus landing on a card the
-                  // windowing has not mounted yet drops it to the overlay.
+                  // A generous buffer: focus landing on an unmounted card drops to the overlay.
                   initialNumToRender={24}
                   windowSize={11}
                   removeClippedSubviews={false}
@@ -246,11 +216,7 @@ export default function TVOptionModal() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
+  overlay: tvSheetStyles.overlay,
   sheetContainer: {
     width: "100%",
   },

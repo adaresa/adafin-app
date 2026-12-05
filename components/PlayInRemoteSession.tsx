@@ -50,10 +50,7 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
   );
 };
 
-/**
- * The button's list of sessions on its own, so the detail template's More
- * menu opens it.
- */
+// The session list alone, so the detail template's More menu can open it.
 export const PlayInRemoteSessionModal: React.FC<{
   item: BaseItemDto;
   visible: boolean;

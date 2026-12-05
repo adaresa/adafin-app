@@ -22,7 +22,6 @@ export type { DownloadStatus } from "./downloadAccessibility";
 
 const RING_RADIUS = 9.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-/** The dotted ring of a queued or waiting download. */
 const DOTS = "2.2 3.2";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -54,7 +53,6 @@ function ProgressRing({
       first.current = false;
       return;
     }
-    // Download rings tween, but never under Reduce Motion.
     fill.value = reduceMotion
       ? value
       : withTiming(value, { duration: duration.fast, easing: easing.standard });
@@ -192,22 +190,12 @@ export interface DownloadControlProps {
   status: DownloadStatus;
   /** 0–1 while downloading. */
   progress?: number;
-  /** Start, cancel, open or retry: the caller decides by state. */
   onPress?: () => void;
-  /** The menu (remove, pause...). */
   onLongPress?: () => void;
-  /**
-   * What a tap does, for VoiceOver, where the caller's tap differs from the
-   * state's usual one (Downloads pauses rather than cancels).
-   */
+  /** For VoiceOver, where the caller's tap differs from the state's usual one. */
   hint?: string;
 }
 
-/**
- * The one download control: a 26 pt glyph in a 44 pt target, the same on
- * unit rows, detail actions and Downloads. Starting a download plays the
- * light haptic.
- */
 export function DownloadControl({
   status,
   progress = 0,

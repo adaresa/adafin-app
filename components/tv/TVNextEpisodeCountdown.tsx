@@ -24,6 +24,7 @@ import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
+import { useAboveControlsStyle } from "./hooks/useAboveControlsStyle";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
 
 export interface TVNextEpisodeCountdownProps {
@@ -32,23 +33,14 @@ export interface TVNextEpisodeCountdownProps {
   show: boolean;
   isPlaying: boolean;
   onFinish: () => void;
-  /** Called when user presses the card to skip to next episode */
   onPlayNext?: () => void;
   /** Whether controls are visible - affects card position */
   controlsVisible?: boolean;
-  /** Callback ref setter for focus guide destination pattern */
   refSetter?: (ref: ViewInstance | null) => void;
-  /** Whether this component should receive initial focus */
   hasTVPreferredFocus?: boolean;
   /** Destination used when moving down from this card */
   playButtonRef?: ViewInstance | null;
 }
-
-// Position constants — kept in sync with TVSkipSegmentCard (the two are
-// mutually exclusive). See TVSkipSegmentCard for the BOTTOM_WITH_CONTROLS
-// rationale (220 sits just above the controls bar; 300 floated too high).
-const BOTTOM_WITH_CONTROLS = scaleSize(220);
-const BOTTOM_WITHOUT_CONTROLS = scaleSize(120);
 
 export const TVNextEpisodeCountdown: FC<TVNextEpisodeCountdownProps> = ({
   nextItem,
@@ -79,26 +71,8 @@ export const TVNextEpisodeCountdown: FC<TVNextEpisodeCountdownProps> = ({
     width: scaleSize(180),
   });
 
-  // Animated position based on controls visibility
-  const bottomPosition = useSharedValue(
-    controlsVisible ? BOTTOM_WITH_CONTROLS : BOTTOM_WITHOUT_CONTROLS,
-  );
+  const containerAnimatedStyle = useAboveControlsStyle(controlsVisible);
 
-  useEffect(() => {
-    const target = controlsVisible
-      ? BOTTOM_WITH_CONTROLS
-      : BOTTOM_WITHOUT_CONTROLS;
-    bottomPosition.value = withTiming(target, {
-      duration: 300,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [controlsVisible, bottomPosition]);
-
-  const containerAnimatedStyle = useAnimatedStyle(() => ({
-    bottom: bottomPosition.value,
-  }));
-
-  // Progress animation - pause/resume without resetting
   const prevShowRef = useRef(false);
 
   useEffect(() => {
@@ -122,7 +96,6 @@ export const TVNextEpisodeCountdown: FC<TVNextEpisodeCountdownProps> = ({
 
     cancelled.value = false;
 
-    // Resume from current position
     const remainingDuration = (1 - progress.value) * 8000;
     progress.value = withTiming(
       1,
@@ -134,7 +107,7 @@ export const TVNextEpisodeCountdown: FC<TVNextEpisodeCountdownProps> = ({
       },
     );
 
-    // Cancel animation on unmount to prevent onFinish from firing after exit
+    // Cancelled on unmount, so onFinish can't fire after exit.
     return () => {
       cancelled.value = true;
       cancelAnimation(progress);

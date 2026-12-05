@@ -21,10 +21,8 @@ import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
 
-// TV-specific settings component
 const SettingsTV = Platform.isTV ? require("./settings.tv").default : null;
 
-// Mobile settings component
 function SettingsMobile() {
   const router = useRouter();
   const { available: syncPlayAvailable } = useSyncPlay();
@@ -91,9 +89,7 @@ function SettingsMobile() {
           </View>
         )}
 
-        {/* On every phone: Quick Connect needs no local network access.
-            Covered by features/sign-in/companionLoginEntry.test.tsx.
-            Adafin: off with TV QR sign-in (constants/Features.ts). */}
+        {/* Quick Connect needs no local network access, so on every phone. */}
         {ADAFIN_FEATURES.tvQrSignIn && (
           <View className='mb-4'>
             <ListGroup title={t("pairing.pair_with_phone_title")}>
@@ -165,7 +161,6 @@ function SettingsMobile() {
 
         <StorageSettings />
 
-        {/* Adafin: version, source, licences (features/about/). */}
         <View className='mt-4'>
           <ListGroup>
             <ListItem
@@ -181,7 +176,6 @@ function SettingsMobile() {
 }
 
 export default function settings() {
-  // Use TV settings component on TV platforms
   if (Platform.isTV && SettingsTV) {
     return <SettingsTV />;
   }

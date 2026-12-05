@@ -57,7 +57,6 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
   }, []);
 
   // iOS groups the sheet by default, hiding its controls from the accessibility tree.
-  // https://reactnative.dev/docs/accessibility#accessible
   return (
     <BottomSheetModal
       ref={bottomSheetRef}

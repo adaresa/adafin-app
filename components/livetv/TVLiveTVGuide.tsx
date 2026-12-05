@@ -29,8 +29,8 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { TVGuideChannelRow } from "./TVGuideChannelRow";
 import { TVGuidePageNavigation } from "./TVGuidePageNavigation";
 import { TVGuideTimeHeader } from "./TVGuideTimeHeader";
+import { useLiveTvChannels } from "./useLiveTvChannels";
 
-// Design constants
 const CHANNEL_COLUMN_WIDTH = 240;
 const PIXELS_PER_HOUR = 250;
 const ROW_HEIGHT = 80;
@@ -39,7 +39,6 @@ const CHANNELS_PER_PAGE = 20;
 const MIN_PROGRAM_WIDTH = 80;
 const HORIZONTAL_PADDING = 60;
 
-// Channel label component
 const ChannelLabel: React.FC<{
   channel: BaseItemDto;
   typography: ReturnType<typeof useScaledTVTypography>;
@@ -66,21 +65,18 @@ export const TVLiveTVGuide: React.FC = () => {
   const insets = useSafeAreaInsets();
   const playMedia = usePlayMedia();
   const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
+  const _user = useAtomValue(userAtom);
 
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Scroll refs for synchronization
   const channelListRef = useRef<ScrollViewInstance>(null);
   const mainVerticalRef = useRef<ScrollViewInstance>(null);
 
-  // Focus guide refs for bidirectional navigation
   const [firstProgramRef, setFirstProgramRef] = useState<ViewInstance | null>(
     null,
   );
   const [prevButtonRef, setPrevButtonRef] = useState<ViewInstance | null>(null);
 
-  // Base time - start of current hour, end time - end of day
   const [{ baseTime, endOfDay, hoursToShow }] = useState(() => {
     const now = new Date();
     now.setMinutes(0, 0, 0);
@@ -99,10 +95,8 @@ export const TVLiveTVGuide: React.FC = () => {
     };
   });
 
-  // Current time indicator position (relative to program grid start)
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
 
-  // Update current time indicator every minute
   useEffect(() => {
     const updateCurrentTime = () => {
       const now = new Date();
@@ -116,7 +110,6 @@ export const TVLiveTVGuide: React.FC = () => {
     return () => clearInterval(interval);
   }, [baseTime]);
 
-  // Sync vertical scroll between channel list and main grid
   const handleVerticalScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const offsetY = event.nativeEvent.contentOffset.y;
@@ -125,29 +118,13 @@ export const TVLiveTVGuide: React.FC = () => {
     [],
   );
 
-  // Fetch channels
-  const { data: channelsData, isLoading: isLoadingChannels } = useQuery({
-    queryKey: ["livetv", "tv-guide", "channels"],
-    queryFn: async () => {
-      if (!api || !user?.Id) return null;
-      const res = await getLiveTvApi(api).getLiveTvChannels({
-        enableFavoriteSorting: true,
-        userId: user.Id,
-        addCurrentProgram: false,
-        enableUserData: false,
-        enableImageTypes: ["Primary"],
-      });
-      return res.data;
-    },
-    enabled: !!api && !!user?.Id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
+  const { data: channelsData, isLoading: isLoadingChannels } =
+    useLiveTvChannels(["livetv", "tv-guide", "channels"]);
 
   const totalChannels = channelsData?.TotalRecordCount ?? 0;
   const totalPages = Math.ceil(totalChannels / CHANNELS_PER_PAGE);
   const allChannels = channelsData?.Items ?? [];
 
-  // Get channels for current page
   const paginatedChannels = useMemo(() => {
     const startIndex = (currentPage - 1) * CHANNELS_PER_PAGE;
     return allChannels.slice(startIndex, startIndex + CHANNELS_PER_PAGE);
@@ -158,7 +135,6 @@ export const TVLiveTVGuide: React.FC = () => {
     [paginatedChannels],
   );
 
-  // Fetch programs for visible channels
   const { data: programsData } = useQuery({
     queryKey: [
       "livetv",
@@ -190,7 +166,6 @@ export const TVLiveTVGuide: React.FC = () => {
 
   const programs = programsData?.Items ?? [];
 
-  // Group programs by channel
   const programsByChannel = useMemo(() => {
     const grouped: Record<string, BaseItemDto[]> = {};
     for (const program of programs) {
@@ -248,7 +223,6 @@ export const TVLiveTVGuide: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      {/* Page Navigation */}
       {totalPages > 1 && (
         <View style={{ paddingHorizontal: insets.left + HORIZONTAL_PADDING }}>
           <TVGuidePageNavigation
@@ -275,9 +249,7 @@ export const TVLiveTVGuide: React.FC = () => {
         />
       )}
 
-      {/* Main grid container */}
       <View style={styles.gridWrapper}>
-        {/* Fixed channel column */}
         <View
           style={[
             styles.channelColumn,
@@ -287,7 +259,6 @@ export const TVLiveTVGuide: React.FC = () => {
             },
           ]}
         >
-          {/* Spacer for time header */}
           <View style={{ height: TIME_HEADER_HEIGHT }} />
 
           {/* Channel labels - synced with main scroll */}
@@ -307,7 +278,6 @@ export const TVLiveTVGuide: React.FC = () => {
           </ScrollView>
         </View>
 
-        {/* Scrollable programs area */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -317,14 +287,12 @@ export const TVLiveTVGuide: React.FC = () => {
           }}
         >
           <View style={{ width: totalWidth, position: "relative" }}>
-            {/* Time header */}
             <TVGuideTimeHeader
               baseTime={baseTime}
               hoursToShow={hoursToShow}
               pixelsPerHour={PIXELS_PER_HOUR}
             />
 
-            {/* Programs grid - vertical scroll */}
             <ScrollView
               ref={mainVerticalRef}
               onScroll={handleVerticalScroll}
@@ -353,7 +321,6 @@ export const TVLiveTVGuide: React.FC = () => {
               })}
             </ScrollView>
 
-            {/* Current time indicator */}
             {currentTimeOffset > 0 && currentTimeOffset < totalWidth && (
               <View
                 style={[

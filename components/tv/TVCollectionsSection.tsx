@@ -9,7 +9,6 @@ import { TVHorizontalList } from "./TVHorizontalList";
 import { TVPosterCard } from "./TVPosterCard";
 
 export interface TVCollectionsSectionProps {
-  /** The collections the item belongs to. */
   collections: BaseItemDto[];
   onCollectionPress: (collection: BaseItemDto) => void;
   /** Horizontal padding of the page, so the row can scroll edge to edge. */

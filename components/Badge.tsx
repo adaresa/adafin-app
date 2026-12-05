@@ -40,7 +40,6 @@ export const Badge: React.FC<Props> = ({
     );
   }
 
-  // On TV, use BlurView for consistent styling
   if (Platform.isTV) {
     return (
       <BlurView

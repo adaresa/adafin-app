@@ -9,7 +9,6 @@ import {
 import { Text } from "../common/Text";
 import { TouchableItemRouter } from "../common/TouchableItemRouter";
 
-/** The guide width a span of time takes. */
 const toGuideWidth = (ms: number) =>
   (ms / LIVE_TV_GUIDE_HOUR_MS) * LIVE_TV_GUIDE_HOUR_WIDTH;
 
@@ -22,16 +21,14 @@ export const LiveTVGuideRow = ({
 }: {
   channel: BaseItemDto;
   programs?: BaseItemDto[] | null;
-  /** The guide's first hour, the one `HourHeader` starts at. */
   startTime: number;
   scrollX?: number;
   isVisible?: boolean;
 }) => {
   const _positionRefs = useRef<{ [key: string]: number }>({});
 
-  // Each program sits at its start time, counted from the guide's first hour:
-  // summed from the channel's first program, a program that began before that
-  // hour or a gap in the listing moved every later one against the header.
+  // Each program sits at its start time from the guide's first hour: summing from the first program
+  // shifted every later one after a gap, or after a program begun before that hour.
   const programsWithPositions = useMemo(
     () =>
       programs

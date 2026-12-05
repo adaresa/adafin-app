@@ -1,9 +1,4 @@
-/**
- * Tide, Adafin's design system. Tokens are plain objects for `style`:
- * `design/` is outside Tailwind's `content`, so NativeWind classes do nothing
- * here. The app's Tailwind classes follow the same palette through
- * `tailwind.config.js`.
- */
+/** Tide's tokens are plain objects for `style`: `design/` is outside Tailwind's `content`, so NativeWind classes do nothing here. */
 export { tailwindPalette, tide, withAlpha } from "./colors";
 export { AdafinMark } from "./components/AdafinMark";
 export { AmbientBackdrop } from "./components/AmbientBackdrop";

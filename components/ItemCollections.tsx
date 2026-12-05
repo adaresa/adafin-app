@@ -7,7 +7,6 @@ interface ItemCollectionsProps extends ViewProps {
   itemId?: string | null;
 }
 
-/** The collections an item belongs to. Draws nothing when there are none. */
 export const ItemCollections: React.FC<ItemCollectionsProps> = ({
   itemId,
   ...props

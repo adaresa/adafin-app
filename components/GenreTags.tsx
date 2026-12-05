@@ -1,4 +1,3 @@
-// GenreTags.tsx
 import { BlurView } from "expo-blur";
 import type React from "react";
 import {
@@ -25,7 +24,6 @@ export const Tag: React.FC<
     textStyle?: StyleProp<TextStyle>;
   } & ViewProps
 > = ({ text, textClass, textStyle, ...props }) => {
-  // Hook must be called at the top level, before any conditional returns
   const typography = useScaledTVTypography();
 
   if (Platform.OS === "ios" && !Platform.isTV) {
@@ -45,7 +43,6 @@ export const Tag: React.FC<
     );
   }
 
-  // TV-specific styling with blur background
   if (Platform.isTV) {
     return (
       <BlurView

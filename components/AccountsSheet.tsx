@@ -133,7 +133,6 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
         }}
       >
         <View className='flex-1'>
-          {/* Header */}
           <View className='mb-4'>
             <Text className='font-bold text-2xl text-neutral-100'>
               {t("server.select_account")}
@@ -143,7 +142,6 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
             </Text>
           </View>
 
-          {/* Account List */}
           <View className='bg-neutral-800 rounded-xl overflow-hidden mb-4'>
             {server.accounts.map((account, index) => (
               <ReanimatedSwipeable
@@ -162,12 +160,10 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
                       : ""
                   }`}
                 >
-                  {/* Avatar */}
                   <View className='w-10 h-10 bg-neutral-700 rounded-full items-center justify-center mr-3'>
                     <Ionicons name='person' size={20} color='white' />
                   </View>
 
-                  {/* Account Info */}
                   <View className='flex-1'>
                     <Text className='text-neutral-100 font-medium'>
                       {account.username}
@@ -181,7 +177,6 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
                     </Text>
                   </View>
 
-                  {/* Security Icon */}
                   <Ionicons
                     name={getSecurityIcon(account.securityType)}
                     size={18}
@@ -192,12 +187,10 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
             ))}
           </View>
 
-          {/* Hint */}
           <Text className='text-xs text-neutral-500 mb-4 ml-1'>
             {t("server.swipe_to_remove")}
           </Text>
 
-          {/* Add Account Button */}
           <Button
             onPress={() => {
               setOpen(false);
