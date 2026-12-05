@@ -1,7 +1,6 @@
 import Foundation
 
-/// Metadata JS attaches to a download so the Live Activity can render without a JS runtime.
-/// All user-visible strings are resolved in JS, so Swift never needs its own translations.
+/// Metadata JS attaches so the Live Activity renders without a JS runtime; strings come resolved.
 struct DownloadActivityMetadata: Codable {
   var itemId: String
   var title: String
@@ -16,10 +15,8 @@ struct DownloadTaskInfo: Codable {
   let destinationPath: String?
   var metadata: DownloadActivityMetadata?
   var createdAt: Date = Date()
-  /// Custom proxy auth headers. Deliberately left out of `CodingKeys`: these are
-  /// credentials, and this store is an unencrypted App Group container. A
-  /// background transfer already carries them in its own request, so nothing is
-  /// lost by not persisting them.
+  /// Proxy auth headers, left out of `CodingKeys`: credentials don't go in the unencrypted App Group, and
+  /// the background transfer already carries them.
   var headers: [String: String]?
 
   private enum CodingKeys: String, CodingKey {
@@ -27,17 +24,14 @@ struct DownloadTaskInfo: Codable {
   }
 }
 
-/// A download waiting behind the active one. Persisted alongside the in-flight tasks so a season
-/// queued up and then lost to a process death resumes natively on the next launch, without needing
-/// the JS runtime at all.
+/// A download waiting behind the active one, persisted so a queue lost to a process death resumes natively.
 struct QueuedDownloadInfo: Codable {
   let url: String
   let destinationPath: String?
   var metadata: DownloadActivityMetadata?
   var createdAt: Date = Date()
-  /// See `DownloadTaskInfo.headers`: not persisted. A queued download restored
-  /// after a process death starts without them, so a server behind an access
-  /// gateway rejects it and the item has to be re-queued from the app.
+  /// Not persisted (see `DownloadTaskInfo.headers`): restored after a process death, a gated server
+  /// rejects it and the item must be queued again.
   var headers: [String: String]?
 
   private enum CodingKeys: String, CodingKey {
@@ -45,16 +39,10 @@ struct QueuedDownloadInfo: Codable {
   }
 }
 
-/// Persists in-flight task info so it survives the app being terminated mid-download.
-///
-/// This is load-bearing, not an optimization. A background `URLSession` keeps transferring after the
-/// app dies; when the transfer finishes iOS relaunches the app and delivers
-/// `didFinishDownloadingTo`. With the task map held only in memory that lookup fails, the file is
-/// never moved out of its temporary location, and the download is silently lost. Background-session
-/// task identifiers are stable across relaunches, so they are safe to key on.
-///
-/// Not internally synchronized: `BackgroundDownloaderModule` confines every call to its state
-/// queue, which is the single place allowed to touch download state.
+/// Persists in-flight task info across termination. Load-bearing: a background session finishes after the
+/// app dies and the relaunch delivers `didFinishDownloadingTo`; with the map in memory only the file is
+/// never moved and the download is lost. Task ids are stable across relaunches.
+/// Not synchronized: the module confines every call to its state queue.
 final class DownloadTaskStore {
   private static let storageKey = "com.fredrikburmester.streamyfin.backgrounddownloader.tasks"
   private static let queueStorageKey = "com.fredrikburmester.streamyfin.backgrounddownloader.queue"
@@ -75,10 +63,8 @@ final class DownloadTaskStore {
     #endif
   }
 
-  /// Entries are never pruned against the live task list on launch: iOS can deliver a queued
-  /// `didFinishDownloadingTo` moments after the session is recreated, and such a task is already
-  /// absent from `getAllTasks`. Dropping it there would lose the download. An age cap bounds growth
-  /// without that race.
+  /// Never pruned against live tasks at launch: a queued `didFinishDownloadingTo` can arrive after the
+  /// session is recreated, for a task already gone from `getAllTasks`. An age cap bounds growth.
   private static let maxEntryAge: TimeInterval = 7 * 24 * 60 * 60
 
   func load() -> [Int: DownloadTaskInfo] {

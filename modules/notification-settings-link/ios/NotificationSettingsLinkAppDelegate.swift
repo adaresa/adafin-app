@@ -4,9 +4,8 @@ import UIKit
 import UserNotifications
 
 /**
- Registers with expo-notifications as soon as the app launches. A tap on the app's
- notification settings link in the iOS Settings can launch the app, and iOS tells its
- delegate before any JavaScript runs, so the tap is kept until the app asks for it.
+ Registers with expo-notifications at launch: a tap on the app's notification settings link in iOS
+ Settings can launch the app before any JS runs, so the tap is kept until the app asks.
  */
 public class NotificationSettingsLinkAppDelegate: ExpoAppDelegateSubscriber {
   public func application(

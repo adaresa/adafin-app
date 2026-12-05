@@ -1,9 +1,7 @@
 import Foundation
 
-// The device proof of the Cast engine (e2e/suites/cast/README.md, "Cast engine probe"): a launch
-// argument arms it in debug builds, it waits for the first PlayNow JS sends, binds an engine to that
-// session and drives each face of it on the TV, while the console shows what the receiver did.
-// Nothing it logs carries a message: the access token rides on every one.
+// The device proof of the Cast engine (e2e/suites/cast/README.md): it binds an engine to the session of
+// JS's first PlayNow and drives each face on the TV. It never logs a message: each carries the token.
 
 /// The steps, each at its offset from the first playing of the item.
 final class CastEngineProbeScript {
@@ -68,9 +66,8 @@ final class CastEngineProbeScript {
     }
   }
 
-  // A quality change as the engine applies it: the item again where it is, with its source and tracks,
-  // under a lower cap. The probe's engine never loaded, so it has no queue and the receiver keeps that
-  // item alone: next goes before it, while the receiver still has the queue JS cast.
+  // A quality change as the engine applies it, under a lower cap. The probe's engine never loaded, so the
+  // receiver keeps that item alone: next goes before it, while the receiver still has JS's queue.
   private func reloadCapped() {
     var capped = server
     capped.maxBitrate = Self.cappedBitrate
@@ -78,9 +75,8 @@ final class CastEngineProbeScript {
   }
 }
 
-/// Arms on the hub: the first PlayNow JS sends names the server and the item, an engine binds to the
-/// session, and the script starts at the first playing of that item. One run per arming, which the
-/// detach step or a lost binding ends.
+/// Arms on the hub: JS's first PlayNow names the server and item, an engine binds, and the script starts at
+/// that item's first playing. One run per arming, ended by the detach step or a lost binding.
 final class CastEngineProbe: PlayerEngineDelegate, CastBindingListener {
   private static let detachAt = CastEngineProbeScript.steps.first { $0.1 == "detach" }?.0 ?? 0
 
@@ -143,9 +139,8 @@ final class CastEngineProbe: PlayerEngineDelegate, CastBindingListener {
     engine.delegate = self
     engine.bindingListener = self
     script = CastEngineProbeScript(engine: engine, server: server, deliver: deliver, log: log)
-    // An item the receiver never plays (a PlaybackInfo error, a TV that cannot reach the server) gets
-    // as long as a load, or the probe stays armed until the session ends. Set before the start: a status
-    // handed over inside it can start the script, whose end then replaces this wait.
+    // An item the receiver never plays gets a load's time, or the probe stays armed until the session ends.
+    // Set before the start: a status inside it can start the script, whose end replaces this wait.
     cancelEnd = deliver(CastEngineConstants.loadTimeoutMs) { [weak self] in
       self?.log("item never played")
       self?.disarm()

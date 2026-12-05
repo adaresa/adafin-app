@@ -1,12 +1,10 @@
 import AVFoundation
 import Foundation
 
-/// Configuration for loading a video.
 struct VideoLoadConfig {
 	let url: URL
-	/// The URL as JS asked for it. `url` is Foundation's parse of it, which can
-	/// spell it differently (punycode hosts, percent encoding), so JS
-	/// recognizes its own stream in onLoad only by this string.
+	/// The URL as JS asked for it: Foundation's parse in `url` can spell it differently (punycode,
+	/// percent encoding), and JS recognizes its stream in onLoad only by this string.
 	var requestedURL: String?
 	var headers: [String: String]?
 	var externalSubtitles: [String]?
@@ -52,7 +50,6 @@ struct VideoLoadConfig {
 	}
 }
 
-/// HDR mode detected from video properties
 enum HDRMode {
 	case sdr
 	case hdr10
@@ -60,9 +57,8 @@ enum HDRMode {
 	case hlg
 }
 
-/// Engine → host callbacks, the same set for every engine. All callbacks arrive on
-/// the main thread. Typed on the transport face: a remote engine reports the same
-/// progress, pause and loading changes as a local decoder, with no layer behind them.
+/// Engine → host callbacks, on the main thread, the same set for every engine. Typed on the transport
+/// face: a remote engine reports progress, pause and loading with no layer behind them.
 protocol PlayerEngineDelegate: AnyObject {
 	func engine(_ engine: TransportEngine, didLoad config: VideoLoadConfig)
 	func engine(_ engine: TransportEngine, didUpdateProgress position: Double, duration: Double, cacheSeconds: Double)
@@ -74,10 +70,7 @@ protocol PlayerEngineDelegate: AnyObject {
 	func engine(_ engine: TransportEngine, didFailWithError message: String)
 	func engine(_ engine: TransportEngine, didDetectHDRMode mode: HDRMode, fps: Double)
 	func engineDidReachEnd(_ engine: TransportEngine)
-	/// Seeks the engine receives from the system — lock screen, Control
-	/// Center, PiP. A host that keeps its own position bookkeeping performs
-	/// the seek itself so it is treated like every other seek; the engine only
-	/// forwards the request.
+	/// System seeks (lock screen, Control Center, PiP): a host with its own position bookkeeping seeks itself.
 	func engine(_ engine: TransportEngine, requestsSeekTo position: Double)
 	func engine(_ engine: TransportEngine, requestsSeekBy offset: Double)
 	func engine(_ engine: TransportEngine, requestsPlaying playing: Bool)
@@ -97,9 +90,7 @@ extension PlayerEngineDelegate {
 	}
 }
 
-/// The face of an engine every host talks to: playback, seeking, speed, tracks, state
-/// and events. A local decoder and a remote target both carry it; what needs a screen
-/// lives in `RenderingEngine`.
+/// The face every host talks to, local or remote; what needs a screen lives in `RenderingEngine`.
 protocol TransportEngine: AnyObject {
 	var delegate: PlayerEngineDelegate? { get set }
 	var intendedPlayState: Bool { get }
@@ -143,10 +134,8 @@ protocol TransportEngine: AnyObject {
 	func setMonoDownmix(_ enabled: Bool)
 }
 
-/// The defaults the concrete engine used to carry as default arguments: a protocol
-/// requirement cannot, so the hosts keep their short calls here.
+/// Default arguments, which a protocol requirement cannot carry.
 extension TransportEngine {
-	/// Every engine changes speed unless it says otherwise.
 	var canChangeSpeed: Bool { true }
 	func loadVideo(config: VideoLoadConfig) { loadVideo(config: config, force: false) }
 	func seekTo(position: Double) { seekTo(position: position, exact: false) }
@@ -154,13 +143,10 @@ extension TransportEngine {
 	func setNowPlayingMetadata(_ metadata: [String: String]) { setNowPlayingMetadata(metadata, artworkHeaders: nil) }
 }
 
-/// The face of an engine that draws on this device: the display layer, picture in
-/// picture, background playback, zoom, subtitle rendering and the technical readout.
-/// A remote target has none of it, and the chrome in remote mode never asks for it.
+/// The face of an engine that draws on this device; a remote target has none, and the remote chrome never asks for it.
 protocol RenderingEngine: AnyObject {
 	var displayLayer: AVSampleBufferDisplayLayer { get }
-	/// Off for a host that only shows a clip: the engine then takes no audio session and
-	/// offers no lock screen controls nor automatic picture in picture.
+	/// Off for a clip-only host: no audio session, lock screen controls or automatic picture in picture.
 	var backgroundPlayback: Bool { get set }
 	var pictureInPictureStopIsRestore: Bool { get }
 	var isPictureInPictureStopping: Bool { get }
@@ -191,9 +177,7 @@ protocol RenderingEngine: AnyObject {
 	func getTechnicalInfo(completion: @escaping ([String: Any]) -> Void)
 }
 
-/// The face of an engine that plays a list on a target: the current item, the next and
-/// previous ones, what gets added, and the target's own volume. The local engine plays
-/// one item at a time and keeps every default; the Cast engine fills them in.
+/// Playing a list on a target; the local engine plays one item and keeps the defaults, the Cast engine fills them in.
 protocol QueueEngine: AnyObject {
 	/// The id of the item the target is on, nil while nothing is loaded or unknown.
 	var currentItemId: String? { get }
@@ -231,8 +215,7 @@ func isRemoteEngine(_ engine: ChromeEngine?) -> Bool {
 	return !(engine is RenderingEngine)
 }
 
-/// The engine's technical info, for the overlay and JS. An engine without a screen answers with
-/// an empty table rather than not at all, so the overlay clears and the JS promise settles.
+/// Technical info for the overlay and JS; an engine without a screen answers an empty table so both settle.
 func readTechnicalInfo(from engine: ChromeEngine?, completion: @escaping ([String: Any]) -> Void) {
 	guard let rendering = engine as? RenderingEngine else { return completion([:]) }
 	rendering.getTechnicalInfo(completion: completion)

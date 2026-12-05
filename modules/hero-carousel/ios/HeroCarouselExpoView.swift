@@ -3,8 +3,7 @@ import ExpoModulesCore
 import SwiftUI
 import UIKit
 
-/// Plain value the SwiftUI layer renders — decoupled from the transport so
-/// the view code has no ExpoModulesCore dependency.
+/// What the SwiftUI layer renders, with no ExpoModulesCore dependency.
 struct HeroItem: Identifiable, Equatable, Decodable {
   let id: String
   let title: String
@@ -74,8 +73,7 @@ private struct HeroPayload: Decodable {
   let maxFontScale: Double?
 }
 
-/// Observable state so SwiftUI updates in place instead of rebuilding the
-/// hosting controller on every prop change.
+/// Observable so SwiftUI updates in place instead of rebuilding the hosting controller per prop change.
 final class HeroCarouselState: ObservableObject {
   @Published var items: [HeroItem] = []
   @Published var imageHeaders: [String: String] = [:]
@@ -109,8 +107,7 @@ class HeroCarouselExpoView: ExpoView {
     )
     let hostingController = UIHostingController(rootView: root)
     hostingController.view.backgroundColor = .clear
-    // Card shadows and the scaled neighbor cards draw outside the hosting
-    // view's bounds while paging.
+    // Card shadows and scaled neighbours draw outside the hosting view while paging.
     hostingController.view.clipsToBounds = false
     hostingController.view.translatesAutoresizingMaskIntoConstraints = false
 
@@ -125,8 +122,6 @@ class HeroCarouselExpoView: ExpoView {
 
     self.hostingController = hostingController
   }
-
-  // MARK: - Props
 
   func setPayload(_ payload: String) {
     guard let data = payload.data(using: .utf8),

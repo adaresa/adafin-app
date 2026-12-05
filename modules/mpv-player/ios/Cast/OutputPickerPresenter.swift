@@ -2,18 +2,14 @@
 import SwiftUI
 import UIKit
 
-/// Presents the output sheet from the topmost view controller, as a popover from the button. In a compact
-/// width UIKit adapts it to a sheet with medium and large detents, and switches between the two as the
-/// window changes (an iPad in Split View, a foldable opened or closed). One sheet at a time; its controller
-/// lives here for as long as the sheet does. Main thread only.
+/// Presents the output sheet as a popover from the button, which UIKit adapts to a sheet with detents in
+/// compact width. One sheet at a time, its controller held here meanwhile. Main thread only.
 final class OutputPickerPresenter: NSObject, UIPopoverPresentationControllerDelegate {
   static let shared = OutputPickerPresenter()
 
   /// The texts JS sent last; English when the sheet opens from native.
   var strings = OutputPickerStrings()
-  /// What the receiver plays, from the media status the module follows.
   var receiverTitle: () -> String? = { nil }
-  /// Whether something plays on the receiver, with a title or without.
   var receiverPlaying: () -> Bool = { false }
   /// Called once the sheet is gone, whichever way it went.
   var onDismissed: (() -> Void)?
@@ -28,9 +24,8 @@ final class OutputPickerPresenter: NSObject, UIPopoverPresentationControllerDele
 
   var isPresented: Bool { hosting != nil }
 
-  /// True once presented, or already there; false with no view controller to present from.
-  /// `anchorView` is the button's own view, which the popover follows when the window turns or resizes;
-  /// `anchor`, its frame in window points as JS measures it, is the fallback without it.
+  /// True once presented; false with nothing to present from. The popover follows `anchorView` through
+  /// rotations; `anchor`, its frame in window points, is the fallback.
   @discardableResult
   func present(anchor: CGRect?, anchorView: UIView? = nil, playingHere: String?, onRemote: @escaping () -> Void) -> Bool {
     // Taken down with the screen that presented it, the sheet heard no dismissal: it is gone all the same.

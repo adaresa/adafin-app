@@ -15,9 +15,8 @@ struct OutputSheetEnvironment {
   var receiverPlaying = false
 }
 
-/// The output sheet's behaviour, on the hub: discovery while it is open, the requests a tap makes, and the
-/// slider held between a release and the receiver's echo. Main thread only, like the hub. The same
-/// controller as OutputSheetController.kt.
+/// The output sheet's behaviour on the hub: discovery while open, the requests a tap makes, and the slider
+/// held between release and the receiver's echo. Main thread only. Same controller as OutputSheetController.kt.
 final class OutputSheetController: RemoteTargetListener {
   var environment = OutputSheetEnvironment() {
     didSet { publish() }
@@ -91,7 +90,7 @@ final class OutputSheetController: RemoteTargetListener {
     case let .device(id, _, _, _):
       connect(id)
     case .thisDevice:
-      // Playback comes back to this phone: the target stops (the hand-off at the position comes with B4).
+      // Playback comes back to this phone: the target stops.
       if hub.snapshot.phase != .none { hub.disconnect(stopPlayback: true) }
       onOutput?(.dismiss)
     case .airPlay:
@@ -155,8 +154,7 @@ final class OutputSheetController: RemoteTargetListener {
     hub.setMuted(!hub.snapshot.muted)
   }
 
-  /// The one end action: it closes the receiver app, as the end of a session this phone launched does anyway, and the
-  /// sheet, as the Cast SDK's dialog does.
+  /// The one end action: closes the receiver app and the sheet, as the Cast SDK's dialog does.
   func stop() {
     requestedId = nil
     hub.disconnect(stopPlayback: true)
@@ -173,8 +171,8 @@ final class OutputSheetController: RemoteTargetListener {
       cancelSettle?()
       cancelSettle = nil
     }
-    // The asked receiver took the session, or refused it: the state says so from now on. The receiver a switch
-    // leaves is the target until its session ends, which takes nothing.
+    // The asked receiver took the session, or refused it: the state says so now. A switch's old receiver stays
+    // the target until its session ends.
     if let asked = requestedId {
       let took = snapshot.target?.id == asked && (snapshot.phase == .connecting || snapshot.phase == .connected)
       if took || snapshot.failedTarget?.id == asked { requestedId = nil }
@@ -195,17 +193,15 @@ final class OutputSheetController: RemoteTargetListener {
 
   private func connect(_ deviceId: String) {
     let holder = hub.snapshot.target
-    // The receiver already there, which discovery may have lost: back to its panel. During a switch the sheet
-    // asked for, it is a request like another's.
+    // The receiver already there, maybe lost by discovery: back to its panel, unless a switch the sheet asked is on.
     if holder?.id == deviceId, requestedId == nil {
       _ = hub.connect(deviceId: deviceId)
       showingList = false
       publish()
       return
     }
-    // Over a session the hub waits for its end: the row shows the request meanwhile, and the list stays until the
-    // asked receiver is connected. Set before the request, as a port can refuse inside it; a refused request
-    // leaves a switch on its way as it was.
+    // Over a session the hub waits for its end; the row shows the request and the list stays until connected.
+    // Set before the request, as a port can refuse inside it.
     let requested = requestedId
     let panel = panelOn
     requestedId = holder == nil ? nil : deviceId

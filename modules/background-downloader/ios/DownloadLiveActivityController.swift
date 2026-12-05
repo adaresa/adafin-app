@@ -8,47 +8,26 @@
     category: "LiveActivity"
   )
 
-  /// Owns the download Live Activity end to end.
-  ///
-  /// Deliberately driven from the `URLSession` delegate rather than from JS. iOS wakes the app in the
-  /// background to deliver `didWriteData` batches and always relaunches it for
-  /// `handleEventsForBackgroundURLSession` on completion, but the React Native runtime is usually
-  /// gone by then — so the terminal "Downloaded" flip is only reliable from native.
-  ///
-  /// There is at most ONE activity, reused across the whole download queue. iOS only allows
-  /// `Activity.request` while the app is foregrounded, and queued downloads start from background
-  /// wake-ups — so the activity is created for the first download and then *rebound* to each
-  /// subsequent one through `activity.update`, which has no foreground restriction. Ending it and
-  /// requesting a fresh one per download would leave every episode after the first without an
-  /// activity whenever the app is backgrounded.
-  ///
-  /// It cannot beat suspension: while iOS has the process suspended no code runs at all and the
-  /// transfer continues out-of-process in `nsurlsessiond`. That is why every update carries a
-  /// `staleDate`, so the system visibly de-emphasizes numbers that have gone old.
+  /// Owns the download Live Activity from the URLSession delegate: the RN runtime is usually gone when iOS
+  /// wakes the app. One activity is rebound across the queue with `activity.update`, as `Activity.request`
+  /// is foreground-only. Nothing runs while suspended, so every update carries a `staleDate`.
   @available(iOS 16.2, *)
   final class DownloadLiveActivityController {
     static let shared = DownloadLiveActivityController()
 
     /// ActivityKit budgets updates; the URLSession delegate fires far more often than this.
     private static let minUpdateInterval: TimeInterval = 1.0
-    /// Sample window for the speed average. `didWriteData` fires many times a second and the
-    /// per-callback byte deltas are far too jittery to divide by — averaging over a full second
-    /// keeps the displayed rate readable.
+    /// Sample window for the speed average: per-callback deltas are too jittery to divide by.
     private static let minSpeedSampleInterval: TimeInterval = 1.0
-    /// Low alpha: heavily favour history over the newest sample. Download throughput is spiky, and
-    /// a responsive average just renders as a number that will not sit still.
+    /// Low alpha favours history: throughput is spiky and a responsive average never sits still.
     private static let speedSmoothingAlpha = 0.15
     /// How long a pushed update stays "current" when there is no completion projection yet.
     private static let staleInterval: TimeInterval = 5 * 60
-    /// Pessimistic haircut on the smoothed speed when projecting the completion time. The
-    /// projection drives a bar that advances on its own while the app is suspended, so it must
-    /// under-promise: finishing late looks like a slow network, finishing early looks like a lie.
+    /// Haircut on the smoothed speed for the projected bar, which runs on while suspended: under-promise.
     private static let projectionSpeedFactor = 0.85
-    /// Grace past the projected completion before the activity is marked stale — enough for the
-    /// completion wake-up to land and flip the state for real.
+    /// Grace past the projected completion before stale, for the completion wake to flip the state.
     private static let projectionStaleGrace: TimeInterval = 60
 
-    /// The one live activity and the download currently bound to it.
     private struct Tracker {
       var activityId: String
       var taskId: Int
@@ -64,9 +43,7 @@
     )
     private var tracker: Tracker?
     private var isEnabled = true
-    /// Pushed in by the module whenever its queue changes, instead of being read out of the
-    /// module's collections on every progress callback — that read was an unsynchronized
-    /// cross-thread access to state owned by another queue.
+    /// Pushed by the module on every queue change, so progress callbacks never read its collections.
     private var queuedCount = 0
 
     private var activitiesAvailable: Bool {
@@ -108,8 +85,7 @@
           state: .downloading
         )
 
-        // Rebind a live activity if there is one — ours, or any orphan of our type. This is the
-        // only path that works from the background, which is where queued downloads start.
+        // Rebind a live activity, ours or an orphan of our type: the only path that works from the background.
         let candidateId = self.tracker?.activityId
           ?? Activity<DownloadActivityAttributes>.activities.first?.id
         if let activityId = candidateId,
@@ -158,8 +134,7 @@
           )
           liveActivityLog.notice("Requested new activity for task \(taskId)")
         } catch {
-          // Most commonly ActivityKit refusing a request from the background with no existing
-          // activity to rebind (e.g. the queue was armed while the Lock Screen showed nothing).
+          // Usually ActivityKit refusing a background request with no activity to rebind.
           self.tracker = nil
           liveActivityLog.error(
             "Failed to start activity for task \(taskId): \(error.localizedDescription, privacy: .public)"
@@ -175,9 +150,7 @@
         let now = Date()
         let sampleInterval = now.timeIntervalSince(tracker.lastSampleAt)
 
-        // Speed is computed here rather than reusing the JS calculator in
-        // providers/Downloads/hooks/useDownloadSpeedCalculator.ts, because that one only runs while
-        // the JS runtime is alive — exactly when we do not need it.
+        // Computed here, not by the JS speed calculator, which runs only while the JS runtime is alive.
         if sampleInterval >= Self.minSpeedSampleInterval, bytesWritten >= tracker.lastBytes {
           let instantaneous = Double(bytesWritten - tracker.lastBytes) / sampleInterval
           tracker.emaSpeed =
@@ -202,10 +175,8 @@
         tracker.lastPushedAt = now
         self.tracker = tracker
 
-        // Project the completion time so the widget can render a bar and countdown that keep
-        // advancing while the app is suspended (the timer-interval primitives are the only ones
-        // iOS animates without the app running). Anchored so "now" equals the measured progress;
-        // every real update re-anchors, correcting the projection.
+        // Project the completion so the bar and countdown advance while suspended (timer views are all iOS
+        // animates then); anchored so now equals measured progress, re-anchored by each update.
         var progressBarStartDate: Date?
         var projectedEndDate: Date?
         let remainingBytes = effectiveTotal - bytesWritten
@@ -232,9 +203,7 @@
           projectedEndDate: projectedEndDate
         )
 
-        // With a projection the content stays "current" until the promise expires (plus grace for
-        // the completion wake-up); past that, the stale treatment stops a parked bar and a 0:00
-        // countdown from looking confident. Without one, fall back to the fixed window.
+        // With a projection the content stays current until it expires plus grace, then looks stale; else the fixed window.
         let staleDate =
           projectedEndDate.map {
             max(
@@ -265,9 +234,7 @@
         )
 
         if self.queuedCount > 0 {
-          // More downloads are queued and the app may be backgrounded, where a replacement
-          // activity could not be requested. Keep this one alive showing the result; the next
-          // download's start() rebinds it moments later.
+          // More are queued and a backgrounded app can't request a new activity: keep this one until start() rebinds it.
           liveActivityLog.notice(
             "Task \(taskId) finished (\(finalState.rawValue, privacy: .public)); keeping activity for \(self.queuedCount) queued download(s)"
           )
@@ -307,20 +274,9 @@
       }
     }
 
-    /// Re-adopts an activity that survived a process restart and ends any others.
-    ///
-    /// `tracker` lives only in memory, so after a cold relaunch a surviving activity is unknown
-    /// here — and iOS relaunches the app precisely because a background transfer is still
-    /// progressing or just finished. Ending it would destroy the Live Activity for the remainder
-    /// of the download and, because new activities cannot be requested from the background, for
-    /// every queued download after it. The activity is matched back to its restored task via the
-    /// itemId it is currently rendering.
-    ///
-    /// Matching deliberately ignores whether the task is still present in the `URLSession`: a
-    /// task that completed while the app was dead is already absent from `getAllTasks`, yet its
-    /// `didFinishDownloadingTo` arrives moments later and must find the tracker to flip the
-    /// activity to "Downloaded" (the same race `DownloadTaskStore` documents). An adopted activity
-    /// whose task truly died is ended by the delegate's failure/cancellation callbacks.
+    /// Re-adopts an activity that survived a restart, matched by its itemId, and ends the rest: a relaunched app
+    /// could not request new ones. `getAllTasks` is ignored: a task that finished while the app was dead is gone
+    /// there, yet its `didFinishDownloadingTo` comes moments later and needs the tracker.
     func reconcile(persistedTasks: [Int: DownloadActivityMetadata]) {
       queue.async {
         for activity in Activity<DownloadActivityAttributes>.activities {
@@ -334,12 +290,10 @@
               activityId: activity.id,
               taskId: match.key,
               metadata: match.value,
-              // Backdated so the first post-relaunch progress tick pushes immediately instead of
-              // waiting out the update throttle.
+              // Backdated so the first progress tick after relaunch pushes at once.
               lastPushedAt: .distantPast,
               lastSampleAt: Date(),
-              // Seeded from the activity's last rendered state so the first speed sample measures
-              // the delta since relaunch, not the whole download so far.
+              // From the last rendered state, so the first speed sample measures only since relaunch.
               lastBytes: activity.content.state.bytesDownloaded,
               emaSpeed: 0
             )

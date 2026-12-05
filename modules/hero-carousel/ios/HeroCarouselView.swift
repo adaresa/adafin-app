@@ -1,11 +1,7 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Root
-
-/// Entry point hosted by the ExpoView. iOS 17+ gets the paged ScrollView with
-/// interactive parallax; iOS 15/16 falls back to a paged TabView without the
-/// scroll-driven effects. tvOS never renders (the TV home has its own hero).
+/// iOS 17+ gets the paged ScrollView with parallax, iOS 15/16 a paged TabView; tvOS renders nothing.
 struct HeroCarouselRootView: View {
   @ObservedObject var state: HeroCarouselState
   let onItemPress: (String) -> Void
@@ -15,8 +11,7 @@ struct HeroCarouselRootView: View {
     #if os(iOS)
     Group {
       if state.items.isEmpty {
-        // Loading / no-data placeholder: a faint card skeleton where the
-        // hero will appear.
+        // Loading or no data: a faint card skeleton.
         HeroSkeletonView()
       } else if #available(iOS 17.0, *) {
         PagedHeroCarousel(
@@ -32,14 +27,9 @@ struct HeroCarouselRootView: View {
         )
       }
     }
-    // The cards stop at the size the app's font scale cap comes to (none on a
-    // tablet); the filter menu, overlaid after, keeps the system's.
+    // The cards stop at the app's font scale cap (none on a tablet); the filter menu, overlaid after, doesn't.
     .dynamicTypeSize(...HeroTypeScale.maxDynamicTypeSize(for: state.maxFontScale))
-    // Overlaid here rather than inside a card for two reasons: neighbour
-    // cards peek in at the edges, so a per-card button would show a second
-    // half-clipped copy in the slivers; and filtering down to zero items
-    // must not strand the user without a way to undo it, so the button has
-    // to outlive the carousel and sit over the empty-state skeleton too.
+    // Overlaid, not per card: peeking neighbours would show clipped copies, and an empty filter result needs it.
     .overlay(alignment: .topTrailing) {
       if filter.isAvailable {
         // On the snapped card's content corner, the label chip's row.
@@ -48,8 +38,7 @@ struct HeroCarouselRootView: View {
           .padding(.trailing, HeroLayout.pageMargin + HeroLayout.cardPadding)
       }
     }
-    // The app is dark themed; force dark so the glass materials render dark
-    // regardless of the system setting.
+    // The app is dark themed: force dark so the glass materials render dark.
     .environment(\.colorScheme, .dark)
     #else
     EmptyView()
@@ -70,8 +59,7 @@ struct HeroCarouselRootView: View {
 #if os(iOS)
 
 private enum HeroLayout {
-  /// Horizontal inset of the snapped card. Neighbors peek through it:
-  /// visible sliver ≈ pageMargin - cardSpacing (minus the 0.95 scale shrink).
+  /// Horizontal inset of the snapped card; neighbours peek through ≈ pageMargin - cardSpacing (minus the 0.95 scale).
   static let pageMargin: CGFloat = 36
   static let cardSpacing: CGFloat = 12
   static let cardCornerRadius: CGFloat = 28
@@ -83,10 +71,7 @@ private enum HeroLayout {
   static let cardPadding: CGFloat = 12
 }
 
-// MARK: - Filter
-
-/// Everything the filter button needs, bundled so both carousel variants can
-/// take it as one parameter.
+/// What the filter button needs, as one parameter for both carousel variants.
 struct HeroFilterConfig {
   let sections: [HeroFilterSection]
   let label: String
@@ -97,9 +82,7 @@ struct HeroFilterConfig {
   }
 }
 
-/// Glass button in the card's top-right corner, mirroring the label chip on
-/// the left. Opens a native menu whose rows are `Toggle`s, so iOS renders the
-/// standard checkmark treatment and handles dismissal itself.
+/// Glass button mirroring the label chip; `Toggle` rows get iOS's checkmarks and dismissal.
 private struct HeroFilterMenu: View {
   let filter: HeroFilterConfig
 
@@ -127,8 +110,7 @@ private struct HeroFilterMenu: View {
   private func rows(_ section: HeroFilterSection) -> some View {
     ForEach(section.options) { option in
       if option.destructive == true {
-        // A one-way action, not a filter: it is only ever reachable while
-        // the thing it turns off is on, so a checkmark would say nothing.
+        // A one-way action, only reachable while its target is on: a checkmark would say nothing.
         Button(role: .destructive) {
           filter.onToggle(option.key)
         } label: {
@@ -147,8 +129,6 @@ private struct HeroFilterMenu: View {
     }
   }
 }
-
-// MARK: - Skeleton
 
 struct HeroSkeletonView: View {
   var body: some View {
@@ -169,12 +149,7 @@ struct HeroSkeletonView: View {
   }
 }
 
-// MARK: - Wrap-around slides
-
-/// The carousel wraps by rendering a clone of the last item before the first
-/// and a clone of the first after the last. When the scroll settles on a
-/// clone, the position teleports (without animation) to its real twin —
-/// pixel-identical content, so the jump is invisible.
+/// Wraps with clones of the last item first and the first item last; settling on one teleports to its twin.
 private struct HeroSlide: Identifiable, Equatable {
   let id: String
   let item: HeroItem
@@ -208,8 +183,6 @@ private func makeHeroSlides(_ items: [HeroItem]) -> [HeroSlide] {
   return slides
 }
 
-// MARK: - iOS 17+ carousel
-
 @available(iOS 17.0, *)
 private struct PagedHeroCarousel: View {
   let items: [HeroItem]
@@ -217,11 +190,7 @@ private struct PagedHeroCarousel: View {
   let onItemPress: (String) -> Void
 
   @State private var scrolledID: String?
-  /// The scroll starts at offset 0, which is the leading wrap clone, and
-  /// `scrollPosition(id:)` cannot be seeded before the first layout. So the
-  /// jump to the first real slide happens right after layout, and wrap
-  /// handling stays disabled until then — otherwise the clone the scroll
-  /// settles on first would wrap us to the *last* item.
+  /// The scroll starts on the leading clone and can't be seeded before layout: seeded after, wrapping waits.
   @State private var hasSeededPosition = false
 
   private var slides: [HeroSlide] { makeHeroSlides(items) }
@@ -235,11 +204,7 @@ private struct PagedHeroCarousel: View {
       let dotsArea = items.count > 1 ? HeroLayout.dotsArea : 0
       VStack(spacing: 0) {
         ScrollView(.horizontal) {
-          // A plain HStack, not LazyHStack: the scroll position is seeded to
-          // the first real slide before the first layout, and a lazy stack
-          // can't resolve a scroll target it hasn't measured yet — that
-          // renders the whole ScrollView blank. With ≤10 slides laziness
-          // buys nothing (images load per-card via .task anyway).
+          // Not LazyHStack: a lazy stack can't resolve the seeded target before measuring it, and renders blank.
           HStack(spacing: HeroLayout.cardSpacing) {
             ForEach(slides) { slide in
               HeroCardView(
@@ -247,9 +212,7 @@ private struct PagedHeroCarousel: View {
                 headers: headers,
                 onPress: { onItemPress(slide.item.id) }
               )
-              // contentMargins already insets the container, so the full
-              // relative width is the card width; the snapped card sits
-              // centered with a neighbor sliver on each side.
+              // contentMargins already insets the container, so the full relative width is the card width.
               .containerRelativeFrame(.horizontal)
               .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                 content
@@ -261,31 +224,24 @@ private struct PagedHeroCarousel: View {
         }
         .frame(height: max(proxy.size.height - dotsArea, 0))
         .contentMargins(.horizontal, HeroLayout.pageMargin, for: .scrollContent)
-        // `.always`, not the default `.automatic`: automatic only limits a
-        // fling to one page in a compact size class, so on iPad (regular)
-        // a flick would sail past several cards at once.
+        // `.always`: `.automatic` limits a fling to one page only in compact size classes, not on iPad.
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $scrolledID)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        // Not `.onChange(of: scrolledID)`: with `.viewAligned` the binding
-        // updates to the target page the moment the finger lifts, i.e. as
-        // deceleration *starts*. Teleporting there cuts the snap animation
-        // dead, which is why only the wrapping swipes looked broken.
+        // Not `.onChange(of: scrolledID)`: with `.viewAligned` it fires on lift, and a teleport then kills the snap.
         .heroWrapWhenScrollIdle(trigger: scrolledID) {
           wrapIfNeeded()
         }
         .onChange(of: items) { _, _ in
-          // Data changed under us (e.g. pull-to-refresh); if the current
-          // position no longer exists, snap back to the start.
+          // Data changed (pull-to-refresh, a filter): a position that no longer exists snaps back to the start.
           if !slides.contains(where: { $0.id == scrolledID }) {
             teleport(to: firstRealID)
           }
         }
         .onAppear {
           guard !hasSeededPosition else { return }
-          // Next runloop tick: the scroll view has laid out by then, so the
-          // position actually takes.
+          // Next runloop tick: the scroll view has laid out by then, so the position takes.
           DispatchQueue.main.async {
             teleport(to: firstRealID)
             hasSeededPosition = true
@@ -303,16 +259,14 @@ private struct PagedHeroCarousel: View {
   }
 
   private var activeIndex: Int {
-    // Before the seed lands the scroll sits on the leading clone; report the
-    // first page rather than briefly lighting up the last dot.
+    // Before the seed lands the scroll sits on the leading clone: report the first page, not the last.
     guard hasSeededPosition, let scrolledID,
       let slide = slides.first(where: { $0.id == scrolledID })
     else { return 0 }
     return slide.realIndex
   }
 
-  /// Reads the live `scrolledID` rather than a captured one: this runs after
-  /// the scroll settles, by which point the position may have moved on.
+  /// Reads the live `scrolledID`: this runs after the scroll settles, when it may have moved on.
   private func wrapIfNeeded() {
     guard hasSeededPosition,
       let id = scrolledID,
@@ -338,8 +292,6 @@ private struct PagedHeroCarousel: View {
     withAnimation(.snappy) { scrolledID = target.id }
   }
 }
-
-// MARK: - iOS 15/16 fallback
 
 private struct LegacyHeroCarousel: View {
   let items: [HeroItem]
@@ -380,17 +332,13 @@ private struct LegacyHeroCarousel: View {
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(height: max(proxy.size.height - dotsArea, 0))
         .onChange(of: selection) { _ in
-          // Wait out the page animation before swapping a wrap clone for its
-          // real twin, otherwise the teleport cuts the animation short.
+          // Wait out the page animation before swapping a clone for its twin, or the teleport cuts it short.
           DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             wrapIfNeeded()
           }
         }
         .onChange(of: items) { newItems in
-          // Filtering can shrink the list under us. TabView renders a blank
-          // page when `selection` names a tag that no longer exists, and
-          // every other handler here guards on `indices.contains`, so
-          // nothing would recover it. The iOS 17 path does the same reset.
+          // Filtering can shrink the list, and TabView renders blank for a gone `selection` tag: reset, as on iOS 17.
           guard !makeHeroSlides(newItems).indices.contains(selection) else {
             return
           }
@@ -420,8 +368,7 @@ private struct LegacyHeroCarousel: View {
     return slides[selection].realIndex
   }
 
-  /// Reads the live `selection` rather than a captured one: this runs after
-  /// the page animation, by which point the selection may have moved on.
+  /// Reads the live `selection`: this runs after the page animation, when it may have moved on.
   private func wrapIfNeeded() {
     guard slides.indices.contains(selection), slides[selection].isSentinel
     else { return }
@@ -437,8 +384,6 @@ private struct LegacyHeroCarousel: View {
   }
 }
 
-// MARK: - Card
-
 private struct HeroCardView: View {
   let item: HeroItem
   let headers: [String: String]
@@ -451,8 +396,7 @@ private struct HeroCardView: View {
 
       Button(action: onPress) {
         ZStack {
-          // Backdrop, wider than the card so the parallax pan never
-          // exposes an edge.
+          // Wider than the card so the parallax pan never exposes an edge.
           RemoteHeroImage(urlString: item.backdropUrl, headers: headers)
             .frame(
               width: geo.size.width + HeroLayout.parallaxAmount * 2,
@@ -551,8 +495,7 @@ private struct HeroCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
 
-      // Full panel width so the chips never get squeezed into ellipses by
-      // the poster column.
+      // Full panel width so the poster column never squeezes the chips into ellipses.
       badgesRow
 
       if let progress = item.progress, progress > 0.01 {
@@ -594,8 +537,7 @@ private struct HeroCardView: View {
       }
     }
     .lineLimit(1)
-    // Chips render at full size and the rare overflow clips at the panel
-    // edge instead of every chip degrading into "...".
+    // Full-size chips: the rare overflow clips at the panel edge instead of every chip becoming "...".
     .frame(maxWidth: .infinity, alignment: .leading)
     .clipped()
   }
@@ -625,10 +567,7 @@ private struct HeroCardPressStyle: ButtonStyle {
   }
 }
 
-// MARK: - Page dots
-
-/// Tappable and scrubbable: touching down jumps to the nearest dot's page,
-/// dragging across the strip flies through the carousel.
+/// Tap or scrub: touching down jumps to the nearest dot's page, dragging flies through the carousel.
 private struct HeroPageDots: View {
   let count: Int
   let activeIndex: Int
@@ -655,9 +594,7 @@ private struct HeroPageDots: View {
         Color.clear
           .contentShape(Rectangle())
           .gesture(
-            // minimumDistance 0 so a plain tap selects on touch-down. The
-            // surrounding RN scroll view still wins vertical pans (it
-            // cancels content touches), so page scrolling isn't blocked.
+            // minimumDistance 0 so a tap selects on touch-down; the RN scroll view still wins vertical pans.
             DragGesture(minimumDistance: 0)
               .onChanged { value in
                 let step = geo.size.width / CGFloat(count)
@@ -675,57 +612,9 @@ private struct HeroPageDots: View {
   }
 }
 
-// MARK: - Logo / title
-
-/// Shows the title immediately and swaps in the logo artwork once loaded, so
-/// items without a logo image still get a readable heading.
-private struct HeroLogoView: View {
-  let urlString: String?
-  let headers: [String: String]
-  let title: String
-
-  @State private var logo: UIImage?
-
-  var body: some View {
-    Group {
-      if let logo {
-        Image(uiImage: logo)
-          .resizable()
-          .aspectRatio(contentMode: .fit)
-          // A fixed height, as on Compose: a flexible one gave up its room to
-          // the stack, which then offered the synopsis one line instead of two.
-          .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32, alignment: .leading)
-      } else {
-        Text(title)
-          .font(.system(size: 17, weight: .bold))
-          .foregroundStyle(.white)
-          .lineLimit(1)
-      }
-    }
-    .task(id: urlString) {
-      guard let urlString else {
-        logo = nil
-        return
-      }
-      let loaded = await HeroImageLoader.shared.load(urlString, headers: headers)
-      if !Task.isCancelled {
-        logo = loaded
-      }
-    }
-  }
-}
-
-// MARK: - Parallax
-
 extension View {
-  /// Runs `perform` once the scroll has come fully to rest, so a wrap-around
-  /// teleport never interrupts the snap animation.
-  ///
-  /// iOS 18+ has a real signal (`onScrollPhaseChange` → `.idle`). On iOS 17
-  /// there is none, so wait out the snap; `perform` re-checks the live
-  /// position, so a second swipe arriving inside the window is harmless.
-  // Only reachable from the iOS 17+ carousel; the two-parameter `onChange`
-  // below does not exist on the 16.4 deployment target.
+  /// Runs `perform` once the scroll rests, so a wrap never cuts the snap: iOS 18's scroll phase, else a wait.
+  // Only the iOS 17+ carousel calls this; the two-parameter `onChange` doesn't exist on the 16.4 target.
   @available(iOS 17.0, *)
   @ViewBuilder
   fileprivate func heroWrapWhenScrollIdle(
@@ -747,8 +636,7 @@ extension View {
     }
   }
 
-  /// Pans the view against the scroll direction while its container pages.
-  /// No-op below iOS 17 (the fallback TabView has no scroll phase).
+  /// Pans against the scroll direction while the container pages; a no-op below iOS 17 (TabView fallback).
   @ViewBuilder
   fileprivate func heroParallax(_ amount: CGFloat) -> some View {
     if #available(iOS 17.0, *) {
@@ -764,91 +652,6 @@ extension View {
     padding(.horizontal, 8)
       .padding(.vertical, 4)
       .background(Color.white.opacity(0.14), in: Capsule())
-  }
-}
-
-// MARK: - Image loading
-
-/// Header-aware image loader with an in-memory cache. The Jellyfin server can
-/// sit behind an auth proxy (Cloudflare Access, Pangolin, ...), so every
-/// request carries the custom headers passed down from JS.
-final class HeroImageLoader {
-  static let shared = HeroImageLoader()
-
-  private let cache = NSCache<NSString, UIImage>()
-
-  private init() {
-    cache.totalCostLimit = 64 * 1024 * 1024
-  }
-
-  func cached(_ urlString: String) -> UIImage? {
-    cache.object(forKey: urlString as NSString)
-  }
-
-  func load(_ urlString: String, headers: [String: String]) async -> UIImage? {
-    if let hit = cached(urlString) {
-      return hit
-    }
-    guard let url = URL(string: urlString) else {
-      return nil
-    }
-    var request = URLRequest(url: url)
-    for (key, value) in headers {
-      request.setValue(value, forHTTPHeaderField: key)
-    }
-    guard
-      let (data, response) = try? await URLSession.shared.data(for: request),
-      let http = response as? HTTPURLResponse,
-      (200..<300).contains(http.statusCode),
-      let image = UIImage(data: data)
-    else {
-      return nil
-    }
-    // Cost is the decoded footprint, not the compressed download: a backdrop
-    // JPEG is an order of magnitude smaller than its bitmap, so charging
-    // `data.count` against the limit means eviction would never trigger.
-    let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
-    cache.setObject(image, forKey: urlString as NSString, cost: cost)
-    return image
-  }
-}
-
-private struct RemoteHeroImage: View {
-  let urlString: String?
-  let headers: [String: String]
-
-  @State private var image: UIImage?
-
-  var body: some View {
-    ZStack {
-      LinearGradient(
-        colors: [Color(white: 0.16), Color(white: 0.10)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-      )
-      if let image {
-        Image(uiImage: image)
-          .resizable()
-          .aspectRatio(contentMode: .fill)
-          .transition(.opacity)
-      }
-    }
-    .task(id: urlString) {
-      guard let urlString else {
-        image = nil
-        return
-      }
-      if let hit = HeroImageLoader.shared.cached(urlString) {
-        image = hit
-        return
-      }
-      let loaded = await HeroImageLoader.shared.load(urlString, headers: headers)
-      if !Task.isCancelled {
-        withAnimation(.easeIn(duration: 0.25)) {
-          image = loaded
-        }
-      }
-    }
   }
 }
 

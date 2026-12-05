@@ -6,17 +6,10 @@ import MediaPlayer
 import UIKit
 
 /**
- The system output volume, for iOS and tvOS: read and follow it, and on iOS set
- it and keep the system volume indicator away while the app shows its own.
-
- Deliberately never calls `setCategory` or `setActive`: the player owns the
- audio session (`.playback` / `.moviePlayback` / `.longFormAudio`, see
- `MpvPlayerView.configureAudioSession`). Both npm alternatives force `.ambient`
- when observation starts, which silently breaks background playback and makes
- the silent switch cut video audio. Nothing here touches the session.
-
- Setting the volume is iOS only: `MPVolumeView` does not exist on tvOS, where
- the TV or the receiver owns the volume.
+ The system output volume on iOS and tvOS: read and follow it; on iOS set it and keep the system
+ indicator away while the app shows its own. Never calls `setCategory` or `setActive`: the player owns
+ the audio session (both npm alternatives force `.ambient`, breaking background playback). Setting is
+ iOS only: tvOS has no `MPVolumeView`.
  */
 public class SystemVolumeModule: Module {
   private var observation: NSKeyValueObservation?
@@ -24,22 +17,19 @@ public class SystemVolumeModule: Module {
   private var lastEmitted = Double.nan
 
   #if os(iOS)
-  /// The one public way to set the volume is the slider of an `MPVolumeView`,
-  /// and while one is in a window iOS keeps its own volume indicator off the
-  /// screen. Created on first use; only ever touched on the main queue.
+  /// Setting the volume needs an `MPVolumeView` slider, and while one is in a window iOS hides its own
+  /// indicator. Created on first use, main queue only.
   private var volumeView: MPVolumeView?
   private var indicatorHidden = false
   /// Set while a volume view that was in no window settles into one.
   private var pendingVolume: Float?
   #endif
 
-  // OnDestroy is not guaranteed on every teardown path, and a block-based
-  // NotificationCenter observer is never removed automatically.
+  // OnDestroy isn't guaranteed, and a block observer is never removed automatically.
   deinit {
     stopObserving()
     #if os(iOS)
-    // A teardown that skips OnDestroy would leave the view in the window, and
-    // with it the system volume indicator away.
+    // Skipping OnDestroy would leave the view in the window, and the system indicator away.
     let view = volumeView
     DispatchQueue.main.async { view?.removeFromSuperview() }
     #endif
@@ -54,14 +44,12 @@ public class SystemVolumeModule: Module {
       Double(AVAudioSession.sharedInstance().outputVolume)
     }
 
-    // The same read on the module's own queue: `outputVolume` is a synchronous
-    // round trip to the audio server, which can hold the JS thread for seconds.
+    // On the module's queue: `outputVolume` is a synchronous audio server call that can hold JS for seconds.
     AsyncFunction("getVolumeAsync") { () -> Double in
       Double(AVAudioSession.sharedInstance().outputVolume)
     }
 
-    // Apple platforms expose no equivalent of Android's fixed-volume policy.
-    // Kept so the JS API is identical on both sides.
+    // Apple has no fixed-volume policy; kept so the JS API matches Android.
     Function("isVolumeFixed") { () -> Bool in false }
 
     AsyncFunction("setVolume") { (volume: Double) in
@@ -105,10 +93,8 @@ public class SystemVolumeModule: Module {
     return view
   }
 
-  /// A volume view ignores its slider until it has been laid out in a window,
-  /// so a volume set with no hold in place, a remote command for one, puts the
-  /// view in the window, sets it on a later turn of the main queue instead of
-  /// waiting here, and takes it out again unless a hold came in meanwhile.
+  /// A volume view ignores its slider until laid out in a window: with no hold in place, the view goes in,
+  /// the volume is set on a later main turn, and the view leaves unless a hold came meanwhile.
   private func setVolume(_ volume: Float) {
     if pendingVolume != nil {
       pendingVolume = volume
@@ -154,8 +140,7 @@ public class SystemVolumeModule: Module {
       self?.emit(Double(change.newValue ?? session.outputVolume))
     }
 
-    // iOS 18 stops delivering KVO for volume changes made while backgrounded,
-    // so re-read on the way back in. Apple developer forums thread 813242.
+    // iOS 18 stops KVO for volume changes made in the background: re-read on the way back.
     foregroundObserver = NotificationCenter.default.addObserver(
       forName: UIApplication.didBecomeActiveNotification,
       object: nil,
@@ -175,8 +160,7 @@ public class SystemVolumeModule: Module {
     lastEmitted = Double.nan
   }
 
-  /// KVO fires on an arbitrary thread; hop to main so both the dedupe state and
-  /// the event emitter are only ever touched from one thread.
+  /// KVO fires on any thread: hop to main, where the dedupe state and the emitter live.
   private func emit(_ volume: Double) {
     DispatchQueue.main.async { [weak self] in
       guard let self, volume != self.lastEmitted else { return }

@@ -51,14 +51,12 @@ struct RemoteTargetSnapshot: Equatable {
   var phase: TargetPhase
   var target: RemoteTarget?
   var reconnecting: Bool
-  /// Why the last session ended, or why a request the port refused at once did not move the session
-  /// that holds; nil when nothing went wrong, or when the user ended it.
+  /// Why the last session ended, or why the port refused a request at once; nil when fine or user-ended.
   var error: String?
   /// The receiver's own volume, 0 to 1, as the SDK last reported it for this session; nil before.
   var volume: Double?
   var muted = false
-  /// The SDK's status code for `error`, and the receiver it belongs to: nil with no error, and the code
-  /// nil as well for a refusal of the port's own.
+  /// The SDK's status code for `error`; nil without an error, or for the port's own refusal.
   var errorCode: Int?
   var failedTarget: RemoteTarget?
 
@@ -82,12 +80,8 @@ struct RemoteTargetSnapshot: Equatable {
   }
 }
 
-/// Turns the session events the module already emits (onSessionEvent) into the target state. A switch
-/// ends one session before it starts the next: the old session's end, whatever status the SDK gives it
-/// (2155 on Android), leads to the asked receiver, never to none. Nothing promises the old end arrives
-/// first, so an end that names another receiver than the one connecting or connected leaves the state
-/// alone. No state ever pairs one device's id with another's name. Pure: the hub feeds it and publishes
-/// what changed.
+/// Turns the module's session events into the target state. A switch's old end, whatever its status (2155 on Android),
+/// leads to the asked receiver; an end naming another receiver leaves the state alone. Pure: the hub feeds it.
 final class RemoteTargetMachine {
   private static let endEvents: Set<String> = ["ending", "ended", "startFailed"]
 
@@ -98,14 +92,11 @@ final class RemoteTargetMachine {
   /// A switch is on its way: asking the receiver it leaves is a request again, not a no-op.
   var isSwitching: Bool { switchingTo != nil }
 
-  /// A connection asked from this phone; the SDK's own events follow. Over another receiver, a switch
-  /// starts; over the held one while a switch takes its session away, the last request wins. True when
-  /// the state changed.
+  /// A connection asked from this phone: over another receiver a switch starts, the last request wins. True when changed.
   func connectRequested(_ device: TargetDevice) -> Bool {
     guard snapshot.phase == .none else {
       if snapshot.target?.id != device.id || switchingTo != nil { switchingTo = device }
-      // The failure the last request left goes with this one: the same refusal again is then a change the
-      // listeners hear, and an earlier one is never read as this request's answer.
+      // The last request's failure goes with this one, so the same refusal again is a change listeners hear.
       var next = snapshot
       next.error = nil
       return update(failed(next, nil, nil, nil))
@@ -119,8 +110,7 @@ final class RemoteTargetMachine {
     switchingTo = nil
   }
 
-  /// Drops the cause of the last end once a sheet has shown it, so it is not drawn again later. A session the
-  /// SDK kept keeps its cause: only a failure with nothing held is cleared.
+  /// Drops the last end's cause once a sheet showed it. A session the SDK kept keeps its cause.
   func clearFailure() -> Bool {
     guard snapshot.phase == .none, snapshot.error != nil else { return false }
     snapshot = .none
@@ -138,12 +128,10 @@ final class RemoteTargetMachine {
     return true
   }
 
-  /// True when the state changed. An event without its device keeps the target already known. `code` is
-  /// the SDK's status code for `error`, when the SDK gave one.
+  /// True when the state changed. An event without its device keeps the known target; `code` is the SDK's.
   func sessionEvent(_ event: String, device: TargetDevice?, error: String?, code: Int? = nil) -> Bool {
     let failure = event == "ended" || event == "startFailed"
-    // The only start in flight during a switch is the asked receiver's, so a start failure without its
-    // device is that one's.
+    // The only start in flight during a switch is the asked receiver's: a deviceless start failure is its.
     let askedFailed = device?.id == switchingTo?.id || (device == nil && event == "startFailed")
     if failure, let switching = switchingTo, askedFailed {
       let held = snapshot.target?.id == switching.id

@@ -1,9 +1,7 @@
 import ExpoModulesCore
 import SwiftUI
 
-// React Native tvOS notification names for controlling gesture handler behavior.
-// These match the constants in RCTTVRemoteHandler.h and are what make keyboard
-// input actually reach the native search field on tvOS.
+// RN tvOS notification names (RCTTVRemoteHandler.h): without them keystrokes never reach the native field.
 private let RCTTVDisableGestureHandlersCancelTouchesNotification = Notification.Name(
   "RCTTVDisableGestureHandlersCancelTouchesNotification")
 private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.Name(
@@ -11,8 +9,7 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
 
 #if os(tvOS)
 
-  /// Holds the search state. ObservableObject so we can update placeholder/text
-  /// without recreating the SwiftUI hierarchy.
+  /// Search state, observable so placeholder and text update without rebuilding the SwiftUI tree.
   class TvSearchViewModel: ObservableObject {
     @Published var searchText: String = ""
     @Published var placeholder: String = "Search..."
@@ -20,19 +17,14 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
     var onSearch: ((String) -> Void)?
   }
 
-  /// SwiftUI content hosting `.searchable`. This mirrors expo-tvos-search's
-  /// structure — `.searchable` attached inside a `NavigationView` (REQUIRED:
-  /// `.searchable` only renders a search bar in a navigation context) — but with
-  /// the results grid REMOVED. The body is just transparent filler so the search
-  /// field + native grid keyboard render; results are drawn by React Native
-  /// below this native view instead.
+  /// Hosts `.searchable`, which renders a search bar only inside a NavigationView. No results grid: the body
+  /// is transparent filler for the field and keyboard, and React Native draws the results below.
   struct TvSearchContentView: View {
     @ObservedObject var viewModel: TvSearchViewModel
 
     var body: some View {
       NavigationView {
-        // Transparent filler gives `.searchable` something to attach to and
-        // lets the native search bar/keyboard own the space.
+        // Filler for `.searchable` to attach to, leaving the space to the native bar and keyboard.
         Color.clear
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .searchable(text: $viewModel.searchText, prompt: viewModel.placeholder)
@@ -97,8 +89,7 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
         controller.didMove(toParent: parentVC)
       }
 
-      // Detect when the search keyboard becomes active so we can release RN's
-      // remote gesture handling (otherwise keystrokes never reach the field).
+      // Release RN's remote gesture handling once the search keyboard is active, or keystrokes never arrive.
       NotificationCenter.default.addObserver(
         self, selector: #selector(handleTextFieldDidBeginEditing),
         name: UITextField.textDidBeginEditingNotification, object: nil)
@@ -107,11 +98,8 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
         name: UITextField.textDidEndEditingNotification, object: nil)
     }
 
-    // MARK: - View controller containment
-
-    /// SwiftUI needs proper appearance lifecycle events for `.searchable` to
-    /// register with tvOS's focus system, so we manage child VC containment as
-    /// the view enters/leaves the window.
+    /// `.searchable` registers with tvOS focus only with real appearance events: contain the child VC as
+    /// the view enters and leaves the window.
     override func didMoveToWindow() {
       super.didMoveToWindow()
       guard let controller = hostingController else { return }
@@ -134,8 +122,6 @@ private let RCTTVEnableGestureHandlersCancelTouchesNotification = Notification.N
       }
       return nil
     }
-
-    // MARK: - Keyboard / gesture handling
 
     @objc private func handleTextFieldDidBeginEditing(_ notification: Notification) {
       guard let textField = notification.object as? UITextField,

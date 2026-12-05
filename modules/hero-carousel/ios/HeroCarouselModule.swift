@@ -7,13 +7,8 @@ public class HeroCarouselModule: Module {
     View(HeroCarouselExpoView.self) {
       Events("onItemPress", "onFilterToggle")
 
-      // Everything the view renders arrives as one JSON string: the slides
-      // and the image auth headers. Typed Record/Dictionary props proved
-      // unreliable here — expo-modules-core applies view props with
-      // `try? prop.set(...)` (ExpoFabricView.updateProps), so a conversion
-      // that fails is swallowed silently and the view just renders empty
-      // with no error anywhere. A String prop has no such failure mode, and
-      // the payload stays portable for a future Android implementation.
+      // One JSON string prop: expo-modules-core applies view props with `try? prop.set(...)`, so a failed
+      // Record conversion is swallowed and the view renders empty. A String can't fail that way.
       Prop("payload") { (view: HeroCarouselExpoView, payload: String) in
         view.setPayload(payload)
       }

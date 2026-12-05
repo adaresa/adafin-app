@@ -1,13 +1,9 @@
 import Foundation
 
-/// Decides when the iOS player runs a deinterlacing filter, independent of mpv.
-///
-/// The avfoundation video output draws what the decoder hands it, so mpv's own
-/// `deinterlace` does nothing here and interlaced video shows combing. The filter
-/// itself needs software frames. VideoToolbox frames only reach it through its
-/// copying variant, which is cheap for standard definition and costly for 4K or
-/// HDR, so only standard definition video takes it. The filter only touches
-/// frames flagged interlaced, so progressive standard definition video is unchanged.
+/// When the iOS player runs a deinterlacing filter. The avfoundation output draws decoder frames as they
+/// are, so mpv's `deinterlace` does nothing here. The filter needs software frames, which VideoToolbox only
+/// gives through its copying mode, cheap at SD and costly at 4K or HDR: only SD takes it. Progressive
+/// frames pass unchanged.
 enum VideoDeinterlace {
     /// The tallest picture, in lines, that gets the filter. 576 is PAL.
     static let maxHeight = 576
@@ -25,18 +21,13 @@ enum VideoDeinterlace {
     }
 
     struct Plan: Equatable {
-        /// Whether the filter should be installed.
         var filterOn: Bool
         /// The decoder mode to switch to, or nil to leave the decoder alone.
         var hwdec: String?
     }
 
-    /// What to do for a picture of this height.
-    ///
-    /// `configured` is the decoder the renderer asked for, and `active` is the one
-    /// mpv is using now (`hwdec-current`). They differ when VideoToolbox cannot
-    /// take a stream and mpv falls back to software, which already hands the
-    /// filter software frames, so there is nothing to switch.
+    /// What to do for a picture of this height. `configured` is the decoder asked for, `active` the one in
+    /// use (`hwdec-current`): they differ when mpv fell back to software, which needs no switch.
     static func plan(height: Int, configured: String, active: String?) -> Plan {
         let eligible = isEligible(height: height)
         // The filter does not depend on the decoder: software frames work as they are.
@@ -52,11 +43,8 @@ enum VideoDeinterlace {
         return plan
     }
 
-    /// The decoder mode to restore before a new file loads, or nil to leave it.
-    ///
-    /// `requested` is the renderer's `hwdec` property, not the decoder in use. Only
-    /// the copying mode this filter asked for is undone, so the next file starts
-    /// on the configured decoder and `plan` decides again from its own height.
+    /// The decoder mode to restore before a new file loads, or nil. `requested` is the `hwdec` property: only
+    /// the copying mode this filter asked for is undone, and `plan` decides again for the next file.
     static func hwdecBeforeLoad(requested: String?, configured: String) -> String? {
         requested == copyHwdec ? configured : nil
     }

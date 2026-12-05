@@ -1,8 +1,7 @@
 import Foundation
 
-// The device proof of the remote target (e2e/suites/cast/README.md, "Remote target probe"): a launch
-// argument names a receiver in debug builds; the probe waits for discovery to list it, connects through
-// the hub, holds the session, disconnects and waits for none, logging every state on the way.
+// The device proof of the remote target (e2e/suites/cast/README.md): a debug launch argument names a
+// receiver; the probe connects through the hub, holds, disconnects, and logs every state.
 final class CastTargetProbe: RemoteTargetListener {
   static let launchArgument = "CastTargetProbe"
   /// Leaves the session up: the relaunch proof arms a second probe on it.
@@ -13,8 +12,7 @@ final class CastTargetProbe: RemoteTargetListener {
   static let thenArgument = "CastTargetProbeThen"
   /// Asks the receiver held at the start again right after the switch request: the switch asked back.
   static let backArgument = "CastTargetProbeBack"
-  /// NO ends the session asking to leave the receiver playing; only a session that joined the receiver leaves it
-  /// so, the one that launched it stops it whatever it asks (bench, 04/11). The sheet always stops.
+  /// NO asks to leave the receiver playing, which only a joined session does. The sheet always stops.
   static let stopArgument = "CastTargetProbeStop"
   /// A level, 0 to 1, set once connected; the receiver's report of it is logged.
   static let volumeArgument = "CastTargetProbeVolume"
@@ -71,15 +69,13 @@ final class CastTargetProbe: RemoteTargetListener {
     self.log = log
   }
 
-  /// How a chain arms its first probe: a next receiver keeps the first session up, so the switch to it
-  /// runs live, and `back` belongs to the probe that switches.
+  /// How a chain arms its first probe: a next receiver keeps the first session up for a live switch.
   static func firstOfChain(keep: Bool, then next: String?, back: Bool) -> (keep: Bool, back: Bool) {
     let chained = !(next ?? "").isEmpty
     return (keep || chained, back && !chained)
   }
 
-  /// How a chain arms the probe that switches: it takes the keep and back asked, so a hold, a lost receiver or
-  /// the disconnection run on the receiver it switched to.
+  /// How a chain arms the probe that switches: a hold, a lost receiver or the disconnection run on its receiver.
   static func secondOfChain(keep: Bool, back: Bool) -> (keep: Bool, back: Bool) {
     (keep, back)
   }
@@ -105,15 +101,13 @@ final class CastTargetProbe: RemoteTargetListener {
       target.name.caseInsensitiveCompare(deviceName) == .orderedSame
     {
       log("already connected to \(target.name)")
-      // The session the probe holds, for the hold's check; held before the sheet, whose discovery could list a
-      // namesake first.
+      // The session the probe holds; set before the sheet, whose discovery could list a namesake first.
       device = TargetDevice(id: target.id, name: target.name, model: nil)
       showSheet()
       onConnected()
       return
     }
-    // Set first: a port can list its receivers inside startDiscovery, the sheet's too, and a connection
-    // started there sets its own wait, which this one must not replace.
+    // Set first: a port can list receivers inside startDiscovery, and a connection there sets its own wait.
     wait(Self.discoveryTimeoutMs, failure: "no device named \"\(deviceName)\"")
     showSheet()
     // A refusal inside the sheet's discovery can have ended the probe already.
@@ -130,8 +124,7 @@ final class CastTargetProbe: RemoteTargetListener {
 
   func remoteTargetDevicesDidChange(_ devices: [TargetDevice]) {
     guard isActive, device == nil else { return }
-    // A whole name connects at once. A part of one waits: iOS lists receivers one at a time, and on
-    // the bench "Salon" may come after "Salon - Chromecast".
+    // A whole name connects at once; a part waits, as iOS lists receivers one at a time.
     if let whole = devices.first(where: isWholeName) {
       connect(whole)
       return
@@ -212,8 +205,7 @@ final class CastTargetProbe: RemoteTargetListener {
         fail("connection failed error=\(error)")
       }
     case .none:
-      // A none without an error before the connection is a switch's old session ending: the asked
-      // receiver comes next, or the connection wait says it never did.
+      // A none without an error before connecting is a switch's old session ending: the asked receiver comes next.
       if connected {
         finish("done")
       } else if device != nil, let error = snapshot.error {

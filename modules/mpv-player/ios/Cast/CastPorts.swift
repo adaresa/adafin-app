@@ -1,7 +1,6 @@
 import Foundation
 
-// What the Cast engine needs from the Cast SDK, in plain types: GoogleCastPorts.swift implements these
-// and the harness fakes them, so the engine never touches a GoogleCast type. No platform guard.
+// What the Cast engine needs from the SDK, in plain types: GoogleCastPorts.swift implements them, the harness fakes them.
 
 /// One media status as the SDK reported it, with the names of CastMapping.
 struct CastMediaSnapshot {
