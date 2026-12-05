@@ -48,6 +48,7 @@ import {
   type StoredTitle,
 } from "./model";
 import {
+  cellularLabel,
   queueRowText,
   rateText,
   speedText,
@@ -173,17 +174,20 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   const { t } = useTranslation();
   return (
     <View style={styles.setting}>
-      <View style={styles.settingText}>
-        <TideText variant='rowTitle'>{t("adafin.hub.cellular")}</TideText>
-        <TideText variant='caption' color='text2' style={styles.settingSub}>
-          {t("adafin.hub.cellular_hint")}
-        </TideText>
-      </View>
+      <TideText
+        variant='rowTitle'
+        style={styles.settingText}
+        importantForAccessibility='no'
+        accessibilityElementsHidden
+      >
+        {cellularLabel(t, hub.settings.allowCellular)}
+      </TideText>
       <Switch
         value={hub.settings.allowCellular}
         onValueChange={(value) => setHubSettings({ allowCellular: value })}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
+        // Fixed, so VoiceOver reads "Use cellular data, off", not "Wi-Fi only, off".
         accessibilityLabel={t("adafin.hub.cellular")}
       />
     </View>
@@ -565,7 +569,6 @@ const styles = StyleSheet.create({
   },
   setting: { flexDirection: "row", alignItems: "center", gap: 12 },
   settingText: { flex: 1 },
-  settingSub: { marginTop: 2 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

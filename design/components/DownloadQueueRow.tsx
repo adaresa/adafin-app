@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { glass } from "../glass";
 import { layout } from "../space";
@@ -20,7 +20,10 @@ export interface DownloadQueueRowProps {
   download: DownloadControlProps;
 }
 
-/** One job in the Downloads queue. The card and its control are separate VoiceOver elements. */
+/**
+ * One job in the Downloads queue. The card and its control are separate VoiceOver elements.
+ * A long press anywhere on the row opens the control's menu, not only on the 44 pt glyph.
+ */
 export function DownloadQueueRow({
   card,
   detail,
@@ -32,8 +35,10 @@ export function DownloadQueueRow({
   return (
     <GlassPanel style={styles.card}>
       <View style={styles.row}>
-        <View
+        <Pressable
           style={styles.main}
+          onLongPress={download.onLongPress}
+          testID='download-queue-row'
           accessible
           accessibilityLabel={[card.title, detail, meta, rate]
             .filter(Boolean)
@@ -79,7 +84,7 @@ export function DownloadQueueRow({
               </TideText>
             ) : null}
           </View>
-        </View>
+        </Pressable>
         <DownloadControl {...download} />
       </View>
     </GlassPanel>

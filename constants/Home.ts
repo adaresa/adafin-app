@@ -30,5 +30,7 @@ export const HOME_RECENT_LIMIT = 20;
 export const HOME_RECENT_FETCH_LIMIT = 80;
 /** Four dots. */
 export const HOME_HERO_LIMIT = 4;
+/** How long the hero rests on a page before moving to the next by itself. */
+export const HOME_HERO_DWELL_MS = 7_000;
 /** Before a refetch on focus. */
 export const HOME_STALE_MS = 30_000;

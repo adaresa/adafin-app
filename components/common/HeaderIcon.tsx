@@ -9,6 +9,7 @@ const HEADER_ICONS = {
   // No `ios` entry: Cast is a Google mark with no SF Symbol, so iOS uses the Feather fallback.
   cast: { android: "cast" },
   castConnected: { android: "cast_connected" },
+  account: { ios: "person.crop.circle", android: "account_circle" },
   sessions: { ios: "play.circle", android: "play_circle" },
   settings: { ios: "gearshape", android: "settings" },
   // `downloaded` is the filled `downloads`, not a tick: a tick reads as a finished transfer.

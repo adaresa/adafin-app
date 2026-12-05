@@ -22,6 +22,7 @@ import { processesAtom, useDownload } from "@/providers/DownloadProvider";
 import { removeDownloadedItem } from "@/providers/Downloads/database";
 import { deleteAllAssociatedFiles } from "@/providers/Downloads/fileOperations";
 import { writeToLog } from "@/utils/log";
+import { cancelJob } from "./cancel";
 import { videoRule } from "./cellular";
 import { failedVideos } from "./failedVideos";
 import {
@@ -181,15 +182,18 @@ export const useDownloadsHub = (): DownloadsHub => {
   );
 
   const cancel = useCallback(
-    async (job: HubJob) => {
-      if (job.engine === "chapter") return removeDownload(job.unitId);
-      if (parkedStore.has(job.unitId)) return cancelParkedVideo(job.unitId);
-      if (job.state === "failed" && failedVideos.get(job.unitId)) {
-        failedVideos.remove(job.unitId);
-        return;
-      }
-      await cancelDownload(job.unitId);
-    },
+    (job: HubJob) =>
+      cancelJob(job, {
+        removeChapter: removeDownload,
+        isParked: (itemId) => parkedStore.has(itemId),
+        cancelParked: cancelParkedVideo,
+        forgetFailed: (itemId) => {
+          if (!failedVideos.get(itemId)) return false;
+          failedVideos.remove(itemId);
+          return true;
+        },
+        cancelVideo: cancelDownload,
+      }),
     [cancelDownload],
   );
 
