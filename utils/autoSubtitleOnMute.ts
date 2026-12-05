@@ -8,32 +8,13 @@ import { sameSubtitleTrack } from "./jellyfin/subtitleUtils";
 export type AutoSubtitleState = {
   /** Index this feature switched on, null when it did not act. */
   appliedIndex: number | null;
-  /**
-   * Identity of the track at `appliedIndex`. Kept because the index alone
-   * stops meaning anything once the item changes, see `carriedTrack`.
-   */
   appliedTrack: AutoSubtitleTrackIdentity | null;
-  /**
-   * Set once the user picked a subtitle themselves after we acted. The feature
-   * then stays out of the way until the next item starts.
-   */
+  /** The user picked a subtitle after we acted: hands off until the next item. */
   released: boolean;
   /**
-   * The previous item ended with a subtitle this feature had switched on, and
-   * the sound was still muted when it ended.
-   *
-   * The app carries the subtitle selection over to the next episode
-   * (`rememberSubtitleSelections`, mirroring jellyfin-web's `autoSetNextTracks`),
-   * so the new item can start with that track already active. Without this
-   * the feature would see a subtitle it did not apply, keep its hands off,
-   * and never turn it back off when the sound returned — leaving subtitles on
-   * for good.
-   *
-   * Held as an identity rather than an index: the carry-over matches by
-   * language through `StreamRanker`, so the same track routinely lands on a
-   * different `MediaStream.Index` in the next episode. Comparing identities is
-   * also what keeps a subtitle the user picked in the meantime from being
-   * mistaken for ours and undone on unmute.
+   * Our track, carried to the next episode while still muted, so unmute can
+   * still turn it off. An identity, not an index: the carry-over matches by
+   * language, so the track often lands on another `MediaStream.Index`.
    */
   carriedTrack: AutoSubtitleTrackIdentity | null;
 };
@@ -51,11 +32,6 @@ export const INITIAL_AUTO_SUBTITLE_STATE: AutoSubtitleState = {
   carriedTrack: null,
 };
 
-/**
- * State to start the next item with. Ownership of the active subtitle is
- * carried over only when this feature applied it and the sound is still muted,
- * so an adopted track stays ours to undo once the sound returns.
- */
 export const carryAutoSubtitleState = (
   state: AutoSubtitleState,
   { isMuted }: { isMuted: boolean },
@@ -76,15 +52,13 @@ const nothing = (state: AutoSubtitleState): Resolution => ({
   state,
 });
 
-/** The mute state did not change since the last evaluation. */
 const resolveSteady = (
   state: AutoSubtitleState,
   isMuted: boolean,
   currentSubtitleIndex: number,
   currentTrack: AutoSubtitleTrackIdentity | null,
 ): Resolution => {
-  // The user overrode our choice without the mute state changing: hands off
-  // until the next item, so we never fight them over the track list.
+  // The user overrode our choice: hands off until the next item.
   if (
     state.appliedIndex !== null &&
     currentSubtitleIndex !== state.appliedIndex
@@ -92,9 +66,8 @@ const resolveSteady = (
     return nothing({ ...INITIAL_AUTO_SUBTITLE_STATE, released: true });
   }
 
-  // The sound came back on a new item before the carried-over track was ever
-  // adopted, so no mute transition will happen to undo it. Undo it here: it was
-  // ours, as long as what is showing is still the track we carried.
+  // Sound came back on a new item before the carried track was adopted, so no
+  // mute transition will undo it.
   if (!isMuted && state.carriedTrack) {
     const stillOurs =
       currentSubtitleIndex !== SUBTITLES_OFF &&
@@ -108,7 +81,6 @@ const resolveSteady = (
   return nothing(state);
 };
 
-/** The sound was just cut. */
 const resolveOnMute = (
   state: AutoSubtitleState,
   currentSubtitleIndex: number,
@@ -116,9 +88,7 @@ const resolveOnMute = (
   pick: () => AutoSubtitlePick,
 ): Resolution => {
   if (currentSubtitleIndex !== SUBTITLES_OFF) {
-    // A track we applied on the previous item was carried over: adopt it so the
-    // sound coming back still turns it off. Nothing to apply, it already shows.
-    // Anything else showing is the user's own pick and stays theirs.
+    // Adopt our carried track so unmute still turns it off; anything else is the user's.
     return state.carriedTrack &&
       sameSubtitleTrack(currentTrack, state.carriedTrack)
       ? nothing({
@@ -145,7 +115,6 @@ const resolveOnMute = (
   };
 };
 
-/** The sound just came back: only undo what we did, and only if it still shows. */
 const resolveOnUnmute = (
   state: AutoSubtitleState,
   currentSubtitleIndex: number,
@@ -157,20 +126,12 @@ const resolveOnUnmute = (
   state: INITIAL_AUTO_SUBTITLE_STATE,
 });
 
-/**
- * Decide what the player should do given a mute transition.
- *
- * Pure on purpose: the whole policy is unit-tested without React, a device or a
- * player, and both the JS player controls and the fully-native player run the
- * same rules through it. The caller only feeds it debounced input and performs
- * the action.
- */
+/** Pure, so the JS controls and the native player share one tested policy. */
 export const resolveAutoSubtitleAction = (params: {
   state: AutoSubtitleState;
   isMuted: boolean;
   wasMuted: boolean;
   currentSubtitleIndex: number;
-  /** Identity of the subtitle at `currentSubtitleIndex`, null when off. */
   currentTrack: AutoSubtitleTrackIdentity | null;
   pick: () => AutoSubtitlePick;
 }): Resolution => {

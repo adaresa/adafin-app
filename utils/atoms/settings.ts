@@ -1,5 +1,4 @@
-// pluginSettingsAtom reads the stored plugin settings with storage.get while
-// this module loads; the augmentation adds that method.
+// storage.get (used at module load) comes from the augmentation.
 import "@/augmentations/mmkv";
 import { isAxiosError } from "axios";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
@@ -35,7 +34,6 @@ import { loadSettings, saveSettings } from "./settingsStorage";
 
 export { fetchPluginSettings, redactPluginSettings } from "./pluginSettings";
 export * from "./settingsSchema";
-// Which player plays, for the importers of the settings.
 export * from "./videoPlayer";
 
 export const settingsAtom = atom<Partial<Settings> | null>(null);
@@ -44,13 +42,9 @@ export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
   loadPluginSettings(),
 );
 
-/**
- * `useSettings().settings` as an atom. A component needing one setting
- * subscribes to this (or a `selectAtom` of it) instead of `useSettings`, which
- * also brings the mutation helpers and a load effect.
- */
+// For one setting, subscribe to this (or a selectAtom of it), not useSettings.
 export const effectiveSettingsAtom = atom<Settings>((get) =>
-  // Adafin: the server's advertised Seerr URL fills the gap last.
+  // The server's advertised Seerr URL fills the gap last.
   withCapabilitySeerrUrl(
     resolveEffectiveSettings(
       get(settingsAtom),
@@ -83,25 +77,21 @@ export const useSettings = () => {
     [_setPluginSettings],
   );
 
-  // At an account switch, before the next account's refresh, or the Seerr
-  // sign-ins would run for it with the previous one's key or toward its Seerr.
-  // The locks stay until that refresh replaces them.
+  // At an account switch, before the next refresh, so Seerr sign-ins never use
+  // the previous account's key or address.
   const forgetPluginSignIns = useCallback(() => {
     setPluginSettings(withoutSignIns(jotaiStore.get(pluginSettingsAtom)));
   }, [jotaiStore, setPluginSettings]);
 
   const refreshStreamyfinPluginSettings = useCallback(
     async ({ atSignIn = false }: { atSignIn?: boolean } = {}) => {
-      // Read when called: a sign-in sets the new api and refreshes before a
-      // render hands this callback the new one.
+      // Read when called: a sign-in refreshes before a render passes the new api.
       const api = jotaiStore.get(apiAtom);
       if (!api) {
         return;
       }
-      // The answer belongs to the session that asked; written after a sign-out
-      // or switch it would hand the previous user's settings, credentials
-      // included, to the next. Compared by token, not object: the same
-      // session's api is rebuilt at launch and when the address changes.
+      // Only for the session that asked, or the previous user's settings reach
+      // the next. By token: the same session's api object is rebuilt.
       const stillCurrent = () => {
         const current = jotaiStore.get(apiAtom);
         return !!current && current.accessToken === api.accessToken;
@@ -110,12 +100,8 @@ export const useSettings = () => {
       try {
         newPluginSettings = await fetchPluginSettings(api);
       } catch (error) {
-        // No answer about the plugin, so what is stored stands: this runs on
-        // every return to the foreground, often before the network is back,
-        // and clearing dropped the admin's locks and the plugin's tabs.
-        // HTTP failures and answers that are not the plugin's (marked expected)
-        // stay quiet; anything else broke reading a real answer and would fail
-        // on every refresh without a trace.
+        // What is stored stands: this runs on every foreground, often offline.
+        // Expected failures stay quiet; anything else is reported.
         if (!isAxiosError(error) && !isExpectedError(error)) {
           writeErrorLog("Refreshing plugin settings failed", error);
         }
@@ -130,9 +116,8 @@ export const useSettings = () => {
       }
       setPluginSettings(newPluginSettings);
 
-      // Merged into the atom's value at apply time, not the render snapshot:
-      // the user can be changing settings meanwhile (the intro sheet is up
-      // during first-run login), and the snapshot resurrected what they wrote.
+      // Merged at apply time, not into the render snapshot: the user may be
+      // changing settings meanwhile.
       if (newPluginSettings) {
         setSettings((currentSettings) => {
           if (!currentSettings) return currentSettings;
@@ -162,8 +147,7 @@ export const useSettings = () => {
   );
 
   const updateSettings = (update: Partial<Settings>) => {
-    // Admin locks hold at write time too: a control left enabled must not
-    // store a pinned value that would resurface once unlocked.
+    // Locks hold at write time too, or a pinned value resurfaces once unlocked.
     const sanitizedUpdate = Object.fromEntries(
       Object.entries(update).filter(
         ([key]) => pluginSettings?.[key as keyof Settings]?.locked !== true,

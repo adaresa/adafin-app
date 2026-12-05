@@ -8,13 +8,6 @@ export interface HeaderPreset {
   headers: CustomHeader[];
 }
 
-/**
- * Ready-made header pairs for the proxies people put Jellyfin behind.
- *
- * No preset for `Authorization`: Jellyfin authenticates with that header
- * itself, so a custom one is dropped rather than allowed to break the session
- * (see `RESERVED_HEADER_NAMES` in `normalize.ts`).
- */
 /** Fresh rows for a preset, stamped so they stay grouped in the editor. */
 export function presetRows(preset: HeaderPreset): CustomHeader[] {
   return preset.headers.map((header) => ({

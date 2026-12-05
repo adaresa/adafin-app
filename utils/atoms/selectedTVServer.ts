@@ -8,9 +8,6 @@ export interface SelectedTVServerState {
   name?: string;
 }
 
-/**
- * Load the selected TV server from MMKV storage.
- */
 function loadSelectedTVServer(): SelectedTVServerState | null {
   const stored = storage.getString(STORAGE_KEY);
   if (stored) {
@@ -23,9 +20,6 @@ function loadSelectedTVServer(): SelectedTVServerState | null {
   return null;
 }
 
-/**
- * Save the selected TV server to MMKV storage.
- */
 function saveSelectedTVServer(server: SelectedTVServerState | null): void {
   if (server) {
     storage.set(STORAGE_KEY, JSON.stringify(server));
@@ -34,16 +28,10 @@ function saveSelectedTVServer(server: SelectedTVServerState | null): void {
   }
 }
 
-/**
- * Base atom holding the selected TV server state.
- */
 const baseSelectedTVServerAtom = atom<SelectedTVServerState | null>(
   loadSelectedTVServer(),
 );
 
-/**
- * Derived atom that persists changes to MMKV storage.
- */
 export const selectedTVServerAtom = atom(
   (get) => get(baseSelectedTVServerAtom),
   (_get, set, newValue: SelectedTVServerState | null) => {

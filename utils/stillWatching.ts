@@ -12,11 +12,7 @@ const MS_PER_MINUTE = 60_000;
 const isStillWatchingPreset = (value: unknown): value is StillWatchingPreset =>
   STILL_WATCHING_PRESET_ORDER.includes(value as StillWatchingPreset);
 
-/**
- * The preset a stored or plugin value stands for: a known one as is, the old
- * episode count or a preset from a newer build as the nearest known one, and
- * nothing for an empty value.
- */
+/** The old episode count or a preset from a newer build maps to the nearest known one. */
 export const coerceStillWatchingPreset = (
   value: unknown,
 ): StillWatchingPreset | undefined => {
@@ -48,14 +44,9 @@ export const getStillWatchingThresholds = (
 
 export type StillWatchingGateInput = {
   thresholds: StillWatchingThresholds | null;
-  /** Episodes auto-played since the session was last reset. */
   playedCount: number;
   sessionDurationMs: number;
-  /**
-   * Time since the viewer last touched the player. Undefined when the player
-   * cannot report input to JS (the native chrome); the idle branch is then
-   * skipped and only the episode count can trip the prompt.
-   */
+  /** Undefined where the player cannot report input to JS (the native chrome). */
   idleMs?: number;
 };
 
@@ -77,11 +68,7 @@ export const isStillWatchingDue = ({
   return playedCount >= thresholds.episodes;
 };
 
-/**
- * Maps the old `maxAutoPlayEpisodeCount` cap (stored as `{ key, value }`, or a
- * bare number from the plugin) to the first preset whose episode count is at
- * least the cap; a cap past the longest preset gets the longest.
- */
+/** The old `maxAutoPlayEpisodeCount` (`{ key, value }`, or a bare number from the plugin) to the first preset that covers it. */
 export const stillWatchingPresetFromEpisodeCount = (
   legacy: unknown,
 ): StillWatchingPreset | undefined => {
@@ -103,21 +90,16 @@ export const stillWatchingPresetFromEpisodeCount = (
   );
 };
 
-// The session lives in memory like jellyfin-web's: an app restart means the
-// next play is one the viewer starts, which resets it anyway.
+// In memory like jellyfin-web's: after a restart the viewer starts the next play, which resets it.
 const session = {
   startMs: Date.now(),
   lastInputMs: Date.now(),
   playedCount: 0,
-  // Bumped on every reset and autoplay, so a decision taken for an episode
-  // can tell a later stream swap of it from a new play of it.
+  // Tells a stream swap of an episode from a new play of it.
   epoch: 0,
 };
 
-/**
- * A play the viewer started themselves, "Continue watching" included. Every
- * such path calls this; autoplay never does.
- */
+/** Every play the viewer starts calls this, "Continue watching" included; autoplay never does. */
 export const resetStillWatchingSession = (nowMs: number = Date.now()) => {
   session.startMs = nowMs;
   session.lastInputMs = nowMs;
@@ -134,11 +116,7 @@ export const recordStillWatchingAutoplay = () => {
   session.epoch += 1;
 };
 
-/**
- * Takes back an autoplay that was recorded and then did not happen: the next
- * episode failed to load, and the viewer is still on the one that ended. The
- * count goes back down, and the decisions taken with it in are dropped.
- */
+/** The next episode failed to load: the viewer is still on the one that ended. */
 export const revertStillWatchingAutoplay = () => {
   session.playedCount = Math.max(0, session.playedCount - 1);
   session.epoch += 1;
@@ -147,12 +125,9 @@ export const revertStillWatchingAutoplay = () => {
 let decision: { key: string; due: boolean; inputMs: number } | null = null;
 
 /**
- * The first decision taken for `itemId` since the last reset or autoplay,
- * reused for as long as that episode keeps playing, a stream swap included.
- * The native player only gets a snapshot, so changing it later could race a
- * countdown native is already running. An input since a "due" decision takes
- * it again, as the idle rule needs; it never turns "not due" into "due", so a
- * pause and resume inside a countdown can't swap it for the prompt.
+ * Reused while the episode plays, stream swaps included: native only gets a
+ * snapshot, so a later change could race its countdown. An input retakes a
+ * "due" decision (the idle rule), never a "not due" one.
  */
 export const decideStillWatchingOnce = (
   itemId: string,
@@ -165,11 +140,7 @@ export const decideStillWatchingOnce = (
   return decision?.due === true;
 };
 
-/**
- * What `decideStillWatchingOnce` would answer for `itemId`, without taking
- * the decision. For a render: React may run one and throw it away, and it
- * must leave nothing behind. An effect of the render that is kept takes it.
- */
+/** For a render, which React may throw away: it must not take the decision. */
 export const previewStillWatchingDecision = (
   itemId: string,
   decide: () => boolean,
@@ -182,22 +153,16 @@ const isDecisionStale = (key: string) =>
   decision?.key !== key ||
   (decision.due && session.lastInputMs > decision.inputMs);
 
-/** The decision already taken for `itemId`, if any, without taking one. */
 export const peekStillWatchingDecision = (
   itemId: string,
 ): boolean | undefined =>
   decision?.key === decisionKey(itemId) ? decision.due : undefined;
 
-/** Drops the decision for `itemId`, so the next one is taken afresh. */
 export const releaseStillWatchingDecision = (itemId: string) => {
   if (decision?.key === decisionKey(itemId)) decision = null;
 };
 
-/**
- * Whether the prompt should replace autoplay at the end of the episode now
- * playing. Judged at the projected end, `remainingMs` from now, since that is
- * where the prompt takes autoplay's place.
- */
+/** Judged at the projected end, where the prompt takes autoplay's place. */
 export const isStillWatchingDueAtEnd = ({
   preset,
   remainingMs,
@@ -206,10 +171,9 @@ export const isStillWatchingDueAtEnd = ({
   nowMs = Date.now(),
 }: {
   preset: StillWatchingPreset | undefined;
-  /** Media time left; `playbackRate` turns it into wall-clock time. */
+  /** Media time, not wall-clock. */
   remainingMs: number;
   playbackRate?: number;
-  /** False where the player cannot report input to JS (the native chrome). */
   tracksInput: boolean;
   nowMs?: number;
 }): boolean => {

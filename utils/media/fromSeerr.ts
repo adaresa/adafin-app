@@ -1,8 +1,4 @@
-/**
- * Seerr's films and shows as cards (design brief §4.1): Discover's rows and
- * Search's "Not in your library". A Seerr card has no route: a tap opens the
- * request sheet, which the screen passes as `onPress`.
- */
+// A Seerr card has no route: a tap opens the request sheet, passed by the screen.
 import type { TFunction } from "i18next";
 import { aspect } from "@/design/space";
 import {
@@ -14,14 +10,11 @@ import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { CardModel } from "./cardModel";
 import { mediaLabel, spoken } from "./format";
 
-/** TMDB's poster size Seerr's own cards ask for. */
 export const SEERR_POSTER_SIZE = "w300_and_h450_face";
-/** TMDB's backdrop size for a wide card. */
 const SEERR_WIDE_SIZE = "w780";
 
 export type SeerrCardTitle = MovieResult | TvResult;
 
-/** The release year, or undefined for none or an unparseable date. */
 export const seerrYear = (title: SeerrCardTitle): string | undefined => {
   const date =
     title.mediaType === MediaType.MOVIE
@@ -31,7 +24,7 @@ export const seerrYear = (title: SeerrCardTitle): string | undefined => {
   return Number.isFinite(year) ? String(year) : undefined;
 };
 
-/** A key unique across films and shows: TMDB ids repeat between them. */
+/** TMDB ids repeat between films and shows. */
 export const seerrKey = (title: Pick<SeerrCardTitle, "mediaType" | "id">) =>
   `seerr:${title.mediaType ?? MediaType.TV}:${title.id}`;
 
@@ -40,7 +33,6 @@ export const fromSeerr = (
   options: {
     t: TFunction;
     api: Pick<SeerrApi, "imageProxy"> | undefined;
-    /** A second line instead of the year: a request's status. */
     subtitle?: string;
   },
 ): CardModel => {

@@ -1,10 +1,4 @@
-/**
- * The capability answers this device has seen, per server, and the current
- * server's.
- *
- * Imported by `utils/atoms/settings.ts` for the Seerr URL, so this file must
- * not import settings, the providers or anything that does.
- */
+// Imported by `utils/atoms/settings.ts`: never import settings, the providers or anything that does.
 import { atom } from "jotai";
 import { CAPABILITIES_STORAGE_KEY } from "@/constants/Capabilities";
 import { apiAtom } from "@/utils/atoms/api";
@@ -15,7 +9,6 @@ import {
   serverKey,
 } from "./parse";
 
-/** A definite answer: the document, or "this server has no Adafin extras". */
 export type CachedCapabilities =
   | { kind: "document"; capabilities: Capabilities }
   | { kind: "none" };
@@ -34,13 +27,9 @@ const loadCache = (): CapabilitiesCache => {
   }
 };
 
-/** Read from disk at start-up, so a cold start draws the last known tabs. */
 const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
 
-/**
- * The cache with one outcome applied. A transient failure changes nothing:
- * the last definite answer stays, so a server restart never hides a tab.
- */
+/** A transient failure keeps the last answer, so a server restart never hides a tab. */
 export const applyCapabilitiesOutcome = (
   cache: CapabilitiesCache,
   serverUrl: string,
@@ -50,7 +39,6 @@ export const applyCapabilitiesOutcome = (
   return { ...cache, [serverKey(serverUrl)]: outcome };
 };
 
-/** Records an outcome in the atom and on disk. */
 export const recordCapabilitiesAtom = atom(
   null,
   (
@@ -66,7 +54,6 @@ export const recordCapabilitiesAtom = atom(
   },
 );
 
-/** The signed-in server's capabilities; undefined for video only or unknown. */
 export const currentCapabilitiesAtom = atom<Capabilities | undefined>((get) => {
   const basePath = get(apiAtom)?.basePath;
   if (!basePath) return undefined;
@@ -74,10 +61,7 @@ export const currentCapabilitiesAtom = atom<Capabilities | undefined>((get) => {
   return entry?.kind === "document" ? entry.capabilities : undefined;
 });
 
-/**
- * The Seerr URL the signed-in server advertises. Third in the precedence
- * (app-v1-spec §1.2): a plugin lock and the user's own value come first.
- */
+/** After a plugin lock and the user's own value in precedence. */
 export const capabilitySeerrUrlAtom = atom<string | undefined>(
   (get) => get(currentCapabilitiesAtom)?.seerrUrl,
 );

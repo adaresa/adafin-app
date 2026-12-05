@@ -1,13 +1,3 @@
-/**
- * The address a TV puts in its sign-in QR code: the Quick Connect page of the
- * server's web client, which reads `?code=` and fills the code in. A phone
- * camera alone can finish the pairing there, and this app reads the
- * code back from it to approve it with the phone's own session.
- *
- * The server id, when the TV has it, lets the app tell a TV on another server
- * apart from an expired code without contacting the address in the QR code.
- */
-/** A server address without the user:password@ some addresses carry. */
 export const stripUrlCredentials = (url: string) =>
   url.replace(/^(https?:\/\/)[^/?#]*@/i, "$1");
 
@@ -16,8 +6,7 @@ export const quickConnectPairingUrl = (
   code: string,
   serverId?: string,
 ) => {
-  // The QR code is on screen for anyone in the room to read, so credentials
-  // saved in the address (user:password@host) stay out of it.
+  // Anyone in the room can read the QR code, so user:password@ stays out of it.
   let base = stripUrlCredentials(serverUrl);
   while (base.endsWith("/")) base = base.slice(0, -1);
   const params = [`code=${encodeURIComponent(code)}`];
@@ -32,13 +21,12 @@ export type ScannedPairingCode =
       code: string;
       serverId?: string;
     }
-  /** What TVs on an older version show: they expect a password over the network. */
+  /** Older TVs, which expect a password over the network. */
   | { kind: "legacy" };
 
 const QUICK_CONNECT_URL =
   /^(https?:\/\/.+?)\/web\/(?:index\.html)?#\/quickconnect\?(.*)$/i;
 
-/** Decodes one query value, or returns undefined for a malformed escape. */
 const decodeParam = (value: string | undefined) => {
   if (value === undefined) return undefined;
   try {
@@ -48,7 +36,6 @@ const decodeParam = (value: string | undefined) => {
   }
 };
 
-/** Reads a scanned TV sign-in code, or returns null for anything else. */
 export const parsePairingCode = (data: string): ScannedPairingCode | null => {
   const match = QUICK_CONNECT_URL.exec(data.trim());
   if (match) {

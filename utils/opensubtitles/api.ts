@@ -1,9 +1,5 @@
-/**
- * OpenSubtitles REST API Client
- * Docs: https://opensubtitles.stoplight.io/docs/opensubtitles-api
- *
- * This is a fallback for when the Jellyfin server doesn't have a subtitle provider configured.
- */
+// Fallback for a Jellyfin server with no subtitle provider.
+// Docs: https://opensubtitles.stoplight.io/docs/opensubtitles-api
 
 import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import { APP_VERSION } from "@/utils/version";
@@ -11,17 +7,13 @@ import { APP_VERSION } from "@/utils/version";
 const OPENSUBTITLES_API_URL = "https://api.opensubtitles.com/api/v1";
 
 export interface OpenSubtitlesSearchParams {
-  /** IMDB ID (without "tt" prefix) */
+  /** With or without the "tt" prefix. */
   imdbId?: string;
-  /** Title for text search */
   query?: string;
-  /** Year of release */
   year?: number;
-  /** ISO 639-2B language code (e.g., "eng", "spa") */
+  /** ISO 639-2B ("eng"). */
   languages?: string;
-  /** Season number for TV shows */
   seasonNumber?: number;
-  /** Episode number for TV shows */
   episodeNumber?: number;
 }
 
@@ -90,9 +82,7 @@ class OpenSubtitlesApiError extends Error {
   }
 }
 
-/**
- * Mapping between ISO 639-1 (2-letter) and ISO 639-2B (3-letter) language codes
- */
+// ISO 639-1 to 639-2B.
 const ISO_639_MAPPING: Record<string, string> = {
   en: "eng",
   es: "spa",
@@ -128,23 +118,16 @@ const ISO_639_MAPPING: Record<string, string> = {
   uk: "ukr",
 };
 
-// Reverse mapping: 3-letter to 2-letter
 const ISO_639_REVERSE: Record<string, string> = Object.fromEntries(
   Object.entries(ISO_639_MAPPING).map(([k, v]) => [v, k]),
 );
 
-/**
- * Convert ISO 639-2B (3-letter) to ISO 639-1 (2-letter) language code
- * OpenSubtitles REST API uses 2-letter codes
- */
+// The REST API takes 2-letter codes.
 function toIso6391(code: string): string {
   if (code.length === 2) return code;
   return ISO_639_REVERSE[code.toLowerCase()] || code;
 }
 
-/**
- * OpenSubtitles API client for direct subtitle fetching
- */
 export class OpenSubtitlesApi {
   private apiKey: string;
   private userAgent: string;
@@ -186,17 +169,13 @@ export class OpenSubtitlesApi {
     return response.json();
   }
 
-  /**
-   * Search for subtitles
-   * Rate limit: 40 requests / 10 seconds
-   */
+  /** Rate limit: 40 requests / 10 seconds. */
   async search(
     params: OpenSubtitlesSearchParams,
   ): Promise<OpenSubtitlesSearchResponse> {
     const queryParams = new URLSearchParams();
 
     if (params.imdbId) {
-      // Ensure IMDB ID has "tt" prefix
       const imdbId = params.imdbId.startsWith("tt")
         ? params.imdbId
         : `tt${params.imdbId}`;
@@ -209,7 +188,6 @@ export class OpenSubtitlesApi {
       queryParams.set("year", params.year.toString());
     }
     if (params.languages) {
-      // Convert 3-letter codes to 2-letter codes (API uses ISO 639-1)
       const lang =
         params.languages.length === 3
           ? toIso6391(params.languages)
@@ -228,12 +206,7 @@ export class OpenSubtitlesApi {
     );
   }
 
-  /**
-   * Get download link for a subtitle file
-   * Rate limits:
-   * - Anonymous: 5 downloads/day
-   * - Authenticated: 10 downloads/day (can be increased)
-   */
+  /** Rate limit: 5 downloads a day anonymous, 10 authenticated. */
   async download(fileId: number): Promise<OpenSubtitlesDownloadResponse> {
     return this.request<OpenSubtitlesDownloadResponse>("/download", {
       method: "POST",
@@ -242,14 +215,6 @@ export class OpenSubtitlesApi {
   }
 }
 
-/**
- * Convert ISO 639-2B (3-letter) to ISO 639-1 (2-letter) language code
- * Exported for external use
- */
-
-/**
- * Common subtitle languages for display
- */
 export const COMMON_SUBTITLE_LANGUAGES = [
   { code: "eng", name: "English" },
   { code: "spa", name: "Spanish" },

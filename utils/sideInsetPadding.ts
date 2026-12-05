@@ -1,12 +1,6 @@
 import { I18nManager } from "react-native";
 
-/**
- * `paddingLeft` and `paddingRight` that keep a sheet's sides clear of the
- * safe area insets, at least `minimum` each. The insets are physical, but
- * React Native swaps left and right styles in a right-to-left layout, so in
- * Arabic or Hebrew each side takes the other's inset and the bar's side still
- * gets it.
- */
+/** Insets are physical but RN swaps left and right styles in RTL, so swap them back. */
 export const sideInsetPadding = (
   insets: { left: number; right: number },
   minimum = 0,

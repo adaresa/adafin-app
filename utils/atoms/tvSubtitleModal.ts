@@ -14,11 +14,9 @@ export type TVSubtitleModalState = {
   onLocalSubtitleDownloaded?: (path: string) => void;
   refreshSubtitleTracks?: () => Promise<Track[]>;
   /**
-   * Run the selection callback AFTER the modal route is dismissed. Needed when
-   * `setTrack` navigates (the player's replacePlayer for a burn-in switch),
-   * which would be swallowed by the still-active modal route. Leave false for
-   * callers whose selection only updates state (the item detail page), so the
-   * update runs before dismissal and doesn't yank focus after it returns.
+   * Run after the modal is dismissed: only when `setTrack` navigates (burn-in
+   * switch), which the open modal route would swallow. State-only callers would
+   * lose focus.
    */
   deferApplyUntilDismissed?: boolean;
 } | null;

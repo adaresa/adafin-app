@@ -1,8 +1,3 @@
-/**
- * Streamystats Search API Types
- * Based on the Search API specification
- */
-
 export type StreamystatsSearchType =
   | "all"
   | "media"
@@ -69,14 +64,6 @@ export interface StreamystatsSearchIdsResponse {
   error?: string;
 }
 
-export type StreamystatsSearchResponse =
-  | StreamystatsSearchFullResponse
-  | StreamystatsSearchIdsResponse;
-
-/**
- * Streamystats Recommendations API Types
- */
-
 export type StreamystatsRecommendationType = "Movie" | "Series" | "all";
 
 export type StreamystatsRecommendationRange =
@@ -137,14 +124,6 @@ export interface StreamystatsRecommendationsIdsResponse {
   };
   error?: string;
 }
-
-export type StreamystatsRecommendationsResponse =
-  | StreamystatsRecommendationsFullResponse
-  | StreamystatsRecommendationsIdsResponse;
-
-/**
- * Streamystats Watchlists API Types
- */
 
 export interface StreamystatsServerInfo {
   id: number;
@@ -214,18 +193,6 @@ export interface StreamystatsWatchlistsFullResponse {
   error?: string;
 }
 
-export interface StreamystatsWatchlistsIdsResponse {
-  data: {
-    watchlists: string[];
-    total: number;
-  };
-  error?: string;
-}
-
-export type StreamystatsWatchlistsResponse =
-  | StreamystatsWatchlistsFullResponse
-  | StreamystatsWatchlistsIdsResponse;
-
 export interface StreamystatsWatchlistDetailParams {
   watchlistId: number;
   serverId?: number;
@@ -250,14 +217,6 @@ export interface StreamystatsWatchlistDetailIdsResponse {
   };
   error?: string;
 }
-
-export type StreamystatsWatchlistDetailResponse =
-  | StreamystatsWatchlistDetailFullResponse
-  | StreamystatsWatchlistDetailIdsResponse;
-
-/**
- * Streamystats Watchlists CRUD Types
- */
 
 export type StreamystatsWatchlistAllowedItemType =
   | "Movie"

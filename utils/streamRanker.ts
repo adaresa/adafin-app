@@ -6,19 +6,8 @@ import type {
 abstract class StreamRankerStrategy {
   abstract streamType: string;
 
-  abstract rankStream(
-    prevIndex: number,
-    prevSource: MediaSourceInfo,
-    mediaStreams: MediaStream[],
-    trackOptions: any,
-  ): void;
-
-  /**
-   * Score how well a candidate stream matches the previously selected stream.
-   * Overridable so subtitle ranking can add mode (forced / hearing-impaired)
-   * awareness without changing audio behavior.
-   */
-  protected computeScore(
+  /** Codec, relative position and title: the signals audio and subtitles share. */
+  protected baseScore(
     prevStream: MediaStream,
     stream: MediaStream,
     prevRelIndex: number,
@@ -38,9 +27,18 @@ abstract class StreamRankerStrategy {
     ) {
       score += 2;
     }
-    // The language alone clears the threshold: another version or release of
-    // the same film often encodes the track differently (AAC against TrueHD),
-    // titles it differently and lists it elsewhere, and the pick must survive.
+    return score;
+  }
+
+  protected computeScore(
+    prevStream: MediaStream,
+    stream: MediaStream,
+    prevRelIndex: number,
+    newRelIndex: number,
+  ): number {
+    let score = this.baseScore(prevStream, stream, prevRelIndex, newRelIndex);
+    // The language alone clears the threshold: another release of the same film
+    // often encodes, titles and orders the track differently.
     if (
       prevStream.Language &&
       prevStream.Language !== "und" &&
@@ -52,7 +50,7 @@ abstract class StreamRankerStrategy {
     return score;
   }
 
-  protected rank(
+  rankStream(
     prevIndex: number,
     prevSource: MediaSourceInfo,
     mediaStreams: MediaStream[],
@@ -61,8 +59,7 @@ abstract class StreamRankerStrategy {
     if (prevIndex === -1) {
       console.debug("AutoSet Subtitle - No Stream Set");
       trackOptions[`Default${this.streamType}StreamIndex`] = -1;
-      // A deliberate "off" selection is a valid match to retain — flag it so
-      // callers don't fall back to language preferences / subtitle mode.
+      // A deliberate "off" is a match too, so callers skip the language fallback.
       trackOptions.matched = true;
       return;
     }
@@ -145,18 +142,10 @@ class SubtitleStreamRanker extends StreamRankerStrategy {
   streamType = "Subtitle";
 
   /**
-   * Subtitle scoring that retains both language and mode across episodes.
-   *
-   * - When the previous track has a language: a language match is weighted high
-   *   (+3) so it clears the threshold even when codec / title / position differ,
-   *   and mode (forced / hearing-impaired) acts as a tiebreaker among
-   *   same-language tracks. Different-language candidates get no language or mode
-   *   points, so they can never be selected on mode alone (no cross-language
-   *   hijack).
-   * - When the previous track has NO usable language (common for SRT/SUBRIP):
-   *   language can't help, so mode (forced / hearing-impaired) + codec + relative
-   *   position become the identity signal. Without this, unlabeled subtitles
-   *   score only codec+relIndex (≤2) and the selection is silently lost.
+   * A language match (+3) clears the threshold on its own, and mode (forced /
+   * hearing-impaired) breaks ties within it; another language never matches on
+   * mode alone. With no usable language (common for SRT), mode, codec and
+   * position are the identity, or an unlabeled pick would score at most 2.
    */
   protected computeScore(
     prevStream: MediaStream,
@@ -164,20 +153,7 @@ class SubtitleStreamRanker extends StreamRankerStrategy {
     prevRelIndex: number,
     newRelIndex: number,
   ): number {
-    let score = 0;
-
-    if (prevStream.Codec === stream.Codec) {
-      score += 1;
-    }
-    if (prevRelIndex === newRelIndex) {
-      score += 1;
-    }
-    if (
-      prevStream.DisplayTitle &&
-      prevStream.DisplayTitle === stream.DisplayTitle
-    ) {
-      score += 2;
-    }
+    let score = this.baseScore(prevStream, stream, prevRelIndex, newRelIndex);
 
     const prevHasLanguage =
       !!prevStream.Language && prevStream.Language !== "und";
@@ -187,13 +163,9 @@ class SubtitleStreamRanker extends StreamRankerStrategy {
     if (languageMatches) {
       score += 3;
     } else if (prevHasLanguage) {
-      // Previous track had a language but this candidate's differs — do not award
-      // mode points, so a different language is never matched on mode alone.
       return score;
     }
 
-    // Either the language matched, or the previous track had no language (so mode
-    // is the primary identity). Normalize the flags to booleans since
     // IsForced / IsHearingImpaired may be undefined.
     if (!!prevStream.IsForced === !!stream.IsForced) {
       score += 2;
@@ -204,38 +176,16 @@ class SubtitleStreamRanker extends StreamRankerStrategy {
 
     return score;
   }
-
-  rankStream(
-    prevIndex: number,
-    prevSource: MediaSourceInfo,
-    mediaStreams: MediaStream[],
-    trackOptions: any,
-  ): void {
-    super.rank(prevIndex, prevSource, mediaStreams, trackOptions);
-  }
 }
 
 class AudioStreamRanker extends StreamRankerStrategy {
   streamType = "Audio";
-
-  rankStream(
-    prevIndex: number,
-    prevSource: MediaSourceInfo,
-    mediaStreams: MediaStream[],
-    trackOptions: any,
-  ): void {
-    super.rank(prevIndex, prevSource, mediaStreams, trackOptions);
-  }
 }
 
 class StreamRanker {
   private strategy: StreamRankerStrategy;
 
   constructor(strategy: StreamRankerStrategy) {
-    this.strategy = strategy;
-  }
-
-  setStrategy(strategy: StreamRankerStrategy) {
     this.strategy = strategy;
   }
 

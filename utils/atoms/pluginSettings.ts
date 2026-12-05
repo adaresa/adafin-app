@@ -36,9 +36,8 @@ export const normalizePluginValue = (
     return value / 100;
   }
 
-  // An unknown preset, or the old episode count under the new name, would turn
-  // the prompt off without a word. An empty value stays empty, so it is not
-  // mistaken for an admin's choice.
+  // An unknown preset (or the old episode count) would silently turn the
+  // prompt off; an empty value stays empty, not an admin's choice.
   if (settingsKey === "stillWatchingPreset") {
     return coerceStillWatchingPreset(value) ?? value;
   }
@@ -54,8 +53,7 @@ export const normalizePluginValue = (
       // defaultBitrate's keys are human-readable ("8 Mb/s"), not derivable
       // from the raw value; anything else takes String(value) as its key.
       if (settingsKey === "defaultBitrate") {
-        // Jellyfin leaves a null out of the plugin's JSON, so no value is the
-        // plugin's default: Auto. Max comes by its key, which the lookup finds.
+        // Jellyfin drops a null from the plugin's JSON, so no value means Auto.
         if (value === undefined || value === null) return AUTO_BITRATE;
         const match = PLAYBACK_BITRATES.find(
           (b) => b.key === value || b.value === value,
@@ -68,8 +66,7 @@ export const normalizePluginValue = (
   return value;
 };
 
-// Read first: the plugin sends the Seerr key under its old flat name and
-// inside the seerr block, and only the app's own name is on the list.
+// Read first: only the app's own Seerr key name is on the list.
 export const redactPluginSettings = (
   sent: PluginLockableSettings | undefined,
 ): PluginLockableSettings | undefined => {
@@ -87,15 +84,13 @@ export const redactPluginSettings = (
   );
 };
 
-// What the previous account signs in with, dropped as soon as another signs
-// in: the secrets, and the Seerr address, where a Seerr sign-in starting for
-// the next account would send its password. No tab depends on the address.
+// Dropped when another account signs in: the secrets, and the Seerr address a
+// sign-in for the next account would send its password to.
 const SIGN_IN_SETTING_KEYS: ReadonlySet<keyof Settings> = new Set([
   ...SENSITIVE_SETTING_KEYS,
   "seerrServerUrl",
 ]);
 
-// Read first, as above, so nothing stays behind under an old name.
 export const withoutSignIns = (
   sent: PluginLockableSettings | undefined,
 ): PluginLockableSettings | undefined => {
@@ -110,11 +105,8 @@ export const withoutSignIns = (
   );
 };
 
-/**
- * The plugin config still keys the hero switch as `showTVHeroCarousel`, so it
- * is aliased or an admin's lock would stop being enforced. Seerr's settings
- * are read from the block or the old flat keys alike.
- */
+// The plugin still keys the hero switch as `showTVHeroCarousel`; without the
+// alias an admin's lock would not hold.
 export const migratePluginSettings = (
   sent: PluginLockableSettings | undefined,
 ): PluginLockableSettings | undefined => {
@@ -123,8 +115,7 @@ export const migratePluginSettings = (
     return settings;
   }
   const migrated = { ...settings } as Record<string, unknown>;
-  // A lock on the old episode cap keeps locking the preset, even when its
-  // value can't be read.
+  // A lock on the old episode cap still locks the preset.
   migrateStillWatchingSetting(
     migrated,
     (lockable) => (lockable as Lockable<unknown> | undefined)?.value,
@@ -138,8 +129,7 @@ export const migratePluginSettings = (
         : undefined,
     (lockable) => (lockable as Lockable<unknown> | undefined)?.locked === true,
   );
-  // An empty preset is no choice: locked, it keeps the prompt on at the app
-  // default; unlocked, it supplies nothing.
+  // Empty is no choice: locked keeps the app default, unlocked supplies nothing.
   const preset = migrated.stillWatchingPreset as Lockable<unknown> | undefined;
   if (preset && !hasMeaningfulSettingValue(preset.value)) {
     if (preset.locked) {
@@ -171,10 +161,8 @@ export const loadPluginSettings = () => {
 };
 
 /**
- * The plugin's settings under the app's names, logged redacted. Undefined when
- * the server says there is nothing to apply (readPluginSettings decides).
- * Every other failure rejects: it says nothing about the plugin, and the caller
- * must not read it as "no plugin".
+ * Undefined only when the server says there is nothing to apply; any other
+ * failure rejects, so the caller never reads it as "no plugin".
  */
 export const fetchPluginSettings = (api: {
   getStreamyfinPluginSettings: () => Promise<
@@ -192,8 +180,7 @@ export const loadAppliedPluginDefaults = (): AppliedPluginDefaults => {
   try {
     const applied =
       storage.get<AppliedPluginDefaults>(PLUGIN_APPLIED_DEFAULTS_KEY) ?? {};
-    // Under the old name, a default applied then would be applied again over
-    // what the user chose since.
+    // Renamed, or an old-name default would be applied again.
     migrateStillWatchingSetting(applied as Record<string, unknown>);
     return applied;
   } catch {

@@ -27,8 +27,7 @@ export enum SortByOption {
   IndexNumber = "IndexNumber",
   Random = "Random",
 }
-// These go to the server as they are, so each one is the SDK's own ItemFilter
-// constant: a name the server does not have no longer compiles.
+// SDK ItemFilter constants, sent as is, so an unknown name does not compile.
 export const FilterByOption = {
   IsFavoriteOrLikes: ItemFilter.IsFavoriteOrLikes,
   IsUnplayed: ItemFilter.IsUnplayed,
@@ -40,8 +39,7 @@ export const FilterByOption = {
 export type FilterByOption =
   (typeof FilterByOption)[keyof typeof FilterByOption];
 
-// How the favourite-or-liked filter was spelt until the server's name replaced
-// it. Per-library preferences saved before that still hold it.
+// The old favourite-or-liked spelling, still in saved per-library preferences.
 const LEGACY_IS_FAVORITE_OR_LIKES = "IsFavoriteOrLiked";
 
 export enum SortOrderOption {
@@ -75,10 +73,8 @@ export const sortOptions: SortOption[] = [
   { key: SortByOption.Random, value: "Random" },
 ];
 
-// The server keeps DateLastContentAdded on containers only, and what it means
-// depends on the container. For a playlist it is the last time an item went in,
-// for a series the date of its newest episode. Each reading needs its own
-// label, so the option is offered only in those libraries, worded for each.
+// DateLastContentAdded exists on containers only and means a playlist's last
+// addition or a series' newest episode, so each gets its own label.
 const withDateLastContentAdded = (
   label: string,
   dateCreatedLabel?: string,
@@ -93,17 +89,12 @@ const withDateLastContentAdded = (
   );
 
 const playlistSortOptions = withDateLastContentAdded("Date Playlist Updated");
-// Right above the episode date, the series' own date says whose it is, as in
-// jellyfin-web.
 const tvShowSortOptions = withDateLastContentAdded(
   "Date Episode Added",
   "Date Show Added",
 );
 
-/**
- * The sort options a library of this type offers. Every list is built once,
- * so the result is safe to use as a hook dependency.
- */
+// Every list is built once, so the result is a stable hook dependency.
 export const sortOptionsFor = (
   collectionType: CollectionType | null | undefined,
 ): SortOption[] => {
@@ -114,10 +105,7 @@ export const sortOptionsFor = (
 
 export const useFilterOptions = () => {
   const { settings } = useSettings();
-  // Memoized so the array identity stays stable across renders: a fresh array
-  // every render invalidates the library screen's ListHeaderComponent callback,
-  // which rebuilds the whole filter bar on any unrelated re-render.
-  // We only show the watchlist option if someone has ticked that setting.
+  // Stable identity: a fresh array rebuilds the library's whole filter bar.
   return useMemo(
     (): { key: FilterByOption; value: string }[] =>
       settings?.useKefinTweaks
@@ -168,11 +156,8 @@ export const sortOrderAtom = atom<SortOrderOption[]>([
 ]);
 export const filterByAtom = atom<FilterByOption[]>([]);
 
-// The filter atoms above are shared by every library and collection screen, and
-// the stack keeps several of those mounted at once. This names the screen
-// whose selection they hold right now: a screen writes its id here together
-// with its filters, and reads them back through useLibraryFilters, which hands
-// them out to that screen only.
+// The filter atoms are shared by every mounted library screen; this names the
+// screen they belong to, and useLibraryFilters hands them to that one only.
 export const filterOwnerAtom = atom<string | null>(null);
 
 export interface SortPreference {
@@ -187,8 +172,6 @@ export interface FilterPreference {
   [libraryId: string]: FilterByOption;
 }
 
-// Genres, official ratings, years, tags and the two language filters are multi-select, so each
-// library remembers a list.
 export interface MultiFilterPreference {
   [libraryId: string]: string[];
 }
@@ -198,7 +181,6 @@ const defaultSortOrderPreference: SortOrderPreference = {};
 const defaultFilterPreference: FilterPreference = {};
 const defaultMultiFilterPreference: MultiFilterPreference = {};
 
-// Every preference map below persists the same way: one JSON blob per key.
 const mmkvStorage = <T>() => ({
   getItem: (key: string, initialValue: T): T => {
     const value = storage.getString(key);
@@ -223,8 +205,7 @@ export const sortByPreferenceAtom = atomWithStorage<SortPreference>(
   mmkvStorage<SortPreference>(),
 );
 
-// Renames the legacy spelling as the map is read, so every reader gets a
-// filter the server accepts and the next save writes the fixed name back.
+// Renames the legacy spelling on read; the next save writes it back fixed.
 const filterPreferenceStorage = () => {
   const base = mmkvStorage<FilterPreference>();
   return {

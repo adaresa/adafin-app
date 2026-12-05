@@ -4,6 +4,7 @@ import { getMediaSegmentApi } from "@jellyfin/sdk/lib/utils/api/media-segment-ap
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { DownloadedItem, MediaTimeSegment } from "@/providers/Downloads/types";
+import { statusOf } from "@/utils/pluginReads";
 
 export interface SegmentBuckets {
   introSegments: MediaTimeSegment[];
@@ -14,12 +15,8 @@ export interface SegmentBuckets {
 }
 
 /**
- * Skip-button label per segment type, shared by every player so none of them
- * invents its own wording.
- *
- * One whole key per type rather than a "Skip {{type}}" template: the article
- * and the agreement change with the noun, so a template cannot be translated
- * correctly ("Passer l'intro" but "Passer le générique").
+ * One whole key per type, not a "Skip {{type}}" template: the article changes with
+ * the noun ("Passer l'intro" but "Passer le générique").
  */
 export const SEGMENT_SKIP_KEY = {
   Intro: "player.skip_intro",
@@ -29,7 +26,6 @@ export const SEGMENT_SKIP_KEY = {
   Preview: "player.skip_preview",
 } as const satisfies Record<string, string>;
 
-/** "… skipped" notice per segment type. Whole sentences, for the same reason. */
 export const SEGMENT_SKIPPED_KEY = {
   Intro: "player.segment_skipped_intro",
   Outro: "player.segment_skipped_outro",
@@ -40,15 +36,7 @@ export const SEGMENT_SKIPPED_KEY = {
 
 export type SegmentTypeName = keyof typeof SEGMENT_SKIP_KEY;
 
-/**
- * Shape returned by the intro-skipper plugin's `GET /Episode/{id}/Timestamps`
- * (https://github.com/intro-skipper/intro-skipper). Times are in seconds from
- * the start of the file, and `Valid` is the plugin's own `End > 0` check.
- *
- * One call covers all five ranges. Recent plugin versions also publish into
- * Jellyfin's MediaSegments API, so this path only matters for servers where
- * that is off or unavailable.
- */
+/** intro-skipper's `GET /Episode/{id}/Timestamps`, in seconds; `Valid` means `End > 0`. */
 interface LegacySegment {
   Start: number;
   End: number;
@@ -108,7 +96,7 @@ export const getSegmentsForItem = (item: DownloadedItem): SegmentBuckets => ({
   previewSegments: item.previewSegments || [],
 });
 
-/** Jellyfin 10.11+ unified MediaSegments API. Returns null so the caller can fall back. */
+/** Jellyfin 10.11+. Null when the server lacks it, so the caller falls back. */
 const fetchMediaSegments = async (
   itemId: string,
   api: Api,
@@ -155,24 +143,19 @@ const fetchMediaSegments = async (
 
     return buckets;
   } catch (error) {
-    // Only fall back when the server genuinely lacks the endpoint. Treating any
-    // failure as "pre-10.11" would send a transient 500 or an expired token off
-    // to two legacy endpoints that do not exist on a modern server, turning a
-    // recoverable error into silently missing segments.
+    // Only a missing endpoint falls back: a transient 500 would hit legacy routes a
+    // modern server lacks and silently lose the segments.
     if (isEndpointUnavailable(error)) return null;
     console.error("[SEGMENTS] MediaSegments request failed", error);
     return emptyBuckets();
   }
 };
 
-/** True when the failure means "this server has no such endpoint". */
 const isEndpointUnavailable = (error: unknown): boolean => {
-  const status = (error as { response?: { status?: number } })?.response
-    ?.status;
+  const status = statusOf(error);
   return status === 404 || status === 501;
 };
 
-/** Pre-10.11 fallback: third-party intro-skipper / chapter-credits plugin endpoints. */
 const fetchLegacySegments = async (
   itemId: string,
   api: Api,

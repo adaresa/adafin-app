@@ -21,11 +21,7 @@ import {
 import { BITRATES } from "@/constants/Playback";
 import type { PlayMethod } from "@/utils/jellyfin/playMethod";
 
-/**
- * What a stream carries, in bits/s: the transcode's video and audio
- * bitrates, no more than the file's; the file's own when it plays as is or
- * remuxed, as a remux copies the file whatever cap its address carries.
- */
+/** Bits/s. A remux copies the file whatever cap its address carries. */
 export const streamBitrateOf = (
   playMethod: PlayMethod,
   mediaSource: Pick<MediaSourceInfo, "Bitrate" | "TranscodingUrl">,
@@ -42,20 +38,17 @@ export const streamBitrateOf = (
   return file === undefined ? transcode : Math.min(transcode, file);
 };
 
-/** The stream a playback plays now, as Auto asked for it. */
 export type AdaptiveStream = {
   now: number;
-  /** The cap the stream was asked at; none sets no cap. */
   cap: number | undefined;
-  /** What the stream carries, in bits/s: the transcode's bitrate, or the file's. */
   streamBitrate: number | undefined;
-  /** The file's own bitrate: a stream at it plays the file itself. */
+  /** A stream at it plays the file itself. */
   mediaBitrate: number | undefined;
-  /** How many seconds of media the player reads ahead. */
+  /** Seconds of media the player reads ahead. */
   cacheTarget: number;
 };
 
-/** A progress tick, in seconds of media. */
+/** In seconds of media. */
 export type AdaptiveTick = {
   now: number;
   position: number;
@@ -64,11 +57,9 @@ export type AdaptiveTick = {
 };
 
 export type AdaptiveAction =
-  /** Ask for the stream again at `cap`; `throughput` is what the link carried. */
   | { kind: "stepDown"; cap: number; throughput?: number }
   /** Measure the link, then hand the bitrate to `probeResult`. */
   | { kind: "probe" }
-  /** Ask for the stream again at `cap`, which the link `measured` allows. */
   | { kind: "stepUp"; cap: number; measured: number };
 
 type Sample = { at: number; position: number; cache: number };
@@ -78,19 +69,14 @@ const CAPS = BITRATES.map((bitrate) => bitrate.value)
   .filter((value): value is number => value !== undefined)
   .sort((a, b) => b - a);
 
-/** The highest cap at or under `bitrate`, the lowest cap at least. */
 const capUnder = (bitrate: number) =>
   CAPS.find((cap) => cap <= bitrate) ?? ADAPTIVE_MIN_BITRATE;
 
 /**
- * Auto during a playback: asks for a lower stream when the one playing stalls
- * or empties its cache, at the share of what the link carried, read from how
- * the cache grew; and measures the link again once a lowered stream plays
- * steadily, to step back up, never above the bitrate Auto started at.
- *
- * Fed the player's events with their time; it holds no timer. One action at a
- * time: nothing more is asked until the next stream starts, or the measure
- * it asked for comes back.
+ * Steps down when the stream stalls or empties its cache, to a share of what
+ * the link carried; measures again once a lowered stream plays steadily, to
+ * step back up, never above where Auto started. Holds no timer, and asks one
+ * thing at a time until the next stream starts or the measure comes back.
  */
 export class AdaptiveAuto {
   private readonly ceiling: number;
@@ -123,7 +109,6 @@ export class AdaptiveAuto {
     this.ratio = options.ratio;
   }
 
-  /** A stream starts: the first one, or one asked for since. */
   startStream(stream: AdaptiveStream): void {
     this.stream = stream;
     this.samples = [];
@@ -140,7 +125,7 @@ export class AdaptiveAuto {
     this.nextProbeAt ??= stream.now + this.probeDelay;
   }
 
-  /** The player sought: what it loads next says nothing of the link. */
+  /** What the player loads after a seek says nothing of the link. */
   seeked(now: number): void {
     this.closeStall(now);
     this.graceUntil = now + ADAPTIVE_GRACE_MS;
@@ -150,10 +135,7 @@ export class AdaptiveAuto {
     this.loadingSince = this.playing && this.loading ? now : undefined;
   }
 
-  /**
-   * The stream it asked for could not start: the one playing plays on, and
-   * is looked at again after a while, not hammered with new requests.
-   */
+  /** The stream playing plays on, looked at again after a while, not hammered. */
   swapFailed(now: number): void {
     this.busy = false;
     // A measure still out then has nobody left to take its result.
@@ -165,7 +147,6 @@ export class AdaptiveAuto {
     this.graceUntil = now + ADAPTIVE_RETRY_AFTER_FAILURE_MS;
   }
 
-  /** The player's state: playing (or meant to be), and loading. */
   state(
     now: number,
     playing: boolean,
@@ -219,14 +200,12 @@ export class AdaptiveAuto {
     return this.evaluate(now);
   }
 
-  /** The bitrate the measure asked for allows, or none when it failed. */
   probeResult(now: number, bitrate: number | undefined): AdaptiveAction | null {
     if (!this.probing) return null;
     this.probing = false;
     if (this.busy) return null;
-    // Paused meanwhile: a new stream would start playing on its own. Sought,
-    // loading or at the end of the file: what the stream does now is not
-    // steady play, the measure is taken again later.
+    // Paused, a new stream would start playing on its own; otherwise this is
+    // not steady play: measure again later.
     if (
       !this.playing ||
       this.loading ||
@@ -259,8 +238,7 @@ export class AdaptiveAuto {
   }
 
   private evaluate(now: number): AdaptiveAction | null {
-    // Nothing to replace while paused, nor while the end of the file drains
-    // the cache by itself.
+    // The end of the file drains the cache by itself.
     if (this.busy || !this.started || !this.playing || this.nearEnd) {
       return null;
     }
@@ -321,10 +299,7 @@ export class AdaptiveAuto {
       : { kind: "stepDown", cap };
   }
 
-  /**
-   * What the link carried, in bits/s: the media the cache gained and the
-   * playback used, over the window since the cache was last full.
-   */
+  /** Bits/s: media the cache gained plus playback used, since the cache was last full. */
   private throughput(now: number): number | undefined {
     const { streamBitrate, cacheTarget } = this.stream;
     if (streamBitrate === undefined) return undefined;

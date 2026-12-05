@@ -13,11 +13,8 @@ const fullUrl = (config: InternalAxiosRequestConfig): string => {
 };
 
 /**
- * Times every request of an axios instance for the performance trace. Does
- * nothing in a build without the trace, so production carries no hook.
- * Install it last: axios runs request interceptors in reverse order, so the
- * last one installed starts its clock before the others do their work, and
- * the clock covers the whole request as the app waits for it.
+ * Install it last: axios runs request interceptors in reverse order, so its
+ * clock starts before the others do their work.
  */
 export const traceAxios = (instance: AxiosInstance, kind: RequestKind) => {
   if (!PERF_TRACE_ENABLED) return;

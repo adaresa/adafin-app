@@ -25,6 +25,17 @@ import type {
   UpdateWatchlistResponse,
 } from "./types";
 
+/** Skips empty values, but sends a boolean either way; keeps the order given. */
+const toQuery = (
+  entries: Record<string, string | number | boolean | undefined>,
+): string => {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(entries)) {
+    if (typeof value === "boolean" || value) query.set(key, String(value));
+  }
+  return query.toString();
+};
+
 interface StreamystatsApiConfig {
   serverUrl: string;
   jellyfinToken: string;
@@ -104,37 +115,18 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     | StreamystatsRecommendationsIdsResponse
     | StreamystatsRecommendationsFullResponse
   > => {
-    const queryParams = new URLSearchParams();
-
-    if (params.serverId) {
-      queryParams.set("serverId", params.serverId.toString());
-    }
-    if (params.serverName) {
-      queryParams.set("serverName", params.serverName);
-    }
-    if (params.jellyfinServerId) {
-      queryParams.set("jellyfinServerId", params.jellyfinServerId);
-    }
-    if (params.limit) {
-      queryParams.set("limit", params.limit.toString());
-    }
-    if (params.type) {
-      queryParams.set("type", params.type);
-    }
-    if (params.range) {
-      queryParams.set("range", params.range);
-    }
-    if (params.format) {
-      queryParams.set("format", params.format);
-    }
-    if (params.includeBasedOn !== undefined) {
-      queryParams.set("includeBasedOn", params.includeBasedOn.toString());
-    }
-    if (params.includeReasons !== undefined) {
-      queryParams.set("includeReasons", params.includeReasons.toString());
-    }
-
-    const url = `${baseUrl}/api/recommendations?${queryParams.toString()}`;
+    const query = toQuery({
+      serverId: params.serverId,
+      serverName: params.serverName,
+      jellyfinServerId: params.jellyfinServerId,
+      limit: params.limit,
+      type: params.type,
+      range: params.range,
+      format: params.format,
+      includeBasedOn: params.includeBasedOn,
+      includeReasons: params.includeReasons,
+    });
+    const url = `${baseUrl}/api/recommendations?${query}`;
     const response = await axios.get(url, { headers });
 
     return response.data;
@@ -160,31 +152,16 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
   const getPromotedWatchlists = async (
     params: StreamystatsWatchlistsParams,
   ): Promise<StreamystatsWatchlistsFullResponse> => {
-    const queryParams = new URLSearchParams();
-
-    if (params.serverId) {
-      queryParams.set("serverId", params.serverId.toString());
-    }
-    if (params.serverName) {
-      queryParams.set("serverName", params.serverName);
-    }
-    if (params.serverUrl) {
-      queryParams.set("serverUrl", params.serverUrl);
-    }
-    if (params.jellyfinServerId) {
-      queryParams.set("jellyfinServerId", params.jellyfinServerId);
-    }
-    if (params.limit) {
-      queryParams.set("limit", params.limit.toString());
-    }
-    if (params.format) {
-      queryParams.set("format", params.format);
-    }
-    if (params.includePreview !== undefined) {
-      queryParams.set("includePreview", params.includePreview.toString());
-    }
-
-    const url = `${baseUrl}/api/watchlists/promoted?${queryParams.toString()}`;
+    const query = toQuery({
+      serverId: params.serverId,
+      serverName: params.serverName,
+      serverUrl: params.serverUrl,
+      jellyfinServerId: params.jellyfinServerId,
+      limit: params.limit,
+      format: params.format,
+      includePreview: params.includePreview,
+    });
+    const url = `${baseUrl}/api/watchlists/promoted?${query}`;
     const response = await axios.get(url, { headers });
 
     return response.data;
@@ -193,32 +170,20 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
   const getWatchlistItemIds = async (
     params: StreamystatsWatchlistDetailParams,
   ): Promise<StreamystatsWatchlistDetailIdsResponse> => {
-    const queryParams = new URLSearchParams();
-    queryParams.set("format", "ids");
-
-    if (params.serverId) {
-      queryParams.set("serverId", params.serverId.toString());
-    }
-    if (params.serverName) {
-      queryParams.set("serverName", params.serverName);
-    }
-    if (params.serverUrl) {
-      queryParams.set("serverUrl", params.serverUrl);
-    }
-    if (params.jellyfinServerId) {
-      queryParams.set("jellyfinServerId", params.jellyfinServerId);
-    }
-
-    const url = `${baseUrl}/api/watchlists/${params.watchlistId}?${queryParams.toString()}`;
+    const query = toQuery({
+      format: "ids",
+      serverId: params.serverId,
+      serverName: params.serverName,
+      serverUrl: params.serverUrl,
+      jellyfinServerId: params.jellyfinServerId,
+    });
+    const url = `${baseUrl}/api/watchlists/${params.watchlistId}?${query}`;
     const response = await axios.get(url, { headers });
 
     return response.data;
   };
 
-  /**
-   * Get all watchlists (own + public)
-   * GET /api/watchlists
-   */
+  /** Own and public. */
   const getWatchlists = async (
     signal?: AbortSignal,
   ): Promise<GetWatchlistsResponse> => {
@@ -231,10 +196,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Create a new watchlist
-   * POST /api/watchlists
-   */
   const createWatchlist = async (
     data: CreateWatchlistRequest,
   ): Promise<CreateWatchlistResponse> => {
@@ -243,33 +204,21 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Get a single watchlist with items
-   * GET /api/watchlists/[id]
-   */
   const getWatchlistDetail = async (
     watchlistId: number,
     params?: GetWatchlistItemsParams,
   ): Promise<StreamystatsWatchlistDetailFullResponse> => {
-    const queryParams = new URLSearchParams();
-    queryParams.set("format", "full");
-
-    if (params?.type) {
-      queryParams.set("type", params.type);
-    }
-    if (params?.sort) {
-      queryParams.set("sort", params.sort);
-    }
-
-    const url = `${baseUrl}/api/watchlists/${watchlistId}?${queryParams.toString()}`;
+    const query = toQuery({
+      format: "full",
+      type: params?.type,
+      sort: params?.sort,
+    });
+    const url = `${baseUrl}/api/watchlists/${watchlistId}?${query}`;
     const response = await axios.get(url, { headers });
     return response.data;
   };
 
-  /**
-   * Update a watchlist (owner only)
-   * PATCH /api/watchlists/[id]
-   */
+  /** Owner only, as are the writes below. */
   const updateWatchlist = async (
     watchlistId: number,
     data: UpdateWatchlistRequest,
@@ -279,10 +228,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Delete a watchlist (owner only)
-   * DELETE /api/watchlists/[id]
-   */
   const deleteWatchlist = async (
     watchlistId: number,
   ): Promise<DeleteWatchlistResponse> => {
@@ -291,10 +236,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Add an item to a watchlist (owner only)
-   * POST /api/watchlists/[id]/items
-   */
   const addWatchlistItem = async (
     watchlistId: number,
     itemId: string,
@@ -304,10 +245,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     return response.data;
   };
 
-  /**
-   * Remove an item from a watchlist (owner only)
-   * DELETE /api/watchlists/[id]/items/[itemId]
-   */
   const removeWatchlistItem = async (
     watchlistId: number,
     itemId: string,
@@ -325,7 +262,6 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     getRecommendationIds,
     getPromotedWatchlists,
     getWatchlistItemIds,
-    // Watchlist CRUD
     getWatchlists,
     createWatchlist,
     getWatchlistDetail,
@@ -335,5 +271,3 @@ export const createStreamystatsApi = (config: StreamystatsApiConfig) => {
     removeWatchlistItem,
   };
 };
-
-export type StreamystatsApi = ReturnType<typeof createStreamystatsApi>;

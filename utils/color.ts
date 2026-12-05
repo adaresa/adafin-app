@@ -1,9 +1,6 @@
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-/**
- * A hex color with the given alpha, as `#rrggbbaa`. Any other color is
- * returned as it is.
- */
+/** `#rrggbbaa` for a hex color; any other color is returned as it is. */
 export const withAlpha = (color: string, alpha: number): string => {
   const hex = HEX_COLOR.exec(color)?.[1];
   if (!hex) return color;

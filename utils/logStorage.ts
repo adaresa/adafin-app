@@ -18,18 +18,14 @@ export interface LogEntry {
 const redactStrings = (_key: string, value: unknown) =>
   typeof value === "string" ? redactCredentials(value) : value;
 
-// Settings → Logs shows, copies and exports this log, and users attach the
-// export to public issues, so credentials are redacted before anything is
-// stored: native player lines carry the access token inside Jellyfin URLs
-// (external subtitle titles). Values go through JSON, which is the form
-// storage keeps anyway, so the caller's object is never touched.
+// Users attach the exported log to public issues, and native player lines carry
+// the access token in Jellyfin URLs. Going through JSON leaves the caller's object alone.
 const redactForLog = (value: unknown): unknown => {
   try {
     const json = JSON.stringify(value);
     return json === undefined ? undefined : JSON.parse(json, redactStrings);
   } catch {
-    // Circular refs or a BigInt: keep what String() makes of it, unless even
-    // that throws (a null prototype, a throwing toString).
+    // Circular refs or a BigInt; String() itself can throw too.
     try {
       return redactCredentials(String(value));
     } catch {
@@ -51,9 +47,7 @@ export const storeLogEntry = (
     data: redactForLog(data),
   };
 
-  // The logging path itself must never throw: a corrupt persisted blob, or
-  // one that isn't a list, falls back to an empty log instead of taking down
-  // the caller, which is often itself a catch block.
+  // Must never throw: the caller is often itself a catch block.
   let logs: LogEntry[];
   try {
     const currentLogs = storage.getString(LOGS_STORAGE_KEY);
@@ -78,11 +72,7 @@ export const readFromLog = (): LogEntry[] => {
   return logs ? JSON.parse(logs) : [];
 };
 
-/**
- * Redacts a log stored before redaction existed, for the storage migration.
- * Returns undefined when the blob isn't a readable log: nothing in it is worth
- * keeping, and a partial blob can still hold a token.
- */
+/** For the storage migration. Undefined for an unreadable blob, which can still hold a token. */
 export const redactStoredLog = (stored: string): string | undefined => {
   try {
     const logs = JSON.parse(stored, redactStrings);

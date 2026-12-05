@@ -4,15 +4,11 @@ type WatchlistSettings = Partial<
   Pick<Settings, "streamyStatsServerUrl" | "hideWatchlistsTab">
 >;
 
-/** Watchlists come from Streamystats, and the user can hide them. */
 export const showsWatchlists = (settings?: WatchlistSettings | null) =>
   Boolean(settings?.streamyStatsServerUrl) && !settings?.hideWatchlistsTab;
 
-// The phone bar has room for four tabs and gathers the rest in More. The TV
-// bar runs along the top of the screen with room for every section, where More
-// would only add a click, so favorites, watchlists and settings stay tabs.
-// Their TV-only groups sort after `(home)`, as every tab group must: a shared
-// route pushed from outside the tabs opens in the alphabetically first group.
+// The TV bar has room for every section, so there is no More. Every group must sort
+// after `(home)`: a shared route pushed from outside the tabs opens in the first one.
 const TV_TAB_GROUPS = [
   "(home)",
   "(search)",
@@ -24,17 +20,10 @@ const TV_TAB_GROUPS = [
 
 export type TVTabGroup = (typeof TV_TAB_GROUPS)[number];
 
-/** The tab groups of the TV bar, in order. Spec: utils/tvTabs.test.ts. */
 export const tvTabGroups = (watchlists: boolean): TVTabGroup[] =>
   TV_TAB_GROUPS.filter((group) => watchlists || group !== "(tv-watchlists)");
 
-/**
- * Whether the user is on a TV tab the bar no longer shows, which happens when
- * a settings refresh turns watchlists off while they are open: the page would
- * stay on screen with no tab selected. Only the bar's own groups count, since
- * a page pushed into `(more)` or a shared group is not a tab that left.
- * Spec: utils/tvTabs.test.ts.
- */
+/** A settings refresh can hide watchlists while open; pages in shared groups don't count. */
 export const isTVTabGone = (
   currentTab: string | undefined,
   watchlists: boolean,

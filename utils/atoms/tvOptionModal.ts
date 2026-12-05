@@ -14,12 +14,8 @@ export type TVOptionModalState = {
   cardWidth?: number;
   cardHeight?: number;
   /**
-   * Run onSelect AFTER the modal route is dismissed. Needed only when onSelect
-   * navigates (the in-player audio switch replacing the player while
-   * transcoding), which the still-active modal route would otherwise swallow.
-   * Default (false) runs onSelect before closing, so state-only callers (detail
-   * page, library filters, settings) don't re-render after focus returns and
-   * lose TV focus.
+   * Run onSelect after the modal is dismissed: only when it navigates, which the
+   * open modal route would swallow. State-only callers would lose TV focus.
    */
   deferApplyUntilDismissed?: boolean;
 } | null;

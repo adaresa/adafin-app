@@ -8,17 +8,11 @@ import type { ImageKind } from "@/utils/jellyfin/image/resolveItemImage";
 interface Props {
   item: BaseItemDto;
   api: Api;
-  /** Width of the box the image is drawn in, in layout points. */
+  /** Layout points. */
   width?: number;
-  /**
-   * Height of the box the image is drawn in, in layout points. With it the
-   * request becomes "cover a `width` by `height` box" instead of a fixed width.
-   */
+  /** With it the request covers a `width` by `height` box. */
   height?: number;
-  /**
-   * `width` and `height` are physical pixels, for an image the app does not
-   * draw itself: a download, a notification, a palette source.
-   */
+  /** Sizes are physical pixels, for an image the app does not draw itself. */
   pixels?: boolean;
   kind?: ImageKind;
 }
@@ -43,9 +37,8 @@ export const getItemImage = ({
     blurhash: resolved.ref.blurhash,
   };
 
-  // The consumers pass this straight to expo-image or download it, so the
-  // proxy auth headers have to travel with the source rather than be added by
-  // the <Image> wrapper.
+  // Consumers hand this straight to expo-image or a download, so the proxy
+  // headers travel with the source.
   const headers = getJellyfinHeadersForUrl(resolved.url, api.basePath);
   return headers ? { ...src, headers } : src;
 };

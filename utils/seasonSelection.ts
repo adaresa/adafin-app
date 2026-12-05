@@ -1,9 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 
-/**
- * What the series pages remember per series (`seasonIndexAtom`): the index
- * number of the season on screen, or its name when it has no number.
- */
+/** `seasonIndexAtom`: the season's index number, or its name when it has none. */
 export type RememberedSeason = number | string | null | undefined;
 
 const isRemembered = (season: BaseItemDto, remembered: RememberedSeason) =>
@@ -11,11 +8,7 @@ const isRemembered = (season: BaseItemDto, remembered: RememberedSeason) =>
   season.Name === remembered ||
   season.Name === String(remembered);
 
-/**
- * The season among `seasons` that `remembered` names. Nothing remembered names
- * no season: a season without a name or a number would otherwise match it,
- * undefined being equal to undefined.
- */
+/** Nothing remembered matches nothing, or a season with no name or number would match. */
 export const findRememberedSeason = <S extends BaseItemDto>(
   seasons: S[] | undefined,
   remembered: RememberedSeason,
@@ -25,17 +18,9 @@ export const findRememberedSeason = <S extends BaseItemDto>(
 };
 
 /**
- * The season to show instead when the remembered one is no longer among
- * `seasons`. Offline that happens by deleting the last downloaded episode of
- * the season on screen: the season list is built from what is downloaded, so
- * the season goes with it.
- *
- * The next season up is preferred, then the one before, which is where someone
- * working through a series wants to land. A remembered name has no order to go
- * by and falls back to the first season.
- *
- * Returns undefined when nothing has to change: nothing is remembered, the
- * remembered season is still there, or there is no season to move to.
+ * The season to show when the remembered one is gone (offline, its last download
+ * deleted): the next one up, else the last; a remembered name falls back to the first.
+ * Undefined when nothing has to change.
  */
 export const replacementSeason = (
   seasons: BaseItemDto[] | undefined,

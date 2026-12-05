@@ -7,8 +7,7 @@ import type { SubtitleProfile } from "@jellyfin/sdk/lib/generated-client/models"
 
 export type SubtitleProfileTarget = "mpv" | "exoplayer" | "download" | "music";
 
-// Image-based formats - these need to be burned in by Jellyfin (Encode method)
-// because MPV cannot load them externally over HTTP
+// MPV cannot load these externally over HTTP, so they are burned in.
 const IMAGE_BASED_FORMATS = [
   "dvdsub",
   "idx",
@@ -19,7 +18,6 @@ const IMAGE_BASED_FORMATS = [
   "xsub",
 ] as const;
 
-// Text-based formats - these can be loaded externally by MPV
 const TEXT_BASED_FORMATS = [
   "webvtt",
   "vtt",
@@ -42,17 +40,14 @@ const TEXT_BASED_FORMATS = [
   "vplayer",
 ] as const;
 
-// External delivery leaves out the "webvtt" alias. Jellyfin matches the profile
-// against the stream's codec, and a .vtt sidecar probes as codec "webvtt", so
-// offering that name wins the exact match and the server re-writes the file
-// through its VttWriter rather than sending it — and that writer's non-spec
-// "Region:" header costs every cue (#1892). Without the alias it falls through
-// to "vtt", where requested and input format agree and the file is sent as is.
-// Embed keeps the alias: it matches a container codec and converts nothing.
+// No "webvtt" for External: a .vtt sidecar probes as "webvtt", and that exact
+// match makes the server rewrite it through VttWriter, whose non-spec "Region:"
+// header loses every cue. Under "vtt" the file is sent as is.
 const TEXT_EXTERNAL_FORMATS: readonly string[] = TEXT_BASED_FORMATS.filter(
   (format) => format !== "webvtt",
 );
 
+// PGS is burned in: Media3's PGS support is inconsistent.
 const EXOPLAYER_SUBTITLE_PROFILES: SubtitleProfile[] = [
   { Format: "srt", Method: "External" },
   { Format: "vtt", Method: "External" },
@@ -60,9 +55,7 @@ const EXOPLAYER_SUBTITLE_PROFILES: SubtitleProfile[] = [
   { Format: "pgssub", Method: "Encode" },
 ];
 
-// Downloads take text subtitles as sidecar files, which the offline player
-// sub-adds and can switch between; image formats have no external path and
-// still get burned in ("Encode") by the server.
+// Text as sidecar files the offline player can switch between; images burned in.
 const DOWNLOAD_SUBTITLE_PROFILES: SubtitleProfile[] = [
   ...TEXT_EXTERNAL_FORMATS.map(
     (Format): SubtitleProfile => ({ Format, Method: "External" }),
@@ -74,13 +67,10 @@ const DOWNLOAD_SUBTITLE_PROFILES: SubtitleProfile[] = [
 
 const buildMpvSubtitleProfiles = (): SubtitleProfile[] => {
   const profiles: SubtitleProfile[] = [];
-  // Image-based formats: Embed or Encode (burn-in), NOT External
   for (const format of IMAGE_BASED_FORMATS) {
     profiles.push({ Format: format, Method: "Embed" });
     profiles.push({ Format: format, Method: "Encode" });
   }
-  // Text-based formats: Embed for every codec MPV can render in-container,
-  // External only for the names the server can hand over untouched.
   for (const format of TEXT_BASED_FORMATS) {
     profiles.push({ Format: format, Method: "Embed" });
     if (TEXT_EXTERNAL_FORMATS.includes(format)) {

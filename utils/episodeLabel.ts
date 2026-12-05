@@ -11,11 +11,7 @@ export const episodeNumberLabel = (
     ? ""
     : t("item_card.episode_number", { episode_number: index });
 
-/**
- * The line the players show above an episode's title: its series, its season
- * (named from its number when the episode carries no season name) and its
- * number, each left out when the episode does not have it.
- */
+/** The players' line above an episode's title: series, season and number, each when known. */
 export const episodeSubtitle = (
   t: TFunction,
   episode: Pick<

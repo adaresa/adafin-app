@@ -25,8 +25,7 @@ export const loadSettings = (): Partial<Settings> => {
   };
   let changed = migrateSubtitleSettings(stored);
 
-  // The TV-only hero switch became the one switch for every platform; a hero
-  // someone turned off stays off.
+  // The TV-only hero switch now covers every platform; off stays off.
   if (
     stored.showHeroCarousel === undefined &&
     stored.showTVHeroCarousel !== undefined
@@ -39,8 +38,6 @@ export const loadSettings = (): Partial<Settings> => {
     changed = true;
   }
 
-  // The episode cap became jellyfin-web 12's "Still watching?" presets; the
-  // count now lives with the in-memory session.
   if (migrateStillWatchingSetting(stored as Record<string, unknown>)) {
     changed = true;
   }
@@ -54,8 +51,7 @@ export const loadSettings = (): Partial<Settings> => {
     changed = true;
   }
 
-  // An earlier build seeded the plugin's secrets here, where they stayed for
-  // every later account. The record of what was seeded uses the same names.
+  // Seeded plugin secrets would stay for every later account.
   const applied = { ...loadAppliedPluginDefaults() } as Record<string, unknown>;
   renameLegacySeerrSettings(applied);
   if (dropSeededSecrets(stored as Record<string, unknown>, applied)) {

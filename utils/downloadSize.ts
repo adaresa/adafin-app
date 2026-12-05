@@ -5,26 +5,15 @@ import {
   DOWNLOAD_TICKS_PER_SECOND,
 } from "@/constants/Downloads";
 
-/**
- * Estimates the download file size based on bitrate and video duration.
- * Used when transcoding at lower bitrates where final size is unknown.
- * Adds 10% overhead to account for container and metadata.
- *
- * @param bitrateValue - The bitrate in bits per second
- * @param runTimeTicks - The video duration in ticks (1 tick = 100 nanoseconds)
- * @returns Estimated file size in bytes (with 10% overhead), or undefined if duration is invalid
- */
+/** Bytes for a bitrate in bits per second, plus container and metadata overhead. */
 function estimateDownloadSize(
   bitrateValue: number,
   runTimeTicks?: number | null,
 ): number | undefined {
   if (!runTimeTicks || runTimeTicks <= 0) return undefined;
 
-  // Convert ticks to seconds (1 tick = 100 nanoseconds)
   const durationSeconds = runTimeTicks / DOWNLOAD_TICKS_PER_SECOND;
 
-  // Calculate size in bytes: (bitrate * duration) / 8
-  // Add 10% overhead for container and metadata
   const estimatedBytes =
     ((bitrateValue * durationSeconds) / DOWNLOAD_BITS_PER_BYTE) *
     DOWNLOAD_SIZE_OVERHEAD;
@@ -33,9 +22,8 @@ function estimateDownloadSize(
 }
 
 /**
- * Estimates a transcoded download, whose response carries no Content-Length.
- * The server encodes at the chosen bitrate but never above the source's, and
- * "Max" leaves no chosen bitrate at all, so the source's is the only figure.
+ * A transcode's response has no Content-Length. The server never encodes above
+ * the source's bitrate, and "Max" sets none, so the lower of the two is used.
  */
 export function estimateTranscodeSize(
   maxBitrate: number | undefined,

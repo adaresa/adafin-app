@@ -1,25 +1,17 @@
-/**
- * Pure helpers for Jellyfin chapter markers. Dependency-free so they are
- * unit-testable under `bun test`.
- */
-
 import type { ChapterInfo } from "@jellyfin/sdk/lib/generated-client/models";
 import { ticksToMs } from "@/utils/time";
 
 export interface ChapterMarker {
-  /** Chapter start, in milliseconds. */
   positionMs: number;
-  /** Chapter start as a percentage (0-100) of the media duration. */
+  /** 0-100 of the media duration. */
   percent: number;
 }
 
 export interface ChapterEntry {
   chapter: ChapterInfo;
-  /** Chapter start, in milliseconds. */
   positionMs: number;
 }
 
-/** Chapters paired with their millisecond start, sorted ascending by start. */
 export const sortedChapters = (
   chapters: ChapterInfo[] | null | undefined,
 ): ChapterEntry[] =>
@@ -31,7 +23,6 @@ export const sortedChapters = (
     }))
     .sort((a, b) => a.positionMs - b.positionMs);
 
-/** Chapter start positions in milliseconds, ascending. */
 export const chapterStartsMs = (
   chapters: ChapterInfo[] | null | undefined,
 ): number[] =>
@@ -51,10 +42,7 @@ export const chapterMarkers = (
     .map((ms) => ({ positionMs: ms, percent: (ms / durationMs) * 100 }));
 };
 
-/**
- * Single gate for all chapter UI (ticks, list, bookmark icon, skip-overlay
- * shift): at least two real markers within the duration.
- */
+/** The single gate for all chapter UI: at least two markers within the duration. */
 export const hasChapterMarkers = (
   chapters: ChapterInfo[] | null | undefined,
   durationMs: number,
@@ -79,9 +67,7 @@ export const chapterNameAt = (
   positionMs: number,
   chapters: ChapterInfo[] | null | undefined,
 ): string | null => {
-  // Sort once, derive both the active index and the entry from the same array
-  // — `chapterNameAt` runs on every playback tick, so paying for one `sort()`
-  // instead of two is worth the duplication of the index loop here.
+  // Runs on every playback tick, so it sorts once instead of reusing currentChapterIndex.
   const sorted = sortedChapters(chapters);
   let idx = -1;
   for (let i = 0; i < sorted.length; i++) {

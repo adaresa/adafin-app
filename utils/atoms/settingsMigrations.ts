@@ -45,9 +45,7 @@ export const migrateSubtitleSettings = (settings: LegacySubtitleSettings) => {
     changed = true;
   }
 
-  // The legacy MPV background setting lived in a separate advanced section.
-  // Treat an explicit true as user intent, but do not let the old default false
-  // overwrite the primary subtitleBackground setting.
+  // Only an explicit true carries over; the old default false must not.
   if (settings.mpvSubtitleBackgroundEnabled === true) {
     settings.subtitleBackground = true;
     changed = true;
@@ -85,11 +83,8 @@ export const migrateSubtitleSettings = (settings: LegacySubtitleSettings) => {
 };
 
 /**
- * Carries the old `maxAutoPlayEpisodeCount` cap over to `stillWatchingPreset`
- * and drops the old key. Also used on the plugin's answer, whose value is
- * wrapped in `{ locked, value }`, and on the applied-defaults record.
- * `fallback` names the preset for a value it cannot read; without one, such
- * a value is dropped.
+ * `maxAutoPlayEpisodeCount` → `stillWatchingPreset`, also on the plugin's
+ * `{ locked, value }` answer. An unreadable value takes `fallback`, or is dropped.
  */
 export const migrateStillWatchingSetting = (
   settings: Record<string, unknown>,

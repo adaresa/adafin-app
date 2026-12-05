@@ -21,27 +21,12 @@ import { storage } from "@/utils/mmkv";
 import { SETTINGS_KEY } from "@/utils/storedSettings";
 
 /**
- * One-off migrations for locally stored (MMKV) data.
- *
- * `storageSchemaVersion` records the highest migration this install has run.
- * On launch, every migration above that number runs once, in order. Fresh
- * installs are stamped at the latest version without running anything — there
- * is no legacy data to fix up.
- *
- * A migration that throws stops the run and leaves the version at the last
- * success, so the rest are retried on the next launch rather than skipped
- * over data an earlier one never prepared. Launch is never blocked either way.
- *
- * Adding one:
- *  - append an entry with the next version number. Never renumber, reorder or
- *    edit a released migration: users are already stamped past it and will
- *    never see the change.
- *  - keep `run` synchronous and idempotent. It runs before anything else in
- *    the app, and a later failure means it may run again on the next launch.
+ * MMKV migrations, run once each above `storageSchemaVersion`; fresh installs
+ * are stamped at the latest. Append only: never renumber or edit a released
+ * one. Keep `run` synchronous and idempotent: a later failure reruns it.
  */
 const SCHEMA_VERSION_KEY = "storageSchemaVersion";
 
-/** The slice of the MMKV surface migrations are allowed to touch. */
 export interface MigrationStorage {
   getNumber: (key: string) => number | undefined;
   getString: (key: string) => string | undefined;
@@ -51,18 +36,14 @@ export interface MigrationStorage {
 }
 
 interface Migration {
-  /** Monotonically increasing; the store is stamped with the highest one. */
   version: number;
-  /** Why it exists — surfaced in the app log when it runs. */
+  /** Shown in the app log when it runs. */
   description: string;
   run: (store: MigrationStorage) => void;
 }
 
-/**
- * A JSON object the app stored, or undefined. One that cannot be read is left
- * alone: the settings report it when they load it, where a failure here would
- * hold back every later migration.
- */
+// An unreadable blob is left alone: failing here would hold back every later
+// migration, and the settings report it on load.
 const readStoredObject = (
   store: MigrationStorage,
   key: string,
@@ -86,8 +67,7 @@ const MIGRATIONS: Migration[] = [
       store.remove("hasShownIntro");
     },
   },
-  // No 2: the log redaction was planned as 2 but reached develop after 3, so
-  // it is 4. An install already stamped at 3 would never run a 2.
+  // No 2: an install stamped at 3 would never run it.
   {
     version: 3,
     description:
@@ -127,11 +107,8 @@ const MIGRATIONS: Migration[] = [
     run: (store) => {
       const settings = readStoredObject(store, SETTINGS_KEY);
       const quality = settings?.defaultBitrate as { key?: unknown } | undefined;
-      // Saving any setting stored every default with it, so a Max on the
-      // device cannot be told from one nobody picked: they all move. So does
-      // one a plugin default wrote: the plugin's Max is a default without a
-      // value, which is Auto now. A locked one is in the plugin's settings,
-      // which stay as they are and win over these anyway.
+      // Defaults are backfilled on any save, so a stored Max cannot be told from
+      // one nobody picked: all move. Locked plugin values win anyway.
       if (!settings || quality?.key !== MAX_BITRATE_KEY) return;
       settings.defaultBitrate = AUTO_BITRATE;
       store.set(SETTINGS_KEY, JSON.stringify(settings));
@@ -147,8 +124,7 @@ const MIGRATIONS: Migration[] = [
         MANHWA_DOWNLOADS_STORAGE_KEY,
         MANHWA_KNOWN_PLACES_STORAGE_KEY,
         MANHWA_ACCESS_STORAGE_KEY,
-        // The query cache on disk (TanStack's default key), Home's copy of the
-        // manhwa library included. It is only a cache: the app asks again.
+        // The persisted query cache (TanStack's default key); it is only a cache.
         "REACT_QUERY_OFFLINE_CACHE",
       ]) {
         store.remove(key);
@@ -164,18 +140,11 @@ export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(
   0,
 );
 
-/**
- * A first launch after install: nothing has ever been written to the store.
- * Only trustworthy because `@/utils/bootstrap` runs this before any other app
- * module evaluates, so no key can have been written yet.
- */
+// Trustworthy only because @/utils/bootstrap runs before any module writes.
 const isFreshInstall = (store: MigrationStorage) =>
   store.getAllKeys().length === 0;
 
-/**
- * Apply any pending storage migrations. Called once from `@/utils/bootstrap`,
- * which is the first module the app evaluates. Don't call it anywhere else.
- */
+/** Called only from `@/utils/bootstrap`, the first module the app evaluates. */
 export function runStorageMigrations(store: MigrationStorage = storage): void {
   try {
     const applied = store.getNumber(SCHEMA_VERSION_KEY) ?? 0;
@@ -195,9 +164,8 @@ export function runStorageMigrations(store: MigrationStorage = storage): void {
       try {
         migration.run(store);
       } catch (error) {
-        // Stop here rather than run the rest against data this one didn't
-        // prepare. The version stays put, so a transient failure is retried
-        // next launch, and the app starts normally either way.
+        // Stop: the rest must not run on unprepared data. The version stays, so
+        // the next launch retries.
         writeErrorLog(`Storage migration ${migration.version} failed`, error);
         break;
       }

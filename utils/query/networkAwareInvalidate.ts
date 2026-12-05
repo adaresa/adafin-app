@@ -5,10 +5,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 
-/**
- * Invalidates queries only when online. When offline, the invalidation
- * is skipped to preserve cached data for offline use.
- */
+/** Skipped offline, to keep the cached data. */
 export function invalidateQueriesWhenOnline(
   queryClient: QueryClient,
   filters: InvalidateQueryFilters,

@@ -2,17 +2,8 @@ import { OFFLINE_PROGRESS_PENDING_KEY } from "@/constants/Downloads";
 import { storage } from "@/utils/mmkv";
 
 /**
- * Downloads whose watch progress was saved on the device while the server
- * could not be reached, keyed by the user who watched them.
- *
- * Downloads carry no owner, so without the user the progress one account made
- * offline would be pushed into whichever account is signed in when the
- * connection returns. Persisted so it survives the app being closed offline.
- *
- * Each item keeps the LastPlayedDate its local progress was saved with. The
- * local progress is shared by every account on the device, so the sync only
- * pushes it while it is still the one this user saved (isQueuedSave), and an
- * entry is only cleared while it is still the one the sync read.
+ * Keyed by user: downloads have no owner, and local progress is shared by every
+ * account on the device. Each item keeps the LastPlayedDate it was saved with.
  */
 export type OfflineProgress = Record<string, string>;
 type PendingByUser = Record<string, OfflineProgress>;
@@ -35,8 +26,7 @@ const read = (): PendingByUser => {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return {};
   }
-  // Anything else under a user is dropped rather than allowed to throw in the
-  // playback save path.
+  // Dropped rather than thrown in the playback save path.
   const pending: PendingByUser = {};
   for (const [userId, items] of Object.entries(parsed)) {
     if (isStringRecord(items)) pending[userId] = items;
@@ -58,7 +48,6 @@ const write = (pending: PendingByUser) => {
   );
 };
 
-/** Queues [itemId] for [userId], saved locally with [lastPlayed]. */
 export const markOfflineProgress = (
   userId: string,
   itemId: string,
@@ -69,11 +58,7 @@ export const markOfflineProgress = (
   write(pending);
 };
 
-/**
- * Whether a download's record is still the save a user queued with [stamp]:
- * one saved again since, by another account on the device or by this one, is
- * not this user's to send, nor to write over.
- */
+/** A record saved again since, by any account, is not this user's to send. */
 export const isQueuedSave = (
   recordLastPlayed: string | null | undefined,
   stamp: string,
@@ -82,10 +67,7 @@ export const isQueuedSave = (
 export const getOfflineProgress = (userId: string): OfflineProgress =>
   read()[userId] ?? {};
 
-/**
- * Removes the given entries, each only while it is unchanged: progress saved
- * again since it was read is kept for the next sync.
- */
+/** Each only while unchanged: progress saved since the read waits for the next sync. */
 export const clearOfflineProgress = (
   userId: string,
   entries: OfflineProgress,

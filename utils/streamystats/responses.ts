@@ -3,11 +3,8 @@ import type {
   StreamystatsSearchIdsResponse,
 } from "./types";
 
-// Streamystats is a server the user points the app at, so a 200 promises nothing
-// about the body: another version of the server, an error object, or a proxy's own
-// page all arrive as one. These turn whatever came back into the shape the types
-// declare: the ids a well formed body carries are kept, and every list it lacks is
-// empty, so a caller shows an empty result instead of reading a field off undefined.
+// A 200 promises nothing about the body (another server version, a proxy page), so
+// these coerce it to the declared shape with empty lists for what is missing.
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -20,8 +17,7 @@ const envelopeOf = (body: unknown) => {
   };
 };
 
-// The ids go straight into a Jellyfin items request, so anything that is not one
-// is dropped here rather than sent on.
+// The ids go straight into a Jellyfin items request.
 const idsOf = (value: unknown): string[] =>
   Array.isArray(value)
     ? value.filter((id): id is string => typeof id === "string" && id !== "")

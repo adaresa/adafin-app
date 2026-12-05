@@ -16,9 +16,8 @@ type Store = {
 };
 
 /**
- * Asks iOS again, which shows nothing once answered, so the link in the iOS Settings also
- * appears for people who said yes before the app offered it. Once per install: iOS keeps it.
- * Never throws: the link is extra, and the push registration comes after it.
+ * Asking again shows nothing once answered but adds the iOS Settings link for
+ * people who said yes before the app offered it. Never throws.
  */
 export const offerSettingsLinkOnce = async (
   notifications: PermissionApi,

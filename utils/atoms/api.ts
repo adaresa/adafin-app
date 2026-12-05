@@ -33,11 +33,8 @@ const initialApi = (() => {
 
 const initialUser = (() => {
   try {
-    // Only return a stored user if we also have a token. Otherwise the
-    // user atom would be populated while the api atom is null (e.g. after
-    // a logout that left stale user JSON in storage), which causes
-    // useProtectedRoute to keep us inside the (auth) group instead of
-    // redirecting to /login.
+    // A user without a token (stale JSON after a logout) would keep
+    // useProtectedRoute inside (auth) instead of redirecting to /login.
     const token = storage.getString("token");
     if (!token) return null;
     const userStr = storage.getString("user");

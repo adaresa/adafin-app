@@ -1,16 +1,13 @@
 /**
- * Frame counts for the performance trace: how smooth a scroll is. The native
- * counter sees the main (UI) thread's frames; a requestAnimationFrame loop in
- * the same window sees how often JavaScript got to run. A scroll that drops
- * native frames is janky to the eye; one that drops only JavaScript frames
- * scrolls smoothly but updates late.
+ * The native counter sees the UI thread's frames, a requestAnimationFrame
+ * loop how often JavaScript got to run: dropped native frames are visible
+ * jank, dropped JavaScript frames only late updates.
  */
 import type { FrameCount } from "@/modules/perf-probe";
 import { type FrameSample, perfTrace } from "./trace";
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-/** One window's sample, from the native count and the JavaScript frames seen. */
 export const frameSample = (
   label: string,
   native: FrameCount,
@@ -35,10 +32,7 @@ export const frameSample = (
   };
 };
 
-/**
- * Counts frames for `seconds`, then records them under `label`. The caller
- * scrolls the screen being measured meanwhile.
- */
+/** The caller scrolls the screen being measured meanwhile. */
 export const countFrames = async (
   label: string,
   seconds: number,

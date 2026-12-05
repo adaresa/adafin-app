@@ -11,22 +11,16 @@ import type {
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
 import { writeToLog } from "@/utils/log";
 
-// The sections already logged as left empty, by server, account and place on
-// the home, so a home that refreshes on every visit does not write the same
-// line each time, and another server or account still gets its own.
+// Keyed by server, account and place, so a refreshing home logs each empty section once.
 const loggedSections = new Set<string>();
 
-/** Forgets the sections logged so far, for specs that each start from none. */
 export const resetLoggedHomeSections = () => loggedSections.clear();
 
 const isParentIdName = (name: string) => name.toLowerCase() === "parentid";
 
 /**
- * The parentId Jellyfin binds from a custom endpoint's request: the first one
- * sent, whatever the case of its name. The parameters written in the
- * endpoint's own address are sent first, since axios appends the query after
- * them, and it drops whatever follows a # in the address. A null or undefined
- * value in the query is not sent at all.
+ * Jellyfin binds the first parentId sent, in any case. Axios sends the
+ * address's own parameters first, drops what follows a #, and skips null values.
  */
 const firstSentParentId = ({
   endpoint,
@@ -50,10 +44,7 @@ const firstSentParentId = ({
   return undefined;
 };
 
-/**
- * Whether Jellyfin can bind a parentId: none, or a blank one, is no library
- * at all, and anything else has to read as an id.
- */
+/** None or a blank one is no library at all; anything else has to read as an id. */
 const isBindableParentId = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
@@ -61,12 +52,8 @@ const isBindableParentId = (value: unknown): boolean =>
   isJellyfinId(value);
 
 /**
- * What a section shows when the parentId it would send is not an id: nothing,
- * and nothing is asked. The admin types the parentId into the plugin, which
- * passes on whatever it holds, and Jellyfin answers
- * one it cannot read with a 400. An empty page also lets the phone home load
- * the sections it holds back until its first two have loaded. Logged once per
- * server, account and section.
+ * The admin types the parentId into the plugin, and Jellyfin answers one it
+ * cannot read with a 400, so the section is left empty without asking.
  */
 const leaveEmpty = (
   api: Api,
@@ -86,10 +73,6 @@ const leaveEmpty = (
   return [];
 };
 
-/**
- * One page of a home section the server's plugin describes, for the phone and
- * the TV home alike. Covered by utils/customHomeSection.test.ts.
- */
 export const fetchCustomHomeSection = async (
   api: Api,
   {
@@ -100,7 +83,6 @@ export const fetchCustomHomeSection = async (
     pageSize,
   }: {
     section: HomeSection;
-    /** Where the section sits on the home, for the log. */
     index: number;
     userId?: string;
     pageParam: number;
@@ -136,7 +118,7 @@ export const fetchCustomHomeSection = async (
     return response.data.Items || [];
   }
   if (section.latest) {
-    // getLatestMedia doesn't support startIndex, so we fetch all and slice client-side
+    // getLatestMedia takes no startIndex, so it is paged client-side.
     const allData =
       (
         await getLibraryApi(api).getLatestMedia({
@@ -148,7 +130,6 @@ export const fetchCustomHomeSection = async (
         })
       ).data || [];
 
-    // Simulate pagination by slicing
     return allData.slice(pageParam, pageParam + pageSize);
   }
   if (section.custom) {
