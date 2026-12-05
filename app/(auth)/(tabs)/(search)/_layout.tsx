@@ -7,6 +7,7 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { USES_SYSTEM_SEARCH_FIELD } from "@/features/search/systemSearchField";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
@@ -20,11 +21,24 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // The phone's page draws its own top (`TabRootHeader`) and field; TV's
-          // the system search field, with no header. The title stays for the back button.
+          // The page draws its own top (`TabRootHeader`); the title stays for the
+          // back button. iOS 26 keeps the bar, empty and transparent, for the
+          // system search field it puts in the tab bar (`systemSearchField.ts`).
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
-          headerShown: false,
           headerTitle: t("tabs.search"),
+          ...(USES_SYSTEM_SEARCH_FIELD
+            ? {
+                headerShown: true,
+                headerTransparent: true,
+                headerLargeTitle: false,
+                headerShadowVisible: false,
+                headerTitleStyle: {
+                  ...tabRootHeaderOptions.headerTitleStyle,
+                  color: "transparent",
+                },
+                scrollEdgeEffects: { top: "hidden" },
+              }
+            : { headerShown: false }),
         }}
       />
       {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (

@@ -1,7 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -92,6 +99,7 @@ import {
   SkeletonRows,
 } from "./SearchSections";
 import { StatusPill } from "./StatusPill";
+import { USES_SYSTEM_SEARCH_FIELD } from "./systemSearchField";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useRequestSheet } from "./useRequestSheet";
 import {
@@ -107,7 +115,7 @@ import {
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
 
-/** The system search field's handle (TV's search page). */
+/** The system search field's handle (iOS 26's Search, and TV's search page). */
 export type HeaderSearchBar = {
   focus: () => void;
   blur: () => void;
@@ -160,44 +168,80 @@ export function SearchScreen() {
     [owner, updateRecent],
   );
 
-  // The page's own field under the shared header, as on every tab root.
+  // iOS 26: the system field, which sits in the tab bar; elsewhere the page's
+  // own field under the tab header (`systemSearchField.ts`).
+  const searchBar = useRef<HeaderSearchBar>(null);
   const field = useRef<TextInputInstance>(null);
   const scroller = useRef<ScrollViewInstance>(null);
+  const rememberRef = useRef(remember);
+  rememberRef.current = remember;
   const placeholder = manhwaVisible
     ? t("adafin.search.placeholder_all")
     : t("adafin.search.placeholder");
+  useLayoutEffect(() => {
+    if (!USES_SYSTEM_SEARCH_FIELD) return;
+    navigation.setOptions({
+      headerSearchBarOptions: {
+        ref: searchBar,
+        placeholder,
+        autoCapitalize: "none",
+        hideWhenScrolling: false,
+        autoFocus: false,
+        onChangeText: (event: { nativeEvent: { text: string } }) =>
+          setText(event.nativeEvent.text),
+        onSearchButtonPress: (event: { nativeEvent: { text: string } }) =>
+          rememberRef.current(event.nativeEvent.text),
+        onCancelButtonPress: () => setText(""),
+        textColor: tide.text,
+        hintTextColor: tide.text3,
+        headerIconColor: tide.text2,
+        tintColor: tide.accentText,
+      },
+    });
+  }, [navigation, placeholder]);
+
+  const fillField = (value: string) => {
+    setText(value);
+    searchBar.current?.setText(value);
+  };
 
   // A search handed in (a link) fills the field.
   useEffect(() => {
-    if (params.q) setText(params.q);
+    if (!params.q) return;
+    setText(params.q);
+    searchBar.current?.setText(params.q);
   }, [params.q]);
 
-  // A second tap on the Search tab brings the field up and focuses it. Coming
-  // from another tab does not: the keyboard would cover Discover and Your requests.
+  // A second tap on the Search tab focuses the field. Coming from another tab
+  // does not: the keyboard would cover Discover and Your requests.
   useEffect(
     () =>
       eventBus.on("searchTabPressed", () => {
         if (!navigation.isFocused()) return;
+        if (USES_SYSTEM_SEARCH_FIELD) {
+          searchBar.current?.focus();
+          return;
+        }
         scroller.current?.scrollTo({ y: 0, animated: true });
         field.current?.focus();
       }),
     [navigation],
   );
 
-  const fillField = (value: string) => setText(value);
-
   const top = (
     <>
       <TabRootHeader title={t("tabs.search")} />
-      <SearchField
-        value={text}
-        onChangeText={setText}
-        placeholder={placeholder}
-        onSubmit={remember}
-        inputRef={field}
-        style={styles.field}
-        testID='search-field'
-      />
+      {USES_SYSTEM_SEARCH_FIELD ? null : (
+        <SearchField
+          value={text}
+          onChangeText={setText}
+          placeholder={placeholder}
+          onSubmit={remember}
+          inputRef={field}
+          style={styles.field}
+          testID='search-field'
+        />
+      )}
     </>
   );
 
