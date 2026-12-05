@@ -1,15 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
+import {
+  renderSheetBackdrop,
+  useCloseOnSheetDismiss,
+} from "@/features/music/sheet";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 
 export type PlaylistSortOption = "SortName" | "DateCreated";
@@ -52,25 +51,7 @@ export const PlaylistSortSheet: React.FC<Props> = ({
 
   const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
 
-  const handleSheetChanges = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        setOpen(false);
-      }
-    },
-    [setOpen],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
+  const handleSheetChanges = useCloseOnSheetDismiss(setOpen);
 
   const handleSortSelect = useCallback(
     (option: PlaylistSortOption) => {
@@ -81,7 +62,6 @@ export const PlaylistSortSheet: React.FC<Props> = ({
           sortOrder === "Ascending" ? "Descending" : "Ascending",
         );
       } else {
-        // Default order based on sort type
         const defaultOrder: PlaylistSortOrder =
           option === "SortName" ? "Ascending" : "Descending";
         onSortChange(option, defaultOrder);
@@ -98,7 +78,7 @@ export const PlaylistSortSheet: React.FC<Props> = ({
       index={0}
       snapPoints={snapPoints}
       onChange={handleSheetChanges}
-      backdropComponent={renderBackdrop}
+      backdropComponent={renderSheetBackdrop}
       handleIndicatorStyle={{
         backgroundColor: "white",
       }}

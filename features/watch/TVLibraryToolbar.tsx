@@ -13,8 +13,7 @@ import { useScaledTVTypography } from "@/constants/TVTypography";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 
-// One fixed width for every action: neighbours of uneven size read as a
-// rendering bug on TV, and the labels differ in length in every language.
+// One fixed width: neighbours of uneven size read as a rendering bug on TV.
 const ACTION_WIDTH = scaleSize(210);
 const DISABLED_OPACITY = 0.4;
 // Long enough for the sheet's route to have left the screen.
@@ -30,32 +29,17 @@ export interface TVLibraryToolbarAction {
 
 interface Props {
   title: string;
-  /** The library's tabs, when it has more than one. */
   tabs?: React.ReactNode;
   actions: TVLibraryToolbarAction[];
-  /**
-   * A tab without filters has no actions. They are hidden rather than
-   * unmounted: mounted again, the first one's preferred focus would pull the
-   * focus off the tab that was just pressed.
-   */
+  /** Hidden, not unmounted: remounted, the first one's preferred focus would pull the focus off the tab just pressed. */
   actionsHidden?: boolean;
-  /** What the filters are set to, shown under the row while any is. */
   summary?: string;
-  /**
-   * The action to hand the focus back to, by key. A sheet that closes leaves
-   * Android TV with nothing focused, and the next Back then leaves the page:
-   * the page asks for the button that opened the sheet. A new object asks
-   * again.
-   */
+  /** A closed sheet leaves Android TV with nothing focused; this hands it back by key. A new object asks again. */
   focusRequest?: { key: string } | null;
 }
 
-/**
- * The one row above a TV library's posters: its name, its tabs and its
- * actions. Everything an action sets lives in a sheet, so the posters start
- * right below. A focus guide as wide as the page: tvOS only moves the focus
- * to what lies straight ahead, and the posters are narrower than this row.
- */
+// A focus guide as wide as the page: tvOS only moves the focus straight ahead, and the
+// posters are narrower than this row.
 export const TVLibraryToolbar: React.FC<Props> = ({
   title,
   tabs,

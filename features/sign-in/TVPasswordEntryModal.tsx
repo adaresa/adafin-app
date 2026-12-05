@@ -27,7 +27,6 @@ interface TVPasswordEntryModalProps {
   username: string;
 }
 
-// TV Submit Button
 const TVSubmitButton: React.FC<{
   onPress: () => void;
   label: string;
@@ -94,7 +93,6 @@ const TVSubmitButton: React.FC<{
   );
 };
 
-// TV Focusable Password Input
 const TVPasswordInput: React.FC<{
   value: string;
   onChangeText: (text: string) => void;
@@ -175,7 +173,6 @@ export const TVPasswordEntryModal: React.FC<TVPasswordEntryModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      // Reset state when opening
       setPassword("");
       setError(null);
       setIsLoading(false);
@@ -208,7 +205,6 @@ export const TVPasswordEntryModal: React.FC<TVPasswordEntryModalProps> = ({
     setIsReady(false);
   }, [visible]);
 
-  // Close the modal on the TV remote back/menu button while it is open.
   useTVBackPress(() => {
     if (!visible) return false;
     onClose();
@@ -254,7 +250,6 @@ export const TVPasswordEntryModal: React.FC<TVPasswordEntryModalProps> = ({
             testID='tv-password-panel'
             style={[styles.content, tvSheetBacking()]}
           >
-            {/* Header */}
             <View style={styles.header}>
               <Text style={[styles.title, { fontSize: typography.body }]}>
                 {t("password.enter_password")}
@@ -264,7 +259,6 @@ export const TVPasswordEntryModal: React.FC<TVPasswordEntryModalProps> = ({
               </Text>
             </View>
 
-            {/* Password Input */}
             {isReady && (
               <View style={styles.inputContainer}>
                 <Text
@@ -292,7 +286,6 @@ export const TVPasswordEntryModal: React.FC<TVPasswordEntryModalProps> = ({
               </View>
             )}
 
-            {/* Submit Button */}
             {isReady && (
               <View style={styles.buttonContainer}>
                 <TVSubmitButton

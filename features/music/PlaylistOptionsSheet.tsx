@@ -1,16 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
+import {
+  renderSheetBackdrop,
+  useCloseOnSheetDismiss,
+} from "@/features/music/sheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useDeletePlaylist } from "@/hooks/usePlaylistMutations";
@@ -38,25 +37,7 @@ export const PlaylistOptionsSheet: React.FC<Props> = ({
 
   const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
 
-  const handleSheetChanges = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        setOpen(false);
-      }
-    },
-    [setOpen],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
+  const handleSheetChanges = useCloseOnSheetDismiss(setOpen);
 
   const handleDeletePlaylist = useCallback(() => {
     if (!playlist?.Id) return;
@@ -87,7 +68,7 @@ export const PlaylistOptionsSheet: React.FC<Props> = ({
       index={0}
       snapPoints={snapPoints}
       onChange={handleSheetChanges}
-      backdropComponent={renderBackdrop}
+      backdropComponent={renderSheetBackdrop}
       handleIndicatorStyle={{
         backgroundColor: "white",
       }}

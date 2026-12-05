@@ -11,7 +11,6 @@ import {
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
 
-/** Switching to another saved account of the current server, with its PIN or password prompt. */
 export function useTVAccountSwitch() {
   const { t } = useTranslation();
   const { loginWithSavedCredential, loginWithPassword } = useJellyfin();
@@ -29,9 +28,8 @@ export function useTVAccountSwitch() {
 
   const isAnyModalOpen = pinModalVisible || passwordModalVisible;
 
-  // The PIN and password prompts are overlays in this page: closed, they
-  // leave the focus nowhere. Hand it back to the row that opened them. The
-  // row used hasTVPreferredFocus for this, which a tab root must not set.
+  // The prompts are overlays that leave the focus nowhere when closed: hand it
+  // back to the row. A tab root must not set hasTVPreferredFocus.
   const switchUserRowRef = useRef<ViewInstance>(null);
   const promptWasOpen = useRef(false);
   useEffect(() => {

@@ -5,7 +5,6 @@ import { TVSectionHeader, TVSettingsTextInput } from "@/components/tv";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useSettings } from "@/utils/atoms/settings";
 
-/** The OpenSubtitles API key, used for client-side subtitle search. */
 export function TVOpenSubtitlesSettings() {
   const { t } = useTranslation();
   const { settings, updateSettings } = useSettings();

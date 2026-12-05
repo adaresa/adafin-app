@@ -95,10 +95,8 @@ import {
 
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
-/** The width the row's poster is asked for: twice the row's 46 pt. */
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
 
-/** The native header search field's handle. */
 export type HeaderSearchBar = {
   focus: () => void;
   blur: () => void;
@@ -106,16 +104,6 @@ export type HeaderSearchBar = {
   clearText: () => void;
 };
 
-/**
- * Search & Add. One field; results in two sections, Watch (the library's
- * films, shows and episodes) and Read (the bridge's manhwa), on the shared
- * card model, each opening its detail page. With nothing typed: recent
- * searches, Your requests and Discover (Seerr's trending, popular and
- * upcoming). A search the library cannot
- * answer offers Seerr's results to request. Every source is asked in
- * parallel and only when the server offers it: a plain Jellyfin gets Watch's
- * results and nothing else. Offline, only downloads are searched.
- */
 export function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -150,7 +138,6 @@ export function SearchScreen() {
   const effectiveScope = sections.scopes ? scope : "all";
   const show = scopeShows(effectiveScope);
 
-  // Recent searches, per server and user.
   const owner = `${api?.basePath ? serverKey(api.basePath) : ""}|${user?.Id ?? ""}`;
   const recent = useAtomValue(recentSearchesAtom)[owner] ?? [];
   const updateRecent = useSetAtom(updateRecentAtom);
@@ -162,8 +149,7 @@ export function SearchScreen() {
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
 
-  // The header's search field: the system's own, so iOS 26's
-  // search tab and its keyboard behave as everywhere else.
+  // The system's own search field, so iOS 26's search tab behaves as elsewhere.
   const searchBar = useRef<HeaderSearchBar>(null);
   const placeholder = manhwaVisible
     ? t("adafin.search.placeholder_all")
@@ -198,9 +184,8 @@ export function SearchScreen() {
     if (params.scope === "read") setScope("read");
   }, [params.scope]);
 
-  // Tapping the Search tab again, while on it, puts the cursor in the
-  // field. Coming from another tab does not: the keyboard would cover
-  // Discover and Your requests every time.
+  // A second tap on the Search tab focuses the field. Coming from another
+  // tab does not: the keyboard would cover Discover and Your requests.
   useEffect(
     () =>
       eventBus.on("searchTabPressed", () => {
@@ -214,7 +199,6 @@ export function SearchScreen() {
     searchBar.current?.setText(value);
   };
 
-  // --- data, every source at once
   const watch = useWatchSearch(query, sections.watch && show.watch);
   const more = useMoreSearch(query, sections.watch && show.watch);
   const read = useReadSearch(query, sections.read && show.read);
@@ -278,7 +262,6 @@ export function SearchScreen() {
     );
   }
 
-  // --- results
   const cardOptions = { api, t, posterWidth: ROW_IMAGE_REQUEST };
   const watchRows = show.watch ? jellyfinRows(watch.titles, cardOptions) : [];
   const episodeRows = show.watch

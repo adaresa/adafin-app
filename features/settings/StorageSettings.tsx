@@ -48,8 +48,6 @@ export const StorageSettings = () => {
           errorHapticFeedback();
           toast.error(t("home.settings.toasts.error_deleting_files"));
         } finally {
-          // Reflect the freed space immediately instead of waiting for
-          // the next poll.
           queryClient.invalidateQueries({ queryKey: ["appSize"] });
         }
       },

@@ -26,11 +26,7 @@ import {
 } from "./storedSession";
 import type { SessionEnv } from "./types";
 
-/**
- * The launch: storage migrations, the stored session checked in the
- * background, a legacy address moved to its root, and the splash screen hidden
- * once that has started. Returns whether the launch is done.
- */
+/** The launch: migrations, the stored session checked in the background. Returns whether it is done. */
 export function useSessionRestore({
   jellyfin,
   api,
@@ -38,9 +34,8 @@ export function useSessionRestore({
   setUser,
   queryClient,
 }: SessionEnv) {
-  // Set when the session's address is replaced under it: requests in flight
-  // went to the old one, so once every screen rendered with the new api (their
-  // effects run before this one) what is on screen is asked for again.
+  // Set when the address is replaced under the session: requests in flight
+  // went to the old one, so everything is asked for again.
   const refetchAfterAddressChangeRef = useRef(false);
   useEffect(() => {
     if (!refetchAfterAddressChangeRef.current) return;
@@ -72,9 +67,8 @@ export function useSessionRestore({
         const storedUser = getUserFromStorage();
 
         if (serverUrl && token) {
-          // apiAtom already holds an Api for the stored session, made at module
-          // load; an equal replacement restarted everything keyed on it (the
-          // WebSocket, its capabilities post, the session-expiry interceptor).
+          // apiAtom already holds this session's Api from module load; an equal
+          // replacement restarts everything keyed on it.
           const launchApi = store.get(apiAtom);
           const apiInstance =
             launchApi?.basePath === serverUrl && launchApi.accessToken === token
@@ -86,19 +80,17 @@ export function useSessionRestore({
             setUser(storedUser);
           }
 
-          // Not awaited: the SDK's axios has no timeout, so offline this hangs
-          // for the OS TCP timeout (75-120s) and holds the splash screen. The
-          // stored user is enough to render.
+          // Not awaited: the SDK's axios has no timeout, so offline it would
+          // hold the splash screen for the OS TCP timeout (75-120s).
           const validateSession = (apiInstance: Api, serverUrl: string) =>
             getUserApi(apiInstance)
               .getCurrentUser()
               .then(async (response) => {
-                // Resolved after a sign-out or account switch: stale, dropped.
+                // Stale after a sign-out or account switch.
                 if (getTokenFromStorage() !== token) return;
                 setUser(response.data);
 
-                // A session the user did not save stays unsaved: saving it here
-                // listed it unprotected and kept its token past the sign-out.
+                // Only refreshes a saved account: an unsaved session stays unsaved.
                 if (storedUser?.Id) {
                   const existingCredential = await getAccountCredential(
                     serverUrl,
@@ -114,8 +106,7 @@ export function useSessionRestore({
                 }
               })
               .catch((e) => {
-                // Expected (offline, or a rejected token the UI handles). Never
-                // the raw error: axios errors carry the Authorization header.
+                // Never the raw error: axios errors carry the Authorization header.
                 console.warn(
                   "Background user validation failed:",
                   e?.response?.status ?? e?.message ?? "unknown error",
@@ -125,12 +116,9 @@ export function useSessionRestore({
           if (!hasLegacyRoutePrefix(serverUrl)) {
             validateSession(apiInstance, serverUrl);
           } else {
-            // An address under /emby or /mediabrowser answers nothing on
-            // Jellyfin 12, so the session moves to the root when that is the
-            // same server. Before the validation, which would list the saved
-            // account again under the old address. Not awaited either.
+            // /emby and /mediabrowser answer nothing on Jellyfin 12, so the
+            // session moves to the root first, when that is the same server.
             void migrateLegacyServerAddress(serverUrl, {
-              // What proves the root is this server, not another on the host.
               expectedServerId: storedUser?.ServerId,
             }).then((movedTo) => {
               // Signed out, or into another account, in the meantime.
@@ -146,16 +134,13 @@ export function useSessionRestore({
               }
 
               storage.set("serverUrl", movedTo);
-              // What the TV home screen was handed points at the old address.
               clearTVDiscoverySafely();
               const movedApi = createApiWithCustomHeaders(
                 jellyfin,
                 movedTo,
                 token,
               );
-              // On the home network the app runs on the local address, which
-              // did not change; ServerUrlProvider reads the remote one from
-              // storage.
+              // On the home network the app runs on the unchanged local address.
               setApi((current) => {
                 if (current?.basePath !== serverUrl) return current;
                 refetchAfterAddressChangeRef.current = true;
@@ -166,7 +151,6 @@ export function useSessionRestore({
           }
         }
       } catch (e) {
-        // Otherwise a launch dropped signed out with no trace in crash reports.
         writeErrorLog("Jellyfin startup initialization failed", e);
       } finally {
         setInitialLoaded(true);

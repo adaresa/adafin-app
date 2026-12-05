@@ -55,7 +55,6 @@ export const MusicTrackItem: React.FC<Props> = ({
   const isCurrentTrack = currentTrack?.Id === track.Id;
   const isTrackLoading = loadingTrackId === track.Id;
 
-  // Track download status with reactivity to completion events
   const [downloadStatus, setDownloadStatus] = useState<
     "none" | "downloading" | "downloaded" | "cached"
   >(() => {
@@ -65,7 +64,6 @@ export const MusicTrackItem: React.FC<Props> = ({
     return "none";
   });
 
-  // Listen for download completion/error events
   useEffect(() => {
     const onComplete = (event: { itemId: string; permanent: boolean }) => {
       if (event.itemId === track.Id) {
@@ -101,9 +99,7 @@ export const MusicTrackItem: React.FC<Props> = ({
   }, [track.Id]);
 
   const _isDownloaded = downloadStatus === "downloaded";
-  // Check if available locally (either cached or permanently downloaded)
   const isAvailableLocally = !!getLocalPath(track.Id);
-  // Consider offline if either no network connection OR server is unreachable
   const isOffline = !isConnected || serverConnected === false;
   const isUnavailableOffline = isOffline && !isAvailableLocally;
 
@@ -135,7 +131,6 @@ export const MusicTrackItem: React.FC<Props> = ({
       className={`flex-row items-center py-1.5 pl-4 pr-3 ${isCurrentTrack ? "bg-purple-900/20" : ""}`}
       style={isUnavailableOffline ? { opacity: 0.5 } : undefined}
     >
-      {/* Album artwork */}
       {showArtwork && (
         <View
           style={{
@@ -178,7 +173,6 @@ export const MusicTrackItem: React.FC<Props> = ({
         </View>
       )}
 
-      {/* Track info */}
       <View className='flex-1 mr-3'>
         <View className='flex-row items-center'>
           {isCurrentTrack && isPlaying && <AnimatedEqualizer />}
@@ -194,7 +188,6 @@ export const MusicTrackItem: React.FC<Props> = ({
         </Text>
       </View>
 
-      {/* Download/cache status indicator */}
       {downloadStatus === "downloading" && (
         <ActivityIndicator
           size={14}
@@ -211,10 +204,8 @@ export const MusicTrackItem: React.FC<Props> = ({
         />
       )}
 
-      {/* Duration */}
       <Text className='text-neutral-500 text-xs'>{duration}</Text>
 
-      {/* Options button */}
       {onOptionsPress && (
         <TouchableOpacity
           onPress={handleOptionsPress}

@@ -45,7 +45,6 @@ interface Props {
   setFilter: (filterBy: FilterByOption[]) => void;
 }
 
-/** The phone library's filter chips, above its grid. */
 export const LibraryFilterBar = ({
   libraryId,
   api,

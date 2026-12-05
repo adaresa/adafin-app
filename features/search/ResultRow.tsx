@@ -14,14 +14,10 @@ const TWO_LINE_SCALE = 1.2;
 
 export interface ResultRowProps {
   title: string;
-  /** The second line: kind, year, progress or a status. */
   detail?: string;
-  /** The kind glyph before the second line. */
   icon?: TideIconName;
   image: CardImageModel;
-  /** A round image (a person, an artist). */
   round?: boolean;
-  /** What sits at the end: a chevron by default, a button or a status. */
   trailing?: ReactNode;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -29,12 +25,6 @@ export interface ResultRowProps {
   accessibilityHint?: string;
 }
 
-/**
- * One result (mockup A, "Search & Add"): a small poster, the title, one
- * secondary line with the kind glyph, and a chevron, a Request button or a
- * status at the end. The whole row is one button for VoiceOver; a trailing
- * button stays its own.
- */
 export function ResultRow({
   title,
   detail,
@@ -107,7 +97,6 @@ export function ResultRow({
   );
 }
 
-/** The hairline between two rows, from the text's edge (mockup A). */
 export function ResultSeparator() {
   return <View style={styles.separator} />;
 }

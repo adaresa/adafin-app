@@ -45,13 +45,11 @@ export const MpvVoSettings: React.FC = () => {
     return option ? t(option.key) : t("home.settings.vo_driver.gpu_next");
   }, [settings?.mpvVoDriver, t]);
 
-  // Only show on Android
   if (Platform.OS !== "android") return null;
 
   if (!settings) return null;
 
-  // Same gate as MpvBufferSettings: the VO driver is a libmpv concept and
-  // does not steer ExoPlayer playback.
+  // A libmpv concept: it does not steer ExoPlayer.
   if (getActiveVideoPlayerEngine(settings) === VideoPlayer.ExoPlayer) {
     return null;
   }

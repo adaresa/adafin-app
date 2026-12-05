@@ -42,11 +42,6 @@ import {
   useTVSeerrSearch,
 } from "./useTVSearchResults";
 
-/**
- * The TV's Search: the library's results by section, and Seerr's Discover.
- * The phone's is SearchScreen. The TV's studio section is covered by
- * TVSearchPage.test.tsx.
- */
 export function TVSearchScreen() {
   const params = useLocalSearchParams();
   const router = useRouter();
@@ -74,8 +69,7 @@ export function TVSearchScreen() {
     SeerrSearchSort[SeerrSearchSort.DEFAULT] as unknown as SeerrSearchSort,
   );
   const [seerrSortOrder, setSeerrSortOrder] = useState<SortOrder>("desc");
-  // Relevance is the order the search engine answered with. Ascending, as
-  // the library pages start.
+  // Relevance is the engine's own order.
   const [librarySort, setLibrarySort] = useState<LibrarySort>("Relevance");
   const [librarySortOrder, setLibrarySortOrder] = useState<SortOrder>("asc");
 
@@ -89,8 +83,7 @@ export function TVSearchScreen() {
     }
   }, [q]);
 
-  // The stack's header is hidden on TV, but it still mounts the search bar
-  // it is handed, so the bar and the tab press keep working as they did.
+  // The TV header is hidden, but it still mounts the search bar it is handed.
   const searchBarRef = useRef<HeaderSearchBar>(null);
   const navigation = useNavigation();
   useLayoutEffect(() => {
@@ -104,8 +97,7 @@ export function TVSearchScreen() {
         },
         hideWhenScrolling: false,
         autoFocus: false,
-        // Android: the typed text, placeholder and icon, readable on the
-        // dark header.
+        // Android: readable on the dark header.
         textColor: "#fff",
         hintTextColor: "#fff",
         headerIconColor: "#fff",
@@ -191,8 +183,7 @@ export function TVSearchScreen() {
     [router],
   );
 
-  // The sort of the tab on screen: Seerr's for Discover, the Library's
-  // otherwise. Relevance has no order to pick.
+  // Relevance has no order to pick.
   const seerrSorts = useMemo(
     () =>
       Object.keys(SeerrSearchSort)
@@ -229,7 +220,7 @@ export function TVSearchScreen() {
           onOrder: setLibrarySortOrder,
         };
 
-  // As on the TV library page: a sheet for the sort, one for the order.
+  // As on the TV library page.
   const tvSortButtons = showSearchSort(debouncedSearch)
     ? {
         sortValue:

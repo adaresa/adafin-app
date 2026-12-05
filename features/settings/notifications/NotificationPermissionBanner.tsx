@@ -10,7 +10,6 @@ const Notifications = Platform.isTV
   ? null
   : (require("expo-notifications") as typeof NotificationsType);
 
-/** Says when the phone itself blocks the app's notifications, whatever is chosen below. */
 export const NotificationPermissionBanner: React.FC = () => {
   const { t } = useTranslation();
   const [blocked, setBlocked] = useState(false);

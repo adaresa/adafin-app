@@ -6,9 +6,7 @@ import {
   type LibraryTab,
 } from "@/features/watch/library/libraryTabs";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import crashes the route tree on tvOS at module load.
-// Load it lazily and only off-TV; TV has its own tabs.
+// ExpoUI does not exist in tvOS builds: a static import crashes the route tree at load.
 const {
   Host,
   Picker,
@@ -20,10 +18,7 @@ const { pickerStyle, tag } = Platform.isTV
   ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
   : require("@expo/ui/swift-ui/modifiers");
 
-/**
- * The height the system gives a segmented control. A Host cannot size itself
- * to its content, so it is told.
- */
+// A Host cannot size itself to its content.
 const SEGMENTED_CONTROL_HEIGHT = 36;
 
 interface Props {
@@ -32,12 +27,9 @@ interface Props {
   onSelect: (tab: LibraryTab) => void;
 }
 
-/** The segmented control that switches a library between its tabs. */
 export const LibraryTabs: React.FC<Props> = ({ tabs, activeTab, onSelect }) => {
   const { t } = useTranslation();
 
-  // The system's own control on iOS, which is glass from iOS 26 like the
-  // header buttons and the tab bar around it.
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
       <View className='mx-4 mt-4'>
@@ -77,8 +69,7 @@ export const LibraryTabs: React.FC<Props> = ({ tabs, activeTab, onSelect }) => {
           >
             <Text
               numberOfLines={1}
-              // Three segments share a phone's width, and a translation can be
-              // twice as long as "Playlists".
+              // Three segments share a phone's width; a translation can run long.
               adjustsFontSizeToFit
               minimumFontScale={0.75}
               className={`text-sm font-semibold ${

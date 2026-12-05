@@ -121,7 +121,6 @@ export const TVUserIcon = React.forwardRef<ViewInstance, TVUserIconProps>(
               )}
             </View>
 
-            {/* Security badge */}
             {hasSecurityProtection && (
               <View
                 style={{

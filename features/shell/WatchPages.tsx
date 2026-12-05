@@ -9,11 +9,8 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import useRouter from "@/hooks/useAppRouter";
 import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
-/**
- * The Favorites and Watchlists pages of the hidden More tab group, shown in
- * the Watch tab, whose chips open them. Each sets the header More's layout
- * gives it, since Watch's layout knows nothing of them.
- */
+// More's pages shown in the Watch tab set their own header: Watch's layout
+// knows nothing of them.
 const pageHeader = (title: string) => ({
   headerShown: !Platform.isTV,
   headerTitle: title,
@@ -32,7 +29,6 @@ export function FavoritesInWatch() {
   );
 }
 
-/** Sets its own title from the route's params, as in More. */
 export function FavoritesSeeAllInWatch() {
   return <FavoritesSeeAllPage />;
 }

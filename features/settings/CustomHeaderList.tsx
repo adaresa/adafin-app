@@ -16,30 +16,21 @@ import {
 
 interface CustomHeaderListProps {
   headers: CustomHeader[];
-  /** Every keystroke; keep the owner's state in sync without persisting. */
+  // Every keystroke, not persisted.
   onChange: (headers: CustomHeader[]) => void;
-  /** Persist: fired on structural edits (add / remove / toggle) and on blur. */
+  // Persists: on add, remove, toggle and blur.
   onCommit: (headers: CustomHeader[]) => void;
-  /**
-   * Hands the preset choice to the owner — used inside a bottom sheet, where
-   * the picker is a second view rather than the native alert this falls back
-   * to on the settings pages.
-   */
+  // Inside a bottom sheet the picker is a second view, not the native alert.
   onAddPreset?: () => void;
   disabled?: boolean;
 }
 
-/** A preset's rows, or a single hand-written one, as drawn in the editor. */
 interface HeaderGroup {
-  /** Positions in the header list, so edits address the original rows. */
   indices: number[];
   preset?: (typeof HEADER_PRESETS)[number];
 }
 
-/**
- * Rows that came from the same preset, in the order they were added. A
- * gateway's headers only work as a set, so they are drawn as one block.
- */
+// A gateway's headers only work as a set, so a preset's rows are one block.
 function groupHeaders(headers: CustomHeader[]): HeaderGroup[] {
   const groups: HeaderGroup[] = [];
 
@@ -60,12 +51,7 @@ function groupHeaders(headers: CustomHeader[]): HeaderGroup[] {
   return groups;
 }
 
-/**
- * Editor for a list of custom proxy auth headers, shared by the login screen,
- * the network settings and the per-integration selector so all three behave the
- * same. Values live in SecureStore rather than in app storage, and are masked
- * in the UI (secure entry).
- */
+// Shared by the login screen, network settings and the per-integration selector.
 export function CustomHeaderList({
   headers,
   onChange,
@@ -83,8 +69,7 @@ export function CustomHeaderList({
     commitIfEdited,
   } = useCustomHeaderRows({ headers, onChange, onCommit });
 
-  // Values are masked by default, but they are typed by hand and easy to get
-  // wrong, so each row can be revealed while it is being filled in.
+  // Values are masked, so each row can be revealed while it is filled in.
   const [revealedRows, setRevealedRows] = useState<Set<string>>(new Set());
   const toggleReveal = useCallback((rowId: string) => {
     setRevealedRows((previous) => {
@@ -122,9 +107,7 @@ export function CustomHeaderList({
         secureTextEntry={!revealedRows.has(rowIds[index])}
         autoCapitalize='none'
         autoCorrect={false}
-        // A masked field otherwise reads as a password: Android offers the
-        // saved account from the password manager, which is never what belongs
-        // in a gateway header.
+        // Otherwise Android offers the saved account from the password manager.
         autoComplete='off'
         importantForAutofill='no'
         textContentType='none'
@@ -151,11 +134,8 @@ export function CustomHeaderList({
     </View>
   );
 
-  /**
-   * The switch and the delete action sit on their own line: next to a
-   * full-height input they crowd its right edge, and an unlabelled switch
-   * doesn't say what it toggles. Both address the whole group.
-   */
+  // The switch and delete on their own line: beside a full-height input they
+  // crowd its edge. Both address the whole group.
   const groupFooter = (group: HeaderGroup) => (
     <View className='flex-row items-center justify-between border-t border-neutral-800 pt-3'>
       <View className='flex-row items-center gap-x-2'>
@@ -194,15 +174,12 @@ export function CustomHeaderList({
         groups.map((group) => (
           <View
             key={rowIds[group.indices[0]]}
-            // Spacing is explicit rather than `gap-y-*`: that utility lands as
-            // a leading margin on every child here, so a nested one indents the
-            // whole card away from its own top padding.
+            // Not gap-y-*: it lands as a leading margin on every child here.
             className='bg-neutral-900 border border-neutral-800 rounded-xl p-4'
           >
             {group.preset ? (
               <>
-                {/* A preset's header names are fixed, so they label the value
-                    they belong to instead of being editable fields. */}
+                {/* A preset's header names are fixed, so they label the value. */}
                 <Text className='font-semibold mb-4'>{group.preset.label}</Text>
                 {group.indices.map((index) => (
                   <View key={rowIds[index]} className='mb-4'>
@@ -214,8 +191,7 @@ export function CustomHeaderList({
                 ))}
               </>
             ) : (
-              // Labelled the same way as a preset's fields; the difference is
-              // that the name is the user's to write here.
+              // The name is the user's to write here.
               <>
                 <View className='mb-4'>
                   <Text className='text-xs text-neutral-400 mb-2'>

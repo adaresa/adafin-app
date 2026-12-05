@@ -3,11 +3,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { DownloadSettings } from "@/features/downloads/DownloadSettings";
 
-/**
- * The account sheet's Downloads settings: the unified ones (the cellular rule
- * and smart downloads for both engines, storage for both). The video storage
- * bar stays in Settings → Storage.
- */
 export function DownloadSettingsScreen() {
   const insets = useSafeAreaInsets();
   return (

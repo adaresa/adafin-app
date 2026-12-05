@@ -17,15 +17,9 @@ const LOOK: Record<RequestTone, { fill: string; text: string }> = {
   danger: { fill: withAlpha(tide.danger, 0.15), text: tide.danger },
 };
 
-/** The colour a state's dot and text take (the sheet's status line). */
 export const statusColor = (state: RequestState): string =>
   LOOK[requestTone(state)].text;
 
-/**
- * A request's state as a capsule (mockup A, Your requests): Requested in
- * neutral, Approved in amber, Available and Partially available in green,
- * Declined and Failed in red. Tide's tones, not Seerr's chip colours.
- */
 export function StatusPill({ state }: { state: RequestState }) {
   const { t } = useTranslation();
   const look = LOOK[requestTone(state)];

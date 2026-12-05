@@ -23,12 +23,6 @@ import { useMyRequests } from "./useSearchData";
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 
-/**
- * Your requests (design brief §2, mockup A): every film and show this user
- * asked Seerr for, newest first, with where each stands. Reached from
- * Search and from the account sheet. A tap opens the request sheet, which
- * opens the title in the library once it is there.
- */
 export function RequestsScreen() {
   const { t } = useTranslation();
   const router = useRouter();

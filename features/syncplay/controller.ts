@@ -6,14 +6,8 @@ import type {
   SyncPlayShuffleMode,
 } from "./types";
 
-/**
- * Jellyfin's server owns the queue and playback state. Only explicit user
- * requests write that state; player events report readiness and local drift.
- * Protocol reference: jellyfin/jellyfin-web v10.11.7 plugins/syncPlay/core.
- *
- * This layer holds the user's requests. The rest, from the bottom up:
- * controllerState.ts, playbackSync.ts, groupSync.ts; pure helpers in protocol.ts.
- */
+// The server owns the queue and playback state: only explicit user requests write it, player events
+// report readiness and drift. Reference: jellyfin-web v10.11.7 plugins/syncPlay/core.
 export class SyncPlayController extends SyncPlayGroupSync {
   private requirePlaylistItems(ids: string[]) {
     if (
@@ -98,8 +92,7 @@ export class SyncPlayController extends SyncPlayGroupSync {
   setIgnoreWait = (ignoreWait: boolean) => {
     const generation = this.generation;
     return this.playbackRequest(async () => {
-      // Not watching: the server goes on not waiting for this session, and
-      // the choice made here takes effect on the way back.
+      // Not watching: the server keeps not waiting, and the choice applies on the way back.
       if (!this.away) await this.transport.setIgnoreWait(ignoreWait);
       if (generation === this.generation) this.update({ ignoreWait });
     });
@@ -108,15 +101,12 @@ export class SyncPlayController extends SyncPlayGroupSync {
   requestUnpause = () => {
     const request = () =>
       this.playbackRequest(() => {
-        // A queue filled while nothing played has no current entry, and the
-        // server waits forever on an Unpause for it: start at the top. Not
-        // only after a Stop: a new group's Stop is dropped when the queue
-        // arrives before the clock.
+        // A queue filled while nothing played has no current entry and the server waits forever on an
+        // Unpause for it: start at the top. A new group's Stop is dropped if the queue beats the clock.
         const current = this.currentItem();
         const id =
           current?.PlaylistItemId ?? this.queue?.Playlist[0]?.PlaylistItemId;
-        // Stop closes every decoder while keeping the shared queue. Unpause
-        // alone does not broadcast PlayQueue, so peers cannot reopen a source.
+        // Stop keeps the queue; Unpause alone does not broadcast PlayQueue, so peers could not reopen a source.
         return (this.stopped || !current) && id
           ? this.transport.setPlaylistItem(id)
           : this.transport.unpause();

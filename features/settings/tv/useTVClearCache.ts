@@ -27,7 +27,6 @@ const KEYS_TO_KEEP = [
   "downloads.v2.json",
 ];
 
-/** Clears every cache in the app, after a confirmation. */
 export function useTVClearCache() {
   const { t } = useTranslation();
   const [, setCacheVersion] = useAtom(cacheVersionAtom);
@@ -70,8 +69,7 @@ export function useTVClearCache() {
               }
 
               for (const key of storage.getAllKeys()) {
-                // The per-integration header configs are settings, not cache:
-                // clearing them would silently drop the user's proxy auth.
+                // Settings, not cache: clearing them would drop the user's proxy auth.
                 if (
                   !KEYS_TO_KEEP.includes(key) &&
                   !key.startsWith(INTEGRATION_CONFIG_KEY_PREFIX)

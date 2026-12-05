@@ -36,16 +36,10 @@ interface CastQueueOptions {
   startIndex: number;
   /** Where the first track starts, in ticks: a paused queue goes on from there. */
   startPositionTicks?: number;
-  /**
-   * True once the cast is out of date, the account switched say: checked
-   * after each wait, so a queue of the previous account is never sent.
-   */
+  /** True once the cast is out of date (the account switched): checked after each wait. */
   isStale?: () => boolean;
 }
 
-/**
- * Hook for casting music to Chromecast with full queue support
- */
 export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
   const { t } = useTranslation();
   const client = useCastClient();
@@ -54,10 +48,7 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
 
   const isConnected = castState === CastState.CONNECTED;
 
-  /**
-   * Cast a queue of tracks to Chromecast. The receiver keeps the queue and
-   * moves through it on its own.
-   */
+  /** The receiver keeps the queue and moves through it on its own. */
   const castQueue = useCallback(
     async ({
       queue,
@@ -71,24 +62,20 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
       }
 
       try {
-        // Check Play Services state (Android)
         const state = playServicesState();
         if (state && state !== PlayServicesState.SUCCESS) {
           showPlayServicesErrorDialog(state);
           return false;
         }
 
-        // The receiver reloads each track from the server itself, so the
-        // queue is sent as bare item ids; the item cap still guards the 64 KB
-        // Cast message limit.
+        // The receiver loads each track itself, so bare ids go; the cap guards the 64 KB message limit.
         const queueToSend = queueWindow(
           queue,
           startIndex,
           RECEIVER_MAX_QUEUE_ITEMS,
         );
 
-        // Auto-cast fires on the render the session connects, before the
-        // device hook has resolved, so the name is read from the session.
+        // Auto-cast fires before the device hook resolves, so the name is read from the session.
         const receiverName = (await currentReceiverName()) ?? castDeviceName;
         if (isStale?.()) return false;
 
@@ -114,8 +101,7 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
         return true;
       } catch (error) {
         writeErrorLog("Casting music queue failed", error);
-        // The caller starts a cast and moves on, so nothing else would tell
-        // the user the queue never reached the TV.
+        // The caller does not wait, so nothing else would tell the user the queue never reached the TV.
         Alert.alert(
           t("player.client_error"),
           t("player.chromecast_playback_failed"),
@@ -126,9 +112,6 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
     [client, api, userId, castDeviceName, t],
   );
 
-  /**
-   * Cast a single track to Chromecast
-   */
   const castTrack = useCallback(
     async (track: BaseItemDto): Promise<boolean> => {
       return castQueue({ queue: [track], startIndex: 0 });
@@ -136,9 +119,6 @@ export const useMusicCast = ({ api, userId }: UseMusicCastOptions) => {
     [castQueue],
   );
 
-  /**
-   * Stop casting and disconnect
-   */
   const stopCasting = useCallback(async () => {
     if (client) {
       await client.stop();

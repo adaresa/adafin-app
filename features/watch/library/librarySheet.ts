@@ -1,22 +1,13 @@
 import type { TVLibrarySheetOption } from "@/utils/atoms/tvLibrarySheet";
 
-/** Where a TV library sheet stands on screen. */
 export type TVLibrarySheetPlacement = "bottom" | "right";
 
-/**
- * A sheet rises from the bottom on Apple TV and slides in from the right on
- * Android TV, where the platform's own panels do.
- */
+// Android TV's own panels slide in from the right.
 export const tvLibrarySheetPlacement = (os: string): TVLibrarySheetPlacement =>
   os === "android" ? "right" : "bottom";
 
-/** The option that stands for "nothing picked" in a filter's list. */
 export const ALL_OPTION = "__all__";
 
-/**
- * What a filter is set to, in a few words: nothing, the one pick by name, or
- * how many.
- */
 export const filterSummary = (
   options: TVLibrarySheetOption[],
   labels: { all: string; count: (count: number) => string },
@@ -29,7 +20,6 @@ export const filterSummary = (
   return labels.count(picked.length);
 };
 
-/** A filter's picks after one more press: "all" clears, a pick toggles. */
 export const toggled = (selected: string[], value: string): string[] =>
   value === ALL_OPTION
     ? []
@@ -37,7 +27,6 @@ export const toggled = (selected: string[], value: string): string[] =>
       ? selected.filter((picked) => picked !== value)
       : [...selected, value];
 
-/** A filter's choices, "All" first, each marked when picked. */
 export const optionsWithAll = (
   allLabel: string,
   values: readonly (string | number)[] | undefined,

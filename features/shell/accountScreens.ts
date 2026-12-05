@@ -1,10 +1,7 @@
 /**
  * Every page of the `(account)` stack and its title: a translation key, or a
- * plugin's own name, which is not translated (More's layout did the same).
- * `null` leaves the title to the page (the licence text names its licence) or
- * hides the header (the sheet itself). `accountScreens.test.ts` fails when a
- * route file under `app/(auth)/(account)/` has no entry here, which is what
- * an upstream merge adding a settings page looks like.
+ * plugin's own untranslated name. `null` leaves the title to the page or hides
+ * the header. The spec fails when a route file has no entry here.
  */
 export type AccountTitle =
   | { key: string }

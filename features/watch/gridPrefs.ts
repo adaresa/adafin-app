@@ -1,8 +1,3 @@
-/**
- * What a library's grid remembers (M10): upstream's sort, order and filter
- * options, and the genres and years picked. One set per library, on this
- * device. Pure, plus two small MMKV helpers.
- */
 import { WATCH_GRID_STORAGE_KEY } from "@/constants/Watch";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 import {
@@ -27,7 +22,6 @@ export const DEFAULT_GRID_PREFS: GridPrefs = {
   years: [],
 };
 
-/** No filter on: the grid lists the whole library. */
 export const isFiltered = (prefs: GridPrefs): boolean =>
   prefs.filterBy.length + prefs.genres.length + prefs.years.length > 0;
 
@@ -72,7 +66,6 @@ const readAll = (
   }
 };
 
-/** A library's saved choices; the defaults until it has some. */
 export const readGridPrefs = (
   storage: Pick<KeyValueStorage, "getString">,
   libraryId: string,

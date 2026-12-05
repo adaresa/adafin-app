@@ -33,7 +33,6 @@ const trackFor = (
 const asArray = (tracks: BaseItemDto | BaseItemDto[]) =>
   Array.isArray(tracks) ? tracks : [tracks];
 
-/** Adding, removing, moving and jumping within the phone's queue. */
 export function useQueueEdits(
   { core, api, userId, preferLocalAudio, state, setState }: MusicEnv,
   playerReadyForControl: () => Promise<boolean>,

@@ -11,10 +11,8 @@ import { logSeerrClearFailure } from "./signInErrors";
 import type { SessionEnv } from "./types";
 
 /**
- * The teardown shared by sign-out and a revoked token, so the two cannot drift
- * (an expiry that kept plugin or Seerr state would hand it to the next user),
- * and the interceptor that runs it on the first 401 of an authenticated api.
- * Saved credentials stay, for a quick sign-in again.
+ * The teardown shared by sign-out and a revoked token, so the two cannot drift,
+ * and the interceptor that runs it on the first 401. Saved credentials stay.
  */
 export function useSessionExpiry(
   { api, setApi, setUser, queryClient }: SessionEnv,
@@ -28,8 +26,7 @@ export function useSessionExpiry(
     const jellyfinUrl = storage.getString("serverUrl");
     const jellyfinUserId = store.get(userAtom)?.Id;
 
-    // Synchronous teardown first, so a late Seerr cleanup (the user may be
-    // signing in again) finds the session already gone.
+    // Synchronous first, so a late Seerr cleanup finds the session gone.
     storage.remove("token");
     storage.remove("user");
     storage.remove("REACT_QUERY_OFFLINE_CACHE");

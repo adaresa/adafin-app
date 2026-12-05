@@ -37,8 +37,7 @@ export const SeerrSettings = () => {
   const [user] = useAtom(userAtom);
   const [api] = useAtom(apiAtom);
   const { settings, updateSettings, pluginSettings } = useSettings();
-  // Only the server URL is admin-lockable — the password stays editable so
-  // the user can still sign in to the admin-pinned Seerr server.
+  // Only the URL is lockable: the user can still sign in to the pinned server.
   const urlLocked = pluginSettings?.seerrServerUrl?.locked === true;
   const apiKeyLocked = pluginSettings?.seerrApiKey?.locked === true;
 
@@ -49,10 +48,8 @@ export const SeerrSettings = () => {
     settings?.seerrApiKey ?? "",
   );
 
-  // The stored key can change after mount (plugin settings load async, and a
-  // login rewrites it). Keep the field in sync so what's on screen is always
-  // the key that a password login would clear — otherwise a stored key could
-  // be wiped invisibly behind an empty-looking input.
+  // The stored key changes after mount (plugin settings, a login). Keep the field
+  // in sync so a password login never clears a key the input does not show.
   useEffect(() => {
     setSeerrApiKeyInput(settings?.seerrApiKey ?? "");
   }, [settings?.seerrApiKey]);
@@ -63,8 +60,7 @@ export const SeerrSettings = () => {
   const [resolvedUrl, setResolvedUrl] = useState<string | undefined>(
     settings?.seerrServerUrl ?? undefined,
   );
-  // Kept through the next attempt, unlike the mutation's own error, so the
-  // password field does not vanish while that attempt runs.
+  // Kept through the next attempt so the password field does not vanish.
   const [signInFailed, setSignInFailed] = useState(false);
 
   const { headers: customHeaders, resolveOptions } =
@@ -72,18 +68,13 @@ export const SeerrSettings = () => {
 
   const loginToSeerrMutation = useMutation({
     mutationFn: async () => {
-      // Everything thrown in this mutation is a user-facing outcome of what
-      // they typed (or didn't), surfaced by onError's toast.
       if (!user?.Name)
         throw markExpectedError(
           new Error("Missing required information for login"),
         );
 
-      // When the URL is admin-pinned, target that server directly. Otherwise
-      // trust resolvedUrl only while it matches the field (the field adopts
-      // the canonical URL after a successful resolve); any other input is
-      // resolved fresh here, so tapping Login right after editing can never
-      // silently target the previous server.
+      // Unless pinned, trust resolvedUrl only while it matches the field, so Login
+      // right after an edit never targets the previous server.
       let finalUrl = "";
       if (urlLocked) {
         finalUrl = settings?.seerrServerUrl ?? "";
@@ -99,8 +90,6 @@ export const SeerrSettings = () => {
       }
       if (!finalUrl) throw markExpectedError(new Error("Missing server url"));
 
-      // An API key signs in via the Seerr account linked to the Jellyfin user
-      // — no password involved. Falls back to the classic password login.
       const apiKey = apiKeyLocked
         ? settings?.seerrApiKey
         : seerrApiKeyInput.trim() || undefined;
@@ -113,9 +102,8 @@ export const SeerrSettings = () => {
       const startedFor = user.Id;
       const stillCurrent = () => store.get(userAtom)?.Id === startedFor;
 
-      // Quick Connect before either credential: it needs neither, and when it
-      // opens a session there is no reason for a key or a password to be on
-      // this device at all.
+      // Quick Connect first: when it opens a session no key or password needs
+      // to be on this device.
       if (api) {
         const quickConnected = await signInWithQuickConnect(
           seerrTempApi,
@@ -126,14 +114,13 @@ export const SeerrSettings = () => {
           return {
             user: quickConnected,
             url: finalUrl,
-            // A key the plugin locked stays the plugin's to manage. One typed
-            // here is dropped, because nothing reads it any more.
+            // A key the plugin locked stays the plugin's. One typed here is dropped.
             apiKey: apiKeyLocked ? apiKey : undefined,
           };
       }
 
-      // Neither credential for an account that has since been left: replayed
-      // now, it would sign the next user in as the previous one.
+      // Replayed for an account since left, it would sign the next user in as
+      // the previous one.
       if (!stillCurrent())
         throw markExpectedError(new Error("Signed-in account changed"));
 
@@ -146,12 +133,8 @@ export const SeerrSettings = () => {
         return { user: loggedInUser, url: finalUrl, apiKey };
       }
 
-      // The form did not ask for a password and Quick Connect did not sign
-      // in. Seerr hands the password to Jellyfin as a login for the user's
-      // own account, so the empty one would be a failed login there, counted
-      // towards the account's lockout. Failing here brings the field up
-      // instead. Once it is on screen an empty password is sent as typed: a
-      // Jellyfin account can have none.
+      // An empty password would be a failed Jellyfin login, counted towards the
+      // lockout, so the field comes up instead. Once shown, it is sent as typed.
       if (!seerrPassword && !askPassword)
         throw markExpectedError(new Error("Password needed"));
 
@@ -176,9 +159,8 @@ export const SeerrSettings = () => {
     },
   });
 
-  // Signing in tries Quick Connect first: on a server that has it, neither
-  // the password nor the key that stands in for it is read, so the form does
-  // not ask for them.
+  // Quick Connect needs neither the password nor the key, so the form does not
+  // ask for them on a server that has it.
   const { data: quickConnectEnabled } = useQuery({
     queryKey: ["jellyfin", "quickConnectEnabled", api?.basePath],
     queryFn: async () => (api ? isQuickConnectEnabled(api) : false),
@@ -237,8 +219,7 @@ export const SeerrSettings = () => {
               />
             </ListGroup>
 
-            {/* Only meaningful when the plugin supplies the URL — that is the
-                only case in which the password is stored at all. */}
+            {/* Only with a plugin URL is the password stored at all. */}
             {pluginSettings?.seerrServerUrl?.value ? (
               <ListGroup
                 className='mt-4'
@@ -256,8 +237,7 @@ export const SeerrSettings = () => {
                     value={settings?.autoLoginSeerr !== false}
                     onValueChange={(value) => {
                       updateSettings({ autoLoginSeerr: value });
-                      // Opting out also forgets the already-stored password —
-                      // the flag alone would leave the secret on the device.
+                      // Opting out also forgets the stored password.
                       const jellyfinUrl = storage.getString("serverUrl");
                       if (!value && jellyfinUrl && user?.Id) {
                         deleteSeerrPassword(jellyfinUrl, user.Id).catch((e) =>

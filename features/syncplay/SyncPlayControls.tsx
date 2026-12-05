@@ -17,19 +17,12 @@ import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { SyncPlaySheetGroup, SyncPlaySheetRow } from "./SyncPlaySheetRow";
 
 interface Props {
-  /** The videos behind the queue, by media id. */
   items: Record<string, BaseItemDto>;
-  /** Closes the sheet once the player takes over. */
   onClose?: () => void;
 }
 
-/**
- * What the group is doing and how: the video it is on with the way back into
- * the player, or the button that starts its queue, and the modes below. The
- * TV sheet (TVSyncPlaySheet) and the native players' queue sheets
- * (SyncPlayQueueView.swift, SyncPlayQueueSheet.kt) show the same controls:
- * keep them in step.
- */
+// The group's current video or the button that starts its queue, and the modes. TVSyncPlaySheet,
+// SyncPlayQueueView.swift and SyncPlayQueueSheet.kt show the same controls: keep them in step.
 export function SyncPlayPlayback({ items, onClose }: Props) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
@@ -158,7 +151,6 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
   );
 }
 
-/** Repeat, shuffle and whether the group waits for this device. */
 export function SyncPlayOptions() {
   const { t } = useTranslation();
   const sync = useSyncPlay();
@@ -187,8 +179,7 @@ export function SyncPlayOptions() {
 
   return (
     <SyncPlaySheetGroup>
-      {/* A press steps to the next mode: a menu here would, on Android, be
-          a second sheet on top of this one. */}
+      {/* A press steps the mode: a menu would be a second sheet on Android. */}
       <SyncPlaySheetRow
         testID='syncplay-repeat'
         icon='repeat'

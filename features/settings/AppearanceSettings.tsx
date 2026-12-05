@@ -45,9 +45,8 @@ export const AppearanceSettings: React.FC = () => {
             }
           />
         </ListItem>
-        {/* The switch tracks the native view rather than a platform: it is
-            the only way back once the carousel's own menu turns it off, so it
-            has to be offered wherever the carousel can render. */}
+        {/* Offered wherever the carousel can render: it is the only way back once
+            the carousel's own menu turns it off. */}
         {isHeroCarouselAvailable() && (
           <ListItem
             title={t("home.settings.appearance.show_hero_carousel")}
@@ -76,8 +75,7 @@ export const AppearanceSettings: React.FC = () => {
             }
           />
         </ListItem>
-        {/* Adafin: no "Show upcoming on Home" on the phone; its Home has no
-          Upcoming row (M10). TV's Home keeps it, set in its own settings. */}
+        {/* No "Show upcoming on Home" on the phone: its Home has no Upcoming row. */}
         <ListItem
           title={t("home.settings.appearance.use_episode_images_next_up")}
           subtitle={t(

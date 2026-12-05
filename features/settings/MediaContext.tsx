@@ -27,11 +27,7 @@ export const useMedia = () => {
   return context;
 };
 
-/**
- * Context wrapper over {@link useMediaPreferences} for the mobile settings
- * screens. The sync itself lives in the hook so the TV settings screen — which
- * has no provider — shares one implementation instead of a second copy.
- */
+// The sync lives in the hook so the TV settings, with no provider, share it.
 export const MediaProvider = ({ children }: { children: ReactNode }) => {
   const api = useAtomValue(apiAtom);
   const {

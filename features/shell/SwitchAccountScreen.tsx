@@ -12,12 +12,8 @@ import type { SavedServer } from "@/utils/secureCredentials";
 const HOME_HREF = "/(auth)/(tabs)/(home)" as const;
 
 /**
- * Switch user or server, from the account sheet: the saved servers and their
- * saved accounts, as the sign-in screen lists them (upstream's
- * PreviousServersList, PIN and password prompts included). A saved account is
- * signed in to directly, as the TV's user switch does, so the account being
- * left keeps its saved sign-in. A server with no saved account, or adding an
- * account, needs the sign-in screen: that signs out first, after asking.
+ * A saved account is signed in to directly, so the account left keeps its
+ * saved sign-in. Anything else needs the sign-in screen, which signs out first.
  */
 export function SwitchAccountScreen() {
   const { t } = useTranslation();
@@ -41,8 +37,6 @@ export function SwitchAccountScreen() {
           style: "destructive",
           onPress: async () => {
             await logout();
-            // The sign-in screen opens on this server, as when it is picked
-            // there.
             await setServer({ address: server.address });
           },
         },

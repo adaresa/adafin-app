@@ -47,12 +47,10 @@ type ScreenState =
 
 type ExpoCameraModule = typeof import("expo-camera");
 
-// Adafin: expo-camera is not linked while TV QR sign-in is off
-// (constants/Features.ts); the screen then offers only typing the code.
+// expo-camera is not linked while TV QR sign-in is off; then the code is typed.
 const ExpoCamera: ExpoCameraModule | null =
   Platform.isTV || !ADAFIN_FEATURES.tvQrSignIn ? null : require("expo-camera");
 
-/** A server address as shown on screen: no credentials, no scheme. */
 const serverLabel = (url: string) =>
   stripUrlCredentials(url).replace(/^https?:\/\//i, "");
 
@@ -60,12 +58,7 @@ const serverLabel = (url: string) =>
 const sameServerId = (a: string, b: string) =>
   a.replace(/-/g, "").toLowerCase() === b.replace(/-/g, "").toLowerCase();
 
-/**
- * Signs a TV in with this phone's session. The TV shows a Quick Connect code,
- * and a QR code that carries it; this screen reads the code, or takes it
- * typed, and approves it on the phone's own server. No password leaves the
- * phone.
- */
+/** Approves a TV's Quick Connect code with this phone's session. */
 export const CompanionLoginScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -78,8 +71,8 @@ export const CompanionLoginScreen: React.FC = () => {
   const [code, setCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const authorizingRef = useRef(false);
-  // A new id each time the screen opens: Fabric reuses a text input's native
-  // view and sets the id on it again only when the id changed.
+  // Fabric reuses a text input's native view and sets the id again only
+  // when it changed.
   const instanceId = useId();
   const toolbarId = `${NO_KEYBOARD_TOOLBAR}-${instanceId}`;
   // The home stack draws a transparent header over the screen on iOS.
@@ -88,8 +81,7 @@ export const CompanionLoginScreen: React.FC = () => {
 
   const server = serverLabel(api?.basePath ?? "");
 
-  // Asks only when the system still can: a refused permission answers false
-  // without showing anything.
+  // A refused permission answers false without asking again.
   const cameraAllowed = useCallback(async () => {
     if (!ExpoCamera) return false;
     const { Camera } = ExpoCamera;
@@ -98,13 +90,11 @@ export const CompanionLoginScreen: React.FC = () => {
       if (current.granted || !current.canAskAgain) return current.granted;
       return (await Camera.requestCameraPermissionsAsync()).granted;
     } catch {
-      // No answer about the camera reads as no camera.
       return false;
     }
   }, []);
 
-  // Only a refusal changes the screen here: someone who already went on to
-  // type the code stays where they are.
+  // Someone who already went on to type the code stays there.
   useEffect(() => {
     if (!ExpoCamera) return;
     void cameraAllowed().then((allowed) => {
@@ -130,15 +120,13 @@ export const CompanionLoginScreen: React.FC = () => {
         showError(t("companion_login.error_invalid_qr"));
         return;
       }
-      // An older TV waits for a password over the network, which this app no
-      // longer sends: it has to be updated to sign in this way.
+      // An older TV waits for a password over the network, which is never sent.
       if (scanned.kind === "legacy") {
         showError(t("companion_login.error_old_tv"));
         return;
       }
-      // Only the id is compared: the TV may reach the server through another
-      // address than this phone, and the address in the QR code is never
-      // contacted.
+      // Only the id: the TV may reach the server through another address,
+      // and the QR code's address is never contacted.
       if (
         scanned.serverId &&
         user?.ServerId &&
@@ -164,22 +152,19 @@ export const CompanionLoginScreen: React.FC = () => {
       return;
     }
 
-    // One approval at a time: a second one of the same code comes back as a
-    // 500 and would turn a success into an error on screen.
+    // A second approval of the same code answers 500.
     if (authorizingRef.current) return;
     authorizingRef.current = true;
     setScreenState("authorizing");
     try {
-      // Checked first: with Quick Connect off, Jellyfin answers the approval
-      // with a 401, which the session handling takes for an expired token.
+      // With Quick Connect off the approval answers 401, which the session
+      // handling takes for an expired token.
       if (!(await isQuickConnectEnabled(api))) {
         showError(
           t("companion_login.error_quick_connect_disabled", { server }),
         );
         return;
       }
-      // Approved on the phone's server: a TV on another server never sees it,
-      // and the server answers that it does not know the code.
       const result = await approveQuickConnectCode(api, trimmed);
       if (result === "approved") {
         setScreenState("success");
@@ -204,8 +189,7 @@ export const CompanionLoginScreen: React.FC = () => {
     }
   }, [api, code, server, showError, t]);
 
-  // Back to the camera through the permission again, so a refused one shows
-  // the permission screen instead of a camera that stays black.
+  // Through the permission again, so a refused one never shows a black camera.
   const handleScanAgain = useCallback(async () => {
     setCode("");
     setErrorMessage(null);
@@ -345,9 +329,8 @@ export const CompanionLoginScreen: React.FC = () => {
       >
         <ScrollView
           testID='pairing-approval'
-          // The header's height on both sides keeps the card mid-screen, as on
-          // every other step, and the title below the header when the keyboard
-          // is up. An automatic inset pushed the card down by that height.
+          // The header's height on both sides keeps the card mid-screen and
+          // the title below the header with the keyboard up.
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: "center",
@@ -375,8 +358,6 @@ export const CompanionLoginScreen: React.FC = () => {
                 value={code}
                 onChangeText={setCode}
                 inBottomSheet={false}
-                // Authorize stays in reach above the keyboard, so the number
-                // pad needs no toolbar of its own.
                 inputAccessoryViewID={toolbarId}
                 onSubmitEditing={handleAuthorize}
                 autoFocus
@@ -429,7 +410,6 @@ export const CompanionLoginScreen: React.FC = () => {
 
   return (
     <View className='flex-1 bg-black items-center justify-center'>
-      {/* Camera full screen */}
       <CameraView
         style={{
           position: "absolute",
@@ -444,10 +424,8 @@ export const CompanionLoginScreen: React.FC = () => {
         }}
       />
 
-      {/* Dark overlay */}
       <View className='absolute inset-0 bg-black/60' />
 
-      {/* Center scan area */}
       <View className='items-center'>
         <View className='h-[250px] w-[250px] rounded-2xl border-2 border-white/80' />
 

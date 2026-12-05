@@ -2,7 +2,6 @@ import { TVPasswordEntryModal } from "@/features/sign-in/TVPasswordEntryModal";
 import { TVPINEntryModal } from "@/features/sign-in/TVPINEntryModal";
 import type { TVAccountSwitch } from "./useTVAccountSwitch";
 
-/** The PIN and password prompts of a switch to a protected account. */
 export function TVAccountSwitchPrompts({ state }: { state: TVAccountSwitch }) {
   return (
     <>

@@ -9,8 +9,7 @@ import type {
   SavedServer,
   SavedServerAccount,
 } from "@/utils/secureCredentials";
-import { TVAddIcon } from "./TVAddIcon";
-import { TVBackIcon } from "./TVBackIcon";
+import { TVCircleIcon } from "./TVCircleIcon";
 import { TVUserIcon } from "./TVUserIcon";
 
 interface TVUserSelectionScreenProps {
@@ -59,7 +58,6 @@ export const TVUserSelectionScreen: React.FC<TVUserSelectionScreenProps> = ({
           paddingHorizontal: scaleSize(60),
         }}
       >
-        {/* Server Info Header */}
         <View style={{ marginBottom: scaleSize(48), alignItems: "center" }}>
           <Text
             style={{
@@ -97,7 +95,6 @@ export const TVUserSelectionScreen: React.FC<TVUserSelectionScreenProps> = ({
           </Text>
         </View>
 
-        {/* User Icons Grid with Back and Add buttons */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -107,14 +104,13 @@ export const TVUserSelectionScreen: React.FC<TVUserSelectionScreenProps> = ({
           }}
           style={{ overflow: "visible" }}
         >
-          {/* Back/Change Server Button (left) */}
-          <TVBackIcon
+          <TVCircleIcon
+            icon='arrow-back'
             label={t("server.change_server")}
             onPress={onChangeServer}
             disabled={disabled}
           />
 
-          {/* User Icons */}
           {accounts.map((account, index) => (
             <TVUserIcon
               key={account.userId}
@@ -129,8 +125,8 @@ export const TVUserSelectionScreen: React.FC<TVUserSelectionScreenProps> = ({
             />
           ))}
 
-          {/* Add User Button (right) */}
-          <TVAddIcon
+          <TVCircleIcon
+            icon='add'
             label={t("login.add_user")}
             onPress={onAddUser}
             hasTVPreferredFocus={!hasAccounts}

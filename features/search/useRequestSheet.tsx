@@ -18,22 +18,13 @@ import { RequestSheet, type RequestTarget } from "./RequestSheet";
 /** TMDB's poster size the full Seerr page is handed. */
 const DETAIL_POSTER_SIZE = "w600_and_h900_bestv2";
 
-/** Where a title the library holds opens: its detail page. */
 export const libraryHref = (jellyfinId: string, mediaType: MediaType): Href =>
   mediaType === MediaType.TV
     ? { pathname: "/series/[id]", params: { id: jellyfinId } }
     : { pathname: "/items/page", params: { id: jellyfinId } };
 
-/**
- * The request sheet of a screen: `open(target)` shows it, and `sheet` is the
- * element the screen renders once. A sheet of its own rather than the global
- * one: that one dismisses a sheet that is already down when it is closed from
- * inside, which leaves gorhom unable to present it again; `useSheetOpenState`
- * only dismisses a sheet it presented. Its ways out push in the tab it
- * was opened in (Search's, a show's page in Home or Watch), or in Search's
- * from a tab without the Seerr pages: the title's page in the library, or
- * the full Seerr page.
- */
+// Its own sheet, not the global one: that one dismisses a sheet already down
+// when closed from inside, which leaves gorhom unable to present it again.
 export const useRequestSheet = () => {
   const [target, setTarget] = useState<RequestTarget>();
   const open = useCallback((next: RequestTarget) => setTarget(next), []);

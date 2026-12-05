@@ -25,10 +25,7 @@ interface TVSaveAccountModalProps {
   onClose: () => void;
   onSave: (securityType: AccountSecurityType, pinCode?: string) => void;
   username: string;
-  /**
-   * Off when no password is known to work for the account, as after a Quick
-   * Connect sign-in: an account that signs in through single sign-on has none.
-   */
+  /** Off after Quick Connect: an account that signs in through SSO has no password. */
   allowPassword?: boolean;
 }
 
@@ -60,7 +57,6 @@ const SECURITY_OPTIONS: SecurityOption[] = [
   },
 ];
 
-// Custom Save Button with TV focus
 const TVSaveButton: React.FC<{
   onPress: () => void;
   label: string;
@@ -118,7 +114,6 @@ const TVSaveButton: React.FC<{
   );
 };
 
-// Back Button for PIN step
 const TVBackButton: React.FC<{
   onPress: () => void;
   label: string;
@@ -184,7 +179,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
   const [pinError, setPinError] = useState<string | null>(null);
   const pinInputRef = useRef<TVPinInputRef>(null);
 
-  // Use useState for focus tracking (per TV focus guide)
   const [firstCardRef, setFirstCardRef] = useState<ViewInstance | null>(null);
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -192,7 +186,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      // Reset state when opening
       setStep("select");
       setSelectedType("none");
       setPinCode("");
@@ -226,7 +219,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
     setIsReady(false);
   }, [visible]);
 
-  // Focus the first card when ready
   useEffect(() => {
     if (isReady && firstCardRef && step === "select") {
       const timer = setTimeout(() => {
@@ -252,7 +244,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
       setPinCode("");
       setPinError(null);
     } else {
-      // For "none" or "password", save immediately
       onSave(type);
       resetAndClose();
     }
@@ -301,7 +292,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
             testID='tv-save-account-panel'
             style={[styles.content, tvSheetBacking()]}
           >
-            {/* Header */}
             <View style={styles.header}>
               <Text style={[styles.title, { fontSize: typography.body }]}>
                 {t("save_account.title")}
@@ -312,7 +302,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
             </View>
 
             {step === "select" ? (
-              // Security selection step
               <>
                 <Text
                   style={[
@@ -348,7 +337,6 @@ export const TVSaveAccountModal: React.FC<TVSaveAccountModalProps> = ({
                 )}
               </>
             ) : (
-              // PIN entry step
               <>
                 <Text
                   style={[

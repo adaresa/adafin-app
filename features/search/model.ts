@@ -1,9 +1,3 @@
-/**
- * Search's results as data (design brief §2, M13): how a title ranks against
- * what was typed, how Jellyfin's per-kind answers merge into Watch's list,
- * the bridge's series into Read's, and which of Seerr's results count as "not
- * in your library". Pure, so the order is tested without a server.
- */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
@@ -14,13 +8,9 @@ import {
   type TvResult,
 } from "@/features/seerr/types";
 
-/** What the scope chips choose. */
 export type SearchScope = "all" | "watch" | "read";
 
-/**
- * A title for comparing: lower case, accents and punctuation gone, spaces
- * single. "Amélie!" and "amelie" are the same word to someone typing.
- */
+// "Amélie!" and "amelie" are the same word to someone typing.
 export const normalizeTitle = (text: string): string =>
   text
     .normalize("NFD")
@@ -29,15 +19,12 @@ export const normalizeTitle = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** How well a title answers the query; lower is better. */
 export enum MatchRank {
   Exact = 0,
   Prefix = 1,
   WordPrefix = 2,
   Contains = 3,
-  /** Every word typed is in the title, in any order. */
   AllWords = 4,
-  /** The server found it on something else: an original title, a tag. */
   Other = 5,
 }
 
@@ -54,10 +41,7 @@ export const matchRank = (title: string, query: string): MatchRank => {
   return MatchRank.Other;
 };
 
-/**
- * `items` by how well their title matches, keeping the source's order among
- * equals: Jellyfin's own relevance, which knows more than the title.
- */
+// Stable: among equals the source's order (Jellyfin's relevance) is kept.
 export const rankByTitle = <T>(
   items: readonly T[],
   titleOf: (item: T) => string,
@@ -79,17 +63,12 @@ export interface WatchAnswers {
 }
 
 export interface WatchResults {
-  /** Films and shows in one list, best match first. */
   titles: BaseItemDto[];
   episodes: BaseItemDto[];
 }
 
-/**
- * Watch's results: films and shows ranked together (a title is a title,
- * whichever kind), each list's own order kept among equal matches, films
- * before shows at the same rank and place; episodes apart, ranked by their
- * own name, then their show's. An item in two answers appears once.
- */
+// Films and shows ranked together, films first at equal rank and place,
+// episodes apart. An item in two answers appears once.
 export const mergeWatch = (
   answers: WatchAnswers,
   query: string,
@@ -129,7 +108,6 @@ export const mergeWatch = (
   };
 };
 
-/** Whether `title` holds every word of `query` (empty never matches). */
 export const hasAllWords = (title: string, query: string): boolean => {
   const words = normalizeTitle(query).split(" ").filter(Boolean);
   if (words.length === 0) return false;
@@ -137,11 +115,7 @@ export const hasAllWords = (title: string, query: string): boolean => {
   return words.every((word) => hay.includes(word));
 };
 
-/**
- * Read's results: the bridge's series whose title holds every word typed,
- * best match first, the library's A to Z among equals. The library is on the
- * device already, so this is instant and needs no request.
- */
+// Every word typed, best match first, A to Z among equals.
 export const searchSeries = (
   series: readonly LibrarySeries[],
   query: string,
@@ -164,13 +138,8 @@ export const seerrTitleName = (result: SeerrTitle): string =>
     ? (result as MovieResult).title
     : (result as TvResult).name) ?? "";
 
-/**
- * Seerr's results worth offering to add: films and shows (no people) the
- * library does not hold in full. A title Seerr reports available, or whose
- * Jellyfin id is among the library's own results, is already in Watch; a
- * partly available show stays, for its missing seasons. Seerr's order is
- * kept (its popularity), each title once.
- */
+// Films and shows the library lacks in full; a partly available show stays
+// for its missing seasons. Seerr's order (popularity) is kept.
 export const notInLibrary = (
   results: readonly Results[] | undefined,
   libraryIds: ReadonlySet<string>,
@@ -194,7 +163,6 @@ export const notInLibrary = (
   return out;
 };
 
-/** Which result sections a scope shows. */
 export const scopeShows = (
   scope: SearchScope,
 ): { watch: boolean; read: boolean } => ({

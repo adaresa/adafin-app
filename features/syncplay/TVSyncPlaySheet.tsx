@@ -27,7 +27,6 @@ interface Card {
   key: string;
   label: string;
   sublabel?: string;
-  /** A mode that is on. */
   selected?: boolean;
   /** False dims the card. It stays focusable: see `press`. */
   usable?: boolean;
@@ -36,14 +35,10 @@ interface Card {
 
 interface Props {
   seed: SyncPlaySeed | null;
-  /** Dismisses the route that shows the sheet. */
   onClose: () => void;
 }
 
-/**
- * SyncPlay on TV: what the phone sheet (SyncPlayPanel) offers, as rows of
- * cards for a remote. The queue is not here; the player has it.
- */
+/** SyncPlay on TV: the phone sheet's actions as card rows for a remote. The player has the queue. */
 export function TVSyncPlaySheet({ seed, onClose }: Props) {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
@@ -109,8 +104,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
 
   const playbackRow: Card[] = playing
     ? [
-        // Only while the player is closed, which on TV is whenever this
-        // sheet can be opened at all.
+        // Only while the player is closed, which on TV is always while this sheet is open.
         ...(sync.watching
           ? []
           : [
@@ -212,8 +206,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
   const rows = (showingGroup ? groupRows : listRows).filter(
     (row) => row.length > 0,
   );
-  // The cards of one view are gone in the next, and focus with them: each
-  // view takes it to its first card.
+  // Each view's cards replace the last ones, so each view takes focus to its first card.
   const view = showingGroup ? `group-${group.GroupId}` : group ? "switch" : "";
   useEffect(() => {
     const timer = setTimeout(
@@ -223,8 +216,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
     return () => clearTimeout(timer);
   }, [view]);
 
-  // A card that cannot act right now keeps its focus and does nothing: a
-  // disabled one would hand focus to whatever the engine finds nearest.
+  // A card that cannot act keeps focus and does nothing; a disabled one would hand it to the nearest.
   const press = (card: Card) => () => {
     if (card.usable !== false && !busy) card.onPress();
   };
@@ -291,8 +283,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
 
       <View key={view}>
         {rows.map((row, rowIndex) => (
-          // The row is as wide as the sheet, so a move up or down from any
-          // card reaches it, however few cards it has.
+          // As wide as the sheet, so up or down from any card reaches it.
           <TVFocusGuideView key={row[0].key} autoFocus style={styles.row}>
             <ScrollView
               horizontal

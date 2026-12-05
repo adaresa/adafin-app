@@ -14,7 +14,6 @@ import { ACCOUNT_HREF } from "./routes";
 /** The avatar's drawn circle; HeaderButton's hit slop makes the target 44. */
 const ACCOUNT_AVATAR_SIZE = 30;
 
-/** The signed-in user's picture, or null when they have none. */
 const useAccountImageUrl = (width: number) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -27,7 +26,6 @@ const useAccountImageUrl = (width: number) => {
   });
 };
 
-/** The user's picture in a circle, or the person glyph on surface2. */
 export function AccountAvatar({ size }: { size: number }) {
   const uri = useAccountImageUrl(Math.round(size * 3));
   return (
@@ -51,10 +49,6 @@ export function AccountAvatar({ size }: { size: number }) {
   );
 }
 
-/**
- * The avatar at the top right of a tab root (design brief §2.1, mockup A):
- * opens the account sheet, which replaces the More tab.
- */
 export function AccountButton() {
   const { t } = useTranslation();
   const router = useRouter();

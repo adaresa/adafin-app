@@ -12,12 +12,8 @@ interface Props {
   onSelect: (tab: LibraryTab) => void;
 }
 
-/**
- * The TV counterpart of `LibraryTabs`. A tab is selected by pressing it, not
- * by focusing it, so walking across the row does not reload the grid at every
- * step. No button asks for the initial focus: the row mounts once its counts
- * have answered, and would pull the focus away from wherever it is by then.
- */
+// Selected on press, not focus, so walking the row does not reload the grid. No initial
+// focus: the row mounts once its counts answer, and would pull the focus away.
 export const TVLibraryTabs: React.FC<Props> = ({
   tabs,
   activeTab,

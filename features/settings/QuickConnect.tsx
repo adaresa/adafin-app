@@ -13,8 +13,7 @@ import { useAtom } from "jotai";
 import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-// React Native's Pressable rather than the gesture handler's: it takes the
-// touch, so a paste does not also reach the area that closes the keyboard.
+// RN's Pressable takes the touch, so a paste does not also close the keyboard.
 import {
   AccessibilityInfo,
   Alert,
@@ -40,11 +39,9 @@ import { PlatformDropdown } from "../../components/PlatformDropdown";
 
 interface Props extends ViewProps {}
 
-/** Jellyfin's Quick Connect codes are six digits. */
 const CODE_LENGTH = 6;
 
-// The share of the window the sheet opens at on iOS. The user row an
-// administrator gets does not fit above the keyboard in the smaller one.
+// The admin's user row does not fit above the keyboard in a smaller sheet.
 const SHEET_SNAP_POINT = "40%";
 const SHEET_SNAP_POINT_WITH_USER_PICKER = "50%";
 
@@ -57,17 +54,14 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
   const [user] = useAtom(userAtom);
   const [quickConnectCode, setQuickConnectCode] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string>();
-  // Why the last code did not go through, shown under the cells.
   const [error, setError] = useState<string | null>(null);
   const [authorizing, setAuthorizing] = useState(false);
-  // A ref as well as the state: a paste and the last digit can land in the
-  // same render, and only one request may go out.
+  // A paste and the last digit can land in the same render, and only one
+  // request may go out.
   const authorizingRef = useRef(false);
-  // The first complete code goes by itself. Once one has failed, the next goes
-  // when Authorize is pressed, so a code being fixed is not sent half done.
+  // Once a code has failed, the next one waits for Authorize.
   const [sendsByItself, setSendsByItself] = useState(true);
-  // Numbers each attempt: an answer that comes back after the sheet was
-  // opened again, or after a newer attempt, is left alone.
+  // An answer for an older attempt or sheet is left alone.
   const attemptRef = useRef(0);
   // Cancels the approval of an attempt the sheet was opened again over.
   const controllerRef = useRef<AbortController | null>(null);
@@ -80,17 +74,14 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
 
   const isAdmin = !isTv && !!user?.Policy?.IsAdministrator;
 
-  // Same key and shape as the other consumers of the server info. Whatever
-  // the cache holds will do, since a server does not go back below 10.9, and
-  // asking again would be worse than useless: a refetch that fails marks the
-  // shared query as errored, which useMediaPreferences reads as not ready.
+  // Same key and shape as the other consumers, without refetching: a failed
+  // refetch marks the shared query errored, which useMediaPreferences reads as not ready.
   const serverVersion = useServerVersion({
     enabled: isAdmin,
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-  // An unknown version counts as an old one: the code is then approved for
-  // the signed-in user, as it always was.
+  // An unknown version counts as an old one.
   const canAuthorizeOthers =
     isAdmin && supportsQuickConnectForOtherUsers(serverVersion);
 
@@ -106,7 +97,6 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
     gcTime: 0,
   });
 
-  // Nothing to pick from on a server whose only enabled account is this one.
   const showUserPicker =
     canAuthorizeOthers && users.some((u) => u.Id !== user?.Id);
 
@@ -114,16 +104,14 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
     ? users.find((u) => u.Id === selectedUserId)
     : undefined;
 
-  // Somebody was picked and has since left the list. That never falls back
-  // to the administrator: a code meant for another user would sign their
-  // device in as an admin, and a request without a user id does just that.
+  // Never falls back to the administrator: a request without a user id signs
+  // the other device in as the admin.
   const isPickUnavailable = selectedUserId !== undefined && !pickedUser;
 
   const targetUser = selectedUserId === undefined ? user : pickedUser;
 
-  // With a user to pick, a complete code waits for Authorize: one that went
-  // by itself on its last digit would be approved for the administrator
-  // before they had picked whose device it is.
+  // With a user to pick, a complete code waits for Authorize, so it is not
+  // approved for the administrator first.
   const sendsOnLastDigit = sendsByItself && !showUserPicker;
 
   const snapPoints = useMemo(() => {
@@ -142,7 +130,6 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
           label: u.Name ?? "",
           value: u.Id,
           selected: u.Id === targetUser?.Id,
-          // Their own row is no pick at all: it is what the sheet starts on.
           onPress: () =>
             setSelectedUserId(u.Id === user?.Id ? undefined : u.Id),
         })),
@@ -184,8 +171,7 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
       authorizingRef.current = true;
       setAuthorizing(true);
       setError(null);
-      // The reason shows under the cells, the code stays for a fix, and
-      // Authorize sends the next one. Read out too: there is no dialog.
+      // Read out too: there is no dialog.
       const fail = (message: string) => {
         if (!current()) return;
         errorHapticFeedback();
@@ -199,15 +185,13 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
           setSelectedUserId(undefined);
           return;
         }
-        // Checked first: Jellyfin answers an approval with a 401 while Quick
-        // Connect is off, and the session handling takes any 401 for an
-        // expired token and signs the user out.
+        // Checked first: with Quick Connect off Jellyfin answers a 401, which signs
+        // the user out.
         if (!(await isQuickConnectEnabled(api))) {
           fail(t("home.settings.quick_connect.disabled"));
           return;
         }
-        // The sheet may have been opened again during the check: an attempt
-        // it left behind sends no approval.
+        // The sheet may have been opened again during the check.
         if (!current()) return;
         const res = await getAuthenticationApi(api).authorizeQuickConnect(
           { code, userId: targetUser?.Id },
@@ -264,23 +248,20 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
   );
 
   const pasteCode = useCallback(async () => {
-    // Builds without the expo-clipboard native module: probe first (no-op).
+    // Builds without the expo-clipboard native module.
     if (!requireOptionalNativeModule("ExpoClipboard")) return;
     const Clipboard: typeof import("expo-clipboard") = require("expo-clipboard");
     const text = (await Clipboard.getStringAsync()) || "";
     const digits = text.replace(/\D/g, "");
     if (!digits) return;
-    // Only a pasted code goes by itself: six digits pulled out of any other
-    // text fill the cells and wait to be checked.
+    // Only a pasted code goes by itself.
     const isCode = new RegExp(`^\\d{${CODE_LENGTH}}$`).test(
       text.replace(/\s/g, ""),
     );
     handleCodeChange(digits.slice(0, CODE_LENGTH), isCode && sendsOnLastDigit);
   }, [handleCodeChange, sendsOnLastDigit]);
 
-  // Opening the sheet starts over: an attempt still running belongs to the
-  // sheet that was closed, and so does the user it was for. Approving for
-  // someone else is a choice made each time.
+  // Opening the sheet starts over, the picked user included.
   const openSheet = useCallback(() => {
     controllerRef.current?.abort();
     attemptRef.current++;
@@ -328,14 +309,13 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
                   {t("home.settings.quick_connect.quick_connect_title")}
                 </Text>
               </View>
-              {/* Spaced with styles: a release build drops the space-y classes. */}
+              {/* A release build drops the space-y classes. */}
               <View style={{ gap: 16 }}>
                 {showUserPicker && (
                   <View
                     className='flex flex-col'
-                    // On Android the options open as a second sheet, and a
-                    // sheet only rises above a keyboard its own input raised:
-                    // the one the code field keeps up would cover it.
+                    // On Android the options open as a second sheet, which the code field's
+                    // keyboard would cover.
                     onTouchStart={
                       isAndroid ? () => Keyboard.dismiss() : undefined
                     }

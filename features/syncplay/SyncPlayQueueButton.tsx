@@ -14,21 +14,13 @@ interface Props {
   items: (BaseItemDto | null | undefined)[];
   /** Round like the buttons beside Play, or a bare icon for a toolbar row. */
   variant?: "round" | "icon";
-  /** Tints the round button like its neighbours. */
   color?: string;
   iconColor?: string;
-  /**
-   * Space to the next control. A prop and not a style: a row that spaces its
-   * children (`space-x-*`) hands each of them a style with its margin, which
-   * would add to the gap the row already has before this button.
-   */
+  /** Space to the next control. Not a style: a `space-x-*` row's margin would add to its own gap. */
   trailingGap?: number;
 }
 
-/**
- * Adds what the page shows to the group's queue. Only there in a group:
- * outside one there is no queue to add to.
- */
+/** Adds the page's videos to the group's queue; only shown in a group. */
 export function SyncPlayQueueButton({
   items,
   variant = "round",

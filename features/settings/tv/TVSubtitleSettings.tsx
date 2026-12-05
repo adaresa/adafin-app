@@ -17,7 +17,6 @@ interface TVSubtitleSettingsProps {
   isMpv: boolean;
 }
 
-/** The Subtitles and Subtitle Appearance sections. */
 export function TVSubtitleSettings({ media, isMpv }: TVSubtitleSettingsProps) {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();

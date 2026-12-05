@@ -12,11 +12,7 @@ interface Props {
   title?: string | null;
 }
 
-/**
- * The TV entry to SyncPlay, in the action row of a page: the header button
- * of the phone (SyncPlayButton), filled while in a group. Sized as its
- * neighbours in the row.
- */
+/** SyncPlayButton for a TV page's action row: filled in a group, sized like its neighbours. */
 export function TVSyncPlayButton({ items, title }: Props) {
   const openSyncPlay = useSyncPlaySheet();
   const { group, available } = useSyncPlay();

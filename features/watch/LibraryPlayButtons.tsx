@@ -5,17 +5,14 @@ import {
 } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 
-/** Tint of a header icon whose button cannot be pressed right now. */
 const DISABLED_TINT = "#737373";
 
 interface Props {
   onPlayAll: () => void;
   onShuffle: () => void;
-  /** Nothing to queue, or a queue is already being fetched. */
   disabled: boolean;
 }
 
-/** Play All and Shuffle for the header of a library page. */
 export const LibraryPlayButtons: React.FC<Props> = ({
   onPlayAll,
   onShuffle,

@@ -24,13 +24,8 @@ import {
 } from "./librarySheet";
 import type { LanguageFilterEntry } from "./useLanguageFilterEntries";
 
-/** The TV sheets, each opened by the toolbar action of the same name. */
 export type TVSheetKind = "filters" | "sort" | "letters";
 
-/**
- * The TV library's filter, sort and letter sheets, so the posters start
- * right under one toolbar row.
- */
 export const useTVLibrarySheets = ({
   t,
   tvGenreOptions,
@@ -215,8 +210,7 @@ export const useTVLibrarySheets = ({
         "filterBy",
         t("library.filters.filter_by"),
         tvFilterByOptions,
-        // Through setFilter for "All" too: it also clears what is saved for
-        // this library, which the page restores on regaining the focus.
+        // Through setFilter for "All" too, or the page restores the saved pick on focus.
         (v) => setFilter(v === ALL_OPTION ? [] : [v as FilterByOption]),
         false,
       ),

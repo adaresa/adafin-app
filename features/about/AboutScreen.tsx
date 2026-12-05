@@ -20,11 +20,7 @@ const openUrl = (url: string) => {
   Linking.openURL(url).catch(() => {});
 };
 
-/**
- * Settings → About: the app's version, where its source is, what it is based
- * on, and every licence it ships under (App Store review, MPL-2.0 §3.2 and the
- * GPL notice the iOS player needs).
- */
+// The licences are here for App Store review, MPL-2.0 §3.2 and the iOS player's GPL notice.
 export function AboutScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -98,10 +94,7 @@ export function AboutScreen() {
           />
         </ListGroup>
 
-        {/* Tide's component gallery, development builds only; not
-            translated, nobody else sees it. */}
-        {/* And the performance trace, in measuring builds only
-            (constants/PerfTrace.ts). */}
+        {/* Not translated: nobody else sees it. */}
         {__DEV__ || PERF_TRACE_ENABLED ? (
           <ListGroup title='Development' style={styles.group}>
             {__DEV__ ? (
@@ -121,9 +114,8 @@ export function AboutScreen() {
           </ListGroup>
         ) : null}
 
-        {/* TMDB's API terms: their notice, and a logo less prominent than
-            the app's own marks, unmodified (upstream's copy of TMDB's
-            "alt short" logo). */}
+        {/* TMDB's API terms: their notice, and their logo unmodified and
+            less prominent than the app's own marks. */}
         <View style={styles.tmdb}>
           <Image
             source={require("@/assets/images/tmdb_logo.svg")}

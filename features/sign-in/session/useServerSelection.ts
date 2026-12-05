@@ -6,7 +6,6 @@ import { addServerToList } from "@/utils/secureCredentials";
 import { clearTVDiscoverySafely } from "@/utils/tvDiscovery/sync";
 import type { Server, SessionEnv } from "./types";
 
-/** Picking the server to sign in to, before there is a session. */
 export function useServerSelection({ jellyfin, setApi }: SessionEnv) {
   const discoverServers = async (url: string): Promise<Server[]> => {
     const servers =

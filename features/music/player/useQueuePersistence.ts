@@ -80,8 +80,7 @@ export function useQueuePersistence(
     }));
   }, [sessionKey, core, setState]);
 
-  // The teardown above lands a render later, so this still sees the old queue
-  // once: only a queue of the signed-in server is written.
+  // The teardown lands a render later, so only a queue of the signed-in server is written.
   useEffect(() => {
     if (!sessionKey || state.queue.length === 0) return;
     const first = state.queue[0];

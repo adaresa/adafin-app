@@ -1,16 +1,5 @@
-/**
- * Search's data: every source asked at once, each its own query, so
- * the fastest answer draws first and a slow one never holds the rest.
- *
- * - Typing is debounced (`useDebouncedValue`); each query takes React
- *   Query's abort signal, so a request for text the user has typed past is
- *   cancelled as its key changes (the signal is read, so React Query aborts
- *   it once nothing observes the old key).
- * - The previous answer stays on screen while the next loads
- *   (`keepPreviousData`), so results do not blink empty between keystrokes.
- * - Read's results come from the bridge's library, already on the device:
- *   no request at all.
- */
+// Every source is its own query, so a slow one never holds the rest. Each
+// query reads React Query's abort signal, so text typed past is cancelled.
 import type { Api } from "@jellyfin/sdk";
 import type {
   BaseItemDto,
@@ -62,7 +51,7 @@ const WATCH_KINDS: { name: string; types: BaseItemKind[] }[] = [
   { name: "episodes", types: ["Episode"] },
 ];
 
-/** Collections and music, asked together; people come from their own API. */
+// People come from their own API.
 const MORE_TYPES: BaseItemKind[] = [
   "BoxSet",
   "MusicArtist",
@@ -71,10 +60,6 @@ const MORE_TYPES: BaseItemKind[] = [
   "Playlist",
 ];
 
-/**
- * Jellyfin's own search. The Streamystats and Marlin engines stay on the TV's
- * search page.
- */
 const searchItems = async (
   api: Api,
   userId: string | undefined,
@@ -99,7 +84,6 @@ const searchItems = async (
   return response.data.Items ?? [];
 };
 
-/** Films, shows and episodes in the library matching `query`, merged. */
 export const useWatchSearch = (query: string, enabled: boolean) => {
   const api = useAtomValue(apiAtom);
   const userId = useAtomValue(userAtom)?.Id;
@@ -130,16 +114,14 @@ export const useWatchSearch = (query: string, enabled: boolean) => {
   );
   return {
     ...results,
-    /** No answer yet for this text from any of the three. */
     loading: on && answers.every((answer) => answer.isPending),
-    /** Some answer is still for older text, or on its way. */
+    // Some answer is still for older text, or on its way.
     fetching: on && answers.some((a) => a.isFetching || a.isPlaceholderData),
     failed: on && answers.every((answer) => answer.isError),
     refetch: () => Promise.all(answers.map((answer) => answer.refetch())),
   };
 };
 
-/** People, collections and music matching `query`, best name first. */
 export const useMoreSearch = (query: string, enabled: boolean) => {
   const api = useAtomValue(apiAtom);
   const userId = useAtomValue(userAtom)?.Id;
@@ -186,7 +168,7 @@ export const useMoreSearch = (query: string, enabled: boolean) => {
   return { items };
 };
 
-/** The bridge's series matching `query`: the library on the device, filtered. */
+// The bridge's library is already on the device: no request.
 export const useReadSearch = (query: string, enabled: boolean) => {
   const library = useManhwaLibrary();
   const series = useMemo(
@@ -199,11 +181,7 @@ export const useReadSearch = (query: string, enabled: boolean) => {
   };
 };
 
-/**
- * Seerr's first page of results for `query`. Through the client's own axios
- * so the request takes the abort signal; `seerrQueryString` builds a query
- * string Seerr's validator accepts.
- */
+// Through the client's own axios so the request takes the abort signal.
 const searchSeerrPage = async (
   api: SeerrApi,
   query: string,
@@ -216,7 +194,6 @@ const searchSeerrPage = async (
   return Array.isArray(data?.results) ? data.results : [];
 };
 
-/** Seerr's films and shows for `query` that the library lacks. */
 export const useAddSearch = (
   query: string,
   enabled: boolean,
@@ -254,7 +231,6 @@ export type DiscoverRowKey =
 
 const today = () => new Date().toISOString().split("T")[0];
 
-/** The Discover rows Search shows. */
 const DISCOVER_ROWS: {
   key: DiscoverRowKey;
   endpoint: string;
@@ -281,7 +257,6 @@ export interface DiscoverRow {
   loading: boolean;
 }
 
-/** Trending, popular and upcoming films and shows, the rows in parallel. */
 export const useDiscover = (enabled: boolean): DiscoverRow[] => {
   const { seerrApi } = useSeerr();
   const on = enabled && Boolean(seerrApi);
@@ -316,7 +291,6 @@ export const useDiscover = (enabled: boolean): DiscoverRow[] => {
   }));
 };
 
-/** The signed-in user's Seerr requests, newest first, a page at a time. */
 export const useMyRequests = (enabled: boolean) => {
   const { seerrApi, seerrUser } = useSeerr();
   const userId = seerrUser?.id;
@@ -355,11 +329,7 @@ export const useMyRequests = (enabled: boolean) => {
 
 export type SeerrTitleDetails = MovieDetails | TvDetails;
 
-/**
- * A film's or show's details from Seerr: its status, seasons and requests.
- * Keyed as the Seerr title page keys them, so both share the answer and a
- * request marks it stale.
- */
+// Keyed as the Seerr title page keys them, so both share the answer.
 export const useSeerrDetails = (
   mediaType: MediaType | undefined,
   tmdbId: number | undefined,

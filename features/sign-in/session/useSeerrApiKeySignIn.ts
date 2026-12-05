@@ -12,12 +12,9 @@ import { store } from "@/utils/store";
 type SeerrState = ReturnType<typeof useSeerr>;
 
 /**
- * Passwordless Seerr sign-in when the plugin hands out an admin API key, which
- * also covers Quick Connect and OIDC Jellyfin logins (no password exists).
- * Seerr's own Quick Connect goes first: no secret is stored and the session is
- * an ordinary one; the key is the fallback, since every device then holds an
- * admin credential. One attempt per server+user per app run, so a failing
- * server cannot loop.
+ * Passwordless Seerr sign-in when the plugin hands out an admin API key.
+ * Seerr's own Quick Connect goes first; the key is the fallback, since every
+ * device then holds an admin credential. One attempt per server+user per run.
  */
 export function useSeerrApiKeySignIn(
   api: Api | null,
@@ -29,7 +26,6 @@ export function useSeerrApiKeySignIn(
   const seerrAutoConnectAttempt = useRef<string | null>(null);
   useEffect(() => {
     if (!user?.Id) {
-      // So the next login may connect again.
       seerrAutoConnectAttempt.current = null;
       return;
     }
@@ -43,8 +39,7 @@ export function useSeerrApiKeySignIn(
     seerrAutoConnectAttempt.current = attemptKey;
 
     const userId = user.Id;
-    // Three round trips is long enough to switch account, and the Seerr
-    // session belongs to whoever approved the code.
+    // Three round trips is long enough to switch account.
     const stillCurrent = () => store.get(userAtom)?.Id === userId;
     const seerr = new SeerrApi(
       serverUrl,

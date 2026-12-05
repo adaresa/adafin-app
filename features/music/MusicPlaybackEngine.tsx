@@ -14,8 +14,7 @@ import {
 } from "@/providers/AudioStorage";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 
-// Mounted once the player is ready: these hooks read the native state a single
-// time on mount and swallow the rejection when there is no player.
+// Mounted once the player is ready: these hooks read native state once, on mount.
 const MusicPlaybackPolling: React.FC = () => {
   const { position, duration } = useProgress(1000);
   const playbackState = usePlaybackState();
@@ -30,35 +29,30 @@ const MusicPlaybackPolling: React.FC = () => {
 
   const lastReportedProgressRef = useRef(0);
 
-  // Sync progress from TrackPlayer to our state
   useEffect(() => {
     if (position > 0) {
       setProgress(position);
     }
   }, [position, setProgress]);
 
-  // Sync duration from TrackPlayer to our state
   useEffect(() => {
     if (duration > 0) {
       setDuration(duration);
     }
   }, [duration, setDuration]);
 
-  // Sync playback state from TrackPlayer to our state
   useEffect(() => {
     const isPlaying = playbackState.state === State.Playing;
     setIsPlaying(isPlaying);
   }, [playbackState.state, setIsPlaying]);
 
-  // Sync active track changes
   useEffect(() => {
     if (activeTrack) {
       syncFromTrackPlayer();
     }
   }, [activeTrack?.id, syncFromTrackPlayer]);
 
-  // Report progress every ~10 seconds. A new track or a seek back starts the
-  // count again, or the heartbeats wait until it passes the old position.
+  // Every ~10 s. A new track or a seek back restarts the count, or heartbeats wait for the old position.
   useEffect(() => {
     if (position < lastReportedProgressRef.current) {
       lastReportedProgressRef.current = position;
@@ -75,14 +69,11 @@ const MusicPlaybackPolling: React.FC = () => {
   return null;
 };
 
-// The listeners need no player and must exist before the first track is added,
-// or the first track change is missed.
+// The listeners need no player and must exist before the first track, or its change is missed.
 export const MusicPlaybackEngine: React.FC = () => {
   const { isPlayerReady, onTrackEnd, triggerLookahead, trackLeftAt } =
     useMusicPlayer();
 
-  // Listen for track changes (native -> JS)
-  // This triggers look-ahead caching, checks for cached versions, and handles track end
   useEffect(() => {
     const subscription =
       TrackPlayer.addEventListener<PlaybackActiveTrackChangedEvent>(
@@ -93,15 +84,12 @@ export const MusicPlaybackEngine: React.FC = () => {
             trackLeftAt(event.lastTrack.id, event.lastPosition);
           }
 
-          // Trigger look-ahead caching when a new track starts playing
           if (event.track) {
             triggerLookahead();
 
-            // Check if there's a cached version we should use instead
             const trackId = event.track.id;
             const currentUrl = event.track.url as string;
 
-            // Only check if currently using a remote URL
             if (trackId && currentUrl && !currentUrl.startsWith("file://")) {
               const cachedPath = getLocalPath(trackId);
               if (cachedPath) {
@@ -109,12 +97,10 @@ export const MusicPlaybackEngine: React.FC = () => {
                   `[AudioCache] Switching to cached version for ${trackId}`,
                 );
                 try {
-                  // Load the cached version, preserving position if any
                   const currentIndex = await TrackPlayer.getActiveTrackIndex();
                   if (currentIndex !== undefined && currentIndex >= 0) {
                     const queue = await TrackPlayer.getQueue();
                     const track = queue[currentIndex];
-                    // Remove and re-add with cached URL
                     await TrackPlayer.remove(currentIndex);
                     await TrackPlayer.add(
                       { ...track, url: cachedPath },
@@ -133,7 +119,6 @@ export const MusicPlaybackEngine: React.FC = () => {
             }
           }
 
-          // If there's no next track and the previous track ended, call onTrackEnd
           if (event.lastTrack && !event.track) {
             onTrackEnd();
           }
@@ -143,7 +128,6 @@ export const MusicPlaybackEngine: React.FC = () => {
     return () => subscription.remove();
   }, [onTrackEnd, triggerLookahead, trackLeftAt]);
 
-  // Listen for audio cache download completion and update queue URLs
   useEffect(() => {
     const onComplete = async ({
       itemId,
@@ -158,24 +142,20 @@ export const MusicPlaybackEngine: React.FC = () => {
         const queue = await TrackPlayer.getQueue();
         const currentIndex = await TrackPlayer.getActiveTrackIndex();
 
-        // Find the track in the queue
         const trackIndex = queue.findIndex((t) => t.id === itemId);
 
-        // Only update if track is in queue and not currently playing
         if (trackIndex >= 0 && trackIndex !== currentIndex) {
           const track = queue[trackIndex];
           const localUrl = localPath.startsWith("file://")
             ? localPath
             : `file://${localPath}`;
 
-          // Skip if already using local URL
           if (track.url === localUrl) return;
 
           console.log(
             `[AudioCache] Updating queue track ${trackIndex} to use cached file`,
           );
 
-          // Remove old track and insert updated one at same position
           await TrackPlayer.remove(trackIndex);
           await TrackPlayer.add({ ...track, url: localUrl }, trackIndex);
         }
@@ -190,7 +170,7 @@ export const MusicPlaybackEngine: React.FC = () => {
     };
   }, []);
 
-  // Listen for playback errors (corrupted cache files)
+  // Playback errors, from corrupted cache files.
   useEffect(() => {
     const subscription = TrackPlayer.addEventListener(
       Event.PlaybackError,
@@ -198,7 +178,6 @@ export const MusicPlaybackEngine: React.FC = () => {
         const activeTrack = await TrackPlayer.getActiveTrack();
         if (!activeTrack?.url) return;
 
-        // Only handle local file errors
         const url = activeTrack.url as string;
         if (!url.startsWith("file://")) return;
 
@@ -207,7 +186,6 @@ export const MusicPlaybackEngine: React.FC = () => {
           event,
         );
 
-        // Delete corrupted cache file
         if (activeTrack.id) {
           try {
             await deleteTrack(activeTrack.id);
@@ -222,11 +200,9 @@ export const MusicPlaybackEngine: React.FC = () => {
           }
         }
 
-        // Skip to next track
         try {
           await TrackPlayer.skipToNext();
         } catch {
-          // No next track available, stop playback
           await TrackPlayer.stop();
         }
       },
@@ -235,6 +211,5 @@ export const MusicPlaybackEngine: React.FC = () => {
     return () => subscription.remove();
   }, []);
 
-  // No visual component needed - TrackPlayer is headless
   return isPlayerReady ? <MusicPlaybackPolling /> : null;
 };

@@ -9,26 +9,20 @@ import { type SyncPlayGroup, useSyncPlay } from "@/providers/SyncPlayProvider";
 export const syncPlayGroupIsPlaying = (entry: SyncPlayGroup) =>
   !!entry.State && entry.State !== "Idle";
 
-/**
- * What the SyncPlay sheet does, whatever draws it: the phone sheet
- * (SyncPlayPanel) and the TV one (TVSyncPlaySheet) differ in layout only.
- */
+/** The SyncPlay sheet's logic: SyncPlayPanel (phone) and TVSyncPlaySheet differ in layout only. */
 export function useSyncPlayPanel(seed?: SyncPlaySeed | null) {
   const { t } = useTranslation();
   const user = useAtomValue(userAtom);
   const sync = useSyncPlay();
   const { group, groups, groupState, supported, connected } = sync;
   const { refreshGroups } = sync;
-  // A group started from a page takes that page as its queue, once the
-  // server has made the group. Someone else's group keeps its own queue.
+  // A group started from a page takes that page as its queue once the server has made the group.
   const [seedWhenJoined, setSeedWhenJoined] = useState(false);
-  // In a group, the list of the others is one step away.
   const [switching, setSwitching] = useState(false);
   const available = supported && connected;
   const seeded = !!seed?.ids.length;
 
-  // On opening, and whenever this device joins or leaves: the list it has
-  // still counts it in the group it just left.
+  // On opening, and on join or leave: the old list still counts this device in the group it left.
   const groupId = group?.GroupId;
   useEffect(() => {
     if (available) void refreshGroups().catch(() => {});
@@ -36,8 +30,7 @@ export function useSyncPlayPanel(seed?: SyncPlaySeed | null) {
 
   useEffect(() => {
     if (!seedWhenJoined) return;
-    // The server can refuse a group after the request for it went through,
-    // or never answer: what was to be its queue is not the next group's.
+    // A group refused or never answered: its queue must not seed the next group.
     if (!group) {
       if (sync.error) setSeedWhenJoined(false);
       return;
@@ -47,8 +40,7 @@ export function useSyncPlayPanel(seed?: SyncPlaySeed | null) {
       void sync.queueItems(seed.ids, "Queue").catch(() => {});
   }, [seedWhenJoined, group, sync.error]);
 
-  // Nothing starts with the group. Its queue is filled from the page it was
-  // started on, and from then on Play buttons play for everyone in it.
+  // Nothing starts with the group: its queue comes from the page, then Play buttons play for everyone.
   const create = () => {
     setSeedWhenJoined(seeded);
     void sync
@@ -90,7 +82,6 @@ export function useSyncPlayPanel(seed?: SyncPlaySeed | null) {
   return {
     sync,
     available,
-    /** In a group and looking at it, not at the list of the others. */
     showingGroup: !!group && !switching,
     others: groups.filter((entry) => entry.GroupId !== group?.GroupId),
     idle: !groupState || groupState === "Idle",

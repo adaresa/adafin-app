@@ -4,11 +4,7 @@ import {
   type MusicNormalizationMode,
 } from "@/constants/Music";
 
-/**
- * The gains a track carries, in dB. `AlbumNormalizationGain` is inherited from
- * the album by Jellyfin 12 and is not in the SDK types yet. Both stay null
- * until the server has scanned the library.
- */
+/** Gains in dB, null until the server scanned the library. `AlbumNormalizationGain` (Jellyfin 12) is not in the SDK types yet. */
 export type NormalizationGains = Pick<BaseItemDto, "NormalizationGain"> & {
   AlbumNormalizationGain?: number | null;
 };
@@ -22,11 +18,7 @@ export interface TrackNormalizationGains {
 const usableGain = (gain: number | null | undefined): number | null =>
   typeof gain === "number" && Number.isFinite(gain) ? gain : null;
 
-/**
- * Keeps only the gains worth sending to the native queue. 0 dB is a real
- * gain, so a missing one is left off instead of riding along as a placeholder
- * the bridge could hand back as a number.
- */
+/** Only real gains: 0 dB is one, so a missing gain is left off rather than sent as a placeholder. */
 export const toTrackNormalizationGains = (
   item: NormalizationGains,
 ): TrackNormalizationGains => {
@@ -57,7 +49,6 @@ export const resolveNormalizationGainDb = (
 export const gainDbToVolume = (gainDb: number): number =>
   Math.min(10 ** (gainDb / 20), MUSIC_NORMALIZATION_MAX_VOLUME);
 
-/** The player volume for a track: its gain as a factor, or full volume. */
 export const getNormalizationVolume = (
   gains: TrackNormalizationGains | null | undefined,
   mode: MusicNormalizationMode,

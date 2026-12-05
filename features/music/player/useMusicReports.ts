@@ -18,8 +18,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
   const playbackModesRef = useRef(playbackModes);
   playbackModesRef.current = playbackModes;
   const lastReportRef = useRef(0);
-  // The track the server shows the phone playing: a start names it, its stop clears it.
-  // A track change names it before its start goes out (`started` false).
+  // The track the server shows playing: named by a start or a change (`started` false), cleared by its stop.
   const liveRef = useRef<{
     track: BaseItemDto;
     sessionId: string | null;
@@ -93,8 +92,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     state.isPlaying,
   ]);
 
-  // The heartbeat. Its throttle counts heartbeats only: a mode or play change
-  // reported in between must not push the next one back.
+  // The heartbeat. Its throttle counts heartbeats only, so a mode or play change does not delay it.
   const reportPlaybackProgress = useCallback(async () => {
     const now = Date.now();
     if (now - lastReportRef.current < PROGRESS_REPORT_INTERVAL) return;
@@ -106,8 +104,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
   sendPlaybackProgressRef.current = sendPlaybackProgress;
   core.hasLiveTrack.current = !!state.currentTrack && !!state.streamUrl;
 
-  // Repeat/shuffle changes and pause/play edges are reported at once, and only
-  // in an open phone session: otherwise the server lists one that is not there.
+  // Reported at once, and only in an open phone session: otherwise the server lists one that is not there.
   useEffect(() => {
     if (!core.phoneSessionOpen.current || !core.hasLiveTrack.current) return;
     sendPlaybackProgressRef.current();
@@ -164,8 +161,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
       if (endsSession) core.phoneSessionOpen.current = false;
       const live = liveRef.current;
       if (live && live.track.Id !== state.currentTrack.Id) {
-        // A track change got there first and stopped this track. Within the
-        // queue the next change stops the live one; an end of the session must.
+        // A track change already stopped it; only an end of the session must stop the live one.
         if (!endsSession) return;
         liveRef.current = null;
         if (live.started) {
@@ -186,11 +182,7 @@ export function useMusicReports({ core, api, userId, state }: MusicEnv) {
     [state.currentTrack, state.playSessionId, reportPlaybackStopped, core],
   );
 
-  /**
-   * The native player moved to `track`: at a track's end, from the lock screen,
-   * or after a skip that reported its own stop. The server hears a stop for the
-   * track it still shows and a start for this one, from 0.
-   */
+  /** The native player moved to `track` (a track end, the lock screen, a skip): stop the shown track, start this one from 0. */
   const reportTrackChanged = useCallback(
     (track: BaseItemDto) => {
       // A new queue reports its own start.

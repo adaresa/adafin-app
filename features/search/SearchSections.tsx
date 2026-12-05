@@ -19,7 +19,7 @@ import { titleRequestState } from "./requestStatus";
 
 const SKELETON_ROWS = 4;
 
-/** A manhwa series' second line: new chapters, where you are, or its size. */
+// New chapters, where you are, or its size.
 export const readDetail = (
   t: TFunction,
   series: LibrarySeries,
@@ -35,7 +35,6 @@ export const readDetail = (
     .filter(Boolean)
     .join(" · ");
 
-/** A results section: a header with its count, rows, and "Show all". */
 export function Section({
   title,
   count,
@@ -76,7 +75,6 @@ export function Section({
   );
 }
 
-/** One of Discover's rows: Seerr's posters, each opening the request sheet. */
 export function DiscoverShelf({
   title,
   titles,

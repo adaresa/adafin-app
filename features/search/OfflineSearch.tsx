@@ -23,11 +23,7 @@ import { ResultRow, ResultSeparator } from "./ResultRow";
 
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 
-/**
- * Search without a connection (design brief §2): the server cannot be asked,
- * so it says so and searches what is downloaded, both engines, by title. A
- * result opens in Downloads, offline, as a downloaded title always does.
- */
+// A result opens in Downloads, offline, as a downloaded title always does.
 export function OfflineSearch({
   query,
   recent,

@@ -9,11 +9,7 @@ import type {
   SyncPlayTransport,
 } from "./types";
 
-/**
- * The controller's state and the plumbing every layer of it uses: snapshot
- * updates, request bookkeeping, the owed leave and the reset on leaving.
- * Layers: this, then playbackSync.ts, groupSync.ts and controller.ts.
- */
+/** State and plumbing shared by every layer: this, playbackSync.ts, groupSync.ts, controller.ts. */
 export abstract class SyncPlayControllerState {
   protected snapshot = initialSyncPlaySnapshot();
   protected player: SyncPlayPlayerAdapter | null = null;
@@ -53,25 +49,17 @@ export abstract class SyncPlayControllerState {
   protected pendingOperations = 0;
   /** A leave the server has not confirmed. It may still count this session. */
   protected leaveOwed = false;
-  /** The leave in flight, if any. A join waits for it. */
   protected leaving: Promise<void> = Promise.resolve();
   /** The owed leave being settled. Every caller waits for the same one. */
   protected settling: Promise<void> | null = null;
-  /**
-   * A group this client left without the user asking. Only an explicit leave
-   * is final: this one is joined again when the app is back and connected.
-   */
+  /** A group left without the user asking: joined again when the app is back and connected. */
   protected resumable: {
     groupId: string;
     leftAt: number;
     away: boolean;
   } | null = null;
-  /**
-   * The user closed the player and stayed in the group: the server does not
-   * wait for this session, and nothing loads or reports until they watch again.
-   */
+  /** Closed the player but stayed: the server does not wait for it, nothing loads or reports. */
   protected away = false;
-  /** The group whose state was asked for again, to start watching. */
   protected restoring: string | null = null;
   /** The rejoin in flight is for a member who was not watching. */
   protected resumingAway = false;
@@ -124,24 +112,16 @@ export abstract class SyncPlayControllerState {
     }
   }
 
-  /**
-   * A member the server still counts never reports Ready, and the group
-   * waits on it at every seek. A leave stays owed until the server has it.
-   */
+  /** A member the server still counts never reports Ready and holds every seek: the leave stays owed. */
   protected sendLeave() {
     const leave = this.requestLeave();
     this.leaving = leave.catch(() => {});
     return leave;
   }
 
-  /**
-   * Before a join, and wherever the session is known to be outside a group:
-   * a leave that reached the server after the join would take the session
-   * out of the group it has just entered.
-   */
+  /** Before a join: a leave reaching the server after it would take the session out of the new group. */
   protected settleLeave() {
-    // One leave for every caller: the list reloading as the sheet opens and
-    // a join tapped right behind it would otherwise each send their own.
+    // One leave for every caller, such as the list reloading and a join tapped right behind it.
     this.settling ??= (async () => {
       await this.leaving;
       if (this.leaveOwed && !this.snapshot.group && !this.expectedGroupId)
@@ -158,12 +138,10 @@ export abstract class SyncPlayControllerState {
       await this.transport.leaveGroup();
       this.leaveOwed = false;
     } catch (error) {
-      // The server moves a session that joins: once in a group again, the
-      // leave that failed has nothing left to undo.
+      // Once in a group again, the failed leave has nothing left to undo.
       if (this.snapshot.group) throw error;
       this.leaveOwed = true;
-      // Sent as the socket dropped and failed only after it came back: the
-      // reconnect has passed, so nothing else would repeat this one.
+      // Failed only after the reconnect, so nothing else would repeat it.
       if (!sentConnected && this.connected && !this.disposed)
         this.leaveQuietly();
       throw error;
@@ -185,8 +163,7 @@ export abstract class SyncPlayControllerState {
   protected resetGroup(pause: boolean) {
     this.cancelScheduledCommand();
     this.generation++;
-    // Old in-flight HTTP work no longer belongs to this membership and must
-    // neither hold its controls busy nor decrement a later group's counter.
+    // Old HTTP work must not hold this membership's controls busy or decrement its counter.
     this.pendingOperations = 0;
     this.queueGeneration++;
     this.cancelJoin();
@@ -207,8 +184,7 @@ export abstract class SyncPlayControllerState {
     this.readyPending = this.reportedBuffering = false;
     this.readyReportPending = false;
     this.readyReportId++;
-    // A timed-out request from a departed group must not hold a new
-    // membership's readiness queue. Old queued callbacks keep their guards.
+    // A departed group's timed-out request must not hold the new membership's readiness queue.
     this.readinessReports = Promise.resolve();
     this.playbackRequests = Promise.resolve();
     this.stopped = false;
@@ -265,8 +241,7 @@ export abstract class SyncPlayControllerState {
     this.assertConnected();
     if (!this.snapshot.group) return;
     const generation = this.generation;
-    // Explicit actions can arrive rapidly (queue edits, mode toggles, seeks).
-    // Send them in user order; a rejected action must not block later ones.
+    // Send rapid user actions in order; a rejected one must not block later ones.
     const request = this.playbackRequests
       .catch(() => {})
       .then(async () => {

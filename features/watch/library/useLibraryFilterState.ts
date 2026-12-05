@@ -31,19 +31,14 @@ import {
   yearPreferenceAtom,
 } from "@/utils/atoms/filters";
 
-/** How a "See All" link asks the library to open. */
 export interface LibraryUrlParams {
   sortBy?: string;
   sortOrder?: string;
   filterBy?: string;
 }
 
-/**
- * The shared filter atoms and this library's saved picks. The atoms are
- * shared with every other library screen and only hold this library's
- * selection once useLibraryFilterMemory's focus effect has written it, so
- * the query runs on `ownFilters` (hooks/useLibraryFilters.test.tsx).
- */
+// The atoms are shared with every library screen and hold this library's selection only once
+// useLibraryFilterMemory's focus effect has written it, so the query runs on `ownFilters`.
 export const useLibraryFilterAtoms = (libraryId: string) => {
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
@@ -124,10 +119,6 @@ export const useLibraryFilterAtoms = (libraryId: string) => {
   };
 };
 
-/**
- * Puts this library's picks into the shared atoms each time it gains the
- * focus, and the setters that save a pick for this library as they set it.
- */
 export const useLibraryFilterMemory = (
   libraryId: string,
   searchParams: LibraryUrlParams,
@@ -164,13 +155,10 @@ export const useLibraryFilterMemory = (
     setSubtitleLanguagePreference,
   } = atoms;
 
-  // The "See All" params describe how to open the screen, not a state to
-  // hold: they only win on the run that first sees them, so a reset can
-  // move away from them.
+  // The "See All" params only win on the run that first sees them, so a reset can move away.
   const appliedUrlParamsRef = useRef<string | null>(null);
 
-  // On focus rather than on mount: a sibling library mounted on top
-  // overwrites the global atoms while the stack keeps this screen mounted.
+  // On focus, not mount: a library mounted on top overwrites the global atoms.
   useFocusEffect(
     useCallback(() => {
       const urlParamsKey = `${searchParams.sortBy ?? ""}|${
@@ -189,7 +177,6 @@ export const useLibraryFilterMemory = (
         ? (searchParams.filterBy as FilterByOption | undefined)
         : undefined;
 
-      // Each of the three: URL param, then saved preference, then default.
       if (
         urlSortOrder &&
         Object.values(SortOrderOption).includes(urlSortOrder)
@@ -214,7 +201,6 @@ export const useLibraryFilterMemory = (
         _setFilterBy(fp ? [fp] : []);
       }
 
-      // The rest have no URL params, only the per-library memory.
       setSelectedGenres(getMultiFilterPreference(libraryId, genrePreference));
       setSelectedOfficialRatings(
         getMultiFilterPreference(libraryId, officialRatingPreference),
@@ -296,8 +282,7 @@ export const useLibraryFilterMemory = (
     [libraryId, filterByPreference, setFilterByPreference, _setFilterBy],
   );
 
-  // Save the per-library memory, then set the active atom: a save effect
-  // would write the outgoing library's selection onto the incoming one.
+  // Saved here, not in an effect: one would write the outgoing library's selection onto the next.
   const setGenres = useCallback(
     (genres: string[]) => {
       setGenrePreference({ ...genrePreference, [libraryId]: genres });
@@ -322,9 +307,8 @@ export const useLibraryFilterMemory = (
     [libraryId, tagPreference, setTagPreference, setSelectedTags],
   );
 
-  // Functional updates, unlike the setters above: the language and rating
-  // sheets stay open across picks and keep calling the setter of the render
-  // that opened them, so nothing here may be read from that render.
+  // Functional updates: these sheets stay open across picks and keep calling the setter of
+  // the render that opened them.
   const setAudioLanguages = useCallback(
     (languages: string[]) => {
       setAudioLanguagePreference((saved) => ({

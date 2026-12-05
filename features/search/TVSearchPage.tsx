@@ -27,24 +27,18 @@ import {
 import { TVSeerrSearchResults } from "./TVSeerrSearchResults";
 
 const TOP_PADDING = 100;
-// Height of the native search bar itself. The tvOS grid keyboard presents as
-// its own overlay when the field is focused, so we only reserve the bar height
-// here — not the whole keyboard. Tunable once seen on device.
+// Only the bar: the tvOS grid keyboard presents as its own overlay.
 const SEARCH_AREA_HEIGHT = 250;
 const SECTION_GAP = 10;
 const SCALE_PADDING = 20;
 
-// Loading skeleton for TV.
-// Mirrors TVSearchSection's scaled layout (poster width, item gap, edge
-// padding, heading typography, poster radius) so the placeholder lines up with
-// the real content that replaces it.
+// Mirrors TVSearchSection's scaled layout so the placeholder lines up.
 const TVLoadingSkeleton: React.FC = () => {
   const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
   const itemWidth = sizes.posters.poster;
   return (
     <View style={{ overflow: "visible" }}>
-      {/* Section header placeholder — matches the heading typography + margins */}
       <View
         style={{
           width: itemWidth,
@@ -106,7 +100,6 @@ interface TVSearchPageProps {
   search: string;
   setSearch: (text: string) => void;
   debouncedSearch: string;
-  // Library search results
   movies?: BaseItemDto[];
   series?: BaseItemDto[];
   episodes?: BaseItemDto[];
@@ -121,11 +114,9 @@ interface TVSearchPageProps {
   noResults: boolean;
   onItemPress: (item: BaseItemDto) => void;
   onItemLongPress?: (item: BaseItemDto) => void;
-  // Seerr/Discover props
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;
   showDiscover: boolean;
-  /** The sort of the results, given once something is typed. */
   sortButtons?: TVSearchSortButtons;
   seerrMovies?: MovieResult[];
   seerrTv?: TvResult[];
@@ -135,7 +126,6 @@ interface TVSearchPageProps {
   onSeerrMoviePress?: (item: MovieResult) => void;
   onSeerrTvPress?: (item: TvResult) => void;
   onSeerrPersonPress?: (item: PersonResult) => void;
-  // Discover sliders for empty state
   discoverSliders?: DiscoverSlider[];
 }
 
@@ -176,7 +166,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
 
-  // Image URL getter for music items, drawn in a poster card
   const getImageUrl = useMemo(() => {
     return (item: BaseItemDto): string | undefined => {
       if (!api) return undefined;
@@ -187,7 +176,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
     };
   }, [api, sizes.posters.poster]);
 
-  // Determine which section should have initial focus
   const sections = useMemo(() => {
     const allSections: {
       key: string;
@@ -243,14 +231,12 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
 
   return (
     <View style={{ flex: 1 }}>
-      {/* Sticky header: search field stays pinned while results scroll below. */}
       <View
         style={{
           paddingTop: insets.top + TOP_PADDING,
         }}
       >
-        {/* Search bar: native tvOS SwiftUI `.searchable` on Apple TV, standard
-            TextInput fallback on Android TV (the native module is Apple-only). */}
+        {/* The native module is Apple-only: a TextInput on Android TV. */}
         {Platform.OS === "ios" ? (
           <View
             style={{
@@ -258,8 +244,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
               height: SEARCH_AREA_HEIGHT,
             }}
           >
-            {/* No horizontal margin here: the native tvOS search bar centers
-                itself and renders a trailing "Hold to Dictate" hint. */}
+            {/* The native tvOS search bar centers itself: no horizontal margin. */}
             <TvSearchView
               style={{ width: "100%", height: "100%" }}
               placeholder={t("search.search")}
@@ -301,7 +286,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           paddingBottom: insets.bottom + 60,
         }}
       >
-        {/* Search type tabs, and the sort of the results */}
         {(showDiscover || sortButtons) && (
           <View style={{ marginHorizontal: sizes.padding.horizontal }}>
             <TVSearchTabBadges
@@ -313,7 +297,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           </View>
         )}
 
-        {/* Loading State */}
         {currentLoading && (
           <View style={{ gap: SECTION_GAP }}>
             <TVLoadingSkeleton />
@@ -321,7 +304,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           </View>
         )}
 
-        {/* Library Search Results */}
         {isLibraryMode && !loading && (
           <View style={{ gap: SECTION_GAP }}>
             {sections.map((section) => (
@@ -330,10 +312,8 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
                 title={section.title}
                 items={section.items!}
                 orientation={section.orientation || "vertical"}
-                // Never auto-focus a result. The native search field owns focus
-                // while typing; `hasTVPreferredFocus` here would re-grab focus on
-                // every keystroke as results re-render. User navigates down to the
-                // grid manually.
+                // Never auto-focus a result: hasTVPreferredFocus would take the focus
+                // from the native search field on every keystroke.
                 isFirstSection={false}
                 onItemPress={onItemPress}
                 // The long press marks an item played, which a studio is not.
@@ -352,7 +332,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           </View>
         )}
 
-        {/* Seerr/Discover Search Results */}
         {isDiscoverMode && !seerrLoading && debouncedSearch.length > 0 && (
           <TVSeerrSearchResults
             movieResults={seerrMovies}
@@ -367,12 +346,10 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           />
         )}
 
-        {/* Discover Content (when no search query in Discover mode) */}
         {isDiscoverMode && !seerrLoading && debouncedSearch.length === 0 && (
           <TVDiscover sliders={discoverSliders} />
         )}
 
-        {/* No Results State */}
         {!currentLoading && currentNoResults && debouncedSearch.length > 0 && (
           <View style={{ alignItems: "center", paddingTop: 40 }}>
             <Text

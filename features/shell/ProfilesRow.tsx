@@ -43,11 +43,8 @@ export const profilesOf = (
 };
 
 /**
- * The profiles row of the account sheet: this server's saved accounts as
- * avatars, as Netflix and the Apple TV app show them. One without a PIN or
- * password is signed in to at once, keeping the one left saved (as Switch
- * user does); the others go to the Switch user page, which asks for the PIN
- * or password. Shown only when this server has another saved account.
+ * This server's saved accounts as avatars. One without a PIN or password is
+ * signed in to at once; the others go to the Switch user page.
  */
 export function ProfilesRow() {
   const { t } = useTranslation();

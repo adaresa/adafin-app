@@ -97,7 +97,6 @@ const TVLibraryRow: React.FC<{
       width: windowWidth - HORIZONTAL_PADDING * 2,
       height: CARD_HEIGHT,
     };
-    // Try to get backdrop from library or first preview item
     if (library.previewItems?.[0]) {
       return getItemImageUrl(api, library.previewItems[0], "backdrop", box);
     }
@@ -149,7 +148,6 @@ const TVLibraryRow: React.FC<{
           shadowRadius: focused ? scaleSize(30) : 0,
         }}
       >
-        {/* Background Image */}
         {backdropUrl && (
           <Image
             source={{ uri: backdropUrl }}
@@ -163,7 +161,6 @@ const TVLibraryRow: React.FC<{
           />
         )}
 
-        {/* Gradient Overlay */}
         <LinearGradient
           colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0.8)"]}
           style={{
@@ -173,7 +170,6 @@ const TVLibraryRow: React.FC<{
           }}
         />
 
-        {/* Content */}
         <View
           style={{
             flex: 1,
@@ -182,7 +178,6 @@ const TVLibraryRow: React.FC<{
             paddingHorizontal: scaleSize(40),
           }}
         >
-          {/* Icon Container */}
           <BlurView
             intensity={60}
             tint='dark'
@@ -199,7 +194,6 @@ const TVLibraryRow: React.FC<{
             <Ionicons name={iconName} size={scaleSize(40)} color='#FFFFFF' />
           </BlurView>
 
-          {/* Text Content */}
           <View style={{ marginLeft: scaleSize(24), flex: 1 }}>
             <Text
               numberOfLines={1}
@@ -230,7 +224,6 @@ const TVLibraryRow: React.FC<{
             )}
           </View>
 
-          {/* Arrow Indicator */}
           <Animated.View
             style={{
               opacity: focused ? 1 : 0.5,
@@ -278,15 +271,13 @@ export const TVLibraries: React.FC = () => {
     [userViews, settings?.hiddenLibraries],
   );
 
-  // Fetch item counts and preview items for each library
   const { data: librariesWithData, isLoading: dataLoading } = useQuery({
     queryKey: ["library-data", libraries.map((l) => l.Id).join(",")],
     queryFn: async () => {
       const results: LibraryWithPreview[] = await Promise.all(
         libraries.map(async (library) => {
-          // Channels aren't children of the Live TV view, so getItems counts 0,
-          // and the view has no backdrop to preview. A failed count leaves only
-          // this row without one: the other rows don't depend on Live TV.
+          // Channels aren't children of the Live TV view, so getItems counts 0. A failed
+          // count leaves only this row without one.
           if (library.CollectionType === "livetv") {
             try {
               const channels = await getLiveTvApi(api!).getLiveTvChannels({
@@ -314,7 +305,6 @@ export const TVLibraries: React.FC = () => {
 
           const isPlaylistsLib = library.CollectionType === "playlists";
 
-          // Fetch count
           const countResponse = await getLibraryApi(api!).getItems({
             userId: user?.Id,
             parentId: library.Id,
@@ -324,7 +314,6 @@ export const TVLibraries: React.FC = () => {
             ...(isPlaylistsLib ? { mediaTypes: ["Video"] } : {}),
           });
 
-          // Fetch preview items with backdrops
           const previewResponse = await getLibraryApi(api!).getItems({
             userId: user?.Id,
             parentId: library.Id,

@@ -1,12 +1,10 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import axios from "axios";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { t } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert,
   AppState,
   Keyboard,
   KeyboardAvoidingView,
@@ -28,6 +26,12 @@ import { PreviousServersList } from "@/components/PreviousServersList";
 import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import { CustomHeaderSheet } from "@/features/settings/CustomHeaderSheet";
+import {
+  alertLoginFailed,
+  alertQuickConnectFailed,
+  alertServerTooOld,
+  alertServerUnreachable,
+} from "@/features/sign-in/loginAlerts";
 import { QuickConnectCodeModal } from "@/features/sign-in/QuickConnectCodeModal";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
@@ -47,10 +51,8 @@ import type { SavedServer } from "@/utils/secureCredentials";
 // TV has no browser; its login shows a QR code for the same page instead.
 const WebBrowser = !Platform.isTV ? require("expo-web-browser") : null;
 
-// Resolves once the browser is gone, true when the user closed it. Android
-// answers "opened" right away, so there the app coming back to the front
-// stands in for the close, as in expo-web-browser's own auth session. The
-// signal drops that wait when the login screen goes away.
+// True when the user closed the browser. Android answers "opened" right away,
+// so there the app coming back to the front stands in for the close.
 const browserClosedByUser = async (
   url: string,
   signal: AbortSignal,
@@ -116,11 +118,8 @@ export const Login: React.FC = () => {
     password: _password || "",
   });
 
-  // Custom proxy auth headers entered before connecting. Passing `undefined`
-  // keeps whatever is already saved for the server (see checkJellyfinServer),
-  // so half-filled rows — a preset added but not typed into — can never
-  // overwrite a saved server's working headers. Clearing them is done from
-  // Settings → Network.
+  // `undefined` keeps the server's saved headers, so half-filled rows never
+  // overwrite working ones.
   const [pendingHeaders, setPendingHeaders] = useState<CustomHeader[]>([]);
   const usableHeaders = usableCustomHeaders(pendingHeaders);
   const connectHeaders = usableHeaders.length > 0 ? usableHeaders : undefined;
@@ -136,31 +135,24 @@ export const Login: React.FC = () => {
     );
   }, [pendingHeaders, showModal, hideModal]);
 
-  // Quick Connect code shown in the in-app sheet while polling for authorization
   const [quickConnectCode, setQuickConnectCode] = useState<string | null>(null);
-  // Tracks an in-flight Quick Connect attempt (code issued, provider polling).
   const [quickConnectActive, setQuickConnectActive] = useState(false);
 
-  // Close the code sheet as soon as the session is authorized — the native
-  // Alert used before had no programmatic dismiss and stayed open after login.
-  // Same for the browser it was approved in. Only iOS can close one, and it
-  // rejects when none is open, as after a password login.
+  // Only iOS can close the browser, and it rejects when none is open.
   useEffect(() => {
     if (!user) return;
     setQuickConnectCode(null);
     WebBrowser?.dismissBrowser()?.catch(() => {});
   }, [user]);
 
-  // Stop Quick Connect polling when leaving the login page (parity with TVLogin)
   useEffect(() => {
     return () => {
       stopQuickConnectPolling();
     };
   }, [stopQuickConnectPolling]);
 
-  // Going back to server selection keeps this component mounted (same screen,
-  // different state), so the unmount cleanup above doesn't run. Without this a
-  // code authorized after leaving would silently log the user in later.
+  // Back to server selection keeps this screen mounted; without this a code
+  // approved after leaving would sign the user in later.
   useEffect(() => {
     if (!api?.basePath) {
       stopQuickConnectPolling();
@@ -169,8 +161,8 @@ export const Login: React.FC = () => {
     }
   }, [api?.basePath, stopQuickConnectPolling]);
 
-  // Save account state — only the intent lives here; the protection picker is
-  // the global PendingAccountSaveModal, shown after the login succeeds.
+  // The protection picker is the global PendingAccountSaveModal: this screen
+  // unmounts on login, so it can't host it.
   const [saveAccount, setSaveAccount] = useState(false);
 
   useEffect(() => {
@@ -179,9 +171,6 @@ export const Login: React.FC = () => {
     }
   }, [quickConnectStatus]);
 
-  // A Quick Connect login with "save account" on flags the post-login save:
-  // the protection picker shows globally once the session exists (this screen
-  // unmounts on login, so it can't host the modal).
   useEffect(() => {
     if (user) {
       if (quickConnectActive && saveAccount) {
@@ -191,7 +180,6 @@ export const Login: React.FC = () => {
     }
   }, [user]);
 
-  // Handle URL params for server connection
   useEffect(() => {
     (async () => {
       if (_apiUrl) {
@@ -202,7 +190,7 @@ export const Login: React.FC = () => {
     })();
   }, [_apiUrl]);
 
-  // Handle auto-login when api is ready and credentials are provided via URL params
+  // Credentials in the URL sign in once the server is set
   useEffect(() => {
     if (api?.basePath && _apiUrl && _username && _password) {
       setCredentials({ username: _username, password: _password });
@@ -233,12 +221,9 @@ export const Login: React.FC = () => {
   const handleLogin = async () => {
     Keyboard.dismiss();
 
-    // The button is already disabled without a username.
     if (!credentials.username.trim()) return;
 
     const ok = await performLogin(credentials.username, credentials.password);
-    // The protection picker shows AFTER a successful login (global modal) —
-    // never for a failed one.
     if (ok && saveAccount) {
       setPendingAccountSave({ serverName });
     }
@@ -253,33 +238,11 @@ export const Login: React.FC = () => {
       await login(username, password, serverName);
       return true;
     } catch (error) {
-      if (error instanceof Error) {
-        Alert.alert(t("login.connection_failed"), error.message);
-      } else {
-        Alert.alert(
-          t("login.connection_failed"),
-          t("login.an_unexpected_error_occurred"),
-        );
-      }
+      alertLoginFailed(error);
       return false;
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickLoginWithSavedCredential = async (
-    serverUrl: string,
-    userId: string,
-  ) => {
-    await loginWithSavedCredential(serverUrl, userId);
-  };
-
-  const handlePasswordLogin = async (
-    serverUrl: string,
-    username: string,
-    password: string,
-  ) => {
-    await loginWithPassword(serverUrl, username, password);
   };
 
   const handleAddAccount = (server: SavedServer) => {
@@ -298,21 +261,13 @@ export const Login: React.FC = () => {
           headers,
         );
         if (!result) {
-          Alert.alert(
-            t("login.connection_failed"),
-            t("login.could_not_connect_to_server"),
-          );
+          alertServerUnreachable();
           return;
         }
         setServerName(result.name);
         await setServer({ address: result.url });
       } catch (e) {
-        if (e instanceof ServerTooOldError) {
-          Alert.alert(
-            t("login.too_old_server_text"),
-            t("login.too_old_server_description"),
-          );
-        }
+        if (e instanceof ServerTooOldError) alertServerTooOld();
       } finally {
         setLoadingServerCheck(false);
       }
@@ -320,12 +275,11 @@ export const Login: React.FC = () => {
     [setServer],
   );
 
-  // One start at a time, and only the latest counts, as on TV: closing the
-  // sheet while a new code is on its way leaves that start behind.
+  // One start at a time, and only the latest counts.
   const startingRef = useRef(false);
   const startRef = useRef(0);
 
-  // Once the login screen is gone, the browser must not open over the next one.
+  // Aborted when the screen goes, so the browser never opens over the next one.
   const leftRef = useRef(new AbortController());
   useEffect(() => {
     const left = new AbortController();
@@ -333,10 +287,9 @@ export const Login: React.FC = () => {
     return () => left.abort();
   }, []);
 
-  // The browser flow reads the status after awaits, so it needs the latest one.
+  // Read after awaits, so it needs the latest status.
   const quickConnectStatusRef = useRef(quickConnectStatus);
   quickConnectStatusRef.current = quickConnectStatus;
-  // Only the latest start may open the browser, and only while its code waits.
   const stillWaiting = (start: number) =>
     !leftRef.current.signal.aborted &&
     start === startRef.current &&
@@ -358,18 +311,15 @@ export const Login: React.FC = () => {
       toast.error(t("custom_links.could_not_open_link"));
       return;
     }
-    // Let iOS finish animating the old browser away, then ask the server
-    // instead of trusting the last poll, whose answer may still be on its way:
-    // a browser reopened after the approval is one Android can't close.
+    // Let iOS animate the browser away, then ask the server rather than the
+    // last poll: a browser reopened after the approval is one Android can't close.
     await new Promise((resolve) =>
       setTimeout(resolve, QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS),
     );
     const approved = await isQuickConnectApproved();
     if (approved || !stillWaiting(start)) return;
-    // SSO plugins land on the home page after signing in, so the code page is
-    // gone by the time the browser is closed: it opens once more on its own,
-    // signed in by now. After that, or when the server can't say, the user
-    // decides, so it never loops.
+    // SSO plugins land on the home page after signing in, so the code page
+    // opens once more on its own; after that the user decides, so it never loops.
     if (reopen && approved === false)
       return approveInBrowser(code, start, false);
     toast.info(t("login.browser_not_finished"), {
@@ -389,7 +339,6 @@ export const Login: React.FC = () => {
     const start = ++startRef.current;
     try {
       const code = await initiateQuickConnect();
-      // Nobody sees a code asked for from a sheet closed since.
       if (start !== startRef.current) {
         stopQuickConnectPolling();
         return;
@@ -401,22 +350,14 @@ export const Login: React.FC = () => {
       }
     } catch (error) {
       if (start !== startRef.current) return;
-      // Jellyfin refuses to start one with a 401 while it is turned off.
-      Alert.alert(
-        t("login.error_title"),
-        axios.isAxiosError(error) && error.response?.status === 401
-          ? t("companion_login.error_quick_connect_disabled", {
-              server: serverName || api?.basePath,
-            })
-          : t("login.failed_to_initiate_quick_connect"),
-      );
+      alertQuickConnectFailed(error, serverName || api?.basePath);
     } finally {
       startingRef.current = false;
     }
   };
 
-  // Closing a code leaves its polling running, so it can still be approved
-  // from another device; closing while a new one is on its way drops that one.
+  // Polling keeps running, so the code can still be approved from another
+  // device; a code still on its way is dropped.
   const closeQuickConnectSheet = () => {
     if (startingRef.current) startRef.current++;
     setQuickConnectCode(null);
@@ -588,8 +529,6 @@ export const Login: React.FC = () => {
                 {t("server.connect_button")}
               </Button>
 
-              {/* Servers behind an access gateway need their headers before
-                  the very first request, so they are configured here. */}
               <TouchableOpacity
                 onPress={openHeaderSheet}
                 className='flex flex-row items-center justify-between py-3'
@@ -614,9 +553,7 @@ export const Login: React.FC = () => {
                 </View>
               </TouchableOpacity>
 
-              {/* The headers above belong to the URL that was typed with them.
-                  A server picked from a list connects with its own saved ones —
-                  passing these would overwrite them. */}
+              {/* A listed server connects with its own saved headers. */}
               <JellyfinServerDiscovery
                 onServerSelect={async (server) => {
                   setServerURL(server.address);
@@ -630,8 +567,8 @@ export const Login: React.FC = () => {
                 onServerSelect={async (s) => {
                   await handleConnect(s.address);
                 }}
-                onQuickLogin={handleQuickLoginWithSavedCredential}
-                onPasswordLogin={handlePasswordLogin}
+                onQuickLogin={loginWithSavedCredential}
+                onPasswordLogin={loginWithPassword}
                 onAddAccount={handleAddAccount}
               />
             </View>
@@ -639,8 +576,6 @@ export const Login: React.FC = () => {
         )}
       </KeyboardAvoidingView>
 
-      {/* Dismissing only hides the code — polling continues so the login still
-          completes if the code is authorized from another device afterwards. */}
       <QuickConnectCodeModal
         code={quickConnectCode}
         status={quickConnectStatus}
