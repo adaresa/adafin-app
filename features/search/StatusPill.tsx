@@ -9,12 +9,16 @@ import {
 import { TideText } from "@/design/components/TideText";
 import { popFrom } from "@/design/motion";
 import { radii } from "@/design/space";
-import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
+import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "@/design/type";
 import {
   type RequestState,
   type RequestTone,
   requestTone,
 } from "./requestStatus";
+
+const PILL_PADDING_V = 4;
+/** A pill's height at the usual text size: its line and padding. */
+export const STATUS_PILL_HEIGHT = type.caption.lineHeight + 2 * PILL_PADDING_V;
 
 const LOOK: Record<RequestTone, { fill: string; text: string }> = {
   neutral: { fill: tide.surface2, text: tide.text2 },
@@ -99,7 +103,7 @@ const styles = StyleSheet.create({
   pill: {
     borderRadius: radii.capsule,
     paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingVertical: PILL_PADDING_V,
   },
   text: { fontWeight: "600" },
 });

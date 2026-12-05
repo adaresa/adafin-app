@@ -25,7 +25,10 @@ import { useTideHaptic } from "@/design/haptics";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { aspect, elevation, radii, sizes } from "@/design/space";
 import { searchManhwaSeriesHref } from "@/features/search/routes";
-import { StatusPill } from "@/features/search/StatusPill";
+import {
+  STATUS_PILL_HEIGHT as EYEBROW_HEIGHT,
+  StatusPill,
+} from "@/features/search/StatusPill";
 import useRouter from "@/hooks/useAppRouter";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import type { RequestableTitle } from "./api";
@@ -216,37 +219,43 @@ export function ManhwaRequestSheet({
             placeholder={title.title}
           />
         </View>
-        <StateTransition
-          stateKey={state === "none" ? "none" : "status"}
-          resize
-          popFrom={popFrom.label}
-          announce={
-            state === "none"
-              ? undefined
-              : t(`adafin.manhwa_requests.status.${state}`)
-          }
-          style={styles.eyebrowSlot}
-        >
-          {state === "none" ? (
-            <View style={styles.eyebrow}>
-              <TideIcon
-                name='manhwa'
-                size={sizes.inlineIcon}
-                color={tide.text3}
+        {/* Until the catalog is read, the state is not known: nothing to move from. */}
+        {!catalog.data && !catalog.isError && !sent ? (
+          <View style={styles.eyebrowSlot} />
+        ) : (
+          <StateTransition
+            stateKey={state === "none" ? "none" : "status"}
+            resize
+            popFrom={popFrom.label}
+            // Read out only for the request just sent from here.
+            announce={
+              send.isSuccess && state !== "none"
+                ? t(`adafin.manhwa_requests.status.${state}`)
+                : undefined
+            }
+            style={styles.eyebrowSlot}
+          >
+            {state === "none" ? (
+              <View style={styles.eyebrow}>
+                <TideIcon
+                  name='manhwa'
+                  size={sizes.inlineIcon}
+                  color={tide.text3}
+                />
+                <TideText variant='eyebrow' color='text3'>
+                  {t("adafin.search.not_in_library")}
+                </TideText>
+              </View>
+            ) : (
+              <StatusPill
+                state={PILL_TONE[state]}
+                label={t(`adafin.manhwa_requests.status.${state}`)}
+                align='center'
+                announce={send.isSuccess}
               />
-              <TideText variant='eyebrow' color='text3'>
-                {t("adafin.search.not_in_library")}
-              </TideText>
-            </View>
-          ) : (
-            <StatusPill
-              state={PILL_TONE[state]}
-              label={t(`adafin.manhwa_requests.status.${state}`)}
-              align='center'
-              announce
-            />
-          )}
-        </StateTransition>
+            )}
+          </StateTransition>
+        )}
         <TideText
           variant='detailTitle'
           style={styles.title}
@@ -337,7 +346,13 @@ const styles = StyleSheet.create({
   },
   identity: { alignItems: "center", paddingHorizontal: 8, gap: 4 },
   cover: { width: SHEET_COVER_WIDTH, borderRadius: radii.image },
-  eyebrowSlot: { marginTop: 20, borderRadius: radii.capsule },
+  // As tall as the pill, so neither state nor the wait for one moves the title.
+  eyebrowSlot: {
+    marginTop: 20,
+    minHeight: EYEBROW_HEIGHT,
+    justifyContent: "center",
+    borderRadius: radii.capsule,
+  },
   eyebrow: {
     flexDirection: "row",
     alignItems: "center",

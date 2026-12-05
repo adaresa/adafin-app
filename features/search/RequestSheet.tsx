@@ -36,7 +36,11 @@ import {
   sheetAction,
   titleRequestState,
 } from "./requestStatus";
-import { StatusPill, statusColor } from "./StatusPill";
+import {
+  STATUS_PILL_HEIGHT as EYEBROW_HEIGHT,
+  StatusPill,
+  statusColor,
+} from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
 const SHEET_POSTER_WIDTH = 132;
@@ -213,34 +217,42 @@ export function RequestSheet({
             placeholder={target.title}
           />
         </View>
-        <StateTransition
-          stateKey={state === "none" && !justSent ? "none" : "status"}
-          resize
-          popFrom={popFrom.label}
-          announce={
-            state === "none" && !justSent
-              ? undefined
-              : t(`adafin.search.status.${shownState}`)
-          }
-          style={styles.eyebrowSlot}
-        >
-          {state === "none" && !justSent ? (
-            <View style={styles.eyebrow}>
-              <TideIcon
-                name={isTv ? "show" : "movie"}
-                size={sizes.inlineIcon}
-                color={tide.text3}
-              />
-              <TideText variant='eyebrow' color='text3'>
-                {t("adafin.search.not_in_library")}
-              </TideText>
-            </View>
-          ) : (
-            <View style={styles.eyebrow}>
-              <StatusPill state={shownState} align='center' announce />
-            </View>
-          )}
-        </StateTransition>
+        {/* Until Seerr answers, the state is not known: nothing to move from. */}
+        {!details.data && !details.isError && !justSent ? (
+          <View style={styles.eyebrowSlot} />
+        ) : (
+          <StateTransition
+            stateKey={state === "none" && !justSent ? "none" : "status"}
+            resize
+            popFrom={popFrom.label}
+            // Read out only for the request just sent from here.
+            announce={
+              justSent ? t(`adafin.search.status.${shownState}`) : undefined
+            }
+            style={styles.eyebrowSlot}
+          >
+            {state === "none" && !justSent ? (
+              <View style={styles.eyebrow}>
+                <TideIcon
+                  name={isTv ? "show" : "movie"}
+                  size={sizes.inlineIcon}
+                  color={tide.text3}
+                />
+                <TideText variant='eyebrow' color='text3'>
+                  {t("adafin.search.not_in_library")}
+                </TideText>
+              </View>
+            ) : (
+              <View style={styles.eyebrow}>
+                <StatusPill
+                  state={shownState}
+                  align='center'
+                  announce={justSent}
+                />
+              </View>
+            )}
+          </StateTransition>
+        )}
         <TideText
           variant='detailTitle'
           style={styles.title}
@@ -553,7 +565,13 @@ const styles = StyleSheet.create({
     width: SHEET_POSTER_WIDTH,
     borderRadius: radii.image,
   },
-  eyebrowSlot: { marginTop: 20, borderRadius: radii.capsule },
+  // As tall as the pill, so neither state nor the wait for one moves the title.
+  eyebrowSlot: {
+    marginTop: 20,
+    minHeight: EYEBROW_HEIGHT,
+    justifyContent: "center",
+    borderRadius: radii.capsule,
+  },
   eyebrow: {
     flexDirection: "row",
     alignItems: "center",

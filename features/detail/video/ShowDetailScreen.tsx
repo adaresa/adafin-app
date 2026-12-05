@@ -256,6 +256,8 @@ function ShowDetail({
         label: t("adafin.detail.favorite"),
         icon: isFavorite ? "favoriteFilled" : "favorite",
         active: isFavorite,
+        // Marking watched plays its own; a favourite has none.
+        haptic: "toggle",
         accessibilityLabel: isFavorite
           ? t("adafin.detail.unfavorite_hint")
           : t("adafin.detail.favorite_hint"),

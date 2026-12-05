@@ -43,6 +43,15 @@ export const releaseSharedValueWrites = () => {
 
 const sameValue = (value: number) => value;
 
+/** A layout animation builder whose every setting returns itself. */
+const layoutTransition = (): object =>
+  new Proxy(
+    {},
+    {
+      get: (_target, _name, receiver) => () => receiver,
+    },
+  );
+
 const reactions = new Set<() => void>();
 let runningReactions = false;
 
@@ -202,6 +211,8 @@ export const reanimatedModule = {
   withDelay: (_delay: unknown, animation: unknown) => animation,
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},
+  // A layout transition is a native frame move: nothing to see in a spec.
+  LinearTransition: layoutTransition(),
   useReducedMotion: () => false,
   interpolate,
   // Colors are not blended: the end one once the input reaches its end.

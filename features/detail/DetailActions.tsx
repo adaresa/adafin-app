@@ -6,6 +6,7 @@ import { PressableScale } from "@/design/components/PressableScale";
 import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import type { TideHapticEvent } from "@/design/haptics";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { layout, sizes } from "@/design/space";
 
@@ -17,6 +18,8 @@ export interface DetailAction {
   /** Drawn in accent: a favourite, a watched title. */
   active?: boolean;
   onPress?: () => void;
+  /** A haptic with the tap, for a toggle whose own action plays none. */
+  haptic?: TideHapticEvent;
   /** What VoiceOver reads, when the label alone is not enough. */
   accessibilityLabel?: string;
   /** Its own control in place of the glyph, with its own label and press. */
@@ -79,8 +82,8 @@ function ActionCell({
     <PressableScale
       onPress={action.onPress}
       disabled={!action.onPress}
-      // A toggle answers the tap at once; its glyph pops when the state lands.
-      haptic={toggle ? "toggle" : undefined}
+      // Its glyph pops when the state lands.
+      haptic={action.haptic}
       scale={asList ? undefined : PRESS_SCALE_SMALL}
       accessibilityRole='button'
       accessibilityLabel={action.accessibilityLabel ?? action.label}

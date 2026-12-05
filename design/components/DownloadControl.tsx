@@ -262,7 +262,14 @@ export function DownloadControl({
       accessibilityValue={a11y.value}
     >
       {/* A new state pops in over the old; progress moves the ring only. */}
-      <StateTransition stateKey={shown.status} popFrom={popFrom.glyph}>
+      <StateTransition
+        stateKey={shown.status}
+        popFrom={popFrom.glyph}
+        // The label changing is not read unless the control has focus.
+        announce={
+          shown.status === "done" ? t("adafin.design.download_done") : undefined
+        }
+      >
         <Svg
           width={sizes.downloadGlyph}
           height={sizes.downloadGlyph}

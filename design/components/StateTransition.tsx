@@ -8,14 +8,16 @@ import {
 } from "react";
 import {
   AccessibilityInfo,
-  type LayoutChangeEvent,
   type StyleProp,
   StyleSheet,
   View,
   type ViewStyle,
 } from "react-native";
 import Animated, {
+  LinearTransition,
   runOnJS,
+  runOnUI,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -31,27 +33,42 @@ export interface StateTransitionProps {
   stateKey: string;
   children: ReactNode;
   /**
-   * The slot's width and height move from the old content's size to the new
-   * one's (a pill whose word changes, a button that becomes a pill). Off for
-   * contents of one size (a glyph), which costs nothing at rest.
+   * The slot's size moves from the old content's size to the new one's (a
+   * pill whose word changes, a button that becomes a pill), clipping both to
+   * it meanwhile. Off for contents of one size (a glyph).
    */
   resize?: boolean;
-  /** Which edge stays put while the size changes: the edge the slot sits at. */
+  /** With `resize`, which edge the old content keeps to while it fades. */
   align?: StateTransitionAlign;
   /** The scale the new content grows from, with an overshoot; 1 for none. */
   popFrom?: number;
   /** Read out by a screen reader when the state changes, not when first shown. */
   announce?: string;
-  /** The slot's own style; with `resize` it clips to it (give it the content's radius). */
+  /** The slot's own style; with `resize` give it the content's radius, for the clip. */
   style?: StyleProp<ViewStyle>;
 }
+
+interface Swap {
+  key: string;
+  /** The content on its way out, laid over the new one, or null at rest. */
+  leaving: ReactNode;
+  run: number;
+  /** How far each content is shown as the swap starts: 1 and 0 from rest, the swap's own point when one is cut short. */
+  leaveFrom: number;
+  arriveFrom: number;
+}
+
+const SIZE_TRANSITION = LinearTransition.duration(duration.base).easing(
+  easing.standard,
+);
 
 /**
  * Tide's one state change: the old content fades out while the new one fades
  * in, growing from `popFrom` with a small overshoot, and with `resize` the
  * slot's size moves between the two. Under Reduce Motion it is only the
- * cross-fade. At rest it is a plain view around the content: nothing runs
- * until the state changes, so it is fine in long lists.
+ * cross-fade. The content always sits in the same place in the tree, so a
+ * swap never mounts it again; the old one is a copy laid over it. At rest
+ * nothing runs, so it is fine in long lists.
  */
 export function StateTransition({
   stateKey,
@@ -63,24 +80,33 @@ export function StateTransition({
   style,
 }: StateTransitionProps) {
   const reduceMotion = useReduceMotion();
-  const [swap, setSwap] = useState<{
-    key: string;
-    leaving: ReactNode;
-    run: number;
-  }>({ key: stateKey, leaving: null, run: 0 });
+  // How far the content on show has arrived: 1 at rest.
+  const arrive = useSharedValue(1);
+  const [swap, setSwap] = useState<Swap>({
+    key: stateKey,
+    leaving: null,
+    run: 0,
+    leaveFrom: 1,
+    arriveFrom: 0,
+  });
+  // From a swap's first render until the UI thread has taken its start, the
+  // new content is held hidden: the shared value still says "arrived".
+  const [held, setHeld] = useState(0);
   // What was on screen at the last commit: the content that leaves.
   const shown = useRef<ReactNode>(children);
-  // The slot's size at rest, the size a swap starts from.
-  const size = useRef<{ width: number; height: number } | null>(null);
 
   if (stateKey !== swap.key) {
-    // A resize needs a size to start from: with none known yet, just swap.
-    const canMove = !resize || size.current !== null;
+    // A swap cut short starts the next from where it had got to, so a quick
+    // second change reverses smoothly instead of starting over.
+    const reached = swap.leaving === null ? 1 : Math.min(arrive.value, 1);
     setSwap({
       key: stateKey,
-      leaving: canMove ? shown.current : null,
+      leaving: shown.current,
       run: swap.run + 1,
+      leaveFrom: reached,
+      arriveFrom: 1 - reached,
     });
+    setHeld(swap.run + 1);
   }
 
   useLayoutEffect(() => {
@@ -100,45 +126,42 @@ export function StateTransition({
       current.run === finished ? { ...current, leaving: null } : current,
     );
   }, []);
-
-  const measured = useCallback((width: number, height: number) => {
-    size.current = { width, height };
+  const started = useCallback((startedRun: number) => {
+    setHeld((current) => (current === startedRun ? 0 : current));
   }, []);
 
-  if (swap.leaving === null) {
-    return (
-      <View
-        style={style}
-        onLayout={
-          resize
-            ? (event: LayoutChangeEvent) =>
-                measured(
-                  event.nativeEvent.layout.width,
-                  event.nativeEvent.layout.height,
-                )
-            : undefined
-        }
-      >
-        {children}
-      </View>
-    );
-  }
+  const pop = reduceMotion ? 1 : popFrom;
+  const arrivingStyle = useAnimatedStyle(() => ({
+    // A spring overshoots: opacity stops at 1, the scale goes past it.
+    opacity: Math.min(arrive.value, 1),
+    transform: [{ scale: pop + (1 - pop) * arrive.value }],
+  }));
 
+  const moving = swap.leaving !== null;
   return (
-    <Swap
-      key={run}
-      run={run}
-      leaving={swap.leaving}
-      from={resize ? size.current : null}
-      align={align}
-      popFrom={reduceMotion ? 1 : popFrom}
-      reduceMotion={reduceMotion}
-      style={style}
-      onSized={measured}
-      onDone={done}
+    <Animated.View
+      layout={resize && !reduceMotion ? SIZE_TRANSITION : undefined}
+      style={[style, moving && resize && styles.clip]}
     >
-      {children}
-    </Swap>
+      <Animated.View style={arrivingStyle}>
+        <View style={held ? styles.hidden : undefined}>{children}</View>
+      </Animated.View>
+      {moving ? (
+        <Leaving
+          key={run}
+          run={run}
+          arrive={arrive}
+          leaveFrom={swap.leaveFrom}
+          arriveFrom={swap.arriveFrom}
+          pop={pop}
+          room={resize ? ROOMS[align] : styles.over}
+          onStarted={started}
+          onDone={done}
+        >
+          {swap.leaving}
+        </Leaving>
+      ) : null}
+    </Animated.View>
   );
 }
 
@@ -147,127 +170,69 @@ const LEAVE_SHARE = 0.6;
 /** A box larger than any content a slot holds, laid out around the slot's anchor. */
 const ROOM = 1000;
 
-function Swap({
+/**
+ * The old content, over the new, for one swap. Its own values start where the
+ * swap does, so its first frame is already right; it starts the new content's
+ * arrival on the UI thread.
+ */
+function Leaving({
   run,
-  leaving,
-  from,
-  align,
-  popFrom,
-  reduceMotion,
-  style,
-  onSized,
+  arrive,
+  leaveFrom,
+  arriveFrom,
+  pop,
+  room,
+  onStarted,
   onDone,
   children,
 }: {
   run: number;
-  leaving: ReactNode;
-  /** The size to move from, or null to keep the new content's own size. */
-  from: { width: number; height: number } | null;
-  align: StateTransitionAlign;
-  popFrom: number;
-  reduceMotion: boolean;
-  style: StyleProp<ViewStyle>;
-  onSized: (width: number, height: number) => void;
+  arrive: SharedValue<number>;
+  leaveFrom: number;
+  arriveFrom: number;
+  pop: number;
+  room: ViewStyle;
+  onStarted: (run: number) => void;
   onDone: (run: number) => void;
   children: ReactNode;
 }) {
-  // Fresh values for each swap, so its first frame is already right: the new
-  // content hidden, the old one whole, the slot at its old size.
   const progress = useSharedValue(0);
-  const width = useSharedValue(from?.width ?? 0);
-  const height = useSharedValue(from?.height ?? 0);
-  const started = useRef(false);
+  // It keeps the size it had when it began to leave.
+  const scale = pop + (1 - pop) * leaveFrom;
 
-  const start = useCallback(
-    (to: { width: number; height: number } | null) => {
-      if (started.current) return;
-      started.current = true;
+  useEffect(() => {
+    runOnUI(() => {
       const timing = { duration: duration.base, easing: easing.standard };
-      if (to) {
-        onSized(to.width, to.height);
-        width.value = reduceMotion ? to.width : withTiming(to.width, timing);
-        height.value = reduceMotion ? to.height : withTiming(to.height, timing);
-      }
       const end = (finished?: boolean) => {
         "worklet";
         if (finished) runOnJS(onDone)(run);
       };
-      progress.value =
-        popFrom < 1
-          ? withSpring(1, spring.pop, end)
-          : withTiming(1, timing, end);
-    },
-    [onDone, onSized, popFrom, progress, reduceMotion, run, width, height],
-  );
+      arrive.value = arriveFrom;
+      arrive.value =
+        pop < 1 ? withSpring(1, spring.pop, end) : withTiming(1, timing, end);
+      progress.value = withTiming(1, timing);
+      runOnJS(onStarted)(run);
+    })();
+  }, [arrive, arriveFrom, onDone, onStarted, pop, progress, run]);
 
-  // A slot of one size starts at once; one that resizes, once the new
-  // content has a size to move to.
-  useEffect(() => {
-    if (!from) start(null);
-  }, [from, start]);
-
-  const leavingStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(1 - Math.min(progress.value, 1) / LEAVE_SHARE, 0),
+  const style = useAnimatedStyle(() => ({
+    opacity: leaveFrom * Math.max(1 - progress.value / LEAVE_SHARE, 0),
   }));
-  const arrivingStyle = useAnimatedStyle(() => ({
-    // The spring overshoots: opacity stops at 1, the scale goes past it.
-    opacity: Math.min(progress.value, 1),
-    transform: [{ scale: popFrom + (1 - popFrom) * progress.value }],
-  }));
-  const sizeStyle = useAnimatedStyle(() =>
-    from ? { width: width.value, height: height.value } : {},
-  );
 
-  const hidden = {
-    accessibilityElementsHidden: true,
-    importantForAccessibility: "no-hide-descendants" as const,
-  };
-
-  if (!from) {
-    // One size: the new content holds the slot, the old one lies over it.
-    return (
-      <View style={style}>
-        <Animated.View style={arrivingStyle}>{children}</Animated.View>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, styles.centered, leavingStyle]}
-          pointerEvents='none'
-          {...hidden}
-        >
-          {leaving}
-        </Animated.View>
-      </View>
-    );
-  }
-
-  const room = ROOMS[align];
   return (
-    <Animated.View style={[style, styles.clip, sizeStyle]}>
-      <Animated.View
-        style={[room, leavingStyle]}
-        pointerEvents='none'
-        {...hidden}
-      >
-        {leaving}
-      </Animated.View>
-      <View style={room} pointerEvents='box-none'>
-        <Animated.View
-          style={arrivingStyle}
-          onLayout={(event: LayoutChangeEvent) =>
-            start({
-              width: event.nativeEvent.layout.width,
-              height: event.nativeEvent.layout.height,
-            })
-          }
-        >
-          {children}
-        </Animated.View>
-      </View>
+    <Animated.View
+      style={[room, style]}
+      pointerEvents='none'
+      accessibilityElementsHidden
+      importantForAccessibility='no-hide-descendants'
+    >
+      <View style={{ transform: [{ scale }] }}>{children}</View>
     </Animated.View>
   );
 }
 
-// Each content is laid out in a box far larger than itself, so it keeps its
-// own size while the slot is smaller, anchored to the slot's edge or middle.
+// The old content is laid out in a box far larger than itself, so it keeps
+// its own size while the slot is smaller, anchored to the slot's edge or middle.
 const vertical = {
   position: "absolute",
   top: "50%",
@@ -290,5 +255,14 @@ const ROOMS: Record<StateTransitionAlign, ViewStyle> = {
 
 const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
-  centered: { alignItems: "center", justifyContent: "center" },
+  hidden: { opacity: 0 },
+  over: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
