@@ -11,7 +11,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
   Platform,
   ScrollView,
   type ScrollViewInstance,
@@ -19,6 +18,7 @@ import {
   type TextInputInstance,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import {

@@ -2,13 +2,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
@@ -56,7 +51,7 @@ export function WatchScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
-  const { scrollY, onScroll } = useTabRootScroll();
+  const { scrollY, endGap, onScroll } = useTabRootScroll();
 
   const upNextByKey = useMemo(
     () => new Map<string, HomeEntry>(data.upNext.map((e) => [e.key, e])),
@@ -269,7 +264,7 @@ export function WatchScreen() {
             }}
           />
         ) : loadingViews ? null : (
-          <FeedEnd />
+          <FeedEnd endGap={endGap} />
         )}
       </Animated.ScrollView>
       <StatusBackdrop scrollY={scrollY} />

@@ -41,6 +41,8 @@ export const releaseSharedValueWrites = () => {
   for (const write of heldWrites.splice(0)) write();
 };
 
+const sameValue = (value: number) => value;
+
 const reactions = new Set<() => void>();
 let runningReactions = false;
 
@@ -133,6 +135,11 @@ export const reanimatedModule = {
     <Args extends unknown[]>(fn: (...args: Args) => void) =>
     (...args: Args) =>
       fn(...args),
+  // And one asking for the UI thread runs where it stands.
+  runOnUI:
+    <Args extends unknown[]>(fn: (...args: Args) => void) =>
+    (...args: Args) =>
+      fn(...args),
   useAnimatedReaction: (
     prepare: () => unknown,
     react: (current: unknown, previous: unknown) => void,
@@ -189,9 +196,13 @@ export const reanimatedModule = {
     return props;
   },
   withTiming: (toValue: unknown) => toValue,
+  withSpring: (toValue: unknown) => toValue,
+  // Where the last step ends.
+  withSequence: (...steps: unknown[]) => steps[steps.length - 1],
   withDelay: (_delay: unknown, animation: unknown) => animation,
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},
+  useReducedMotion: () => false,
   interpolate,
   // Colors are not blended: the end one once the input reaches its end.
   interpolateColor: (
@@ -199,12 +210,17 @@ export const reanimatedModule = {
     [, inputEnd]: number[],
     [outputStart, outputEnd]: string[],
   ) => (value >= inputEnd ? outputEnd : outputStart),
+  // Easings do not bend anything here: a spec sees where a move ends.
   Easing: {
-    bezier: () => ({}),
-    out: () => ({}),
-    cubic: {},
-    inOut: () => ({}),
-    ease: {},
+    bezier: () => sameValue,
+    out: () => sameValue,
+    in: () => sameValue,
+    inOut: () => sameValue,
+    back: () => sameValue,
+    cubic: sameValue,
+    quad: sameValue,
+    ease: sameValue,
+    linear: sameValue,
   },
   Extrapolation,
 };

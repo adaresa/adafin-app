@@ -1,12 +1,12 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 import { Image } from "@/components/common/ServerImage";
 import { admitImage, leaveImage } from "@/utils/media/admitImage";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { duration } from "../motion";
 import { aspect as aspects, hairline, radii } from "../space";
+import { useReduceMotion } from "../useReduceMotion";
 import { TideText } from "./TideText";
 
 const INSET_BLUR_RADIUS = 18;
@@ -61,7 +61,7 @@ export function CardImage({
   children,
   style,
 }: CardImageProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const { source, failed, setFailed } = useAdmittedSource(image);
   const transition = reduceMotion ? 0 : duration.base;
   const showPlaceholder = !source || failed;

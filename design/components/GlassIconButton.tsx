@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { tide } from "../colors";
+import { PRESS_SCALE_SMALL } from "../motion";
 import { radii, sizes } from "../space";
 import { GlassPanel } from "./GlassPanel";
 import { PressableScale } from "./PressableScale";
@@ -26,6 +27,7 @@ export function GlassIconButton({
       disabled={!onPress}
       accessibilityRole='button'
       accessibilityLabel={accessibilityLabel}
+      scale={PRESS_SCALE_SMALL}
       style={{ width: side, height: side }}
     >
       <GlassPanel radius={radii.capsule} style={StyleSheet.absoluteFill}>

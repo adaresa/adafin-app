@@ -16,6 +16,10 @@ jest.mock("expo-router", () => {
   };
   return { Stack };
 });
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
 // What the layouts draw in their headers, never rendered here.
 jest.mock("@/components/Chromecast", () => ({ Chromecast: () => null }));
 jest.mock("@/features/syncplay/SyncPlayButton", () => ({
