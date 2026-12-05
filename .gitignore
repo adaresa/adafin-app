@@ -76,11 +76,8 @@ build/
 # Jest coverage reports
 coverage/
 
-# Claude Code: the shared conventions are tracked so a new learned fact or agent
-# reaches the repo; everything else under .claude/ is per-machine state.
-.claude/*
-!.claude/agents/
-!.claude/commands/
+# Local editor and agent state
+.claude/
 .agents/skills/**
 skills-lock.json
 
