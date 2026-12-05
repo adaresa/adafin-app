@@ -172,18 +172,23 @@ function TopBar({ onMore }: { onMore: () => void }) {
 
 function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   const { t } = useTranslation();
-  const label = cellularLabel(t, hub.settings.allowCellular);
   return (
     <View style={styles.setting}>
-      <TideText variant='rowTitle' style={styles.settingText}>
-        {label}
+      <TideText
+        variant='rowTitle'
+        style={styles.settingText}
+        importantForAccessibility='no'
+        accessibilityElementsHidden
+      >
+        {cellularLabel(t, hub.settings.allowCellular)}
       </TideText>
       <Switch
         value={hub.settings.allowCellular}
         onValueChange={(value) => setHubSettings({ allowCellular: value })}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        accessibilityLabel={label}
+        // Fixed, so VoiceOver reads "Use cellular data, off", not "Wi-Fi only, off".
+        accessibilityLabel={t("adafin.hub.cellular")}
       />
     </View>
   );

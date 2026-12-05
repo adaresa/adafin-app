@@ -1,5 +1,9 @@
 import { act, renderHook } from "@testing-library/react-native";
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import {
+  AccessibilityInfo,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import { HOME_HERO_DWELL_MS } from "@/constants/Home";
 import { emitAppState, stubReactNative } from "@/test-utils/reactNative";
 import {
@@ -9,14 +13,36 @@ import {
 } from "./useHeroAutoAdvance";
 
 let mockFocused = true;
-let mockReduceMotion = false;
 jest.mock("expo-router", () => ({
   ...jest.requireActual("@/test-utils/expoRouterModule"),
   useIsFocused: () => mockFocused,
 }));
-jest.mock("react-native-reanimated", () => ({
-  useReducedMotion: () => mockReduceMotion,
-}));
+
+/** The system's accessibility settings, read and changed as the app runs. */
+const settings = { reduceMotion: false, screenReader: false };
+const settingListeners = new Map<string, ((on: boolean) => void)[]>();
+const changeSetting = (event: string, on: boolean) => {
+  for (const listener of settingListeners.get(event) ?? []) listener(on);
+};
+const stubAccessibility = () => {
+  settingListeners.clear();
+  jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockImplementation(async () => settings.reduceMotion);
+  jest
+    .spyOn(AccessibilityInfo, "isScreenReaderEnabled")
+    .mockImplementation(async () => settings.screenReader);
+  jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation(((
+    event: string,
+    listener: (on: boolean) => void,
+  ) => {
+    settingListeners.set(event, [
+      ...(settingListeners.get(event) ?? []),
+      listener,
+    ]);
+    return { remove: () => {} };
+  }) as never);
+};
 
 const WIDTH = 400;
 
@@ -44,11 +70,14 @@ beforeEach(() => {
   jest.useFakeTimers();
   stubReactNative();
   mockFocused = true;
-  mockReduceMotion = false;
+  settings.reduceMotion = false;
+  settings.screenReader = false;
+  stubAccessibility();
 });
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 describe("nextHeroPage", () => {
@@ -70,6 +99,7 @@ describe("heroMayAdvance", () => {
     focused: true,
     active: true,
     reduceMotion: false,
+    screenReader: false,
   };
 
   it("advances only when nothing holds it", async () => {
@@ -79,6 +109,7 @@ describe("heroMayAdvance", () => {
     expect(heroMayAdvance({ ...free, focused: false })).toBe(false);
     expect(heroMayAdvance({ ...free, active: false })).toBe(false);
     expect(heroMayAdvance({ ...free, reduceMotion: true })).toBe(false);
+    expect(heroMayAdvance({ ...free, screenReader: true })).toBe(false);
   });
 });
 
@@ -154,8 +185,34 @@ describe("useHeroAutoAdvance", () => {
   });
 
   it("never moves by itself under Reduce Motion", async () => {
-    mockReduceMotion = true;
+    settings.reduceMotion = true;
     const { scrollTo } = await setup();
+    await wait(HOME_HERO_DWELL_MS * 3);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("stops when Reduce Motion is turned on while the app runs, and goes on when it is off", async () => {
+    const { scrollTo } = await setup();
+    await wait(HOME_HERO_DWELL_MS - 1000);
+    await act(() => changeSetting("reduceMotionChanged", true));
+    await wait(HOME_HERO_DWELL_MS * 2);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await act(() => changeSetting("reduceMotionChanged", false));
+    await wait(HOME_HERO_DWELL_MS);
+    expect(scrollTo).toHaveBeenCalledWith(1);
+  });
+
+  it("never moves by itself while a screen reader runs", async () => {
+    settings.screenReader = true;
+    const { scrollTo } = await setup();
+    await wait(HOME_HERO_DWELL_MS * 3);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("stops when a screen reader starts while the app runs", async () => {
+    const { scrollTo } = await setup();
+    await act(() => changeSetting("screenReaderChanged", true));
     await wait(HOME_HERO_DWELL_MS * 3);
     expect(scrollTo).not.toHaveBeenCalled();
   });
@@ -175,5 +232,18 @@ describe("useHeroAutoAdvance", () => {
     expect(result.current.index).toBe(0);
     await wait(HOME_HERO_DWELL_MS);
     expect(scrollTo).toHaveBeenLastCalledWith(1);
+  });
+
+  // The new pages remount the list, which never sends the old touch's end.
+  it("lets go of a hold left by a finger that was down when new pages came", async () => {
+    const { scrollTo, result, rerender } = await setup();
+    await act(() => {
+      result.current.handlers.onTouchStart();
+      result.current.handlers.onScrollBeginDrag();
+    });
+
+    await rerender({ count: 3, resetKey: "d|e|f" });
+    await wait(HOME_HERO_DWELL_MS);
+    expect(scrollTo).toHaveBeenCalledWith(1);
   });
 });

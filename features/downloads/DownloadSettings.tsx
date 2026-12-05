@@ -19,18 +19,27 @@ import { setHubSettings } from "./settings";
 function SettingRow({
   title,
   hint,
+  switchLabel = title,
   value,
   onChange,
 }: {
   title: string;
   hint?: string;
+  /** When the title says the state, a fixed name for the switch. */
+  switchLabel?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
-        <TideText variant='rowTitle'>{title}</TideText>
+        <TideText
+          variant='rowTitle'
+          importantForAccessibility={switchLabel === title ? "auto" : "no"}
+          accessibilityElementsHidden={switchLabel !== title}
+        >
+          {title}
+        </TideText>
         {hint ? (
           <TideText variant='caption' color='text2' style={styles.hint}>
             {hint}
@@ -42,7 +51,7 @@ function SettingRow({
         onValueChange={onChange}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        accessibilityLabel={title}
+        accessibilityLabel={switchLabel}
       />
     </View>
   );
@@ -84,6 +93,7 @@ export function DownloadSettings() {
       <View style={styles.group}>
         <SettingRow
           title={cellularLabel(t, hub.settings.allowCellular)}
+          switchLabel={t("adafin.hub.cellular")}
           value={hub.settings.allowCellular}
           onChange={(value) => setHubSettings({ allowCellular: value })}
         />

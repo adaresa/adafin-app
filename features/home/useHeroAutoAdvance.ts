@@ -1,11 +1,11 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   AppState,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 import { HOME_HERO_DWELL_MS } from "@/constants/Home";
 
 /** The page after `index`, the first again after the last; none with one page. */
@@ -20,6 +20,8 @@ export interface HeroAdvanceState {
   /** The app is in the foreground. */
   active: boolean;
   reduceMotion: boolean;
+  /** VoiceOver or TalkBack: it never touches the hero, so nothing would hold it. */
+  screenReader: boolean;
 }
 
 export const heroMayAdvance = ({
@@ -28,8 +30,9 @@ export const heroMayAdvance = ({
   focused,
   active,
   reduceMotion,
+  screenReader,
 }: HeroAdvanceState): boolean =>
-  count > 1 && !held && focused && active && !reduceMotion;
+  count > 1 && !held && focused && active && !reduceMotion && !screenReader;
 
 const useAppActive = () => {
   const [active, setActive] = useState(AppState.currentState !== "background");
@@ -41,6 +44,34 @@ const useAppActive = () => {
   }, []);
   return active;
 };
+
+/**
+ * A system setting that can change while the app runs. Reanimated's
+ * `useReducedMotion` reads Reduce Motion once at startup, so it is not used.
+ */
+const useAccessibilitySetting = (
+  read: () => Promise<boolean>,
+  event: "reduceMotionChanged" | "screenReaderChanged",
+) => {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    read()
+      .then((value) => {
+        if (live) setOn(value);
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener(event, setOn);
+    return () => {
+      live = false;
+      subscription.remove();
+    };
+  }, [read, event]);
+  return on;
+};
+
+const readReduceMotion = () => AccessibilityInfo.isReduceMotionEnabled();
+const readScreenReader = () => AccessibilityInfo.isScreenReaderEnabled();
 
 interface Options {
   count: number;
@@ -55,7 +86,8 @@ interface Options {
  * Moves a paging hero to its next page after `HOME_HERO_DWELL_MS`, wrapping
  * after the last. A touch or drag holds it and the wait starts again from the
  * page it is left on; it stays still while its screen is away, the app is in
- * the background, or Reduce Motion is on. Spread `handlers` on the list.
+ * the background, Reduce Motion is on or a screen reader runs. Spread
+ * `handlers` on the list.
  */
 export const useHeroAutoAdvance = ({
   count,
@@ -65,7 +97,14 @@ export const useHeroAutoAdvance = ({
 }: Options) => {
   const focused = useIsFocused();
   const active = useAppActive();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useAccessibilitySetting(
+    readReduceMotion,
+    "reduceMotionChanged",
+  );
+  const screenReader = useAccessibilitySetting(
+    readScreenReader,
+    "screenReaderChanged",
+  );
   const [index, setIndex] = useState(0);
   const [touching, setTouching] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -74,6 +113,9 @@ export const useHeroAutoAdvance = ({
   if (pagesKey !== resetKey) {
     setPagesKey(resetKey);
     setIndex(0);
+    // The list remounts on new pages, so a finger that was down sends no end.
+    setTouching(false);
+    setDragging(false);
   }
 
   const scrollToRef = useRef(scrollTo);
@@ -85,6 +127,7 @@ export const useHeroAutoAdvance = ({
     focused,
     active,
     reduceMotion,
+    screenReader,
   });
 
   useEffect(() => {

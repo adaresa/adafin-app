@@ -1,4 +1,5 @@
 import { useAtomValue } from "jotai";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -55,6 +56,9 @@ export function AccountButton() {
   const { t } = useTranslation();
   const router = useRouter();
   const uri = useAccountImageUrl(Math.round(HEADER_ICON_SIZE * 3));
+  // A stale tag, a 404 or no connection: the glyph, not an empty button.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showPicture = uri !== null && uri !== failedUri;
   return (
     <HeaderButton
       onPress={() => router.push(ACCOUNT_HREF)}
@@ -62,12 +66,13 @@ export function AccountButton() {
       accessibilityLabel={t("adafin.shell.account")}
       testID='account-button'
     >
-      {uri ? (
+      {showPicture ? (
         <Image
           source={{ uri }}
           style={styles.picture}
           contentFit='cover'
           accessibilityIgnoresInvertColors
+          onError={() => setFailedUri(uri)}
           testID='account-button-picture'
         />
       ) : (

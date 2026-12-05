@@ -229,7 +229,9 @@ export const HomeHero = memo(function HomeHero({
         index: at,
       })}
       initialNumToRender={1}
-      windowSize={3}
+      // Every page stays drawn, so the wrap from the last to the first slides
+      // past artwork rather than blank pages. There are four at most.
+      windowSize={Math.max(3, pages.length * 2 - 1)}
       accessibilityLabel={t("adafin.home.featured")}
     />
   );
