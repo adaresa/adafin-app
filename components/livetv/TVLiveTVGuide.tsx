@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { TVGuideChannelRow } from "./TVGuideChannelRow";
 import { TVGuidePageNavigation } from "./TVGuidePageNavigation";
 import { TVGuideTimeHeader } from "./TVGuideTimeHeader";
@@ -65,7 +65,6 @@ export const TVLiveTVGuide: React.FC = () => {
   const insets = useSafeAreaInsets();
   const playMedia = usePlayMedia();
   const api = useAtomValue(apiAtom);
-  const _user = useAtomValue(userAtom);
 
   const [currentPage, setCurrentPage] = useState(1);
 
