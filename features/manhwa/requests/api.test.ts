@@ -59,6 +59,11 @@ describe("parsing", () => {
       more: true,
       loading: true,
       pending: ["Somewhere"],
+      sources: [
+        { name: "Elsewhere", state: "done", count: 1 },
+        { name: "Somewhere", state: "loading", count: 0 },
+        { name: "Odd", state: "paused" },
+      ],
     });
     expect(listing).toEqual({
       items: [
@@ -76,8 +81,10 @@ describe("parsing", () => {
       more: true,
       loading: true,
       unavailable: false,
+      sources: ["done", "loading"],
     });
     expect(JSON.stringify(listing)).not.toContain("Somewhere");
+    expect(JSON.stringify(listing)).not.toContain("Elsewhere");
   });
 
   test("a catalog keeps known request states and group editions", () => {

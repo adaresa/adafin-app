@@ -116,7 +116,7 @@ export function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const navigation = useNavigation();
-  const params = useLocalSearchParams<{ q?: string; scope?: string }>();
+  const params = useLocalSearchParams<{ q?: string }>();
   const queryClient = useQueryClient();
   const selectHaptic = useTideHaptic("select");
 
@@ -139,9 +139,7 @@ export function SearchScreen() {
   });
 
   const [text, setText] = useState(params.q ?? "");
-  const [scope, setScope] = useState<SearchScope>(
-    params.scope === "read" ? "read" : "all",
-  );
+  const [scope, setScope] = useState<SearchScope>("all");
   const debounced = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   // Clearing the field shows the start page at once, not after the pause.
   const query = text.trim() === "" ? "" : debounced;
@@ -186,13 +184,10 @@ export function SearchScreen() {
     });
   }, [navigation, placeholder]);
 
-  // A search handed in (a link, Read's +) fills the field once.
+  // A search handed in (a link) fills the field once.
   useEffect(() => {
     if (params.q) searchBar.current?.setText(params.q);
   }, [params.q]);
-  useEffect(() => {
-    if (params.scope === "read") setScope("read");
-  }, [params.scope]);
 
   // A second tap on the Search tab focuses the field. Coming from another
   // tab does not: the keyboard would cover Discover and Your requests.
@@ -405,7 +400,7 @@ export function SearchScreen() {
             {addManhwa ? (
               <ManhwaStartSections
                 first={recent.length === 0 && requestRows.length === 0}
-                // Read's + lands on the Read scope: its shelves come before Discover.
+                // On the Read scope its shelves come before Discover.
                 shelves={effectiveScope === "read" || !sections.discover}
                 onOpen={openManhwa}
               />

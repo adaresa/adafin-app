@@ -1636,6 +1636,8 @@
       "add_title": "Add manhwa",
       "add_caption": "Request a series, and your server adds it.",
       "searching": "Looking for series to add…",
+      "still_searching_one": "Still looking in 1 more place…",
+      "still_searching": "Still looking in {{count}} more places…",
       "min_query": "Type {{min}} letters or more to look for series to add.",
       "no_results": "No series to add for “{{query}}”",
       "search_problem": {
@@ -1675,6 +1677,7 @@
         "hiatus": "On hiatus",
         "cancelled": "Cancelled"
       },
+      "loading_description": "Loading the description…",
       "open_series": "Open in Read",
       "request_again": "Request again"
     },
@@ -1875,8 +1878,7 @@
       "all_series": "All series",
       "sort_by": "Sort series by",
       "sort_title": "Title",
-      "sort_lastRead": "Last read",
-      "request_series": "Request a series"
+      "sort_lastRead": "Last read"
     },
     "watch": {
       "up_next": "Up next",

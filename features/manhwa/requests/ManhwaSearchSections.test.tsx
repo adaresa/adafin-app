@@ -18,7 +18,13 @@ jest.mock("./queries", () => ({
 }));
 
 const settled = {
-  data: { items: [], more: false, loading: false, unavailable: false },
+  data: {
+    items: [],
+    more: false,
+    loading: false,
+    unavailable: false,
+    sources: [],
+  },
   isError: false,
   isPending: false,
   isFetching: false,
@@ -62,8 +68,40 @@ describe("ManhwaAddSection", () => {
     ).toBeTruthy();
   });
 
+  test("results so far show while the other sources still search", async () => {
+    mockSearch = {
+      ...settled,
+      data: {
+        ...settled.data,
+        items: [
+          {
+            id: 4,
+            title: "A Series",
+            description: "",
+            genres: [],
+            author: "",
+            status: "",
+            chapters: 0,
+            tracked: false,
+          },
+        ],
+        loading: true,
+        sources: ["done", "failed", "loading", "loading"],
+      },
+    };
+    await renderSection("series");
+    expect(screen.getByText("A Series")).toBeTruthy();
+    expect(
+      screen.getByLabelText("adafin.manhwa_requests.still_searching"),
+    ).toBeTruthy();
+    expect(screen.getAllByTestId("source-loading")).toHaveLength(2);
+    expect(screen.getAllByTestId("source-done")).toHaveLength(1);
+    expect(screen.queryByText("adafin.manhwa_requests.searching")).toBeNull();
+  });
+
   test("a finished search with nothing says no results", async () => {
     await renderSection("series");
     expect(screen.getByText("adafin.manhwa_requests.no_results")).toBeTruthy();
+    expect(screen.queryAllByTestId(/^source-/)).toHaveLength(0);
   });
 });

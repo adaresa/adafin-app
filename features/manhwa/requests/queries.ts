@@ -24,6 +24,7 @@ import {
   useManhwaContext,
   useManhwaLibrary,
 } from "@/features/manhwa/library/queries";
+import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { manhwaRequestsOn } from "@/features/search/gating";
 import { apiAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
@@ -205,12 +206,18 @@ export const useStanding = () => {
     titleStanding(title, catalog.data, readable);
 };
 
-/** The cover, with the headers it needs. */
+const admitCover = (load: () => Promise<unknown>) => manhwaLimiter.run(load);
+
+/**
+ * The cover, with the headers it needs. Its first load waits for a request
+ * slot, as Read's covers do: a list of results asks a few at a time, never all
+ * at once.
+ */
 export const useCover = () => {
   const { session, base } = useManhwaRequests();
   return (titleId: number) => {
     if (!base) return { uri: undefined, headers: undefined };
     const uri = requestUrls(base).cover(titleId);
-    return { uri, headers: session?.imageHeaders(uri) };
+    return { uri, headers: session?.imageHeaders(uri), admit: admitCover };
   };
 };

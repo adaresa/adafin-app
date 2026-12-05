@@ -20,6 +20,8 @@ export interface RequestableTitle {
   tracked: boolean;
 }
 
+export type SourceState = "loading" | "done" | "failed";
+
 export interface Listing {
   items: RequestableTitle[];
   more: boolean;
@@ -27,6 +29,11 @@ export interface Listing {
   loading: boolean;
   /** Nothing answered and there is nothing saved to show. */
   unavailable: boolean;
+  /**
+   * A search's sources, each one's state in the order they answered; empty
+   * for a listing or a server that doesn't say. Never their names.
+   */
+  sources: SourceState[];
 }
 
 export type ManhwaJobStatus = "queued" | "checking" | "tracking" | "failed";
@@ -115,6 +122,8 @@ export const parseTitle = (value: unknown): RequestableTitle | undefined => {
   };
 };
 
+const SOURCE_STATES: readonly string[] = ["loading", "done", "failed"];
+
 export const parseListing = (body: unknown): Listing => {
   const record = isRecord(body) ? body : {};
   const items = Array.isArray(record.items) ? record.items : [];
@@ -125,6 +134,9 @@ export const parseListing = (body: unknown): Listing => {
     more: record.more === true,
     loading: record.loading === true,
     unavailable: record.unavailable === true,
+    sources: (Array.isArray(record.sources) ? record.sources : [])
+      .map((source) => (isRecord(source) ? text(source.state) : ""))
+      .filter((state): state is SourceState => SOURCE_STATES.includes(state)),
   };
 };
 

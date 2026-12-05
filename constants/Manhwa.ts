@@ -79,8 +79,12 @@ export const READ_SORT_STORAGE_KEY = "adafin.read.sort.v1";
 export const MANHWA_REQUESTS_API_VERSION = 1;
 /** This build has the request flow; the server's offer still decides. */
 export const MANHWA_REQUESTS_BUILT = true;
-/** How often a listing the server is still fetching is asked again. */
-export const MANHWA_REQUESTS_POLL_MS = 2_000;
+/**
+ * How often a listing the server is still fetching is asked again. Most
+ * sources answer within about a second and a poll is a cache read on the
+ * server, so results show about when they arrive.
+ */
+export const MANHWA_REQUESTS_POLL_MS = 1_000;
 /** How often the catalog is asked again while one of the user's requests is being checked. */
 export const MANHWA_REQUESTS_SETTLING_POLL_MS = 10_000;
 /** Polling stops after this long; the next visit, refresh or search asks again. */

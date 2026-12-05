@@ -173,6 +173,12 @@ export function ManhwaRequestSheet({
     .filter(Boolean)
     .join(" · ");
   const genres = (title.genres ?? []).slice(0, 4).join(", ");
+  // Title and cover come with the search result; the description may follow.
+  const describing =
+    !title.description &&
+    !details.isError &&
+    !details.stalled &&
+    (details.isPending || details.data?.loading === true);
 
   const request = () => {
     setProblem(undefined);
@@ -247,6 +253,14 @@ export function ManhwaRequestSheet({
             style={styles.description}
           >
             {title.description}
+          </TideText>
+        ) : describing ? (
+          <TideText
+            variant='bodySmall'
+            color='text3'
+            style={styles.description}
+          >
+            {t("adafin.manhwa_requests.loading_description")}
           </TideText>
         ) : null}
       </View>

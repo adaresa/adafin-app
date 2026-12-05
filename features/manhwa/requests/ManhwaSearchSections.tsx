@@ -2,9 +2,15 @@
 // browse shelves and the user's own requests on the start page.
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { MANHWA_REQUESTS_MIN_QUERY } from "@/constants/Manhwa";
 import { MY_REQUESTS_PREVIEW } from "@/constants/Search";
+import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
@@ -19,6 +25,7 @@ import type {
   Listing,
   ManhwaRequest,
   RequestableTitle,
+  SourceState,
 } from "./api";
 import type { ManhwaRequestTarget } from "./ManhwaRequestSheet";
 import {
@@ -96,6 +103,12 @@ export function ManhwaAddSection({
     listing?.loading ||
     search.isPlaceholderData ||
     (search.isPending && search.isFetching);
+  // Each poll appends what the sources that answered since found; the rest
+  // show as still searching below them.
+  const sources =
+    listing?.loading && !search.isPlaceholderData && !search.stalled
+      ? listing.sources
+      : [];
   const message = !on
     ? connecting
       ? t("adafin.manhwa_requests.searching")
@@ -110,11 +123,13 @@ export function ManhwaAddSection({
           )
         : search.stalled || (listing?.unavailable && items.length === 0)
           ? t("adafin.manhwa_requests.search_problem.unavailable")
-          : searching
-            ? t("adafin.manhwa_requests.searching")
-            : items.length === 0
-              ? t("adafin.manhwa_requests.no_results", { query })
-              : undefined;
+          : sources.length > 0
+            ? undefined
+            : searching
+              ? t("adafin.manhwa_requests.searching")
+              : items.length === 0
+                ? t("adafin.manhwa_requests.no_results", { query })
+                : undefined;
 
   return (
     <View>
@@ -163,6 +178,36 @@ export function ManhwaAddSection({
           {message}
         </TideText>
       ) : null}
+      {message === undefined && sources.length > 0 ? (
+        <SourceProgress states={sources} />
+      ) : null}
+    </View>
+  );
+}
+
+/** One dot per source: answered, still searching or failed. Never their names. */
+function SourceProgress({ states }: { states: SourceState[] }) {
+  const { t } = useTranslation();
+  const label = t("adafin.manhwa_requests.still_searching", {
+    count: states.filter((state) => state === "loading").length,
+  });
+  return (
+    <View style={styles.progress} accessible accessibilityLabel={label}>
+      <ActivityIndicator size='small' color={tide.text3} />
+      <TideText variant='secondary' color='text2' style={styles.progressText}>
+        {label}
+      </TideText>
+      <View style={styles.dots}>
+        {states.map((state, index) => (
+          <View
+            // Sources keep their place: the server lists them in the order
+            // they answered, the ones still searching last.
+            key={index}
+            testID={`source-${state}`}
+            style={[styles.dot, DOT_STYLE[state]]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
@@ -296,9 +341,30 @@ function ManhwaRequestsSection({
   );
 }
 
+const DOT_SIZE = 6;
+
 const styles = StyleSheet.create({
   note: {
     paddingHorizontal: layout.screenMargin,
     paddingTop: 10,
   },
+  progress: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: 10,
+  },
+  progressText: { flexShrink: 1 },
+  dots: { flexDirection: "row", gap: 4, marginLeft: "auto" },
+  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2 },
+  done: { backgroundColor: tide.accentText },
+  loading: { borderWidth: 1, borderColor: tide.text3 },
+  failed: { backgroundColor: tide.surface3 },
 });
+
+const DOT_STYLE: Record<SourceState, ViewStyle> = {
+  done: styles.done,
+  loading: styles.loading,
+  failed: styles.failed,
+};
