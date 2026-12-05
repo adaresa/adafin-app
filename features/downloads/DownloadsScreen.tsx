@@ -48,6 +48,7 @@ import {
   type StoredTitle,
 } from "./model";
 import {
+  cellularLabel,
   queueRowText,
   rateText,
   speedText,
@@ -171,20 +172,18 @@ function TopBar({ onMore }: { onMore: () => void }) {
 
 function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   const { t } = useTranslation();
+  const label = cellularLabel(t, hub.settings.allowCellular);
   return (
     <View style={styles.setting}>
-      <View style={styles.settingText}>
-        <TideText variant='rowTitle'>{t("adafin.hub.cellular")}</TideText>
-        <TideText variant='caption' color='text2' style={styles.settingSub}>
-          {t("adafin.hub.cellular_hint")}
-        </TideText>
-      </View>
+      <TideText variant='rowTitle' style={styles.settingText}>
+        {label}
+      </TideText>
       <Switch
         value={hub.settings.allowCellular}
         onValueChange={(value) => setHubSettings({ allowCellular: value })}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        accessibilityLabel={t("adafin.hub.cellular")}
+        accessibilityLabel={label}
       />
     </View>
   );
@@ -565,7 +564,6 @@ const styles = StyleSheet.create({
   },
   setting: { flexDirection: "row", alignItems: "center", gap: 12 },
   settingText: { flex: 1 },
-  settingSub: { marginTop: 2 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

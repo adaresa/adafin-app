@@ -1,7 +1,11 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { HeaderButton } from "@/components/common/HeaderButton";
+import {
+  HEADER_ICON_SIZE,
+  HeaderButton,
+} from "@/components/common/HeaderButton";
+import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { tide } from "@/design/colors";
 import { TideIcon } from "@/design/components/TideIcon";
@@ -10,9 +14,6 @@ import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { getUserImageUrl } from "@/utils/jellyfin/image/getUserImageUrl";
 import { ACCOUNT_HREF } from "./routes";
-
-/** The avatar's drawn circle; HeaderButton's hit slop makes the target 44. */
-const ACCOUNT_AVATAR_SIZE = 30;
 
 const useAccountImageUrl = (width: number) => {
   const api = useAtomValue(apiAtom);
@@ -49,24 +50,39 @@ export function AccountAvatar({ size }: { size: number }) {
   );
 }
 
+/** Drawn like its neighbours: the picture at icon size with no disc, else a plain glyph. */
 export function AccountButton() {
   const { t } = useTranslation();
   const router = useRouter();
+  const uri = useAccountImageUrl(Math.round(HEADER_ICON_SIZE * 3));
   return (
     <HeaderButton
       onPress={() => router.push(ACCOUNT_HREF)}
-      style={styles.button}
       accessibilityRole='button'
       accessibilityLabel={t("adafin.shell.account")}
       testID='account-button'
     >
-      <AccountAvatar size={ACCOUNT_AVATAR_SIZE} />
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={styles.picture}
+          contentFit='cover'
+          accessibilityIgnoresInvertColors
+          testID='account-button-picture'
+        />
+      ) : (
+        <HeaderIcon name='account' />
+      )}
     </HeaderButton>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { height: ACCOUNT_AVATAR_SIZE, minWidth: ACCOUNT_AVATAR_SIZE },
+  picture: {
+    width: HEADER_ICON_SIZE,
+    height: HEADER_ICON_SIZE,
+    borderRadius: HEADER_ICON_SIZE / 2,
+  },
   circle: {
     alignItems: "center",
     justifyContent: "center",

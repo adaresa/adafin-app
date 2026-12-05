@@ -23,6 +23,10 @@ export interface QueueRowText {
   hint?: string;
 }
 
+/** The cellular switch's one label: the mode it is in now. */
+export const cellularLabel = (t: TFunction, allowCellular: boolean): string =>
+  allowCellular ? t("adafin.hub.cellular_on") : t("adafin.hub.cellular_off");
+
 const CONTROL: Record<HubJob["state"], DownloadStatus> = {
   queued: "queued",
   downloading: "downloading",

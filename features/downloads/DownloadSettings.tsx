@@ -13,7 +13,7 @@ import {
 } from "@/features/manhwa/downloads/downloads";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { useDownloadsHub } from "./hub";
-import { storageText } from "./presentation";
+import { cellularLabel, storageText } from "./presentation";
 import { setHubSettings } from "./settings";
 
 function SettingRow({
@@ -23,7 +23,7 @@ function SettingRow({
   onChange,
 }: {
   title: string;
-  hint: string;
+  hint?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
@@ -31,9 +31,11 @@ function SettingRow({
     <View style={styles.row}>
       <View style={styles.rowText}>
         <TideText variant='rowTitle'>{title}</TideText>
-        <TideText variant='caption' color='text2' style={styles.hint}>
-          {hint}
-        </TideText>
+        {hint ? (
+          <TideText variant='caption' color='text2' style={styles.hint}>
+            {hint}
+          </TideText>
+        ) : null}
       </View>
       <Switch
         value={value}
@@ -81,8 +83,7 @@ export function DownloadSettings() {
       />
       <View style={styles.group}>
         <SettingRow
-          title={t("adafin.hub.cellular")}
-          hint={t("adafin.hub.cellular_hint")}
+          title={cellularLabel(t, hub.settings.allowCellular)}
           value={hub.settings.allowCellular}
           onChange={(value) => setHubSettings({ allowCellular: value })}
         />

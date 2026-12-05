@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
-import { memo, type ReactNode, useCallback, useMemo } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -25,6 +25,7 @@ import { AccountButton } from "@/features/shell/AccountButton";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
+import { useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
@@ -197,12 +198,26 @@ export const HomeHero = memo(function HomeHero({
   );
 
   const keys = useMemo(() => pages.map((page) => page.key).join("|"), [pages]);
+  const listRef = useRef<FlatList<HeroModel>>(null);
+  const scrollTo = useCallback(
+    (index: number) =>
+      listRef.current?.scrollToIndex({ index, animated: true }),
+    [],
+  );
+  const { handlers } = useHeroAutoAdvance({
+    count: pages.length,
+    pageWidth: windowWidth,
+    scrollTo,
+    resetKey: keys,
+  });
 
   return (
     <FlatList
+      ref={listRef}
       // A new set of pages starts at the first one.
       key={keys}
       data={pages}
+      {...handlers}
       keyExtractor={(page) => page.key}
       renderItem={renderPage}
       horizontal
