@@ -3,9 +3,13 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
 import { CardImage } from "./CardImage";
-import { BadgeOverlay, DownloadedOverlay, useCardPress } from "./cardParts";
+import {
+  BadgeOverlay,
+  CardShell,
+  DownloadedOverlay,
+  useCardPress,
+} from "./cardParts";
 import { KindMarker } from "./KindMarker";
-import { PressableScale } from "./PressableScale";
 import { ProgressBar } from "./ProgressBar";
 import { TideText } from "./TideText";
 
@@ -21,10 +25,9 @@ export interface ContinueCardProps {
 }
 
 /**
- * The landscape continue card (design brief §4.2; mockup Home "Continue"):
- * a 16:9 still for an episode or a film, the cover inset on its blur for a
- * chapter; the title with what's left on the right; the kind glyph and
- * where you are; then the bar under the text.
+ * The landscape continue card: a 16:9 still (a chapter's cover inset on its
+ * blur), the title with what's left, the kind glyph and where you are, then
+ * the bar.
  */
 export const ContinueCard = memo(function ContinueCard({
   card,
@@ -36,8 +39,7 @@ export const ContinueCard = memo(function ContinueCard({
   const press = useCardPress(card, onPress);
   const where = card.subtitle ?? card.progress?.where ?? card.mediaLabel;
   const left = card.progress?.left;
-  // With larger text the "left" label moves under the title instead of
-  // squeezing it.
+  // With larger text the "left" label moves under the title.
   const stacked = fontScale > 1.3;
 
   const body = (
@@ -78,27 +80,15 @@ export const ContinueCard = memo(function ContinueCard({
     </>
   );
 
-  if (!press) {
-    return (
-      <View
-        style={{ width }}
-        accessible
-        accessibilityLabel={card.accessibilityLabel}
-      >
-        {body}
-      </View>
-    );
-  }
   return (
-    <PressableScale
-      style={{ width }}
-      onPress={press}
-      onLongPress={onLongPress ? () => onLongPress(card) : undefined}
-      accessibilityRole='button'
-      accessibilityLabel={card.accessibilityLabel}
+    <CardShell
+      card={card}
+      width={width}
+      press={press}
+      onLongPress={onLongPress}
     >
       {body}
-    </PressableScale>
+    </CardShell>
   );
 });
 

@@ -4,17 +4,11 @@ import { Image } from "@/components/common/ServerImage";
 import type { CardImage } from "@/utils/media/cardModel";
 import { tide, withAlpha } from "../colors";
 
-/** How far the artwork is blurred and how much of it shows. */
 const AMBIENT_BLUR = 60;
 const AMBIENT_OPACITY = 0.55;
-/** The share of the screen the wash covers before it fades into bg. */
 const AMBIENT_HEIGHT = "70%";
 
-/**
- * A heavily blurred wash of artwork behind a glass screen (Downloads): the
- * colour comes from the content, as Tide asks, and gives the glass something
- * to blur. Fades into the page; plain bg when there is no artwork.
- */
+/** A blurred wash of artwork behind a glass screen, so the glass has something to blur; plain bg without artwork. */
 export function AmbientBackdrop({ image }: { image?: CardImage }) {
   return (
     <View style={styles.page} pointerEvents='none'>

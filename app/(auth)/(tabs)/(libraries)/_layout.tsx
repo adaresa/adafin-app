@@ -14,16 +14,11 @@ import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
 import { WatchHeaderButtons } from "@/features/shell/WatchHeaderButtons";
 import { useSettings } from "@/utils/atoms/settings";
 
-// Deep entries into this tab — the home "See All" button, or tapping a library /
-// playlist row from another tab (see `itemRouter` in TouchableItemRouter) — push a
-// fully qualified `(libraries)` path from outside the tab. Without an anchor the
-// tab's stack is built as just [detail]: there is nothing to pop to, so the screen
-// has no back button and the tab stays pinned to that library, because pop-to-top
-// on a single-route stack does nothing. Anchoring the group to `index` seeds the
-// library list underneath, and the native stack renders its own back button.
-//
-// TV is excluded on purpose: its "See All" flow deliberately collapses the stack
-// back to [detail] and intercepts Back itself — see features/watch/LibraryPage.tsx.
+// Deep entries pushed from outside the tab ("See All", a library row in
+// another tab) otherwise build the stack as just [detail], with no back
+// button and the tab pinned there; the anchor seeds the library list under it.
+// Not on TV: its "See All" collapses the stack to [detail] and handles Back
+// itself (features/watch/LibraryPage.tsx).
 export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 
 export default function IndexLayout() {
@@ -32,14 +27,12 @@ export default function IndexLayout() {
 
   const { t } = useTranslation();
 
-  // Reset dropdown state when component unmounts or navigates away
   useEffect(() => {
     return () => {
       setDropdownOpen(false);
     };
   }, []);
 
-  // Memoize callbacks to prevent recreating on every render
   const handleDisplayRow = useCallback(() => {
     updateSettings({
       libraryOptions: {
@@ -94,7 +87,6 @@ export default function IndexLayout() {
     });
   }, [settings.libraryOptions, updateSettings]);
 
-  // Memoize groups to prevent recreating the array on every render
   const dropdownGroups = useMemo(
     () => [
       {
@@ -173,8 +165,8 @@ export default function IndexLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Adafin: the Watch tab (design brief §2.2): Tide's title, and
-          // Favorites and the account avatar around the display options.
+          // The Watch tab: Tide's title, with Favorites and the account avatar around
+          // the display options.
           ...tabRootHeaderOptions,
           headerShown: !Platform.isTV,
           headerTitle: t("adafin.shell.watch"),

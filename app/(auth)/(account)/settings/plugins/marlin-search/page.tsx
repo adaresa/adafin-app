@@ -33,13 +33,11 @@ export default function MarlinSearchPage() {
 
   const searchEngineLocked = pluginSettings?.searchEngine?.locked === true;
   const marlinUrlLocked = pluginSettings?.marlinServerUrl?.locked === true;
-  // Effective (user/admin merged) URL, same source the search screen uses —
-  // the raw plugin value misses a user-configured Streamystats.
+  // The merged URL, as the search screen uses; the raw plugin value misses a user-set one.
   const streamystatsSearch = streamystatsAnswersSearch(settings);
 
   const onSave = async (val: string) => {
-    // Persist the canonical resolved URL when the server answers; keep the
-    // raw input as fallback so the URL can be saved while the host is down.
+    // Keep the raw input as fallback so the URL saves while the host is down.
     const raw = val.trim();
     let toPersist = !raw.endsWith("/") ? raw : raw.slice(0, -1);
     if (raw) {
@@ -83,15 +81,12 @@ export default function MarlinSearchPage() {
     >
       <View className='px-4 pt-4'>
         <ListGroup>
-          {/* disabledByAdmin renders the "Disabled by admin" notice as the row's
-              subtitle (same pattern as the Streamystats settings) — no clipping. */}
           <ListItem
             title={t(
               "home.settings.plugins.marlin_search.enable_marlin_search",
             )}
             disabledByAdmin={searchEngineLocked}
-            // While Streamystats answers the searches, the row tap is blocked too,
-            // not just the Switch, so it cannot force Jellyfin over it.
+            // While Streamystats answers searches the whole row is blocked, not just the Switch.
             disabled={streamystatsSearch}
             onPress={() => {
               updateSettings({ searchEngine: "Jellyfin" });
@@ -127,7 +122,6 @@ export default function MarlinSearchPage() {
               textContentType='URL'
               onChangeText={(text) => {
                 setValue(text);
-                // Editing invalidates the previous resolution status.
                 urlResolver.reset();
               }}
               onBlur={() => {

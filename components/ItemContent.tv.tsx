@@ -33,8 +33,7 @@ import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { scaleSize } from "@/utils/scaleSize";
 import { runtimeTicksToMinutes } from "@/utils/time";
 
-// One array for "no collections", so the memoized section is not handed a new
-// one on every render.
+// One shared empty array, so the memoized section doesn't get a new one each render.
 const EMPTY_COLLECTIONS: BaseItemDto[] = [];
 
 interface ItemContentTVProps {
@@ -45,16 +44,13 @@ interface ItemContentTVProps {
 
 export type { SelectedOptions } from "@/components/ItemContent";
 
-// Export as both ItemContentTV (for direct requires) and ItemContent (for platform-resolved imports)
 export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
   ({ item, itemWithSources }) => {
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const isOffline = useOfflineMode();
     const { enabled: inSyncPlayGroup } = useSyncPlay();
     const { getDownloadedItemById } = useDownload();
-    // A download pins the tracks it was pulled with, and only the record knows
-    // them: resolving against the server media source hands back an index for a
-    // stream the local file may not contain.
+    // A download pins its tracks and only the record knows them: server indexes may not exist locally.
     const downloadedTracks =
       isOffline && item?.Id
         ? getDownloadedItemById(item.Id)?.userData
@@ -65,7 +61,6 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
 
     useImageColorsReturn({ item });
 
-    // Auto-play theme music (handles fade in/out and cleanup)
     useTVThemeMusic(item?.Id);
 
     const [_firstEpisodeRef, setFirstEpisodeRef] =
@@ -73,8 +68,7 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
 
     const seasonEpisodes = useTVSeasonEpisodes(item);
 
-    // A downloaded item has no server to ask, and a Program is not a library
-    // item.
+    // A download has no server to ask, and a Program is not a library item.
     const { data: collections = EMPTY_COLLECTIONS } = useItemCollections(
       item?.Id,
       !isOffline && item?.Type !== "Program",
@@ -227,6 +221,5 @@ export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
   },
 );
 
-// Alias for the explicit require() in ItemContent.tsx / items/page.tsx —
-// Metro does NOT auto-resolve .tv.tsx suffixes in this project.
+// For the explicit require() in ItemContent.tsx and items/page.tsx: Metro doesn't resolve .tv.tsx here.
 export const ItemContent = ItemContentTV;

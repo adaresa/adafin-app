@@ -1,7 +1,6 @@
 // Must stay above every other import: it runs the storage migrations.
 import "@/utils/bootstrap";
 import "@/augmentations";
-// The manhwa progress background task is defined at load.
 import "@/features/manhwa/progress/backgroundTask";
 import { ActionSheetProvider } from "@expo/react-native-action-sheet";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
@@ -73,7 +72,6 @@ import { Appearance, LogBox } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-// Suppress harmless tvOS warning from react-native-gesture-handler
 if (Platform.isTV) {
   LogBox.ignoreLogs(["HoverGestureHandler is not supported on tvOS"]);
 }
@@ -94,11 +92,9 @@ import {
 } from "react-native-reanimated";
 import { Toaster } from "sonner-native";
 
-// Back from a deep link lands on the tabs. Expo Router 58 reads the initial
-// route from the layout's anchor, not an initialRouteName prop.
+// Back from a deep link lands on the tabs: Expo Router reads the anchor, not initialRouteName.
 export const unstable_settings = { anchor: "(auth)/(tabs)" };
 
-// Disable strict mode warnings for reading shared values during render
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
   strict: false,
@@ -115,7 +111,6 @@ if (!Platform.isTV) {
   });
 }
 
-// Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
 
 SplashScreen.setOptions({
@@ -123,11 +118,8 @@ SplashScreen.setOptions({
   fade: true,
 });
 
-// Cap expo-image's in-memory cache. Default is unbounded (maxMemoryCost=0),
-// which on a 2GB Android TV box leads to ~200MB of decoded backdrops/posters
-// pinned in RAM after browsing. Caps are intentionally tighter on TV (which
-// has less RAM and runs alongside libmpv/MediaCodec) than on mobile.
-// Cost is measured in bytes of decoded bitmap (ARGB8888 = 4 bytes/pixel).
+// expo-image's memory cache is unbounded by default and pins decoded bitmaps.
+// Tighter on TV, which shares RAM with the player. Cost is bytes of bitmap.
 try {
   Image.configureCache({
     maxMemoryCost: Platform.isTV
@@ -139,10 +131,7 @@ try {
   // configureCache is a no-op on some platforms/versions; safe to ignore.
 }
 
-/**
- * Opens what a notification is about: one tapped while the app runs, and the one that opened
- * it. A button opens nothing.
- */
+/** Opens what a notification is about, the tapped one and the one that launched the app. */
 function useNotificationObserver() {
   const router = useRouter();
 
@@ -151,9 +140,7 @@ function useNotificationObserver() {
 
     let isMounted = true;
 
-    // The notification the app was opened by, which is the one case the listener below
-    // never sees: it is registered once the app is running, and by then the tap that
-    // started it has been and gone.
+    // The launch notification: the listener below is registered too late to see it.
     Notifications.getLastNotificationResponseAsync().then(
       (response: { notification: any; actionIdentifier: string } | null) => {
         if (!isMounted) return;
@@ -193,7 +180,6 @@ if (!Platform.isTV) {
 
   TaskManager.defineTask(BACKGROUND_FETCH_TASK, async () => {
     console.log("TaskManager ~ trigger");
-    // Background fetch task placeholder - currently unused
     return BackgroundTask.BackgroundTaskResult.Success;
   });
 }
@@ -218,20 +204,16 @@ function RootLayout() {
 
 export default RootLayout;
 
-// Render-phase crashes anywhere in the tree get a retry screen instead of a
-// blank app.
+// Render-phase crashes get a retry screen instead of a blank app.
 export { RouteErrorBoundary as ErrorBoundary } from "@/components/RouteErrorBoundary";
 
-// Set up online manager for network-aware query behavior
 onlineManager.setEventListener((setOnline) => {
   return NetInfo.addEventListener((state) => {
     setOnline(!!state.isConnected);
   });
 });
 
-// Every React Query failure funnels through reportDataError instead of
-// needing per-call handlers; what it skips and why is in
-// utils/reportDataError.ts.
+// Every query failure goes through reportDataError (utils/reportDataError.ts).
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => reportDataError("query", query.queryKey, error),
@@ -256,8 +238,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// Create MMKV-based persister for offline support. What it writes and what it
-// restores is in utils/queryPersistence.ts.
+// What the persister writes and restores is in utils/queryPersistence.ts.
 const mmkvPersister = withoutPersistedMutations(
   withoutRedundantSaves(
     createSyncStoragePersister({
@@ -275,13 +256,11 @@ function Layout() {
   const settingsLoaded = useAtomValue(settingsAtom) !== null;
   const _segments = useSegments();
 
-  // Enable TV menu key interception so React Native handles it instead of tvOS
   useEffect(() => {
     enableTVMenuKeyInterception();
   }, []);
 
-  // What the app is shown in, and what the plugin writes this device's
-  // notifications in.
+  // The app's language, also used for this device's plugin notifications.
   const language = shippedLanguage(
     settings?.preferedLanguage ?? getLocales()[0].languageCode ?? "en",
   );
@@ -315,7 +294,6 @@ function Layout() {
                   <WebSocketProvider>
                     <SyncPlayProvider>
                       <DownloadProvider>
-                        {/* The downloads hub's rules. */}
                         <DownloadsHubHost />
                         <NativePlayerProvider>
                           <SyncPlayPlaybackBridge />
@@ -345,7 +323,6 @@ function Layout() {
                                           header: () => null,
                                         }}
                                       />
-                                      {/* The manhwa reader, full screen like the player. */}
                                       <Stack.Screen
                                         name='(auth)/manhwa-reader'
                                         options={{

@@ -7,16 +7,10 @@ import { bitrateLabel, PLAYBACK_BITRATES } from "@/utils/bitrate";
 import { Text } from "./common/Text";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 
-// The list moved to constants/Playback.ts, which utils read without this
-// component's UI.
 export type { Bitrate } from "@/constants/Playback";
 export { BITRATES };
 
-/**
- * The qualities as the settings and the item pages offer them, on the phone
- * and on TV, Auto first. Told apart by key: neither Auto nor Max carries a
- * bitrate.
- */
+/** The qualities offered on phone and TV, Auto first; keyed, as Auto and Max carry no bitrate. */
 export const bitrateOptions = (
   t: TFunction,
   selected?: Pick<Bitrate, "key"> | null,

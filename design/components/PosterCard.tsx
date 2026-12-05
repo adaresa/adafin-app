@@ -3,14 +3,13 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
 import { CardImage } from "./CardImage";
-import { OverlayStack, useCardPress } from "./cardParts";
+import { CardShell, OverlayStack, useCardPress } from "./cardParts";
 import { KindMarker } from "./KindMarker";
-import { PressableScale } from "./PressableScale";
 import { TideText } from "./TideText";
 
 export interface PosterCardProps {
   card: CardModel;
-  /** 118 in a row (the mockups); a grid passes its column width. */
+  /** 118 in a row; a grid passes its column width. */
   width?: number;
   /** Instead of opening the card's route. */
   onPress?: (card: CardModel) => void;
@@ -18,10 +17,8 @@ export interface PosterCardProps {
 }
 
 /**
- * The poster card (design brief §4.2; mockup `poster()`): 2:3 art with the
- * "N new" capsule, the downloaded check and a progress bar; the title in one
- * line under it (two with larger text) and one secondary line: the
- * subtitle, or the kind marker.
+ * The poster card: 2:3 art with its overlays, the title (two lines with
+ * larger text), then the subtitle or the kind marker.
  */
 export const PosterCard = memo(function PosterCard({
   card,
@@ -55,27 +52,15 @@ export const PosterCard = memo(function PosterCard({
     </>
   );
 
-  if (!press) {
-    return (
-      <View
-        style={{ width }}
-        accessible
-        accessibilityLabel={card.accessibilityLabel}
-      >
-        {body}
-      </View>
-    );
-  }
   return (
-    <PressableScale
-      style={{ width }}
-      onPress={press}
-      onLongPress={onLongPress ? () => onLongPress(card) : undefined}
-      accessibilityRole='button'
-      accessibilityLabel={card.accessibilityLabel}
+    <CardShell
+      card={card}
+      width={width}
+      press={press}
+      onLongPress={onLongPress}
     >
       {body}
-    </PressableScale>
+    </CardShell>
   );
 });
 

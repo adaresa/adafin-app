@@ -61,7 +61,6 @@ export const TVChannelCard: React.FC<TVChannelCardProps> = ({
           focused && styles.focusedShadow,
         ]}
       >
-        {/* Channel logo or number */}
         <View style={styles.logoContainer}>
           {imageUrl ? (
             <Image
@@ -95,7 +94,6 @@ export const TVChannelCard: React.FC<TVChannelCardProps> = ({
           )}
         </View>
 
-        {/* Channel name */}
         <Text
           numberOfLines={2}
           style={[
@@ -109,7 +107,6 @@ export const TVChannelCard: React.FC<TVChannelCardProps> = ({
           {channel.Name}
         </Text>
 
-        {/* Channel number (if name is shown) */}
         {channel.ChannelNumber && (
           <Text
             numberOfLines={1}

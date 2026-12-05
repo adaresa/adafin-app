@@ -1,5 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { Api } from "@jellyfin/sdk";
+import type {
+  BaseItemDto,
+  BaseItemKind,
+} from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
@@ -46,6 +50,39 @@ interface TVActorPageProps {
   personId: string;
 }
 
+/** The person's first 20 films or series, newest first. */
+const fetchFilmography = async (
+  api: Api | null,
+  userId: string | undefined,
+  personId: string,
+  type: BaseItemKind,
+) => {
+  if (!api || !userId) return [];
+
+  const response = await getLibraryApi(api).getItems({
+    userId,
+    personIds: [personId],
+    startIndex: 0,
+    limit: 20,
+    sortOrder: ["Descending", "Descending", "Ascending"],
+    includeItemTypes: [type],
+    recursive: true,
+    fields: ["ParentId", "PrimaryImageAspectRatio"],
+    sortBy: ["PremiereDate", "ProductionYear", "SortName"],
+    collapseBoxSetItems: false,
+  });
+
+  return response.data.Items || [];
+};
+
+const fadeTo = (value: Animated.Value, toValue: number) =>
+  Animated.timing(value, {
+    toValue,
+    duration: 500,
+    easing: Easing.inOut(Easing.quad),
+    useNativeDriver: true,
+  });
+
 export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -62,10 +99,8 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
 
-  // Track which filmography item is currently focused for dynamic backdrop
   const [focusedItem, setFocusedItem] = useState<BaseItemDto | null>(null);
 
-  // Fetch actor details
   const { data: item, isLoading: isLoadingActor } = useQuery({
     queryKey: ["item", personId],
     queryFn: async () =>
@@ -78,71 +113,31 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     staleTime: 60,
   });
 
-  // Fetch movies
   const { data: movies = [], isLoading: isLoadingMovies } = useQuery({
     queryKey: ["actor", "movies", personId],
-    queryFn: async () => {
-      if (!api || !user?.Id) return [];
-
-      const response = await getLibraryApi(api).getItems({
-        userId: user.Id,
-        personIds: [personId],
-        startIndex: 0,
-        limit: 20,
-        sortOrder: ["Descending", "Descending", "Ascending"],
-        includeItemTypes: ["Movie"],
-        recursive: true,
-        fields: ["ParentId", "PrimaryImageAspectRatio"],
-        sortBy: ["PremiereDate", "ProductionYear", "SortName"],
-        collapseBoxSetItems: false,
-      });
-
-      return response.data.Items || [];
-    },
+    queryFn: () => fetchFilmography(api, user?.Id, personId, "Movie"),
     enabled: !!personId && !!api && !!user?.Id,
     staleTime: 60,
   });
 
-  // Fetch series
   const { data: series = [], isLoading: isLoadingSeries } = useQuery({
     queryKey: ["actor", "series", personId],
-    queryFn: async () => {
-      if (!api || !user?.Id) return [];
-
-      const response = await getLibraryApi(api).getItems({
-        userId: user.Id,
-        personIds: [personId],
-        startIndex: 0,
-        limit: 20,
-        sortOrder: ["Descending", "Descending", "Ascending"],
-        includeItemTypes: ["Series"],
-        recursive: true,
-        fields: ["ParentId", "PrimaryImageAspectRatio"],
-        sortBy: ["PremiereDate", "ProductionYear", "SortName"],
-        collapseBoxSetItems: false,
-      });
-
-      return response.data.Items || [];
-    },
+    queryFn: () => fetchFilmography(api, user?.Id, personId, "Series"),
     enabled: !!personId && !!api && !!user?.Id,
     staleTime: 60,
   });
 
-  // Get backdrop URL from the currently focused filmography item
-  // Changes dynamically as user navigates through the list
+  // The focused filmography item's backdrop, so it follows the focus.
   const backdropUrl = useMemo(() => {
-    // Use focused item if available, otherwise fall back to first movie or series
     const itemForBackdrop = focusedItem ?? movies[0] ?? series[0];
     if (!itemForBackdrop) return null;
-    // The backdrop fills the window.
     return getItemImageUrl(api, itemForBackdrop, "backdrop", {
       width: windowWidth,
       height: windowHeight,
     });
   }, [api, focusedItem, movies, series, windowWidth, windowHeight]);
 
-  // Crossfade animation for backdrop transitions
-  // Use two alternating layers for smooth crossfade
+  // Two alternating layers, so a backdrop change crossfades.
   const [activeLayer, setActiveLayer] = useState<0 | 1>(0);
   const [layer0Url, setLayer0Url] = useState<string | null>(null);
   const [layer1Url, setLayer1Url] = useState<string | null>(null);
@@ -156,18 +151,8 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     // as jellyfin-web clears its backdrop.
     if (!backdropUrl) {
       Animated.parallel([
-        Animated.timing(layer0Opacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(layer1Opacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
+        fadeTo(layer0Opacity, 0),
+        fadeTo(layer1Opacity, 0),
       ]).start(() => {
         if (isCancelled) return;
         setLayer0Url(null);
@@ -182,48 +167,31 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
       // Disk-only prefetch to avoid pinning large backdrops in memory cache.
       try {
         await prefetchServerImage(backdropUrl, api?.basePath, "disk");
-      } catch {
-        // Continue even if prefetch fails
-      }
+      } catch {}
 
       if (isCancelled) return;
 
-      // Determine which layer to fade in
       const incomingLayer = activeLayer === 0 ? 1 : 0;
       const incomingOpacity =
         incomingLayer === 0 ? layer0Opacity : layer1Opacity;
       const outgoingOpacity =
         incomingLayer === 0 ? layer1Opacity : layer0Opacity;
 
-      // Set the new URL on the incoming layer
       if (incomingLayer === 0) {
         setLayer0Url(backdropUrl);
       } else {
         setLayer1Url(backdropUrl);
       }
 
-      // Small delay to ensure image component has the new URL
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       if (isCancelled) return;
 
-      // Crossfade: fade in the incoming layer, fade out the outgoing
       Animated.parallel([
-        Animated.timing(incomingOpacity, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(outgoingOpacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
+        fadeTo(incomingOpacity, 1),
+        fadeTo(outgoingOpacity, 0),
       ]).start(() => {
         if (!isCancelled) {
-          // After animation completes, switch the active layer
           setActiveLayer(incomingLayer);
         }
       });
@@ -236,7 +204,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     };
   }, [backdropUrl, api?.basePath]);
 
-  // Get actor image URL
   const actorImageUrl = useMemo(
     () =>
       getItemImageUrl(api, item, "primary", {
@@ -246,7 +213,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     [api, item],
   );
 
-  // Handle filmography item press
   const handleItemPress = useCallback(
     (filmItem: BaseItemDto) => {
       const navigation = getItemNavigation(filmItem, from);
@@ -255,7 +221,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     [from, router],
   );
 
-  // List item layout
   const getItemLayout = useCallback(
     (_data: ArrayLike<BaseItemDto> | null | undefined, index: number) => ({
       length: posterSizes.poster + ITEM_GAP,
@@ -265,7 +230,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     [],
   );
 
-  // Render movie filmography item
   const renderMovieItem = useCallback(
     ({ item: filmItem, index }: { item: BaseItemDto; index: number }) => (
       <View style={{ marginRight: ITEM_GAP }}>
@@ -283,7 +247,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
     [handleItemPress, showItemActions, posterSizes.poster],
   );
 
-  // Render series filmography item
   const renderSeriesItem = useCallback(
     ({ item: filmItem, index }: { item: BaseItemDto; index: number }) => (
       <View style={{ marginRight: ITEM_GAP }}>
@@ -320,7 +283,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      {/* Full-screen backdrop with crossfade - two alternating layers */}
       <View
         style={{
           position: "absolute",
@@ -330,7 +292,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
           bottom: 0,
         }}
       >
-        {/* Layer 0 */}
         <Animated.View
           style={{
             position: "absolute",
@@ -349,7 +310,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
             <View style={{ flex: 1, backgroundColor: "#1a1a1a" }} />
           )}
         </Animated.View>
-        {/* Layer 1 */}
         <Animated.View
           style={{
             position: "absolute",
@@ -368,7 +328,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
             <View style={{ flex: 1, backgroundColor: "#1a1a1a" }} />
           )}
         </Animated.View>
-        {/* Gradient overlay for readability */}
         <LinearGradient
           colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0.7)", "rgba(0,0,0,0.95)"]}
           locations={[0, 0.4, 1]}
@@ -382,7 +341,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
         />
       </View>
 
-      {/* Main content area */}
       <ScrollView
         style={{
           flex: 1,
@@ -393,14 +351,12 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
           paddingBottom: 60,
         }}
       >
-        {/* Top section - Actor image + Info */}
         <View
           style={{
             flexDirection: "row",
             marginBottom: 48,
           }}
         >
-          {/* Left side - Circular actor image */}
           <View
             style={{
               width: ACTOR_IMAGE_SIZE,
@@ -436,9 +392,7 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
             )}
           </View>
 
-          {/* Right side - Info */}
           <View style={{ flex: 1, justifyContent: "center" }}>
-            {/* Actor name */}
             <Text
               style={{
                 fontSize: typography.title,
@@ -451,7 +405,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
               {item.Name}
             </Text>
 
-            {/* Production year / Birth year */}
             {item.ProductionYear && (
               <Text
                 style={{
@@ -464,7 +417,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
               </Text>
             )}
 
-            {/* Biography */}
             {item.Overview && (
               <Text
                 style={{
@@ -481,9 +433,7 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
           </View>
         </View>
 
-        {/* Filmography sections */}
         <View style={{ flex: 1, overflow: "visible" }}>
-          {/* Movies Section */}
           {isLoadingMovies ? (
             <View
               style={{
@@ -529,7 +479,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
             )
           )}
 
-          {/* Series Section */}
           {isLoadingSeries ? (
             <View
               style={{
@@ -575,7 +524,6 @@ export const TVActorPage: React.FC<TVActorPageProps> = ({ personId }) => {
             )
           )}
 
-          {/* Empty state - only show if both sections are empty and not loading */}
           {!isLoadingMovies &&
             !isLoadingSeries &&
             movies.length === 0 &&

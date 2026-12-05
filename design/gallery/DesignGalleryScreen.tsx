@@ -1,9 +1,4 @@
-/**
- * Every Tide component in every state, for checking the look against the
- * mockups on a device. Development builds only: its route redirects away
- * in a release build and About lists it only in development. Its own
- * labels are not translated; nobody but the developer sees them.
- */
+/** Every Tide component in every state, for checking on a device. Development builds only, so its labels are not translated. */
 import { useAtomValue } from "jotai";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,7 +35,6 @@ import { GlassDownloadsDemo, HomeHeroDemo, ReadHeroDemo } from "./BlendDemos";
 import { useGalleryVideo } from "./liveData";
 import { buildSamples } from "./samples";
 
-/** How often the live download demo advances. */
 const DEMO_TICK_MS = 700;
 
 function Row({
@@ -108,7 +102,6 @@ const DOWNLOAD_STATES: [DownloadStatus, number, string][] = [
   ["failed", 0, "failed"],
 ];
 
-/** A download that runs, so the ring's tween can be seen. */
 function LiveDownload() {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<DownloadStatus>("none");
@@ -146,7 +139,6 @@ function LiveDownload() {
   );
 }
 
-/** Cards from the signed-in server: real artwork through the adapters. */
 function LiveCards() {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);

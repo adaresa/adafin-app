@@ -37,10 +37,8 @@ export default function TopShelfPlayRedirect() {
     }
 
     void (async () => {
-      // The link carries nothing but an id, so ask what it is before a player
-      // opens. A tile published by an older build can still point a series or
-      // a season here, and the player has nothing to show for one but an
-      // error: open the page the tile's own route leads to instead.
+      // The link carries only an id. An older build's tile can point a series or season
+      // here, which the player cannot show: open the page the tile's own route leads to.
       const item = await lookUpTopShelfPlayItem({
         api,
         userId: user?.Id,
@@ -48,16 +46,12 @@ export default function TopShelfPlayRedirect() {
       });
       const landing = getTopShelfPlayLanding(item);
       if (landing) {
-        // The path is built from the item at run time, so the typed routes
-        // cannot check it. `withAnchor` puts Home under the page, the same
-        // as a tile's own link does in item.tsx.
+        // Untyped path; `withAnchor` puts Home under the page, as in item.tsx.
         router.replace(landing as Href, { withAnchor: true });
         return;
       }
 
-      // Land on Home first so the player (native present or JS route push)
-      // has a sane screen underneath, then run the play chooser: native
-      // player when the TV toggle is on, JS route otherwise.
+      // Land on Home first so the player has a screen underneath.
       router.replace("/(auth)/(tabs)/(home)");
       void playMedia({ itemId: id, offline: false }, { item });
     })();

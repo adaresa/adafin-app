@@ -18,26 +18,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ParallaxPageColors } from "@/constants/Colors";
 import { LOGO_HEIGHT } from "@/constants/Images";
 
-/**
- * The page's scroll, for content that follows it, such as a header that stays
- * in view while its section passes. Null outside a parallax page.
- */
+/** The page's scroll, for content that follows it (a header that stays in view). Null outside a parallax page. */
 export interface ParallaxScroll {
-  /** How far the page has scrolled, as the page is drawn. */
   offset: SharedValue<number>;
-  /** The scroll view, to measure or to scroll. */
   view: AnimatedRef<Animated.ScrollView>;
-  /**
-   * A mark at the top of the scrolled content. A view measured with it gets
-   * its place in the content: both measures read the same layout, so they
-   * share its scroll position, which trails the one the page is drawn at.
-   */
+  // Top of the scrolled content: a view measured with it gets its place in the content (both read
+  // the same layout, whose scroll position trails the drawn one).
   origin: AnimatedRef<Animated.View>;
 }
 
 export const ParallaxScrollContext = createContext<ParallaxScroll | null>(null);
 
-/** Height of the header when a page does not set its own, in layout points. */
 export const PARALLAX_HEADER_HEIGHT = 400;
 
 interface Props extends ViewProps {
@@ -143,7 +134,6 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
           className='relative flex-1 bg-transparent'
         >
           <LinearGradient
-            // Background Linear Gradient
             colors={["transparent", "rgba(0,0,0,1)"]}
             style={{
               position: "absolute",
@@ -154,7 +144,6 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
             }}
           />
           <View
-            // Background Linear Gradient
             style={{
               position: "absolute",
               left: 0,

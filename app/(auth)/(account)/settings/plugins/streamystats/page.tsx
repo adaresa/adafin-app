@@ -33,7 +33,6 @@ export default function StreamystatsPage() {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const queryClient = useNetworkAwareQueryClient();
 
-  // Local state for all editable fields
   const [url, setUrl] = useState<string>(settings?.streamyStatsServerUrl || "");
   const { resolveOptions } = useIntegrationHeaders("streamystats");
   const urlResolver = useServerUrlResolver(reachabilityProbe, resolveOptions);
@@ -57,16 +56,14 @@ export default function StreamystatsPage() {
   const searchLocked = pluginSettings?.searchEngine?.locked === true;
   const hideWatchlistsTabLocked =
     pluginSettings?.hideWatchlistsTab?.locked === true;
-  // The input renders the locked admin URL; enablement must follow the same
-  // effective value or every toggle stays disabled until local state syncs.
+  // Enablement follows the locked admin URL the input shows, not local state.
   const effectiveUrl = isUrlLocked
     ? (settings?.streamyStatsServerUrl ?? "")
     : url;
   const isStreamystatsEnabled = !!effectiveUrl;
 
   const onSave = useCallback(async () => {
-    // Persist the canonical resolved URL when the server answers; keep the
-    // raw input as fallback so the URL can be saved while the host is down.
+    // Keep the raw input as fallback so the URL saves while the host is down.
     const raw = url.trim();
     let cleanUrl = raw.endsWith("/") ? raw.slice(0, -1) : raw;
     if (raw && !isUrlLocked) {
@@ -101,7 +98,6 @@ export default function StreamystatsPage() {
     t,
   ]);
 
-  // Set up header save button
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
@@ -167,7 +163,6 @@ export default function StreamystatsPage() {
               textContentType='URL'
               onChangeText={(text) => {
                 setUrl(text);
-                // Editing invalidates the previous resolution status.
                 urlResolver.reset();
               }}
               onBlur={() => {
@@ -208,9 +203,7 @@ export default function StreamystatsPage() {
             title={t("home.settings.plugins.streamystats.enable_search")}
             disabledByAdmin={searchLocked}
           >
-            {/* Locked controls show the live admin value and can't be toggled —
-                local form state would let the switch flip while the write guard
-                drops the change. */}
+            {/* Locked: shows the admin value; local state would let it flip while the write is dropped. */}
             <SettingSwitch
               value={
                 searchLocked
@@ -221,9 +214,7 @@ export default function StreamystatsPage() {
               onValueChange={setUseForSearch}
             />
           </ListItem>
-          {/* Adafin: no movie, series or promoted watchlist rows on the phone's
-            Home (M10), so no switches for them here. TV's Home still reads
-            the settings. */}
+          {/* No movie, series or promoted watchlist rows on the phone's Home; TV's Home reads them. */}
           <ListItem
             title={t("home.settings.plugins.streamystats.hide_watchlists_tab")}
             disabledByAdmin={hideWatchlistsTabLocked}
@@ -243,7 +234,6 @@ export default function StreamystatsPage() {
           {t("home.settings.plugins.streamystats.home_sections_hint")}
         </Text>
 
-        {/* Disable button - only show if URL is not locked and Streamystats is enabled */}
         {!isUrlLocked && isStreamystatsEnabled && (
           <TouchableOpacity
             onPress={handleClearStreamystats}

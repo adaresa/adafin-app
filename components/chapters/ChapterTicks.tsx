@@ -1,41 +1,31 @@
-/**
- * Chapter tick marks drawn as an absolute overlay over a progress slider.
- * Renders nothing for media with one or zero chapters. `pointerEvents: "none"`
- * so the slider underneath still receives touches.
- */
+/** Chapter ticks over a progress slider; pointerEvents none so the slider gets touches. */
 
 import { memo, useState } from "react";
 import { type LayoutChangeEvent, PixelRatio, View } from "react-native";
 import type { ChapterMarker } from "@/utils/chapters";
 
 interface ChapterTicksProps {
-  /** Pre-computed markers (caller memoizes — avoids double-computing here). */
   markers: ChapterMarker[];
-  /** Tick colour. */
   color?: string;
-  /** Tick height in px — slightly less than the slider track thickness. */
+  /** A little under the slider track. */
   height?: number;
-  /** Tick width in px — integer to avoid sub-pixel anti-aliasing. */
+  /** Whole px, to avoid sub-pixel anti-aliasing. */
   width?: number;
 }
 
 function ChapterTicksComponent({
   markers,
-  // Semi-transparent black contrasts against both the filled progress
-  // (#fff) and the unfilled track (rgba(255,255,255,0.2)) so the ticks
-  // stay visible across the whole bar as playback advances.
+  // Visible over both the filled and the unfilled track.
   color = "rgba(0,0,0,0.55)",
   height = 14,
   width = 2,
 }: ChapterTicksProps) {
-  // Hooks must run unconditionally — keep them before any early return.
   const [sliderWidth, setSliderWidth] = useState(0);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     setSliderWidth(e.nativeEvent.layout.width);
   };
 
-  // One chapter (typically a single marker at 0) is not worth marking.
   if (markers.length <= 1) return null;
 
   return (
@@ -48,20 +38,16 @@ function ChapterTicksComponent({
         right: 0,
         top: 0,
         bottom: 0,
-        // Let ticks taller than this container bleed beyond its bounds.
         overflow: "visible",
       }}
     >
       {sliderWidth > 0 &&
         markers
-          // Skip the leading 0ms marker — it overlaps the slider start and
-          // adds visual noise at an already-rendered boundary.
+          // The 0ms marker overlaps the slider start.
           .filter((marker) => marker.positionMs > 0)
           .map((marker, index) => {
-            // Align both the position AND the width onto the device's
-            // physical pixel grid. Without this, fractional dp values land
-            // at different sub-pixel fractions per tick — Android samples
-            // each one differently and some ticks render visibly thicker.
+            // Snap position and width to the physical pixel grid: Android draws fractional
+            // ticks at different thicknesses.
             const centerDp = (marker.percent / 100) * sliderWidth;
             const left = PixelRatio.roundToNearestPixel(centerDp - width / 2);
             const snappedWidth = PixelRatio.roundToNearestPixel(width);

@@ -61,15 +61,12 @@ export const TVOptionCard = React.forwardRef<ViewInstance, TVOptionCardProps>(
             },
           ]}
         >
-          {/* Selected + unfocused: label and checkmark form a centered group.
-              The left padding offsets the checkmark's width so the label stays
-              optically centered. Without a checkmark, no offset → label centered. */}
+          {/* The left padding offsets the checkmark so the label stays optically centred. */}
           <View
             style={{
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
-              // Offset checkmark width only when it's shown, else label sits right.
               paddingLeft: selected && !focused ? scaleSize(10) : 0,
             }}
           >

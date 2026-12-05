@@ -1,13 +1,8 @@
 import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
-import {
-  Animated,
-  Easing,
-  Platform,
-  StyleSheet,
-  TVFocusGuideView,
-} from "react-native";
+import { Animated, Platform, StyleSheet, TVFocusGuideView } from "react-native";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { TVSyncPlaySheet } from "@/features/syncplay/TVSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
@@ -26,20 +21,7 @@ export default function TVSyncPlayModal() {
   const sheetTranslateY = useRef(new Animated.Value(200)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
     return () => store.set(tvSyncPlayModalAtom, null);
   }, [overlayOpacity, sheetTranslateY]);
 
@@ -71,11 +53,7 @@ export default function TVSyncPlayModal() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
+  overlay: tvSheetStyles.overlay,
   blur: {
     borderTopLeftRadius: scaleSize(24),
     borderTopRightRadius: scaleSize(24),

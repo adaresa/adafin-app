@@ -13,10 +13,6 @@ export interface GlassIconButtonProps {
   size?: number;
 }
 
-/**
- * A round glass button for chrome that floats over artwork: the hero's add
- * and download, the avatar over a hero (mockup B `.gbtn.glass`).
- */
 export function GlassIconButton({
   icon,
   accessibilityLabel,

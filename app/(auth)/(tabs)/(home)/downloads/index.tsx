@@ -150,8 +150,7 @@ export default function DownloadsPage() {
     [seriesGroups],
   );
 
-  // How much disk an item takes has to be asked for, so it arrives as a slot
-  // rather than a field on the card.
+  // Disk size has to be asked for, so it is a slot rather than a card field.
   const itemSizeSlot = useMemo(
     () => ({
       footer: (card: CardData) => {
@@ -275,7 +274,6 @@ export default function DownloadsPage() {
   const deleteAllMedia = async () =>
     await Promise.all([deleteMovies(), deleteShows(), deleteOtherMedia()]);
 
-  // Bulk deletes wipe every matching download, so always ask first.
   const confirmBulkDelete = (title: string, onConfirm: () => void) => () =>
     confirmDelete({ title, onConfirm });
 
@@ -315,8 +313,7 @@ export default function DownloadsPage() {
               cards={seriesCards}
               slots={seriesSizeSlot}
               footerHeight={CARD_FOOTER_HEIGHT}
-              // The series page has to be told it is offline; the shared
-              // navigation does not carry that param.
+              // The shared navigation does not carry the offline param.
               onPressId={(id) =>
                 router.push({
                   pathname: "/series/[id]",

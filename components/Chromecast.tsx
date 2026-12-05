@@ -15,20 +15,14 @@ import { HeaderIcon } from "./common/HeaderIcon";
 
 type Props = Omit<HeaderButtonProps, "onPress" | "children">;
 
-/**
- * Header cast button. Spacing is owned by the surrounding `HeaderButtonGroup`:
- * this component must not carry margins of its own.
- */
+/** Header cast button; `HeaderButtonGroup` owns its spacing, so no margins here. */
 export function Chromecast(props: Props) {
   const { t } = useTranslation();
   const mediaStatus = useCastMediaStatus();
   const connected = useCastState() === CastState.CONNECTED;
 
   useEffect(() => {
-    // Discovery is asked of the module directly; Android no longer needs a mounted
-    // Cast button for the receivers to show up.
     startCastDiscovery().catch((error) => {
-      // Previously an unhandled rejection: cast devices just never appear.
       writeErrorLog("Chromecast discovery failed to start", error);
     });
   }, []);
@@ -37,10 +31,8 @@ export function Chromecast(props: Props) {
     <HeaderButton
       accessibilityRole='button'
       accessibilityLabel={t("accessibility.cast_button")}
-      // Always a value: React Native Android clears the whole content
-      // description, label included, once the value turns undefined. Android
-      // joins the two ("Cast button, Connected"), so flows match the name as a
-      // prefix.
+      // Always a value: Android clears the whole content description once it turns
+      // undefined. Android joins name and value, so flows match the name as a prefix.
       accessibilityValue={{
         text: connected
           ? t("accessibility.cast_connected")

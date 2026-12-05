@@ -15,30 +15,17 @@ import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
 const ReanimatedView = ReanimatedModule.View;
 
 export interface TVFocusableProgressBarProps {
-  /** Progress value (SharedValue) in milliseconds */
   progress: SharedValue<number>;
-  /** Maximum value in milliseconds */
   max: SharedValue<number>;
-  /** Cache progress value (SharedValue) in milliseconds */
   cacheProgress?: SharedValue<number>;
-  /** Chapter positions as percentages (0-100) for tick marks */
   chapterPositions?: number[];
-  /** Callback when the progress bar receives focus */
   onFocus?: () => void;
-  /** Callback when the progress bar loses focus */
   onBlur?: () => void;
-  /** Callback ref setter for focus guide destination pattern */
   refSetter?: (ref: ViewInstance | null) => void;
-  /** Whether this component is disabled */
   disabled?: boolean;
-  /** Whether this component should receive initial focus */
   hasTVPreferredFocus?: boolean;
-  /**
-   * Whether the bar can receive TV focus. Defaults to true. Set to false
-   * while the controls are hidden so focus can't strand on the invisible bar.
-   */
+  /** Off while the controls are hidden, so focus can't strand on the invisible bar. */
   focusable?: boolean;
-  /** Optional style overrides */
   style?: ViewStyle;
 }
 
@@ -108,7 +95,6 @@ export const TVFocusableProgressBar: React.FC<TVFocusableProgressBarProps> =
                   style={[styles.progressFill, progressFillStyle]}
                 />
               </View>
-              {/* Chapter markers - positioned outside track to extend above */}
               {chapterPositions.length > 0 && (
                 <View
                   style={styles.chapterMarkersContainer}
@@ -142,7 +128,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: scaleSize(4),
   },
   animatedContainerFocused: {
-    // Subtle glow effect when focused
     shadowColor: "#fff",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.5,
@@ -159,7 +144,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   progressTrackFocused: {
-    // Brighter track when focused
     backgroundColor: "rgba(255,255,255,0.35)",
   },
   cacheProgress: {

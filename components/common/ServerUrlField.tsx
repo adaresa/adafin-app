@@ -8,23 +8,13 @@ import { ServerUrlStatusText } from "./ServerUrlStatusText";
 import { Text } from "./Text";
 
 interface ServerUrlFieldProps {
-  /** Raw user input (controlled). */
   value: string;
   onChangeText: (text: string) => void;
   /** Service-specific validator. Pass a stable (module-level) reference. */
   probe: ServerProbe;
-  /** Called with the canonical URL once a candidate validates. */
   onResolved?: (url: string, meta?: Record<string, unknown>) => void;
-  /**
-   * Called after a blur/submit resolution attempt with the URL to persist:
-   * the canonical URL when resolution succeeded, the raw trimmed input when
-   * the server merely didn't answer (so a URL can still be saved while its
-   * server is unreachable, e.g. a LAN address configured from elsewhere).
-   * Not called for unparseable input nor superseded (cancelled) attempts.
-   *
-   * Unresolved input is as the user typed it, possibly without a scheme, and
-   * is not a URL until `getExplicitServerUrl` says so: check before storing.
-   */
+  /** The canonical URL, or the raw trimmed input when the server didn't answer (so it can still be saved). */
+  /** Raw input may lack a scheme: check it with `getExplicitServerUrl` before storing. */
   onCommit?: (url: string, resolved: boolean) => void;
   label?: string;
   hint?: string;
@@ -33,12 +23,7 @@ interface ServerUrlFieldProps {
   resolveOptions?: ResolveOptions;
 }
 
-/**
- * Unified server-URL input: the user types a loose address (`media.example.com`,
- * `https://…`, `host:port`); on blur it auto-resolves via the given probe,
- * adopts the canonical URL into the field, and persists it. A small status line
- * (checking / resolved / error) shows underneath.
- */
+// On blur, resolves a loose address through the probe, adopts the canonical URL and persists it.
 export function ServerUrlField({
   value,
   onChangeText,
@@ -53,27 +38,20 @@ export function ServerUrlField({
 }: ServerUrlFieldProps) {
   const resolver = useServerUrlResolver(probe, resolveOptions);
   const lastResolvedInput = useRef<string | null>(null);
-  // Input of the most recent attempt; unlike lastResolvedInput it survives a
-  // failure, so the effect below can tell an external value replacement apart
-  // from a same-input retry (whose error status must keep showing).
+  // Unlike lastResolvedInput, survives a failure, so the effect below can tell an external
+  // value replacement from a same-input retry (whose error must keep showing).
   const lastAttemptInput = useRef<string | null>(null);
-  // Input a press of Return has already resolved, until the blur that press
-  // causes has passed. Return submits and then dismisses the keyboard, and a
-  // failure clears lastResolvedInput so that a later blur can retry: when the
-  // failure came back before the dismissal's blur, that blur was the retry and
-  // one press committed twice.
+  // Input a Return press already resolved, until the blur it causes has passed: Return submits
+  // then dismisses the keyboard, and without this that blur retried and one press committed twice.
   const submittedInput = useRef<string | null>(null);
   const latestValue = useRef(value);
-  // Synced after commit instead of during render: a discarded concurrent
-  // render must not leak its value into the stale-resolution guard.
+  // Synced after commit: a discarded concurrent render must not leak into the stale-resolution guard.
   useLayoutEffect(() => {
     latestValue.current = value;
   }, [value]);
 
-  // The owning screen can replace `value` without going through handleChange
-  // (e.g. LocalNetworkSettings loading another server's config). A previous
-  // result or in-flight resolution then belongs to the old value: drop the
-  // status and abort so nothing stale is adopted or committed.
+  // The owner can replace `value` without handleChange (another server's config loading): drop
+  // the status and abort so nothing stale is adopted or committed.
   useEffect(() => {
     if (
       resolver.status !== "idle" &&
@@ -91,7 +69,6 @@ export function ServerUrlField({
       resolver.reset();
       lastResolvedInput.current = null;
       lastAttemptInput.current = null;
-      // Whitespace-only input commits as empty; clear the field display too.
       if (value !== "") onChangeText("");
       onCommit?.("", false); // clearing the field is a commit too
       return;
@@ -99,14 +76,11 @@ export function ServerUrlField({
     lastResolvedInput.current = input;
     lastAttemptInput.current = input;
     const result = await resolver.resolve(input);
-    // Superseded by an external value replacement while in flight: the
-    // resolver was aborted by the effect above, but a candidate that had
-    // already validated could still surface here. Never adopt it.
+    // Superseded by an external replacement: a candidate validated before the abort must not be adopted.
     if (latestValue.current.trim() !== input) return;
     if (result.ok) {
-      // Remember the canonical URL so the blur following its adoption
-      // below doesn't trigger a redundant re-resolve, and so the external
-      // replacement effect doesn't mistake the adoption for one.
+      // So the blur after the adoption doesn't re-resolve, and the replacement effect doesn't take
+      // the adoption for an external change.
       lastResolvedInput.current = result.url;
       lastAttemptInput.current = result.url;
       onChangeText(result.url); // adopt the canonical URL into the field
@@ -115,11 +89,9 @@ export function ServerUrlField({
       return;
     }
     if (result.reason === "cancelled") return; // superseded by newer input
-    // Allow the next blur on the same input to retry (transient failures);
-    // guard against a newer attempt having already claimed the ref.
+    // Let the next blur retry (transient failures), unless a newer attempt claimed the ref.
     if (lastResolvedInput.current === input) lastResolvedInput.current = null;
-    // Unreachable input is still worth persisting (the server may simply be
-    // unreachable from here right now); unparseable input is not.
+    // The server may only be unreachable from here; unparseable input is not worth persisting.
     if (result.reason !== "invalid") onCommit?.(input, false);
   }, [value, resolver, onChangeText, onResolved, onCommit]);
 
@@ -131,13 +103,10 @@ export function ServerUrlField({
   const handleBlur = useCallback(() => {
     const input = value.trim();
     const submitted = submittedInput.current;
-    // Consumed by the first blur after the submit, whichever input it finds:
-    // the blur after that one is the user leaving the field again.
+    // Consumed by the first blur after the submit; the next one is the user leaving again.
     submittedInput.current = null;
-    // Skipped whatever the field holds now. Typing clears the mark, so a
-    // different value here was put there by the owner or by the resolver in
-    // answer to that same submit (LocalNetworkSettings shows the stored form
-    // of what it saved), and resolving it again is the second commit.
+    // Skipped whatever the field holds: typing clears the mark, so a different value came from the
+    // owner or the resolver answering that same submit, and resolving it again is the second commit.
     if (submitted !== null) return;
     if (!input || input !== lastResolvedInput.current) runResolve();
   }, [value, runResolve]);
@@ -145,7 +114,6 @@ export function ServerUrlField({
   const handleChange = useCallback(
     (text: string) => {
       onChangeText(text);
-      // Editing invalidates a previous result; drop the stale status.
       if (resolver.status !== "idle") resolver.reset();
       lastResolvedInput.current = null;
       lastAttemptInput.current = null;
@@ -175,8 +143,7 @@ export function ServerUrlField({
         clearButtonMode='never'
       />
 
-      {/* px-4 is the input's own padding, so the status lines up with the
-          text typed above it instead of with the edge of the box. */}
+      {/* px-4 matches the input's padding, so the status lines up with the typed text. */}
       <ServerUrlStatusText state={resolver} className='mt-2 px-4' />
     </View>
   );

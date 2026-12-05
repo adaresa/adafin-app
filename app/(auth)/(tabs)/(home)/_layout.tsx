@@ -13,17 +13,9 @@ import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
-// Keeps cold boot on the Home tab.
-//
-// Every tab group has an `index` route, so all of them match the launch URL
-// `/`. Expo Router prefers a route that is its own group's anchor, then the
-// alphabetical group order, so anchoring `(home)` keeps it ahead of the
-// anchored `(libraries)`. Do NOT add `anchor` to a tab group that sorts before
-// `(home)`, or the app boots into that tab. An `anchor` on the `(tabs)` layout
-// itself does not help: it only seeds the tab under the one the URL resolved to.
-//
-// The anchor also seeds the home list under a deep link into a home sub-page,
-// so the native stack renders a back button.
+// Every tab group's index matches `/`; Expo Router prefers a group's own anchor, then
+// alphabetical order, so anchoring `(home)` keeps cold boot on Home. Never anchor a tab
+// group that sorts before `(home)`. The anchor also gives a deep link a back button.
 export const unstable_settings = { anchor: "index" };
 
 export default function IndexLayout() {
@@ -34,11 +26,8 @@ export default function IndexLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Tide's title; the account sheet's avatar after what is used while
-          // watching.
           ...tabRootHeaderOptions,
-          // No header on the phone either; Home draws the mark and these
-          // buttons over its featured hero.
+          // Home draws the mark and these buttons over its featured hero.
           headerShown: false,
           headerTitle: t("tabs.home"),
           headerBlurEffect: "none",

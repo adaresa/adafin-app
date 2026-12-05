@@ -6,12 +6,7 @@ import { Platform, type ViewProps } from "react-native";
 import { useWikidataAwards } from "@/hooks/useWikidataAwards";
 import { Badge } from "./Badge";
 
-/**
- * A single badge summarising a title's awards.
- *
- * Oscars lead when there are any, because that is the thing worth spotting at a
- * glance; otherwise it falls back to the overall wins/nominations tally.
- */
+/** A title's awards: Oscars lead when there are any, else the wins/nominations tally. */
 export const AwardsBadge: React.FC<
   ViewProps & { item?: BaseItemDto | null }
 > = ({ item, ...props }) => {

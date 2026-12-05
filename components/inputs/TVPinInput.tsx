@@ -59,7 +59,6 @@ const TVPinInputComponent = React.forwardRef<TVPinInputRef, TVPinInputProps>(
     };
 
     const handleChangeText = (text: string) => {
-      // Only allow numeric input and limit to length
       const numericText = text.replace(/[^0-9]/g, "").slice(0, length);
       onChangeText(numericText);
     };

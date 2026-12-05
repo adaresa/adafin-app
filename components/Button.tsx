@@ -183,10 +183,7 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
           <Loader />
         </View>
       ) : (
-        // Styles rather than classes: the row carried both justify classes, and
-        // which one won differed between builds. Centered, the icon and its
-        // label are one block: the placeholders only keep a "between" label
-        // clear of the edges, and centered they pushed it off its middle.
+        // Styles, not classes: with both justify classes, which won differed between builds.
         <View
           style={{
             flexDirection: "row",

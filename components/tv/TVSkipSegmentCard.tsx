@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { FC } from "react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
@@ -9,16 +8,12 @@ import {
   TVFocusGuideView,
   type ViewInstance,
 } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 import { SEGMENT_SKIP_KEY, type SegmentTypeName } from "@/utils/segments";
+import { useAboveControlsStyle } from "./hooks/useAboveControlsStyle";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
 
 export type TVSkipSegmentType =
@@ -29,8 +24,7 @@ export type TVSkipSegmentType =
   | "commercial"
   | "preview";
 
-// `credits` is the historical name for Jellyfin's `Outro` type; both resolve to
-// the same display name so the card never disagrees with the other players.
+// `credits` is Jellyfin's `Outro`; both show the same name as the other players.
 const SEGMENT_NAME_BY_CARD_TYPE: Record<TVSkipSegmentType, SegmentTypeName> = {
   intro: "Intro",
   credits: "Outro",
@@ -44,25 +38,11 @@ export interface TVSkipSegmentCardProps {
   show: boolean;
   onPress: () => void;
   type: TVSkipSegmentType;
-  /** Whether controls are visible - affects card position */
   controlsVisible?: boolean;
-  /** Callback ref setter for focus guide destination pattern */
   refSetter?: (ref: ViewInstance | null) => void;
-  /** Whether this component should receive initial focus */
   hasTVPreferredFocus?: boolean;
-  /** Destination used when moving down from this card */
   playButtonRef?: ViewInstance | null;
 }
-
-// Position constants — kept in sync with TVNextEpisodeCountdown (the two
-// are mutually exclusive). Scaled to the screen so 4K TVs don't get a
-// card that floats far above the controls.
-//
-// BOTTOM_WITH_CONTROLS is tuned to sit just above the bottom controls bar
-// (metadata + seekbar + buttons ≈ 200px on 1080p). Previously 300, which
-// left the card hovering ~100px above the controls.
-const BOTTOM_WITH_CONTROLS = scaleSize(220);
-const BOTTOM_WITHOUT_CONTROLS = scaleSize(120);
 
 export const TVSkipSegmentCard: FC<TVSkipSegmentCardProps> = ({
   show,
@@ -81,24 +61,7 @@ export const TVSkipSegmentCard: FC<TVSkipSegmentCardProps> = ({
       duration: 120,
     });
 
-  // Animated position based on controls visibility
-  const bottomPosition = useSharedValue(
-    controlsVisible ? BOTTOM_WITH_CONTROLS : BOTTOM_WITHOUT_CONTROLS,
-  );
-
-  useEffect(() => {
-    const target = controlsVisible
-      ? BOTTOM_WITH_CONTROLS
-      : BOTTOM_WITHOUT_CONTROLS;
-    bottomPosition.value = withTiming(target, {
-      duration: 300,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [controlsVisible, bottomPosition]);
-
-  const containerAnimatedStyle = useAnimatedStyle(() => ({
-    bottom: bottomPosition.value,
-  }));
+  const containerAnimatedStyle = useAboveControlsStyle(controlsVisible);
 
   const labelText = t(SEGMENT_SKIP_KEY[SEGMENT_NAME_BY_CARD_TYPE[type]]);
 

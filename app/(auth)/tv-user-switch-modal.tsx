@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Easing,
   ScrollView,
   StyleSheet,
   TVFocusGuideView,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/common/Text";
 import { TVUserCard } from "@/components/tv/TVUserCard";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { tvUserSwitchModalAtom } from "@/utils/atoms/tvUserSwitchModal";
@@ -32,33 +32,17 @@ export default function TVUserSwitchModalPage() {
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  // Android TV can deliver one remote select twice in the same JS batch
-  // (react-native-tvos#110/#138, see useAppRouter): the sheet closes once, or
-  // the second router.back() pops the screen under it as well.
+  // Android TV can deliver one remote select twice in the same JS batch: the
+  // sheet closes once, or the second router.back() pops the screen under it.
   const submission = useRef(createSubmission()).current;
 
-  // Animate in on mount and cleanup atom on unmount
   useEffect(() => {
     submission.show();
     overlayOpacity.setValue(0);
     sheetTranslateY.setValue(200);
 
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: TVSheetTiming.fadeInMs,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: TVSheetTiming.slideInMs,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
 
-    // Delay focus setup to allow layout
     const timer = setTimeout(
       () => setIsReady(true),
       TVSheetTiming.contentDelayMs,
@@ -66,12 +50,10 @@ export default function TVUserSwitchModalPage() {
     return () => {
       clearTimeout(timer);
       submission.dismiss();
-      // Clear the atom on unmount to prevent stale callbacks from being retained
       store.set(tvUserSwitchModalAtom, null);
     };
   }, [overlayOpacity, sheetTranslateY, submission]);
 
-  // Request focus on the first card when ready
   useEffect(() => {
     if (isReady && firstCardRef.current) {
       const timer = setTimeout(() => {
@@ -88,7 +70,6 @@ export default function TVUserSwitchModalPage() {
     router.back();
   };
 
-  // If no modal state, just return null
   if (!modalState) {
     return null;
   }
@@ -145,19 +126,7 @@ export default function TVUserSwitchModalPage() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    width: "100%",
-  },
-  blurContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    overflow: "hidden",
-  },
+  ...tvSheetStyles,
   content: {
     paddingTop: 24,
     paddingBottom: 50,

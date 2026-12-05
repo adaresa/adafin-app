@@ -10,21 +10,12 @@ const CLOSE_SIZE = 30;
 
 export interface SheetHeaderProps {
   title?: string;
-  /** A mono eyebrow over the title: "Not in your library". */
   eyebrow?: string;
   onClose?: () => void;
-  /**
-   * Draw a grabber. System sheets (form sheets, detents) draw their own;
-   * only a sheet drawn by the app needs this.
-   */
+  /** System sheets draw their own grabber; only a sheet drawn by the app needs this. */
   grabber?: boolean;
 }
 
-/**
- * The top of a sheet (mockup request and account sheets): an optional
- * grabber, then the eyebrow and New York title on the left and a round close
- * button on the right.
- */
 export function SheetHeader({
   title,
   eyebrow,

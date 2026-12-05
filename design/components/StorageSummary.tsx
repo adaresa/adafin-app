@@ -14,23 +14,15 @@ const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export interface StorageSummaryProps {
-  /** The headline: "20.6 GB". */
   used: string;
-  /** Under it, one line each: "Video 20.0 GB · Chapters 578 MB". */
   lines: string[];
   /** Share of the device's space Adafin uses, for the ring (0–1). */
   fraction: number;
-  /** VoiceOver's sentence for the whole summary. */
   accessibilityLabel: string;
-  /** Settings under a hairline: the one cellular rule. */
   children?: ReactNode;
 }
 
-/**
- * The top of Downloads (Direction B's storage card, in glass): a ring of the
- * space used, the total in New York, the split under it, and the cellular
- * rule. The ring is accent because it is progress; no glow behind it.
- */
+/** The top of Downloads. The ring is accent because it is progress. */
 export function StorageSummary({
   used,
   lines,

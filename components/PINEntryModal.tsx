@@ -1,21 +1,14 @@
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
   Animated,
   Keyboard,
-  Platform,
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
@@ -23,6 +16,7 @@ import { verifyAccountPIN } from "@/utils/secureCredentials";
 import { Button } from "./Button";
 import { Text } from "./common/Text";
 import { PinInput } from "./inputs/PinInput";
+import { KeyboardSheet } from "./KeyboardSheet";
 
 interface PINEntryModalProps {
   visible: boolean;
@@ -44,7 +38,6 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   username,
 }) => {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
   const [pinCode, setPinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,12 +45,6 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   const shakeAnimation = useRef(new Animated.Value(0)).current;
   const errorHaptic = useHaptic("error");
   const successHaptic = useHaptic("success");
-
-  const isAndroid = Platform.OS === "android";
-  const snapPoints = useMemo(
-    () => (isAndroid ? ["100%"] : ["50%"]),
-    [isAndroid],
-  );
 
   useEffect(() => {
     if (visible) {
@@ -76,17 +63,6 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
       }
     },
     [onClose],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
   );
 
   const shake = () => {
@@ -118,7 +94,6 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
     setPinCode(value);
     setError(null);
 
-    // Auto-verify when 4 digits entered
     if (value.length === 4) {
       setIsVerifying(true);
       try {
@@ -160,73 +135,53 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   };
 
   return (
-    <BottomSheetModal
-      ref={bottomSheetModalRef}
+    <KeyboardSheet
+      sheetRef={bottomSheetModalRef}
       onDismiss={handleDismissed}
-      snapPoints={snapPoints}
+      iosSnapPoint='50%'
       onChange={handleSheetChanges}
-      handleIndicatorStyle={{ backgroundColor: "white" }}
-      backgroundStyle={{ backgroundColor: "#171717" }}
-      backdropComponent={renderBackdrop}
-      keyboardBehavior={isAndroid ? "fillParent" : "interactive"}
-      keyboardBlurBehavior='restore'
-      android_keyboardInputMode='adjustResize'
-      topInset={isAndroid ? 0 : undefined}
     >
-      <BottomSheetView
-        style={{
-          flex: 1,
-          paddingLeft: Math.max(16, insets.left),
-          paddingRight: Math.max(16, insets.right),
-          paddingBottom: Math.max(16, insets.bottom),
-        }}
-      >
-        <DismissKeyboardArea style={{ flex: 1 }}>
-          {/* Header */}
-          <View className='mb-6'>
-            <Text className='font-bold text-2xl text-neutral-100'>
-              {t("pin.enter_pin")}
-            </Text>
-            <Text className='text-neutral-400 mt-1'>
-              {t("pin.enter_pin_for", { username })}
-            </Text>
-          </View>
+      <DismissKeyboardArea style={{ flex: 1 }}>
+        <View className='mb-6'>
+          <Text className='font-bold text-2xl text-neutral-100'>
+            {t("pin.enter_pin")}
+          </Text>
+          <Text className='text-neutral-400 mt-1'>
+            {t("pin.enter_pin_for", { username })}
+          </Text>
+        </View>
 
-          {/* PIN Input */}
-          <Animated.View
-            style={{ transform: [{ translateX: shakeAnimation }] }}
-            className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 mb-4'
-          >
-            <PinInput
-              value={pinCode}
-              onChangeText={handlePinChange}
-              length={4}
-              style={{ paddingHorizontal: 16 }}
-              autoFocus
-            />
-            {error && (
-              <Text className='text-red-500 text-center mt-3'>{error}</Text>
-            )}
-            {isVerifying && (
-              <Text className='text-neutral-400 text-center mt-3'>
-                {t("common.verifying") || "Verifying..."}
-              </Text>
-            )}
-          </Animated.View>
-
-          {/* Forgot PIN */}
-          <TouchableOpacity onPress={handleForgotPIN} className='mb-4'>
-            <Text className='text-purple-400 text-center'>
-              {t("pin.forgot_pin")}
+        <Animated.View
+          style={{ transform: [{ translateX: shakeAnimation }] }}
+          className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 mb-4'
+        >
+          <PinInput
+            value={pinCode}
+            onChangeText={handlePinChange}
+            length={4}
+            style={{ paddingHorizontal: 16 }}
+            autoFocus
+          />
+          {error && (
+            <Text className='text-red-500 text-center mt-3'>{error}</Text>
+          )}
+          {isVerifying && (
+            <Text className='text-neutral-400 text-center mt-3'>
+              {t("common.verifying") || "Verifying..."}
             </Text>
-          </TouchableOpacity>
+          )}
+        </Animated.View>
 
-          {/* Cancel Button */}
-          <Button onPress={onClose} color='black'>
-            {t("common.cancel")}
-          </Button>
-        </DismissKeyboardArea>
-      </BottomSheetView>
-    </BottomSheetModal>
+        <TouchableOpacity onPress={handleForgotPIN} className='mb-4'>
+          <Text className='text-purple-400 text-center'>
+            {t("pin.forgot_pin")}
+          </Text>
+        </TouchableOpacity>
+
+        <Button onPress={onClose} color='black'>
+          {t("common.cancel")}
+        </Button>
+      </DismissKeyboardArea>
+    </KeyboardSheet>
   );
 };

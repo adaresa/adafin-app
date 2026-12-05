@@ -14,13 +14,11 @@ import { FilterButton } from "@/components/filters/FilterButton";
 import { Loader } from "@/components/Loader";
 import { LogLevel, useLog, writeErrorLog } from "@/utils/log";
 
-// Conditionally import expo-sharing only on non-TV platforms
 const Sharing = Platform.isTV
   ? null
   : (require("expo-sharing") as typeof SharingType);
 
-// Spec: utils/logsPage.test.tsx. It cannot sit next to this file, Expo Router
-// turns everything under app/ into a route.
+// Spec: utils/logsPage.test.tsx (one under app/ would be a route).
 export default function Page() {
   const navigation = useNavigation();
   const { logs } = useLog();
@@ -51,13 +49,12 @@ export default function Page() {
       logs
         ?.filter((log) => levels.includes(log.level))
         ?.[
-          // Already in asc order as they are recorded. just reverse for desc
+          // Recorded in ascending order.
           order === "desc" ? "reverse" : "concat"
         ]?.(),
     [logs, order, levels],
   );
 
-  // Sharing it as txt while its formatted allows us to share it with many more applications
   const share = useCallback(async () => {
     if (!Sharing) return;
 
@@ -79,8 +76,7 @@ export default function Page() {
 
   const copyLog = useCallback(
     async (log: NonNullable<typeof logs>[number]) => {
-      // Skip on builds that don't ship the expo-clipboard native module
-      // (probe returns null instead of throwing); same guard as Quick Connect.
+      // Some builds don't ship the expo-clipboard native module.
       if (!requireOptionalNativeModule("ExpoClipboard")) return;
       const Clipboard = await import("expo-clipboard");
       const text = [
@@ -113,9 +109,7 @@ export default function Page() {
 
   return (
     <ScrollView
-      // Like the sibling settings pages, let iOS auto-inset the content below the
-      // transparent header (no manual header-height math). The filter bar is a
-      // sticky header so it stays pinned just under the header while logs scroll.
+      // Insets like the sibling settings pages; the filter bar is a sticky header.
       contentInsetAdjustmentBehavior='automatic'
       stickyHeaderIndices={[0]}
       contentContainerStyle={{ paddingBottom: insets.bottom }}
@@ -169,8 +163,7 @@ export default function Page() {
                 </Text>
               </View>
               <Text className='text-xs'>{log.message}</Text>
-              {/* Keep the whole collapsed row tappable: the hint lives inside
-                  the toggle so tapping it expands too. */}
+              {/* The hint sits inside the toggle so the whole collapsed row expands. */}
               {log.data && !state[log.timestamp] && (
                 <Text className='text-xs mt-0.5'>
                   {t("home.settings.logs.click_for_more_info")}
@@ -178,7 +171,6 @@ export default function Page() {
               )}
             </TouchableOpacity>
 
-            {/* Mounted only while open: a closed row skips stringifying its payload. */}
             {log.data && state[log.timestamp] && (
               <View className='mt-2 flex flex-col space-y-2'>
                 <ScrollView
@@ -186,8 +178,6 @@ export default function Page() {
                   style={codeBlockStyle}
                   nestedScrollEnabled
                 >
-                  {/* Only the raw payload is selectable (per request); the
-                      header/message stay tap-to-toggle. */}
                   <Text selectable>{JSON.stringify(log.data, null, 2)}</Text>
                 </ScrollView>
                 {!Platform.isTV && (

@@ -124,7 +124,7 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
 
   const isLoading = watchlistsLoading || checkingLoading;
 
-  // Sort watchlists: ones containing item first, then compatible ones, then incompatible
+  // Containing the item first, then compatible ones, then by name.
   const sortedWatchlists = useMemo(() => {
     if (!myWatchlists) return [];
 
@@ -135,15 +135,12 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
       const aCompatible = !a.allowedItemType || a.allowedItemType === item.Type;
       const bCompatible = !b.allowedItemType || b.allowedItemType === item.Type;
 
-      // Items in watchlist first
       if (aInWatchlist && !bInWatchlist) return -1;
       if (!aInWatchlist && bInWatchlist) return 1;
 
-      // Then compatible items
       if (aCompatible && !bCompatible) return -1;
       if (!aCompatible && bCompatible) return 1;
 
-      // Then alphabetically
       return a.name.localeCompare(b.name);
     });
   }, [myWatchlists, watchlistsContainingItem, item.Type]);
@@ -201,7 +198,6 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
         paddingRight: Math.max(16, insets.right),
       }}
     >
-      {/* Header */}
       <View className='mb-4'>
         <Text className='font-bold text-2xl'>
           {t("watchlists.select_watchlist")}
@@ -211,7 +207,6 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
         </Text>
       </View>
 
-      {/* Watchlist List */}
       {sortedWatchlists.length === 0 ? (
         <View className='py-8 items-center'>
           <Ionicons name='list-outline' size={48} color='#4b5563' />
@@ -248,7 +243,6 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
         </View>
       )}
 
-      {/* Create New Button */}
       <TouchableOpacity
         onPress={handleCreateNew}
         className='flex-row items-center justify-center py-4 bg-neutral-800 rounded-xl'

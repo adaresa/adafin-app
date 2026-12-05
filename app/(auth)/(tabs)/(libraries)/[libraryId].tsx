@@ -8,7 +8,6 @@ import { LibraryPage } from "@/features/watch/LibraryPage";
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
 import { writeToLog } from "@/utils/log";
 
-/** What the route shows for a link that does not name a library. */
 const LibraryNotFound = () => {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
@@ -27,12 +26,8 @@ const LibraryNotFound = () => {
   );
 };
 
-/**
- * The route answers any one-word link, so its id is checked before anything is
- * asked of the server: the music notification's link on Android can reach it
- * as the library "notification.click". Covered by
- * features/watch/libraryPage.test.tsx.
- */
+/** The route answers any one-word link (Android's music notification reached it as
+ * "notification.click"), so the id is checked before asking the server. */
 const Page = () => {
   const { libraryId } = useLocalSearchParams<{
     libraryId?: string | string[];

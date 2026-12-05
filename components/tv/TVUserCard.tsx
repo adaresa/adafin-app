@@ -97,7 +97,6 @@ export const TVUserCard = React.forwardRef<ViewInstance, TVUserCardProps>(
             },
           ]}
         >
-          {/* User Avatar */}
           <View
             style={{
               width: scaleSize(44),
@@ -119,9 +118,7 @@ export const TVUserCard = React.forwardRef<ViewInstance, TVUserCardProps>(
             />
           </View>
 
-          {/* Text column */}
           <View style={{ gap: scaleSize(4) }}>
-            {/* Username */}
             <View
               style={{
                 flexDirection: "row",
@@ -152,7 +149,6 @@ export const TVUserCard = React.forwardRef<ViewInstance, TVUserCardProps>(
               )}
             </View>
 
-            {/* Security indicator */}
             <View
               style={{
                 flexDirection: "row",

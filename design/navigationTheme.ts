@@ -1,9 +1,4 @@
-/**
- * The navigation theme with Tide's colours: page backgrounds, headers and
- * the stack's cards become the brand near-black instead of React
- * Navigation's #010101, so every upstream screen that leaves its background
- * to the navigator follows the palette.
- */
+/** Tide's colours for the navigator, so screens that leave their background to it follow the palette. */
 import { DarkTheme, type Theme } from "expo-router";
 import { tide } from "./colors";
 

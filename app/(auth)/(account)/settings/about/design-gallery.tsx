@@ -1,9 +1,6 @@
 import { Redirect, Stack } from "expo-router";
 
-/**
- * Adafin: Tide's component gallery (design/gallery/), development
- * builds only. A release build never loads the screen's module.
- */
+/** Tide's component gallery, development builds only. */
 export default function DesignGalleryRoute() {
   if (!__DEV__) return <Redirect href='/' />;
   const { DesignGalleryScreen } =

@@ -36,8 +36,7 @@ export const AudioTrackSelector: React.FC<Props> = ({
     [audioStreams, selected],
   );
 
-  // One label for the row and for the trigger, so the closed selector reads
-  // like the option that was picked.
+  // One label for the row and the trigger, so the closed selector reads like the pick.
   const labelFor = useCallback(
     (audio: MediaStream, position: number) =>
       tagOriginalAudioTrack(

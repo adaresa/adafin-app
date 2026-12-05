@@ -1,19 +1,8 @@
 /**
- * Primitives for anything mounted in a native stack header.
- *
- * `headerLeft`/`headerRight` elements are not laid out by React Native — they
- * are handed to the platform as bar button custom views (iOS:
- * `UIBarButtonItem(customView:)`; Android: a `Gravity.START`/`Gravity.END`
- * child of the Toolbar). The platform positions that view against the bar
- * margin, and on iOS 26 it also draws the shared-background glass pill around
- * it. Both hug the content, so the element's own box is what sets the visual
- * inset, and a screen that pads its own buttons falls off the shared grid.
- *
- * The rule here: no margins anywhere, and all spacing owned by
- * `HeaderButtonGroup` — the end insets and the gap between neighbours. Buttons
- * themselves sit flush, with one exception: a lone text button opts back into
- * the inset via `variant="text"`, because bare letters against the pill's glass
- * edge read as a bug where a bare glyph does not.
+ * Header elements are platform bar button custom views that hug their content (and
+ * on iOS 26 get a glass pill), so the element's own box sets the inset. No margins:
+ * `HeaderButtonGroup` owns all spacing. A lone text button opts into the inset with
+ * `variant="text"`, as bare letters against the glass edge read as a bug.
  */
 
 import { Children, type PropsWithChildren } from "react";
@@ -24,65 +13,33 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "react-native";
-// Gesture Handler 3 renamed its 2.x Pressable to LegacyPressable. The header
-// buttons keep it: the macOS Catalyst fix relies on its native press handling.
+// The macOS Catalyst fix relies on LegacyPressable's native press handling.
 import {
   LegacyPressable as Pressable,
   type LegacyPressableProps as PressableProps,
 } from "react-native-gesture-handler";
 
-/**
- * Render every header icon at this size. Icon fonts share a common em square,
- * so equally-sized glyphs line up across icon sets (Feather, Ionicons, …).
- */
+/** Equal sizes line up across icon sets: icon fonts share an em square. */
 export const HEADER_ICON_SIZE = 24;
 
-/**
- * End padding inside a `HeaderButtonGroup`, and inside a lone `variant="text"`
- * button.
- *
- * On iOS 26 the pill hugs whichever of those it wraps, and with zero inset the
- * content sits hard against the glass edge. A lone icon is the one case that
- * gets none of this: a glyph carries whitespace inside its em square, and
- * padding a pill drawn around a single glyph just makes it wide for no reason.
- */
+/** End padding of a group and of a lone text button; on iOS 26 the pill hugs the content. */
 const HEADER_INSET = 8;
 
 /** UIKit's spacing between adjacent bar button items. */
 const HEADER_BUTTON_GAP = 16;
 
-/** Grows the icon box to the 44pt minimum touch target from Apple's HIG. */
+/** Up to the 44pt minimum touch target. */
 const HEADER_HIT_SLOP = 10;
 
-/**
- * Gap between a `headerLeft` button and the title on Android.
- *
- * React Navigation renders the Android title as a *sibling inside* the
- * headerLeft view, and react-native-screens clears the Toolbar's own
- * `contentInsetStartWithNavigation` when a left subview is present — so the gap
- * has to come from JS. iOS mounts the title in a separate centre view and needs
- * nothing.
- */
+/** Android renders the title inside the headerLeft view and screens clears the
+ * Toolbar's inset, so the gap comes from JS. iOS needs nothing. */
 const ANDROID_TITLE_GAP = 16;
 
 export interface HeaderButtonProps extends Omit<PressableProps, "style"> {
-  /**
-   * `"left"` adds the Android-only gap before the title. Defaults to
-   * `"right"`, which needs no compensation on either platform.
-   */
   placement?: "left" | "right";
-  /**
-   * `"text"` restores the end inset for buttons that hold a label ("Save",
-   * "Log out") rather than a glyph — text runs to the edge of its box, so with
-   * zero inset the iOS 26 pill hugs the letters. Only a lone button needs it;
-   * inside a `HeaderButtonGroup` the group's end padding already covers both
-   * ends. Defaults to `"icon"`, which sits flush.
-   */
+  /** `"text"` restores the end inset for a lone label button; a group's padding covers it otherwise. */
   variant?: "icon" | "text";
-  /**
-   * Layout tweaks for buttons that hold more than one glyph. Do not add padding
-   * or margins here — that is what knocks the button off the header grid.
-   */
+  /** No padding or margins here: they knock the button off the header grid. */
   style?: StyleProp<ViewStyle>;
 }
 
@@ -98,7 +55,6 @@ export const HeaderButton: React.FC<PropsWithChildren<HeaderButtonProps>> = ({
     style={[
       {
         height: HEADER_ICON_SIZE,
-        // Icons stay square; text buttons ("Save", "Log out") grow past it.
         minWidth: HEADER_ICON_SIZE,
         alignItems: "center",
         justifyContent: "center",
@@ -117,19 +73,9 @@ export const HeaderButton: React.FC<PropsWithChildren<HeaderButtonProps>> = ({
 );
 
 /**
- * Lays out header buttons in a row and owns all of their spacing: the gap
- * between them and the padding at each end of the iOS 26 pill. Buttons carry
- * none of it themselves, so a lone one — the `+` on watchlists, the library
- * filter — sits flush with no wrapper needed.
- *
- * The end padding drops away when only one child survives, since a pill drawn
- * around a single glyph has nothing to pad. That matters because most of these
- * groups are conditional (no sessions button for non-admins, no download row
- * for a Live TV programme), so "how many buttons" is a render-time answer.
- *
- * `Children.toArray` discards the `false` a short-circuited child renders, but
- * counts a fragment as one — so keep buttons as direct children rather than
- * grouping several inside a single fragment.
+ * Owns all header button spacing: the gap and the iOS 26 pill's end padding, which
+ * drops when only one child renders. `Children.toArray` counts a fragment as one,
+ * so keep buttons as direct children.
  */
 export const HeaderButtonGroup: React.FC<PropsWithChildren<ViewProps>> = ({
   children,

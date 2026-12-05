@@ -23,7 +23,6 @@ export const TVSeriesNavigation: React.FC<TVSeriesNavigationProps> = React.memo(
     const sizes = useScaledTVSizes();
     const { t } = useTranslation();
 
-    // Only show for episodes with a series
     if (item.Type !== "Episode" || !item.SeriesId) {
       return null;
     }
@@ -54,7 +53,6 @@ export const TVSeriesNavigation: React.FC<TVSeriesNavigationProps> = React.memo(
             gap: sizes.gaps.item,
           }}
         >
-          {/* Series card */}
           <TVSeriesSeasonCard
             title={item.SeriesName || "Series"}
             subtitle={t("item_card.view_series") || "View Series"}
@@ -63,7 +61,6 @@ export const TVSeriesNavigation: React.FC<TVSeriesNavigationProps> = React.memo(
             hasTVPreferredFocus={false}
           />
 
-          {/* Season card */}
           {(item.SeasonId || item.ParentId) && (
             <TVSeriesSeasonCard
               title={seasonLabel(t, item.SeasonName, item.ParentIndexNumber)}

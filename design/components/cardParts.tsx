@@ -1,7 +1,3 @@
-/**
- * What poster, continue and unit cards draw over their artwork, and how
- * they open. Shared so each card reads the same `CardModel` the same way.
- */
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
@@ -9,6 +5,7 @@ import useRouter from "@/hooks/useAppRouter";
 import type { CardModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { NewBadge } from "./NewBadge";
+import { PressableScale } from "./PressableScale";
 import { ProgressBar } from "./ProgressBar";
 import { TideIcon } from "./TideIcon";
 
@@ -18,7 +15,6 @@ const showsProgressBar = (card: CardModel): boolean => {
   return fraction > 0 && fraction < 1;
 };
 
-/** The "N new" capsule, top right. */
 export function BadgeOverlay({ card }: { card: CardModel }) {
   if (card.badges.newCount <= 0 || !card.badges.newLabel) return null;
   return (
@@ -28,7 +24,6 @@ export function BadgeOverlay({ card }: { card: CardModel }) {
   );
 }
 
-/** The downloaded check, top left (brief §4.2). */
 export function DownloadedOverlay({ card }: { card: CardModel }) {
   if (!card.badges.downloaded) return null;
   return (
@@ -40,7 +35,6 @@ export function DownloadedOverlay({ card }: { card: CardModel }) {
   );
 }
 
-/** The hairline progress bar on the image, inset 8 pt. */
 export function ProgressOverlay({ card }: { card: CardModel }) {
   if (!showsProgressBar(card)) return null;
   return (
@@ -52,10 +46,7 @@ export function ProgressOverlay({ card }: { card: CardModel }) {
   );
 }
 
-/**
- * The card's press: the caller's, or the card's route. Undefined when there
- * is neither, and the card is then not a button.
- */
+/** The caller's press, or the card's route; undefined (not a button) without either. */
 export const useCardPress = (
   card: CardModel,
   onPress?: (card: CardModel) => void,
@@ -66,6 +57,44 @@ export const useCardPress = (
   if (!route) return undefined;
   return () => router.push(route);
 };
+
+/** A button with the card's press, or a plain labelled view without one. */
+export function CardShell({
+  card,
+  width,
+  press,
+  onLongPress,
+  children,
+}: {
+  card: CardModel;
+  width: number;
+  press: (() => void) | undefined;
+  onLongPress?: (card: CardModel) => void;
+  children: ReactNode;
+}) {
+  if (!press) {
+    return (
+      <View
+        style={{ width }}
+        accessible
+        accessibilityLabel={card.accessibilityLabel}
+      >
+        {children}
+      </View>
+    );
+  }
+  return (
+    <PressableScale
+      style={{ width }}
+      onPress={press}
+      onLongPress={onLongPress ? () => onLongPress(card) : undefined}
+      accessibilityRole='button'
+      accessibilityLabel={card.accessibilityLabel}
+    >
+      {children}
+    </PressableScale>
+  );
+}
 
 export function OverlayStack({
   card,

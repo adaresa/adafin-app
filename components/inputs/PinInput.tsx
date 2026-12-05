@@ -19,10 +19,7 @@ interface PinInputProps
   length?: number;
   autoFocus?: boolean;
   style?: StyleProp<ViewStyle>;
-  /**
-   * In a bottom sheet the field has to be the sheet's own input, or the sheet
-   * does not move with the keyboard; anywhere else that input throws.
-   */
+  /** In a sheet the field must be the sheet's own input to move with the keyboard; elsewhere it throws. */
   inBottomSheet?: boolean;
 }
 
@@ -30,13 +27,8 @@ export interface PinInputRef {
   focus: () => void;
 }
 
-/**
- * Six cells over a hidden number field, for a PIN or a Quick Connect code.
- *
- * iOS shows no toolbar above its number pad, so the screen around it has to
- * offer a way out of the keyboard: a button kept above it, or a
- * DismissKeyboardArea.
- */
+// iOS shows no toolbar over its number pad, so the screen around it must offer a way out:
+// a button kept above the keyboard, or a DismissKeyboardArea.
 const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
   (props, ref) => {
     const {
@@ -52,9 +44,8 @@ const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
 
     const inputRef = useRef<any>(null);
     const activeIndex = value.length;
-    // A new id on each mount. Fabric reuses a text input's native view and
-    // diffs the new props against the ones that view had: its reuse clears
-    // the id, so the same id again would never be set back.
+    // A new id per mount: Fabric reuses the native view and its reuse clears the id, so the same id
+    // would never be set back.
     const instanceId = useId();
     const toolbarId = `${NO_KEYBOARD_TOOLBAR}-${instanceId}`;
 
@@ -77,18 +68,15 @@ const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
           value={value}
           onChangeText={onChangeText}
           keyboardType='number-pad'
-          // react-native-tvos adds a toolbar with a "Default" button above
-          // every iOS number pad, which upstream React Native and native apps
-          // do not have. The sheets around this input keep their buttons above
-          // the keyboard, and a tap beside the field closes it.
+          // react-native-tvos adds a "Default" toolbar above every iOS number pad; the sheets around this
+          // input keep their buttons above the keyboard instead.
           inputAccessoryViewID={toolbarId}
           maxLength={length}
           style={styles.hiddenInput}
           autoFocus={autoFocus}
           {...rest}
         />
-        {/* A press of its own, so a tap that opens the keyboard does not
-            also reach an area that closes it. */}
+        {/* Its own press, so a tap that opens the keyboard doesn't reach an area that closes it. */}
         <Pressable
           accessible={false}
           style={styles.cells}

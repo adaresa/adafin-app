@@ -1,8 +1,4 @@
-/**
- * Tide's glyphs: SF Symbols on iOS, Material Symbols on Android, regular
- * weight. Names are semantic, so swapping a glyph is a one-line change here.
- * Every SF Symbol here exists in iOS 16 (the deployment target is 16.4).
- */
+/** Tide's glyphs: SF Symbols on iOS, Material Symbols on Android. Every SF Symbol here exists in iOS 16 (the deployment target). */
 import { SymbolView } from "expo-symbols";
 import {
   Platform,
@@ -13,7 +9,6 @@ import {
 import { tide } from "../colors";
 
 const ICONS = {
-  /** Kind markers. */
   show: { ios: "tv", android: "tv" },
   movie: { ios: "film", android: "movie" },
   manhwa: { ios: "book", android: "menu_book" },
@@ -31,7 +26,6 @@ const ICONS = {
   sparkle: { ios: "sparkles", android: "auto_awesome" },
   offline: { ios: "wifi.slash", android: "wifi_off" },
   download: { ios: "arrow.down.circle", android: "download" },
-  /** The account sheet's rows. */
   settings: { ios: "gearshape", android: "settings" },
   switchAccount: { ios: "person.2", android: "switch_account" },
   sessions: { ios: "play.rectangle.on.rectangle", android: "devices" },
@@ -40,22 +34,18 @@ const ICONS = {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",
   },
-  /** Watch's chips and library rows, Read's search. */
   search: { ios: "magnifyingglass", android: "search" },
   liveTv: { ios: "antenna.radiowaves.left.and.right", android: "live_tv" },
   collections: { ios: "rectangle.stack", android: "collections_bookmark" },
   music: { ios: "music.note", android: "music_note" },
   video: { ios: "video", android: "videocam" },
   folder: { ios: "folder", android: "folder" },
-  /** The detail template's actions row. */
   favoriteFilled: { ios: "heart.fill", android: "favorite" },
   watched: { ios: "checkmark.circle", android: "check_circle_outline" },
   watchedFilled: { ios: "checkmark.circle.fill", android: "check_circle" },
   moreCircle: { ios: "ellipsis.circle", android: "more_horiz" },
   read: { ios: "book.fill", android: "menu_book" },
-  /** Your requests. */
   requests: { ios: "tray", android: "inbox" },
-  /** The reader's bars. */
   chevronLeft: { ios: "chevron.left", android: "chevron_left" },
   chapters: { ios: "list.bullet.rectangle", android: "view_list" },
 } as const;
@@ -64,14 +54,10 @@ export type TideIconName = keyof typeof ICONS;
 
 export interface TideIconProps {
   name: TideIconName;
-  /** 22–24 in bars, 12 inline. */
   size?: number;
   color?: string;
   style?: StyleProp<ViewStyle>;
-  /**
-   * For a glyph inside a line of text: grow with the text size, as far as
-   * the text next to it does (true: no cap; a number: that multiplier).
-   */
+  /** Grow with the text size, as far as the text beside it (true: no cap; a number: that multiplier). */
   scaleWithText?: boolean | number;
 }
 
@@ -83,10 +69,8 @@ export function TideIcon({
   style,
   scaleWithText,
 }: TideIconProps) {
-  // Android draws the glyph as text in a size × size box, and that text grows
-  // with the system font size until it is cut off. So the glyph is asked for
-  // at size / fontScale, which the font scale brings back to size. Controls
-  // that should grow with the text size their icons themselves.
+  // Android draws the glyph as text that grows with the font size until it is
+  // cut off, so it is asked for at size / fontScale.
   const { fontScale } = useWindowDimensions();
   const scale = !scaleWithText
     ? 1

@@ -6,8 +6,6 @@ import {
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-// The Watchlists tab of the TV bar (utils/tvTabs.ts). A watchlist and the
-// items in it come from the shared group and stay in this tab.
 export default function TVWatchlistsLayout() {
   const { t } = useTranslation();
 

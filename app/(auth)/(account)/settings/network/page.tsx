@@ -43,7 +43,6 @@ export default function NetworkSettingsPage() {
           />
         </ListGroup>
 
-        {/* Adafin: off with home Wi-Fi switching (constants/Features.ts). */}
         {ADAFIN_FEATURES.homeWifiSwitching && (
           <View className='mt-4'>
             <LocalNetworkSettings />

@@ -28,10 +28,8 @@ export default function TopShelfItemRedirect() {
       return;
     }
 
-    // The path is built from the link at run time, so the typed routes cannot
-    // check it. `withAnchor` puts Home under the page: without it the page is
-    // the only screen in the stack, and Back has nowhere to go but out of the
-    // app.
+    // Built at run time, so typed routes cannot check it. `withAnchor` puts Home under
+    // the page, or Back has nowhere to go but out of the app.
     router.replace(
       getTopShelfItemPath({ id, type, seriesId, seasonIndex }) as Href,
       { withAnchor: true },

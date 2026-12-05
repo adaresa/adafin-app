@@ -61,7 +61,6 @@ export default function WatchlistDetailScreen() {
     : undefined;
 
   const nrOfCols = useMemo(() => {
-    // TV uses flexWrap, so nrOfCols is just for mobile
     if (Platform.isTV) return 1;
     return posterGridColumns(windowWidth);
   }, [windowWidth]);
@@ -87,7 +86,6 @@ export default function WatchlistDetailScreen() {
     [watchlist?.userId, user?.Id],
   );
 
-  // Set up header
   useEffect(() => {
     navigation.setOptions({
       headerTitle: watchlist?.name || "",
@@ -182,8 +180,7 @@ export default function WatchlistDetailScreen() {
     [router, showItemActions, posterSizes.poster],
   );
 
-  // The owner's long press removes the item from the watchlist rather than
-  // opening the played/favorite sheet.
+  // The owner's long press removes the item instead of opening the played/favorite sheet.
   const grid = useCardGrid({
     items: items ?? [],
     columns: nrOfCols,
@@ -267,7 +264,6 @@ export default function WatchlistDetailScreen() {
     );
   }
 
-  // TV layout with ScrollView + flexWrap
   if (Platform.isTV) {
     return (
       <ScrollView
@@ -278,7 +274,6 @@ export default function WatchlistDetailScreen() {
           paddingHorizontal: insets.left + TV_HORIZONTAL_PADDING,
         }}
       >
-        {/* Header */}
         <View
           style={{
             alignItems: "center",
@@ -339,7 +334,6 @@ export default function WatchlistDetailScreen() {
           </View>
         </View>
 
-        {/* Grid with flexWrap */}
         {!items || items.length === 0 ? (
           <View
             style={{
@@ -377,7 +371,6 @@ export default function WatchlistDetailScreen() {
     );
   }
 
-  // Mobile layout with FlashList
   return (
     <>
       <FlashList

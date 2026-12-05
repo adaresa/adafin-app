@@ -30,7 +30,6 @@ export const TVBackdrop: React.FC<TVBackdropProps> = React.memo(({ item }) => {
           height: "100%",
         }}
       />
-      {/* Gradient overlays for readability */}
       <LinearGradient
         colors={["transparent", "rgba(0,0,0,0.7)", "rgba(0,0,0,0.95)"]}
         locations={[0, 0.5, 1]}

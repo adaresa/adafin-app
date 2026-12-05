@@ -47,7 +47,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     useMMKVString("previousServers");
   const [loadingServer, setLoadingServer] = useState<string | null>(null);
 
-  // Modal states
   const [accountsSheetOpen, setAccountsSheetOpen] = useState(false);
   const [selectedServer, setSelectedServer] = useState<SavedServer | null>(
     null,
@@ -75,7 +74,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
   ) => {
     switch (account.securityType) {
       case "none":
-        // Quick login without protection
         if (onQuickLogin) {
           setLoadingServer(server.address);
           try {
@@ -102,14 +100,12 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         break;
 
       case "pin":
-        // Show PIN entry modal
         setSelectedServer(server);
         setSelectedAccount(account);
         setPinModalVisible(true);
         break;
 
       case "password":
-        // Show password entry modal
         setSelectedServer(server);
         setSelectedAccount(account);
         setPasswordModalVisible(true);
@@ -123,10 +119,8 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     const accountCount = server.accounts?.length || 0;
 
     if (accountCount === 0) {
-      // No saved accounts, go to manual login
       onServerSelect(server);
     } else {
-      // Has accounts, show account sheet (allows adding new account too)
       setSelectedServer(server);
       setAccountsSheetOpen(true);
     }
@@ -184,7 +178,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         selectedAccount.userId,
       );
       refreshServers();
-      // Go to manual login
       onServerSelect(selectedServer);
       setSelectedAccount(null);
       setSelectedServer(null);
@@ -204,7 +197,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
           text: t("common.remove"),
           style: "destructive",
           onPress: async () => {
-            // Remove first account
             await deleteAccountCredential(serverUrl, server.accounts[0].userId);
             refreshServers();
           },
@@ -221,11 +213,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     [setPreviousServers],
   );
 
-  /**
-   * A saved server's proxy headers can only be reached from here: once its
-   * token rotates, connecting to it fails, and Settings → Network is behind
-   * that connection.
-   */
+  // The only way to a saved server's proxy headers: Settings → Network needs the connection that fails.
   const handleEditHeaders = useCallback(
     (serverUrl: string) => {
       showModal(
@@ -332,7 +320,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         {t("server.swipe_for_options")}
       </Text>
 
-      {/* Account Selection Sheet */}
       <AccountsSheet
         open={accountsSheetOpen}
         setOpen={setAccountsSheetOpen}
@@ -350,7 +337,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         onAccountDeleted={refreshServers}
       />
 
-      {/* PIN Entry Modal */}
       <PINEntryModal
         visible={pinModalVisible}
         onClose={() => {
@@ -365,7 +351,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         username={selectedAccount?.username || ""}
       />
 
-      {/* Password Entry Modal */}
       <PasswordEntryModal
         visible={passwordModalVisible}
         onClose={() => {

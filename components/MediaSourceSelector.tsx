@@ -30,12 +30,10 @@ export const MediaSourceSelector: React.FC<Props> = ({
       return videoStream.DisplayTitle;
     }
 
-    // Fallback to source name
     if (source.Name) {
       return source.Name;
     }
 
-    // Last resort fallback
     return `Source ${source.Id}`;
   }, []);
 

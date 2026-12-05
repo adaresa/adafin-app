@@ -3,11 +3,7 @@ import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * A word on a TV poster, for `TVPosterCard`'s `overlay`: an air time, a
- * missing episode. Bottom left, clear of the "Now Playing" badge and of the
- * watched indicator.
- */
+/** Bottom left, clear of the "Now Playing" badge and the watched indicator. */
 export const TVPosterPill: React.FC<{ label: string }> = ({ label }) => {
   const typography = useScaledTVTypography();
   return (

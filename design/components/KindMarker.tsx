@@ -13,10 +13,7 @@ export interface KindMarkerProps {
   variant?: Extract<TypeStyle, "caption" | "secondary" | "eyebrow">;
 }
 
-/**
- * The kind marker (design brief §4.2): a 12 pt glyph (tv, film, book) and a
- * word, in secondary text. No colour per medium.
- */
+/** No colour per medium. */
 export function KindMarker({
   kind,
   label,

@@ -26,7 +26,6 @@ import {
   tvTabGroups,
 } from "@/utils/tvTabs";
 
-// Music components are not available on tvOS (TrackPlayer not supported)
 const MiniPlayerBar = Platform.isTV
   ? () => null
   : require("@/features/music/MiniPlayerBar").MiniPlayerBar;
@@ -34,18 +33,13 @@ const MusicPlaybackEngine = Platform.isTV
   ? () => null
   : require("@/features/music/MusicPlaybackEngine").MusicPlaybackEngine;
 
-// Catches a crash in this layout or a nested one before it reaches the root
-// boundary. The fallback replaces the whole navigator, tab bar included, and
-// retry remounts it fresh; the session, providers and root layout survive.
+// Catches a crash here or in a nested layout; retry remounts the navigator, tab bar included.
 export { RouteErrorBoundary as ErrorBoundary };
 
 export const unstable_settings = {
-  // Both navigators below open on (home); Expo Router 58 reads the initial
-  // route from the layout's anchor rather than an initialRouteName prop.
+  // Expo Router reads the initial route from the anchor, not initialRouteName.
   anchor: "(home)",
-  // A screen that crashes shows the fallback in its own place: the tab bar
-  // and the other tabs stay, and retry renders only that screen again.
-  // Covered by components/RouteErrorBoundary.test.tsx.
+  // A crashing screen shows the fallback in its own place; the tab bar stays.
   screenErrorBoundary: RouteErrorBoundary,
 };
 
@@ -92,8 +86,7 @@ function TVTabLayout() {
   }, [router]);
   useTVTabRootBackHandler(navigateHome, atTabRoot, currentTab);
 
-  // A settings refresh can take Watchlists out of the bar while it is open;
-  // tvOS's native tabs handle that themselves, this JS bar does not.
+  // A settings refresh can drop Watchlists from the bar while it is open; tvOS's native tabs cope, this JS bar does not.
   const tabGone = isTVTabGone(currentTab, watchlists);
   useEffect(() => {
     if (tabGone) navigateHome();
@@ -123,17 +116,13 @@ export default function TabLayout() {
   const { t } = useTranslation();
   const segments = useSegments();
 
-  // Must be called before any conditional return (rules of hooks)
   useTVHomeBackHandler();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  // Capabilities and the manhwa session; whether to show Read.
   const manhwaVisible = useAdaFinSession();
-  // A launch with no connection opens on Downloads.
   useOfflineStart();
 
-  // "/" lands on this group's index route, and native tabs render only their
-  // tabs, so the app would launch on a black screen. Send it to Home from here.
+  // "/" lands on this group's index, which native tabs render as a black screen.
   if (segments.at(-1) === "(tabs)") {
     return <Redirect href='/(auth)/(tabs)/(home)' />;
   }
@@ -145,12 +134,10 @@ export default function TabLayout() {
   const searchTrigger = (
     <NativeTabs.Trigger
       name='(search)'
-      // On tvOS the search role turns the tab into a bare magnifier; without
-      // it the tab keeps its label.
+      // On tvOS the search role turns the tab into a bare magnifier.
       role={Platform.isTV ? undefined : "search"}
-      // A search tab that activates its field when selected is left when
-      // the field closes: iOS goes back to the previous tab. Without the
-      // activation iOS 27 folds the tab into the bar, hence prominent.
+      // iOS leaves an auto-activated search tab when its field closes, and without
+      // the activation iOS 27 folds the tab into the bar, hence prominent.
       disableAutomaticSearchActivation
       prominent={!Platform.isTV}
       listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
@@ -166,11 +153,7 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
-      <NativeTabs
-        sidebarAdaptable={false}
-        // Tide's bar on phones, the TV bar's own colours on TV.
-        {...tabBarStyle}
-      >
+      <NativeTabs sidebarAdaptable={false} {...tabBarStyle}>
         <NativeTabs.Trigger
           name='(home)'
           listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
@@ -181,13 +164,9 @@ export default function TabLayout() {
             src={require("@/assets/icons/house.fill.png")}
           />
         </NativeTabs.Trigger>
-        {/* Search comes second on TV and last on a phone, after Downloads. */}
         {Platform.isTV ? searchTrigger : null}
-        {/* The TV bar keeps every section as a tab (utils/tvTabs.ts).
-            tvOS reports focus coming back to the selected tab as a repeated
-            selection, which pops the tab to its root: a page with nothing to
-            focus yet, such as a watchlist while it loads, sends focus there at
-            once and closed before it showed. */}
+        {/* tvOS reports focus returning to the selected tab as a reselection, which pops it to
+            root: a page with nothing to focus yet (a loading watchlist) closed before it showed. */}
         <NativeTabs.Trigger
           name='(tv-favorites)'
           hidden={!Platform.isTV}
@@ -210,7 +189,6 @@ export default function TabLayout() {
         </NativeTabs.Trigger>
         {/* tvOS can reselect Library while a row opens, popping its new page back to root.
             See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
-        {/* Watch on a phone; TV keeps Library. */}
         <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
           <NativeTabs.Trigger.Label>
             {Platform.isTV ? t("tabs.library") : t("adafin.shell.watch")}
@@ -227,7 +205,6 @@ export default function TabLayout() {
             />
           )}
         </NativeTabs.Trigger>
-        {/* Read, shown when the server offers manhwa to this profile. */}
         <NativeTabs.Trigger
           name='(manhwa)'
           hidden={Platform.isTV || !manhwaVisible}
@@ -240,7 +217,6 @@ export default function TabLayout() {
             src={require("@/assets/icons/material.menu_book.png")}
           />
         </NativeTabs.Trigger>
-        {/* Downloads, video and chapters (features/shell/). */}
         <NativeTabs.Trigger name='(saved)' hidden={Platform.isTV}>
           <NativeTabs.Trigger.Label>
             {t("adafin.shell.downloads")}
@@ -254,9 +230,7 @@ export default function TabLayout() {
           />
         </NativeTabs.Trigger>
         {!Platform.isTV ? searchTrigger : null}
-        {/* More is hidden from the bar; the account sheet, a modal above the
-            tabs (app/(auth)/(account)), holds its settings. The group stays
-            for the TV pages that import from it; a link into it opens Home. */}
+        {/* Hidden: the account sheet holds its settings. Kept for the TV pages that import from it. */}
         <NativeTabs.Trigger name='(more)' hidden>
           <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon

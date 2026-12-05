@@ -48,7 +48,6 @@ export const TVLiveTVPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabId>("programs");
 
-  // Section configurations for Programs tab
   const sections = useMemo(() => {
     if (!api || !user?.Id) return [];
 
@@ -211,14 +210,12 @@ export const TVLiveTVPage: React.FC = () => {
       return <TVChannelsGrid />;
     }
 
-    // Placeholder for other tabs
     const tab = TABS.find((t) => t.id === activeTab);
     return <TVLiveTVPlaceholder tabName={t(tab?.labelKey || "")} />;
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      {/* Header with Title and Tabs */}
       <View
         style={{
           paddingTop: insets.top + TOP_PADDING,
@@ -226,7 +223,6 @@ export const TVLiveTVPage: React.FC = () => {
           paddingBottom: 24,
         }}
       >
-        {/* Title */}
         <Text
           style={{
             fontSize: typography.display,
@@ -238,7 +234,6 @@ export const TVLiveTVPage: React.FC = () => {
           {t("live_tv.title")}
         </Text>
 
-        {/* Tab Bar */}
         <View
           style={{
             flexDirection: "row",
@@ -258,7 +253,6 @@ export const TVLiveTVPage: React.FC = () => {
         </View>
       </View>
 
-      {/* Tab Content */}
       <View style={{ flex: 1 }}>{renderTabContent()}</View>
     </View>
   );

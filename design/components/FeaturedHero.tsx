@@ -17,25 +17,17 @@ import { KindMarker } from "./KindMarker";
 import type { TideIconName } from "./TideIcon";
 import { TideText } from "./TideText";
 
-/** The hero's height (mockup B: 540 on Home, 500 on Read). */
 export const FEATURED_HERO_HEIGHT = 520;
 /**
- * How far a page scrolls before the status bar needs its backdrop: the
- * hero's text block (eyebrow, two title lines, meta, button, dots) takes
- * about 280 pt from its bottom, so it reaches the status bar at about
- * height − 280. The fade starts a little before. Starting at height − 160
- * left the title running under the clock (M10, on the emulator).
+ * How far a page scrolls before the status bar needs its backdrop: the hero's
+ * text block takes about 280 pt from its bottom, and the fade starts a little
+ * before.
  */
 export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const MARK_SIZE = 30;
-/** Where the title tops out: two lines of the hero title. */
 const TITLE_LINES = 2;
 
-/**
- * The fade from the artwork into the page (mockup B's gradient): a light
- * scrim under the status bar and logo, clear through the middle, then into
- * bg under the text.
- */
+/** The fade from the artwork into the page: a light scrim under the status bar, clear in the middle, bg under the text. */
 const FADE = {
   colors: [
     withAlpha(tide.bg, 0.35),
@@ -49,44 +41,26 @@ const FADE = {
 } as const;
 
 export interface FeaturedHeroProps {
-  /** Tall artwork: a poster or a cover, cropped to fill. */
   image: CardImage;
-  /** Why it is featured: "New episode", "3 new chapters". */
   eyebrow: string;
   title: string;
   kind: MediaKind;
-  /** One line under the title: "Drama · Season 2 · Episode 5 is out". */
   meta: string;
-  /** The one action: Resume, Read Chapter 88. */
   action: { label: string; icon?: TideIconName; onPress?: () => void };
-  /** A round glass action beside it: add, download. */
   secondaryAction?: {
     icon: TideIconName;
     accessibilityLabel: string;
     onPress?: () => void;
   };
-  /** Opens the title's page. */
   onPress?: () => void;
-  /** Top right, over the artwork: the avatar, Read's add button. */
   trailing?: ReactNode;
-  /**
-   * The tab's title top left instead of the Adafin mark (Read, mockup B):
-   * the hero is the top of a tab whose name the bar does not show.
-   */
+  /** The tab's title top left instead of the Adafin mark: the bar does not show it. */
   heading?: string;
-  /** Page dots when the hero rotates through several titles. */
   pages?: { count: number; index: number };
   height?: number;
-  /** Draw under the status bar (the hero is the top of its screen). */
   safeAreaTop?: boolean;
 }
 
-/**
- * The featured hero at the top of Home and Read (Direction B, set in A's
- * type and purple rules): artwork-led, the Adafin mark top left, and the
- * page's one primary action, fading into the shelves below. Everything under
- * it is Direction A.
- */
 export function FeaturedHero({
   image,
   eyebrow,
@@ -225,8 +199,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   trailing: { flexDirection: "row", gap: 10 },
-  // The tab's title sits on whatever the artwork is: a soft shadow keeps it
-  // readable on a light cover, as the system's titles over images do.
+  // A soft shadow keeps the title readable on a light cover.
   heading: {
     flexShrink: 1,
     textShadowColor: "rgba(0, 0, 0, 0.55)",

@@ -6,7 +6,6 @@ import { Colors } from "@/constants/Colors";
 import { POSTER_IMAGE_TRANSITION } from "@/constants/Values";
 import type { CardData } from "./CardData";
 
-/** What a card shows where its artwork goes: none, or one still loading. */
 const ARTWORK_PLACEHOLDER_COLOR = "#1a1a1a";
 
 type Props = {
@@ -14,22 +13,11 @@ type Props = {
   width: number;
   height: number;
   cornerRadius: number;
-  /**
-   * Draws the progress bar along the artwork's bottom edge. A poster card
-   * draws its own under the title instead, inside the frosted band.
-   */
+  /** Progress bar along the artwork's bottom edge; a poster card draws its own in the frost. */
   edgeProgress?: boolean;
-  /** Full-bleed layer over the artwork — a play glyph, a status icon. */
   overlay?: React.ReactNode;
 };
 
-/**
- * The artwork rectangle every card is built on: the image, the placeholder
- * when there is none, the corner badge, and whatever the screen layers on top.
- *
- * `imageUrl` may be a server URL or a `data:` URI — ServerImage resolves auth
- * headers by host, so a hostless source passes straight through.
- */
 export const CardArtwork: React.FC<Props> = ({
   card,
   width,
@@ -56,8 +44,7 @@ export const CardArtwork: React.FC<Props> = ({
         overflow: "hidden",
         borderWidth: 0.5,
         borderColor: "rgba(255,255,255,0.12)",
-        // A reused cell drops the previous artwork, and the new one fades in
-        // over this rather than over the screen behind the card.
+        // A reused cell drops the previous artwork; the new one fades in over this.
         backgroundColor: ARTWORK_PLACEHOLDER_COLOR,
       }}
     >

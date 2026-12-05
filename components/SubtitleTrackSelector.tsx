@@ -54,8 +54,7 @@ export const SubtitleTrackSelector: React.FC<Props> = ({
     [rows, onChange],
   );
 
-  // Row indexes are the identity, so the id round-trips without the old
-  // `Index || idx` fallback — which collapsed index 0 onto the array position.
+  // Row indexes are the identity, so the id round-trips, index 0 included.
   const handleOptionSelect = (optionId: string) => {
     const row = rows.find((r) => String(r.index) === optionId);
     if (row) onChange(row.index);

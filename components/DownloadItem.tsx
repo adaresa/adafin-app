@@ -45,16 +45,8 @@ import ProgressCircle from "./ProgressCircle";
 import { RoundButton } from "./RoundButton";
 import { SubtitleTrackSelector } from "./SubtitleTrackSelector";
 
-/**
- * The progress ring is drawn well under `HEADER_ICON_SIZE`: a stroked circle
- * fills its box edge to edge, so at an equal size it reads heavier than the
- * icons beside it. The stroke is an absolute width, so resizing the ring does
- * not change its weight.
- *
- * Keep the diameter a whole point: the library draws the stroke tangent to the
- * SVG's edge (`radius` is `size / 2 - width / 2`), and a fractional size rounds
- * unevenly, shaving that edge into a visible cutoff.
- */
+// Drawn under HEADER_ICON_SIZE: a stroked circle fills its box, so at an equal size it reads heavier.
+// Keep the diameter whole: the stroke is tangent to the SVG edge, and a fractional size clips it.
 const PROGRESS_RING_SCALE = 0.79;
 const PROGRESS_RING_SIZE = Math.round(HEADER_ICON_SIZE * PROGRESS_RING_SCALE);
 const PROGRESS_RING_WIDTH = 2.5;
@@ -66,7 +58,6 @@ export type SelectedOptions = {
   subtitleIndex: number;
 };
 
-/** A track picked in the sheet, with the version it was picked on. */
 interface TrackPick {
   source: MediaSourceInfo;
   index: number;
@@ -77,11 +68,8 @@ interface TrackPicks {
   subtitle?: TrackPick;
 }
 
-/**
- * The tracks to download from `version`. Stream indexes are per version, so
- * each pick is matched again from the version it was made on: a version that
- * lacks the track falls back to its own default and the pick stays as it was.
- */
+// Stream indexes are per version, so each pick is matched again on the version it was made on;
+// a version lacking the track falls back to its own default.
 const tracksOnVersion = (
   item: BaseItemDto,
   version: MediaSourceInfo,
@@ -106,14 +94,10 @@ interface DownloadProps extends ViewProps {
   title?: string;
   subtitle?: string;
   size?: "default" | "large";
-  /**
-   * Draws the button instead of the round one, from the same state and press.
-   * The detail template draws Tide's download control.
-   */
+  /** Draws a custom button (the detail template's download control) from the same state and press. */
   renderTrigger?: (trigger: DownloadItemsTrigger) => React.ReactNode;
 }
 
-/** What `renderTrigger` is given. */
 export interface DownloadItemsTrigger {
   status: "none" | "queued" | "downloading" | "done";
   /** 0–1 while downloading. */
@@ -158,9 +142,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     bottomSheetModalRef.current?.present();
   }, []);
 
-  const handleSheetChanges = useCallback((_index: number) => {
-    // Modal state tracking handled by BottomSheetModal
-  }, []);
+  const handleSheetChanges = useCallback((_index: number) => {}, []);
 
   const closeModal = useCallback(() => {
     bottomSheetModalRef.current?.dismiss();
@@ -174,9 +156,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     [items, downloadedFiles],
   );
 
-  // The sheet offers a source and tracks when one item is left to download,
-  // and that item is the one they are for. In a season with the rest already
-  // downloaded it is rarely the first of the list.
+  // The sheet's source and tracks are for the one item left to download, not always the first.
   const optionsItem =
     itemsNotDownloaded.length === 1 ? itemsNotDownloaded[0] : items[0];
 
@@ -189,7 +169,6 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   // The sheet offers no Auto: a download is made at Max instead.
   const defaultBitrate = toDownloadBitrate(defaultPlaybackBitrate);
 
-  // Initialize selectedOptions with default values
   useEffect(() => {
     setSelectedOptions(() => ({
       bitrate: defaultBitrate,
@@ -272,9 +251,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
           "DownloadItem ~ initiateDownload: No api or user or item",
         );
       }
-      // Reachable by pressing download, unlike the broken state above: the
-      // user is told and nothing is reported. The local log keeps what kind of
-      // item it was.
+      // Reachable by pressing download: the user is told and nothing is reported.
       if (
         lacksMediaSource(
           itemsNotDownloaded.length,
@@ -288,9 +265,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
         return;
       }
       const downloadDetailsPromises = items.map(async (item) => {
-        // Ensure the snapshot we store offline carries the Chapters array.
-        // Page-level fetches sometimes use a fields filter that omits it; the
-        // offline player would then render no chapter ticks / list.
+        // Page-level fetches may omit Chapters; the offline player needs them for its ticks and list.
         let itemForDownload = item;
         if (!itemForDownload.Chapters && itemForDownload.Id) {
           try {
@@ -359,7 +334,6 @@ export const DownloadItems: React.FC<DownloadProps> = ({
           );
           continue;
         }
-        // Get the audio/subtitle indices that were used for this download
         const downloadAudioIndex =
           itemsNotDownloaded.length > 1
             ? getDefaultPlaySettings(item, settings!).audioIndex
@@ -421,8 +395,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   );
 
   const renderButtonContent = () => {
-    // For single item downloads, show progress if item is being processed
-    // For multi-item downloads (season/series), show progress only if 2+ items are in progress or queued
+    // One item: progress while it's processed. A season or series: only with 2+ items in progress or queued.
     const shouldShowProgress =
       itemIds.length === 1
         ? itemsProcesses.length > 0

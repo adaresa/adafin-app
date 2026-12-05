@@ -43,9 +43,7 @@ export const TVOptionButton = React.forwardRef<
               alignItems: "center",
               gap: scaleSize(8),
               maxWidth,
-              // tvOS-only centered glow — on Android, elevation draws an
-              // offset shadow outside the pill, so the focus signal there
-              // is the white fill itself plus the scale animation.
+              // tvOS only: Android's elevation draws an offset shadow outside the pill.
               shadowColor: "#fff",
               shadowOffset: { width: 0, height: 0 },
               shadowOpacity: 0.5,

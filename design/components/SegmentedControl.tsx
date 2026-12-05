@@ -8,15 +8,9 @@ export interface SegmentedControlProps<T extends string> {
   segments: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** What the group is, for VoiceOver: "Chapter order". */
   accessibilityLabel: string;
 }
 
-/**
- * A segmented control (design brief §3, "Newest / From Ch. 1"; mockup
- * `.seg`): a surface2 track with the selected segment one step lighter. A
- * change plays the selection tick.
- */
 export function SegmentedControl<T extends string>({
   segments,
   value,

@@ -17,8 +17,7 @@ import { glass, glassMode } from "../glass";
 import { useReduceTransparency } from "../useReduceTransparency";
 import { useGlassSheen, useGlassTarget } from "./GlassScene";
 
-// System constants: resolve once. isGlassEffectAPIAvailable guards iOS 26
-// betas that shipped without the API (as upstream's GlassSurface does).
+// isGlassEffectAPIAvailable guards iOS 26 betas that shipped without the API.
 const LIQUID_GLASS =
   Platform.OS === "ios" &&
   isLiquidGlassAvailable() &&
@@ -26,17 +25,11 @@ const LIQUID_GLASS =
 
 export interface GlassPanelProps {
   children?: ReactNode;
-  /** Corner radius; 20 by default, use 999 for a circle or capsule. */
   radius?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Tide's glass surface: Liquid Glass on iOS 26, a dark ultra-thin blur on
- * earlier iOS and on Android over a `GlassScene`, and the solid surface
- * under Reduce Transparency or with nothing to blur. Every mode draws the
- * same hairline with a brighter top edge, so the shape reads the same.
- */
+/** Every mode draws the same hairline with a brighter top edge, so the shape reads the same. */
 export function GlassPanel({
   children,
   radius = glass.radius,

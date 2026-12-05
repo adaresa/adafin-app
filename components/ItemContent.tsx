@@ -54,7 +54,6 @@ const ItemContentTV = Platform.isTV
   ? require("./ItemContent.tv").ItemContentTV
   : null;
 
-// Header heights, in layout points.
 const HEADER_HEIGHT = 350;
 const MOVIE_HEADER_HEIGHT = 500;
 const LANDSCAPE_HEADER_HEIGHT = 230;
@@ -72,7 +71,6 @@ interface ItemContentProps {
   isLoading?: boolean;
 }
 
-// Mobile-specific implementation
 const ItemContentMobile: React.FC<ItemContentProps> = ({
   item,
   itemWithSources,
@@ -81,9 +79,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const { t } = useTranslation();
   const isOffline = useOfflineMode();
   const { getDownloadedItemById } = useDownload();
-  // A download pins the tracks it was pulled with, and only the record knows
-  // them: resolving against the server media source hands back an index for a
-  // stream the local file may not contain.
+  // A download pins its tracks and only the record knows them: server indexes may not exist locally.
   const downloadedTracks =
     isOffline && item?.Id
       ? getDownloadedItemById(item.Id)?.userData
@@ -100,10 +96,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const { width: windowWidth } = useWindowDimensions();
 
-  // The header image is requested for the portrait header in either
-  // orientation. The orientation settles a render after mount, so a request
-  // sized by the live header would be sent twice, and the portrait header is
-  // the taller one: an image that covers it covers the landscape one too.
+  // Sized for the portrait header in either orientation: it is the taller one, and the orientation
+  // settles a render after mount, so sizing by the live header would send the request twice.
   const headerImageHeight =
     item?.Type === "Movie" ? MOVIE_HEADER_HEIGHT : HEADER_HEIGHT;
 
@@ -111,9 +105,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     SelectedOptions | undefined
   >(undefined);
 
-  // On Jellyfin 12 each version keeps its own resume point and played state.
-  // A downloaded item keeps the page as it was: Play can open the download,
-  // whose position is the item's, not the selected version's.
+  // On Jellyfin 12 each version keeps its own resume point and played state. A downloaded item
+  // keeps the page as it was: Play can open the download, whose position is the item's.
   const isDownloaded = !!item?.Id && !!getDownloadedItemById(item.Id);
   const { versionItem, isPending: isVersionPending } = useVersionItemState(
     item,
@@ -133,7 +126,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     [item, versionItem],
   );
 
-  // Use itemWithSources for play settings since it has MediaSources data
   const {
     defaultAudioIndex,
     defaultBitrate,
@@ -157,7 +149,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     return Boolean(logoUrl && loadingLogo);
   }, [loadingLogo, logoUrl]);
 
-  // Needs to automatically change the selected to the default values for default indexes.
   useEffect(() => {
     setSelectedOptions(() => ({
       bitrate: defaultBitrate,
@@ -181,8 +172,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
           item && (
             <HeaderButtonGroup>
               <Chromecast.Chromecast />
-              {/* A group plays from the server: a downloaded copy has
-                  nothing to start one with. */}
+              {/* A group plays from the server; a download has nothing to start one with. */}
               {item.Type !== "Program" && !isOffline && (
                 <SyncPlayButton items={[item]} title={item.Name} />
               )}
@@ -191,18 +181,15 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   {!Platform.isTV && (
                     <DownloadSingleItem item={itemWithSources} size='large' />
                   )}
-                  {/* Sends the item's id to another session as a Play
-                      command. The server expands a container into its
-                      items on the way, so only an unplayable leaf (a Book,
-                      a Photo) has nothing to offer the other session. */}
+                  {/* Sends a Play command to another session. The server expands containers, so only an
+                      unplayable leaf (a Book, a Photo) has nothing to offer. */}
                   {canPlayInRemoteSession(item) &&
                     user?.Policy?.IsAdministrator &&
                     !settings.hideRemoteSessionButton && (
                       <PlayInRemoteSessionButton item={item} size='large' />
                     )}
 
-                  {/* Until the selected version's own state is in, the
-                      toggle would mark the primary version instead. */}
+                  {/* Until the selected version's state is in, the toggle would mark the primary version. */}
                   <PlayedStatus
                     items={[versionItem ?? item]}
                     size='large'
@@ -291,9 +278,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
           <View className='flex flex-col px-4 w-full pt-2 mb-2 shrink'>
             <ItemHeader item={item} className='mb-2' />
 
-            {/* A Book, a Season or a folder can land on this page (home
-                rows, the libraries tab, a deep link) but has no stream:
-                say so rather than offer a Play button that cannot work. */}
+            {/* A Book, a Season or a folder can land here with no stream: say so instead of offering
+                a Play button that cannot work. */}
             {isPlayableItem(item) ? (
               <View className='flex flex-row px-0 mb-2 justify-between space-x-2'>
                 <PlayButton
@@ -308,9 +294,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   items={[item]}
                   color={itemColors.primary}
                   iconColor={itemColors.text}
-                  // Its own gap to the next button, the one Play has: it is
-                  // only there in a group, so a spacer in the row would be
-                  // there always.
+                  // Play's own gap: a spacer in the row would be there even without a group.
                   trailingGap={12}
                 />
                 {!isOffline && (
@@ -361,10 +345,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   );
 };
 
-// Memoize the mobile component
 const MemoizedItemContentMobile = React.memo(ItemContentMobile);
 
-// Exported component that renders TV or mobile version based on platform
 export const ItemContent: React.FC<ItemContentProps> = (props) => {
   if (Platform.isTV && ItemContentTV) {
     return <ItemContentTV {...props} />;

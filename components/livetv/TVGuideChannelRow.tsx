@@ -38,7 +38,6 @@ export const TVGuideChannelRow: React.FC<TVGuideChannelRowProps> = ({
     return Math.max(0, (diffMinutes / 60) * pixelsPerHour);
   };
 
-  // Filter programs for this channel and within the time window
   const filteredPrograms = useMemo(() => {
     const endTime = new Date(baseTime.getTime() + hoursToShow * 60 * 60 * 1000);
 
@@ -47,7 +46,6 @@ export const TVGuideChannelRow: React.FC<TVGuideChannelRowProps> = ({
         if (!p.StartDate || !p.EndDate) return false;
         const start = new Date(p.StartDate);
         const end = new Date(p.EndDate);
-        // Program overlaps with our time window
         return end > baseTime && start < endTime;
       })
       .sort((a, b) => {
@@ -57,18 +55,15 @@ export const TVGuideChannelRow: React.FC<TVGuideChannelRowProps> = ({
       });
   }, [programs, baseTime, hoursToShow]);
 
-  // Calculate program cells with positions (absolute positioning)
   const programCells = useMemo(() => {
     return filteredPrograms.map((program) => {
       if (!program.StartDate || !program.EndDate) {
         return { program, width: minProgramWidth, left: 0 };
       }
 
-      // Clamp the start time to baseTime if program started earlier
       const programStart = new Date(program.StartDate);
       const effectiveStart = programStart < baseTime ? baseTime : programStart;
 
-      // Clamp the end time to the window end
       const windowEnd = new Date(
         baseTime.getTime() + hoursToShow * 60 * 60 * 1000,
       );
@@ -112,7 +107,6 @@ export const TVGuideChannelRow: React.FC<TVGuideChannelRowProps> = ({
         </View>
       ))}
 
-      {/* Empty state */}
       {programCells.length === 0 && (
         <View style={[styles.noPrograms, { width: totalWidth - 8 }]}>
           {/* Empty row indicator */}

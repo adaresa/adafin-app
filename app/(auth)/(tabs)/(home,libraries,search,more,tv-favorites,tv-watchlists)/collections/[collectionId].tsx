@@ -84,8 +84,7 @@ const page: React.FC = () => {
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedYears, setSelectedYears] = useAtom(yearFilterAtom);
   const [selectedTags, setSelectedTags] = useAtom(tagsFilterAtom);
-  // Setter only: reading the atom would re-render this screen on every rating
-  // picked in a library.
+  // Setter only: reading it would re-render this screen on every rating picked in a library.
   const setSelectedOfficialRatings = useSetAtom(officialRatingFilterAtom);
   const [, setSelectedAudioLanguages] = useAtom(audioLanguageFilterAtom);
   const [, setSelectedSubtitleLanguages] = useAtom(subtitleLanguageFilterAtom);
@@ -108,9 +107,7 @@ const page: React.FC = () => {
     staleTime: 60 * 1000,
   });
 
-  // A box set has no collection type, a view of a Shows library does. A sort
-  // key picked on another screen can be missing from this list; it then sorts
-  // as Name (features/watch/library/sortOption.test.ts).
+  // A sort key picked on another screen that is not in this list sorts as Name.
   const sortOptions = sortOptionsFor(collection?.CollectionType);
   const activeSortBy = resolveSortKey(sortBy[0], sortOptions);
   const activeSortByValues = useMemo(() => [activeSortBy], [activeSortBy]);
@@ -121,14 +118,12 @@ const page: React.FC = () => {
     tags: tvTagOptions,
   } = useTVFilterValues(api, user?.Id, collectionId);
 
-  // On focus rather than on mount: the filter atoms are global, so a library
-  // opened on top of this screen overwrites them while it stays mounted.
+  // On focus, not mount: the atoms are global, and a library opened on top overwrites them.
   useFocusEffect(
     useCallback(() => {
       navigation.setOptions({ title: collection?.Name || "" });
       setSortOrder([SortOrderOption.Ascending]);
-      // A collection opens on a clean slate: without this the last library's
-      // selection bleeds in (libraries keep their own per-library memory).
+      // A collection opens on a clean slate, not the last library's selection.
       setSelectedGenres([]);
       setSelectedYears([]);
       setSelectedTags([]);
@@ -136,8 +131,6 @@ const page: React.FC = () => {
       setSelectedOfficialRatings([]);
       setSelectedAudioLanguages([]);
       setSelectedSubtitleLanguages([]);
-      // The atoms are this collection's now: a library mounted underneath
-      // keeps its own selection instead of following this one.
       setFilterOwner(collectionId);
 
       if (!collection) return;
@@ -165,7 +158,6 @@ const page: React.FC = () => {
     ]),
   );
 
-  // The TV poster width follows the TV text size setting.
   const nrOfCols = useMemo(() => {
     if (Platform.isTV) {
       const itemWidth = posterSizes.poster + TV_ITEM_GAP;
@@ -190,7 +182,6 @@ const page: React.FC = () => {
         parentId: collectionId,
         limit: Platform.isTV ? 36 : 18,
         startIndex: pageParam,
-        // One ordering at a time: collections do not sort right with several.
         sortBy: [
           serverSortBy(activeSortBy, collection.CollectionType, serverVersion),
         ],
@@ -234,7 +225,6 @@ const page: React.FC = () => {
       selectedTags,
       activeSortBy,
       sortOrder,
-      // Which sort key goes to the server can depend on its version.
       serverVersion,
     ],
     queryFn: fetchItems,
@@ -373,7 +363,6 @@ const page: React.FC = () => {
     [sortOrder],
   );
 
-  // TV filter pickers, through the navigation-based option modal.
   const handleShowGenreFilter = useCallback(() => {
     showOptions({
       title: t("library.filters.genres"),

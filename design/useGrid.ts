@@ -8,9 +8,8 @@ import {
 import { layout } from "./space";
 
 /**
- * Columns and cell width of a poster grid in a given width: as many cells
- * as fit at the narrowest cell, at least two. Each cell gets its width from
- * here: a cell sized by its image grew past the screen (the M2 library).
+ * As many cells as fit at the narrowest cell, at least two. Each cell takes
+ * its width from here: a cell sized by its image grew past the screen.
  */
 const gridLayout = (
   contentWidth: number,
@@ -29,7 +28,6 @@ const gridLayout = (
   return { columns, cellWidth };
 };
 
-/** The grid of a full-width screen with Tide's margins. */
 export const useGridLayout = (gap: number = layout.cardGap) => {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();

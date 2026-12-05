@@ -25,8 +25,7 @@ const Page: React.FC = () => {
   const { offline } = useLocalSearchParams() as { offline?: string };
   const isOffline = offline === "true";
 
-  // Exclude MediaSources/MediaStreams from initial fetch for faster loading
-  // (especially important for plugins like Gelato)
+  // No media sources in the first fetch: slow on some plugins (Gelato).
   const {
     data: item,
     isError,
@@ -37,7 +36,7 @@ const Page: React.FC = () => {
     ItemFields.MediaStreams,
   ]);
 
-  // Lazily preload item with full media sources in background — never cache
+  // Preload the item with full media sources in the background, never cached.
   const { data: itemWithSources } = useItemQuery(id, isOffline, undefined, [], {
     gcTime: 0,
   });
@@ -49,7 +48,6 @@ const Page: React.FC = () => {
     };
   });
 
-  // Fast fade out when item loads (no setTimeout delay)
   useEffect(() => {
     if (item) {
       opacity.value = withTiming(0, { duration: 150 });
@@ -68,16 +66,12 @@ const Page: React.FC = () => {
   return (
     <OfflineModeProvider isOffline={isOffline}>
       <View className='flex flex-1 relative'>
-        {/* Always render ItemContent - it handles loading state internally on TV */}
-        {/* Adafin (M11): films and episodes on the phone use the detail
-            template; everything else is upstream's ItemContent. */}
         <DetailItemContent
           item={item}
           itemWithSources={itemWithSources}
           isLoading={isLoading}
         />
 
-        {/* Skeleton overlay - fades out when content loads */}
         {!item && (
           <Animated.View
             pointerEvents={"none"}

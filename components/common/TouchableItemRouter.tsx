@@ -130,7 +130,6 @@ export const getItemNavigation = (item: BaseItemDto, _from: string) => {
   }
 
   if (item.Type === "Audio") {
-    // Navigate to the album if available, otherwise to the item page
     if (item.AlbumId) {
       return {
         pathname: "/music/album/[albumId]" as const,
@@ -156,7 +155,6 @@ export const getItemNavigation = (item: BaseItemDto, _from: string) => {
     };
   }
 
-  // Default case - items page
   return {
     pathname: "/items/page" as const,
     params: { id: item.Id! },
@@ -175,8 +173,7 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
   const from = (segments as string[])[2] || "(home)";
 
   const handlePress = useCallback(() => {
-    // Force music libraries to navigate via the explicit string route.
-    // This avoids losing the dynamic [libraryId] param when going through a nested navigator.
+    // Music libraries go by the explicit string route, or a nested navigator drops [libraryId].
     if ("CollectionType" in item && item.CollectionType === "music") {
       router.push(itemRouter(item, from) as any);
       return;

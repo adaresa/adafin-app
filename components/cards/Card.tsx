@@ -17,22 +17,13 @@ type CardProps = {
   kind: CardKind;
   /** Overrides the kind's card width — a grid sizes cards by its columns. */
   width?: number;
-  /**
-   * Where the title goes. "over" is the poster card: text on the artwork
-   * behind a frosted band. "below" leaves the artwork clean and stacks the
-   * text underneath, for rows that carry more than two lines.
-   */
+  /** "over": text on the artwork behind a frosted band. "below": text underneath, for longer rows. */
   textPlacement?: "over" | "below";
   slots?: Pick<CardSlots, "overlay" | "footer">;
   onPress: (id: string) => void;
   onLongPress?: (id: string) => void;
 };
 
-/**
- * A media card: artwork edge to edge, the title and subtitle over a frosted
- * band at the bottom, and the progress bar under them but still on the card.
- * Everything it draws comes from `CardData` — see `buildItemCards`.
- */
 const CardComponent: React.FC<CardProps> = ({
   card,
   kind,
@@ -93,7 +84,6 @@ const CardComponent: React.FC<CardProps> = ({
 
         {isOver && (
           <>
-            {/* Frosted band, faded in from nothing so the text stays readable. */}
             <LinearGradient
               colors={["transparent", "rgba(0,0,0,0.85)"]}
               pointerEvents='none'

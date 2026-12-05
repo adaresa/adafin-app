@@ -1,6 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { getLiveTvApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,8 +7,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { TVChannelCard } from "./TVChannelCard";
+import { useLiveTvChannels } from "./useLiveTvChannels";
 
 const HORIZONTAL_PADDING = 60;
 const GRID_GAP = 16;
@@ -21,25 +20,12 @@ export const TVChannelsGrid: React.FC = () => {
   const insets = useSafeAreaInsets();
   const playMedia = usePlayMedia();
   const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
 
-  // Fetch all channels
-  const { data: channelsData, isLoading } = useQuery({
-    queryKey: ["livetv", "channels-grid", "all"],
-    queryFn: async () => {
-      if (!api || !user?.Id) return null;
-      const res = await getLiveTvApi(api).getLiveTvChannels({
-        enableFavoriteSorting: true,
-        userId: user.Id,
-        addCurrentProgram: false,
-        enableUserData: false,
-        enableImageTypes: ["Primary"],
-      });
-      return res.data;
-    },
-    enabled: !!api && !!user?.Id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
+  const { data: channelsData, isLoading } = useLiveTvChannels([
+    "livetv",
+    "channels-grid",
+    "all",
+  ]);
 
   const channels = channelsData?.Items ?? [];
 

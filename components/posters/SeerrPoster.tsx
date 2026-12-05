@@ -87,10 +87,7 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal }) => {
               onLoad={handleImageLoad}
             />
           </Animated.View>
-          {/* Placed by a wrapper: the icon hands its className to the view
-              inside its button, which left the button below the image, where
-              the card cut the icon off. Both badges sit on top, as on Seerr's
-              title cards. */}
+          {/* Placed by a wrapper: given a className, the icon left its button below the image, cut off. */}
           <View className='absolute top-1 right-1'>
             <SeerrStatusIcon
               small
@@ -106,8 +103,7 @@ const SeerrPoster: React.FC<Props> = ({ item, horizontal }) => {
         </View>
       </View>
       <View className={`mt-2 flex flex-col ${horizontal ? "w-44" : "w-28"}`}>
-        {/* One line: a row takes the height of its tallest poster, so a
-            single long title left an empty line under every other one. */}
+        {/* One line: a row takes its tallest poster's height, so a long title left blank lines under the rest. */}
         <Text numberOfLines={1}>{title || ""}</Text>
         <Text className='text-xs opacity-50 align-bottom'>
           {releaseYear || ""}

@@ -16,13 +16,7 @@ type Props = {
   onLongPress?: () => void;
 };
 
-/**
- * A media item as a list row: artwork on the left, its lines beside it, and
- * room for whatever the screen hangs off the end.
- *
- * The same `CardData` as `Card` — the two differ only in arrangement, so an
- * item says the same thing whichever shape a screen chooses.
- */
+/** The same `CardData` as `Card`, laid out as a list row. */
 export const CardListRow: React.FC<Props> = ({
   card,
   kind = "rowWide",

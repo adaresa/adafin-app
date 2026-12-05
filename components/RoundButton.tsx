@@ -1,8 +1,7 @@
 import { BlurView } from "expo-blur";
 import type { PropsWithChildren } from "react";
 import { Platform, type ViewProps } from "react-native";
-// Gesture Handler 3 renamed its 2.x Pressable to LegacyPressable, whose
-// native press handling the responder claim below is written for.
+// LegacyPressable: the responder claim below is written for its native press handling.
 import { LegacyPressable as Pressable } from "react-native-gesture-handler";
 import { useHaptic } from "@/hooks/useHaptic";
 
@@ -16,13 +15,6 @@ interface Props extends ViewProps {
 /** Keeps the touch target at 44pt, since the large box is glyph-sized. */
 const LARGE_HIT_SLOP = 10;
 
-/**
- * `size="large"` is the header variant: it matches `HeaderButton`'s
- * glyph-sized box (`HEADER_ICON_SIZE`), so item-page header buttons land on
- * the same grid as every other header icon in the app.
- *
- * The glyph is always a child (a `HeaderIcon` in headers).
- */
 export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   background = true,
   onPress,
@@ -32,8 +24,7 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   ...viewProps
 }) => {
   const isLarge = size === "large";
-  // Large is the header variant: a glyph-sized box matching HeaderButton, with
-  // spacing owned by the surrounding HeaderButtonGroup rather than the button.
+  // Large is the header variant: glyph-sized like HeaderButton, spaced by HeaderButtonGroup.
   const buttonSize = isLarge ? "h-6 w-6" : "h-9 w-9";
   const lightHapticFeedback = useHaptic("light");
 
@@ -44,14 +35,11 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
     onPress?.();
   };
 
-  // The RNGH Pressable (required for macOS Catalyst headers) handles its press
-  // natively, outside RN's responder system — so a parent RN touchable (e.g.
-  // TouchableItemRouter around an episode card) would also fire. Claiming the
-  // responder restores the "innermost touchable wins" behavior.
+  // The RNGH Pressable (needed for macOS Catalyst headers) presses natively, outside the responder
+  // system, so a parent RN touchable fired too; claiming the responder lets the innermost one win.
   const claimResponder = () => true;
 
-  // Neither iOS nor Android draws a backdrop, so the button is just a sized box
-  // around the glyph. The blur fallback below covers any other platform.
+  // Neither iOS nor Android draws a backdrop; the blur fallback below covers other platforms.
   if (Platform.OS === "ios" || Platform.OS === "android" || !background) {
     return (
       <Pressable

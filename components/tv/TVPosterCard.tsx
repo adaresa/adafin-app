@@ -26,76 +26,48 @@ import { runtimeTicksToMinutes } from "@/utils/time";
 
 export interface TVPosterCardProps {
   item: BaseItemDto;
-  /** Poster orientation: vertical = 10:15 (portrait), horizontal = 16:9 (landscape) */
+  /** vertical is 10:15, horizontal 16:9. */
   orientation?: "vertical" | "horizontal";
-  /** Show text below the poster (title, subtitle) - default: true */
   showText?: boolean;
-  /** Show progress bar - default: true for items with progress */
   showProgress?: boolean;
-  /** Show watched indicator - default: true */
   showWatchedIndicator?: boolean;
-  /** Show the show name - default: false */
   displayShowName?: boolean;
 
-  // Focus props
   hasTVPreferredFocus?: boolean;
   disabled?: boolean;
   /** When true, the item remains focusable even when disabled (for navigation purposes) */
   focusableWhenDisabled?: boolean;
 
-  /** Shows a "Now Playing" badge on the card */
   isCurrent?: boolean;
-  /** Show a play button overlay */
   showPlayButton?: boolean;
 
-  // Handlers. Each is called with the card's item, so a list can give every
-  // card the same function instead of a new closure per card, which would
-  // re-render the memoized card on every render of its row.
+  // Called with the card's item, so a row can give every card one function
+  // instead of a new closure that re-renders the memoized card.
   onPress: ((item: BaseItemDto) => void) | (() => void);
   onLongPress?: ((item: BaseItemDto) => void) | (() => void);
   onFocus?: ((item: BaseItemDto) => void) | (() => void);
   onBlur?: ((item: BaseItemDto) => void) | (() => void);
 
-  /** Setter function for the ref (for focus guide destinations) */
   refSetter?: (ref: ViewInstance | null) => void;
 
-  /** Custom width - overrides default based on orientation */
   width?: number;
 
-  /** Custom style for the outer container */
   style?: ViewStyle;
 
-  /** Glow color for focus state */
   glowColor?: "white" | "purple";
 
-  /** Scale amount for focus animation */
   scaleAmount?: number;
 
-  /** Custom image URL getter - if not provided, uses smart URL logic */
   imageUrlGetter?: (item: BaseItemDto) => string | undefined;
 
   /** For horizontal episodes, prefer the episode's own image over the series thumb */
   preferEpisodeImage?: boolean;
 
-  /** Drawn over the poster, such as Seerr's badges. */
   overlay?: React.ReactNode;
 
-  /** Lines a film's or a series' name may take under the poster (default 3). */
   titleLines?: number;
 }
 
-/**
- * TVPosterCard - Unified poster component for TV interface.
- *
- * Combines image rendering, focus handling, and text display into a single component.
- * Supports both portrait (10:15) and landscape (16:9) orientations.
- *
- * Features:
- * - Focus handling with scale animation and glow
- * - Progress bar and watched indicator
- * - Smart subtitle text based on item type
- * - "Now Playing" badge for current items
- */
 const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   item,
   orientation = "vertical",
@@ -130,7 +102,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   const [focused, setFocused] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
 
-  // Determine width based on orientation
   const width = useMemo(() => {
     if (customWidth) return customWidth;
     return orientation === "horizontal"
@@ -140,7 +111,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
 
   const aspectRatio = orientation === "horizontal" ? 16 / 9 : 10 / 15;
 
-  // The image the card draws, with the blurhash of that same image.
   const image = useMemo(() => {
     // A custom getter supplies a URL whose image the card cannot know.
     if (imageUrlGetter) {
@@ -167,7 +137,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   ]);
   const imageUrl = image.url;
 
-  // Focus animation
   const animateTo = useCallback(
     (value: number) =>
       Animated.timing(scale, {
@@ -201,11 +170,9 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
 
   const shadowColor = glowColor === "white" ? "#ffffff" : "#a855f7";
 
-  // Text rendering helpers
   const renderSubtitle = () => {
     if (!showText) return null;
 
-    // Episode: S#:E# • duration
     if (item.Type === "Episode") {
       const season = item.ParentIndexNumber;
       const ep = item.IndexNumber;
@@ -215,11 +182,8 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         ? runtimeTicksToMinutes(item.RunTimeTicks)
         : null;
       const textColor = displayShowName ? "#9CA3AF" : "#FFFFFF";
-      // When the show name is the title, the episode name takes the slot the
-      // duration usually occupies. Gate on what is actually rendered, so an
-      // item without RunTimeTicks does not silently drop its episode name.
-      // Without a SeriesName the title already falls back to the episode name,
-      // so drop the trailing copy rather than printing the same name twice.
+      // With the show name as the title, the episode name takes the duration's
+      // slot. Without a SeriesName the title is already the episode name.
       const episodeNameSlot = item.SeriesName ? item.Name : null;
       const trailingText = displayShowName ? episodeNameSlot : duration;
 
@@ -263,7 +227,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       );
     }
 
-    // Program: channel name
     if (item.Type === "Program" && item.ChannelName) {
       return (
         <Text
@@ -279,7 +242,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       );
     }
 
-    // MusicAlbum: artist
     if (item.Type === "MusicAlbum") {
       const artist = item.AlbumArtist || item.Artists?.join(", ");
       if (artist) {
@@ -298,7 +260,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       }
     }
 
-    // Audio: artist
     if (item.Type === "Audio") {
       const artist = item.Artists?.join(", ") || item.AlbumArtist;
       if (artist) {
@@ -317,7 +278,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       }
     }
 
-    // Playlist: track count
     if (item.Type === "Playlist" && item.ChildCount) {
       return (
         <Text
@@ -332,7 +292,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       );
     }
 
-    // Default: production year
     if (item.ProductionYear) {
       return (
         <Text
@@ -351,7 +310,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     return null;
   };
 
-  // Now Playing badge component
   const NowPlayingBadge = isCurrent ? (
     <View
       style={{
@@ -408,7 +366,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </View>
   ) : null;
 
-  // Play button overlay component
   const PlayButtonOverlay = showPlayButton ? (
     <View
       style={{
@@ -425,9 +382,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </View>
   ) : null;
 
-  // Render poster image
   const renderPosterImage = () => {
-    // Empty placeholder when no URL
     if (!imageUrl) {
       return (
         <View
@@ -441,8 +396,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
           }}
         >
           {overlay}
-          {/* Here most of all: without artwork the badge is what says what
-              the card is. */}
+          {/* Without artwork the badge is what says what the card is. */}
           {LiveBadge}
         </View>
       );
@@ -483,11 +437,9 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     );
   };
 
-  // Render title based on item type
   const renderTitle = () => {
     if (!showText) return null;
 
-    // Episode: show episode name as title
     if (item.Type === "Episode") {
       // SeriesName is absent, or empty, on some episode payloads; keep a title
       // either way.
@@ -507,7 +459,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       );
     }
 
-    // MusicArtist: centered text
     if (item.Type === "MusicArtist") {
       return (
         <Text
@@ -523,7 +474,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       );
     }
 
-    // Default: show name
     return (
       <Text
         numberOfLines={titleLines}
@@ -576,7 +526,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         </Animated.View>
       </Pressable>
 
-      {/* Text below poster */}
       {showText && (
         <View
           style={{ marginTop: scaleSize(12), paddingHorizontal: scaleSize(4) }}

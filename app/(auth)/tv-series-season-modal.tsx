@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  Easing,
   ScrollView,
   StyleSheet,
   TVFocusGuideView,
@@ -13,6 +12,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/common/Text";
 import { TVCancelButton, TVOptionCard } from "@/components/tv";
+import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
@@ -34,9 +34,8 @@ export default function TVSeriesSeasonModalPage() {
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  // Android TV can deliver one remote select twice in the same JS batch
-  // (react-native-tvos#110/#138, see useAppRouter): the sheet closes once, or
-  // the second router.back() pops the screen under it as well.
+  // Android TV can deliver one remote select twice in the same JS batch: the
+  // sheet closes once, or the second router.back() pops the screen under it.
   const submission = useRef(createSubmission()).current;
 
   const initialSelectedIndex = useMemo(() => {
@@ -45,26 +44,12 @@ export default function TVSeriesSeasonModalPage() {
     return Math.max(idx, 0);
   }, [modalState?.seasons]);
 
-  // Animate in on mount
   useEffect(() => {
     submission.show();
     overlayOpacity.setValue(0);
     sheetTranslateY.setValue(200);
 
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: TVSheetTiming.fadeInMs,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetTranslateY, {
-        toValue: 0,
-        duration: TVSheetTiming.slideInMs,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+    animateTVSheetIn(overlayOpacity, sheetTranslateY);
 
     const timer = setTimeout(
       () => setIsReady(true),
@@ -77,7 +62,6 @@ export default function TVSeriesSeasonModalPage() {
     };
   }, [overlayOpacity, sheetTranslateY, submission]);
 
-  // Focus on the selected card when ready
   useEffect(() => {
     if (isReady && firstCardRef.current) {
       const timer = setTimeout(() => {
@@ -168,19 +152,7 @@ export default function TVSeriesSeasonModalPage() {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    width: "100%",
-  },
-  blurContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    overflow: "hidden",
-  },
+  ...tvSheetStyles,
   content: {
     paddingTop: 24,
     paddingBottom: 50,

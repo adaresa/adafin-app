@@ -26,8 +26,7 @@ import { bitrateOptions } from "./BitrateSelector";
 import type { SelectedOptions } from "./ItemContent";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds:
-// load it lazily, off TV.
+// ExpoUI doesn't exist in tvOS builds: load it lazily, off TV.
 const { Image, ProgressView } = Platform.isTV
   ? ({} as typeof import("@expo/ui/swift-ui"))
   : require("@expo/ui/swift-ui");
@@ -44,10 +43,7 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
   colors?: ThemeColors;
 }
 
-/**
- * The button's menu (quality, version, audio, subtitles) as a hook, so the
- * detail template's More menu offers the same choices. The button calls it.
- */
+// A hook so the detail template's More menu offers the same choices as the button.
 export const useMediaOptionGroups = ({
   item,
   selectedOptions,
@@ -108,7 +104,6 @@ export const useMediaOptionGroups = ({
   const optionGroups: OptionGroup[] = useMemo(() => {
     const groups: OptionGroup[] = [];
 
-    // Bitrate group
     groups.push({
       title: t("item_card.quality"),
       options: bitrateOptions(t, selectedOptions.bitrate).map(
@@ -123,7 +118,6 @@ export const useMediaOptionGroups = ({
       ),
     });
 
-    // Media Source group (only if multiple sources)
     if (item?.MediaSources && item.MediaSources.length > 1) {
       groups.push({
         title: t("item_card.video"),
@@ -140,9 +134,8 @@ export const useMediaOptionGroups = ({
       });
     }
 
-    // A pick here is as deliberate as one made inside the player, so it feeds
-    // the per-series memory the same way — otherwise the next episode comes
-    // back on the server's default track.
+    // As deliberate as a pick in the player, so it feeds the per-series memory too; otherwise the
+    // next episode comes back on the server's default track.
     if (audioRows.length > 0) {
       groups.push({
         title: t("item_card.audio"),
@@ -255,11 +248,8 @@ export const MediaSourceButton: React.FC<Props> = ({
     </TouchableOpacity>
   );
 
-  // iOS draws the button in SwiftUI as the menu's own label: a React Native
-  // trigger inside the menu is hosted in a view that both layout engines
-  // place, and it could be left below its place on the page. The progress
-  // view stands for the button while the item loads, so it carries the
-  // button's name too.
+  // iOS draws the button in SwiftUI as the menu's own label: an RN trigger there could be left below
+  // its place. The progress view stands for the button while loading, so it carries its name too.
   const label = [
     frame({ width: size, height: size }),
     background(

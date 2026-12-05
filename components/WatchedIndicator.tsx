@@ -20,7 +20,6 @@ const tvBadgeBase: ViewStyle = {
   justifyContent: "center",
 };
 
-// Mobile uses raw dp — no scaling.
 const mobileBadgeBase: ViewStyle = {
   position: "absolute",
   top: 4,
@@ -32,12 +31,7 @@ const mobileBadgeBase: ViewStyle = {
   justifyContent: "center",
 };
 
-/**
- * Renders the unplayed-episode count badge for Series/BoxSet items that still
- * have episodes left to watch. Returns null for non-aggregate types, fully
- * watched items, or items with no unplayed count, so it is safe to mount
- * unconditionally as an overlay.
- */
+/** Unplayed-episode count for a Series or BoxSet; null otherwise, so it can mount unconditionally. */
 const UnplayedCountBadge: React.FC<{ item: BaseItemDto }> = React.memo(
   ({ item }) => {
     if (!isAggregateType(item)) return null;
@@ -84,7 +78,6 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
   const isPlayed = item.UserData?.Played === true;
 
   if (Platform.isTV) {
-    // Fully watched → white checkmark badge (top-right)
     if (isPlayed && (isMovieOrEpisode || isAggregate)) {
       return (
         <View style={[tvBadgeBase, { width: scaleSize(28) }]}>
@@ -92,11 +85,9 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
         </View>
       );
     }
-    // Series/BoxSet with remaining episodes → count badge
     return <UnplayedCountBadge item={item} />;
   }
 
-  // Mobile: purple corner ribbon for unwatched Movie/Episode (existing behavior)
   return (
     <>
       {/* Strict === false: items without UserData (unknown state) get no ribbon */}
@@ -104,14 +95,12 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
         <View className='bg-purple-600 w-8 h-8 absolute -top-4 -right-4 rotate-45' />
       )}
 
-      {/* Fully watched Series/BoxSet → small purple checkmark */}
       {isAggregate && isPlayed && (
         <View style={[mobileBadgeBase, { width: 20 }]}>
           <Ionicons name='checkmark' size={13} color='white' />
         </View>
       )}
 
-      {/* Series/BoxSet with remaining episodes → count badge */}
       <UnplayedCountBadge item={item} />
     </>
   );

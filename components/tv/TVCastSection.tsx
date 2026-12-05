@@ -15,9 +15,7 @@ import { TVActorCard } from "./TVActorCard";
 export interface TVCastSectionProps {
   cast: CastCrewPerson[];
   onActorPress: (personId: string) => void;
-  /** Setter function for the first actor card ref (for focus guide) */
   firstActorRefSetter?: (ref: ViewInstance | null) => void;
-  /** Ref to focus guide destination for upward navigation */
   upwardFocusDestination?: ViewInstance | null;
   /** Custom horizontal padding (overrides default 80) */
   horizontalPadding?: number;
@@ -51,7 +49,6 @@ export const TVCastSection: React.FC<TVCastSectionProps> = React.memo(
         >
           {t("item_card.cast")}
         </Text>
-        {/* Focus guide to direct upward navigation from cast back to options */}
         {upwardFocusDestination && (
           <TVFocusGuideView
             destinations={[upwardFocusDestination]}

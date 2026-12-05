@@ -41,7 +41,6 @@ export const MoreMoviesWithActor: React.FC<Props> = ({
         excludeItemIds: [currentItem.SeriesId || "", currentItem.Id || ""],
       });
 
-      // Remove duplicates based on item ID
       const uniqueItems =
         response.data.Items?.reduce((acc, current) => {
           const x = acc.find((item) => item.Id === current.Id);

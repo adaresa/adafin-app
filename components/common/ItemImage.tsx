@@ -13,12 +13,8 @@ import type { ImageKind } from "@/utils/jellyfin/image/resolveItemImage";
 interface Props extends ImageProps {
   item: BaseItemDto;
   kind?: ImageKind;
-  /** Width of the box the image is drawn in, in layout points. */
   width?: number;
-  /**
-   * Height of the box the image is drawn in, in layout points. Pass it with
-   * `width` for a cover fit image, so the request is sized to the box.
-   */
+  /** Pass with `width` for a cover fit, so the request is sized to the box. */
   height?: number;
   onError?: () => void;
 }
@@ -47,7 +43,6 @@ export const ItemImage: FC<Props> = ({
     });
   }, [api, item, kind, width, height]);
 
-  // return placeholder icon if no source
   if (!source?.uri)
     return (
       <View
@@ -74,8 +69,7 @@ export const ItemImage: FC<Props> = ({
         width: "100%",
         height: "100%",
       }}
-      // Pass the uri only: ServerImage resolves the server's proxy auth headers
-      // from it (and re-resolves them when the custom headers change).
+      // The uri only: ServerImage resolves the proxy auth headers from it.
       source={source?.uri}
       {...props}
     />

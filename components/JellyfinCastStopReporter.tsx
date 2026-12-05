@@ -20,13 +20,9 @@ interface LastCast {
   playSessionId?: string;
 }
 
-/**
- * Mounted once for the whole app: a cast can be stopped from the notification
- * or the native Cast dialog while no casting screen is open. Renders nothing.
- * Once the stop is reported, the pages read the resume point again, as the
- * phone's player has them do when it closes: an item page left open meanwhile
- * still holds the one from before the cast, and its Play would send that.
- */
+// Mounted once: a cast can be stopped from the notification or the Cast dialog with no casting
+// screen open. After the report the pages reread the resume point, or an open item page's Play
+// would send the one from before the cast.
 export function JellyfinCastStopReporter() {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -39,8 +35,7 @@ export function JellyfinCastStopReporter() {
     refreshProgressRef.current = refreshProgress;
   }, [refreshProgress]);
 
-  // The device and media status are already gone by the time the session has
-  // ended, so the last values seen are kept for then.
+  // The device and media status are gone once the session has ended, so the last ones seen are kept.
   const lastCast = useRef<LastCast>({});
 
   useEffect(() => {
@@ -78,8 +73,7 @@ export function JellyfinCastStopReporter() {
 
   useEffect(() => {
     const subscription = onCastSessionEvent(({ event, error, withoutStop }) => {
-      // A new cast on the same TV must not be stopped by a check left over from
-      // the previous session.
+      // A check left from the previous session must not stop a new cast on the same TV.
       if (event === "starting") {
         cancelPendingReport();
         return;
@@ -101,9 +95,8 @@ export function JellyfinCastStopReporter() {
         api,
         userId: user.Id,
         deviceName: last.deviceName,
-        // The module leaves `error` out for a stop, which closes the receiver
-        // app, and for a disconnect without stop, which closes it only when
-        // this session launched it: that one and any error may leave the TV
+        // `error` is absent for a stop (which closes the receiver) and for a disconnect without stop
+        // (which closes it only if this session launched it): that one and any error may leave the TV
         // playing, so the report first checks that the receiver went quiet.
         receiverClosed: !error && !withoutStop,
         itemId: last.itemId,

@@ -22,8 +22,6 @@ export function Input(props: InputProps) {
   const inputRef = useRef<TextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
-  // TV-only: scales the input font with the tvTypographyScale setting.
-  // Not consumed by the mobile branch below.
   const tvTypography = useScaledTVTypography();
 
   const animateFocus = (focused: boolean) => {
@@ -46,9 +44,7 @@ export function Input(props: InputProps) {
   };
 
   if (Platform.isTV) {
-    // Scale the whole input (box height, padding, icon) proportionally with the
-    // font so the component grows/shrinks with the tvTypographyScale setting.
-    // Uses the `body` token (primary reading size); it resolves to 28 at Default.
+    // Scale the box, padding and icon with the font (the `body` token).
     const fontSize = tvTypography.body;
     const factor = fontSize / 28;
     const height = Math.round(56 * factor);
@@ -137,7 +133,6 @@ export function Input(props: InputProps) {
     );
   }
 
-  // Mobile version unchanged
   return (
     <TextInput
       ref={inputRef}

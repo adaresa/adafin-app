@@ -129,8 +129,6 @@ const LoadFailedState: React.FC<{
 }> = ({ onRetry, retrying }) => {
   const { t } = useTranslation();
   const typography = useScaledTVTypography();
-  // No purple accent on TV, and TV text follows the
-  // TV type scale. The TV home's own Retry is drawn the same way.
   const isTV = Platform.isTV;
 
   return (
@@ -148,8 +146,7 @@ const LoadFailedState: React.FC<{
       >
         {t("watchlists.load_failed_description")}
       </Text>
-      {/* Stays mounted while the lists are asked for again, so the focus
-          a TV gave it stays on it. */}
+      {/* Stays mounted during the retry, so a TV keeps its focus on it. */}
       <Button
         onPress={onRetry}
         loading={retrying}
@@ -179,9 +176,7 @@ export default function WatchlistsScreen() {
     errorUpdateCount,
     refetch,
   } = useWatchlistsQuery();
-  // A query that failed with no list stays failed while it is asked for
-  // again: query-core puts it back to pending meanwhile, and swapping the
-  // page for the loader unmounted the Retry a TV had focused.
+  // Pending during a retry would swap the page for the loader and unmount the Retry a TV focused.
   const failed = !watchlists && errorUpdateCount > 0;
   const [refreshing, setRefreshing] = useState(false);
 
@@ -202,7 +197,6 @@ export default function WatchlistsScreen() {
     [router],
   );
 
-  // Separate watchlists into "mine" and "public"
   const { myWatchlists, publicWatchlists } = useMemo(() => {
     if (!watchlists) return { myWatchlists: [], publicWatchlists: [] };
 
@@ -220,7 +214,6 @@ export default function WatchlistsScreen() {
     return { myWatchlists: mine, publicWatchlists: pub };
   }, [watchlists, user?.Id]);
 
-  // Combine into sections for FlashList
   const sections = useMemo(() => {
     const result: Array<
       | { type: "header"; title: string }
@@ -248,16 +241,14 @@ export default function WatchlistsScreen() {
     return <NotConfiguredState />;
   }
 
-  // A query that gave up has no list either: without this the page said the
-  // server had none. Covered by components/watchlists/watchlistsPage.test.tsx.
+  // A query that gave up has no list either; without this the page says there are none.
   if (failed) {
     return (
       <LoadFailedState onRetry={() => void refetch()} retrying={isFetching} />
     );
   }
 
-  // The list is empty until the Streamystats server answers, which left a
-  // blank page. Covered by components/watchlists/watchlistsPage.test.tsx.
+  // Empty until the Streamystats server answers; show the loader, not a blank page.
   if (isLoading && !watchlists) {
     return (
       <View

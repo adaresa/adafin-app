@@ -14,7 +14,6 @@ export const useSheetContentPadding = () => {
   };
 };
 
-/** BottomSheetView with the sheet content padding. */
 export const SheetView = ({
   style,
   ...props
@@ -23,7 +22,6 @@ export const SheetView = ({
   return <BottomSheetView style={[padding, style]} {...props} />;
 };
 
-/** BottomSheetScrollView with the sheet content padding. */
 export const SheetScrollView = ({
   contentContainerStyle,
   ...props

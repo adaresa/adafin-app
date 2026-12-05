@@ -10,10 +10,7 @@ import { seerrStatusBadge } from "@/features/seerr/statusBadge";
 import { type MediaStatus, MediaType } from "@/features/seerr/types";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * Seerr's two badges over a poster, as the phone draws them (SeerrPoster):
- * the type at the top left, where the title stands at the top right.
- */
+/** As the phone draws them: the type top left, where the title is top right. */
 export const TVSeerrBadges: React.FC<{
   mediaType?: "movie" | "tv";
   status?: MediaStatus;
