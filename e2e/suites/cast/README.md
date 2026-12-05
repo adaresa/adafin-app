@@ -76,7 +76,7 @@ the cast goes from the app while it runs:
 
 ```sh
 adb logcat -c
-adb shell am broadcast -n com.fredrikburmester.streamyfin/expo.modules.mpvplayer.cast.engine.CastEngineProbeReceiver -a expo.modules.mpvplayer.CAST_ENGINE_PROBE
+adb shell am broadcast -n com.kvaus.adafin/expo.modules.mpvplayer.cast.engine.CastEngineProbeReceiver -a expo.modules.mpvplayer.CAST_ENGINE_PROBE
 adb logcat -v time -s CastEngine:I CastEngineProbe:I ReceiverChannelHub:I AdafinCast:W
 ```
 
@@ -152,7 +152,7 @@ the whole one to show up, since iOS lists receivers one at a time:
 
 ```sh
 adb logcat -c
-adb shell am broadcast -n com.fredrikburmester.streamyfin/expo.modules.mpvplayer.cast.target.CastTargetProbeReceiver -a expo.modules.mpvplayer.CAST_TARGET_PROBE --es device "'<name>'"
+adb shell am broadcast -n com.kvaus.adafin/expo.modules.mpvplayer.cast.target.CastTargetProbeReceiver -a expo.modules.mpvplayer.CAST_TARGET_PROBE --es device "'<name>'"
 adb logcat -v time -s CastTargetProbe:I AdafinCast:W
 ```
 
@@ -179,7 +179,7 @@ switch has ended its session: the last request wins. The log reads `found <devic
 with no `none` in between, and the receiver the probe named never connects.
 
 **A session running at launch.** Add `--ez keep true` and the probe stops at connected,
-leaving the session up. Kill the app (`adb shell am force-stop com.fredrikburmester.streamyfin`),
+leaving the session up. Kill the app (`adb shell am force-stop com.kvaus.adafin`),
 open it again, and send the same broadcast with `keep`: the first line reads
 `armed for "<name>" state=connected target=<device>`, then `already connected to <device>`,
 because the SDK resumed the session before anything asked. A last broadcast without `keep`
