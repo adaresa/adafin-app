@@ -53,6 +53,7 @@ import {
 } from "@/features/manhwa/session/state";
 import type { MediaRequest } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -112,8 +113,9 @@ import {
   useWatchSearch,
 } from "./useSearchData";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
+/** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
+const BOTTOM_CLEARANCE =
+  Platform.OS === "ios" ? 110 : FLOATING_BAR_CLEARANCE + 8;
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
 
 /** The system search field's handle (iOS 26's Search, and TV's search page). */
@@ -382,6 +384,8 @@ export function SearchScreen() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                // A horizontal ScrollView grows by default: on the start page it took half the height.
+                style={styles.chipRow}
                 contentContainerStyle={styles.chips}
                 keyboardShouldPersistTaps='handled'
               >
@@ -707,6 +711,7 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   // Only the start page's message centres; the header and field stay on top.
   centre: { flex: 1, justifyContent: "center" },
+  chipRow: { flexGrow: 0 },
   chips: {
     flexDirection: "row",
     gap: layout.chipGap,

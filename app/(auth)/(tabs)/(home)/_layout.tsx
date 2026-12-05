@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import {
   nestedTabPageScreenOptions,
-  stackScreenOptions,
+  useTabStackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
@@ -14,10 +14,11 @@ import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 export const unstable_settings = { anchor: "index" };
 
 export default function IndexLayout() {
+  const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={tabStackOptions}>
       <Stack.Screen
         name='index'
         options={{

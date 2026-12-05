@@ -1,8 +1,13 @@
 import { Stack } from "expo-router";
 import type { TFunction } from "i18next";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useMemo } from "react";
 import { Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import {
+  FLOATING_BAR_BOTTOM_GAP,
+  FLOATING_BAR_HEIGHT,
+} from "@/features/shell/floatingTabBarLayout";
 
 type ICommonScreenOptions = ComponentProps<typeof Stack.Screen>["options"];
 
@@ -16,6 +21,34 @@ export const stackScreenOptions: ICommonScreenOptions = {
   headerBackground:
     Platform.OS === "ios" ? () => <HeaderGradient /> : undefined,
 };
+
+type StackScreenOptions = ComponentProps<typeof Stack>["screenOptions"];
+type StackOptions = Exclude<
+  StackScreenOptions,
+  undefined | ((...args: never[]) => unknown)
+>;
+
+/**
+ * A phone tab's stack options. On Android the floating tab bar sits over the
+ * tab: its root (`index`) runs under it and clears it itself, as on iOS; a
+ * page pushed above it ends where the bar begins, since upstream pages only
+ * clear the system's inset.
+ */
+export function useTabStackScreenOptions(): StackScreenOptions {
+  const { bottom } = useSafeAreaInsets();
+  return useMemo(() => {
+    if (Platform.OS !== "android" || Platform.isTV) return stackScreenOptions;
+    const base = stackScreenOptions as StackOptions;
+    const pushed: StackOptions = {
+      ...base,
+      contentStyle: {
+        paddingBottom: bottom + FLOATING_BAR_BOTTOM_GAP + FLOATING_BAR_HEIGHT,
+      },
+    };
+    return ({ route }: { route: { name: string } }) =>
+      route.name === "index" ? base : pushed;
+  }, [bottom]);
+}
 
 export const commonScreenOptions: ICommonScreenOptions = {
   title: "",

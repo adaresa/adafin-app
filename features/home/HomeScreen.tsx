@@ -16,6 +16,7 @@ import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   useTabRootScroll,
@@ -45,8 +46,8 @@ import { useSharedModels } from "./useSharedModels";
 
 const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
-// iOS's floating tab bar draws over the page; Android's sits below it.
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+// The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page.
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 
 export function HomeScreen() {
   const { t } = useTranslation();

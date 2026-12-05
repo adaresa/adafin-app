@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   commonScreenOptions,
   nestedTabPageScreenOptions,
-  stackScreenOptions,
+  useTabStackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
@@ -15,9 +15,10 @@ export const unstable_settings = { anchor: "index" };
 const SHARED_HERE = ["items/page", "series/[id]"];
 
 export default function SavedLayout() {
+  const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={tabStackOptions}>
       <Stack.Screen
         name='index'
         options={{

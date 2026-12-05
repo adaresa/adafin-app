@@ -22,13 +22,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
+import {
+  FLOATING_BAR_BOTTOM_GAP,
+  FLOATING_BAR_HEIGHT,
+} from "@/features/shell/floatingTabBarLayout";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 
 const HORIZONTAL_MARGIN = Platform.OS === "android" ? 12 : 20;
-const BOTTOM_TAB_HEIGHT = Platform.OS === "android" ? 56 : 52;
+const BOTTOM_TAB_HEIGHT = 52;
 const BAR_HEIGHT = Platform.OS === "android" ? 58 : 50;
 
 // Layout points, shared by the box and the image request sized from it.
@@ -205,9 +209,12 @@ export const MiniPlayerBar: React.FC = () => {
           styles.container,
           {
             bottom:
-              BOTTOM_TAB_HEIGHT +
-              insets.bottom +
-              (Platform.OS === "android" ? 32 : 4),
+              Platform.OS === "android"
+                ? insets.bottom +
+                  FLOATING_BAR_BOTTOM_GAP +
+                  FLOATING_BAR_HEIGHT +
+                  8
+                : BOTTOM_TAB_HEIGHT + insets.bottom + 4,
           },
           animatedContainerStyle,
         ]}

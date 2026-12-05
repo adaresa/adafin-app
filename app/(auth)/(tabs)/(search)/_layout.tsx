@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import {
   commonScreenOptions,
   nestedTabPageScreenOptions,
-  stackScreenOptions,
+  useTabStackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import { USES_SYSTEM_SEARCH_FIELD } from "@/features/search/systemSearchField";
@@ -16,9 +16,10 @@ import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
 
 export default function SearchLayout() {
+  const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={tabStackOptions}>
       <Stack.Screen
         name='index'
         options={{

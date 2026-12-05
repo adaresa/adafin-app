@@ -43,6 +43,7 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -63,8 +64,8 @@ import {
 } from "./seriesSort";
 import { useReadFeed } from "./useReadFeed";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+/** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 /** A step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
 

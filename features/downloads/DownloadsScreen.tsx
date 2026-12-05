@@ -32,6 +32,7 @@ import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -66,8 +67,8 @@ import { downloadsTitleHref } from "./routes";
 import { setHubSettings } from "./settings";
 import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+/** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 /** Image widths: the queue's thumbnail, a grid poster. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
