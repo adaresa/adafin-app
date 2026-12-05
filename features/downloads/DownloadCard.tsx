@@ -45,7 +45,7 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
   const handleDelete = async (id: string) => {
     try {
       await cancelDownload(id);
-      // cancelDownload already shows a toast, so don't show another one
+      // cancelDownload already shows a toast.
       queryClient.invalidateQueries({ queryKey: ["downloads"] });
     } catch (error) {
       console.error("Error deleting download:", error);
@@ -104,7 +104,6 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
     }
   }, [process?.item?.Id]);
 
-  // Sanitize progress to ensure it's within valid bounds
   const sanitizedProgress = useMemo(() => {
     if (
       typeof process?.progress !== "number" ||
@@ -115,7 +114,6 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
     return Math.max(0, Math.min(100, process.progress));
   }, [process?.progress]);
 
-  // Return null after all hooks have been called
   if (!process?.item?.Id) {
     return null;
   }
@@ -142,7 +140,6 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
         />
       )}
 
-      {/* Action buttons in bottom right corner */}
       <View className='absolute bottom-2 right-2 flex flex-row items-center z-10'>
         <TouchableOpacity
           onPress={() => handleDelete(process.id)}
@@ -183,7 +180,6 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
               </View>
             )}
 
-            {/* Row 1: Progress + Downloaded/Total */}
             <View className='flex flex-row items-center gap-x-2 mt-1.5'>
               {sanitizedProgress === 0 ? (
                 <ActivityIndicator size={"small"} color={"white"} />
@@ -202,9 +198,7 @@ export const DownloadCard = ({ process, ...props }: DownloadCardProps) => {
               )}
             </View>
 
-            {/* Row 2: Speed + ETA */}
-            {/* No fragment here: NativeWind 2 spaces gap-x by cloning each direct
-                child with a style, and a fragment cannot take one. */}
+            {/* No fragment: NativeWind's gap-x styles each direct child. */}
             <View className='flex flex-row items-center gap-x-2 mt-0.5'>
               {isStalled && (
                 <Text className='text-xs text-yellow-400'>

@@ -1,9 +1,4 @@
-/**
- * Download speed for Downloads: bytes over a moving
- * window of a few seconds per job, so the figure follows the transfer without
- * jumping with each progress event (native sends video's every 500 ms,
- * chapters move a page at a time). Pure, with the clock passed in.
- */
+// Per-job speed over a moving window, so it does not jump with each event.
 import { DOWNLOAD_SPEED_WINDOW_MS } from "@/constants/DownloadsHub";
 
 interface Sample {
@@ -22,7 +17,7 @@ export class SpeedMeter {
     this.#windowMs = windowMs;
   }
 
-  /** The bytes a job has at `now`. A count that went back starts over. */
+  /** A count that went back starts over. */
   sample(key: string, bytes: number, now: number) {
     const samples = this.#samples.get(key) ?? [];
     const last = samples[samples.length - 1];
@@ -38,9 +33,8 @@ export class SpeedMeter {
   }
 
   /**
-   * Bytes per second over the window up to `now`; undefined until there is a
-   * second's worth of samples, and once none has come for a whole window
-   * (stalled: better no figure than an old one).
+   * Undefined until a second's worth of samples, and once none came for a whole
+   * window (stalled).
    */
   rate(key: string, now: number): number | undefined {
     const samples = this.#samples.get(key);
@@ -53,7 +47,6 @@ export class SpeedMeter {
     return ((last.bytes - first.bytes) * 1000) / span;
   }
 
-  /** Drops every job but these. */
   keepOnly(keys: ReadonlySet<string>) {
     for (const key of this.#samples.keys()) {
       if (!keys.has(key)) this.#samples.delete(key);
@@ -61,7 +54,6 @@ export class SpeedMeter {
   }
 }
 
-/** Seconds left at `rate`, when both sides are known and it moves. */
 export const secondsLeft = (
   bytes: { done: number; total?: number } | undefined,
   rate: number | undefined,

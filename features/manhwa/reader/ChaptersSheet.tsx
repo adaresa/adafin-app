@@ -8,7 +8,6 @@ import type { SeriesRef } from "@/features/manhwa/downloads/downloads";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
 
-/** A chapter with a read still queued on the device shows that read. */
 const withQueuedRead = (chapter: Chapter): Chapter => {
   const queued = queuedProgress(chapter.id);
   if (!queued) return chapter;
@@ -25,10 +24,8 @@ const withQueuedRead = (chapter: Chapter): Chapter => {
 export interface ChaptersSheetProps {
   open: boolean;
   onClose: () => void;
-  /** The reader's list: the server's, or offline the downloaded chapters. */
   chapters: readonly Chapter[];
   currentId: string;
-  /** The page on screen, for the current chapter's "Reading · page n of m". */
   position: number;
   count: number;
   series: LibrarySeries;
@@ -38,12 +35,6 @@ export interface ChaptersSheetProps {
   onMenu: (series: SeriesRef, chapter: Chapter) => void;
 }
 
-/**
- * The reader's Chapters sheet (design brief §4.6): the shared units sheet
- * with the series page's chapter rows, from chapter 1 on, opened on the
- * chapter being read. Reads still queued on the device show as they will
- * once the server has them.
- */
 export function ChaptersSheet({
   open,
   onClose,

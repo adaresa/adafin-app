@@ -9,29 +9,18 @@ import { layout, radii } from "@/design/space";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { ChapterEnd } from "./chapterEnd";
 
-/** The card's widest, on an iPad or a phone turned sideways. */
 const CARD_MAX_WIDTH = 440;
 const WAVE_WIDTH = 72;
 
 export interface EndOfChapterProps {
   end: ChapterEnd;
-  /** The number of the chapter just read, when the list had it. */
   number?: string;
   seriesTitle?: string;
-  /** Room for the bottom bar and the home indicator. */
   bottomInset: number;
   onNext: (chapter: Chapter) => void;
   onBack: () => void;
 }
 
-/**
- * The end of a chapter (design brief §4.6, M14), below its last page: the
- * next chapter on a card, with its number and whether it is on the device,
- * or "You're caught up" with the wave mark. Offline, past the last
- * downloaded chapter, it says so rather than "caught up": the server may
- * have more. Going on is the reader's own chapter change, so progress is
- * written first, as before.
- */
 export function EndOfChapter({
   end,
   number,

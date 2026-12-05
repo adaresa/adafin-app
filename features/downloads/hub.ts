@@ -1,14 +1,5 @@
-/**
- * The downloads hub: one read model and one set of commands over both
- * engines, the facade Downloads is built on. Neither engine knows about it:
- * reads come from their own state, and each command goes to the engine the
- * job or title belongs to.
- *
- * - Video: the video engine's `useDownload()` (jobs, the downloads database,
- *   start, cancel) plus the hub's parked and failed downloads.
- * - Chapters: the chapter index, engine state and commands
- *   (`manhwa/downloads`).
- */
+// The facade Downloads is built on: reads both engines' state, sends each
+// command to the engine that owns the job.
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Paths } from "expo-file-system";
 import { useAtomValue } from "jotai";
@@ -63,10 +54,7 @@ const engineSubscribe = (onChange: () => void) =>
   getDownloadEngine().subscribe(onChange);
 const engineVersion = () => getDownloadEngine().version;
 
-/**
- * The chapter engine's state as `useDownloadEngineState` gives it, following
- * its per-page progress only while the screen is focused (`whileFocused.ts`).
- */
+/** `useDownloadEngineState`, following per-page progress only while focused. */
 const useEngineStateWhileFocused = () => {
   useSnapshotWhileFocused(engineSubscribe, engineVersion);
   const engine = getDownloadEngine();
@@ -78,21 +66,13 @@ const useEngineStateWhileFocused = () => {
   };
 };
 
-const useParked = () => {
-  const version = useSyncExternalStore(
-    parkedStore.subscribe,
-    () => parkedStore.version,
-  );
-  // The version stands for the store's contents.
-  return useMemo(() => parkedStore.list(), [version]);
-};
-
-const useFailedVideos = () => {
-  const version = useSyncExternalStore(
-    failedVideos.subscribe,
-    () => failedVideos.version,
-  );
-  return useMemo(() => [...failedVideos.list()], [version]);
+const useStoreList = <T>(source: {
+  subscribe: (onChange: () => void) => () => void;
+  readonly version: number;
+  list(): readonly T[];
+}) => {
+  const version = useSyncExternalStore(source.subscribe, () => source.version);
+  return useMemo(() => [...source.list()], [source, version]);
 };
 
 const diskSpace = () => {
@@ -117,9 +97,8 @@ export const isRecordRead = (record: Parameters<typeof isChapterRead>[0]) =>
   isChapterRead(record, queuedProgress(record.bookId));
 
 export interface DownloadsHub {
-  /** Every job not done yet, both engines. */
+  /** Every job not done yet. */
   jobs: HubJob[];
-  /** Downloaded titles, both engines. */
   titles: StoredTitle[];
   storage: StorageUse;
   rule: VideoRule;
@@ -128,7 +107,6 @@ export interface DownloadsHub {
   resume(job: HubJob): Promise<void>;
   cancel(job: HubJob): Promise<void>;
   retry(job: HubJob): Promise<void>;
-  /** Deletes a downloaded title's units from the device. */
   remove(title: StoredTitle): Promise<void>;
   pauseAll(): void;
   resumeAll(): Promise<void>;
@@ -136,16 +114,15 @@ export interface DownloadsHub {
 }
 
 export const useDownloadsHub = (): DownloadsHub => {
-  // Progress (videos twice a second, chapters per page) is followed only
-  // while the screen using the hub is on screen: tabs stay mounted.
+  // Progress is followed only while the screen is focused: tabs stay mounted.
   const { downloadedItems, cancelDownload, triggerRefresh } = useDownload();
   const processes = useAtomValueWhileFocused(processesAtom);
   const records = useDownloadRecords();
   const engine = useEngineStateWhileFocused();
   const settings = useAtomValue(hubSettingsAtom);
   const network = useNetInfo();
-  const parked = useParked();
-  const failed = useFailedVideos();
+  const parked = useStoreList(parkedStore);
+  const failed = useStoreList(failedVideos);
 
   const rule = useMemo(
     () =>
@@ -163,8 +140,6 @@ export const useDownloadsHub = (): DownloadsHub => {
         ...videoJobs(processes, parked, failed, rule),
         ...chapterJobs(records, engine.blocker, engine.progress),
       ]),
-    // engine.progress is a new function per engine version; the blocker and
-    // the records cover what it answers.
     [processes, parked, failed, rule, records, engine],
   );
 
@@ -177,7 +152,7 @@ export const useDownloadsHub = (): DownloadsHub => {
     [downloadedItems, records],
   );
 
-  // Free space changes with every download; it is read when the lists do.
+  // Free space is read again whenever the lists change.
   const storage = useMemo(
     () => storageUse(titles, diskSpace()),
     [titles, jobs],
@@ -185,16 +160,12 @@ export const useDownloadsHub = (): DownloadsHub => {
 
   const pause = useCallback(async (job: HubJob) => {
     if (job.engine === "chapter") return pauseDownload(job.unitId);
-    // A start still writing its assets has no record yet; it is parked at
-    // its started event if Pause all is on, else it has to be paused again.
     parkVideo(job.unitId, "user");
   }, []);
 
   const resume = useCallback(
     async (job: HubJob) => {
-      // Resuming one row under Pause all means "this one now": Pause all
-      // lifts, and every other job stays paused on its own. Otherwise the
-      // global hold would take this one straight back off the network.
+      // Under Pause all, "this one now": lift it and pause each other job.
       if (settings.paused) {
         for (const other of jobs) {
           if (other.key === job.key || other.state === "failed") continue;
@@ -245,8 +216,7 @@ export const useDownloadsHub = (): DownloadsHub => {
         await removeDownloads((record) => record.seriesId === title.titleId);
         return;
       }
-      // The engine's deleteFile, without a toast per episode: the screen says
-      // it once for the whole title.
+      // The engine's deleteFile without its toast per episode.
       for (const id of title.unitIds) {
         const removed = removeDownloadedItem(id);
         if (!removed) continue;
@@ -262,15 +232,13 @@ export const useDownloadsHub = (): DownloadsHub => {
   );
 
   const pauseAll = useCallback(() => {
-    // The lifecycle parks the video downloads; the chapter engine stops.
     setHubSettings({ paused: true });
   }, []);
 
   const resumeAll = useCallback(async () => {
     setHubSettings({ paused: false });
     resumeAllDownloads();
-    // Paused one by one too. One the Wi-Fi rule still holds is parked again
-    // as waiting, at its started event.
+    // One the Wi-Fi rule still holds is parked again at its started event.
     for (const entry of parkedStore.list()) await resumeVideo(entry.itemId);
   }, []);
 

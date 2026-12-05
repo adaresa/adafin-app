@@ -1,8 +1,3 @@
-/**
- * What Downloads says about a queue row and a downloaded title: the lines,
- * the control's state and the cards. Kept out of the screen so the wording
- * is tested.
- */
 import type { TFunction } from "i18next";
 import type { DownloadStatus } from "@/design/components/downloadAccessibility";
 import { formatBytes } from "@/features/manhwa/downloads/selection";
@@ -25,7 +20,6 @@ export interface QueueRowText {
   metaTone: "normal" | "waiting" | "danger";
   status: DownloadStatus;
   progress: number;
-  /** What a tap on the control does, for VoiceOver. */
   hint?: string;
 }
 
@@ -43,8 +37,8 @@ const unitDetail = (t: TFunction, row: QueueRow): string => {
   if (lead.engine === "chapter") {
     if (row.jobs.length === 1) return chapterLabel(t, lead.chapterNumber ?? "");
     const numbers = row.jobs.map((job) => job.chapterNumber ?? "");
-    // A range only when nothing is missing in it: a row can skip a chapter
-    // that is read, downloaded or in another state.
+    // A row can skip a chapter in another state, so a range only when none is
+    // missing.
     const values = numbers.map(Number);
     const contiguous = values.every(
       (value, index) =>
@@ -169,11 +163,9 @@ const titleSubtitle = (t: TFunction, title: StoredTitle): string => {
 };
 
 export interface TitleImages {
-  /** The poster the title's engine kept on the device, or the server's. */
   poster?: Pick<CardImage, "uri" | "headers" | "blurhash">;
 }
 
-/** A downloaded title as a poster card for Ready offline. */
 export const titleCard = (
   t: TFunction,
   title: StoredTitle,
@@ -218,7 +210,6 @@ export const titleCard = (
   };
 };
 
-/** The storage summary's lines and VoiceOver sentence. */
 export const storageText = (
   t: TFunction,
   storage: StorageUse,
@@ -249,10 +240,7 @@ export const storageText = (
 export const speedText = (t: TFunction, bytesPerSecond: number): string =>
   t("adafin.hub.speed", { size: speedSize(bytesPerSecond) });
 
-/**
- * A speed's size: one decimal under 10 of a unit ("2.4 MB"), where a change
- * of a few tenths is what the eye follows; whole above ("512 KB", "24 MB").
- */
+/** One decimal under 10 of a unit ("2.4 MB"), whole above ("24 MB"). */
 const speedSize = (bytesPerSecond: number): string => {
   const units = ["KB", "MB", "GB"];
   let value = Math.max(0, bytesPerSecond) / 1024;
@@ -264,10 +252,7 @@ const speedSize = (bytesPerSecond: number): string => {
   return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
 };
 
-/**
- * A running job's second line: "2.4 MB/s · 6 min left", or the speed alone
- * when the total is unknown (a transcode with no estimate).
- */
+/** "2.4 MB/s · 6 min left", or the speed alone with no total (a transcode). */
 export const rateText = (
   t: TFunction,
   rate: { speed: number; secondsLeft?: number },

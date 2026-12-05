@@ -60,7 +60,7 @@ import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
-/** The widths images are asked for: the queue's thumbnail, a grid poster. */
+/** Image widths: the queue's thumbnail, a grid poster. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
 
@@ -72,9 +72,7 @@ const localArtwork = (id?: string | null): string | undefined => {
 };
 
 type Images = {
-  /** A video job's still: the episode's own, or the film's. */
   videoWide: (item: BaseItemDto | undefined) => string | undefined;
-  /** A downloaded film's or show's poster. */
   videoPoster: (title: StoredTitle) => string | undefined;
   chapter: (
     seriesId: string,
@@ -82,7 +80,7 @@ type Images = {
   ) => Pick<CardImage, "uri" | "headers">;
 };
 
-/** Artwork for the hub's titles and jobs; Search's offline results use it too. */
+/** Artwork for the hub's titles and jobs; Search's offline results too. */
 export const useDownloadImages = (): Images => {
   const api = useAtomValue(apiAtom);
   const session = useAtomValue(manhwaSessionAtom);
@@ -247,12 +245,6 @@ function SelectMark({ selected }: { selected: boolean }) {
   );
 }
 
-/**
- * Downloads: one screen over both engines through the downloads hub, in Liquid
- * Glass. The storage summary with the one cellular rule, Downloading (one
- * queue, Pause all), and Ready offline (films, shows and manhwa on the shared
- * poster cards, "N new" for what you have not started), with Edit to remove.
- */
 export function DownloadsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -428,8 +420,7 @@ export function DownloadsScreen() {
 
   return (
     <OfflineModeProvider isOffline={true}>
-      {/* The plain canvas: no artwork wash. The scene
-          still gives Android's glass its blur target. */}
+      {/* No wash; the scene still gives Android's glass its blur target. */}
       <GlassScene
         style={styles.scene}
         backdrop={<View style={styles.canvas} />}

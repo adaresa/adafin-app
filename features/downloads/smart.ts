@@ -1,42 +1,26 @@
-/**
- * Smart downloads (design brief §3, §7.1; Netflix's "Download Next Episode"):
- * once you finish a downloaded episode or chapter, it is removed and the next
- * ones of the same title are downloaded, so what is on the phone stays what
- * you watch or read next. Opt-in, app-only, through each engine's own
- * enqueue, so the Wi-Fi rule and the storage checks hold as for any download.
- *
- * The decision is pure: one title's units in order, what is finished and
- * what is on the device.
- */
+// Smart downloads: a finished downloaded unit is removed and the next ones of
+// the title are fetched.
 
 export interface SmartUnit {
   id: string;
-  /** Watched or read to the end (the server's word, or this device's). */
+  /** The server's word, or this device's. */
   finished: boolean;
-  /** A copy is on this device. */
   downloaded: boolean;
   /** Queued, downloading, waiting or paused in an engine. */
   pending: boolean;
 }
 
 export interface SmartPlan {
-  /** Finished units with a copy on the device. */
   remove: string[];
-  /** The next units to download, in order. */
   download: string[];
 }
 
 const NOTHING: SmartPlan = { remove: [], download: [] };
 
 /**
- * One title's plan. It acts only after a downloaded unit was finished: a
- * title you never downloaded, or one whose downloads are all unwatched, is
- * left as it is. Then the `keep` units after the furthest finished one that
- * are not finished yet are kept downloaded (an earlier unit you skipped is
- * not fetched again), and the finished downloads go.
- *
- * @param units the title's units in order: episodes by season and number,
- *   chapters by number.
+ * Acts only once a downloaded unit is finished; then keeps the `keep`
+ * unfinished units after the furthest finished one (a skipped earlier unit is
+ * not fetched again). `units` are in order.
  */
 export const planSmartDownloads = (
   units: readonly SmartUnit[],
@@ -63,7 +47,6 @@ export const planSmartDownloads = (
   };
 };
 
-/** A show's episodes as smart units, in season and episode order. */
 export const episodeUnits = (
   episodes: readonly {
     Id?: string | null;
@@ -97,7 +80,6 @@ export const episodeUnits = (
       };
     });
 
-/** A manhwa series' chapters as smart units, in reading order. */
 export const chapterUnits = (
   chapters: readonly {
     id: string;

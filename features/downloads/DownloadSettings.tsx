@@ -46,11 +46,7 @@ function SettingRow({
   );
 }
 
-/**
- * The account sheet's Downloads settings (M12): one set for episodes, films
- * and chapters. The cellular rule and smart downloads hold for both engines;
- * "Delete chapters after reading" stays the chapters' own.
- */
+/** One set for both engines, except "Delete chapters after reading". */
 export function DownloadSettings() {
   const { t } = useTranslation();
   const hub = useDownloadsHub();

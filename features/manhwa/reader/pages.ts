@@ -1,13 +1,5 @@
-/**
- * A chapter's images and where they sit in the reader.
- *
- * The list comes from the source (`features/manhwa/source/`): tiles, several
- * to a tall page. Its sizes give each image its
- * height before it arrives, so the strip never jumps as they load; one
- * without a size starts at MANHWA_UNKNOWN_PAGE_RATIO and is corrected once
- * it decodes. The strip's position counts images; reading progress counts
- * the source pages they show (`sourcePage`).
- */
+// The strip's position counts images (tiles, several to a tall page);
+// reading progress counts the source pages they show (`sourcePage`).
 import {
   MANHWA_NEXT_CHAPTER_PREFETCH_PAGES,
   MANHWA_PAGE_RETRY_DELAYS_MS,
@@ -18,34 +10,26 @@ import {
 } from "@/constants/Manhwa";
 
 export interface ReaderPage {
-  /** 1-based place in the strip: the tile's index + 1. */
+  /** 1-based place in the strip. */
   number: number;
-  /** The 1-based source page this image shows: the page it was cut from. */
+  /** The 1-based source page this tile was cut from. */
   page?: number;
-  /** The chapter's version, which tile URLs carry. */
   version?: string;
   fileName: string;
   mediaType: string;
   width?: number;
   height?: number;
-  /** The file's size, for the space a download needs. */
   sizeBytes?: number;
 }
 
-/** The 1-based source page an image of the strip shows. */
 export const sourcePage = (
   image: Pick<ReaderPage, "number" | "page">,
 ): number => image.page ?? image.number;
 
-/** How many source pages the strip's images show. */
 export const sourcePageCount = (images: readonly ReaderPage[]): number =>
   images.reduce((most, image) => Math.max(most, sourcePage(image)), 0);
 
-/**
- * The 1-based strip position where source page `page` starts: its first
- * image, or the next one after it when it has none; the last image past the
- * end. 0 for an empty strip.
- */
+/** Strip position of the page's first image; the last one past the end. */
 export const positionOfPage = (
   images: readonly ReaderPage[],
   page: number,
@@ -55,7 +39,6 @@ export const positionOfPage = (
   return index < 0 ? images.length : index + 1;
 };
 
-/** The source page at a 1-based strip position, clamped to the strip. */
 export const pageAtPosition = (
   images: readonly ReaderPage[],
   position: number,
@@ -65,57 +48,39 @@ export const pageAtPosition = (
   return sourcePage(images[index]);
 };
 
-/**
- * The bytes an image will take: its size when known, else an estimate from
- * its pixels, else 0.
- */
+/** Its size when known, else an estimate from its pixels, else 0. */
 export const expectedBytes = (image: ReaderPage): number =>
   image.sizeBytes ??
   (image.width && image.height
     ? Math.round(image.width * image.height * MANHWA_TILE_BYTES_PER_PIXEL)
     : 0);
 
-/**
- * Height over width of a page: the decoded image's when known, else the
- * server's, else the stand-in.
- */
 const pageRatio = (page: ReaderPage, measured?: number): number => {
   if (measured && Number.isFinite(measured) && measured > 0) return measured;
   if (page.width && page.height) return page.height / page.width;
   return MANHWA_UNKNOWN_PAGE_RATIO;
 };
 
-/** A page's height when drawn at `width`, in whole points. */
 export const pageHeight = (
   page: ReaderPage,
   width: number,
   measured?: number,
 ): number => Math.round(width * pageRatio(page, measured));
 
-/** Where the list placed one page, from the top of the first. */
 export interface ItemLayout {
   y: number;
   height: number;
-  /** FlashList's flag: false while the height is only its estimate. */
+  /** False while the height is only FlashList's estimate. */
   isHeightMeasured?: boolean;
 }
 
-/**
- * Reads the list's own layout of a page. It has to be the list's: FlashList
- * places pages it has not drawn yet at an estimated height, so offsets summed
- * from the page sizes drift from the scroll position until every page above
- * has been drawn once (a chapter resumed at page 40, for one).
- */
+/** The list's own layout of a page; sizes summed from the page list drift. */
 export type LayoutOf = (index: number) => ItemLayout | undefined;
 
 /**
- * The top of each page as the strip really has it. FlashList's layouts are
- * taken as they are while they run down the strip; from the first one that
- * sits above the page before it, each page is placed right after the one
- * before, by its height. Right after a jump to a page (the reader opening at
- * its saved place), FlashList keeps the positions of the pages after it from
- * before the jump, while their heights are right. Stops at the first page
- * with no layout.
+ * Page tops as the strip really has them: after a jump FlashList keeps stale
+ * `y`s for the pages after it, so from the first one above its predecessor
+ * each page is placed after the one before by its height.
  */
 export const pageTops = (layoutOf: LayoutOf, count: number): number[] => {
   const tops: number[] = [];
@@ -138,10 +103,7 @@ export const pageTops = (layoutOf: LayoutOf, count: number): number[] => {
   return tops;
 };
 
-/**
- * Index of the page that covers `y`, clamped to the strip; -1 when empty. A
- * chapter has at most a few hundred pages, so walking them is cheap.
- */
+/** Index of the page that covers `y`, clamped; -1 when empty. */
 export const pageIndexAt = (
   layoutOf: LayoutOf,
   count: number,
@@ -158,10 +120,8 @@ export const pageIndexAt = (
 };
 
 /**
- * The reading position, 1-based: the page covering the middle of the
- * viewport. Once the bottom of the last page is on screen the position is the
- * page count, because a tall last page may never cover the middle and the
- * server marks a chapter read only at its last page.
+ * The page covering the viewport's middle, 1-based; the page count once the
+ * last page's bottom shows, as the server marks a chapter read only there.
  */
 export const readingPosition = (
   layoutOf: LayoutOf,
@@ -172,9 +132,8 @@ export const readingPosition = (
   if (count <= 0) return 0;
   const tops = pageTops(layoutOf, count);
   const last = layoutOf(count - 1);
-  // Only a last page the list has measured: its estimate can sit far above
-  // the real one and end the chapter early. One point of slack: scroll views
-  // stop on fractional pixels.
+  // An estimated last page can end the chapter early; 1pt of slack for
+  // fractional scroll stops.
   if (
     last &&
     tops.length === count &&
@@ -189,16 +148,12 @@ export const readingPosition = (
     scrollY + viewportHeight / 2,
     tops,
   );
-  // A page placed by an estimate is no position yet: 0, which the reader
-  // ignores until the list has measured where the pages really are.
+  // An estimated page is no position yet; the reader ignores 0.
   if (layoutOf(index)?.isHeightMeasured === false) return 0;
   return index + 1;
 };
 
-/**
- * Pages to have loaded around `position`, in the order they are wanted: the
- * current one, then ahead, then behind.
- */
+/** Pages to load, in order: the current one, then ahead, then behind. */
 export const pageWindow = (position: number, count: number): number[] => {
   if (count <= 0 || position < 1) return [];
   const current = Math.min(position, count);
@@ -212,14 +167,10 @@ export const pageWindow = (position: number, count: number): number[] => {
   return pages;
 };
 
-/** Whether the reader is close enough to the end to warm up the next chapter. */
 export const nearChapterEnd = (position: number, count: number): boolean =>
   count > 0 && position > count - MANHWA_NEXT_CHAPTER_PREFETCH_PAGES;
 
-/**
- * The wait before automatic retry `attempt` (0-based) of a failed page, or
- * undefined once the budget is spent and the page should offer a tap.
- */
+/** Undefined once the retry budget is spent. */
 export const pageRetryDelay = (attempt: number): number | undefined =>
   MANHWA_PAGE_RETRY_DELAYS_MS[attempt];
 
@@ -241,10 +192,8 @@ const time = (value: string | undefined): number => {
 };
 
 /**
- * The page a chapter opens at: the newer of the read still queued on this
- * device and the server's, compared by the local `modified` and the server's
- * `readDate`. A finished chapter opens at its start again, as the web reader
- * does. Always within 1…pagesCount.
+ * The newer of the locally queued read and the server's (`modified` vs
+ * `readDate`); a finished chapter opens at its start again.
  */
 export const resumePage = ({
   local,
@@ -271,16 +220,12 @@ export const resumePage = ({
   return Math.min(pagesCount, Math.max(1, Math.floor(page)));
 };
 
-/** Where a page's spinner or retry button goes, at most this far from its top. */
 const STATUS_FIRST_MAX = 240;
-/** Room the status block needs below its top. */
 const STATUS_BLOCK = 120;
 
 /**
- * Tops of the copies of a page's status (spinner, or the retry button), one
- * per screen height. A webtoon page can be several screens tall; a single
- * status at its top would leave a waiting or failed page looking like a
- * black screen from anywhere below it.
+ * One status (spinner or retry) per screen height: a page can be several
+ * screens tall and would look black below a single one.
  */
 export const statusTops = (
   height: number,

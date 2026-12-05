@@ -1,25 +1,11 @@
-/**
- * Loads a chapter's page images into the disk cache, through the app's
- * request budget (app-v1-spec §2.5):
- *
- * - every page fetch takes a slot of the shared limiter, so the reader never
- *   runs more than the server's `maxConcurrentRequests`;
- * - the page on screen asks with high priority and skips ahead of waiting
- *   prefetches; a prefetch still waiting for that page is dropped for it;
- * - each page is fetched once per chapter: a second ask shares the first;
- * - closing the reader, or the app going to the background, drops every fetch
- *   still waiting for a slot. A dropped page is not a failed one: asked again,
- *   it is fetched again.
- *
- * The images go to the disk cache only. The page on screen then draws from
- * there, so only pages near the viewport are ever decoded.
- */
+// Page images go to the disk cache only, through the shared limiter, once per
+// chapter; only pages near the viewport are ever decoded.
 import type {
   Limiter,
   LimiterPriority,
 } from "@/features/manhwa/session/limiter";
 
-/** Fetches one image into the disk cache; true when it is there. */
+/** True when the image is in the disk cache. */
 export type FetchToCache = (url: string) => Promise<boolean>;
 
 /** `dropped`: cancelled before it got a slot, so nothing is known about it. */
@@ -30,7 +16,6 @@ interface Entry {
   controller: AbortController;
   priority: LimiterPriority;
   started: boolean;
-  /** Undefined while pending. */
   result?: "cached" | "failed";
 }
 
@@ -46,12 +31,8 @@ export class PageLoader {
   }
 
   /**
-   * Resolves once the image is in the disk cache, the fetch failed, or it was
-   * dropped before its turn. Never rejects.
-   *
-   * A `high` ask retries a page that failed before; a `normal` one (a
-   * prefetch) leaves a failed page alone, so scrolling past a broken page does
-   * not hammer it: the page's own retries decide when to ask again.
+   * Never rejects. Only a `high` ask retries a failed page, so prefetches
+   * scrolling past a broken page do not hammer it.
    */
   load(url: string, priority: LimiterPriority = "normal"): Promise<LoadResult> {
     if (this.#closed) return Promise.resolve("dropped");
@@ -107,18 +88,15 @@ export class PageLoader {
     return entry.promise;
   }
 
-  /** Whether the image is known to be in the disk cache. */
   isCached(url: string): boolean {
     return this.#entries.get(url)?.result === "cached";
   }
 
-  /** Forgets a cached page, so the next ask fetches it again. */
   forget(url: string) {
     const entry = this.#entries.get(url);
     if (entry && entry.result !== undefined) this.#entries.delete(url);
   }
 
-  /** Drops every fetch still waiting for a slot; the app went to the background. */
   cancelWaiting() {
     for (const entry of this.#entries.values()) {
       if (!entry.started) entry.controller.abort();

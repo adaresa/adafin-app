@@ -31,12 +31,7 @@ export interface NewChaptersSectionProps {
   onOpen: (series: LibrarySeries) => void;
 }
 
-/**
- * Read's New chapters (mockup A, Read): the series with new chapters under
- * Today, This week and Earlier, each a row with its cover, the chapters in
- * accent, when they came, and the "N new" capsule. A long list shows its
- * first rows and a See all.
- */
+/** A long list shows its first rows and a See all. */
 export function NewChaptersSection({
   groups,
   cover,

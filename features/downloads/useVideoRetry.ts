@@ -6,10 +6,7 @@ import { store } from "@/utils/store";
 import { type FailedVideoEntry, retryFailedVideo } from "./failedVideos";
 import { startVideoDownload } from "./videoStart";
 
-/**
- * Retries a failed video download with what the user chose the first time
- * (version, quality, tracks), from a fresh stream (`videoStart.ts`).
- */
+/** Retries with the first start's choices, from a fresh stream. */
 export const useVideoRetry = () => {
   const { startBackgroundDownload } = useDownload();
   const { settings } = useSettings();

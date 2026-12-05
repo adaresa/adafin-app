@@ -1,19 +1,7 @@
 /**
- * Video downloads the hub took off the network: paused by the user, held by
- * Pause all, or waiting for Wi-Fi where native cannot hold them
- * (`cellular.ts`). The video engine has no pause; this gives it one without
- * changing it, from the pieces it exports.
- *
- * - **Park**: the download's pending record moves here (MMKV, so it outlives
- *   the app being killed), then the native transfer is cancelled. With the
- *   record gone first, the engine's event handlers take the cancellation for
- *   someone else's and leave the subtitles, trickplay sheets and segments the
- *   start wrote in place; its launch reconciliation never sees it.
- * - **Resume**: the record goes back to the engine's store and to native's
- *   queue, as the engine's own reconciliation re-enqueues one, with a job on
- *   screen. The transfer begins again from the start: neither native module
- *   keeps resume data.
- * - **Cancel**: the files the start wrote are deleted with the record.
+ * The video engine's pause, built from outside it: parking moves the pending
+ * record here (MMKV) first, then cancels the transfer, so the engine's handlers
+ * leave the files the start wrote. Resuming re-enqueues it from byte 0.
  */
 import { PARKED_VIDEO_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import { BackgroundDownloader } from "@/modules";
@@ -119,12 +107,9 @@ const dropProcess = (itemId: string) => {
 };
 
 /**
- * Takes one download off the network. Returns false when there is nothing to
- * park: a start still writing its assets has no record yet (the hub parks it
- * at its started event).
- *
- * @param taskId the native task, when the caller knows it better than the
- *   record (a started event can come before the engine writes it down).
+ * False when a start still writing its assets has no record yet (it is parked
+ * at its started event). `taskId` wins over the record's: a started event can
+ * come before the engine writes it down.
  */
 export const parkVideo = (
   itemId: string,
@@ -132,7 +117,7 @@ export const parkVideo = (
   taskId?: number,
 ): boolean => {
   if (entries[itemId]) {
-    // Already off the network. A user's pause outranks the others.
+    // A user's pause outranks the others.
     if (reason === "user" || entries[itemId].reason !== "user") {
       setReason(itemId, reason);
     }
@@ -159,8 +144,8 @@ export const parkVideo = (
   if (task !== undefined && task !== -1) {
     BackgroundDownloader.cancelDownload(task);
   }
-  // A download still waiting in native's queue has no task yet; cancelling
-  // by URL is harmless for one that has started.
+  // One still in native's queue has no task yet; cancelling by URL is harmless
+  // for a started one.
   BackgroundDownloader.cancelQueuedDownload(record.inputUrl);
   dropProcess(itemId);
   writeInfoLog(`Video download parked (${reason})`);
@@ -194,8 +179,7 @@ const headersFor = (url: string) =>
   getHeadersForUrl(url, {});
 
 /**
- * Puts a parked download back in native's queue. A download the user
- * started again in the meantime owns the record and the files now; the
+ * A download started again in the meantime owns the record and files; the
  * parked copy is only forgotten.
  */
 export const resumeVideo = async (itemId: string): Promise<boolean> => {
@@ -217,9 +201,7 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
       : [...prev, jobFromRecord(record)],
   );
   try {
-    // Native staged the cancelled transfer away from the destination (iOS a
-    // temp file, Android `.part`) and removed it, so nothing there passes
-    // for a finished download.
+    // Native staged the cancelled transfer elsewhere and removed it.
     const taskId = await BackgroundDownloader.enqueueDownload(
       record.inputUrl,
       uriToFilePath(pendingDownloadFileUri(record)),
@@ -238,7 +220,7 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
     }
     return true;
   } catch (error) {
-    // Back off the network, so the user can try again or cancel it.
+    // Parked again as the user's, so they can retry or cancel it.
     writeErrorLog("Resuming a parked download failed", error);
     removePendingDownload(itemId);
     dropProcess(itemId);
@@ -247,7 +229,6 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
   }
 };
 
-/** Forgets a parked download and deletes what its start wrote. */
 export const cancelParkedVideo = (itemId: string) => {
   const entry = entries[itemId];
   if (!entry) return;

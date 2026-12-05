@@ -1,17 +1,6 @@
-/**
- * The newest place this device knows for each series: where the reader last
- * was, kept after the progress queue has sent it.
- *
- * Why it exists: the library's resume target can lag the reader. The queue
- * empties once the server has a read, but the library a card was drawn from
- * (Home's copy is on disk) can still hold the page before it. Cards, the heroes and Continue's order use the same
- * rule as the reader (`resumePage` in `reader/pages.ts`): the device's read
- * wins when it is at least as new as the server's, and the library's target
- * has no date of its own beyond the series' `lastReadAt`.
- *
- * One place per series and account, the newest read of any of its chapters.
- * Pure rules plus a small store on MMKV, in memory in tests.
- */
+// The newest place this device knows per series and account, kept after the
+// queue has sent it: a cached library (Home's is on disk) can lag the reader.
+// As `resumePage`: the device wins when at least as new as the server.
 import { MANHWA_KNOWN_PLACES_LIMIT } from "@/constants/Manhwa";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type {
@@ -25,21 +14,16 @@ export interface KnownPlace {
   userId: string;
   seriesId: string;
   bookId: string;
-  /** The chapter number as the server spells it, when the reader knew it. */
   number?: string;
   /** 1-based page; equal to `pages` means the chapter was finished. */
   page: number;
   pages: number;
-  /** When it was read, ms since the epoch (the device's clock). */
+  /** Device clock, ms since the epoch. */
   at: number;
-  /**
-   * The chapter after this one, as the reader's server list had it: a finished
-   * chapter moves Continue on even when that list is not cached.
-   */
+  /** Lets a finished chapter move Continue on when the list is not cached. */
   next?: NextChapter;
 }
 
-/** The chapter after a finished one, when the chapter list is at hand. */
 export interface NextChapter {
   bookId: string;
   number: string;
@@ -52,7 +36,6 @@ const time = (iso: string | undefined): number | undefined => {
   return Number.isNaN(parsed) ? undefined : parsed;
 };
 
-/** A queued read as a place, for a read whose place was not kept. */
 export const placeFromEntry = (
   entry: ProgressEntry,
   number?: string,
@@ -71,7 +54,6 @@ export const placeFromEntry = (
   };
 };
 
-/** The newest place per series among `places`, for one account. */
 export const newestBySeries = (
   places: readonly KnownPlace[],
   scope: ProgressScope,
@@ -83,8 +65,7 @@ export const newestBySeries = (
     }
     const before = newest.get(place.seriesId);
     if (!before || place.at > before.at) {
-      // A place without a number or a next chapter takes the ones the same
-      // chapter's older place had.
+      // Missing fields come from the same chapter's older place.
       const same = before?.bookId === place.bookId ? before : undefined;
       const number = place.number ?? same?.number;
       const next = place.next ?? same?.next;
@@ -108,7 +89,6 @@ export const newestBySeries = (
   return newest;
 };
 
-/** Whether `target` is a later chapter than `place`, when both numbers say. */
 const isAfter = (target: { number: string }, place: KnownPlace) => {
   const a = Number.parseFloat(target.number);
   const b = Number.parseFloat(place.number ?? "");
@@ -116,16 +96,10 @@ const isAfter = (target: { number: string }, place: KnownPlace) => {
 };
 
 /**
- * A series as the newest known place has it. The device's place wins when it
- * is at least as new as the series' last read on the server (the reader's
- * rule: a tie goes to the device), and then:
- *
- * - a chapter in progress becomes the resume target at its page;
- * - a finished chapter moves the target to the next one when it is known
- *   (the cached chapter list, else the next chapter the reader kept with the
- *   place), else shows the finished chapter itself: the library's target is
- *   older than the device's read, so it never stands in;
- * - `lastReadAt` becomes the device's time, which orders Continue.
+ * The device's place wins when at least as new as the server's last read: a
+ * chapter in progress resumes at its page, a finished one moves to the next
+ * known chapter or else shows itself (the library's older target never stands
+ * in). `lastReadAt` becomes the device's time, which orders Continue.
  */
 export const withNewestPlace = (
   series: LibrarySeries,
@@ -139,9 +113,9 @@ export const withNewestPlace = (
   const lastReadAt = new Date(place.at).toISOString();
   const resume = series.resume;
   const finished = place.pages > 0 && place.page >= place.pages;
+  const number =
+    place.number ?? (resume?.bookId === place.bookId ? resume.number : "");
   if (!finished) {
-    const number =
-      place.number ?? (resume?.bookId === place.bookId ? resume.number : "");
     return {
       ...series,
       lastReadAt,
@@ -166,13 +140,10 @@ export const withNewestPlace = (
       },
     };
   }
-  // A library already past the finished chapter (it heard of the read first)
-  // keeps its target.
+  // A library already past the finished chapter keeps its target.
   if (resume && resume.bookId !== place.bookId && isAfter(resume, place)) {
     return { ...series, lastReadAt };
   }
-  const number =
-    place.number ?? (resume?.bookId === place.bookId ? resume.number : "");
   return {
     ...series,
     lastReadAt,
@@ -210,17 +181,14 @@ const isPlace = (value: unknown): value is KnownPlace => {
   );
 };
 
-/**
- * The places on disk. `remember` keeps one place per series and account, the
- * newest, and at most `limit` places in all (the oldest go first).
- */
+/** One place per series and account, at most `limit` (oldest dropped). */
 export class KnownPlaces {
   readonly #storage: KeyValueStorage;
   readonly #key: string;
   readonly #limit: number;
   readonly #listeners = new Set<() => void>();
   #cache: KnownPlace[] | undefined;
-  /** Bumped by every change, for useSyncExternalStore. */
+  /** For useSyncExternalStore. */
   version = 0;
 
   constructor(
@@ -245,7 +213,7 @@ export class KnownPlaces {
     return this.#cache;
   }
 
-  /** Records a read; an older one than the series' known place is ignored. */
+  /** A read older than the series' known place is ignored. */
   remember(place: KnownPlace): void {
     const others: KnownPlace[] = [];
     for (const known of this.all()) {

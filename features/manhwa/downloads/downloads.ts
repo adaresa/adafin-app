@@ -1,8 +1,4 @@
-/**
- * The app's offline chapters: one index, one engine, and what the screens call.
- * The engine is wired here to the reading session, the network state, the
- * download settings and the signed-in account.
- */
+/** The offline chapters' index and engine, and what the screens call. */
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { File } from "expo-file-system";
 import { atom } from "jotai";
@@ -47,12 +43,10 @@ import {
 /** A page image can be a few megabytes; allow it more than a JSON request. */
 const PAGE_TIMEOUT_MS = MANHWA_REQUEST_TIMEOUT_MS * 3;
 
-// ---------------------------------------------------------------- settings
-
 export interface DownloadSettings {
-  /** Download on cellular and metered networks (off by default). */
+  /** Cellular and metered networks. */
   allowCellular: boolean;
-  /** Delete a chapter once its finished read has reached the server. */
+  /** Once its finished read has reached the server. */
   deleteAfterReading: boolean;
   /** Pause all. */
   paused: boolean;
@@ -87,14 +81,7 @@ export const setDownloadSettings = (change: Partial<DownloadSettings>) => {
   getDownloadEngine().kick();
 };
 
-// ----------------------------------------------------------------- account
-
-/**
- * The signed-in account's key: the server's ID and the user's. Undefined
- * while signed out, or for a user record without a server ID (then nothing
- * is downloaded, rather than risk a key that changes later and looks like
- * another account).
- */
+/** None without a server ID: a key that changes later is another account. */
 export const ownerOf = (
   user: { Id?: string | null; ServerId?: string | null } | null | undefined,
 ): string | undefined =>
@@ -104,11 +91,8 @@ export const downloadOwnerAtom = atom((get) => ownerOf(get(userAtom)));
 
 export const currentOwner = () => store.get(downloadOwnerAtom);
 
-// ----------------------------------------------------------------- network
-
 let network: NetInfoState | null = null;
 
-/** Kept by `useDownloadsLifecycle` from NetInfo. */
 export const setNetworkState = (state: NetInfoState) => {
   network = state;
 };
@@ -136,8 +120,6 @@ export const downloadBlocker = (): Blocker | undefined => {
   return undefined;
 };
 
-// ------------------------------------------------------------------ engine
-
 export const downloadIndex = new DownloadIndex(
   persistentIndexStore(storage, MANHWA_DOWNLOADS_STORAGE_KEY),
 );
@@ -153,7 +135,7 @@ const abortableSleep = (ms: number, signal: AbortSignal) =>
     signal.addEventListener?.("abort", done);
   });
 
-/** The session and source a request runs on, read when it runs. */
+/** Read when the request runs. */
 const reading = () => {
   const session = store.get(manhwaSessionAtom);
   const source = store.get(manhwaSourceAtom);
@@ -178,7 +160,7 @@ const pagesOutcome = (error: unknown): RequestOutcome => {
   }
 };
 
-/** Fetches the series cover once, for the offline library. Best effort. */
+/** For the offline library; best effort. */
 const saveCover = (record: DownloadRecord) => {
   const session = store.get(manhwaSessionAtom);
   const url = record.coverUrl;
@@ -259,8 +241,6 @@ export const getDownloadEngine = (): DownloadEngine => {
   return engine;
 };
 
-// ------------------------------------------------------------ for screens
-
 export interface SeriesRef {
   id: string;
   title: string;
@@ -282,46 +262,40 @@ const recordFields = (
   ...(chapter.progress ? { serverProgress: chapter.progress } : {}),
 });
 
-/** Queues chapters for the signed-in account; how many were new. */
+const withOwner = <T>(act: (owner: string) => T): T | undefined => {
+  const owner = currentOwner();
+  return owner ? act(owner) : undefined;
+};
+
+/** How many were new. */
 export const enqueueChapters = (
   series: SeriesRef,
   chapters: readonly Chapter[],
-): number => {
-  const owner = currentOwner();
-  if (!owner) return 0;
-  return getDownloadEngine().enqueue(
-    owner,
-    chapters.map((chapter) => recordFields(series, chapter)),
-  );
-};
+): number =>
+  withOwner((owner) =>
+    getDownloadEngine().enqueue(
+      owner,
+      chapters.map((chapter) => recordFields(series, chapter)),
+    ),
+  ) ?? 0;
 
-export const retryDownload = (bookId: string) => {
-  const owner = currentOwner();
-  if (owner) getDownloadEngine().retry(owner, bookId);
-};
+export const retryDownload = (bookId: string) =>
+  withOwner((owner) => getDownloadEngine().retry(owner, bookId));
 
-/** Holds one chapter (Downloads); the queue passes it by. */
 export const pauseDownload = async (bookId: string) => {
-  const owner = currentOwner();
-  if (owner) await getDownloadEngine().pause(owner, bookId);
+  await withOwner((owner) => getDownloadEngine().pause(owner, bookId));
 };
 
-export const resumeDownload = (bookId: string) => {
-  const owner = currentOwner();
-  if (owner) getDownloadEngine().resume(owner, bookId);
-};
+export const resumeDownload = (bookId: string) =>
+  withOwner((owner) => getDownloadEngine().resume(owner, bookId));
 
-export const resumeAllDownloads = () => {
-  const owner = currentOwner();
-  if (owner) getDownloadEngine().resumeAll(owner);
-};
+export const resumeAllDownloads = () =>
+  withOwner((owner) => getDownloadEngine().resumeAll(owner));
 
-export const retryAllDownloads = () => {
-  const owner = currentOwner();
-  if (owner) getDownloadEngine().retryAll(owner);
-};
+export const retryAllDownloads = () =>
+  withOwner((owner) => getDownloadEngine().retryAll(owner));
 
-/** Deletes a chapter, and its series' saved cover with its last chapter. */
+/** The series' saved cover goes with its last chapter. */
 const removeChapter = async (owner: string, bookId: string) => {
   const seriesId = downloadIndex.get(owner, bookId)?.seriesId;
   await getDownloadEngine().remove(owner, bookId);
@@ -336,8 +310,7 @@ const removeChapter = async (owner: string, bookId: string) => {
 };
 
 export const removeDownload = async (bookId: string) => {
-  const owner = currentOwner();
-  if (owner) await removeChapter(owner, bookId);
+  await withOwner((owner) => removeChapter(owner, bookId));
 };
 
 export const removeDownloads = async (
@@ -350,10 +323,7 @@ export const removeDownloads = async (
   }
 };
 
-/**
- * Whether the account has finished a chapter, as far as this device knows:
- * the server said so, or a finished read waits in the progress queue.
- */
+/** The server said so, or a finished read waits in the progress queue. */
 export const isChapterRead = (
   record: DownloadRecord,
   queued: Pick<ProgressEntry, "position" | "pagesCount"> | undefined,
@@ -362,12 +332,7 @@ export const isChapterRead = (
     ? queued.position >= queued.pagesCount
     : record.serverProgress?.completed === true;
 
-/**
- * What the server's chapter list says about this account's downloads of a
- * series: new numbers, progress, and editions that changed. A changed
- * edition downloads again by itself on Wi-Fi; the old copy stays readable
- * until the new one is complete.
- */
+/** A changed edition downloads again on Wi-Fi; the old copy stays readable. */
 export const reconcileSeries = (
   seriesId: string,
   chapters: readonly Chapter[],
@@ -402,11 +367,7 @@ export const reconcileSeries = (
   }
 };
 
-/**
- * A finished read reached the server: remember it for offline display, and
- * delete the chapter when the user asked for that. A 409 counts as reached:
- * the server already holds a newer read.
- */
+/** A 409 counts as reached: the server already holds a newer read. */
 export const onReadSettled = (
   entry: ProgressEntry,
   outcome: "saved" | "conflict" | "rejected" | "gone" | "forbidden",
@@ -435,11 +396,7 @@ export const onReadSettled = (
   }
 };
 
-/**
- * Once after the storage migration that dropped the bridge's downloads from
- * the index: their files go too. Tried again at each sign-in until the store
- * is gone.
- */
+/** The bridge's downloads left the index in a migration; their files go too. */
 const purgeDroppedDownloads = () => {
   if (!storage.getBoolean(MANHWA_DOWNLOADS_PURGE_STORAGE_KEY)) return;
   if (expoChapterFiles.removeAll()) {
@@ -448,10 +405,7 @@ const purgeDroppedDownloads = () => {
   }
 };
 
-/**
- * Another account signed in: the previous account's chapters are deleted,
- * so no other account can ever read them.
- */
+/** So no other account can ever read them. */
 export const purgeOtherAccounts = (owner: string) => {
   purgeDroppedDownloads();
   const others = downloadIndex.othersThan(owner);
@@ -471,15 +425,10 @@ export const purgeOtherAccounts = (owner: string) => {
   }
 };
 
-/** Free space after the margin, for "Not enough space". */
 export const hasSpaceFor = (bytes: number): boolean =>
   expoChapterFiles.freeBytes() >= bytes + MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES;
 
-/**
- * The size of chapters before they are queued, summed from their image
- * lists (from the tiles' pixels). Chapters whose list did not load
- * count in `unknown`.
- */
+/** From the image lists; a list that did not load counts in `unknown`. */
 export const estimateChapters = async (
   chapters: readonly Chapter[],
 ): Promise<{ bytes: number; unknown: number }> => {
@@ -499,10 +448,7 @@ export const estimateChapters = async (
   return { bytes, unknown };
 };
 
-/**
- * A series as the offline screens show it, from its downloaded chapters:
- * the title and cover saved with them, counts of what is on this device.
- */
+/** From its downloaded chapters: counts are of what is on this device. */
 export const offlineSeries = (
   records: readonly DownloadRecord[],
   seriesId: string,
@@ -528,11 +474,8 @@ export const offlineSeries = (
   };
 };
 
-/** The saved cover of a series, for the offline library. */
-export const savedCoverUri = (seriesId: string): string | undefined => {
-  const owner = currentOwner();
-  return owner ? expoChapterFiles.savedCoverUri(owner, seriesId) : undefined;
-};
+export const savedCoverUri = (seriesId: string): string | undefined =>
+  withOwner((owner) => expoChapterFiles.savedCoverUri(owner, seriesId));
 
 /** First NetInfo read, so the blocker is right before the first event. */
 export const refreshNetworkState = async () => {

@@ -1,7 +1,3 @@
-/**
- * How one queued read reaches the server, answered with the status the queue
- * reads (`classifyProgressResult`).
- */
 import {
   ManhwaHttpError,
   ManhwaUnavailableError,
@@ -21,13 +17,9 @@ const failure = (error: unknown): ProgressSendResult => {
   return { kind: "no_session" };
 };
 
-/** Jellyfin's ticks per page: `PlaybackPositionTicks = page × 10000`. */
 export const TICKS_PER_PAGE = 10_000;
 
-/**
- * Jellyfin writes times with seven fractional digits and sometimes without a
- * zone; both read as UTC milliseconds here. NaN when unreadable.
- */
+/** Jellyfin writes seven fractional digits and sometimes no zone (UTC). */
 export const jellyfinTime = (value: unknown): number => {
   if (typeof value !== "string" || !value) return Number.NaN;
   const trimmed = value.replace(/(\.\d{3})\d+/, "$1");
@@ -35,12 +27,7 @@ export const jellyfinTime = (value: unknown): number => {
   return Date.parse(zoned);
 };
 
-/**
- * The body of `POST /UserItems/{id}/UserData` for a read: the 0-based page
- * in ticks and the read's own time; a finished chapter is `Played` at 0.
- * `Played` is left out otherwise, so re-reading a finished chapter keeps it
- * finished.
- */
+/** `Played` is left out mid-chapter, so a re-read keeps a chapter finished. */
 export const userDataBody = (entry: ProgressEntry) =>
   entry.position >= entry.pagesCount
     ? {
@@ -55,9 +42,8 @@ export const userDataBody = (entry: ProgressEntry) =>
       };
 
 /**
- * The chapter's own Jellyfin user data, as Jellyfin's web reader keeps it.
- * Jellyfin keeps whatever it is sent, so the newer read wins here: a read
- * older than the server's `LastPlayedDate` is not sent and counts as a 409.
+ * Jellyfin keeps whatever it is sent, so a read older than the server's
+ * `LastPlayedDate` is not sent and counts as a 409.
  */
 export const userDataProgressSender =
   (request: Request, jellyfinUrl: string) =>

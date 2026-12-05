@@ -12,10 +12,7 @@ export interface JobRate {
   secondsLeft?: number;
 }
 
-/**
- * The smoothed speed of every running job, and their sum for the header.
- * Only downloading jobs have one: a queued, paused or waiting job shows none.
- */
+/** Only downloading jobs have a speed. */
 export const useDownloadRates = (jobs: readonly HubJob[]) => {
   const running = useMemo(
     () => jobs.filter((job) => job.state === "downloading" && job.bytes),
@@ -23,7 +20,6 @@ export const useDownloadRates = (jobs: readonly HubJob[]) => {
   );
   const [now, setNow] = useState(() => Date.now());
 
-  // Each new count is a sample; the meter keeps only running jobs.
   useEffect(() => {
     const at = Date.now();
     for (const job of running) {
@@ -53,6 +49,5 @@ export const useDownloadRates = (jobs: readonly HubJob[]) => {
       total += speed;
     }
     return { rates, total: rates.size > 0 ? total : undefined };
-    // `running` re-renders the figure with new samples, `now` between them.
   }, [running, now]);
 };

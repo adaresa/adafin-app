@@ -1,12 +1,5 @@
-/**
- * Live values a screen needs only while it is on screen (M15).
- *
- * Why it exists: tab screens stay mounted. The Downloads hub follows every
- * video progress event (twice a second) and every page a chapter download
- * writes; on a tab in the background each of those re-rendered the whole
- * Downloads screen. Unfocused, these hooks hold the last value and drop the
- * updates; focused again, they read the current one at once.
- */
+// Tab screens stay mounted: unfocused, these hold the last value and drop
+// updates; focused, they read the current one.
 import { useIsFocused } from "expo-router";
 import { type Atom, useStore } from "jotai";
 import { useCallback, useRef, useSyncExternalStore } from "react";
@@ -31,7 +24,6 @@ export const useSnapshotWhileFocused = <T>(
   return value;
 };
 
-/** An atom's value, held while the screen is away. */
 export const useAtomValueWhileFocused = <T>(anAtom: Atom<T>): T => {
   const store = useStore();
   const subscribe = useCallback(

@@ -14,26 +14,17 @@ import { sizes } from "@/design/space";
 import { sliderPage } from "./chromeLayout";
 
 const THUMB = 16;
-/** The thumb's overhang at either end of the track. */
 const INSET = THUMB / 2;
-/** Room for "999" in tabular figures beside the track. */
+/** Room for "999" in tabular figures. */
 const LABEL_MIN_WIDTH = 26;
 
 export interface PageSliderProps {
-  /** The page on screen, 1-based. */
   position: number;
   count: number;
-  /** A page was picked: the strip goes there. */
   onSeek: (page: number) => void;
 }
 
-/**
- * The page slider of the reader's bottom bar (mockup A): the page, a 3 pt
- * track with the accent fill and a white thumb, the page count. Dragging
- * shows the page under the finger and ticks once per page (brief §5.4); the
- * strip jumps when the finger lifts, so a drag across 60 pages loads one.
- * VoiceOver adjusts it a page at a step and reads "Page 14 of 63".
- */
+/** The strip jumps only when the finger lifts: a long drag loads one page. */
 export function PageSlider({ position, count, onSeek }: PageSliderProps) {
   const { t } = useTranslation();
   const tick = useTideHaptic("select");
@@ -97,8 +88,7 @@ export function PageSlider({ position, count, onSeek }: PageSliderProps) {
         onMoveShouldSetResponder={() => count > 1}
         onResponderTerminationRequest={() => false}
         onResponderGrant={(event) => {
-          // Touches land on the track's children too; the page is read
-          // from the screen position against the track's own left edge.
+          // Touches land on the track's children too: measure from its edge.
           const { pageX, locationX } = event.nativeEvent;
           origin.current = pageX - locationX;
           last.current = null;
@@ -164,8 +154,7 @@ const styles = StyleSheet.create({
     height: THUMB,
     borderRadius: THUMB / 2,
     backgroundColor: "#FFFFFF",
-    // A dark edge keeps the thumb's shape on a light bar under Reduce
-    // Transparency and on a bright page through the glass.
+    // Keeps its shape on a light bar or a bright page through the glass.
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(0, 0, 0, 0.35)",
   },

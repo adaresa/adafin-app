@@ -1,9 +1,4 @@
-/**
- * Video downloads that failed, kept for Retry. The video engine shows a
- * failure for a few seconds and forgets it, with its record and files gone;
- * the hub notes what the start needs before the job leaves, so Downloads can
- * show it as failed until the user retries or removes it.
- */
+// Failed video downloads kept for Retry: the engine forgets them in seconds.
 import type {
   BaseItemDto,
   MediaSourceInfo,
@@ -48,10 +43,7 @@ const write = (next: FailedVideoEntry[]) => {
   for (const listener of listeners) listener();
 };
 
-/**
- * Starts a failed download again through `startAgain`; one that cannot start
- * (no stream, no space, an error) shows as failed again.
- */
+/** One that cannot start (no stream, no space, an error) fails again. */
 export const retryFailedVideo = async (
   entry: FailedVideoEntry,
   startAgain: (entry: FailedVideoEntry) => Promise<string>,
@@ -82,7 +74,6 @@ export const failedVideos = {
   get(itemId: string) {
     return entries.find((entry) => entry.itemId === itemId);
   },
-  /** Notes a job the engine reported failed. */
   add(process: JobStatus) {
     const entry: FailedVideoEntry = {
       itemId: process.id,
@@ -96,7 +87,6 @@ export const failedVideos = {
     };
     write([...entries.filter((e) => e.itemId !== process.id), entry]);
   },
-  /** Puts an entry back, as it was (a retry that could not start). */
   put(entry: FailedVideoEntry) {
     write([...entries.filter((e) => e.itemId !== entry.itemId), entry]);
   },
@@ -104,10 +94,7 @@ export const failedVideos = {
     if (!entries.some((entry) => entry.itemId === itemId)) return;
     write(entries.filter((entry) => entry.itemId !== itemId));
   },
-  /**
-   * Failures from `since` on were the network going away under them, not the
-   * download: they wait for `kind` instead of showing as failed.
-   */
+  /** Failures since `since` were the network going; they wait for `kind`. */
   markWaiting(kind: "wifi" | "network", since: number) {
     let changed = false;
     const next = entries.map((entry) => {
@@ -117,11 +104,9 @@ export const failedVideos = {
     });
     if (changed) write(next);
   },
-  /** Those waiting for the network, for a retry once it allows them. */
   waiting(): FailedVideoEntry[] {
     return entries.filter((entry) => entry.waitsFor);
   },
-  /** Forgets failures of items that are downloading or downloaded again. */
   prune(isBack: (itemId: string) => boolean) {
     const next = entries.filter((entry) => !isBack(entry.itemId));
     if (next.length !== entries.length) write(next);

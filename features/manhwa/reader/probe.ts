@@ -1,9 +1,5 @@
-/**
- * Why a page image failed. The native image loader only says that it failed,
- * so the reader asks the server once more through the session, which tells a
- * lost session from an outage, a changed chapter and a refused one. Only
- * failed pages are probed.
- */
+// The native image loader only says a page failed, so the reader asks the
+// server once more through the session to learn why.
 import {
   ManhwaAccessError,
   ManhwaHttpError,
@@ -11,18 +7,15 @@ import {
 } from "@/features/manhwa/session/transport";
 
 export type PageFailure =
-  /** Worth another try: an outage, a network error, or nothing wrong now. */
   | { kind: "retry"; retryAfterMs?: number }
   /** No usable session; the reader shows the access state instead. */
   | { kind: "session" }
-  /** 404: the book was removed or re-analysed on the server. */
+  /** 404: removed or re-analysed on the server. */
   | { kind: "chapter_changed" }
-  /** 403: the reading service refuses this title. */
   | { kind: "no_access" }
-  /** 422: the server cannot read this chapter's file. */
   | { kind: "unreadable" };
 
-/** A failure that ends the chapter rather than one page. */
+/** Ends the chapter rather than one page. */
 export type ChapterFailure = "chapter_changed" | "no_access" | "unreadable";
 
 export const isChapterFailure = (
@@ -54,10 +47,7 @@ export const classifyPageError = (error: unknown): PageFailure => {
 
 type Request = (url: string, init: RequestInit) => Promise<Response>;
 
-/**
- * Asks for the page again, whole: the plugin answers GET only, and a tile is
- * a few hundred kilobytes, asked again only after it failed.
- */
+/** A whole GET: the plugin answers GET only, and a tile is small. */
 export const probePage = async (
   request: Request,
   url: string,

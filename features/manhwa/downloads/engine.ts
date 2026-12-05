@@ -1,21 +1,10 @@
 /**
- * Downloads queued chapters page by page, through the same `/manhwa/*` gate
- * and session as the reader. No server endpoint of its own.
- *
- * - One chapter at a time, oldest queued first; within it, up to the
- *   server's `maxConcurrentRequests` pages at once, each through the shared
- *   limiter at its lowest priority, so the reader always goes first.
- * - Pages land in the chapter's partial folder; a page already there is
- *   skipped, so a paused, killed or failed chapter resumes where it stopped.
- *   Every page must be a non-empty image; the chapter is committed (manifest,
- *   then one rename) only when every page is.
- * - Network errors and 5xx are retried with the reader's budget (about two
- *   minutes); a 401 renews the session once; 403 and 404 fail the chapter
- *   with the reason shown and a Retry. When the network, the Wi-Fi rule, the
- *   session or the user's Pause stops it, the chapter goes back to the queue
- *   instead (`Blocker`), and starts again when kicked.
- * - Everything the engine touches comes through `EngineDeps`, so it runs in
- *   tests without a device.
+ * Downloads queued chapters through the reader's session and limiter, at the
+ * lowest priority so the reader goes first. One chapter at a time, oldest
+ * queued first, up to the server's `maxConcurrentRequests` pages at once.
+ * Pages already in the partial folder are skipped, so a stopped chapter
+ * resumes; it is committed (manifest, then one rename) only when every page is
+ * a non-empty image. A `Blocker` sends the chapter back to the queue.
  */
 import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/constants/Manhwa";
 import {
@@ -33,19 +22,15 @@ import type {
 } from "./downloadIndex";
 import { buildManifest, pageFileName } from "./manifest";
 
-/** Why the queue is not running now. */
 export type Blocker =
   | "signed_out"
-  /** No network. */
   | "offline"
   /** On cellular (or a metered network) and cellular downloads are off. */
   | "wifi_only"
   /** No ready reading session (still connecting, or refused). */
   | "no_session"
-  /** The user paused all downloads. */
   | "paused";
 
-/** What one failed request means for the download. */
 export type RequestOutcome =
   | { kind: "retry"; retryAfterMs?: number; invalid?: boolean }
   | { kind: "renew" }
@@ -64,26 +49,22 @@ export interface EngineDeps {
     | "removePartial"
     | "freeBytes"
   >;
-  /** The signed-in account, or undefined when signed out. */
   owner(): string | undefined;
   blocker(): Blocker | undefined;
-  /** The chapter's page list from the server. */
   fetchPages(bookId: string, signal: AbortSignal): Promise<ReaderPage[]>;
-  /** Downloads one page to a file. Rejects on any non-2xx answer. */
+  /** Rejects on any non-2xx answer. */
   downloadPage(url: string, uri: string, signal: AbortSignal): Promise<void>;
-  /** After a 401: lets the session renew itself; true when a retry may pass. */
+  /** After a 401; true when a retry may pass. */
   renewSession(url: string): Promise<boolean>;
   classifyPagesError(error: unknown): RequestOutcome;
   classifyPageError(error: unknown): RequestOutcome;
-  /** Where the chapter's image list is asked for (checked after a 401). */
   pagesUrl(bookId: string): string;
-  /** Where one image of the chapter's list is fetched. */
   pageUrl(bookId: string, page: ReaderPage): string;
-  /** Pages downloaded at once: the server's request budget. */
+  /** The server's request budget. */
   concurrency(): number;
   sleep(ms: number, signal: AbortSignal): Promise<void>;
   now(): Date;
-  /** Told once a chapter is committed (the series cover is fetched then). */
+  /** The series cover is fetched then. */
   onCommitted?(record: DownloadRecord): void;
   spaceMarginBytes?: number;
 }
@@ -91,11 +72,7 @@ export interface EngineDeps {
 export interface DownloadProgress {
   done: number;
   total: number;
-  /**
-   * Bytes of the pages done and of all of them, from the page list's sizes
-   * (Downloads' speed). Absent while the list has not loaded, or when the
-   * server gives no size for a page.
-   */
+  /** From the page list's sizes; absent until it loads or a page has none. */
   bytes?: { done: number; total: number };
 }
 
@@ -105,33 +82,30 @@ class JobFailure extends Error {
   }
 }
 
-/** Something outside the chapter stopped it; it goes back to the queue. */
 class JobPaused extends Error {}
 
 class InvalidPage extends Error {}
 
 const PAUSE = "pause";
 const CANCEL = "cancel";
-/** One chapter held by the user: it stays out of the queue until resumed. */
+/** Held by the user: out of the queue until resumed. */
 const HOLD = "hold";
 
 const abortError = (signal: AbortSignal) =>
   signal.reason instanceof Error ? signal.reason : new Error("Aborted");
 
-/** Status code from an expo-file-system download rejection, if it names one. */
+/** expo-file-system names the status only in the rejection's message. */
 export const downloadErrorStatus = (error: unknown): number | undefined => {
   const message = error instanceof Error ? error.message : String(error);
   const match = /(?:status:?|HTTP)\s*(\d{3})/i.exec(message);
   return match ? Number(match[1]) : undefined;
 };
 
-/** A page download's rejection: by status where it names one. */
 export const classifyStatus = (status: number | undefined): RequestOutcome => {
   if (status === 401) return { kind: "renew" };
   if (status === 403) return { kind: "fail", reason: "forbidden" };
   if (status === 404 || status === 410) return { kind: "fail", reason: "gone" };
-  // The server cannot read the chapter (chapter_unreadable): asking
-  // again gets the same answer.
+  // chapter_unreadable: asking again gets the same answer.
   if (status === 422) return { kind: "fail", reason: "failed" };
   // Network errors, timeouts, 408, 429 and 5xx: worth another try.
   return { kind: "retry" };
@@ -162,12 +136,11 @@ export class DownloadEngine {
     this.#recover();
   }
 
-  /** Bumped by progress and blocker changes, for useSyncExternalStore. */
+  /** For useSyncExternalStore. */
   get version() {
     return this.#version;
   }
 
-  /** Why the queue is waiting, when it is. */
   get blocker(): Blocker | undefined {
     return this.#blocker;
   }
@@ -183,12 +156,7 @@ export class DownloadEngine {
     return this.#progress.get(keyOf(owner, bookId));
   }
 
-  /**
-   * Queues chapters of the signed-in account, in the order given. A chapter
-   * already queued, downloading or downloaded (and current) is left alone; a
-   * failed one is queued again; a stale one downloads its new edition while
-   * the old copy stays readable.
-   */
+  /** A stale chapter downloads its new edition; the old copy stays readable. */
   enqueue(
     owner: string,
     chapters: readonly Omit<DownloadRecord, "owner">[],
@@ -228,7 +196,6 @@ export class DownloadEngine {
     return queued;
   }
 
-  /** A failed chapter back in the queue, at its end. */
   retry(owner: string, bookId: string) {
     this.#setJob(owner, bookId, (job) =>
       job?.state === "failed"
@@ -242,11 +209,7 @@ export class DownloadEngine {
     this.kick();
   }
 
-  /**
-   * Holds one chapter: a running one stops (its pages so far stay) and a
-   * queued one is passed by, until `resume`. A failed or finished chapter
-   * has nothing to hold.
-   */
+  /** A running chapter stops and keeps its pages; a queued one is passed by. */
   async pause(owner: string, bookId: string): Promise<void> {
     const running = this.#running;
     if (running?.key === keyOf(owner, bookId)) {
@@ -260,7 +223,7 @@ export class DownloadEngine {
     this.kick();
   }
 
-  /** A held chapter back in the queue, in its old place. */
+  /** Back in the queue, in its old place. */
   resume(owner: string, bookId: string) {
     this.#setJob(owner, bookId, (job) =>
       job?.state === "paused" ? { ...job, state: "queued" } : job,
@@ -268,34 +231,25 @@ export class DownloadEngine {
     this.kick();
   }
 
-  /** Every held chapter of the account back in the queue. */
   resumeAll(owner: string) {
     for (const record of this.#deps.index.forOwner(owner)) {
       if (record.job?.state === "paused") this.resume(owner, record.bookId);
     }
   }
 
-  /** Every failed chapter of the account back in the queue. */
   retryAll(owner: string) {
     for (const record of this.#deps.index.forOwner(owner)) {
       if (record.job?.state === "failed") this.retry(owner, record.bookId);
     }
   }
 
-  /**
-   * Stops a chapter's download if it runs and deletes the chapter: its copy,
-   * its partial pages and its record.
-   */
   async remove(owner: string, bookId: string): Promise<void> {
     await this.#cancel(owner, bookId);
     this.#deps.files.remove(owner, bookId);
     this.#deps.index.remove(owner, bookId);
   }
 
-  /**
-   * Stops the running chapter and puts it back in the queue; for Pause all,
-   * sign-out and an account switch. Kick to start again.
-   */
+  /** Puts the running chapter back in the queue; kick to start again. */
   async stop(): Promise<void> {
     const running = this.#running;
     if (!running) return;
@@ -303,7 +257,6 @@ export class DownloadEngine {
     await running.settled;
   }
 
-  /** Starts the queue when it can run and is not running already. */
   kick() {
     void this.#pump();
   }
@@ -316,7 +269,7 @@ export class DownloadEngine {
     }
   }
 
-  /** The app was killed mid-download: those chapters are queued again. */
+  /** Chapters a killed app left downloading are queued again. */
   #recover() {
     for (const record of this.#deps.index.all()) {
       if (record.job?.state === "downloading") {
@@ -386,8 +339,6 @@ export class DownloadEngine {
           // A blocker only matters while something waits.
           this.#setBlocker(next ? blocker : undefined);
           if (!owner || !next || blocker) break;
-          // A stopped chapter is back in the queue; the next turn shows what
-          // stopped it (the blocker) or goes on with the queue (a removal).
           await this.#start(owner, next);
         }
       } while (this.#again);
@@ -440,8 +391,7 @@ export class DownloadEngine {
       );
       if (pages.length === 0) throw new JobFailure("gone");
 
-      // Tiles belong to one version of the chapter: tiles left from
-      // another (the file was replaced while this one waited) are dropped.
+      // Tiles of another version (the file was replaced meanwhile) go.
       const version = pages[0]?.version;
       if (deps.index.get(owner, bookId)?.job?.version !== version) {
         deps.files.removePartial(owner, bookId);
@@ -521,8 +471,7 @@ export class DownloadEngine {
       return "next";
     } catch (error) {
       if (signal.aborted) {
-        // Cancelled: `remove` deletes the record. Paused: back to the queue.
-        // Held: out of it until resumed.
+        // Cancelled: `remove` deletes the record.
         const why = (signal.reason as Error | undefined)?.message;
         if (why === PAUSE || why === HOLD) {
           this.#setJob(owner, bookId, (job) =>
@@ -545,10 +494,7 @@ export class DownloadEngine {
     }
   }
 
-  /**
-   * The pages, `concurrency()` at a time. The first page that fails for good
-   * stops the others, and its reason is the chapter's.
-   */
+  /** The first page that fails for good stops the others; its reason wins. */
   async #downloadPages(
     owner: string,
     bookId: string,
@@ -609,7 +555,7 @@ export class DownloadEngine {
     if (firstError !== undefined) throw firstError;
   }
 
-  /** One request with the download's retry rules. */
+  /** Network errors and 5xx retry on the reader's budget; a 401 renews once. */
   async #withRetry<T>(
     signal: AbortSignal,
     attempt: () => Promise<T>,
@@ -634,8 +580,7 @@ export class DownloadEngine {
           if (deps.blocker()) throw new JobPaused();
           throw new JobFailure("failed");
         }
-        // Lost the network, Wi-Fi or the session meanwhile: wait for it
-        // rather than spending the retries.
+        // Blocked meanwhile: wait for it rather than spend the retries.
         if (deps.blocker()) throw new JobPaused();
         const delay = pageRetryDelay(tries);
         tries += 1;

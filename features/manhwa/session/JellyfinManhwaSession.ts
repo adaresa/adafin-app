@@ -1,14 +1,5 @@
-/**
- * The manhwa transport: the Adafin plugin's routes and Jellyfin's own, with
- * the Jellyfin sign-in the rest of the app uses. With a token, access is
- * ready once `hasAccess` says this profile has something to read; a profile
- * with nothing (no Books library of its own) is `not_enabled`, and Read is
- * hidden for it, as the bridge's refusal hid it.
- *
- * A 401 is not renewed here: it means the Jellyfin token is gone, which the
- * app's Jellyfin sign-out handling deals with. 502/503/504 and network errors
- * are "temporarily unavailable".
- */
+// The manhwa transport over the app's Jellyfin sign-in. A 401 is not renewed
+// here: the Jellyfin token is gone, and the app's sign-out handling decides.
 import type { Limiter } from "./limiter";
 import {
   type FetchLike,
@@ -24,14 +15,13 @@ import {
 } from "./transport";
 
 export interface JellyfinManhwaSessionOptions {
-  /** Jellyfin's `Authorization` header value, read for every request. */
+  /** Read for every request. */
   authorization: () => string | undefined;
   limiter: Limiter;
   fetch?: FetchLike;
-  /** Gateway headers configured for the URL's server, if any. */
   gatewayHeaders?: (url: string) => Record<string, string> | undefined;
   onAccess?: (access: ManhwaAccess) => void;
-  /** Whether this profile has anything to read; without it, a token is enough. */
+  /** False makes the profile `not_enabled`; without it, a token is enough. */
   hasAccess?: (session: ManhwaTransport) => Promise<boolean>;
 }
 
@@ -56,7 +46,7 @@ export class JellyfinManhwaSession implements ManhwaTransport {
     return this.#generation;
   }
 
-  /** Refused without a token; else what `hasAccess` says. Calls share one check. */
+  /** Calls share one check. */
   exchange(): Promise<ManhwaAccess> {
     if (this.#disposed) return Promise.resolve(this.#access);
     if (!this.#options.authorization()) {

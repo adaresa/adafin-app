@@ -11,17 +11,12 @@ import type { FetchToCache } from "./pageLoader";
 import { positionOfPage } from "./pages";
 import { type ChapterPagesContext, chapterPagesQuery } from "./queries";
 
-/**
- * Fetches a page image into the disk cache with the reading session's
- * headers; false without a session or when the fetch failed. The reader's
- * pages and the prefetches before it all go this way.
- */
+/** Disk only: a prefetched page is not decoded until it is drawn. */
 export const pageToDiskCache =
   (session: ManhwaTransport | null | undefined): FetchToCache =>
   async (url) => {
     const headers = session?.imageHeaders(url);
     if (!headers) return false;
-    // Disk only: a prefetched page is not decoded until it is drawn.
     const done = perfRequest("page", url);
     const cached = await ExpoImage.prefetch(url, {
       cachePolicy: "disk",
@@ -31,7 +26,6 @@ export const pageToDiskCache =
     return cached;
   };
 
-/** A connection worth a prefetch: up, and not metered. */
 export const prefetchAllowed = async (): Promise<boolean> => {
   const network = await NetInfo.fetch();
   const details = network.details as { isConnectionExpensive?: boolean } | null;
@@ -39,10 +33,8 @@ export const prefetchAllowed = async (): Promise<boolean> => {
 };
 
 /**
- * Loads what a chapter opens on before it is opened: its image list, then
- * the first image of the page it opens at (`page`, 1-based), into the disk cache through the shared request budget at
- * normal priority, so a page the reader already shows still goes first.
- * Never throws; an abort drops the image while it still waits for a slot.
+ * The chapter's image list, then the first image of `page`, at normal
+ * priority so a page the reader shows still goes first. Never throws.
  */
 export const prefetchChapterStart = async ({
   queryClient,
@@ -77,11 +69,7 @@ export const prefetchChapterStart = async ({
     .catch(() => undefined);
 };
 
-/**
- * The series page's prefetch of what its Read button opens, while the
- * connection is cheap. A downloaded chapter, or a page offline, passes
- * nothing. Leaving the page drops the image if it still waits for a slot.
- */
+/** The series page's prefetch of what its Read button opens. */
 export const usePrefetchChapterStart = (
   target: { bookId: string; page?: number } | undefined,
   enabled: boolean,

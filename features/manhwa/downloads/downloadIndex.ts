@@ -1,57 +1,32 @@
 /**
- * The index of offline chapters: which chapters each account has downloaded
- * or queued, kept in MMKV beside the files.
- *
- * - Every record belongs to one account, its `owner`: the Jellyfin server's
- *   ID and the user's ID. The server's ID, not its URL, so switching between
- *   a home and a remote address of the same server never looks like another
- *   account.
- * - Only the signed-in account's records are ever shown or read. Signed out,
- *   nothing is; the same account signing in again sees its chapters again;
- *   another account signing in deletes them (`useDownloadsLifecycle`).
- * - A record holds the job (queued, downloading, failed) and the committed
- *   copy on disk, either or both: a chapter whose server edition changed keeps
- *   its old copy readable while the new one downloads.
- *
- * Live page counts of the running download are not written here on every
- * page; the engine keeps them in memory.
+ * The offline chapters index, in MMKV. Each record's `owner` is the server's ID
+ * (not its URL, so a home and a remote address are one account) and the user's
+ * ID; only the signed-in account's records are ever shown or read. A record
+ * holds a job, a committed copy, or both while a new edition downloads.
  */
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 
 export type FailReason =
-  /** 403: the reading service refuses this title. */
   | "forbidden"
-  /** 404: the chapter was removed or re-analysed. */
   | "gone"
-  /** Not enough free space for the chapter plus the margin. */
   | "no_space"
-  /** The server stayed unavailable through every retry. */
   | "unavailable"
   /** A page arrived that is not an image, again and again. */
   | "invalid"
   | "failed";
 
 export interface DownloadJob {
-  /**
-   * `paused`: the user held this one chapter (Downloads); the queue passes it
-   * by until it is resumed. Pause all is a blocker instead.
-   */
+  /** `paused` holds one chapter; Pause all is a blocker instead. */
   state: "queued" | "downloading" | "failed" | "paused";
   reason?: FailReason;
-  /** When it was queued; the queue runs oldest first. */
   queuedAt: string;
-  /**
-   * The chapter version the partial folder's tiles belong to. Tiles of
-   * another version are discarded, never mixed into this one.
-   */
+  /** The version the partial folder's tiles belong to. */
   version?: string;
 }
 
-/** The chapter as committed to disk. */
 export interface ChapterCopy {
   pagesCount: number;
-  /** The chapter version of the tiles on disk, to spot a new edition. */
   version?: string;
   sizeBytes: number;
   downloadedAt: string;
@@ -68,7 +43,7 @@ export interface DownloadRecord {
   bookId: string;
   seriesId: string;
   seriesTitle: string;
-  /** The series cover on the server, saved beside the chapters once. */
+  /** Saved beside the chapters once. */
   coverUrl?: string;
   number: string;
   numberSort: number;
@@ -77,16 +52,11 @@ export interface DownloadRecord {
   version?: string;
   job?: DownloadJob;
   copy?: ChapterCopy;
-  /** The copy is an older edition than the server's. */
   stale?: boolean;
-  /**
-   * The server's reading progress as last seen online, so the chapter list
-   * and the reader know where the account was while offline.
-   */
+  /** As last seen online, for the chapter list and the reader offline. */
   serverProgress?: ServerProgress;
 }
 
-/** The account downloads belong to. */
 export const ownerKey = (serverId: string, userId: string): string =>
   `${serverId}|${userId}`;
 
@@ -151,7 +121,7 @@ export class DownloadIndex {
     }
   }
 
-  /** Bumped by every change, for useSyncExternalStore. */
+  /** For useSyncExternalStore. */
   get version() {
     return this.#version;
   }
@@ -172,7 +142,6 @@ export class DownloadIndex {
     return [...this.#records.values()];
   }
 
-  /** One account's records; nothing for no account. */
   forOwner(owner: string | undefined): DownloadRecord[] {
     if (!owner) return [];
     return [...this.#records.values()].filter(
@@ -180,18 +149,13 @@ export class DownloadIndex {
     );
   }
 
-  /** Records of every account except `owner`. */
   othersThan(owner: string): DownloadRecord[] {
     return [...this.#records.values()].filter(
       (record) => record.owner !== owner,
     );
   }
 
-  /**
-   * Changes one record. `change` gets the current record (or undefined) and
-   * returns the new one, or undefined to remove it. A record with neither a
-   * job nor a copy is removed: there is nothing left to show.
-   */
+  /** A record with no job and no copy is removed. */
   update(
     owner: string,
     bookId: string,
@@ -222,14 +186,12 @@ export class DownloadIndex {
   }
 }
 
-/** What a chapter row shows for its download. */
 export type DownloadStatus =
   | "none"
   | "queued"
   | "downloading"
   | "failed"
   | "complete"
-  /** Downloaded, but the server has a newer edition. */
   | "stale";
 
 export const downloadStatus = (
@@ -237,8 +199,7 @@ export const downloadStatus = (
 ): DownloadStatus => {
   if (!record) return "none";
   if (record.job?.state === "downloading") return "downloading";
-  // A held chapter waits like a queued one wherever a chapter row shows it;
-  // the Downloads queue tells the two apart.
+  // Only the Downloads queue tells a held chapter from a queued one.
   if (record.job?.state === "queued" || record.job?.state === "paused") {
     return "queued";
   }
@@ -247,16 +208,10 @@ export const downloadStatus = (
   return "none";
 };
 
-/** The copy on disk is an older edition than the server's chapter. */
 const isStale = (copy: ChapterCopy | undefined, chapter: Chapter) =>
   Boolean(copy?.version && chapter.version && copy.version !== chapter.version);
 
-/**
- * What the server's chapter list says about a downloaded chapter: its
- * current number, page count and version, its reading progress, and
- * whether the copy on disk is an older edition. Undefined when nothing
- * changes. A list without page counts keeps the count already known.
- */
+/** Undefined if nothing changes; a list without counts keeps the known one. */
 export const reconcileRecord = (
   record: DownloadRecord,
   chapter: Chapter,
@@ -277,7 +232,6 @@ export const reconcileRecord = (
   return JSON.stringify(next) === JSON.stringify(record) ? undefined : next;
 };
 
-/** A series' downloaded chapters as the chapter list shows them offline. */
 export const offlineChapters = (
   records: readonly DownloadRecord[],
   seriesId: string,
@@ -297,14 +251,12 @@ export const offlineChapters = (
 export interface SeriesDownloads {
   seriesId: string;
   title: string;
-  /** Chapters with a copy on disk. */
   downloaded: number;
-  /** Chapters queued, downloading or failed. */
+  /** Queued, downloading or failed. */
   pending: number;
   sizeBytes: number;
 }
 
-/** Downloads grouped by series, by title. */
 export const seriesDownloads = (
   records: readonly DownloadRecord[],
 ): SeriesDownloads[] => {

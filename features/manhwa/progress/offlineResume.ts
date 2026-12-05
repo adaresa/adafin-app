@@ -1,18 +1,12 @@
-/**
- * Where a series resumes offline (M14, the M12 leftover): the downloaded
- * series has no library entry, so it had no resume target and its page said
- * "Start reading" even mid-chapter. It now resumes from what the device
- * knows: the newest place the reader kept (`knownPlaces`, queued reads
- * included) and the server's progress each downloaded chapter carried when
- * it was last seen online. Pure, pinned by `offlineResume.test.ts`.
- */
+// Where a downloaded series resumes offline, where it has no library entry:
+// from the newest place the device kept or the server progress its chapters
+// carried when last seen online.
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { KnownPlace } from "./knownPlaces";
 
 interface Read {
   bookId: string;
-  /** Where the chapter sits in the series; undefined when unknown. */
   numberSort?: number;
   number?: string;
   page: number;
@@ -33,7 +27,7 @@ const sortOf = (number: string | undefined): number | undefined => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-/** Every dated read the device knows of for the series, newest first. */
+/** Newest first. */
 const knownReads = (
   chapters: readonly Chapter[],
   place: KnownPlace | undefined,
@@ -69,18 +63,9 @@ const knownReads = (
 };
 
 /**
- * `series` (built from the downloads, so with no resume target) as the
- * device's newest read has it, among `chapters` (the downloaded ones):
- *
- * - a chapter in progress that is downloaded resumes at its page;
- * - a finished chapter (downloaded or since deleted after reading) moves on
- *   to the next downloaded chapter, at its own page if it was started;
- * - with nothing downloaded after a finished chapter, the target stays on it,
- *   finished (as `withNewestPlace` leaves a lagging library);
- * - a read in progress of a chapter that is not on the device is skipped for
- *   the next newest read, since it cannot be opened offline.
- *
- * No dated read at all leaves the series unchanged: Start reading.
+ * A finished chapter moves on to the next downloaded one, or stays finished
+ * when there is none; a read in progress of a chapter not on the device is
+ * skipped, since it cannot be opened offline.
  */
 export const offlineResume = (
   series: LibrarySeries,

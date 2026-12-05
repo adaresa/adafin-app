@@ -1,11 +1,5 @@
-/**
- * What the app knows about manhwa access right now, as atoms for the UI.
- *
- * The session object (and with it the session ID) is held in an atom so
- * screens can make requests through it; nothing here is persisted except
- * whether this profile was last allowed in, which only decides whether the
- * tab is drawn on a cold start before access first settles.
- */
+// Manhwa access as atoms. Only whether this profile was last allowed in is
+// persisted: it decides whether the tab is drawn before access first settles.
 import { atom } from "jotai";
 import {
   MANHWA_ACCESS_STORAGE_KEY,
@@ -27,26 +21,15 @@ export const manhwaFeatureAtom = atom(
   (get) => get(currentCapabilitiesAtom)?.manhwa,
 );
 
-/**
- * The same source object while its routes stay the same: a capabilities
- * refresh (every foreground) answers with an equal feature, and the reader's
- * and prefetch's effects should not run again for it.
- */
-const sameByKey = () => {
-  let last: ManhwaSource | undefined;
-  return (next: ManhwaSource | undefined) => {
-    if (next && last?.key === next.key) return last;
-    last = next;
-    return next;
-  };
+// The same source object while its key stays the same: a capabilities refresh
+// (every foreground) must not rerun the reader's and prefetch's effects.
+let lastSource: ManhwaSource | undefined;
+const keepSource = (next: ManhwaSource | undefined) => {
+  if (next && lastSource?.key === next.key) return lastSource;
+  lastSource = next;
+  return next;
 };
 
-const keepSource = sameByKey();
-
-/**
- * The manhwa source of the signed-in server. Undefined while manhwa is not
- * offered.
- */
 export const manhwaSourceAtom = atom<ManhwaSource | undefined>((get) => {
   const feature = get(manhwaFeatureAtom);
   const api = get(apiAtom);
@@ -57,7 +40,7 @@ export const manhwaSourceAtom = atom<ManhwaSource | undefined>((get) => {
 
 export const manhwaSessionAtom = atom<ManhwaTransport | null>(null);
 
-/** The access state, with the session generation so a renewal re-renders. */
+/** With the session generation, so a renewal re-renders. */
 export const manhwaAccessAtom = atom<{
   access: ManhwaAccess;
   generation: number;
@@ -118,13 +101,8 @@ export const recordLastAccessAtom = atom(
 );
 
 /**
- * Whether the Manhwa tab is shown (app-v1-spec §1.3, §2.1):
- * - only when the server offers manhwa at an API this app speaks;
- * - hidden for a profile the server refuses;
- * - shown with a retry state while the service is unavailable, unless this
- *   profile was last refused;
- * - before the first answer, as it was last time, so a cold start does not
- *   flicker (and stays hidden for a profile never seen before).
+ * Shown while unavailable unless this profile was last refused; before the
+ * first answer, as last time, so a cold start does not flicker.
  */
 export const isManhwaTabVisible = (
   offered: boolean,

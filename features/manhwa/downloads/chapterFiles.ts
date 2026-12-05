@@ -1,19 +1,9 @@
 /**
- * The offline chapters on disk (app-v1-spec §2.6), through expo-file-system.
- *
- * Layout: `<root>/<server id>/<user id>/<book id>/` holds a committed
- * chapter, `<book id>.partial/` one still downloading, `<root>/<server
- * id>/<user id>/covers/<series id>` the series covers.
- *
- * - The root is Application Support on iOS, so the chapters are not shown in
- *   the Files app, and it is excluded from iCloud and device backups once
- *   (`modules/adafin-file-attributes`); everything below it inherits that.
- *   On Android it is the app's private files folder.
- * - A page is downloaded straight into the partial folder; expo-file-system
- *   writes to a temporary file and moves it into place only after a 2xx
- *   answer, so a page that exists there is a whole response.
- * - Committing writes the manifest, then renames the partial folder over the
- *   old copy, so a chapter is either complete on disk or not there.
+ * Offline chapters on disk: `<root>/<server id>/<user id>/<book id>/` (and
+ * `.partial/` while downloading, `covers/<series id>` for covers). The iOS
+ * root is in Application Support, hidden from Files and excluded from backups.
+ * expo-file-system moves a page into place only after a 2xx, so a page that
+ * exists is a whole response.
  */
 import { Directory, File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
@@ -30,32 +20,27 @@ import {
 } from "./manifest";
 
 export interface ChapterFiles {
-  /** A page already in the partial folder, whole and an image. */
   hasPartialPage(owner: string, bookId: string, file: string): boolean;
-  /** Where a page downloads to; creates the partial folder. */
+  /** Creates the partial folder. */
   partialPageUri(owner: string, bookId: string, file: string): string;
   /** Whether a downloaded file is a non-empty image; removes it when not. */
   checkPage(uri: string): Promise<boolean>;
   partialPageSize(owner: string, bookId: string, file: string): number;
-  /** Writes the manifest and moves the partial folder into place. */
+  /** Writes the manifest, then renames the partial folder over the old copy. */
   commit(owner: string, bookId: string, manifest: ChapterManifest): void;
   readManifest(owner: string, bookId: string): ChapterManifest | undefined;
-  /** A page's file URI in the committed copy, without checking it is there. */
+  /** Without checking it is there. */
   committedPageUri(owner: string, bookId: string, file: string): string;
-  /** A page's file URI in the committed copy, else in the partial folder. */
+  /** In the committed copy, else in the partial folder. */
   localPageUri(owner: string, bookId: string, file: string): string | undefined;
-  /** Removes a chapter's copy and any partial download. */
   remove(owner: string, bookId: string): void;
-  /** Removes the partial download only. */
   removePartial(owner: string, bookId: string): void;
-  /** Removes every account's folder except `owner`'s. */
   removeOwnersExcept(owner: string): void;
-  /** Removes every account's chapters; whether the store is gone. */
+  /** Whether the store is gone. */
   removeAll(): boolean;
   coverUri(owner: string, seriesId: string): string;
   hasCover(owner: string, seriesId: string): boolean;
   removeCover(owner: string, seriesId: string): void;
-  /** The saved cover's file URI, if there is one. */
   savedCoverUri(owner: string, seriesId: string): string | undefined;
   freeBytes(): number;
 }
@@ -64,7 +49,7 @@ const safe = (segment: string) => segment.replace(/[^A-Za-z0-9._-]/g, "_");
 
 const ownerSegments = (owner: string) => owner.split("|").map(safe);
 
-/** The store's root. Not created until something is downloaded. */
+/** Not created until something is downloaded. */
 const storeRoot = (): Directory =>
   Platform.OS === "ios"
     ? new Directory(
@@ -82,8 +67,7 @@ const ensureRoot = (): Directory => {
   const root = storeRoot();
   if (!rootReady) {
     if (!root.exists) root.create({ intermediates: true, idempotent: true });
-    // Once per launch: cheap, and it covers a store made by a build that
-    // could not exclude it yet.
+    // Once per launch: cheap, and covers a store made before the exclusion.
     if (canExcludeFromBackup()) excludeFromBackup(root.uri);
     rootReady = true;
   }
@@ -153,8 +137,7 @@ export const expoChapterFiles: ChapterFiles = {
 
   commit: (owner, bookId, manifest) => {
     const partial = partialDir(owner, bookId);
-    // Synchronously: `write` is async in expo-file-system 58, and the rename
-    // below then moved the folder from under it, leaving no manifest.
+    // Sync: the async `write` loses the manifest to the rename below.
     new File(partial, MANIFEST_FILE).writeSync(JSON.stringify(manifest));
     const target = chapterDir(owner, bookId);
     // The old edition goes only now that the new one is whole.

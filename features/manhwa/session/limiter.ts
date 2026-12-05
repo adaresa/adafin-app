@@ -1,17 +1,6 @@
-/**
- * Caps how many requests run at once. The server sets the budget for this
- * app's reading requests (`maxConcurrentRequests`), so it can change while
- * requests wait: a raised limit starts waiting ones at once.
- *
- * The reader needs two more things from it (app-v1-spec §2.5): the page on
- * screen must not queue behind speculative prefetches, so a `high` task skips
- * ahead of every waiting normal one; and leaving a chapter must drop the
- * prefetches still waiting, so a wait can be aborted with a signal.
- *
- * Offline downloads (§2.6) ask with `low`: they wait behind every reader
- * request, prefetches included, so a running download never slows the page
- * being read.
- */
+// Caps concurrent requests at the server's `maxConcurrentRequests`, which can
+// change while requests wait. `high` (the page on screen) skips ahead of
+// prefetches; `low` (downloads) waits behind every reader request.
 export type LimiterPriority = "high" | "normal" | "low";
 
 const RANK: Record<LimiterPriority, number> = { high: 0, normal: 1, low: 2 };
@@ -22,7 +11,6 @@ export interface LimiterRunOptions {
   signal?: AbortSignal;
 }
 
-/** The task was dropped before it got a slot. */
 export class LimiterAbortError extends Error {
   constructor() {
     super("Dropped before it started");
@@ -48,7 +36,6 @@ export class Limiter {
     return this.#limit;
   }
 
-  /** How many tasks wait for a slot; for tests and diagnostics. */
   get waiting() {
     return this.#waiting.length;
   }

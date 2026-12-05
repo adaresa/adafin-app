@@ -10,19 +10,11 @@ import { registerProgressTask } from "./backgroundTask";
 import { flushProgress, onProgressSettled } from "./progressSync";
 
 /**
- * Keeps the progress queue moving while signed in (app-v1-spec §2.7):
- * flushes when a session becomes ready, on each return to the
- * foreground and when the network comes back, and registers the background
- * run (`backgroundTask.ts`) once a session has worked. When the server keeps a
- * different read than the one sent (409, 400, 404, 403), that series' chapter
- * list and the library are refetched so the screens show the server's copy.
- * A launch, once the cache is restored, and each return to the foreground
- * mark every library and chapter list stale (`useStaleManhwaListsOnReturn`). Mounted once, by
- * `useAdaFinSession`.
+ * Flushes on a ready session, foreground and reconnect. A read the server did
+ * not keep refetches that series' chapters and the library. Mounted once.
  */
 export const useProgressSync = () => {
-  // Read softly: the tabs layout also renders in specs without a client, and
-  // the refresh is the only thing that needs one.
+  // Read softly: the tabs layout also renders in specs without a client.
   const queryClient = useContext(QueryClientContext);
   const { access, generation } = useAtomValue(manhwaAccessAtom);
   const ready = access.state === "ready";

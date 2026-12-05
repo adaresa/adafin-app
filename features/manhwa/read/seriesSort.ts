@@ -1,4 +1,3 @@
-/** Read's All series order (M10): last read first, or A to Z. Pure. */
 import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
@@ -6,16 +5,13 @@ import type { KeyValueStorage } from "@/features/manhwa/progress/progressQueue";
 export type SeriesSort = "title" | "lastRead";
 export const SERIES_SORTS: readonly SeriesSort[] = ["title", "lastRead"];
 
-/** The order last chosen on this device; last read until one was. */
+/** Last read until one was chosen. */
 export const readSort = (
   storage: Pick<KeyValueStorage, "getString">,
 ): SeriesSort =>
   storage.getString(READ_SORT_STORAGE_KEY) === "title" ? "title" : "lastRead";
 
-/**
- * All series in the chosen order. Last read puts the series never read after
- * the rest; ties and the unread go A to Z.
- */
+/** Last read puts the never read after the rest; ties and those go A to Z. */
 export const sortSeries = (
   series: readonly LibrarySeries[],
   sort: SeriesSort,

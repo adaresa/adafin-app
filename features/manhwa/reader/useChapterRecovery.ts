@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from "react";
 import type { ReaderPage } from "./pages";
 import type { ChapterFailure } from "./probe";
 
-/** What tells one image list from another: places, versions and sizes. */
 export const pagesSignature = (pages: readonly ReaderPage[] | undefined) =>
   (pages ?? [])
     .map(
@@ -14,18 +13,13 @@ export const pagesSignature = (pages: readonly ReaderPage[] | undefined) =>
 
 interface Options {
   pages: readonly ReaderPage[] | undefined;
-  /** Asks the server for the image list again. */
   refetch: () => Promise<{ data?: readonly ReaderPage[] }>;
-  /** Draws the strip again from the list now cached. */
   reload: () => void;
 }
 
 /**
- * The chapter failures the strip reports, with one recovery: an image that
- * answers 404 means the chapter changed on the server (tiles carry the
- * chapter's version, and a replaced chapter has a new one). The image
- * list is asked again once; a different list reloads the strip, the same one
- * (or none) leaves the chapter as changed, for the user's own reload.
+ * A 404 image means the chapter changed (tiles carry its version): the list
+ * is asked again once, and only a different list reloads the strip.
  */
 export const useChapterRecovery = ({ pages, refetch, reload }: Options) => {
   const [failure, setFailure] = useState<ChapterFailure | null>(null);
@@ -66,7 +60,6 @@ export const useChapterRecovery = ({ pages, refetch, reload }: Options) => {
       });
   }, []);
 
-  /** The user's own reload: the next 404 is recovered again. */
   const clear = useCallback(() => {
     tried.current = false;
     setFailure(null);

@@ -1,8 +1,4 @@
-/**
- * Where a downloaded title opens: inside the Downloads tab, offline
- * (`(saved)` re-exports the shared `items/page` and `series/[id]`, and the
- * manhwa series page).
- */
+// Where a downloaded title opens: inside the Downloads tab, offline.
 import type { Href } from "expo-router";
 import type { StoredTitle } from "./model";
 
@@ -17,8 +13,7 @@ export const downloadsTitleHref = (title: StoredTitle): Href => {
     case "manhwa":
       return downloadsManhwaSeriesHref(title.titleId);
     case "show":
-      // The series page has to be told it is offline; the shared navigation
-      // does not carry that param.
+      // The shared navigation does not carry the offline param.
       return {
         pathname: "/series/[id]",
         params: { id: title.titleId, offline: "true" },

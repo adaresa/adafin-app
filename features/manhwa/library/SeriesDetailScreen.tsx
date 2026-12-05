@@ -81,7 +81,7 @@ import {
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
 import { manhwaStyles } from "./styles";
 
-/** A chapter counts as read once the reader's queued read or the server says so. */
+/** The queued read wins over the server's answer. */
 const isRead = (chapter: Chapter) => {
   const queued = queuedProgress(chapter.id);
   return queued
@@ -100,11 +100,7 @@ const readOrder = (): ChapterOrder =>
     ? "oldest"
     : "newest";
 
-/**
- * The actions row's download control, showing the series' downloads. It
- * reads the engine itself, so a page landing redraws this control and the
- * row of the chapter in progress, not the whole page.
- */
+// Reads the engine itself, so a page landing redraws this, not the whole page.
 function SeriesDownloadControl({
   seriesId,
   chapterCount,
@@ -126,7 +122,6 @@ function SeriesDownloadControl({
   );
 }
 
-/** A series' detail page and chapter list, on the shared detail template. */
 export const SeriesDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -135,8 +130,7 @@ export const SeriesDetailScreen: React.FC = () => {
     seriesId: string;
     offline?: string;
   }>();
-  // Opened from Downloads: the downloaded chapters only, as a downloaded show
-  // opens on its downloaded episodes.
+  // Opened from Downloads: the downloaded chapters only.
   const fromDownloads = offlineParam === "true";
   const { showActionSheetWithOptions } = useActionSheet();
   const { session, access, server, userId } = useManhwaContext();
@@ -149,11 +143,8 @@ export const SeriesDetailScreen: React.FC = () => {
   const offline = serviceOffline || fromDownloads;
   const network = useNetInfo();
   const actions = useDownloadActions();
-  // The device's newest read wins over a library that has not caught up
-  // (the rule Home and Read follow): Resume opens where you just were.
+  // The device's newest read wins over a library that has not caught up.
   const newestPlace = useNewestPlace({ server, userId });
-  // Offline there is no library entry: the downloads' series resumes from
-  // the device's places and the progress the chapters carried.
   const places = useKnownPlaces({ server, userId });
   useDetailHeader();
 
@@ -191,8 +182,7 @@ export const SeriesDetailScreen: React.FC = () => {
     [chapterList, query, order],
   );
 
-  // What Read opens, loaded while the page is read: its page list and the
-  // page it opens at. Not for a downloaded chapter, nor offline.
+  // Prefetches what Read opens, unless it is downloaded or we are offline.
   const openTarget = series
     ? manhwaPrimary(t, series, chapterList?.[0])?.target
     : undefined;
@@ -234,8 +224,6 @@ export const SeriesDetailScreen: React.FC = () => {
     });
   }, []);
 
-  // Bulk downloads: the next five unread are the actions row's Download, the
-  // rest are in More.
   const moreMenu = useCallback(() => {
     if (!seriesRef || !loadedChapters) return;
     const items: { label: string; run: () => void; destructive?: boolean }[] = [
@@ -341,8 +329,7 @@ export const SeriesDetailScreen: React.FC = () => {
 
   const card = fromManhwaSeries(series, cardOptions);
   const primary = manhwaPrimary(t, series, chapterList?.[0]);
-  // Offline it counts what is on the device: online from Downloads, the
-  // library's series counts every chapter on the server.
+  // Offline it counts what is on the device.
   const progress = manhwaProgress(
     t,
     offline ? { ...series, chapters: offlineList.length } : series,
