@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { DETAIL_ACTIONS_LIST_SCALE } from "@/constants/Detail";
 import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import type { TideHapticEvent } from "@/design/haptics";
+import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { layout, sizes } from "@/design/space";
 
 export interface DetailAction {
@@ -14,6 +18,8 @@ export interface DetailAction {
   /** Drawn in accent: a favourite, a watched title. */
   active?: boolean;
   onPress?: () => void;
+  /** A haptic with the tap, for a toggle whose own action plays none. */
+  haptic?: TideHapticEvent;
   /** What VoiceOver reads, when the label alone is not enough. */
   accessibilityLabel?: string;
   /** Its own control in place of the glyph, with its own label and press. */
@@ -71,27 +77,32 @@ function ActionCell({
     );
   }
 
+  const toggle = action.active !== undefined;
   return (
-    <Pressable
+    <PressableScale
       onPress={action.onPress}
       disabled={!action.onPress}
+      // Its glyph pops when the state lands.
+      haptic={action.haptic}
+      scale={asList ? undefined : PRESS_SCALE_SMALL}
       accessibilityRole='button'
       accessibilityLabel={action.accessibilityLabel ?? action.label}
-      accessibilityState={
-        action.active !== undefined ? { selected: action.active } : undefined
-      }
-      style={({ pressed }) => [
-        asList ? styles.listCell : styles.cell,
-        pressed && styles.pressed,
-      ]}
+      accessibilityState={toggle ? { selected: action.active } : undefined}
+      style={asList ? styles.listCell : styles.cell}
     >
-      <View style={styles.controlBox}>
-        {action.icon ? (
+      {action.icon ? (
+        <StateTransition
+          stateKey={action.icon}
+          popFrom={popFrom.glyph}
+          style={styles.controlBox}
+        >
           <TideIcon name={action.icon} size={24} color={color} />
-        ) : null}
-      </View>
+        </StateTransition>
+      ) : (
+        <View style={styles.controlBox} />
+      )}
       {word}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -123,5 +134,4 @@ const styles = StyleSheet.create({
     minHeight: sizes.minTarget,
   },
   listLabel: { flex: 1 },
-  pressed: { opacity: 0.6 },
 });

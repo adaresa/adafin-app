@@ -31,6 +31,7 @@ export { RollingText } from "./components/RollingText";
 export { SectionHeader } from "./components/SectionHeader";
 export { SegmentedControl } from "./components/SegmentedControl";
 export { SheetHeader } from "./components/SheetHeader";
+export { StateTransition } from "./components/StateTransition";
 export { StorageSummary } from "./components/StorageSummary";
 export { TideIcon } from "./components/TideIcon";
 export { TideText } from "./components/TideText";
@@ -47,6 +48,7 @@ export {
   easing,
   PRESS_SCALE,
   PRESS_SCALE_SMALL,
+  popFrom,
   pressSpring,
   STAGGER_MS,
   spring,

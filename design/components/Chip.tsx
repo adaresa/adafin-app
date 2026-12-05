@@ -1,10 +1,21 @@
+import { useEffect } from "react";
 import { StyleSheet } from "react-native";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { tide } from "../colors";
+import { duration, easing } from "../motion";
 import { radii, sizes } from "../space";
-import { FIXED_SHAPE_MAX_FONT_SCALE } from "../type";
+import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "../type";
 import { PressableScale } from "./PressableScale";
 import { TideIcon, type TideIconName } from "./TideIcon";
-import { TideText } from "./TideText";
+
+/** The selected fill and the resting outline, each faded to nothing, so a change fades in one hue. */
+const NO_FILL = "rgba(147, 51, 234, 0)";
+const NO_OUTLINE = "rgba(244, 242, 248, 0)";
 
 export interface ChipProps {
   label: string;
@@ -22,7 +33,28 @@ export function Chip({
   onPress,
   accessibilityHint,
 }: ChipProps) {
-  const color = selected ? tide.accentText : tide.text;
+  // A change of selection fades the fill, outline and text in step; a colour
+  // fade moves nothing, so it stays under Reduce Motion.
+  const on = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    on.value = withTiming(selected ? 1 : 0, {
+      duration: duration.fast,
+      easing: easing.standard,
+    });
+  }, [selected, on]);
+
+  const fill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      on.value,
+      [0, 1],
+      [NO_FILL, tide.accentSoft],
+    ),
+    borderColor: interpolateColor(on.value, [0, 1], [tide.outline, NO_OUTLINE]),
+  }));
+  const ink = useAnimatedStyle(() => ({
+    color: interpolateColor(on.value, [0, 1], [tide.text, tide.accentText]),
+  }));
+
   return (
     <PressableScale
       onPress={onPress}
@@ -31,7 +63,7 @@ export function Chip({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ selected: Boolean(selected) }}
-      style={[styles.chip, selected && styles.selected]}
+      style={[styles.chip, fill]}
     >
       {icon ? (
         <TideIcon
@@ -41,14 +73,13 @@ export function Chip({
           scaleWithText={FIXED_SHAPE_MAX_FONT_SCALE}
         />
       ) : null}
-      <TideText
-        variant='buttonSmall'
+      <Animated.Text
         numberOfLines={1}
         maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-        style={{ color }}
+        style={[type.buttonSmall, ink]}
       >
         {label}
-      </TideText>
+      </Animated.Text>
     </PressableScale>
   );
 }
@@ -62,10 +93,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     borderRadius: radii.capsule,
     borderWidth: 0.5,
-    borderColor: tide.outline,
-  },
-  selected: {
-    backgroundColor: tide.accentSoft,
-    borderColor: "transparent",
   },
 });

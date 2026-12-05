@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { tide } from "../colors";
+import { PRESS_SCALE_SMALL } from "../motion";
 import { layout } from "../space";
+import { PressableScale } from "./PressableScale";
 import { TideIcon } from "./TideIcon";
 import { TideText } from "./TideText";
 
@@ -43,13 +45,9 @@ export function SectionHeader({
   // its count and the chevron are one target, read as one button.
   if (compact && onSeeAll) {
     return (
-      <Pressable
+      <PressableScale
         onPress={onSeeAll}
-        style={({ pressed }) => [
-          styles.header,
-          first && styles.first,
-          pressed && styles.pressed,
-        ]}
+        style={[styles.header, first && styles.first]}
         accessibilityRole='button'
         accessibilityLabel={[title, count, label].filter(Boolean).join(", ")}
       >
@@ -74,7 +72,7 @@ export function SectionHeader({
             <TideIcon name={icon} size={16} color={tide.text2} />
           </View>
         ) : null}
-      </Pressable>
+      </PressableScale>
     );
   }
 
@@ -97,10 +95,11 @@ export function SectionHeader({
         ) : null}
       </View>
       {onSeeAll ? (
-        <Pressable
+        <PressableScale
           onPress={onSeeAll}
           hitSlop={12}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          scale={PRESS_SCALE_SMALL}
+          style={styles.action}
           accessibilityRole='button'
           accessibilityLabel={compact ? `${label}, ${title}` : label}
         >
@@ -115,7 +114,7 @@ export function SectionHeader({
           {icon ? (
             <TideIcon name={icon} size={compact ? 16 : 14} color={tide.text2} />
           ) : null}
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );
@@ -140,5 +139,4 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingBottom: 2,
   },
-  pressed: { opacity: 0.6 },
 });

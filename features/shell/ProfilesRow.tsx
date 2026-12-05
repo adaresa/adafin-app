@@ -4,15 +4,16 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { hairline, layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useJellyfin } from "@/providers/JellyfinProvider";
@@ -95,11 +96,12 @@ export function ProfilesRow() {
           width: AVATAR * 3,
         });
         return (
-          <Pressable
+          <PressableScale
             key={account.userId}
             onPress={() => void pick(account)}
             disabled={current}
-            style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
+            scale={PRESS_SCALE_SMALL}
+            style={styles.profile}
             accessibilityRole='button'
             accessibilityState={{
               selected: current,
@@ -136,7 +138,7 @@ export function ProfilesRow() {
             >
               {account.username}
             </TideText>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </ScrollView>
@@ -150,7 +152,6 @@ const styles = StyleSheet.create({
     paddingTop: 18,
   },
   profile: { width: AVATAR + 12, alignItems: "center" },
-  pressed: { opacity: 0.6 },
   avatar: {
     width: AVATAR,
     height: AVATAR,

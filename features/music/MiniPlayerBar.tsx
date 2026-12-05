@@ -4,8 +4,8 @@ import React, { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -21,6 +21,12 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
+import {
+  PressableScale,
+  usePressFeedback,
+} from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
+import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import {
   FLOATING_BAR_BOTTOM_GAP,
@@ -139,13 +145,17 @@ export const MiniPlayerBar: React.FC = () => {
     ),
   }));
 
+  // The whole bar gives under a finger on it, as the tab bar's own items do.
+  const press = usePressFeedback();
+
   if (!currentTrack) return null;
 
   const content = (
     <>
-      <TouchableOpacity
+      <Pressable
         onPress={handlePress}
-        activeOpacity={0.7}
+        onPressIn={press.pressIn}
+        onPressOut={press.pressOut}
         style={styles.tappableArea}
       >
         <View style={styles.albumArt}>
@@ -171,31 +181,38 @@ export const MiniPlayerBar: React.FC = () => {
             {currentTrack.Artists?.join(", ") || currentTrack.AlbumArtist}
           </Text>
         </View>
-      </TouchableOpacity>
+      </Pressable>
 
       <View style={styles.controls}>
         {isLoading ? (
           <ActivityIndicator size='small' color='white' style={styles.loader} />
         ) : (
           <>
-            <TouchableOpacity
+            <PressableScale
               onPress={handlePlayPause}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              scale={PRESS_SCALE_SMALL}
               style={styles.controlButton}
             >
-              <Ionicons
-                name={isPlaying ? "pause" : "play"}
-                size={26}
-                color='white'
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
+              <StateTransition
+                stateKey={isPlaying ? "pause" : "play"}
+                popFrom={popFrom.glyph}
+              >
+                <Ionicons
+                  name={isPlaying ? "pause" : "play"}
+                  size={26}
+                  color='white'
+                />
+              </StateTransition>
+            </PressableScale>
+            <PressableScale
               onPress={handleNext}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              scale={PRESS_SCALE_SMALL}
               style={styles.controlButton}
             >
               <Ionicons name='play-forward' size={22} color='white' />
-            </TouchableOpacity>
+            </PressableScale>
           </>
         )}
       </View>
@@ -219,24 +236,26 @@ export const MiniPlayerBar: React.FC = () => {
           animatedContainerStyle,
         ]}
       >
-        <Animated.View style={[styles.touchable, animatedBarStyle]}>
-          {Platform.OS === "ios" && !Platform.isTV ? (
-            <GlassSurface style={styles.blurContainer}>
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingRight: 10,
-                  paddingLeft: 20,
-                }}
-              >
-                {content}
-              </View>
-            </GlassSurface>
-          ) : (
-            <View style={styles.androidContainer}>{content}</View>
-          )}
+        <Animated.View style={press.style}>
+          <Animated.View style={[styles.touchable, animatedBarStyle]}>
+            {Platform.OS === "ios" && !Platform.isTV ? (
+              <GlassSurface style={styles.blurContainer}>
+                <View
+                  style={{
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingRight: 10,
+                    paddingLeft: 20,
+                  }}
+                >
+                  {content}
+                </View>
+              </GlassSurface>
+            ) : (
+              <View style={styles.androidContainer}>{content}</View>
+            )}
+          </Animated.View>
         </Animated.View>
       </Animated.View>
     </GestureDetector>

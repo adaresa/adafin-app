@@ -36,3 +36,11 @@ export const spring = {
 
 /** Between neighbours that move one after another (letters, rows). */
 export const STAGGER_MS = 22;
+
+/** Where a new state's content grows from as it pops in (`StateTransition`). */
+export const popFrom = {
+  /** A glyph that changes on a tap: a heart filling, a check arriving. */
+  glyph: 0.7,
+  /** A label or pill: enough to see it arrive, not to jump. */
+  label: 0.92,
+} as const;

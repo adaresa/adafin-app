@@ -8,6 +8,11 @@ import { getDefaultStore } from "jotai";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { ProfilesRow, profilesOf } from "./ProfilesRow";
 
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
 const mockLogin = jest.fn();

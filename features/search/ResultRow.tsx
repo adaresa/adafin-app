@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { tide } from "@/design/colors";
 import { CardImage } from "@/design/components/CardImage";
+import { usePressFeedback } from "@/design/components/PressableScale";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { aspect, layout, radii, sizes } from "@/design/space";
@@ -41,16 +43,20 @@ export function ResultRow({
 }: ResultRowProps) {
   const { fontScale } = useWindowDimensions();
   const height = RESULT_ROW_IMAGE_WIDTH / aspect.poster;
+  // The whole row lights under a finger, its trailing control's side too.
+  const feedback = usePressFeedback(undefined, tide.surface);
   const box = round
     ? { width: RESULT_ROW_IMAGE_WIDTH, height: RESULT_ROW_IMAGE_WIDTH }
     : { width: RESULT_ROW_IMAGE_WIDTH, height };
   return (
-    <View style={styles.row}>
+    <Animated.View style={[styles.row, feedback.style]}>
       <Pressable
         onPress={onPress}
         onLongPress={onLongPress}
+        onPressIn={feedback.pressIn}
+        onPressOut={feedback.pressOut}
         disabled={!onPress}
-        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+        style={styles.main}
         accessibilityRole='button'
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
@@ -96,7 +102,7 @@ export function ResultRow({
         ) : null}
       </Pressable>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -119,7 +125,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     minHeight: sizes.minTarget,
   },
-  pressed: { opacity: 0.6 },
   text: { flex: 1, minWidth: 0 },
   detail: {
     flexDirection: "row",

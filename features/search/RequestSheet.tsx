@@ -1,14 +1,17 @@
 import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { CardImage } from "@/design/components/CardImage";
+import { PressableScale } from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
+import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { aspect, elevation, hairline, radii, sizes } from "@/design/space";
 import { hasPermission, Permission } from "@/features/seerr/permissions";
 import { seasonQuotaText } from "@/features/seerr/quota";
@@ -33,7 +36,11 @@ import {
   sheetAction,
   titleRequestState,
 } from "./requestStatus";
-import { StatusPill, statusColor } from "./StatusPill";
+import {
+  STATUS_PILL_HEIGHT as EYEBROW_HEIGHT,
+  StatusPill,
+  statusColor,
+} from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
 const SHEET_POSTER_WIDTH = 132;
@@ -191,15 +198,16 @@ export function RequestSheet({
   return (
     <SheetScrollView contentContainerStyle={styles.content}>
       <View style={styles.closeRow}>
-        <Pressable
+        <PressableScale
           onPress={onClose}
           hitSlop={8}
+          scale={PRESS_SCALE_SMALL}
           accessibilityRole='button'
           accessibilityLabel={t("adafin.design.close")}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={styles.close}
         >
           <TideIcon name='close' size={14} color={tide.text2} />
-        </Pressable>
+        </PressableScale>
       </View>
 
       <View style={styles.identity}>
@@ -209,21 +217,41 @@ export function RequestSheet({
             placeholder={target.title}
           />
         </View>
-        {state === "none" && !justSent ? (
-          <View style={styles.eyebrow}>
-            <TideIcon
-              name={isTv ? "show" : "movie"}
-              size={sizes.inlineIcon}
-              color={tide.text3}
-            />
-            <TideText variant='eyebrow' color='text3'>
-              {t("adafin.search.not_in_library")}
-            </TideText>
-          </View>
+        {/* Until Seerr answers, the state is not known: nothing to move from. */}
+        {!details.data && !details.isError && !justSent ? (
+          <View style={styles.eyebrowSlot} />
         ) : (
-          <View style={styles.eyebrow}>
-            <StatusPill state={shownState} />
-          </View>
+          <StateTransition
+            stateKey={state === "none" && !justSent ? "none" : "status"}
+            resize
+            popFrom={popFrom.label}
+            // Read out only for the request just sent from here.
+            announce={
+              justSent ? t(`adafin.search.status.${shownState}`) : undefined
+            }
+            style={styles.eyebrowSlot}
+          >
+            {state === "none" && !justSent ? (
+              <View style={styles.eyebrow}>
+                <TideIcon
+                  name={isTv ? "show" : "movie"}
+                  size={sizes.inlineIcon}
+                  color={tide.text3}
+                />
+                <TideText variant='eyebrow' color='text3'>
+                  {t("adafin.search.not_in_library")}
+                </TideText>
+              </View>
+            ) : (
+              <View style={styles.eyebrow}>
+                <StatusPill
+                  state={shownState}
+                  align='center'
+                  announce={justSent}
+                />
+              </View>
+            )}
+          </StateTransition>
         )}
         <TideText
           variant='detailTitle'
@@ -270,10 +298,11 @@ export function RequestSheet({
               {t("adafin.search.seasons")}
             </TideText>
             {seasons.partial && seasons.unrequested.length > 1 ? (
-              <Pressable
+              <PressableScale
                 onPress={seasons.toggleAll}
                 disabled={!seasons.canToggleAll}
                 hitSlop={10}
+                scale={PRESS_SCALE_SMALL}
                 accessibilityRole='button'
               >
                 <TideText
@@ -284,7 +313,7 @@ export function RequestSheet({
                     ? t("seerr.select_all")
                     : t("seerr.clear_selection")}
                 </TideText>
-              </Pressable>
+              </PressableScale>
             ) : null}
           </View>
           {!seasons.partial ? (
@@ -316,13 +345,11 @@ export function RequestSheet({
               return (
                 <View key={row.seasonNumber}>
                   {index > 0 ? <View style={styles.separator} /> : null}
-                  <Pressable
+                  <PressableScale
                     onPress={() => seasons.toggle(row.seasonNumber)}
                     disabled={disabled}
-                    style={({ pressed }) => [
-                      styles.seasonRow,
-                      pressed && styles.pressed,
-                    ]}
+                    highlight={tide.surface2}
+                    style={styles.seasonRow}
                     accessibilityRole={choosable ? "checkbox" : "text"}
                     accessibilityState={{ checked: on, disabled }}
                     accessibilityLabel={`${label}, ${episodes}`}
@@ -338,7 +365,7 @@ export function RequestSheet({
                     ) : (
                       <Check on={on} dim={disabled && !on} />
                     )}
-                  </Pressable>
+                  </PressableScale>
                 </View>
               );
             })}
@@ -435,27 +462,29 @@ export function RequestSheet({
 
         <View style={styles.links}>
           {jellyfinId && action !== "open" ? (
-            <Pressable
+            <PressableScale
               onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
               hitSlop={8}
+              scale={PRESS_SCALE_SMALL}
               accessibilityRole='button'
             >
               <TideText variant='secondary' color='accentText'>
                 {t("adafin.search.open_in_library")}
               </TideText>
-            </Pressable>
+            </PressableScale>
           ) : null}
-          <Pressable
+          <PressableScale
             onPress={() =>
               onMoreDetails(target, details.data?.backdropPath ?? undefined)
             }
             hitSlop={8}
+            scale={PRESS_SCALE_SMALL}
             accessibilityRole='button'
           >
             <TideText variant='secondary' color='accentText'>
               {t("adafin.search.more_details")}
             </TideText>
-          </Pressable>
+          </PressableScale>
         </View>
       </View>
     </SheetScrollView>
@@ -504,15 +533,17 @@ const metaLine = (
 
 function Check({ on, dim }: { on: boolean; dim: boolean }) {
   return (
-    <View
-      style={[
-        styles.check,
-        on ? styles.checkOn : styles.checkOff,
-        dim && styles.dim,
-      ]}
-    >
-      {on ? <TideIcon name='check' size={13} color={tide.onAccent} /> : null}
-    </View>
+    <StateTransition stateKey={on ? "on" : "off"} popFrom={popFrom.glyph}>
+      <View
+        style={[
+          styles.check,
+          on ? styles.checkOn : styles.checkOff,
+          dim && styles.dim,
+        ]}
+      >
+        {on ? <TideIcon name='check' size={13} color={tide.onAccent} /> : null}
+      </View>
+    </StateTransition>
   );
 }
 
@@ -529,17 +560,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { opacity: 0.6 },
   identity: { alignItems: "center", paddingHorizontal: 8 },
   poster: {
     width: SHEET_POSTER_WIDTH,
     borderRadius: radii.image,
   },
+  // As tall as the pill, so neither state nor the wait for one moves the title.
+  eyebrowSlot: {
+    marginTop: 20,
+    minHeight: EYEBROW_HEIGHT,
+    justifyContent: "center",
+    borderRadius: radii.capsule,
+  },
   eyebrow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    marginTop: 20,
   },
   title: { marginTop: 9, textAlign: "center" },
   center: { textAlign: "center" },
