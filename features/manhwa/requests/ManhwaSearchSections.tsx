@@ -20,7 +20,7 @@ import { TideText } from "@/design/components/TideText";
 import { aspect, layout } from "@/design/space";
 import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
 import { ResultRow, ResultSeparator } from "@/features/search/ResultRow";
-import { StatusPill } from "@/features/search/StatusPill";
+import { RequestSlot, StatusPill } from "@/features/search/StatusPill";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel, spoken } from "@/utils/media/format";
 import type {
@@ -155,22 +155,24 @@ export function ManhwaAddSection({
               image={{ ...cover(title.id), aspect: aspect.poster, fit: "fill" }}
               onPress={() => onOpen(title)}
               trailing={
-                standing.state === "none" ? (
-                  <Button
-                    variant='soft'
-                    icon='add'
-                    label={t("adafin.search.request")}
-                    onPress={() => onOpen(title)}
-                    accessibilityLabel={t("adafin.search.request_title", {
-                      title: title.title,
-                    })}
-                  />
-                ) : (
-                  <StatusPill
-                    state={PILL_TONE[standing.state]}
-                    label={status}
-                  />
-                )
+                <RequestSlot requested={standing.state !== "none"}>
+                  {standing.state === "none" ? (
+                    <Button
+                      variant='soft'
+                      icon='add'
+                      label={t("adafin.search.request")}
+                      onPress={() => onOpen(title)}
+                      accessibilityLabel={t("adafin.search.request_title", {
+                        title: title.title,
+                      })}
+                    />
+                  ) : (
+                    <StatusPill
+                      state={PILL_TONE[standing.state]}
+                      label={status}
+                    />
+                  )}
+                </RequestSlot>
               }
               accessibilityLabel={spoken(title.title, detailOf(title), status)}
             />

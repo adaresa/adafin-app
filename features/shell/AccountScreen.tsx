@@ -1,13 +1,15 @@
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
+import { PressableScale } from "@/design/components/PressableScale";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { hairline, layout, radii, sizes } from "@/design/space";
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useSeerr } from "@/features/seerr/useSeerr";
@@ -99,19 +101,18 @@ export function AccountScreen() {
             {t("adafin.shell.account")}
           </TideText>
         </View>
-        <Pressable
+        <PressableScale
           onPress={() => router.back()}
+          scale={PRESS_SCALE_SMALL}
           style={styles.closeTarget}
           accessibilityRole='button'
           accessibilityLabel={t("adafin.design.close")}
           testID='account-close'
         >
-          {({ pressed }) => (
-            <View style={[styles.close, pressed && styles.pressed]}>
-              <TideIcon name='close' size={14} color={tide.text2} />
-            </View>
-          )}
-        </Pressable>
+          <View style={styles.close}>
+            <TideIcon name='close' size={14} color={tide.text2} />
+          </View>
+        </PressableScale>
       </View>
 
       <View style={styles.identity}>
@@ -244,11 +245,12 @@ interface RowProps {
 function Row({ label, onPress, icon, mark, detail, danger }: RowProps) {
   const tint = danger ? tide.danger : tide.text2;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      highlight={tide.surface2}
       accessibilityRole='button'
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={styles.row}
     >
       <View style={styles.rowIcon}>
         {mark ? (
@@ -271,7 +273,7 @@ function Row({ label, onPress, icon, mark, detail, danger }: RowProps) {
       {danger ? null : (
         <TideIcon name='chevronRight' size={14} color={tide.text3} />
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -299,7 +301,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: tide.surface2,
   },
-  pressed: { opacity: 0.6 },
   identity: {
     alignItems: "center",
     paddingHorizontal: layout.screenMargin,
@@ -329,7 +330,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  rowPressed: { backgroundColor: tide.surface2 },
   rowIcon: { width: 24, alignItems: "center" },
   rowLabel: { flex: 1, fontSize: 15.5, lineHeight: 20 },
   danger: { color: tide.danger },

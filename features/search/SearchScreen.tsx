@@ -100,7 +100,7 @@ import {
   Section,
   SkeletonRows,
 } from "./SearchSections";
-import { StatusPill } from "./StatusPill";
+import { RequestSlot, StatusPill } from "./StatusPill";
 import { USES_SYSTEM_SEARCH_FIELD } from "./systemSearchField";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useRequestSheet } from "./useRequestSheet";
@@ -642,20 +642,22 @@ export function SearchScreen() {
                             image={card.poster}
                             onPress={() => openSeerr(title)}
                             trailing={
-                              state === "none" ? (
-                                <Button
-                                  variant='soft'
-                                  icon='add'
-                                  label={t("adafin.search.request")}
-                                  onPress={() => openSeerr(title)}
-                                  accessibilityLabel={t(
-                                    "adafin.search.request_title",
-                                    { title: card.title },
-                                  )}
-                                />
-                              ) : (
-                                <StatusPill state={state} />
-                              )
+                              <RequestSlot requested={state !== "none"}>
+                                {state === "none" ? (
+                                  <Button
+                                    variant='soft'
+                                    icon='add'
+                                    label={t("adafin.search.request")}
+                                    onPress={() => openSeerr(title)}
+                                    accessibilityLabel={t(
+                                      "adafin.search.request_title",
+                                      { title: card.title },
+                                    )}
+                                  />
+                                ) : (
+                                  <StatusPill state={state} />
+                                )}
+                              </RequestSlot>
                             }
                             accessibilityLabel={spoken(
                               card.accessibilityLabel,

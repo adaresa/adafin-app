@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 import {
   BackHandler,
   Platform,
-  Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -18,9 +17,12 @@ import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { CardImage } from "@/design/components/CardImage";
+import { PressableScale } from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
+import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { aspect, elevation, radii, sizes } from "@/design/space";
 import { searchManhwaSeriesHref } from "@/features/search/routes";
 import { StatusPill } from "@/features/search/StatusPill";
@@ -195,15 +197,16 @@ export function ManhwaRequestSheet({
   return (
     <SheetScrollView contentContainerStyle={styles.content}>
       <View style={styles.closeRow}>
-        <Pressable
+        <PressableScale
           onPress={onClose}
           hitSlop={8}
+          scale={PRESS_SCALE_SMALL}
           accessibilityRole='button'
           accessibilityLabel={t("adafin.design.close")}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={styles.close}
         >
           <TideIcon name='close' size={14} color={tide.text2} />
-        </Pressable>
+        </PressableScale>
       </View>
 
       <View style={styles.identity}>
@@ -213,9 +216,19 @@ export function ManhwaRequestSheet({
             placeholder={title.title}
           />
         </View>
-        <View style={styles.eyebrow}>
+        <StateTransition
+          stateKey={state === "none" ? "none" : "status"}
+          resize
+          popFrom={popFrom.label}
+          announce={
+            state === "none"
+              ? undefined
+              : t(`adafin.manhwa_requests.status.${state}`)
+          }
+          style={styles.eyebrowSlot}
+        >
           {state === "none" ? (
-            <>
+            <View style={styles.eyebrow}>
               <TideIcon
                 name='manhwa'
                 size={sizes.inlineIcon}
@@ -224,14 +237,16 @@ export function ManhwaRequestSheet({
               <TideText variant='eyebrow' color='text3'>
                 {t("adafin.search.not_in_library")}
               </TideText>
-            </>
+            </View>
           ) : (
             <StatusPill
               state={PILL_TONE[state]}
               label={t(`adafin.manhwa_requests.status.${state}`)}
+              align='center'
+              announce
             />
           )}
-        </View>
+        </StateTransition>
         <TideText
           variant='detailTitle'
           style={styles.title}
@@ -320,14 +335,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { opacity: 0.6 },
   identity: { alignItems: "center", paddingHorizontal: 8, gap: 4 },
   cover: { width: SHEET_COVER_WIDTH, borderRadius: radii.image },
+  eyebrowSlot: { marginTop: 20, borderRadius: radii.capsule },
   eyebrow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    marginTop: 20,
   },
   title: { marginTop: 5, textAlign: "center" },
   center: { textAlign: "center" },

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, {
   useAnimatedProps,
   useSharedValue,
@@ -10,13 +10,15 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { useTideHaptic } from "../haptics";
-import { duration, easing } from "../motion";
+import { duration, easing, PRESS_SCALE_SMALL, popFrom } from "../motion";
 import { sizes } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
 import {
   type DownloadStatus,
   downloadAccessibility,
 } from "./downloadAccessibility";
+import { PressableScale } from "./PressableScale";
+import { StateTransition } from "./StateTransition";
 
 export type { DownloadStatus } from "./downloadAccessibility";
 
@@ -186,6 +188,36 @@ function Glyph({
   }
 }
 
+/** How long a finished download's ring takes to close before it turns into the check. */
+const FINISH_MS = duration.fast + 60;
+
+/**
+ * The state the glyph draws. A download that finishes while on screen first
+ * fills its ring the rest of the way, then turns into the check: for that
+ * moment the glyph still draws a full ring, while VoiceOver already hears
+ * the real state.
+ */
+const useShownStatus = (
+  status: DownloadStatus,
+  progress: number,
+): { status: DownloadStatus; progress: number } => {
+  const reduceMotion = useReduceMotion();
+  const [last, setLast] = useState(status);
+  const [finishing, setFinishing] = useState(false);
+  if (status !== last) {
+    setLast(status);
+    setFinishing(!reduceMotion && last === "downloading" && status === "done");
+  }
+  useEffect(() => {
+    if (!finishing) return;
+    const timer = setTimeout(() => setFinishing(false), FINISH_MS);
+    return () => clearTimeout(timer);
+  }, [finishing]);
+  return finishing
+    ? { status: "downloading", progress: 1 }
+    : { status, progress };
+};
+
 export interface DownloadControlProps {
   status: DownloadStatus;
   /** 0–1 while downloading. */
@@ -205,11 +237,12 @@ export function DownloadControl({
 }: DownloadControlProps) {
   const { t } = useTranslation();
   const startHaptic = useTideHaptic("start");
-  const color = COLORS[status];
+  const shown = useShownStatus(status, progress);
+  const color = COLORS[shown.status];
   const a11y = downloadAccessibility(t, status, progress);
 
   return (
-    <Pressable
+    <PressableScale
       onPress={
         onPress
           ? () => {
@@ -221,21 +254,29 @@ export function DownloadControl({
       onLongPress={onLongPress}
       disabled={!onPress && !onLongPress}
       hitSlop={0}
-      style={({ pressed }) => [styles.target, pressed && styles.pressed]}
+      scale={PRESS_SCALE_SMALL}
+      style={styles.target}
       accessibilityRole='button'
       accessibilityLabel={a11y.label}
       accessibilityHint={hint ?? a11y.hint}
       accessibilityValue={a11y.value}
     >
-      <Svg
-        width={sizes.downloadGlyph}
-        height={sizes.downloadGlyph}
-        viewBox='0 0 24 24'
-        fill='none'
-      >
-        <Glyph status={status} progress={progress} color={color} />
-      </Svg>
-    </Pressable>
+      {/* A new state pops in over the old; progress moves the ring only. */}
+      <StateTransition stateKey={shown.status} popFrom={popFrom.glyph}>
+        <Svg
+          width={sizes.downloadGlyph}
+          height={sizes.downloadGlyph}
+          viewBox='0 0 24 24'
+          fill='none'
+        >
+          <Glyph
+            status={shown.status}
+            progress={shown.progress}
+            color={color}
+          />
+        </Svg>
+      </StateTransition>
+    </PressableScale>
   );
 }
 
@@ -246,5 +287,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { opacity: 0.6 },
 });

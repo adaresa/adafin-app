@@ -2,11 +2,17 @@ import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SEARCH_SECTION_SHOWN } from "@/constants/Search";
 import { tide } from "@/design/colors";
+import {
+  PressableScale,
+  usePressFeedback,
+} from "@/design/components/PressableScale";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { aspect, layout, radii } from "@/design/space";
 import { HomeRow } from "@/features/home/HomeRow";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
@@ -61,15 +67,16 @@ export function Section({
         </View>
       ))}
       {!expanded && count > SEARCH_SECTION_SHOWN ? (
-        <Pressable
+        <PressableScale
           onPress={onExpand}
-          style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
+          highlight={tide.surface}
+          style={styles.showAll}
           accessibilityRole='button'
         >
           <TideText variant='secondary' color='accentText'>
             {t("adafin.search.show_all", { count })}
           </TideText>
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );
@@ -126,11 +133,14 @@ export function RecentRow({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const feedback = usePressFeedback(undefined, tide.surface);
   return (
-    <View style={styles.recent}>
+    <Animated.View style={[styles.recent, feedback.style]}>
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.recentMain, pressed && styles.pressed]}
+        onPressIn={feedback.pressIn}
+        onPressOut={feedback.pressOut}
+        style={styles.recentMain}
         accessibilityRole='button'
         accessibilityHint={t("adafin.search.recent_hint")}
       >
@@ -139,16 +149,17 @@ export function RecentRow({
           {text}
         </TideText>
       </Pressable>
-      <Pressable
+      <PressableScale
         onPress={onRemove}
         hitSlop={10}
+        scale={PRESS_SCALE_SMALL}
         style={styles.recentRemove}
         accessibilityRole='button'
         accessibilityLabel={t("adafin.search.remove_recent", { query: text })}
       >
         <TideIcon name='close' size={13} color={tide.text3} />
-      </Pressable>
-    </View>
+      </PressableScale>
+    </Animated.View>
   );
 }
 
@@ -173,7 +184,6 @@ export function SkeletonRows() {
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.6 },
   showAll: {
     paddingHorizontal: layout.screenMargin,
     paddingVertical: 12,

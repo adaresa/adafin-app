@@ -4,6 +4,8 @@ import { type HapticFeedbackType, useHaptic } from "@/hooks/useHaptic";
 export const TIDE_HAPTICS = {
   select: "selection",
   start: "light",
+  /** A toggle on a title: Watched, Favorite. */
+  toggle: "light",
   done: "success",
 } as const satisfies Record<string, HapticFeedbackType>;
 

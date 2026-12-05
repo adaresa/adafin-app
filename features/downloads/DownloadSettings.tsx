@@ -1,11 +1,13 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, Switch, View } from "react-native";
+import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
 import { toast } from "sonner-native";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
+import { RollingText } from "@/design/components/RollingText";
 import { StorageSummary } from "@/design/components/StorageSummary";
 import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
 import { hairline, layout, radii } from "@/design/space";
 import {
   downloadSettingsAtom,
@@ -25,21 +27,30 @@ function SettingRow({
 }: {
   title: string;
   hint?: string;
-  /** When the title says the state, a fixed name for the switch. */
+  /**
+   * When the title says the state, a fixed name for the switch; the title
+   * then rolls to its new words as the switch moves.
+   */
   switchLabel?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
+  // iOS's switch ticks by itself; Android's is silent.
+  const tick = useTideHaptic("select");
+  const saysState = switchLabel !== title;
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
-        <TideText
-          variant='rowTitle'
-          importantForAccessibility={switchLabel === title ? "auto" : "no"}
-          accessibilityElementsHidden={switchLabel !== title}
-        >
-          {title}
-        </TideText>
+        {saysState ? (
+          <RollingText
+            variant='rowTitle'
+            text={title}
+            // Up when it turns on, down when it turns off.
+            direction={value ? 1 : -1}
+          />
+        ) : (
+          <TideText variant='rowTitle'>{title}</TideText>
+        )}
         {hint ? (
           <TideText variant='caption' color='text2' style={styles.hint}>
             {hint}
@@ -48,7 +59,10 @@ function SettingRow({
       </View>
       <Switch
         value={value}
-        onValueChange={onChange}
+        onValueChange={(next) => {
+          if (Platform.OS === "android") tick();
+          onChange(next);
+        }}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
         accessibilityLabel={switchLabel}
