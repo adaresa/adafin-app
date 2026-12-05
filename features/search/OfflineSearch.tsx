@@ -1,13 +1,15 @@
 import type { Href } from "expo-router";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Animated,
   Platform,
   Pressable,
-  ScrollView,
+  type ScrollViewProps,
   StyleSheet,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
 import { SectionHeader } from "@/design/components/SectionHeader";
@@ -25,17 +27,23 @@ const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 
 // A result opens in Downloads, offline, as a downloaded title always does.
 export function OfflineSearch({
+  top,
+  onScroll,
   query,
   recent,
   onRecent,
   onOpen,
 }: {
+  /** The tab's header and field. */
+  top: ReactNode;
+  onScroll: ScrollViewProps["onScroll"];
   query: string;
   recent: readonly string[];
   onRecent: (text: string) => void;
   onOpen: (href: Href) => void;
 }) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const hub = useDownloadsHub();
   const images = useDownloadImages();
 
@@ -49,13 +57,19 @@ export function OfflineSearch({
   }, [hub.titles, query]);
 
   return (
-    <ScrollView
+    <Animated.ScrollView
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       style={styles.screen}
       keyboardDismissMode='on-drag'
       keyboardShouldPersistTaps='handled'
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior='never'
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + BOTTOM_CLEARANCE },
+      ]}
     >
+      {top}
       <View style={styles.banner}>
         <TideIcon name='offline' size={15} color={tide.text2} />
         <TideText variant='secondary' color='text2' style={styles.bannerText}>
@@ -127,13 +141,13 @@ export function OfflineSearch({
           message={t("adafin.search.offline_message")}
         />
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
-  content: { flexGrow: 1, paddingBottom: BOTTOM_CLEARANCE },
+  content: { flexGrow: 1 },
   banner: {
     flexDirection: "row",
     alignItems: "center",

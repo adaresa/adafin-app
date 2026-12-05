@@ -2,26 +2,16 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButtonGroup } from "@/components/common/HeaderButton";
+import { FlatList, Platform, useWindowDimensions, View } from "react-native";
 import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
-import { tide } from "@/design/colors";
-import { AdafinMark } from "@/design/components/AdafinMark";
 import { FeaturedHero } from "@/design/components/FeaturedHero";
-import { layout } from "@/design/space";
+import { HeaderDisc } from "@/design/components/TabHeader";
 import { chapterStatus } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
-import { AccountButton } from "@/features/shell/AccountButton";
+import { TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
@@ -29,25 +19,23 @@ import { useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
-function HomeTopActions() {
+// Cast and SyncPlay (while it is on) left of the account disc.
+function HomeActions() {
   return (
-    <HeaderButtonGroup>
-      {Chromecast ? <Chromecast.Chromecast /> : null}
-      <SyncPlayButton />
-      <AccountButton />
-    </HeaderButtonGroup>
+    <>
+      {Chromecast ? (
+        <HeaderDisc>
+          <Chromecast.Chromecast />
+        </HeaderDisc>
+      ) : null}
+      <SyncPlayButton disc />
+    </>
   );
 }
 
-// Same places as the hero's, so nothing jumps when the hero comes.
-export function HomeTopBar({ children }: { children?: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
-      <AdafinMark size={30} color={tide.text} accessibilityLabel='Adafin' />
-      {children ?? <HomeTopActions />}
-    </View>
-  );
+/** Home's top: the Adafin mark where other tabs have their title. */
+export function HomeHeader({ overArtwork }: { overArtwork?: boolean }) {
+  return <TabRootHeader actions={<HomeActions />} overArtwork={overArtwork} />;
 }
 
 function FollowButton({
@@ -110,18 +98,15 @@ export interface HomeHeroProps {
   pages: HeroModel[];
   favoriteSeriesIds: ReadonlySet<string>;
   onAction: (action: HomeAction) => void;
-  /** Top right instead of Cast, SyncPlay and the avatar (Read's hero). */
-  trailing?: ReactNode;
-  /** The tab's title instead of the Adafin mark (Read's hero). */
-  heading?: string;
+  /** The tab's header over the artwork; Home's by default. */
+  header?: ReactNode;
 }
 
 export const HomeHero = memo(function HomeHero({
   pages,
   favoriteSeriesIds,
   onAction,
-  trailing,
-  heading,
+  header,
 }: HomeHeroProps) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -148,8 +133,7 @@ export const HomeHero = memo(function HomeHero({
                 ? () => onAction({ kind: "open", href: model.open! })
                 : undefined
             }
-            trailing={trailing ?? <HomeTopActions />}
-            heading={heading}
+            header={header ?? <HomeHeader overArtwork />}
             // Each page draws its own dots: they travel with the swipe.
             pages={{ count: pages.length, index: at }}
           />
@@ -192,8 +176,7 @@ export const HomeHero = memo(function HomeHero({
       favoriteSeriesIds,
       downloadChapters,
       t,
-      trailing,
-      heading,
+      header,
     ],
   );
 
@@ -235,14 +218,4 @@ export const HomeHero = memo(function HomeHero({
       accessibilityLabel={t("adafin.home.featured")}
     />
   );
-});
-
-const styles = StyleSheet.create({
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 6,
-  },
 });

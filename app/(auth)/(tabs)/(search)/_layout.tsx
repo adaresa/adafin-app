@@ -7,7 +7,7 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
 // so it has a way back, as Watch does.
@@ -20,13 +20,11 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Tide's title on the phone.
+          // The phone's page draws its own top (`TabRootHeader`) and field; TV's
+          // the system search field, with no header. The title stays for the back button.
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
-          headerShown: !Platform.isTV,
+          headerShown: false,
           headerTitle: t("tabs.search"),
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
         }}
       />
       {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (

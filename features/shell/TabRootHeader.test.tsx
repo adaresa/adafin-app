@@ -1,0 +1,60 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
+import { Text } from "react-native";
+import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { TabRootHeader } from "./TabRootHeader";
+
+const mockPush = jest.fn();
+
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
+
+const store = getDefaultStore();
+
+beforeEach(() => {
+  store.set(apiAtom, { basePath: "https://media.example.com" } as never);
+  store.set(userAtom, {
+    Id: "user-1",
+    PrimaryImageTag: "tag-1",
+  } as never);
+});
+
+describe("A tab root's header", () => {
+  test("carries the title, then the screen's buttons, then the account last", async () => {
+    await render(
+      <TabRootHeader
+        title='Downloads'
+        actions={<Text accessibilityRole='button'>More</Text>}
+      />,
+    );
+
+    expect(screen.getByRole("header", { name: "Downloads" })).toBeTruthy();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.at(-1)?.props.accessibilityLabel).toBe(
+      "adafin.shell.account",
+    );
+    expect(screen.getByText("More")).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText("adafin.shell.account"));
+    expect(mockPush).toHaveBeenCalledWith("/account");
+  });
+
+  test("shows the Adafin mark when there is no title (Home)", async () => {
+    await render(<TabRootHeader />);
+
+    expect(screen.getByLabelText("Adafin")).toBeTruthy();
+    expect(screen.queryByRole("header")).toBeNull();
+  });
+
+  test("keeps the person glyph when the profile picture fails", async () => {
+    await render(<TabRootHeader title='Watch' />);
+
+    const picture = screen.getByTestId("account-button-picture");
+    await fireEvent(picture, "error");
+
+    expect(screen.queryByTestId("account-button-picture")).toBeNull();
+    expect(screen.getByLabelText("adafin.shell.account")).toBeTruthy();
+  });
+});

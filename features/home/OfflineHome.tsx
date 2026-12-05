@@ -18,7 +18,7 @@ import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import type { HomeCardContext } from "./cards";
 import { parseTime } from "./feed";
-import { HomeTopBar } from "./HomeHero";
+import { HomeHeader } from "./HomeHero";
 import { HomeRow } from "./HomeRow";
 import { useHomeActions } from "./useHomeActions";
 
@@ -102,7 +102,7 @@ export function OfflineHome({
         />
       }
     >
-      <HomeTopBar />
+      <HomeHeader />
       {nothing ? (
         <OfflineState onOpenDownloads={openDownloads} />
       ) : (

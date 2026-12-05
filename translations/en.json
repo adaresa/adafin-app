@@ -828,16 +828,6 @@
       "playlists": "Playlists",
       "items": "Items"
     },
-    "options": {
-      "display": "Display",
-      "row": "Row",
-      "list": "List",
-      "image_style": "Image style",
-      "poster": "Poster",
-      "cover": "Cover",
-      "show_titles": "Show titles",
-      "show_stats": "Show stats"
-    },
     "filters": {
       "genres": "Genres",
       "years": "Years",

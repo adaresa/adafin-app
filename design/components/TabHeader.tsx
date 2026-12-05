@@ -1,0 +1,117 @@
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { tide } from "../colors";
+import { layout, radii, sizes } from "../space";
+import { AdafinMark } from "./AdafinMark";
+import { GlassPanel } from "./GlassPanel";
+import { TideText } from "./TideText";
+
+/** Below the status bar. */
+const TOP_GAP = 6;
+const BOTTOM_GAP = 6;
+/** A disc is the touch target. */
+export const TAB_HEADER_DISC = sizes.minTarget;
+const DISC_GAP = 10;
+/** The mark stands where the title would, at about its cap height. */
+const MARK_SIZE = 30;
+
+export interface TabHeaderProps {
+  /** The tab's title; without one, the Adafin mark (Home). */
+  title?: string;
+  /** Discs, right-aligned in the order given. */
+  trailing?: ReactNode;
+  /** Over a hero's artwork: the title gets a soft shadow. */
+  overArtwork?: boolean;
+  /** Off for a gallery card that is not at the top of the screen. */
+  safeAreaTop?: boolean;
+}
+
+/**
+ * The one top of every tab root: the serif title (or the mark) and the round
+ * buttons on one row, at the same offset and margins on every tab.
+ */
+export function TabHeader({
+  title,
+  trailing,
+  overArtwork = false,
+  safeAreaTop = true,
+}: TabHeaderProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.bar,
+        { paddingTop: (safeAreaTop ? insets.top : 0) + TOP_GAP },
+      ]}
+      pointerEvents='box-none'
+    >
+      <View style={styles.lead}>
+        {title ? (
+          <TideText
+            variant='largeTitle'
+            accessibilityRole='header'
+            numberOfLines={1}
+            style={overArtwork && styles.shadow}
+          >
+            {title}
+          </TideText>
+        ) : (
+          <AdafinMark
+            size={MARK_SIZE}
+            color={tide.text}
+            accessibilityLabel='Adafin'
+          />
+        )}
+      </View>
+      {trailing ? (
+        <View style={styles.trailing} pointerEvents='box-none'>
+          {trailing}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A round glass disc around a header button. The button inside keeps its
+ * press handling; a 24 pt glyph with its 10 pt hit slop fills the disc.
+ */
+export function HeaderDisc({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.disc}>
+      <GlassPanel radius={radii.capsule} style={StyleSheet.absoluteFill} />
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: BOTTOM_GAP,
+  },
+  // As tall as a disc, so the title centres on the buttons with or without them.
+  lead: {
+    flexShrink: 1,
+    minHeight: TAB_HEADER_DISC,
+    justifyContent: "center",
+  },
+  // Keeps the title readable on a light cover.
+  shadow: {
+    textShadowColor: "rgba(0, 0, 0, 0.55)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
+  },
+  trailing: { flexDirection: "row", alignItems: "center", gap: DISC_GAP },
+  disc: {
+    width: TAB_HEADER_DISC,
+    height: TAB_HEADER_DISC,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

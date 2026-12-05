@@ -4,23 +4,25 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
+  Animated,
   Platform,
-  ScrollView,
   StyleSheet,
   Switch,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
+import { HeaderButton } from "@/components/common/HeaderButton";
+import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
 import { EmptyState } from "@/design/components/EmptyState";
-import { GlassIconButton } from "@/design/components/GlassIconButton";
 import { GlassScene } from "@/design/components/GlassScene";
 import { PosterCard } from "@/design/components/PosterCard";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { StorageSummary } from "@/design/components/StorageSummary";
+import { HeaderDisc } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
@@ -30,6 +32,11 @@ import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import {
+  StatusBackdrop,
+  TabRootHeader,
+  useTabRootScroll,
+} from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
@@ -153,20 +160,24 @@ const jobCard = (job: HubJob, images: Images): CardModel => {
   };
 };
 
+/** The Downloads title, with its menu left of the account disc. */
 function TopBar({ onMore }: { onMore: () => void }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
-      <TideText variant='largeTitle' accessibilityRole='header'>
-        {t("adafin.shell.downloads")}
-      </TideText>
-      <GlassIconButton
-        icon='more'
-        accessibilityLabel={t("adafin.hub.more")}
-        onPress={onMore}
-      />
-    </View>
+    <TabRootHeader
+      title={t("adafin.shell.downloads")}
+      actions={
+        <HeaderDisc>
+          <HeaderButton
+            onPress={onMore}
+            accessibilityRole='button'
+            accessibilityLabel={t("adafin.hub.more")}
+          >
+            <HeaderIcon name='more' />
+          </HeaderButton>
+        </HeaderDisc>
+      }
+    />
   );
 }
 
@@ -253,6 +264,7 @@ export function DownloadsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { scrollY, onScroll } = useTabRootScroll();
   const { showActionSheetWithOptions } = useActionSheet();
   const hub = useDownloadsHub();
   const images = useDownloadImages();
@@ -430,7 +442,9 @@ export function DownloadsScreen() {
         backdrop={<View style={styles.canvas} />}
         sheen
       >
-        <ScrollView
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentInsetAdjustmentBehavior='never'
           contentContainerStyle={{
             paddingBottom: insets.bottom + BOTTOM_CLEARANCE,
@@ -551,7 +565,8 @@ export function DownloadsScreen() {
               />
             </View>
           ) : null}
-        </ScrollView>
+        </Animated.ScrollView>
+        <StatusBackdrop scrollY={scrollY} />
       </GlassScene>
     </OfflineModeProvider>
   );
@@ -560,13 +575,6 @@ export function DownloadsScreen() {
 const styles = StyleSheet.create({
   scene: { backgroundColor: tide.bg },
   canvas: { flex: 1, backgroundColor: tide.bg },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 12,
-  },
   setting: { flexDirection: "row", alignItems: "center", gap: 12 },
   settingText: { flex: 1 },
   grid: {

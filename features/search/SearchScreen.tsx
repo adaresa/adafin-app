@@ -1,22 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Animated,
   Platform,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
+  type TextInputInstance,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import {
   MY_REQUESTS_PREVIEW,
@@ -27,6 +24,7 @@ import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
+import { SearchField } from "@/design/components/SearchField";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
@@ -48,7 +46,11 @@ import {
 } from "@/features/manhwa/session/state";
 import type { MediaRequest } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import { AccountButton } from "@/features/shell/AccountButton";
+import {
+  StatusBackdrop,
+  TabRootHeader,
+  useTabRootScroll,
+} from "@/features/shell/TabRootHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -105,6 +107,7 @@ import {
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
 
+/** The system search field's handle (TV's search page). */
 export type HeaderSearchBar = {
   focus: () => void;
   blur: () => void;
@@ -116,6 +119,8 @@ export function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const { scrollY, onScroll } = useTabRootScroll();
   const params = useLocalSearchParams<{ q?: string }>();
   const queryClient = useQueryClient();
   const selectHaptic = useTideHaptic("select");
@@ -154,55 +159,46 @@ export function SearchScreen() {
       updateRecent({ owner, change: (list) => addRecent(list, value) }),
     [owner, updateRecent],
   );
-  const rememberRef = useRef(remember);
-  rememberRef.current = remember;
 
-  // The system's own search field, so iOS 26's search tab behaves as elsewhere.
-  const searchBar = useRef<HeaderSearchBar>(null);
+  // The page's own field under the shared header, as on every tab root.
+  const field = useRef<TextInputInstance>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const placeholder = manhwaVisible
     ? t("adafin.search.placeholder_all")
     : t("adafin.search.placeholder");
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => <AccountButton />,
-      headerSearchBarOptions: {
-        ref: searchBar,
-        placeholder,
-        autoCapitalize: "none",
-        hideWhenScrolling: false,
-        autoFocus: false,
-        onChangeText: (event: { nativeEvent: { text: string } }) =>
-          setText(event.nativeEvent.text),
-        onSearchButtonPress: (event: { nativeEvent: { text: string } }) =>
-          rememberRef.current(event.nativeEvent.text),
-        onCancelButtonPress: () => setText(""),
-        textColor: tide.text,
-        hintTextColor: tide.text3,
-        headerIconColor: tide.text2,
-        tintColor: tide.accentText,
-      },
-    });
-  }, [navigation, placeholder]);
 
-  // A search handed in (a link) fills the field once.
+  // A search handed in (a link) fills the field.
   useEffect(() => {
-    if (params.q) searchBar.current?.setText(params.q);
+    if (params.q) setText(params.q);
   }, [params.q]);
 
-  // A second tap on the Search tab focuses the field. Coming from another
-  // tab does not: the keyboard would cover Discover and Your requests.
+  // A second tap on the Search tab brings the field up and focuses it. Coming
+  // from another tab does not: the keyboard would cover Discover and Your requests.
   useEffect(
     () =>
       eventBus.on("searchTabPressed", () => {
-        if (navigation.isFocused()) searchBar.current?.focus();
+        if (!navigation.isFocused()) return;
+        scroller.current?.scrollTo({ y: 0, animated: true });
+        field.current?.focus();
       }),
     [navigation],
   );
 
-  const fillField = (value: string) => {
-    setText(value);
-    searchBar.current?.setText(value);
-  };
+  const fillField = (value: string) => setText(value);
+
+  const top = (
+    <>
+      <TabRootHeader title={t("tabs.search")} />
+      <SearchField
+        value={text}
+        onChangeText={setText}
+        placeholder={placeholder}
+        onSubmit={remember}
+        inputRef={field}
+        style={styles.field}
+      />
+    </>
+  );
 
   const watch = useWatchSearch(query, sections.watch && show.watch);
   const more = useMoreSearch(query, sections.watch && show.watch);
@@ -264,12 +260,17 @@ export function SearchScreen() {
 
   if (sections.downloadsOnly) {
     return (
-      <OfflineSearch
-        query={query}
-        recent={recent}
-        onRecent={fillField}
-        onOpen={(href) => open(href)}
-      />
+      <View style={styles.screen}>
+        <OfflineSearch
+          top={top}
+          onScroll={onScroll}
+          query={query}
+          recent={recent}
+          onRecent={fillField}
+          onOpen={(href) => open(href)}
+        />
+        <StatusBackdrop scrollY={scrollY} />
+      </View>
     );
   }
 
@@ -305,14 +306,17 @@ export function SearchScreen() {
     (!sections.yourRequests || requestRows.length === 0);
 
   return (
-    <>
-      <ScrollView
+    <View style={styles.screen}>
+      <Animated.ScrollView
+        ref={scroller as never}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         style={styles.screen}
         keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'
-        contentInsetAdjustmentBehavior='automatic'
+        contentInsetAdjustmentBehavior='never'
         contentContainerStyle={[
-          styles.content,
+          { paddingBottom: insets.bottom + BOTTOM_CLEARANCE },
           startEmpty && !query && styles.grow,
         ]}
         refreshControl={
@@ -320,9 +324,11 @@ export function SearchScreen() {
             refreshing={refreshing}
             onRefresh={refresh}
             tintColor={tide.text2}
+            progressViewOffset={insets.top}
           />
         }
       >
+        {top}
         {sections.scopes ? (
           <ScrollView
             horizontal
@@ -628,16 +634,17 @@ export function SearchScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
+      <StatusBackdrop scrollY={scrollY} />
       {sheet}
       {manhwaSheet.sheet}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
-  content: { paddingBottom: BOTTOM_CLEARANCE },
+  field: { marginTop: 4, marginBottom: 4 },
   grow: { flexGrow: 1, justifyContent: "center" },
   chips: {
     flexDirection: "row",

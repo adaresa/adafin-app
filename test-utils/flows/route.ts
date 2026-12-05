@@ -14,22 +14,13 @@ type Removal = (event: {
   repeat: () => void;
 }) => void;
 
-interface HeaderSearchBarOptions {
-  onChangeText?: (event: { nativeEvent: { text: string } }) => void;
-  onSearchButtonPress?: (event: { nativeEvent: { text: string } }) => void;
-}
-
 const state: {
   params: Record<string, string>;
   removal?: { held: boolean; onRemove?: Removal };
-  /** What the screen last set on its header, as `navigation.setOptions` merges it. */
-  header: { headerSearchBarOptions?: HeaderSearchBarOptions };
-} = { params: {}, header: {} };
+} = { params: {} };
 
 const navigation = {
-  setOptions: (options: object) => {
-    state.header = { ...state.header, ...options };
-  },
+  setOptions: () => {},
   addListener: () => () => {},
   removeListener: () => {},
   getState: () => ({ routes: [] }),
@@ -60,19 +51,9 @@ export const route = {
       }
     });
   },
-  /** Types into the header's search field, the system's own on iOS. */
-  async search(text: string) {
-    const options = state.header.headerSearchBarOptions;
-    if (!options?.onChangeText)
-      throw new Error("No search field in the header");
-    await act(async () => {
-      options.onChangeText?.({ nativeEvent: { text } });
-    });
-  },
   reset() {
     state.params = {};
     state.removal = undefined;
-    state.header = {};
   },
 };
 

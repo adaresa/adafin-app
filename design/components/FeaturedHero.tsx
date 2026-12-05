@@ -8,7 +8,6 @@ import type { CardImage, MediaKind } from "@/utils/media/cardModel";
 import { tide, withAlpha } from "../colors";
 import { duration } from "../motion";
 import { layout } from "../space";
-import { AdafinMark } from "./AdafinMark";
 import { Button } from "./Button";
 import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
@@ -24,7 +23,6 @@ export const FEATURED_HERO_HEIGHT = 520;
  * before.
  */
 export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
-const MARK_SIZE = 30;
 const TITLE_LINES = 2;
 
 /** The fade from the artwork into the page: a light scrim under the status bar, clear in the middle, bg under the text. */
@@ -53,9 +51,8 @@ export interface FeaturedHeroProps {
     onPress?: () => void;
   };
   onPress?: () => void;
-  trailing?: ReactNode;
-  /** The tab's title top left instead of the Adafin mark: the bar does not show it. */
-  heading?: string;
+  /** The tab's header (`TabHeader`), over the artwork; it keeps clear of the status bar itself. */
+  header?: ReactNode;
   pages?: { count: number; index: number };
   height?: number;
   safeAreaTop?: boolean;
@@ -70,8 +67,7 @@ export function FeaturedHero({
   action,
   secondaryAction,
   onPress,
-  trailing,
-  heading,
+  header,
   pages,
   height = FEATURED_HERO_HEIGHT,
   safeAreaTop = true,
@@ -115,28 +111,11 @@ export function FeaturedHero({
         </Pressable>
       }
     >
-      <View
-        style={[styles.top, { top: topInset + 6 }]}
-        pointerEvents='box-none'
-      >
-        {heading ? (
-          <TideText
-            variant='largeTitle'
-            accessibilityRole='header'
-            numberOfLines={1}
-            style={styles.heading}
-          >
-            {heading}
-          </TideText>
-        ) : (
-          <AdafinMark
-            size={MARK_SIZE}
-            color={tide.text}
-            accessibilityLabel='Adafin'
-          />
-        )}
-        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-      </View>
+      {header ? (
+        <View style={styles.top} pointerEvents='box-none'>
+          {header}
+        </View>
+      ) : null}
 
       <View style={styles.bottom} pointerEvents='box-none'>
         <TideText variant='eyebrow' color='accentText'>
@@ -190,22 +169,7 @@ export function FeaturedHero({
 
 const styles = StyleSheet.create({
   hero: { flex: 0, width: "100%", backgroundColor: tide.bg },
-  top: {
-    position: "absolute",
-    left: layout.screenMargin,
-    right: layout.screenMargin,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  trailing: { flexDirection: "row", gap: 10 },
-  // A soft shadow keeps the title readable on a light cover.
-  heading: {
-    flexShrink: 1,
-    textShadowColor: "rgba(0, 0, 0, 0.55)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 8,
-  },
+  top: { position: "absolute", top: 0, left: 0, right: 0 },
   bottom: {
     position: "absolute",
     left: layout.screenMargin,

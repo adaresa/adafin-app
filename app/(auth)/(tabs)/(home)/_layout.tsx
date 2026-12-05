@@ -1,17 +1,12 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { AccountButton } from "@/features/shell/AccountButton";
-import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
-import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
-
-const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Every tab group's index matches `/`; Expo Router prefers a group's own anchor, then
 // alphabetical order, so anchoring `(home)` keeps cold boot on Home. Never anchor a tab
@@ -27,20 +22,9 @@ export default function IndexLayout() {
         name='index'
         options={{
           ...tabRootHeaderOptions,
-          // Home draws the mark and these buttons over its featured hero.
+          // Home draws its own top (`TabRootHeader`); the title stays for the back button.
           headerShown: false,
           headerTitle: t("tabs.home"),
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
-          headerRight: () =>
-            Platform.isTV ? null : (
-              <HeaderButtonGroup>
-                <Chromecast.Chromecast />
-                <SyncPlayButton />
-                <AccountButton />
-              </HeaderButtonGroup>
-            ),
         }}
       />
       <Stack.Screen

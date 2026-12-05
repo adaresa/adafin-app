@@ -2,13 +2,11 @@ import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import {
-  HEADER_ICON_SIZE,
-  HeaderButton,
-} from "@/components/common/HeaderButton";
+import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { tide } from "@/design/colors";
+import { HeaderDisc, TAB_HEADER_DISC } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { hairline } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
@@ -51,42 +49,50 @@ export function AccountAvatar({ size }: { size: number }) {
   );
 }
 
-/** Drawn like its neighbours: the picture at icon size with no disc, else a plain glyph. */
+/** The rim of disc left around the picture. */
+const PICTURE_SIZE = TAB_HEADER_DISC - 8;
+
+/** A disc like its neighbours': the profile picture inside it, else the person glyph. */
 export function AccountButton() {
   const { t } = useTranslation();
   const router = useRouter();
-  const uri = useAccountImageUrl(Math.round(HEADER_ICON_SIZE * 3));
+  const uri = useAccountImageUrl(Math.round(PICTURE_SIZE * 3));
   // A stale tag, a 404 or no connection: the glyph, not an empty button.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showPicture = uri !== null && uri !== failedUri;
   return (
-    <HeaderButton
-      onPress={() => router.push(ACCOUNT_HREF)}
-      accessibilityRole='button'
-      accessibilityLabel={t("adafin.shell.account")}
-      testID='account-button'
-    >
-      {showPicture ? (
-        <Image
-          source={{ uri }}
-          style={styles.picture}
-          contentFit='cover'
-          accessibilityIgnoresInvertColors
-          onError={() => setFailedUri(uri)}
-          testID='account-button-picture'
-        />
-      ) : (
-        <HeaderIcon name='account' />
-      )}
-    </HeaderButton>
+    <HeaderDisc>
+      <HeaderButton
+        onPress={() => router.push(ACCOUNT_HREF)}
+        accessibilityRole='button'
+        accessibilityLabel={t("adafin.shell.account")}
+        testID='account-button'
+        hitSlop={0}
+        style={styles.fill}
+      >
+        {showPicture ? (
+          <Image
+            source={{ uri }}
+            style={styles.picture}
+            contentFit='cover'
+            accessibilityIgnoresInvertColors
+            onError={() => setFailedUri(uri)}
+            testID='account-button-picture'
+          />
+        ) : (
+          <HeaderIcon name='account' />
+        )}
+      </HeaderButton>
+    </HeaderDisc>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { width: TAB_HEADER_DISC, height: TAB_HEADER_DISC },
   picture: {
-    width: HEADER_ICON_SIZE,
-    height: HEADER_ICON_SIZE,
-    borderRadius: HEADER_ICON_SIZE / 2,
+    width: PICTURE_SIZE,
+    height: PICTURE_SIZE,
+    borderRadius: PICTURE_SIZE / 2,
   },
   circle: {
     alignItems: "center",
