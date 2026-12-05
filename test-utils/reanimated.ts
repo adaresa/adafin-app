@@ -170,8 +170,19 @@ export const reanimatedModule = {
   // The real one runs on the UI thread with the native event; here the
   // worklet runs where a spec fires the scroll.
   useAnimatedScrollHandler:
-    (onScroll: (event: object) => void) => (event: { nativeEvent: object }) =>
-      onScroll(event.nativeEvent),
+    (
+      handler:
+        | ((event: object) => void)
+        | { onScroll?: (event: object) => void },
+    ) =>
+    (event: { nativeEvent: object }) =>
+      typeof handler === "function"
+        ? handler(event.nativeEvent)
+        : handler.onScroll?.(event.nativeEvent),
+  // A ref to a component, read on the JS thread as any ref is.
+  useAnimatedRef: () => useRef(null),
+  // Scrolling from the UI thread has no list to move here.
+  scrollTo: () => {},
   useAnimatedStyle: (updater: () => object) => updater(),
   // The real one updates the props on the UI thread whenever a shared value
   // they read changes; here such a change renders the component again.

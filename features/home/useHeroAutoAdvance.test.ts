@@ -5,6 +5,7 @@ import { emitAppState, stubReactNative } from "@/test-utils/reactNative";
 import {
   HERO_END_SETTLE_MS,
   heroMayAdvance,
+  heroRestJump,
   nextHeroPage,
   useHeroAutoAdvance,
 } from "./useHeroAutoAdvance";
@@ -46,6 +47,7 @@ const WIDTH = 400;
 const setup = async (count = 3, resetKey = "a|b|c", loop = false) => {
   const scrollTo = jest.fn();
   const onMove = jest.fn();
+  const rest = jest.fn();
   const hook = await renderHook(
     (props: { count: number; resetKey: string }) =>
       useHeroAutoAdvance({
@@ -53,13 +55,20 @@ const setup = async (count = 3, resetKey = "a|b|c", loop = false) => {
         pageWidth: WIDTH,
         scrollTo,
         onMove,
+        rest,
         loop,
       }),
     { initialProps: { count, resetKey } },
   );
   /** The moves from code the list has seen, as it hands them back. */
   const seen = (): number => onMove.mock.lastCall?.[0] ?? 0;
-  return { scrollTo, seen, result: hook.result, rerender: hook.rerender };
+  return {
+    scrollTo,
+    rest,
+    seen,
+    result: hook.result,
+    rerender: hook.rerender,
+  };
 };
 
 const wait = (ms: number) =>
@@ -90,6 +99,20 @@ describe("nextHeroPage", () => {
   it("has nowhere to go with one page or none", async () => {
     expect(nextHeroPage(0, 1)).toBeNull();
     expect(nextHeroPage(0, 0)).toBeNull();
+  });
+});
+
+describe("heroRestJump", () => {
+  // [copy of C] A B C [copy of A]: page p in slot p + 1.
+  it("takes a list resting on a copy to the page it shows", () => {
+    expect(heroRestJump(0, WIDTH, 3, true)).toBe(WIDTH * 3);
+    expect(heroRestJump(WIDTH * 4, WIDTH, 3, true)).toBe(WIDTH);
+  });
+
+  it("leaves a page's own slot, a list between slots and a plain list", () => {
+    expect(heroRestJump(WIDTH * 2, WIDTH, 3, true)).toBeNull();
+    expect(heroRestJump(WIDTH * 0.5, WIDTH, 3, true)).toBeNull();
+    expect(heroRestJump(0, WIDTH, 3, false)).toBeNull();
   });
 });
 
@@ -266,56 +289,43 @@ describe("useHeroAutoAdvance", () => {
     expect(result.current.index).toBe(0);
   });
 
-  it("takes a hard drag that stops on the copy before the first page on to the last", async () => {
-    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+  it("asks a list a drag left with nothing to slide where it rests, and takes its page", async () => {
+    const { rest, seen, result } = await setup(3, "a|b|c", true);
     await act(() => {
       result.current.scroll.began();
-      // Nothing is left to slide, so no momentum comes.
+      // A hard drag past the first page stops on the copy of the last.
       result.current.scroll.ended(0, seen());
     });
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(rest).not.toHaveBeenCalled();
 
     await wait(HERO_END_SETTLE_MS);
-    expect(scrollTo).toHaveBeenLastCalledWith(3, false);
+    expect(rest).toHaveBeenCalledWith(seen());
+    // The list took itself off the copy, onto the last page's own slot.
+    await act(() => result.current.scroll.settled(WIDTH * 3, seen()));
     expect(result.current.index).toBe(2);
   });
 
-  it("takes a fling past the last page on to the first only once it rests", async () => {
-    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+  it("leaves a drag that slides on to its momentum's end", async () => {
+    const { rest, seen, result } = await setup(3, "a|b|c", true);
     await act(() => {
       result.current.scroll.began();
       result.current.scroll.ended(WIDTH * 3.6, seen());
       result.current.scroll.momentumBegan();
     });
     await wait(HERO_END_SETTLE_MS);
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(rest).not.toHaveBeenCalled();
 
-    await act(() => result.current.scroll.settled(WIDTH * 4, seen()));
-    expect(scrollTo).toHaveBeenLastCalledWith(1, false);
-    expect(result.current.index).toBe(0);
-  });
-
-  it("leaves a drag that ends on a copy and slides on to its momentum", async () => {
-    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
-    await act(() => {
-      result.current.scroll.began();
-      result.current.scroll.ended(0, seen());
-      result.current.scroll.momentumBegan();
-    });
-    await wait(HERO_END_SETTLE_MS);
+    // Past the last page, off the copy, on the first.
     await act(() => result.current.scroll.settled(WIDTH, seen()));
-    expect(scrollTo).not.toHaveBeenCalled();
     expect(result.current.index).toBe(0);
   });
 
   it("drops a rest that a picked page overtook", async () => {
-    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+    const { seen, result } = await setup(3, "a|b|c", true);
     const before = seen();
     await act(() => result.current.select(1));
-    scrollTo.mockClear();
 
-    await act(() => result.current.scroll.settled(WIDTH * 4, before));
-    expect(scrollTo).not.toHaveBeenCalled();
+    await act(() => result.current.scroll.settled(WIDTH * 3, before));
     expect(result.current.index).toBe(1);
   });
 

@@ -18,8 +18,8 @@ export const nextHeroPage = (index: number, count: number): number | null =>
  * A move made from code never ends on a copy: across the seam it first jumps,
  * unseen, to the copy of the page it is on, then slides on to a page of its
  * own. Only a finger leaves the list on a copy, and the list jumps from there
- * once it rests: at the momentum's end, or when a drag ends with nothing left
- * to slide (iOS sends no momentum then).
+ * on the UI thread once it rests (`heroRestJump`): at the momentum's end, or
+ * when a drag ends with nothing left to slide (iOS sends no momentum then).
  */
 
 /** How a hero gets from page `from` to page `to`: the slot it slides to, and the slot it first jumps to across a looping hero's seam, so it keeps its direction. */
@@ -51,10 +51,19 @@ export const heroPageAt = (
   return (((slot - 1) % count) + count) % count;
 };
 
-/** The slot a looping hero jumps to from `slot`: the page a copy shows; none for a page's own slot. */
-export const heroLoopJump = (slot: number, count: number): number | null => {
-  if (slot <= 0) return count;
-  if (slot >= count + 1) return 1;
+/** Where a looping hero's list resting at `offset` jumps to: from a copy to the page it shows; none on a page's own slot or between slots. */
+export const heroRestJump = (
+  offset: number,
+  pageWidth: number,
+  count: number,
+  looped: boolean,
+): number | null => {
+  "worklet";
+  if (!looped || pageWidth <= 0) return null;
+  const slot = Math.round(offset / pageWidth);
+  if (Math.abs(offset - slot * pageWidth) >= 1) return null;
+  if (slot <= 0) return count * pageWidth;
+  if (slot >= count + 1) return pageWidth;
   return null;
 };
 
@@ -119,6 +128,12 @@ interface Options {
    * is dropped.
    */
   onMove?: (move: number) => void;
+  /**
+   * A drag ended and no momentum followed: the list takes itself off a copy
+   * if it rests on one, then calls `scroll.settled` with where it rests.
+   * Without it the hook takes the drag's end as the rest.
+   */
+  rest?: (move: number) => void;
   /** A new value means a new set of pages, which starts at the first. */
   resetKey: string;
   /**
@@ -143,6 +158,7 @@ export const useHeroAutoAdvance = ({
   pageWidth,
   scrollTo,
   onMove,
+  rest,
   resetKey,
   loop = false,
 }: Options) => {
@@ -175,6 +191,8 @@ export const useHeroAutoAdvance = ({
   scrollToRef.current = scrollTo;
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
+  const restRef = useRef(rest);
+  restRef.current = rest;
 
   const moves = useRef(0);
   const countMove = () => {
@@ -206,14 +224,10 @@ export const useHeroAutoAdvance = ({
   const goRef = useRef(go);
   goRef.current = go;
 
-  /** The list came to rest at `offset`: off a copy, onto the page it shows. */
+  /** The list came to rest at `offset`, off any copy: its page is the index. */
   const settle = (offset: number, move: number) => {
     dropEnd();
     if (move !== moves.current || pageWidth <= 0) return;
-    const slot = Math.round(offset / pageWidth);
-    const resting = Math.abs(offset - slot * pageWidth) < 1;
-    const jump = looped && resting ? heroLoopJump(slot, count) : null;
-    if (jump !== null) scrollToRef.current(jump, false);
     setIndex(heroPageAt(offset, pageWidth, count, looped));
   };
 
@@ -262,7 +276,9 @@ export const useHeroAutoAdvance = ({
       dropEnd();
       endTimer.current = setTimeout(() => {
         endTimer.current = null;
-        if (!draggingNow.current) settle(offset, move);
+        if (draggingNow.current) return;
+        if (restRef.current) restRef.current(move);
+        else settle(offset, move);
       }, HERO_END_SETTLE_MS);
     },
     momentumBegan: dropEnd,

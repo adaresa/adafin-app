@@ -18,6 +18,9 @@ import {
 } from "react-native";
 import Animated, {
   runOnJS,
+  runOnUI,
+  scrollTo as scrollOnUI,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
@@ -40,7 +43,7 @@ import { TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
-import { useHeroAutoAdvance } from "./useHeroAutoAdvance";
+import { heroRestJump, useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
@@ -217,7 +220,7 @@ export const HomeHero = memo(function HomeHero({
   );
 
   const keys = useMemo(() => pages.map((page) => page.key).join("|"), [pages]);
-  const listRef = useRef<FlatList<HeroSlot>>(null);
+  const listRef = useAnimatedRef<FlatList<HeroSlot>>();
   const scrollTo = useCallback(
     (slot: number, animated: boolean) =>
       listRef.current?.scrollToIndex({ index: slot, animated }),
@@ -231,15 +234,53 @@ export const HomeHero = memo(function HomeHero({
     },
     [moves],
   );
+  // The list's own state, as the UI thread has it: a jump off a copy is
+  // decided and made there, in the frame the list comes to rest, so a new
+  // drag or a slide still running can never meet a jump sent from JS late.
+  const offset = useSharedValue(0);
+  const dragging = useSharedValue(false);
+  const sliding = useSharedValue(false);
+  const loopedNow = useSharedValue(false);
+  const count = pages.length;
+
+  /** Takes a list resting on a copy on to the page it shows; where it rests. */
+  const restOffCopy = (x: number): number => {
+    "worklet";
+    const jump = heroRestJump(x, windowWidth, count, loopedNow.value);
+    if (jump === null) return x;
+    scrollOnUI(listRef, jump, 0, false);
+    offset.value = jump;
+    return jump;
+  };
+
+  const settledRef = useRef<(x: number, move: number) => void>(() => {});
+  const settled = useCallback(
+    (x: number, move: number) => settledRef.current(x, move),
+    [],
+  );
+  // A drag ended and nothing followed: check on the UI thread that the list
+  // still rests, then take it off a copy.
+  const rest = (move: number) =>
+    runOnUI((seen: number) => {
+      "worklet";
+      if (dragging.value || sliding.value) return;
+      runOnJS(settled)(restOffCopy(offset.value), seen);
+    })(move);
+
   const { index, handlers, scroll, select, looped, listKey } =
     useHeroAutoAdvance({
-      count: pages.length,
+      count,
       pageWidth: windowWidth,
       scrollTo,
       onMove,
+      rest,
       resetKey: keys,
       loop: true,
     });
+  settledRef.current = scroll.settled;
+  useEffect(() => {
+    loopedNow.value = looped;
+  }, [looped, loopedNow]);
 
   const slots = useMemo((): HeroSlot[] => {
     const own = pages.map((model) => ({ model, key: model.key, copy: false }));
@@ -251,29 +292,38 @@ export const HomeHero = memo(function HomeHero({
     ];
   }, [pages, looped]);
   const firstSlot = looped ? 1 : 0;
-  const count = pages.length;
 
   // Where the pager is, in pages: the dots follow it as the pages move, under
-  // a finger or by themselves. Drags and momentum go to the hook, which
-  // takes a list resting on a copy on to the page it shows.
+  // a finger or by themselves. Drags and momentum go to the hook for the
+  // index and the holds.
   const position = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
+      offset.value = event.contentOffset.x;
       if (windowWidth <= 0) return;
       const slot = event.contentOffset.x / windowWidth;
       position.value = looped ? slot - 1 : slot;
     },
     onBeginDrag: () => {
+      dragging.value = true;
+      sliding.value = false;
       runOnJS(scroll.began)();
     },
     onEndDrag: (event) => {
+      dragging.value = false;
       runOnJS(scroll.ended)(event.contentOffset.x, moves.value);
     },
     onMomentumBegin: () => {
+      sliding.value = true;
       runOnJS(scroll.momentumBegan)();
     },
     onMomentumEnd: (event) => {
-      runOnJS(scroll.settled)(event.contentOffset.x, moves.value);
+      sliding.value = false;
+      // A finger that caught the slide carries on from here instead.
+      const x = dragging.value
+        ? event.contentOffset.x
+        : restOffCopy(event.contentOffset.x);
+      runOnJS(scroll.settled)(x, moves.value);
     },
   });
   // A new set of pages starts at the first one, and its new list sends no
