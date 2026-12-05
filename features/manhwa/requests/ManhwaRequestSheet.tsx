@@ -29,6 +29,7 @@ import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import type { RequestableTitle } from "./api";
 import {
   useCover,
+  useManhwaCatalog,
   useManhwaDetails,
   useSendManhwaRequest,
   useStanding,
@@ -143,6 +144,7 @@ export function ManhwaRequestSheet({
   const details = useManhwaDetails(target.id);
   const send = useSendManhwaRequest();
   const standingOf = useStanding();
+  const catalog = useManhwaCatalog();
   const cover = useCover()(target.id);
   const [problem, setProblem] = useState<RequestProblem>();
 
@@ -152,9 +154,13 @@ export function ManhwaRequestSheet({
     title: title.title,
     tracked: title.tracked ?? false,
   });
-  // The catalog catches up after the request: show it as sent meanwhile.
+  // Until the catalog is read again after the request, it still says none or
+  // failed: show it as sent, so a second tap can't send it twice.
+  const sent = send.isSuccess && catalog.dataUpdatedAt <= send.submittedAt;
   const state =
-    standing.state === "none" && send.isSuccess ? "requested" : standing.state;
+    sent && (standing.state === "none" || standing.state === "failed")
+      ? "requested"
+      : standing.state;
 
   const statusKey = title.status ? seriesStatusKey(title.status) : undefined;
   const meta = [

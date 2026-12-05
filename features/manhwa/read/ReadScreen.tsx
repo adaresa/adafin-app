@@ -1,4 +1,3 @@
-import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -48,11 +47,10 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
-import { manhwaRequestsOn } from "@/features/search/gating";
+import { useManhwaRequests } from "@/features/manhwa/requests/queries";
 import { AccountButton } from "@/features/shell/AccountButton";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
-import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
@@ -75,8 +73,10 @@ const CONTINUE_POSTER_WIDTH = 132;
 function RequestButton({ glass }: { glass?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const capabilities = useAtomValue(currentCapabilitiesAtom);
-  if (!manhwaRequestsOn(capabilities)) return null;
+  // The same check the request queries make, so + never leads to a flow
+  // that can't load.
+  const { on } = useManhwaRequests();
+  if (!on) return null;
   const onPress = () =>
     router.navigate({
       pathname: "/(auth)/(tabs)/(search)",

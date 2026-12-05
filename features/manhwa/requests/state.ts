@@ -38,9 +38,13 @@ export const titleStanding = (
   );
   const ids = new Set([title.id, ...(group ? [group.id] : [])]);
   const request = catalog?.requests.find((entry) => ids.has(entry.id));
-  const seriesId =
-    readable.get(normalizeTitle(group?.title ?? title.title)) ??
-    (request ? readable.get(normalizeTitle(request.title)) : undefined);
+  // A name alone is not enough: another series may share it. Only a title the
+  // server tracks or was asked for is looked up in Read's library.
+  const known = Boolean(group || request || title.tracked);
+  const seriesId = known
+    ? (readable.get(normalizeTitle(group?.title ?? title.title)) ??
+      (request ? readable.get(normalizeTitle(request.title)) : undefined))
+    : undefined;
   if (seriesId) return { state: "inLibrary", seriesId };
   // Tracked: its chapters are on their way to the library.
   if (group || title.tracked) return { state: "adding" };
@@ -79,6 +83,15 @@ export const settling = (catalog: Catalog | undefined): boolean =>
   myRequests(catalog).some(
     (entry) => entry.status === "queued" || entry.status === "checking",
   );
+
+/** The next poll's delay: none after an error, off screen or once stopped. */
+export const nextPoll = (
+  state: { status: string; data?: unknown },
+  moving: boolean,
+  { focused, stopped }: { focused: boolean; stopped: boolean },
+  interval: number,
+): number | false =>
+  state.status !== "error" && moving && focused && !stopped ? interval : false;
 
 export type RequestProblem = "limit" | "refused" | "unavailable" | "failed";
 

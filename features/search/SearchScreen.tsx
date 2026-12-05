@@ -39,9 +39,9 @@ import {
 } from "@/features/manhwa/requests/ManhwaRequestSheet";
 import {
   ManhwaAddSection,
-  ManhwaBrowseShelves,
-  ManhwaRequestsSection,
+  ManhwaStartSections,
 } from "@/features/manhwa/requests/ManhwaSearchSections";
+import { useManhwaRequests } from "@/features/manhwa/requests/queries";
 import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
@@ -52,14 +52,13 @@ import { AccountButton } from "@/features/shell/AccountButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
-import { manhwaRequestsOn, searchSections } from "./gating";
+import { searchSections } from "./gating";
 import { type SearchScope, type SeerrTitle, scopeShows } from "./model";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
@@ -123,9 +122,11 @@ export function SearchScreen() {
 
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const capabilities = useAtomValue(currentCapabilitiesAtom);
   const manhwaVisible = useAtomValue(manhwaTabVisibleAtom);
   const { session } = useManhwaContext();
+  // Resolved as the request queries resolve it: the server's flag, this build
+  // and the server's own origin.
+  const manhwaRequests = useManhwaRequests();
   const { seerrApi } = useSeerr();
   const { isConnected, serverConnected } = useNetworkStatus();
   const online = isConnected && serverConnected !== false;
@@ -133,7 +134,7 @@ export function SearchScreen() {
   const sections = searchSections({
     seerr: Boolean(seerrApi),
     manhwa: manhwaVisible,
-    manhwaRequests: manhwaRequestsOn(capabilities),
+    manhwaRequests: Boolean(manhwaRequests.base),
     online,
   });
 
@@ -402,16 +403,10 @@ export function SearchScreen() {
             ) : null}
 
             {addManhwa ? (
-              <ManhwaRequestsSection
+              <ManhwaStartSections
                 first={recent.length === 0 && requestRows.length === 0}
-                onOpen={openManhwa}
-              />
-            ) : null}
-
-            {/* Read's + lands on the Read scope: its shelves come before Discover. */}
-            {addManhwa && (effectiveScope === "read" || !sections.discover) ? (
-              <ManhwaBrowseShelves
-                first={recent.length === 0 && requestRows.length === 0}
+                // Read's + lands on the Read scope: its shelves come before Discover.
+                shelves={effectiveScope === "read" || !sections.discover}
                 onOpen={openManhwa}
               />
             ) : null}

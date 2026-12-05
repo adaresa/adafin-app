@@ -3,6 +3,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { MANHWA_REQUESTS_MIN_QUERY } from "@/constants/Manhwa";
 import { MY_REQUESTS_PREVIEW } from "@/constants/Search";
 import { Button } from "@/design/components/Button";
 import { SectionHeader } from "@/design/components/SectionHeader";
@@ -13,12 +14,19 @@ import { ResultRow, ResultSeparator } from "@/features/search/ResultRow";
 import { StatusPill } from "@/features/search/StatusPill";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel, spoken } from "@/utils/media/format";
-import type { BrowseMode, Listing, RequestableTitle } from "./api";
+import type {
+  BrowseMode,
+  Listing,
+  ManhwaRequest,
+  RequestableTitle,
+} from "./api";
 import type { ManhwaRequestTarget } from "./ManhwaRequestSheet";
 import {
+  searchable,
   useCover,
   useManhwaBrowse,
   useManhwaCatalog,
+  useManhwaRequests,
   useManhwaSearch,
   useStanding,
 } from "./queries";
@@ -77,20 +85,36 @@ export function ManhwaAddSection({
   onOpen: (target: ManhwaRequestTarget) => void;
 }) {
   const { t } = useTranslation();
+  const { on, connecting } = useManhwaRequests();
+  const long = searchable(query);
   const search = useManhwaSearch(query, true);
   const standingOf = useStanding();
   const cover = useCover();
-  const listing = search.data;
+  const listing = on && long ? search.data : undefined;
   const items = listing?.items ?? [];
-  const message = search.isError
-    ? t(`adafin.manhwa_requests.search_problem.${requestProblem(search.error)}`)
-    : listing?.unavailable && items.length === 0
-      ? t("adafin.manhwa_requests.search_problem.unavailable")
-      : listing?.loading || search.isPending
-        ? t("adafin.manhwa_requests.searching")
-        : items.length === 0
-          ? t("adafin.manhwa_requests.no_results", { query })
-          : undefined;
+  const searching =
+    listing?.loading ||
+    search.isPlaceholderData ||
+    (search.isPending && search.isFetching);
+  const message = !on
+    ? connecting
+      ? t("adafin.manhwa_requests.searching")
+      : t("adafin.manhwa_requests.search_problem.unavailable")
+    : !long
+      ? t("adafin.manhwa_requests.min_query", {
+          min: MANHWA_REQUESTS_MIN_QUERY,
+        })
+      : search.isError
+        ? t(
+            `adafin.manhwa_requests.search_problem.${requestProblem(search.error)}`,
+          )
+        : search.stalled || (listing?.unavailable && items.length === 0)
+          ? t("adafin.manhwa_requests.search_problem.unavailable")
+          : searching
+            ? t("adafin.manhwa_requests.searching")
+            : items.length === 0
+              ? t("adafin.manhwa_requests.no_results", { query })
+              : undefined;
 
   return (
     <View>
@@ -159,10 +183,13 @@ function BrowseShelf({
   const listing: Listing | undefined = browse.data;
   const items = listing?.items ?? [];
   if (items.length === 0) {
-    // A shelf still loading keeps its place; one with nothing to show leaves.
-    return browse.isPending || listing?.loading ? (
-      <HomeRowSkeleton shape='poster' />
-    ) : null;
+    // A shelf still loading keeps its place; one with nothing to show, or
+    // whose fetch failed or ran too long, leaves.
+    const loading =
+      !browse.isError &&
+      !browse.stalled &&
+      ((browse.isPending && browse.isFetching) || listing?.loading);
+    return loading ? <HomeRowSkeleton shape='poster' /> : null;
   }
   const byId = new Map(items.map((title) => [`request:${title.id}`, title]));
   return (
@@ -181,41 +208,54 @@ function BrowseShelf({
   );
 }
 
-/** The server's popular, recently updated and new series, to request from. */
-export function ManhwaBrowseShelves({
+/**
+ * Search's start page: the user's own manhwa requests, then (with `shelves`)
+ * the server's popular, recently updated and new series to request from.
+ * Nothing until the session is ready.
+ */
+export function ManhwaStartSections({
   first,
+  shelves,
   onOpen,
 }: {
   first: boolean;
+  shelves: boolean;
   onOpen: (target: ManhwaRequestTarget) => void;
 }) {
+  const { on } = useManhwaRequests();
+  const catalog = useManhwaCatalog();
+  if (!on) return null;
+  const mine = myRequests(catalog.data).slice(0, MY_REQUESTS_PREVIEW);
   return (
     <>
-      {BROWSE_MODES.map((mode, index) => (
-        <BrowseShelf
-          key={mode}
-          mode={mode}
-          first={first && index === 0}
-          onOpen={onOpen}
-        />
-      ))}
+      <ManhwaRequestsSection mine={mine} first={first} onOpen={onOpen} />
+      {shelves
+        ? BROWSE_MODES.map((mode, index) => (
+            <BrowseShelf
+              key={mode}
+              mode={mode}
+              first={first && mine.length === 0 && index === 0}
+              onOpen={onOpen}
+            />
+          ))
+        : null}
     </>
   );
 }
 
 /** The user's own manhwa requests, newest first. */
-export function ManhwaRequestsSection({
+function ManhwaRequestsSection({
+  mine,
   first,
   onOpen,
 }: {
+  mine: ManhwaRequest[];
   first: boolean;
   onOpen: (target: ManhwaRequestTarget) => void;
 }) {
   const { t } = useTranslation();
-  const catalog = useManhwaCatalog();
   const standingOf = useStanding();
   const cover = useCover();
-  const mine = myRequests(catalog.data).slice(0, MY_REQUESTS_PREVIEW);
   if (mine.length === 0) return null;
   return (
     <View>

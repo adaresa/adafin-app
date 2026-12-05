@@ -12,7 +12,10 @@ jest.mock("@/design/components/CardImage", () => ({ CardImage: () => null }));
 const mockMutate = jest.fn();
 let mockStanding: TitleStanding = { state: "none" };
 let mockSent = false;
+// The request went out at 100; the catalog was last read at mockCatalogAt.
+let mockCatalogAt = 50;
 jest.mock("./queries", () => ({
+  useManhwaCatalog: () => ({ dataUpdatedAt: mockCatalogAt }),
   useManhwaDetails: () => ({
     data: {
       item: {
@@ -32,6 +35,7 @@ jest.mock("./queries", () => ({
     mutate: mockMutate,
     isPending: false,
     isSuccess: mockSent,
+    submittedAt: mockSent ? 100 : 0,
   }),
   useStanding: () => () => mockStanding,
   useCover: () => () => ({ uri: undefined, headers: undefined }),
@@ -51,6 +55,7 @@ describe("ManhwaRequestSheet", () => {
     mockMutate.mockReset();
     mockStanding = { state: "none" };
     mockSent = false;
+    mockCatalogAt = 50;
   });
 
   test("requests the title and says when the server refuses for the day", async () => {
@@ -76,6 +81,26 @@ describe("ManhwaRequestSheet", () => {
       screen.getByText("adafin.manhwa_requests.status.requested"),
     ).toBeTruthy();
     expect(screen.queryByLabelText("adafin.search.request_title")).toBeNull();
+  });
+
+  test("a failed request sent again can't be sent twice before the catalog catches up", async () => {
+    mockStanding = { state: "failed" };
+    mockSent = true;
+    await renderSheet();
+    expect(
+      screen.getByText("adafin.manhwa_requests.status.requested"),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("adafin.search.request_title")).toBeNull();
+  });
+
+  test("once the catalog is read again, it decides", async () => {
+    mockStanding = { state: "failed" };
+    mockSent = true;
+    mockCatalogAt = 200;
+    await renderSheet();
+    expect(
+      screen.getByText("adafin.manhwa_requests.request_again"),
+    ).toBeTruthy();
   });
 
   test("a series in the library opens in Read", async () => {

@@ -1,9 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  type UseQueryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+// From expo-router, never "@react-navigation/*": see useManhwaLibrary.
+import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MANHWA_REQUESTS_MIN_QUERY,
+  MANHWA_REQUESTS_POLL_MAX_MS,
   MANHWA_REQUESTS_POLL_MS,
+  MANHWA_REQUESTS_SETTLING_POLL_MAX_MS,
   MANHWA_REQUESTS_SETTLING_POLL_MS,
   MANHWA_REQUESTS_STALE_MS,
 } from "@/constants/Manhwa";
@@ -19,6 +29,7 @@ import { apiAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import {
   type BrowseMode,
+  type Catalog,
   fetchCatalog,
   fetchDetails,
   fetchListing,
@@ -28,9 +39,13 @@ import {
   requestUrls,
   sendRequest,
 } from "./api";
-import { readableSeries, settling, titleStanding } from "./state";
+import { nextPoll, readableSeries, settling, titleStanding } from "./state";
 
-/** The routes' base and the session, once both can be used. */
+/**
+ * The routes' base and the session. `base` decides whether the feature is
+ * offered at all (the server's flag, this build, its own origin); `on` adds a
+ * ready session, which the queries need.
+ */
 export const useManhwaRequests = () => {
   const capabilities = useAtomValue(currentCapabilitiesAtom);
   const basePath = useAtomValue(apiAtom)?.basePath;
@@ -42,69 +57,130 @@ export const useManhwaRequests = () => {
     ...context,
     base,
     on: Boolean(base) && context.ready,
+    /** The session is still being set up: worth waiting for. */
+    connecting: context.access.state === "connecting",
     key: (...parts: (string | number)[]) =>
       manhwaQueryKeys.requests(context.server, context.userId, ...parts),
   };
 };
 
-const pollWhileLoading = (query: { state: { data?: { loading: boolean } } }) =>
-  query.state.data?.loading ? MANHWA_REQUESTS_POLL_MS : false;
+/**
+ * A query asked again every `interval` while `moving(data)`: never after an
+ * error (a 429 included), never off screen, and not past `maxMs`, after which
+ * `stalled` is set until the next answer.
+ */
+const usePolledQuery = <T>(
+  options: UseQueryOptions<T, Error, T, QueryKey>,
+  moving: (data: T | undefined) => boolean,
+  interval: number,
+  maxMs: number,
+) => {
+  const focused = useIsFocused();
+  const id = JSON.stringify(options.queryKey);
+  const [expired, setExpired] = useState<{ id: string; at: number }>();
+  const query = useQuery<T, Error, T, QueryKey>({
+    ...options,
+    refetchInterval: (current) =>
+      nextPoll(
+        current.state,
+        moving(current.state.data),
+        {
+          focused,
+          stopped:
+            expired?.id === id && current.state.dataUpdatedAt <= expired.at,
+        },
+        interval,
+      ),
+    refetchIntervalInBackground: false,
+  });
+  const stopped = expired?.id === id && query.dataUpdatedAt <= expired.at;
+  const live = !query.isError && moving(query.data) && !stopped;
+  useEffect(() => {
+    if (!live) return;
+    const timer = setTimeout(() => setExpired({ id, at: Date.now() }), maxMs);
+    return () => clearTimeout(timer);
+  }, [live, id, maxMs]);
+  return { ...query, stalled: stopped && moving(query.data) };
+};
+
+const loading = (data: { loading: boolean } | undefined) =>
+  data?.loading === true;
 
 export const useManhwaCatalog = (enabled = true) => {
   const { session, base, on, key } = useManhwaRequests();
-  return useQuery({
-    queryKey: key("catalog"),
-    queryFn: ({ signal }) => fetchCatalog(session!, base!, signal),
-    enabled: enabled && on,
-    retry: retryManhwaQuery,
-    retryDelay: manhwaRetryDelay,
-    staleTime: MANHWA_REQUESTS_STALE_MS,
-    refetchInterval: (query) =>
-      settling(query.state.data) ? MANHWA_REQUESTS_SETTLING_POLL_MS : false,
-  });
+  return usePolledQuery<Catalog>(
+    {
+      queryKey: key("catalog"),
+      queryFn: ({ signal }) => fetchCatalog(session!, base!, signal),
+      enabled: enabled && on,
+      retry: retryManhwaQuery,
+      retryDelay: manhwaRetryDelay,
+      staleTime: MANHWA_REQUESTS_STALE_MS,
+    },
+    settling,
+    MANHWA_REQUESTS_SETTLING_POLL_MS,
+    MANHWA_REQUESTS_SETTLING_POLL_MAX_MS,
+  );
 };
+
+/** Whether the text is long enough to be searched. */
+export const searchable = (text: string) =>
+  text.trim().length >= MANHWA_REQUESTS_MIN_QUERY;
 
 export const useManhwaSearch = (text: string, enabled: boolean) => {
   const { session, base, on, key } = useManhwaRequests();
   const query = text.trim();
-  return useQuery<Listing>({
-    queryKey: key("search", query),
-    queryFn: ({ signal }) =>
-      fetchListing(session!, requestUrls(base!).search(query), signal),
-    enabled: enabled && on && query.length >= MANHWA_REQUESTS_MIN_QUERY,
-    retry: retryManhwaQuery,
-    retryDelay: manhwaRetryDelay,
-    staleTime: MANHWA_REQUESTS_STALE_MS,
-    refetchInterval: pollWhileLoading,
-    placeholderData: (previous) => previous,
-  });
+  return usePolledQuery<Listing>(
+    {
+      queryKey: key("search", query),
+      queryFn: ({ signal }) =>
+        fetchListing(session!, requestUrls(base!).search(query), signal),
+      enabled: enabled && on && searchable(query),
+      retry: retryManhwaQuery,
+      retryDelay: manhwaRetryDelay,
+      staleTime: MANHWA_REQUESTS_STALE_MS,
+      placeholderData: (previous) => previous,
+    },
+    loading,
+    MANHWA_REQUESTS_POLL_MS,
+    MANHWA_REQUESTS_POLL_MAX_MS,
+  );
 };
 
 export const useManhwaBrowse = (mode: BrowseMode, enabled: boolean) => {
   const { session, base, on, key } = useManhwaRequests();
-  return useQuery<Listing>({
-    queryKey: key("browse", mode),
-    queryFn: ({ signal }) =>
-      fetchListing(session!, requestUrls(base!).browse(mode), signal),
-    enabled: enabled && on,
-    retry: retryManhwaQuery,
-    retryDelay: manhwaRetryDelay,
-    staleTime: MANHWA_REQUESTS_STALE_MS,
-    refetchInterval: pollWhileLoading,
-  });
+  return usePolledQuery<Listing>(
+    {
+      queryKey: key("browse", mode),
+      queryFn: ({ signal }) =>
+        fetchListing(session!, requestUrls(base!).browse(mode), signal),
+      enabled: enabled && on,
+      retry: retryManhwaQuery,
+      retryDelay: manhwaRetryDelay,
+      staleTime: MANHWA_REQUESTS_STALE_MS,
+    },
+    loading,
+    MANHWA_REQUESTS_POLL_MS,
+    MANHWA_REQUESTS_POLL_MAX_MS,
+  );
 };
 
+/** Only the open sheet's title: details are never fetched for a list. */
 export const useManhwaDetails = (titleId: number | undefined) => {
   const { session, base, on, key } = useManhwaRequests();
-  return useQuery({
-    queryKey: key("details", titleId ?? 0),
-    queryFn: ({ signal }) => fetchDetails(session!, base!, titleId!, signal),
-    enabled: on && titleId !== undefined,
-    retry: retryManhwaQuery,
-    retryDelay: manhwaRetryDelay,
-    staleTime: MANHWA_REQUESTS_STALE_MS,
-    refetchInterval: pollWhileLoading,
-  });
+  return usePolledQuery<{ item?: RequestableTitle; loading: boolean }>(
+    {
+      queryKey: key("details", titleId ?? 0),
+      queryFn: ({ signal }) => fetchDetails(session!, base!, titleId!, signal),
+      enabled: on && titleId !== undefined,
+      retry: retryManhwaQuery,
+      retryDelay: manhwaRetryDelay,
+      staleTime: MANHWA_REQUESTS_STALE_MS,
+    },
+    loading,
+    MANHWA_REQUESTS_POLL_MS,
+    MANHWA_REQUESTS_POLL_MAX_MS,
+  );
 };
 
 export const useSendManhwaRequest = () => {

@@ -1636,6 +1636,7 @@
       "add_title": "Add manhwa",
       "add_caption": "Request a series, and your server adds it.",
       "searching": "Looking for series to add…",
+      "min_query": "Type {{min}} letters or more to look for series to add.",
       "no_results": "No series to add for “{{query}}”",
       "search_problem": {
         "limit": "You've searched a lot just now. Try again in a few minutes.",

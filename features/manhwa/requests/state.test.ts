@@ -5,6 +5,7 @@ import {
 import type { Catalog } from "./api";
 import {
   myRequests,
+  nextPoll,
   readableSeries,
   requestProblem,
   settling,
@@ -72,6 +73,16 @@ describe("titleStanding", () => {
     ).toEqual({ state: "inLibrary", seriesId: "s9" });
   });
 
+  test("a name shared with a series in Read is not enough to block a request", () => {
+    expect(
+      titleStanding(
+        { id: 5, title: "The Series" },
+        catalog({}),
+        readableSeries([{ id: "abc", title: "The Series" }]),
+      ),
+    ).toEqual({ state: "none" });
+  });
+
   test("a title the server already tracks is adding, even without a request", () => {
     expect(
       titleStanding(
@@ -133,5 +144,21 @@ describe("requestProblem", () => {
     );
     expect(requestProblem(new ManhwaHttpError(401))).toBe("failed");
     expect(requestProblem(new Error("x"))).toBe("failed");
+  });
+});
+
+describe("nextPoll", () => {
+  const on = { focused: true, stopped: false };
+  test("polls only while moving, on screen, without an error and before it stops", () => {
+    expect(nextPoll({ status: "success" }, true, on, 2000)).toBe(2000);
+    expect(nextPoll({ status: "success" }, false, on, 2000)).toBe(false);
+    // React Query keeps the last answer after an error, a 429 included.
+    expect(nextPoll({ status: "error", data: {} }, true, on, 2000)).toBe(false);
+    expect(
+      nextPoll({ status: "success" }, true, { ...on, focused: false }, 2000),
+    ).toBe(false);
+    expect(
+      nextPoll({ status: "success" }, true, { ...on, stopped: true }, 2000),
+    ).toBe(false);
   });
 });
