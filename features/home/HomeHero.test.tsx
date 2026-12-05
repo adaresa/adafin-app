@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { AccessibilityInfo, Text } from "react-native";
 import type { HeroModel } from "./cards";
 import { HomeHero } from "./HomeHero";
 
@@ -71,6 +71,8 @@ const shown = { includeHiddenElements: false };
 const drawn = { includeHiddenElements: true };
 
 describe("The paging hero", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   // The header and the dots used to be drawn by every page, so they slid
   // away with the artwork on a swipe.
   test("draws its header once, over the pages rather than in them", async () => {
@@ -104,8 +106,13 @@ describe("The paging hero", () => {
     }
   });
 
-  test("a screen reader steps through the pages on the dots", async () => {
+  test("a screen reader steps round the pages on the dots, though they don't loop then", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isScreenReaderEnabled")
+      .mockResolvedValue(true);
     await renderHero([page("First"), page("Second"), page("Third")]);
+    // No copies while a screen reader runs.
+    expect(await screen.findAllByText("First", drawn)).toHaveLength(1);
     const dots = screen.getByLabelText("adafin.home.featured_page");
 
     await fireEvent(dots, "accessibilityAction", {

@@ -1,12 +1,11 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { AccessibilityInfo } from "react-native";
 import { HOME_HERO_DWELL_MS } from "@/constants/Home";
 import { useAppActive } from "@/hooks/useAppActive";
+
+/** How long a drag's end waits for momentum before it counts as rest. */
+export const HERO_END_SETTLE_MS = 120;
 
 /** The page after `index`, the first again after the last; none with one page. */
 export const nextHeroPage = (index: number, count: number): number | null =>
@@ -14,23 +13,29 @@ export const nextHeroPage = (index: number, count: number): number | null =>
 
 /*
  * A looping hero's list carries a copy of the last page before the first and
- * a copy of the first after the last, so a swipe or an advance past either
- * end slides on to artwork; once it rests on a copy, the list jumps, unseen,
- * to the page the copy shows. Page `p` sits in slot `p + 1`.
+ * a copy of the first after the last. Page `p` sits in slot `p + 1`.
+ *
+ * A move made from code never ends on a copy: across the seam it first jumps,
+ * unseen, to the copy of the page it is on, then slides on to a page of its
+ * own. Only a finger leaves the list on a copy, and the list jumps from there
+ * once it rests: at the momentum's end, or when a drag ends with nothing left
+ * to slide (iOS sends no momentum then).
  */
 
-/** The slot a hero moves to for page `to`, from page `from`: across the seam it goes on to the copy, so it keeps its direction. */
-export const heroSlot = (
+/** How a hero gets from page `from` to page `to`: the slot it slides to, and the slot it first jumps to across a looping hero's seam, so it keeps its direction. */
+export const heroMove = (
   from: number,
   to: number,
   count: number,
   looped: boolean,
-): number => {
-  if (!looped) return to;
+): { via: number | null; slot: number } => {
+  if (!looped) return { via: null, slot: to };
   // With two pages either way is across the seam: it goes forward.
-  if (from === count - 1 && to === 0) return count + 1;
-  if (count > 2 && from === 0 && to === count - 1) return 0;
-  return to + 1;
+  if (from === count - 1 && to === 0) return { via: 0, slot: 1 };
+  if (count > 2 && from === 0 && to === count - 1) {
+    return { via: count + 1, slot: count };
+  }
+  return { via: null, slot: to + 1 };
 };
 
 /** The page a hero's list rests on at `offset`. */
@@ -48,7 +53,6 @@ export const heroPageAt = (
 
 /** The slot a looping hero jumps to from `slot`: the page a copy shows; none for a page's own slot. */
 export const heroLoopJump = (slot: number, count: number): number | null => {
-  "worklet";
   if (slot <= 0) return count;
   if (slot >= count + 1) return 1;
   return null;
@@ -107,8 +111,14 @@ const readScreenReader = () => AccessibilityInfo.isScreenReaderEnabled();
 interface Options {
   count: number;
   pageWidth: number;
-  /** Moves the list to a slot (`heroSlot`); the hook keeps the index itself. */
+  /** Moves the list to a slot; the hook keeps the index itself. */
   scrollTo: (slot: number, animated: boolean) => void;
+  /**
+   * Counts the moves made from code. The list hands the count it saw back
+   * with each drag and momentum end, so an end that a later move overtook
+   * is dropped.
+   */
+  onMove?: (move: number) => void;
   /** A new value means a new set of pages, which starts at the first. */
   resetKey: string;
   /**
@@ -124,13 +134,15 @@ interface Options {
  * wraps back. A touch or drag holds it and the wait starts again from the
  * page it is left on; it stays still while its screen is away, the app is in
  * the background, Reduce Motion is on or a screen reader runs. Spread
- * `handlers` on the list and key it with `listKey`: a new set of pages, or
- * the loop turning on or off, starts it again at the first page.
+ * `handlers` on the list, call `scroll`'s from its drag and momentum events,
+ * and key it with `listKey`: a new set of pages, or the loop turning on or
+ * off, starts it again at the first page.
  */
 export const useHeroAutoAdvance = ({
   count,
   pageWidth,
   scrollTo,
+  onMove,
   resetKey,
   loop = false,
 }: Options) => {
@@ -161,6 +173,49 @@ export const useHeroAutoAdvance = ({
 
   const scrollToRef = useRef(scrollTo);
   scrollToRef.current = scrollTo;
+  const onMoveRef = useRef(onMove);
+  onMoveRef.current = onMove;
+
+  const moves = useRef(0);
+  const countMove = () => {
+    moves.current += 1;
+    onMoveRef.current?.(moves.current);
+  };
+  const draggingNow = useRef(false);
+  const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropEnd = () => {
+    if (endTimer.current !== null) clearTimeout(endTimer.current);
+    endTimer.current = null;
+  };
+  useEffect(() => dropEnd, []);
+  // Ends from the old list are about pages it no longer shows.
+  useEffect(() => {
+    dropEnd();
+    countMove();
+  }, [pagesKey]);
+
+  /** Moves from page `from` to page `to` from code, and rests there. */
+  const go = (from: number, to: number, animated: boolean) => {
+    dropEnd();
+    countMove();
+    const { via, slot } = heroMove(from, to, count, looped);
+    if (animated && via !== null) scrollToRef.current(via, false);
+    scrollToRef.current(slot, animated);
+    setIndex(to);
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
+
+  /** The list came to rest at `offset`: off a copy, onto the page it shows. */
+  const settle = (offset: number, move: number) => {
+    dropEnd();
+    if (move !== moves.current || pageWidth <= 0) return;
+    const slot = Math.round(offset / pageWidth);
+    const resting = Math.abs(offset - slot * pageWidth) < 1;
+    const jump = looped && resting ? heroLoopJump(slot, count) : null;
+    if (jump !== null) scrollToRef.current(jump, false);
+    setIndex(heroPageAt(offset, pageWidth, count, looped));
+  };
 
   const may = heroMayAdvance({
     count,
@@ -175,47 +230,55 @@ export const useHeroAutoAdvance = ({
     if (!may) return;
     const next = nextHeroPage(index, count);
     if (next === null) return;
-    const timer = setTimeout(() => {
-      scrollToRef.current(heroSlot(index, next, count, looped), true);
-      // Android sends no momentum end for a scroll made from code.
-      setIndex(next);
-    }, HOME_HERO_DWELL_MS);
+    const timer = setTimeout(
+      () => goRef.current(index, next, true),
+      HOME_HERO_DWELL_MS,
+    );
     return () => clearTimeout(timer);
     // The pages key restarts the wait on a new set of pages at the same index.
-  }, [may, index, count, looped, pagesKey]);
+  }, [may, index, count, pagesKey]);
 
   const handlers = useMemo(
     () => ({
       onTouchStart: () => setTouching(true),
       onTouchEnd: () => setTouching(false),
       onTouchCancel: () => setTouching(false),
-      onScrollBeginDrag: () => setDragging(true),
-      onScrollEndDrag: () => setDragging(false),
-      onMomentumScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-        if (pageWidth <= 0) return;
-        setIndex(
-          heroPageAt(
-            event.nativeEvent.contentOffset.x,
-            pageWidth,
-            count,
-            looped,
-          ),
-        );
-      },
     }),
-    [pageWidth, count, looped],
+    [],
   );
+
+  /** The list's drag and momentum events; `move` is the count the list saw. */
+  const scroll = {
+    began: () => {
+      dropEnd();
+      draggingNow.current = true;
+      setDragging(true);
+    },
+    ended: (offset: number, move: number) => {
+      draggingNow.current = false;
+      setDragging(false);
+      // Momentum follows within a frame or two, unless nothing is left to
+      // slide; then the list already rests here.
+      dropEnd();
+      endTimer.current = setTimeout(() => {
+        endTimer.current = null;
+        if (!draggingNow.current) settle(offset, move);
+      }, HERO_END_SETTLE_MS);
+    },
+    momentumBegan: dropEnd,
+    settled: settle,
+  };
 
   /** Moves to a page someone picked (a dot); the wait starts again there. */
   const select = (page: number) => {
     if (page === index || page < 0 || page >= count) return;
-    scrollToRef.current(heroSlot(index, page, count, looped), !reduceMotion);
-    setIndex(page);
+    go(index, page, !reduceMotion);
   };
 
   return {
     index,
     handlers,
+    scroll,
     select,
     looped,
     listKey,

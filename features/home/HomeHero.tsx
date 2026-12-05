@@ -40,7 +40,7 @@ import { TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
-import { heroLoopJump, useHeroAutoAdvance } from "./useHeroAutoAdvance";
+import { useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
@@ -133,9 +133,6 @@ interface HeroSlot {
   copy: boolean;
 }
 
-/** A copy counts as reached within this many points of its slot. */
-const AT_SLOT = 1;
-
 export interface HomeHeroProps {
   pages: HeroModel[];
   favoriteSeriesIds: ReadonlySet<string>;
@@ -226,15 +223,23 @@ export const HomeHero = memo(function HomeHero({
       listRef.current?.scrollToIndex({ index: slot, animated }),
     [],
   );
-  const { index, handlers, select, looped, listKey, held } = useHeroAutoAdvance(
-    {
+  // The moves made from code so far, as the UI thread last saw them.
+  const moves = useSharedValue(0);
+  const onMove = useCallback(
+    (move: number) => {
+      moves.value = move;
+    },
+    [moves],
+  );
+  const { index, handlers, scroll, select, looped, listKey } =
+    useHeroAutoAdvance({
       count: pages.length,
       pageWidth: windowWidth,
       scrollTo,
+      onMove,
       resetKey: keys,
       loop: true,
-    },
-  );
+    });
 
   const slots = useMemo((): HeroSlot[] => {
     const own = pages.map((model) => ({ model, key: model.key, copy: false }));
@@ -246,52 +251,31 @@ export const HomeHero = memo(function HomeHero({
     ];
   }, [pages, looped]);
   const firstSlot = looped ? 1 : 0;
-
-  // Resting on a copy, the list jumps to the page it shows. The two look
-  // the same and are both drawn, so nothing on screen changes.
-  const jumpTo = useCallback(
-    (slot: number) =>
-      listRef.current?.scrollToOffset({
-        offset: slot * windowWidth,
-        animated: false,
-      }),
-    [windowWidth],
-  );
   const count = pages.length;
-  const fingerOn = useSharedValue(false);
-  useEffect(() => {
-    fingerOn.value = held;
-  }, [held, fingerOn]);
-  const jumping = useSharedValue(false);
 
   // Where the pager is, in pages: the dots follow it as the pages move, under
-  // a finger or by themselves.
+  // a finger or by themselves. Drags and momentum go to the hook, which
+  // takes a list resting on a copy on to the page it shows.
   const position = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    if (windowWidth <= 0) return;
-    const x = event.contentOffset.x;
-    const slot = x / windowWidth;
-    position.value = looped ? slot - 1 : slot;
-    if (!looped) return;
-    const resting = Math.round(slot);
-    const onSlot = Math.abs(x - resting * windowWidth) < AT_SLOT;
-    const jump = onSlot ? heroLoopJump(resting, count) : null;
-    if (jump === null) {
-      jumping.value = false;
-    } else if (!fingerOn.value && !jumping.value) {
-      // Only once the finger is off: one still dragging may go on past it.
-      jumping.value = true;
-      runOnJS(jumpTo)(jump);
-    }
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      if (windowWidth <= 0) return;
+      const slot = event.contentOffset.x / windowWidth;
+      position.value = looped ? slot - 1 : slot;
+    },
+    onBeginDrag: () => {
+      runOnJS(scroll.began)();
+    },
+    onEndDrag: (event) => {
+      runOnJS(scroll.ended)(event.contentOffset.x, moves.value);
+    },
+    onMomentumBegin: () => {
+      runOnJS(scroll.momentumBegan)();
+    },
+    onMomentumEnd: (event) => {
+      runOnJS(scroll.settled)(event.contentOffset.x, moves.value);
+    },
   });
-  const onMomentumScrollEnd: typeof handlers.onMomentumScrollEnd = (event) => {
-    handlers.onMomentumScrollEnd(event);
-    // A copy the scroll handler let pass, a finger still being on it then.
-    if (!looped || windowWidth <= 0) return;
-    const slot = Math.round(event.nativeEvent.contentOffset.x / windowWidth);
-    const jump = heroLoopJump(slot, count);
-    if (jump !== null) jumpTo(jump);
-  };
   // A new set of pages starts at the first one, and its new list sends no
   // scroll event to say so.
   useEffect(() => {
@@ -312,7 +296,6 @@ export const HomeHero = memo(function HomeHero({
           key={listKey}
           data={slots}
           {...handlers}
-          onMomentumScrollEnd={onMomentumScrollEnd}
           onScroll={onScroll}
           scrollEventThrottle={16}
           keyExtractor={(slot) => slot.key}
@@ -346,6 +329,8 @@ export const HomeHero = memo(function HomeHero({
           position={position}
           index={index}
           loops={looped}
+          // A screen reader steps round too, though the pages don't loop then.
+          wraps
           onSelect={select}
           accessibilityLabel={t("adafin.home.featured_page")}
         />

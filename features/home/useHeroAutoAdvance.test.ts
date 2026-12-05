@@ -1,16 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
-import {
-  AccessibilityInfo,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { AccessibilityInfo } from "react-native";
 import { HOME_HERO_DWELL_MS } from "@/constants/Home";
 import { emitAppState, stubReactNative } from "@/test-utils/reactNative";
 import {
-  heroLoopJump,
+  HERO_END_SETTLE_MS,
   heroMayAdvance,
-  heroPageAt,
-  heroSlot,
   nextHeroPage,
   useHeroAutoAdvance,
 } from "./useHeroAutoAdvance";
@@ -49,19 +43,23 @@ const stubAccessibility = () => {
 
 const WIDTH = 400;
 
-const momentumAt = (x: number) =>
-  ({
-    nativeEvent: { contentOffset: { x, y: 0 } },
-  }) as NativeSyntheticEvent<NativeScrollEvent>;
-
 const setup = async (count = 3, resetKey = "a|b|c", loop = false) => {
   const scrollTo = jest.fn();
+  const onMove = jest.fn();
   const hook = await renderHook(
     (props: { count: number; resetKey: string }) =>
-      useHeroAutoAdvance({ ...props, pageWidth: WIDTH, scrollTo, loop }),
+      useHeroAutoAdvance({
+        ...props,
+        pageWidth: WIDTH,
+        scrollTo,
+        onMove,
+        loop,
+      }),
     { initialProps: { count, resetKey } },
   );
-  return { scrollTo, result: hook.result, rerender: hook.rerender };
+  /** The moves from code the list has seen, as it hands them back. */
+  const seen = (): number => onMove.mock.lastCall?.[0] ?? 0;
+  return { scrollTo, seen, result: hook.result, rerender: hook.rerender };
 };
 
 const wait = (ms: number) =>
@@ -92,38 +90,6 @@ describe("nextHeroPage", () => {
   it("has nowhere to go with one page or none", async () => {
     expect(nextHeroPage(0, 1)).toBeNull();
     expect(nextHeroPage(0, 0)).toBeNull();
-  });
-});
-
-describe("A looping hero's list", () => {
-  // [copy of C] A B C [copy of A]: page p in slot p + 1.
-  test("goes on to the copy past either end, so it keeps its direction", () => {
-    expect(heroSlot(2, 0, 3, true)).toBe(4);
-    expect(heroSlot(0, 2, 3, true)).toBe(0);
-    expect(heroSlot(0, 1, 3, true)).toBe(2);
-    expect(heroSlot(2, 1, 3, true)).toBe(2);
-  });
-
-  test("with two pages, always goes forward", () => {
-    expect(heroSlot(0, 1, 2, true)).toBe(2);
-    expect(heroSlot(1, 0, 2, true)).toBe(3);
-  });
-
-  test("reads a copy as the page it shows", () => {
-    expect(heroPageAt(0, WIDTH, 3, true)).toBe(2);
-    expect(heroPageAt(WIDTH, WIDTH, 3, true)).toBe(0);
-    expect(heroPageAt(WIDTH * 4, WIDTH, 3, true)).toBe(0);
-  });
-
-  test("jumps from a copy to the page it shows, and stays on a page's own slot", () => {
-    expect(heroLoopJump(0, 3)).toBe(3);
-    expect(heroLoopJump(4, 3)).toBe(1);
-    expect(heroLoopJump(2, 3)).toBeNull();
-  });
-
-  test("a plain list goes straight to the page", () => {
-    expect(heroSlot(2, 0, 3, false)).toBe(0);
-    expect(heroPageAt(WIDTH * 2, WIDTH, 3, false)).toBe(2);
   });
 });
 
@@ -180,10 +146,10 @@ describe("useHeroAutoAdvance", () => {
   });
 
   it("holds through a drag and goes on from the page it lands on", async () => {
-    const { scrollTo, result } = await setup();
+    const { scrollTo, seen, result } = await setup();
 
     await act(() => {
-      result.current.handlers.onScrollBeginDrag();
+      result.current.scroll.began();
       // The scroll view takes the touch over and cancels it.
       result.current.handlers.onTouchCancel();
     });
@@ -191,8 +157,9 @@ describe("useHeroAutoAdvance", () => {
     expect(scrollTo).not.toHaveBeenCalled();
 
     await act(() => {
-      result.current.handlers.onScrollEndDrag();
-      result.current.handlers.onMomentumScrollEnd(momentumAt(WIDTH * 2));
+      result.current.scroll.ended(WIDTH * 1.6, seen());
+      result.current.scroll.momentumBegan();
+      result.current.scroll.settled(WIDTH * 2, seen());
     });
     expect(result.current.index).toBe(2);
     await wait(HOME_HERO_DWELL_MS);
@@ -274,7 +241,7 @@ describe("useHeroAutoAdvance", () => {
     const { scrollTo, result, rerender } = await setup();
     await act(() => {
       result.current.handlers.onTouchStart();
-      result.current.handlers.onScrollBeginDrag();
+      result.current.scroll.began();
     });
 
     await rerender({ count: 3, resetKey: "d|e|f" });
@@ -282,16 +249,74 @@ describe("useHeroAutoAdvance", () => {
     expect(scrollTo).toHaveBeenCalledWith(1, true);
   });
 
-  it("goes on forward from the last page to the first when it loops", async () => {
+  // A looping list of three: [copy of C] A B C [copy of A], page p in slot p + 1.
+  it("goes on forward from the last page to the first, ending on the first's own slot", async () => {
     const { scrollTo, result } = await setup(3, "a|b|c", true);
     await wait(HOME_HERO_DWELL_MS);
     await wait(HOME_HERO_DWELL_MS);
-    expect(scrollTo).toHaveBeenLastCalledWith(3, true);
     expect(result.current.index).toBe(2);
+    scrollTo.mockClear();
 
     await wait(HOME_HERO_DWELL_MS);
-    expect(scrollTo).toHaveBeenLastCalledWith(4, true);
+    // Unseen onto the copy of the last page, then on to the first.
+    expect(scrollTo.mock.calls).toEqual([
+      [0, false],
+      [1, true],
+    ]);
     expect(result.current.index).toBe(0);
+  });
+
+  it("takes a hard drag that stops on the copy before the first page on to the last", async () => {
+    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+    await act(() => {
+      result.current.scroll.began();
+      // Nothing is left to slide, so no momentum comes.
+      result.current.scroll.ended(0, seen());
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await wait(HERO_END_SETTLE_MS);
+    expect(scrollTo).toHaveBeenLastCalledWith(3, false);
+    expect(result.current.index).toBe(2);
+  });
+
+  it("takes a fling past the last page on to the first only once it rests", async () => {
+    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+    await act(() => {
+      result.current.scroll.began();
+      result.current.scroll.ended(WIDTH * 3.6, seen());
+      result.current.scroll.momentumBegan();
+    });
+    await wait(HERO_END_SETTLE_MS);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await act(() => result.current.scroll.settled(WIDTH * 4, seen()));
+    expect(scrollTo).toHaveBeenLastCalledWith(1, false);
+    expect(result.current.index).toBe(0);
+  });
+
+  it("leaves a drag that ends on a copy and slides on to its momentum", async () => {
+    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+    await act(() => {
+      result.current.scroll.began();
+      result.current.scroll.ended(0, seen());
+      result.current.scroll.momentumBegan();
+    });
+    await wait(HERO_END_SETTLE_MS);
+    await act(() => result.current.scroll.settled(WIDTH, seen()));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(result.current.index).toBe(0);
+  });
+
+  it("drops a rest that a picked page overtook", async () => {
+    const { scrollTo, seen, result } = await setup(3, "a|b|c", true);
+    const before = seen();
+    await act(() => result.current.select(1));
+    scrollTo.mockClear();
+
+    await act(() => result.current.scroll.settled(WIDTH * 4, before));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(result.current.index).toBe(1);
   });
 
   it("doesn't loop with one page or while a screen reader runs", async () => {
@@ -316,15 +341,14 @@ describe("useHeroAutoAdvance", () => {
   it("moves to a picked page and waits there again", async () => {
     const { scrollTo, result } = await setup(3, "a|b|c", true);
     await wait(HOME_HERO_DWELL_MS - 1000);
-    // From the first to the last: back across the seam, onto the copy.
     await act(() => result.current.select(2));
-    expect(scrollTo).toHaveBeenLastCalledWith(0, true);
     expect(result.current.index).toBe(2);
+    const calls = scrollTo.mock.calls.length;
 
     await wait(HOME_HERO_DWELL_MS - 1);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledTimes(calls);
     await wait(1);
-    expect(scrollTo).toHaveBeenLastCalledWith(4, true);
+    expect(result.current.index).toBe(0);
   });
 
   it("jumps to a picked page under Reduce Motion", async () => {
@@ -332,6 +356,6 @@ describe("useHeroAutoAdvance", () => {
     const { scrollTo, result } = await setup(3, "a|b|c", true);
     await act(async () => {});
     await act(() => result.current.select(1));
-    expect(scrollTo).toHaveBeenLastCalledWith(2, false);
+    expect(scrollTo.mock.calls).toEqual([[2, false]]);
   });
 });

@@ -69,8 +69,13 @@ export interface PageDotsProps {
   position: SharedValue<number>;
   /** The settled page, for the label. */
   index: number;
-  /** The pager goes round from the last page to the first. */
+  /** The pager slides round from the last page to the first, so the pill does too. */
   loops?: boolean;
+  /**
+   * Stepping on from the last page picks the first, and back from the first
+   * picks the last, whether or not the pager slides round itself.
+   */
+  wraps?: boolean;
   /**
    * Makes the dots a control: a tap on a dot picks its page, and a screen
    * reader can step through the pages (swipe up or down on the row).
@@ -89,13 +94,14 @@ export function PageDots({
   position,
   index,
   loops = false,
+  wraps = loops,
   onSelect,
   accessibilityLabel,
 }: PageDotsProps) {
   const page = `${index + 1} / ${count}`;
   const step = (by: number) => {
     const next = index + by;
-    if (loops) onSelect?.((next + count) % count);
+    if (wraps) onSelect?.((next + count) % count);
     else if (next >= 0 && next < count) onSelect?.(next);
   };
   return (
