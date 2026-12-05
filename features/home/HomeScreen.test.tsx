@@ -96,7 +96,8 @@ const renderHome = async () => {
       <HomeScreen />
     </QueryClientProvider>,
   );
-  await screen.findByText("Resume 2");
+  // The hero's last page is also drawn as the copy before its first.
+  await screen.findAllByText("Resume 2");
   await screen.findByText("Latest 3");
   return client;
 };

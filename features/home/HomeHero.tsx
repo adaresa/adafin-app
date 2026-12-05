@@ -17,6 +17,10 @@ import {
   View,
 } from "react-native";
 import Animated, {
+  runOnJS,
+  runOnUI,
+  scrollTo as scrollOnUI,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
@@ -29,6 +33,7 @@ import {
 } from "@/design/components/FeaturedHero";
 import { GlassScene } from "@/design/components/GlassScene";
 import { HeaderDisc } from "@/design/components/TabHeader";
+import { useTideHaptic } from "@/design/haptics";
 import { chapterStatus } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
@@ -38,7 +43,7 @@ import { TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
-import { useHeroAutoAdvance } from "./useHeroAutoAdvance";
+import { heroRestJump, useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
@@ -70,12 +75,19 @@ function FollowButton({
 }) {
   const { t } = useTranslation();
   const { isFavorite, toggleFavorite } = useFavorite(target);
+  const added = useTideHaptic("done");
+  const removed = useTideHaptic("select");
   return page({
     icon: isFavorite ? "check" : "add",
     accessibilityLabel: isFavorite
       ? t("adafin.home.remove_favorite")
       : t("adafin.home.add_favorite"),
-    onPress: toggleFavorite,
+    onPress: () => {
+      if (isFavorite) removed();
+      else added();
+      toggleFavorite();
+    },
+    pop: true,
   });
 }
 
@@ -117,6 +129,13 @@ const useDownloadChapters = () => {
   );
 };
 
+/** One slot of the hero's list: a page, or a copy of one at either end of a looping list. */
+interface HeroSlot {
+  model: HeroModel;
+  key: string;
+  copy: boolean;
+}
+
 export interface HomeHeroProps {
   pages: HeroModel[];
   favoriteSeriesIds: ReadonlySet<string>;
@@ -138,9 +157,14 @@ export const HomeHero = memo(function HomeHero({
   const paged = pages.length > 1;
 
   const renderPage = useCallback(
-    ({ item: model }: { item: HeroModel }) => {
+    ({ item: { model, copy } }: { item: HeroSlot }) => {
       const hero = (secondaryAction?: HeroSecondary) => (
-        <View style={{ width: windowWidth }}>
+        <View
+          style={{ width: windowWidth }}
+          // A copy shows a page that a screen reader already reads.
+          accessibilityElementsHidden={copy}
+          importantForAccessibility={copy ? "no-hide-descendants" : "auto"}
+        >
           <FeaturedHero
             image={model.image}
             eyebrow={model.eyebrow}
@@ -196,31 +220,117 @@ export const HomeHero = memo(function HomeHero({
   );
 
   const keys = useMemo(() => pages.map((page) => page.key).join("|"), [pages]);
-  const listRef = useRef<FlatList<HeroModel>>(null);
+  const listRef = useAnimatedRef<FlatList<HeroSlot>>();
   const scrollTo = useCallback(
-    (index: number) =>
-      listRef.current?.scrollToIndex({ index, animated: true }),
+    (slot: number, animated: boolean) =>
+      listRef.current?.scrollToIndex({ index: slot, animated }),
     [],
   );
-  const { index, handlers } = useHeroAutoAdvance({
-    count: pages.length,
-    pageWidth: windowWidth,
-    scrollTo,
-    resetKey: keys,
-  });
+  // The moves made from code so far, as the UI thread last saw them.
+  const moves = useSharedValue(0);
+  const onMove = useCallback(
+    (move: number) => {
+      moves.value = move;
+    },
+    [moves],
+  );
+  // The list's own state, as the UI thread has it: a jump off a copy is
+  // decided and made there, in the frame the list comes to rest, so a new
+  // drag or a slide still running can never meet a jump sent from JS late.
+  const offset = useSharedValue(0);
+  const dragging = useSharedValue(false);
+  const sliding = useSharedValue(false);
+  const loopedNow = useSharedValue(false);
+  const count = pages.length;
+
+  /** Takes a list resting on a copy on to the page it shows; where it rests. */
+  const restOffCopy = (x: number): number => {
+    "worklet";
+    const jump = heroRestJump(x, windowWidth, count, loopedNow.value);
+    if (jump === null) return x;
+    scrollOnUI(listRef, jump, 0, false);
+    offset.value = jump;
+    return jump;
+  };
+
+  const settledRef = useRef<(x: number, move: number) => void>(() => {});
+  const settled = useCallback(
+    (x: number, move: number) => settledRef.current(x, move),
+    [],
+  );
+  // A drag ended and nothing followed: check on the UI thread that the list
+  // still rests, then take it off a copy.
+  const rest = (move: number) =>
+    runOnUI((seen: number) => {
+      "worklet";
+      if (dragging.value || sliding.value) return;
+      runOnJS(settled)(restOffCopy(offset.value), seen);
+    })(move);
+
+  const { index, handlers, scroll, select, looped, listKey } =
+    useHeroAutoAdvance({
+      count,
+      pageWidth: windowWidth,
+      scrollTo,
+      onMove,
+      rest,
+      resetKey: keys,
+      loop: true,
+    });
+  settledRef.current = scroll.settled;
+  useEffect(() => {
+    loopedNow.value = looped;
+  }, [looped, loopedNow]);
+
+  const slots = useMemo((): HeroSlot[] => {
+    const own = pages.map((model) => ({ model, key: model.key, copy: false }));
+    if (!looped) return own;
+    return [
+      { model: pages[pages.length - 1], key: "copy:last", copy: true },
+      ...own,
+      { model: pages[0], key: "copy:first", copy: true },
+    ];
+  }, [pages, looped]);
+  const firstSlot = looped ? 1 : 0;
 
   // Where the pager is, in pages: the dots follow it as the pages move, under
-  // a finger or by themselves.
+  // a finger or by themselves. Drags and momentum go to the hook for the
+  // index and the holds.
   const position = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    position.value = windowWidth > 0 ? event.contentOffset.x / windowWidth : 0;
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      offset.value = event.contentOffset.x;
+      if (windowWidth <= 0) return;
+      const slot = event.contentOffset.x / windowWidth;
+      position.value = looped ? slot - 1 : slot;
+    },
+    onBeginDrag: () => {
+      dragging.value = true;
+      sliding.value = false;
+      runOnJS(scroll.began)();
+    },
+    onEndDrag: (event) => {
+      dragging.value = false;
+      runOnJS(scroll.ended)(event.contentOffset.x, moves.value);
+    },
+    onMomentumBegin: () => {
+      sliding.value = true;
+      runOnJS(scroll.momentumBegan)();
+    },
+    onMomentumEnd: (event) => {
+      sliding.value = false;
+      // A finger that caught the slide carries on from here instead.
+      const x = dragging.value
+        ? event.contentOffset.x
+        : restOffCopy(event.contentOffset.x);
+      runOnJS(scroll.settled)(x, moves.value);
+    },
   });
   // A new set of pages starts at the first one, and its new list sends no
   // scroll event to say so.
-  const pagesKey = keys;
   useEffect(() => {
-    if (pagesKey) position.value = 0;
-  }, [pagesKey, position]);
+    if (listKey) position.value = 0;
+  }, [listKey, position]);
 
   return (
     // The pages are the backdrop of one glass scene, and the header and the
@@ -231,26 +341,31 @@ export const HomeHero = memo(function HomeHero({
       backdrop={
         <Animated.FlatList
           ref={listRef}
-          // A new set of pages starts at the first one.
-          key={keys}
-          data={pages}
+          // A new set of pages, or the loop turning on or off, starts at the
+          // first page.
+          key={listKey}
+          data={slots}
           {...handlers}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          keyExtractor={(page) => page.key}
+          keyExtractor={(slot) => slot.key}
           renderItem={renderPage}
           horizontal
           pagingEnabled
+          initialScrollIndex={firstSlot}
+          // A looping list never meets an end a finger could pull past.
+          bounces={!looped}
+          overScrollMode={looped ? "never" : "auto"}
           showsHorizontalScrollIndicator={false}
           getItemLayout={(_, at) => ({
             length: windowWidth,
             offset: windowWidth * at,
             index: at,
           })}
-          initialNumToRender={1}
-          // Every page stays drawn, so the wrap from the last to the first slides
-          // past artwork rather than blank pages. There are four at most.
-          windowSize={Math.max(3, pages.length * 2 - 1)}
+          initialNumToRender={slots.length}
+          // Every slot stays drawn, so a copy and the page it shows look the
+          // same when the list jumps between them. Six at most.
+          windowSize={slots.length * 2 + 1}
           accessibilityLabel={t("adafin.home.featured")}
         />
       }
@@ -260,9 +375,14 @@ export const HomeHero = memo(function HomeHero({
       </View>
       {paged ? (
         <FeaturedHeroDots
-          count={pages.length}
+          count={count}
           position={position}
           index={index}
+          loops={looped}
+          // A screen reader steps round too, though the pages don't loop then.
+          wraps
+          onSelect={select}
+          accessibilityLabel={t("adafin.home.featured_page")}
         />
       ) : null}
     </GlassScene>

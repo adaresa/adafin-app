@@ -16,6 +16,8 @@ export interface EmptyStateProps {
   message?: string;
   action?: { label: string; onPress: () => void };
   offline?: boolean;
+  /** Its wave swells slowly while true (`LiveWave`'s `drift`). */
+  drift?: boolean;
 }
 
 export function EmptyState({
@@ -23,13 +25,14 @@ export function EmptyState({
   message,
   action,
   offline,
+  drift,
 }: EmptyStateProps) {
   return (
     <View style={styles.empty}>
       {offline ? (
         <TideIcon name='offline' size={26} color={tide.text3} />
       ) : null}
-      <LiveWave width={EMPTY_WAVE_WIDTH} drawIn />
+      <LiveWave width={EMPTY_WAVE_WIDTH} drawIn drift={drift} />
       <TideText
         variant='sectionTitle'
         accessibilityRole='header'
