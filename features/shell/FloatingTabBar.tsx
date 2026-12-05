@@ -17,7 +17,6 @@ import {
 } from "react-native";
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -25,6 +24,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
+import { useReduceMotion } from "@/design/useReduceMotion";
 import { useHaptic } from "@/hooks/useHaptic";
 import {
   FLOATING_BAR_HEIGHT,
@@ -84,7 +84,7 @@ export function FloatingTabBar({
 }: FloatingTabBarProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const haptic = useHaptic("selection");
   const layout = floatingBarLayout({
     windowWidth: width,

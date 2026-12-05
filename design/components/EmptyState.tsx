@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 import { tide } from "../colors";
 import { layout } from "../space";
 import { Button } from "./Button";
 import { TideIcon } from "./TideIcon";
 import { TideText } from "./TideText";
-import { Wave } from "./Wave";
+import { LiveWave } from "./Wave";
 
 const EMPTY_WAVE_WIDTH = 72;
 const END_WAVE_WIDTH = 54;
@@ -28,7 +29,7 @@ export function EmptyState({
       {offline ? (
         <TideIcon name='offline' size={26} color={tide.text3} />
       ) : null}
-      <Wave width={EMPTY_WAVE_WIDTH} />
+      <LiveWave width={EMPTY_WAVE_WIDTH} drawIn />
       <TideText
         variant='sectionTitle'
         accessibilityRole='header'
@@ -76,12 +77,19 @@ export function OfflineState({
   );
 }
 
-export function FeedEnd({ label }: { label?: string }) {
+export function FeedEnd({
+  label,
+  endGap,
+}: {
+  label?: string;
+  /** The page's distance from its end (`useTabRootScroll`): the wave reacts to reaching it. */
+  endGap?: SharedValue<number>;
+}) {
   const { t } = useTranslation();
   return (
     <View style={styles.end} accessible accessibilityRole='text'>
       <View style={styles.endWave}>
-        <Wave width={END_WAVE_WIDTH} />
+        <LiveWave width={END_WAVE_WIDTH} endGap={endGap} />
       </View>
       <TideText variant='caption' color='text3'>
         {label ?? t("adafin.design.up_to_date")}

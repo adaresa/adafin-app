@@ -1,5 +1,13 @@
-import { type ReactNode, useMemo, useRef } from "react";
-import { Animated, Platform, StyleSheet } from "react-native";
+import type { ReactNode } from "react";
+import { Platform, StyleSheet } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { TabHeader } from "@/design/components/TabHeader";
@@ -67,17 +75,37 @@ export function TabRootHeader({
   );
 }
 
-/** The scroll offset a tab root's `StatusBackdrop` follows. */
+/**
+ * How far a page still has to scroll to reach its end: below zero while it is
+ * pulled past it (iOS's bounce). A page shorter than its view is at its end.
+ */
+export const scrollEndGap = (
+  contentHeight: number,
+  viewHeight: number,
+  offset: number,
+): number => {
+  "worklet";
+  return Math.max(0, contentHeight - viewHeight) - offset;
+};
+
+/**
+ * A tab root's scroll position, on the UI thread: `scrollY` for its
+ * `StatusBackdrop` and `endGap` for its `FeedEnd`. The page's scroll view is
+ * Reanimated's (`Animated.ScrollView`, `Animated.FlatList`).
+ */
 export function useTabRootScroll() {
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const onScroll = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-        useNativeDriver: true,
-      }),
-    [scrollY],
-  );
-  return { scrollY, onScroll };
+  const scrollY = useSharedValue(0);
+  // At its end until the page first scrolls and says otherwise.
+  const endGap = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+    endGap.value = scrollEndGap(
+      event.contentSize.height,
+      event.layoutMeasurement.height,
+      event.contentOffset.y,
+    );
+  });
+  return { scrollY, endGap, onScroll };
 }
 
 /**
@@ -88,19 +116,22 @@ export function StatusBackdrop({
   scrollY,
   from = 0,
 }: {
-  scrollY: Animated.Value;
+  scrollY: SharedValue<number>;
   from?: number;
 }) {
   const insets = useSafeAreaInsets();
-  const opacity = scrollY.interpolate({
-    inputRange: [from, from + STATUS_BACKDROP_FADE],
-    outputRange: [0, 1],
-    extrapolate: "clamp",
-  });
+  const fade = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      [from, from + STATUS_BACKDROP_FADE],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
   return (
     <Animated.View
       pointerEvents='none'
-      style={[styles.backdrop, { height: insets.top, opacity }]}
+      style={[styles.backdrop, { height: insets.top }, fade]}
     />
   );
 }

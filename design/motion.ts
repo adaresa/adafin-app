@@ -6,6 +6,8 @@ export const duration = {
   /** A cross-fade, the Reduce Motion stand-in for movement. */
   base: 240,
   progress: 600,
+  /** A line drawing itself in. */
+  draw: 700,
 } as const;
 
 export const easing = {
@@ -13,9 +15,24 @@ export const easing = {
 } as const;
 
 export const PRESS_SCALE = 0.97;
+/** A round control of about 44 pt, where 0.97 moves a pixel and reads as nothing. */
+export const PRESS_SCALE_SMALL = 0.9;
 
 export const pressSpring: WithSpringConfig = {
   damping: 18,
   stiffness: 420,
   mass: 0.6,
 };
+
+/** One spring per kind of movement, so the app moves the same way everywhere. */
+export const spring = {
+  /** Under a finger: quick, no overshoot to speak of. */
+  press: pressSpring,
+  /** A state arriving (a glyph swapping, a letter landing): one small overshoot. */
+  pop: { damping: 13, stiffness: 320, mass: 0.6 },
+  /** Something let go, going back to rest. */
+  settle: { damping: 16, stiffness: 170, mass: 0.9 },
+} as const satisfies Record<string, WithSpringConfig>;
+
+/** Between neighbours that move one after another (letters, rows). */
+export const STAGGER_MS = 22;

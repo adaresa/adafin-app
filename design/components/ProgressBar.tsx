@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -10,6 +9,7 @@ import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { duration, easing } from "../motion";
 import { sizes } from "../space";
+import { useReduceMotion } from "../useReduceMotion";
 
 export interface ProgressBarProps {
   fraction: number;
@@ -27,7 +27,7 @@ export function ProgressBar({
   style,
 }: ProgressBarProps) {
   const value = clampFraction(fraction);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const fill = useSharedValue(value);
   const first = useRef(true);
 

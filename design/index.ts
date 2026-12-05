@@ -22,8 +22,12 @@ export { GlassScene, useGlassTarget } from "./components/GlassScene";
 export { KindMarker } from "./components/KindMarker";
 export { NewBadge } from "./components/NewBadge";
 export { PosterCard } from "./components/PosterCard";
-export { PressableScale } from "./components/PressableScale";
+export {
+  PressableScale,
+  usePressFeedback,
+} from "./components/PressableScale";
 export { ProgressBar } from "./components/ProgressBar";
+export { RollingText } from "./components/RollingText";
 export { SectionHeader } from "./components/SectionHeader";
 export { SegmentedControl } from "./components/SegmentedControl";
 export { SheetHeader } from "./components/SheetHeader";
@@ -31,10 +35,22 @@ export { StorageSummary } from "./components/StorageSummary";
 export { TideIcon } from "./components/TideIcon";
 export { TideText } from "./components/TideText";
 export { UnitRow, UnitSeparator } from "./components/UnitRow";
-export { Wave } from "./components/Wave";
+export { LiveWave, Wave } from "./components/Wave";
 export { type GlassMode, glass, glassMode } from "./glass";
-export { TIDE_HAPTICS, useTideHaptic } from "./haptics";
-export { duration, easing, PRESS_SCALE, pressSpring } from "./motion";
+export {
+  TIDE_HAPTICS,
+  type TideHapticEvent,
+  useTideHaptic,
+} from "./haptics";
+export {
+  duration,
+  easing,
+  PRESS_SCALE,
+  PRESS_SCALE_SMALL,
+  pressSpring,
+  STAGGER_MS,
+  spring,
+} from "./motion";
 export { TIDE_NAVIGATION_THEME } from "./navigationTheme";
 export {
   aspect,
@@ -51,4 +67,5 @@ export {
   tabularNums,
   type,
 } from "./type";
+export { useReduceMotion } from "./useReduceMotion";
 export { useReduceTransparency } from "./useReduceTransparency";

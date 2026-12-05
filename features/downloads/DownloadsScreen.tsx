@@ -2,14 +2,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  Animated,
-  Platform,
-  StyleSheet,
-  Switch,
-  View,
-} from "react-native";
+import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
@@ -20,11 +14,12 @@ import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
 import { EmptyState } from "@/design/components/EmptyState";
 import { GlassScene } from "@/design/components/GlassScene";
 import { PosterCard } from "@/design/components/PosterCard";
+import { RollingText } from "@/design/components/RollingText";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { StorageSummary } from "@/design/components/StorageSummary";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
-import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
@@ -184,19 +179,24 @@ function TopBar({ onMore }: { onMore: () => void }) {
 
 function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   const { t } = useTranslation();
+  const { allowCellular } = hub.settings;
+  // iOS's switch ticks by itself; Android's is silent.
+  const tick = useTideHaptic("select");
   return (
     <View style={styles.setting}>
-      <TideText
+      <RollingText
         variant='rowTitle'
+        text={cellularLabel(t, allowCellular)}
+        // Up when it turns on, down when it turns off.
+        direction={allowCellular ? 1 : -1}
         style={styles.settingText}
-        importantForAccessibility='no'
-        accessibilityElementsHidden
-      >
-        {cellularLabel(t, hub.settings.allowCellular)}
-      </TideText>
+      />
       <Switch
-        value={hub.settings.allowCellular}
-        onValueChange={(value) => setHubSettings({ allowCellular: value })}
+        value={allowCellular}
+        onValueChange={(value) => {
+          if (Platform.OS === "android") tick();
+          setHubSettings({ allowCellular: value });
+        }}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
         // Fixed, so VoiceOver reads "Use cellular data, off", not "Wi-Fi only, off".

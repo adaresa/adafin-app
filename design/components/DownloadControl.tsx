@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, {
   useAnimatedProps,
-  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -13,6 +12,7 @@ import { tide } from "../colors";
 import { useTideHaptic } from "../haptics";
 import { duration, easing } from "../motion";
 import { sizes } from "../space";
+import { useReduceMotion } from "../useReduceMotion";
 import {
   type DownloadStatus,
   downloadAccessibility,
@@ -43,7 +43,7 @@ function ProgressRing({
   progress: number;
   color: string;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const value = clampFraction(progress);
   const fill = useSharedValue(value);
   const first = useRef(true);

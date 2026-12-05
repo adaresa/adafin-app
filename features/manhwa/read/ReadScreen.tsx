@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
   type ListRenderItem,
   Platform,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
@@ -86,7 +86,7 @@ export function ReadScreen() {
   const [sort, setSort] = useState<SeriesSort>(() => readSort(storage));
   const [retrying, setRetrying] = useState(false);
 
-  const { scrollY, onScroll } = useTabRootScroll();
+  const { scrollY, endGap, onScroll } = useTabRootScroll();
   const title = t("adafin.shell.read");
 
   const offlineLibrary = useMemo(
@@ -356,7 +356,9 @@ export function ReadScreen() {
           )
         }
         ListFooterComponent={
-          !loading && visible.length > 0 ? <FeedEnd /> : undefined
+          !loading && visible.length > 0 ? (
+            <FeedEnd endGap={endGap} />
+          ) : undefined
         }
         columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
         ItemSeparatorComponent={RowGap}

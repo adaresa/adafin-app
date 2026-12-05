@@ -1,6 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import {
@@ -15,6 +14,7 @@ import { KindMarker } from "@/design/components/KindMarker";
 import { TideText } from "@/design/components/TideText";
 import { duration } from "@/design/motion";
 import { elevation, layout } from "@/design/space";
+import { useReduceMotion } from "@/design/useReduceMotion";
 import type {
   CardImage as CardImageModel,
   MediaKind,
@@ -64,7 +64,7 @@ export function DetailHero({
 }: DetailHeroProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   const blurred = !backdrop?.uri;
   const art = blurred ? poster : backdrop;
   const { source } = useAdmittedSource(art);

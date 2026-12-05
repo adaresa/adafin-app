@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "../colors";
+import { PRESS_SCALE_SMALL } from "../motion";
 import { layout, radii, sizes } from "../space";
 import { AdafinMark } from "./AdafinMark";
 import { GlassPanel } from "./GlassPanel";
+import { usePressFeedback } from "./PressableScale";
 import { TideText } from "./TideText";
 
 const BOTTOM_GAP = 6;
@@ -76,11 +79,19 @@ export function TabHeader({
  * press handling; a 24 pt glyph with its 10 pt hit slop fills the disc.
  */
 export function HeaderDisc({ children }: { children: ReactNode }) {
+  // The button inside takes the press; the disc only watches the touch, so it
+  // gives under the finger like every other round control.
+  const feedback = usePressFeedback(PRESS_SCALE_SMALL);
   return (
-    <View style={styles.disc}>
+    <Animated.View
+      style={[styles.disc, feedback.style]}
+      onTouchStart={feedback.pressIn}
+      onTouchEnd={feedback.pressOut}
+      onTouchCancel={feedback.pressOut}
+    >
       <GlassPanel radius={radii.capsule} style={StyleSheet.absoluteFill} />
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

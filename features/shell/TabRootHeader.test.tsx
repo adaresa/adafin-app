@@ -2,9 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Text } from "react-native";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { TabRootHeader } from "./TabRootHeader";
+import { scrollEndGap, TabRootHeader } from "./TabRootHeader";
 
 const mockPush = jest.fn();
+
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
 
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
@@ -56,5 +61,22 @@ describe("A tab root's header", () => {
 
     expect(screen.queryByTestId("account-button-picture")).toBeNull();
     expect(screen.getByLabelText("adafin.shell.account")).toBeTruthy();
+  });
+});
+
+describe("How far a page is from its end", () => {
+  test("counts down as the page scrolls and reaches zero at the end", () => {
+    expect(scrollEndGap(2000, 800, 0)).toBe(1200);
+    expect(scrollEndGap(2000, 800, 1150)).toBe(50);
+    expect(scrollEndGap(2000, 800, 1200)).toBe(0);
+  });
+
+  test("goes below zero while the page is pulled past its end", () => {
+    expect(scrollEndGap(2000, 800, 1240)).toBe(-40);
+  });
+
+  test("a page shorter than its view rests at its end", () => {
+    expect(scrollEndGap(500, 800, 0)).toBe(0);
+    expect(scrollEndGap(500, 800, 30)).toBe(-30);
   });
 });

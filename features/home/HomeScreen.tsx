@@ -2,12 +2,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
   Platform,
   type ScrollViewInstance,
   StyleSheet,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import { tide, withAlpha } from "@/design/colors";
@@ -54,7 +54,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   useHomeLifecycle(scrollRef);
-  const { scrollY, onScroll } = useTabRootScroll();
+  const { scrollY, endGap, onScroll } = useTabRootScroll();
 
   const { isConnected, serverConnected, retryCheck } = useNetworkStatus();
   const offline = !isConnected || serverConnected === false;
@@ -237,7 +237,7 @@ export function HomeScreen() {
           />
         ) : null}
 
-        {home.loading || empty ? null : <FeedEnd />}
+        {home.loading || empty ? null : <FeedEnd endGap={endGap} />}
       </Animated.ScrollView>
       <StatusBackdrop
         scrollY={scrollY}

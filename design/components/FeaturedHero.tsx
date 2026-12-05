@@ -1,13 +1,14 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { type SharedValue, useReducedMotion } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import type { CardImage, MediaKind } from "@/utils/media/cardModel";
 import { tide, withAlpha } from "../colors";
 import { duration } from "../motion";
 import { layout } from "../space";
+import { useReduceMotion } from "../useReduceMotion";
 import { Button } from "./Button";
 import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
@@ -81,7 +82,7 @@ export function FeaturedHero({
 }: FeaturedHeroProps) {
   const insets = useSafeAreaInsets();
   const topInset = safeAreaTop ? insets.top : 0;
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduceMotion();
   // A manhwa cover waits for its slot of the bridge's request budget.
   const { source } = useAdmittedSource(image);
   return (
