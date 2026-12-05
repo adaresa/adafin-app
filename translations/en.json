@@ -1638,6 +1638,8 @@
       "searching": "Looking for series to add…",
       "still_searching_one": "Still looking in 1 more place…",
       "still_searching": "Still looking in {{count}} more places…",
+      "sources_failed_one": "1 place couldn't be reached.",
+      "sources_failed": "{{count}} places couldn't be reached.",
       "min_query": "Type {{min}} letters or more to look for series to add.",
       "no_results": "No series to add for “{{query}}”",
       "search_problem": {

@@ -85,6 +85,12 @@ export const MANHWA_REQUESTS_BUILT = true;
  * server, so results show about when they arrive.
  */
 export const MANHWA_REQUESTS_POLL_MS = 1_000;
+/**
+ * Request covers loading at once, each also holding a request slot: the
+ * server fetches two at a time, and the other slots stay free for polls,
+ * details and Request.
+ */
+export const MANHWA_REQUEST_COVERS_AT_ONCE = 2;
 /** How often the catalog is asked again while one of the user's requests is being checked. */
 export const MANHWA_REQUESTS_SETTLING_POLL_MS = 10_000;
 /** Polling stops after this long; the next visit, refresh or search asks again. */

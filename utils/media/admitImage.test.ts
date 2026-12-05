@@ -1,5 +1,5 @@
 import { Limiter } from "@/features/manhwa/session/limiter";
-import { admitImage, forgetImageAdmissions } from "./admitImage";
+import { admitImage, forgetImageAdmissions, leaveImage } from "./admitImage";
 
 const mockPrefetch = jest.fn();
 const mockCachePath = jest.fn();
@@ -16,8 +16,26 @@ const HEADERS = { "X-Manhwa-Session": "session" };
 /** A limiter's admit, counting the slots it hands out. */
 const budget = (limit = 4) => {
   const limiter = new Limiter(limit);
-  const admit = jest.fn((load: () => Promise<unknown>) => limiter.run(load));
+  const admit = jest.fn((load: () => Promise<unknown>, drop?: AbortSignal) =>
+    limiter.run(load, { signal: drop }),
+  );
   return { limiter, admit };
+};
+
+/** Holds the limiter's only slot until the returned function is called. */
+const occupy = (limiter: Limiter) => {
+  let release: () => void = () => {};
+  const page = limiter.run(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    { priority: "high" },
+  );
+  return async () => {
+    release();
+    await page;
+  };
 };
 
 beforeEach(() => {
@@ -93,4 +111,28 @@ test("covers on disk leave every slot to the reader's pages", async () => {
   expect(limiter.waiting).toBe(0);
   release();
   await page;
+});
+
+test("a cover waiting for a slot is dropped once no card shows it", async () => {
+  const { limiter, admit } = budget(1);
+  const free = occupy(limiter);
+  const shown = admitImage(`${COVER}/shown`, HEADERS, admit);
+  const gone = admitImage(`${COVER}/gone`, HEADERS, admit);
+  // A second card shows the first cover, then goes.
+  void admitImage(`${COVER}/shown`, HEADERS, admit);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(limiter.waiting).toBe(2);
+
+  leaveImage(`${COVER}/gone`);
+  leaveImage(`${COVER}/shown`);
+  await gone;
+  expect(limiter.waiting).toBe(1);
+
+  await free();
+  await shown;
+  expect(mockPrefetch).toHaveBeenCalledTimes(1);
+  expect(mockPrefetch).toHaveBeenCalledWith(`${COVER}/shown`, {
+    cachePolicy: "disk",
+    headers: HEADERS,
+  });
 });

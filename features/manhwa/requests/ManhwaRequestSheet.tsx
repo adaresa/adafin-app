@@ -31,6 +31,7 @@ import {
   useCover,
   useManhwaCatalog,
   useManhwaDetails,
+  useManhwaRequests,
   useSendManhwaRequest,
   useStanding,
 } from "./queries";
@@ -141,6 +142,7 @@ export function ManhwaRequestSheet({
 }) {
   const { t } = useTranslation();
   const successHaptic = useTideHaptic("done");
+  const { on } = useManhwaRequests();
   const details = useManhwaDetails(target.id);
   const send = useSendManhwaRequest();
   const standingOf = useStanding();
@@ -173,12 +175,14 @@ export function ManhwaRequestSheet({
     .filter(Boolean)
     .join(" · ");
   const genres = (title.genres ?? []).slice(0, 4).join(", ");
-  // Title and cover come with the search result; the description may follow.
+  // Title and cover come with the search result; the description may follow,
+  // while details are asked for: not once the session is gone.
   const describing =
+    on &&
     !title.description &&
     !details.isError &&
     !details.stalled &&
-    (details.isPending || details.data?.loading === true);
+    (details.isLoading || details.data?.loading === true);
 
   const request = () => {
     setProblem(undefined);

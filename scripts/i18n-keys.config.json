@@ -74,6 +74,7 @@
     "adafin.hub.chapters_size_one",
     "adafin.search.chapter_count_one",
     "adafin.manhwa_requests.still_searching_one",
+    "adafin.manhwa_requests.sources_failed_one",
     "adafin.search.season_count_one",
     "adafin.search.request_seasons_one",
     "adafin.hub.removed_one"

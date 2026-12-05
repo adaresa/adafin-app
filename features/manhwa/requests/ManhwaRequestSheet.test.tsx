@@ -30,7 +30,9 @@ const described = {
   },
 };
 let mockDetails: Record<string, unknown> = described;
+let mockOn = true;
 jest.mock("./queries", () => ({
+  useManhwaRequests: () => ({ on: mockOn }),
   useManhwaCatalog: () => ({ dataUpdatedAt: mockCatalogAt }),
   useManhwaDetails: () => mockDetails,
   useSendManhwaRequest: () => ({
@@ -59,6 +61,7 @@ describe("ManhwaRequestSheet", () => {
     mockSent = false;
     mockCatalogAt = 50;
     mockDetails = described;
+    mockOn = true;
   });
 
   test("shows the result's title at once while the description loads", async () => {
@@ -77,6 +80,17 @@ describe("ManhwaRequestSheet", () => {
       />,
     );
     expect(screen.getByText("A story.")).toBeTruthy();
+    expect(
+      screen.queryByText("adafin.manhwa_requests.loading_description"),
+    ).toBeNull();
+  });
+
+  test("stops saying the description loads once details aren't asked for", async () => {
+    // Never fetched: the session went before details were asked for.
+    mockOn = false;
+    mockDetails = { isPending: true, isLoading: false };
+    await renderSheet();
+    expect(screen.getByText("A Series")).toBeTruthy();
     expect(
       screen.queryByText("adafin.manhwa_requests.loading_description"),
     ).toBeNull();
