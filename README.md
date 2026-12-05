@@ -27,8 +27,9 @@ JavaScript to it:
 3. `bunx eas-cli build --profile development --platform ios`, install the build, then
    `bun run start` and open the project from it.
 
-Before a pull request, run `bun run test`: typecheck, unit tests, lint, format, the i18n and
-the guards (`bun run guards`), and Expo Doctor. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Before a pull request, run `bun run test`: typecheck, unit tests, the end-to-end bench's tests
+(they need Python 3.11 or later), lint, format, the i18n check, the guards (`bun run guards`) and
+Expo Doctor. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Where things are
 
