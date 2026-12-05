@@ -7,7 +7,9 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
+import { USES_SYSTEM_SEARCH_FIELD } from "@/features/search/systemSearchField";
+import { AccountButton } from "@/features/shell/AccountButton";
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
 // so it has a way back, as Watch does.
@@ -20,13 +22,27 @@ export default function SearchLayout() {
       <Stack.Screen
         name='index'
         options={{
-          // Tide's title on the phone.
+          // The page draws its own top (`TabRootHeader`); the title stays for the
+          // back button. iOS 26 keeps the bar, transparent, for the system search
+          // field it puts in the tab bar (`systemSearchField.ts`), and the account
+          // button goes in it: a transparent bar still takes the taps in its frame.
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
-          headerShown: !Platform.isTV,
           headerTitle: t("tabs.search"),
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
+          ...(USES_SYSTEM_SEARCH_FIELD
+            ? {
+                headerShown: true,
+                headerTransparent: true,
+                headerLargeTitle: false,
+                headerShadowVisible: false,
+                headerTitleStyle: {
+                  ...tabRootHeaderOptions.headerTitleStyle,
+                  color: "transparent",
+                },
+                scrollEdgeEffects: { top: "hidden" },
+                // In the bar, so the bar takes its tap; iOS's glass is its disc.
+                headerRight: () => <AccountButton inBar />,
+              }
+            : { headerShown: false }),
         }}
       />
       {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (

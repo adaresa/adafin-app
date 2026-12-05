@@ -52,7 +52,7 @@ The phone around the app is made of doubles, each in `test-utils/flows/`:
 | `downloader.ts` | The background downloader: each transfer is fetched over the phone's network onto the disk. |
 | `fileSystem.ts` | expo-file-system, in memory, with what was written kept for the test to read (`disk`). |
 | `images.ts` | expo-image's disk cache: `Image.prefetch` fetches each tile with its headers. |
-| `route.ts` | expo-router: the route's params, where a press went, leaving with back, and the header's search field. |
+| `route.ts` | expo-router: the route's params, where a press went, and leaving with back. |
 
 Wait for what the server records with `onServer` (`server.ts`), not `waitFor`: an
 asynchronous `waitFor` wraps each try in `act`, and renders overlap. Await every

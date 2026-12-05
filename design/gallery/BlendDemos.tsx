@@ -15,6 +15,7 @@ import { GlassScene } from "../components/GlassScene";
 import { PosterCard } from "../components/PosterCard";
 import { SectionHeader } from "../components/SectionHeader";
 import { StorageSummary } from "../components/StorageSummary";
+import { TabHeader } from "../components/TabHeader";
 import { TideText } from "../components/TideText";
 import { aspect, layout } from "../space";
 import { useGalleryVideo } from "./liveData";
@@ -41,11 +42,15 @@ export function HomeHeroDemo() {
         accessibilityLabel: "Add to watchlist",
         onPress: () => {},
       }}
-      trailing={
-        <GlassIconButton
-          icon='person'
-          accessibilityLabel='Account'
-          onPress={() => {}}
+      header={
+        <TabHeader
+          trailing={
+            <GlassIconButton
+              icon='person'
+              accessibilityLabel='Account'
+              onPress={() => {}}
+            />
+          }
         />
       }
       pages={{ count: 4, index: 0 }}
@@ -70,19 +75,26 @@ export function ReadHeroDemo() {
         accessibilityLabel: "Download chapters 88 to 90",
         onPress: () => {},
       }}
-      trailing={
-        <>
-          <GlassIconButton
-            icon='add'
-            accessibilityLabel='Request a series'
-            onPress={() => {}}
-          />
-          <GlassIconButton
-            icon='person'
-            accessibilityLabel='Account'
-            onPress={() => {}}
-          />
-        </>
+      header={
+        <TabHeader
+          title='Read'
+          overArtwork
+          safeAreaTop={false}
+          trailing={
+            <>
+              <GlassIconButton
+                icon='add'
+                accessibilityLabel='Request a series'
+                onPress={() => {}}
+              />
+              <GlassIconButton
+                icon='person'
+                accessibilityLabel='Account'
+                onPress={() => {}}
+              />
+            </>
+          }
+        />
       }
       onPress={() => {}}
     />

@@ -1,13 +1,7 @@
 import type { Href } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
 import { SectionHeader } from "@/design/components/SectionHeader";
@@ -21,9 +15,8 @@ import { downloadsTitleHref } from "@/features/downloads/routes";
 import { hasAllWords, rankByTitle } from "./model";
 import { ResultRow, ResultSeparator } from "./ResultRow";
 
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 110 : 32;
-
-// A result opens in Downloads, offline, as a downloaded title always does.
+// Search's body offline, under its header and field. A result opens in
+// Downloads, offline, as a downloaded title always does.
 export function OfflineSearch({
   query,
   recent,
@@ -49,13 +42,7 @@ export function OfflineSearch({
   }, [hub.titles, query]);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      keyboardDismissMode='on-drag'
-      keyboardShouldPersistTaps='handled'
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={styles.content}
-    >
+    <>
       <View style={styles.banner}>
         <TideIcon name='offline' size={15} color={tide.text2} />
         <TideText variant='secondary' color='text2' style={styles.bannerText}>
@@ -127,13 +114,11 @@ export function OfflineSearch({
           message={t("adafin.search.offline_message")}
         />
       )}
-    </ScrollView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tide.bg },
-  content: { flexGrow: 1, paddingBottom: BOTTOM_CLEARANCE },
   banner: {
     flexDirection: "row",
     alignItems: "center",

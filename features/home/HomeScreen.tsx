@@ -17,6 +17,10 @@ import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
+import {
+  StatusBackdrop,
+  useTabRootScroll,
+} from "@/features/shell/TabRootHeader";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import type { CardModel } from "@/utils/media/cardModel";
 import { perfHomeShown } from "@/utils/perf/startup";
@@ -29,7 +33,7 @@ import {
   recentCard,
 } from "./cards";
 import type { HomeEntry } from "./feed";
-import { HomeHero, HomeTopBar } from "./HomeHero";
+import { HomeHeader, HomeHero } from "./HomeHero";
 import { HomeRow, HomeRowSkeleton } from "./HomeRow";
 import { OfflineHome } from "./OfflineHome";
 import { useContinueMenu } from "./useContinueMenu";
@@ -43,21 +47,13 @@ const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
 // iOS's floating tab bar draws over the page; Android's sits below it.
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
-const STATUS_BACKDROP_FADE = 60;
 
 export function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   useHomeLifecycle(scrollRef);
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const onScroll = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-        useNativeDriver: true,
-      }),
-    [scrollY],
-  );
+  const { scrollY, onScroll } = useTabRootScroll();
 
   const { isConnected, serverConnected, retryCheck } = useNetworkStatus();
   const offline = !isConnected || serverConnected === false;
@@ -157,13 +153,6 @@ export function HomeScreen() {
     newCards.length === 0 &&
     recentCards.length === 0;
 
-  const backdropFrom = hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0;
-  const backdropOpacity = scrollY.interpolate({
-    inputRange: [backdropFrom, backdropFrom + STATUS_BACKDROP_FADE],
-    outputRange: [0, 1],
-    extrapolate: "clamp",
-  });
-
   return (
     <View style={styles.screen}>
       <Animated.ScrollView
@@ -196,7 +185,7 @@ export function HomeScreen() {
             onAction={actions.run}
           />
         ) : (
-          <HomeTopBar />
+          <HomeHeader />
         )}
 
         {home.loading ? (
@@ -249,12 +238,9 @@ export function HomeScreen() {
 
         {home.loading || empty ? null : <FeedEnd />}
       </Animated.ScrollView>
-      <Animated.View
-        pointerEvents='none'
-        style={[
-          styles.statusBackdrop,
-          { height: insets.top, opacity: backdropOpacity },
-        ]}
+      <StatusBackdrop
+        scrollY={scrollY}
+        from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
       />
     </View>
   );
@@ -273,7 +259,7 @@ function HeroSkeleton() {
         locations={[0, 0.6, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <HomeTopBar />
+      <HomeHeader />
       <View style={styles.heroLines}>
         <View style={[styles.line, { width: 90 }]} />
         <View style={[styles.line, styles.title]} />
@@ -286,13 +272,6 @@ function HeroSkeleton() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
-  statusBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: tide.bg,
-  },
   grow: { flexGrow: 1 },
   heroLines: {
     position: "absolute",

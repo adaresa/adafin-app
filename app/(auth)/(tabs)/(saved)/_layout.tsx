@@ -5,7 +5,7 @@ import {
   nestedTabPageScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // The Downloads tab. Named `(saved)`: a tab group must sort after `(home)`.
 // `items/page`, `series/[id]` and `manhwa/series/[seriesId]` re-export shared routes so

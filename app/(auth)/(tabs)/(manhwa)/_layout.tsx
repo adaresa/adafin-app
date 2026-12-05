@@ -4,7 +4,7 @@ import {
   commonScreenOptions,
   stackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { tabRootHeaderOptions } from "@/features/shell/tabRootHeader";
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // The Read tab (features/manhwa/); the reader is full screen at app/(auth)/manhwa-reader.
 // The anchor gives a page reached from outside a back button; `(manhwa)` sorts after `(home)`.

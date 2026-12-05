@@ -9,6 +9,7 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { tide } from "@/design/colors";
+import { HeaderDisc, TAB_HEADER_DISC } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { hairline } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
@@ -51,25 +52,38 @@ export function AccountAvatar({ size }: { size: number }) {
   );
 }
 
-/** Drawn like its neighbours: the picture at icon size with no disc, else a plain glyph. */
-export function AccountButton() {
+/** The rim of disc left around the picture. */
+const PICTURE_SIZE = TAB_HEADER_DISC - 8;
+
+/**
+ * A disc like its neighbours': the profile picture inside it, else the person
+ * glyph. `inBar` is for a native navigation bar, whose own glass (iOS 26) is
+ * the disc: the picture or glyph at icon size, as other bar items.
+ */
+export function AccountButton({ inBar = false }: { inBar?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const uri = useAccountImageUrl(Math.round(HEADER_ICON_SIZE * 3));
+  const pictureSize = inBar ? HEADER_ICON_SIZE : PICTURE_SIZE;
+  const uri = useAccountImageUrl(Math.round(pictureSize * 3));
   // A stale tag, a 404 or no connection: the glyph, not an empty button.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showPicture = uri !== null && uri !== failedUri;
-  return (
+  const button = (
     <HeaderButton
       onPress={() => router.push(ACCOUNT_HREF)}
       accessibilityRole='button'
       accessibilityLabel={t("adafin.shell.account")}
       testID='account-button'
+      {...(inBar ? {} : { hitSlop: 0, style: styles.fill })}
     >
       {showPicture ? (
         <Image
           source={{ uri }}
-          style={styles.picture}
+          style={{
+            width: pictureSize,
+            height: pictureSize,
+            borderRadius: pictureSize / 2,
+          }}
           contentFit='cover'
           accessibilityIgnoresInvertColors
           onError={() => setFailedUri(uri)}
@@ -80,14 +94,11 @@ export function AccountButton() {
       )}
     </HeaderButton>
   );
+  return inBar ? button : <HeaderDisc>{button}</HeaderDisc>;
 }
 
 const styles = StyleSheet.create({
-  picture: {
-    width: HEADER_ICON_SIZE,
-    height: HEADER_ICON_SIZE,
-    borderRadius: HEADER_ICON_SIZE / 2,
-  },
+  fill: { width: TAB_HEADER_DISC, height: TAB_HEADER_DISC },
   circle: {
     alignItems: "center",
     justifyContent: "center",

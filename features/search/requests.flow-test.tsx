@@ -93,10 +93,13 @@ const signOutOfSeerr = async () => {
   await close();
 };
 
-/** Search, with `query` typed into the header's search field. */
+/** Search, with `query` typed into its field. */
 const search = async (query: string) => {
   await show(<SearchScreen />);
-  await route.search(query);
+  await fireEvent.changeText(
+    screen.getByLabelText(/^adafin\.search\.placeholder/),
+    query,
+  );
 };
 
 beforeAll(async () => {

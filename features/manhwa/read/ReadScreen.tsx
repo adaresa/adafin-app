@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Animated,
@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,11 +15,11 @@ import { tide } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import { FEATURED_HERO_TEXT_REACH } from "@/design/components/FeaturedHero";
 import { PosterCard } from "@/design/components/PosterCard";
+import { SearchField } from "@/design/components/SearchField";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
-import { layout, radii, sizes } from "@/design/space";
-import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
+import { layout, radii } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { cardsFor, type HeroModel, heroModel } from "@/features/home/cards";
 import type { HomeEntry } from "@/features/home/feed";
@@ -45,7 +44,11 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
-import { AccountButton } from "@/features/shell/AccountButton";
+import {
+  StatusBackdrop,
+  TabRootHeader,
+  useTabRootScroll,
+} from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import type { CardModel } from "@/utils/media/cardModel";
@@ -62,53 +65,8 @@ import { useReadFeed } from "./useReadFeed";
 
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
-const STATUS_BACKDROP_FADE = 60;
 /** A step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
-
-/** Read's top without a hero. */
-function ReadTopBar() {
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
-      <TideText variant='largeTitle' accessibilityRole='header'>
-        {t("adafin.shell.read")}
-      </TideText>
-      <View style={styles.trailing}>
-        <AccountButton />
-      </View>
-    </View>
-  );
-}
-
-function SearchField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (text: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.search}>
-      <TideIcon name='search' size={16} color={tide.text2} />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={t("adafin.manhwa.search_placeholder")}
-        placeholderTextColor={tide.text3}
-        style={styles.searchInput}
-        autoCapitalize='none'
-        autoCorrect={false}
-        clearButtonMode='while-editing'
-        returnKeyType='search'
-        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-        accessibilityLabel={t("adafin.manhwa.search_placeholder")}
-      />
-    </View>
-  );
-}
 
 export function ReadScreen() {
   const { t } = useTranslation();
@@ -127,14 +85,8 @@ export function ReadScreen() {
   const [sort, setSort] = useState<SeriesSort>(() => readSort(storage));
   const [retrying, setRetrying] = useState(false);
 
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const onScroll = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-        useNativeDriver: true,
-      }),
-    [scrollY],
-  );
+  const { scrollY, onScroll } = useTabRootScroll();
+  const title = t("adafin.shell.read");
 
   const offlineLibrary = useMemo(
     () =>
@@ -281,7 +233,7 @@ export function ReadScreen() {
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={styles.grow}
       >
-        <ReadTopBar />
+        <TabRootHeader title={title} />
         {offline ? (
           <AccessStateView
             access={{ state: "unavailable" }}
@@ -308,12 +260,6 @@ export function ReadScreen() {
   }
 
   const loading = !offline && !library.data;
-  const backdropFrom = hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0;
-  const backdropOpacity = scrollY.interpolate({
-    inputRange: [backdropFrom, backdropFrom + STATUS_BACKDROP_FADE],
-    outputRange: [0, 1],
-    extrapolate: "clamp",
-  });
 
   const header = (
     <View>
@@ -322,11 +268,10 @@ export function ReadScreen() {
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
-          trailing={<AccountButton />}
-          heading={t("adafin.shell.read")}
+          header={<TabRootHeader title={title} overArtwork />}
         />
       ) : (
-        <ReadTopBar />
+        <TabRootHeader title={title} />
       )}
       {offline ? (
         <View style={styles.offlineNote}>
@@ -369,7 +314,12 @@ export function ReadScreen() {
                 onSeeAll={chooseSort}
                 actionLabel={t(`adafin.read.sort_${sort}`)}
               />
-              <SearchField value={query} onChange={setQuery} />
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t("adafin.manhwa.search_placeholder")}
+                style={styles.search}
+              />
             </>
           ) : null}
         </>
@@ -422,12 +372,9 @@ export function ReadScreen() {
           />
         }
       />
-      <Animated.View
-        pointerEvents='none'
-        style={[
-          styles.statusBackdrop,
-          { height: insets.top, opacity: backdropOpacity },
-        ]}
+      <StatusBackdrop
+        scrollY={scrollY}
+        from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
       />
     </View>
   );
@@ -443,22 +390,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
   grow: { flexGrow: 1 },
   flex: { flex: 1 },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 6,
-  },
-  trailing: { flexDirection: "row", alignItems: "center", gap: 10 },
-  statusBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: tide.bg,
-  },
   offlineNote: {
     flexDirection: "row",
     alignItems: "center",
@@ -469,23 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.group,
     backgroundColor: tide.surface,
   },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: sizes.buttonSmallHeight + 4,
-    marginHorizontal: layout.screenMargin,
-    marginBottom: 16,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: tide.surface2,
-  },
-  searchInput: {
-    flex: 1,
-    color: tide.text,
-    fontSize: 16,
-    paddingVertical: 8,
-  },
+  search: { marginBottom: 16 },
   row: { gap: layout.cardGap, paddingHorizontal: layout.screenMargin },
   rowGap: { height: 18 },
 });

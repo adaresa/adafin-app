@@ -136,6 +136,7 @@ export default function TabLayout() {
       name='(search)'
       // On tvOS the search role turns the tab into a bare magnifier.
       role={Platform.isTV ? undefined : "search"}
+      // On iOS 26 the system search field sits in the bar (`systemSearchField.ts`).
       // iOS leaves an auto-activated search tab when its field closes, and without
       // the activation iOS 27 folds the tab into the bar, hence prominent.
       disableAutomaticSearchActivation
