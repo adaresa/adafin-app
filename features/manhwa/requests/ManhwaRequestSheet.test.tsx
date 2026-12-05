@@ -14,23 +14,27 @@ let mockStanding: TitleStanding = { state: "none" };
 let mockSent = false;
 // The request went out at 100; the catalog was last read at mockCatalogAt.
 let mockCatalogAt = 50;
-jest.mock("./queries", () => ({
-  useManhwaCatalog: () => ({ dataUpdatedAt: mockCatalogAt }),
-  useManhwaDetails: () => ({
-    data: {
-      item: {
-        id: 4,
-        title: "A Series",
-        description: "A story.",
-        genres: ["Romance"],
-        author: "A Writer",
-        status: "ONGOING",
-        chapters: 40,
-        tracked: false,
-      },
-      loading: false,
+const described = {
+  data: {
+    item: {
+      id: 4,
+      title: "A Series",
+      description: "A story.",
+      genres: ["Romance"],
+      author: "A Writer",
+      status: "ONGOING",
+      chapters: 40,
+      tracked: false,
     },
-  }),
+    loading: false,
+  },
+};
+let mockDetails: Record<string, unknown> = described;
+let mockOn = true;
+jest.mock("./queries", () => ({
+  useManhwaRequests: () => ({ on: mockOn }),
+  useManhwaCatalog: () => ({ dataUpdatedAt: mockCatalogAt }),
+  useManhwaDetails: () => mockDetails,
   useSendManhwaRequest: () => ({
     mutate: mockMutate,
     isPending: false,
@@ -56,6 +60,40 @@ describe("ManhwaRequestSheet", () => {
     mockStanding = { state: "none" };
     mockSent = false;
     mockCatalogAt = 50;
+    mockDetails = described;
+    mockOn = true;
+  });
+
+  test("shows the result's title at once while the description loads", async () => {
+    mockDetails = { data: { loading: true }, isPending: false };
+    await renderSheet();
+    expect(screen.getByText("A Series")).toBeTruthy();
+    expect(
+      screen.getByText("adafin.manhwa_requests.loading_description"),
+    ).toBeTruthy();
+    mockDetails = described;
+    await screen.rerender(
+      <ManhwaRequestSheet
+        target={{ id: 4, title: "A Series" }}
+        onClose={() => {}}
+        onOpenSeries={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("A story.")).toBeTruthy();
+    expect(
+      screen.queryByText("adafin.manhwa_requests.loading_description"),
+    ).toBeNull();
+  });
+
+  test("stops saying the description loads once details aren't asked for", async () => {
+    // Never fetched: the session went before details were asked for.
+    mockOn = false;
+    mockDetails = { isPending: true, isLoading: false };
+    await renderSheet();
+    expect(screen.getByText("A Series")).toBeTruthy();
+    expect(
+      screen.queryByText("adafin.manhwa_requests.loading_description"),
+    ).toBeNull();
   });
 
   test("requests the title and says when the server refuses for the day", async () => {

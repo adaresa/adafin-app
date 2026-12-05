@@ -13,10 +13,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
-import { Chip } from "@/design/components/Chip";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import { FEATURED_HERO_TEXT_REACH } from "@/design/components/FeaturedHero";
-import { GlassIconButton } from "@/design/components/GlassIconButton";
 import { PosterCard } from "@/design/components/PosterCard";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon } from "@/design/components/TideIcon";
@@ -47,7 +45,6 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
-import { useManhwaRequests } from "@/features/manhwa/requests/queries";
 import { AccountButton } from "@/features/shell/AccountButton";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
@@ -69,43 +66,6 @@ const STATUS_BACKDROP_FADE = 60;
 /** A step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
 
-/** Opens Search on Read's results, where a missing series is requested. */
-function RequestButton({ glass }: { glass?: boolean }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  // The same check the request queries make, so + never leads to a flow
-  // that can't load.
-  const { on } = useManhwaRequests();
-  if (!on) return null;
-  const onPress = () =>
-    router.navigate({
-      pathname: "/(auth)/(tabs)/(search)",
-      params: { scope: "read" },
-    });
-  return glass ? (
-    <GlassIconButton
-      icon='add'
-      accessibilityLabel={t("adafin.read.request_series")}
-      onPress={onPress}
-    />
-  ) : (
-    <Chip
-      icon='add'
-      label={t("adafin.read.request_series")}
-      onPress={onPress}
-    />
-  );
-}
-
-function ReadTrailing({ glass }: { glass?: boolean }) {
-  return (
-    <>
-      <RequestButton glass={glass} />
-      <AccountButton />
-    </>
-  );
-}
-
 /** Read's top without a hero. */
 function ReadTopBar() {
   const { t } = useTranslation();
@@ -116,7 +76,7 @@ function ReadTopBar() {
         {t("adafin.shell.read")}
       </TideText>
       <View style={styles.trailing}>
-        <ReadTrailing />
+        <AccountButton />
       </View>
     </View>
   );
@@ -362,7 +322,7 @@ export function ReadScreen() {
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
-          trailing={<ReadTrailing glass />}
+          trailing={<AccountButton />}
           heading={t("adafin.shell.read")}
         />
       ) : (

@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { Image } from "@/components/common/ServerImage";
-import { admitImage } from "@/utils/media/admitImage";
+import { admitImage, leaveImage } from "@/utils/media/admitImage";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { duration } from "../motion";
@@ -43,6 +43,7 @@ export const useAdmittedSource = (image: CardImageModel) => {
     });
     return () => {
       cancelled = true;
+      leaveImage(uri);
     };
     // admit and headers are rebuilt every render; uri and headersKey stand
     // for them.

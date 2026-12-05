@@ -18,13 +18,39 @@ jest.mock("./queries", () => ({
 }));
 
 const settled = {
-  data: { items: [], more: false, loading: false, unavailable: false },
+  data: {
+    items: [],
+    more: false,
+    loading: false,
+    unavailable: false,
+    sources: [],
+  },
   isError: false,
   isPending: false,
   isFetching: false,
   isPlaceholderData: false,
   stalled: false,
 };
+
+const A_SERIES = {
+  id: 4,
+  title: "A Series",
+  description: "",
+  genres: [],
+  author: "",
+  status: "",
+  chapters: 0,
+  tracked: false,
+};
+
+/** A search with A Series in so far and these sources' states. */
+const partial = (sources: string[]) => ({
+  ...settled,
+  data: { ...settled.data, items: [A_SERIES], loading: true, sources },
+});
+
+const marks = () =>
+  screen.queryAllByTestId(/^source-/).map((mark) => mark.props.testID);
 
 const renderSection = (query: string) =>
   render(<ManhwaAddSection query={query} first onOpen={() => {}} />);
@@ -62,8 +88,58 @@ describe("ManhwaAddSection", () => {
     ).toBeTruthy();
   });
 
+  test("results so far show while the other sources still search", async () => {
+    mockSearch = partial(["loading", "failed", "done", "loading"]);
+    await renderSection("series");
+    expect(screen.getByText("A Series")).toBeTruthy();
+    // The failed one is read out too: its mark differs from the others by
+    // shape as well as colour.
+    expect(
+      screen.getByLabelText(
+        "adafin.manhwa_requests.still_searching adafin.manhwa_requests.sources_failed",
+      ),
+    ).toBeTruthy();
+    // Answered first, then searching, then failed, whatever order the server
+    // lists them in, so a mark only ever turns from one kind to the next.
+    expect(marks()).toEqual([
+      "source-done",
+      "source-loading",
+      "source-loading",
+      "source-failed",
+    ]);
+    expect(screen.queryByText("adafin.manhwa_requests.searching")).toBeNull();
+  });
+
+  test("a search that stopped polling shows no progress, whatever it last said", async () => {
+    mockSearch = { ...partial(["done", "loading"]), stalled: true };
+    await renderSection("series");
+    expect(marks()).toEqual([]);
+    expect(
+      screen.getByText("adafin.manhwa_requests.search_problem.unavailable"),
+    ).toBeTruthy();
+  });
+
+  test("the last query's progress isn't shown for the new one", async () => {
+    mockSearch = { ...partial(["done", "loading"]), isPlaceholderData: true };
+    await renderSection("series two");
+    expect(marks()).toEqual([]);
+    expect(screen.getByText("adafin.manhwa_requests.searching")).toBeTruthy();
+  });
+
+  test("no source left searching shows no count of places", async () => {
+    // Every source answered; the server hasn't marked the search done yet.
+    mockSearch = partial(["done", "failed"]);
+    await renderSection("series");
+    expect(marks()).toEqual([]);
+    expect(
+      screen.queryByLabelText(/adafin\.manhwa_requests\.still_searching/),
+    ).toBeNull();
+    expect(screen.getByText("adafin.manhwa_requests.searching")).toBeTruthy();
+  });
+
   test("a finished search with nothing says no results", async () => {
     await renderSection("series");
     expect(screen.getByText("adafin.manhwa_requests.no_results")).toBeTruthy();
+    expect(screen.queryAllByTestId(/^source-/)).toHaveLength(0);
   });
 });

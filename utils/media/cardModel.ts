@@ -14,8 +14,14 @@ export interface CardImage {
   blurhash?: string;
   /** `inset` draws a portrait image sharp on a blurred copy (the bridge serves no page thumbnails). */
   fit: "fill" | "inset";
-  /** Runs the first load, for a server with a request budget (the bridge's `maxConcurrentRequests`). */
-  admit?: (load: () => Promise<unknown>) => Promise<unknown>;
+  /**
+   * Runs the first load, for a server with a request budget (the bridge's
+   * `maxConcurrentRequests`). `drop` aborts once no card shows the image.
+   */
+  admit?: (
+    load: () => Promise<unknown>,
+    drop?: AbortSignal,
+  ) => Promise<unknown>;
 }
 
 export interface CardProgress {
