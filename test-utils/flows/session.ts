@@ -19,6 +19,10 @@ import {
 import axios from "axios";
 import { ADAFIN_CLIENT_NAME } from "@/constants/Identity";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import {
+  capabilitiesUrl,
+  parseCapabilitiesDocument,
+} from "@/utils/capabilities/parse";
 import { getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import { storage } from "@/utils/mmkv";
@@ -234,6 +238,16 @@ const homeRequest = async (
       headers: { Authorization: api.authorizationHeader },
     })
   ).data;
+
+/**
+ * Whether the flow server's plugin offers Home's feeds: 1.3.0.0 and later do.
+ * Without them the app keeps hides on the device.
+ */
+export const serverHasHomeFeed = async () => {
+  const url = capabilitiesUrl(flowServer().url);
+  const { data } = await axios.get(url, { adapter: testerAdapter });
+  return Boolean(parseCapabilitiesDocument(data, url)?.home);
+};
 
 /**
  * The names of what the plugin's Continue feed holds for `account`, as
