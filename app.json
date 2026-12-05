@@ -105,6 +105,19 @@
             "./assets/fonts/OpenDyslexic-Italic.otf",
             "./assets/fonts/OpenDyslexic-Regular.otf"
           ],
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "SourceSerif4",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/serif/SourceSerif4Subhead-Semibold.ttf",
+                    "weight": 600
+                  }
+                ]
+              }
+            ]
+          },
           "ios": {
             "fonts": [
               "./assets/fonts/subtitles/NotoSans-Regular.ttf",
