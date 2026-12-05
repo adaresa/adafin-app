@@ -26,11 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * The whole seconds a skip button shows, or null for a skip time that is not
- * a number. Negative is checked before rounding: -0.4 rounds to -0, which
- * would pass as 0.
- */
+/** Whole seconds, or null. Negative is checked before rounding: -0.4 rounds to -0. */
 internal fun seekCount(seconds: Double): Int? {
     if (!seconds.isFinite() || seconds < 0) return null
     return seconds.roundToInt()
@@ -44,28 +40,17 @@ internal fun numberedSeekIcon(forward: Boolean, count: Int?): ImageVector? = whe
     else -> null
 }
 
-// Where Material draws its own digits, in the icons' 24 unit viewport
-// (Replay10, Forward10): on the circle's vertical axis, sitting on y = 16,
-// the "0" 4.38 units tall. The ring's inner edge leaves about 10 units of
-// width at that height.
+// Where Replay10 and Forward10 draw their digits, in the 24 unit viewport.
 private const val VIEWPORT = 24f
 private const val DIGITS_CENTER_X = 12f
 private const val DIGITS_BASELINE = 16f
 private const val ZERO_HEIGHT = 4.38f
 private const val DIGITS_MAX_WIDTH = 10f
 
-// Glyph bounds come back as whole pixels, so they are measured at a large
-// size and scaled down rather than measured at a few pixels tall.
+// Glyph bounds come back in whole pixels: measured large, then scaled down.
 private const val REFERENCE_TEXT_SIZE = 1000f
 
-/**
- * A skip glyph that always shows its number. Material only has numbered
- * arrows for 5, 10 and 30 seconds, so the phone drew the 10 second glyph for
- * every skip time and TV drew a bare arrow for the others. Those now get the
- * plain arrow with the number drawn where Material draws its digits, at the
- * same height and weight. Shared by the phone center controls, the double-tap
- * pill and the TV controls row; the Android side of iOS's SeekGlyph.
- */
+/** A skip glyph that always shows its number: Material has numbered arrows for 5, 10 and 30 only. */
 @Composable
 fun SeekIcon(
     forward: Boolean,

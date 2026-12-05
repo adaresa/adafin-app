@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.ViewGroup
@@ -26,19 +25,9 @@ import expo.modules.mpvplayer.playback.MediaPlaybackTarget
 import expo.modules.mpvplayer.playback.NowPlayingInfo
 
 /**
- * MpvPlayerView - ExpoView that hosts the MPV player.
- *
- * Uses SurfaceView (not TextureView) so the surface routes directly to
- * SurfaceFlinger (the OS compositor) rather than compositing into the
- * app's window surface. This matches mpv-android's architecture and
- * gives mpv a standalone surface.
- *
- * PiP black-screen mitigation: SurfaceView's surface is destroyed and
- * recreated on PiP entry/exit, and the new surface's initial dimensions
- * can be stale until the next layout pass. We push dimension updates to
- * mpv via both SurfaceHolder.Callback.surfaceChanged AND an
- * OnLayoutChangeListener, so the PiP transition (which fires layout
- * passes on the view itself) reaches mpv promptly.
+ * The embedded mpv player view. A SurfaceView, not a TextureView: mpv gets its own compositor
+ * surface. PiP recreates that surface with stale dimensions, so sizes reach mpv from both
+ * surfaceChanged and a layout listener.
  */
 class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context, appContext),
     PlayerEngine.Delegate, SurfaceHolder.Callback {
@@ -46,14 +35,10 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     companion object {
         private const val TAG = "MpvPlayerView"
 
-        // Grace window after onActivityResumed before running the resume
-        // recovery, so surfaceCreated (surface-destroyed case) has fired and
-        // the holder has a valid surface. If the surface survived the
-        // screensaver and surfaceCreated never fires, this still runs.
+        // After onActivityResumed, so surfaceCreated has given the holder a valid surface.
         private const val RESUME_RECOVERY_DELAY_MS = 300L
     }
 
-    // Event dispatchers
     val onLoad by EventDispatcher()
     val onPlaybackStateChange by EventDispatcher()
     val onProgress by EventDispatcher()
@@ -74,33 +59,21 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     private var surfaceReady: Boolean = false
     private var pendingConfig: VideoLoadConfig? = null
     private var rendererStarted: Boolean = false
-    private var activeSurface: Surface? = null
 
-    // PiP state tracking
     private val pipHandler = Handler(Looper.getMainLooper())
     private var isInPictureInPicture = false
 
-    // Resume-recovery state: recreate the decoder when returning from the
-    // screensaver / app background while paused. See
-    // MPVLayerRenderer.recoverVideoOutput for why zero-copy hwdec=mediacodec
-    // needs this.
+    // A resume reloads a decoder left on a dead surface (see MPVLayerRenderer.recoverVideoOutput).
     private var hostActivity: Activity? = null
     private var lifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var lifecycleRegistered = false
     private val recoverResumeRunnable = Runnable { runResumeRecovery() }
 
-    // Background playback: media session, notification and the media
-    // playback foreground service (see MediaPlaybackController), for the
-    // player screen only (backgroundPlayback). Created on the first load,
-    // while the app is visible, kept across destroy() (the JS stop) and
-    // released when the view leaves the window. direct-player unmounts the
-    // view between items, so the next item starts it again.
+    // Media session, notification and foreground service: made on the first load, kept across
+    // destroy() (the JS stop), released when the view leaves the window.
     private var mediaPlayback: MediaPlaybackController? = null
-    // Asked for by the player screen only (the backgroundPlayback prop): a
-    // view that just shows a clip, the subtitle preview in Settings, took the
-    // audio focus and a wake lock, and stopped the user's music.
+    // The player screen only: a clip view (the Settings subtitle preview) took the audio focus.
     private var backgroundPlaybackEnabled = false
-    // The host activity is stopped: backgrounded, or the screen is off.
     private var hostStopped = false
     private var nowPlaying: NowPlayingInfo? = null
     private var isLoadingMedia = false
@@ -108,10 +81,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     private var playbackFailed = false
     private var playbackSpeedValue = 1.0
 
-    // The user's skip settings, from the player screen (sessionSkipSeconds).
     private var sessionSkipForward = 30.0
     private var sessionSkipBack = 10.0
-    // Live TV (the liveStream prop): no seek from the session.
     private var liveStream = false
 
     private val mediaPlaybackTarget = object : MediaPlaybackTarget {
@@ -119,7 +90,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         override val isBuffering get() = isLoadingMedia
         override val positionSeconds get() = cachedPosition
         override val durationSeconds get() = cachedDuration
-        // Cached: getSpeed() is a synchronous mpv property read.
         override val playbackSpeed get() = playbackSpeedValue
         override val isNetworkSource get() = currentUrl?.startsWith("http", ignoreCase = true) == true
         override val nowPlaying get() = this@MpvPlayerView.nowPlaying
@@ -136,10 +106,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     init {
         setBackgroundColor(Color.BLACK)
 
-        // SurfaceView for video rendering. Routes the surface directly to
-        // SurfaceFlinger (the OS compositor), giving mpv a standalone
-        // surface. TextureView composites into the app's window surface
-        // which is less efficient and breaks PiP transitions.
         surfaceView = SurfaceView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -149,10 +115,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         surfaceView.holder.addCallback(this@MpvPlayerView)
         addView(surfaceView)
 
-        // Push dimension updates to mpv on every view bounds change. This
-        // is the primary PiP black-screen fix: entering PiP fires a layout
-        // pass on the SurfaceView itself, and we proactively tell mpv the
-        // new size so it resizes its EGL swapchain before rendering.
+        // The PiP black-screen fix: mpv resizes its swapchain before rendering at the new size.
         surfaceView.addOnLayoutChangeListener { _, left, top, right, bottom,
                                                   oldLeft, oldTop, oldRight, oldBottom ->
             val w = right - left
@@ -164,7 +127,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
             }
         }
 
-        // Initialize PiP controller with Expo's AppContext for proper activity access
         pipController = PiPController(context, appContext)
         pipController?.autoEnterAllowed = backgroundPlaybackEnabled
         pipController?.setPlayerView(surfaceView)
@@ -183,8 +145,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
             override fun onPictureInPictureModeChanged(isInPiP: Boolean) {
                 isInPictureInPicture = isInPiP
-                // Closed, the window leaves its activity stopped behind it,
-                // and the video played on with nothing to show it.
+                // Closed, the window leaves its activity stopped and the video playing unseen.
                 if (backgroundPlaybackEnabled && shouldPauseOnPictureInPictureEnd(
                         inPictureInPicture = isInPiP,
                         activityStopped = hostStopped,
@@ -194,15 +155,10 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
                     pause()
                 }
                 if (isInPiP) {
-                    // Post size syncs after the PiP layout settles. Two passes
-                    // catch both the immediate surface re-attach and the
-                    // post-animation layout pass. Replaces the old TextureView
-                    // measure/layout polling hack (forcePiPBufferSize).
                     pipHandler.removeCallbacksAndMessages(null)
                     pipHandler.postDelayed({ syncSurfaceSizeToView() }, 100)
                     pipHandler.postDelayed({ syncSurfaceSizeToView() }, 500)
                 } else {
-                    // Restore from PiP: surface resized back to fullscreen.
                     pipHandler.removeCallbacksAndMessages(null)
                     pipHandler.postDelayed({ syncSurfaceSizeToView() }, 100)
                 }
@@ -210,15 +166,10 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
             }
         }
 
-        // Watch the host activity's lifecycle to recover the video pipeline
-        // when returning from the screensaver while paused.
         registerLifecycleCallbacks()
     }
 
-    /**
-     * Start the renderer with the given VO driver.
-     * Called lazily on first loadVideo so user settings are available.
-     */
+    /** Lazily, on the first load: the vo driver is fixed at construction and comes with the source. */
     private fun ensureRendererStarted(voDriver: String?) {
         if (rendererStarted) {
             loadPendingVideo()
@@ -226,30 +177,18 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         }
 
         try {
-            // The renderer owns the libmpv handle and its vo driver is fixed at
-            // construction, so it is created lazily here once the source's
-            // voDriver (the mpvVoDriver user setting) is known — and recreated
-            // if a later source carries a different one (preserves the old
-            // behavior where start() received the driver each cycle).
             val wantedVoDriver = voDriver ?: "gpu-next"
             if (renderer == null || rendererVoDriver != wantedVoDriver) {
                 renderer?.stop()
                 renderer = MPVLayerRenderer(context, voDriver = wantedVoDriver)
                 rendererVoDriver = wantedVoDriver
             }
-            // Re-assert on every start: cleanup() nulls the delegate while
-            // keeping the renderer instance, so a reused view that re-enters
-            // with the same voDriver would skip the branch above and never
-            // hear onProgress/onError again.
+            // On every start: cleanup() nulls the delegate but keeps the renderer.
             renderer?.delegate = this
             renderer?.start(PlayerEngine.Owner.EMBEDDED_VIEW) {
                 rendererStarted = true
 
-                // If the surface is already alive (surfaceCreated fired before
-                // loadVideo), attach it now. With SurfaceView the surface is
-                // owned by the holder, so we read it from there directly.
                 surfaceView.holder.surface?.takeIf { it.isValid }?.let { surface ->
-                    activeSurface = surface
                     renderer?.attachSurface(surface)
                     syncSurfaceSizeToView()
                 }
@@ -267,19 +206,12 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         pendingConfig = null
     }
 
-    // MARK: - SurfaceHolder.Callback
-
     override fun surfaceCreated(holder: SurfaceHolder) {
         val surface = holder.surface
         surfaceReady = true
 
         if (rendererStarted) {
-            // The previous Surface reference is holder-owned; do NOT release
-            // it (SurfaceView manages its lifecycle). Just track the new one.
-            activeSurface = surface
             renderer?.attachSurface(surface)
-            // Push the actual view dimensions immediately so mpv doesn't
-            // render against stale full-screen geometry during PiP transitions.
             syncSurfaceSizeToView()
         }
 
@@ -295,20 +227,9 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         surfaceReady = false
         renderer?.detachSurface()
-        // Do NOT issue mpv "stop" here. Playback continues against the
-        // demuxer; when surfaceCreated fires again (PiP entry/exit, app
-        // background/foreground), we re-attach and frames resume. This
-        // matches the keep-open=always setting in MPVLayerRenderer.
-        //
-        // Do NOT release activeSurface — SurfaceView owns it via the holder.
-        activeSurface = null
+        // No mpv "stop": playback goes on and the next surfaceCreated re-attaches.
     }
 
-    /**
-     * Read the actual SurfaceView width/height and push them to mpv.
-     * The PiP transition can fire surfaceCreated before the view's layout
-     * has settled to PiP dimensions, so we re-sync after layout passes.
-     */
     private fun syncSurfaceSizeToView() {
         if (!surfaceReady) return
         val w = surfaceView.width
@@ -322,10 +243,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.updateSurfaceSize(width, height)
     }
 
-    // MARK: - Video Loading
-
     fun loadVideo(config: VideoLoadConfig) {
-        // Skip reload if same URL and loop flag are already playing
         if (currentUrl == config.url && currentLoop == config.loop) {
             return
         }
@@ -351,27 +269,21 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         onLoad(mapOf("url" to config.url))
     }
 
-    // Convenience method for simple loads
     fun loadVideo(url: String, headers: Map<String, String>? = null) {
         loadVideo(VideoLoadConfig(url = url, headers = headers))
     }
 
-    // MARK: - Background playback
-
-    /** Live TV: the session offers no seek, fast forward, rewind or restart. */
     fun setLiveStream(live: Boolean) {
         if (liveStream == live) return
         liveStream = live
         mediaPlayback?.updatePlaybackState()
     }
 
-    /** How far the session's fast forward and rewind go: the user's skip settings. */
     fun setSessionSkipSeconds(forward: Double?, backward: Double?) {
         forward?.takeIf { it > 0 }?.let { sessionSkipForward = it }
         backward?.takeIf { it > 0 }?.let { sessionSkipBack = it }
     }
 
-    /** Turns the media session and service on or off, before a load or after it. */
     fun setBackgroundPlayback(enabled: Boolean) {
         if (backgroundPlaybackEnabled == enabled) return
         backgroundPlaybackEnabled = enabled
@@ -386,7 +298,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         }
     }
 
-    /** Now Playing metadata from JS, for the notification and lock screen. */
     fun setNowPlayingMetadata(metadata: Map<String, Any?>?) {
         nowPlaying = metadata?.let {
             @Suppress("UNCHECKED_CAST")
@@ -409,8 +320,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         isLoadingMedia = false
     }
 
-    // MARK: - Playback Controls
-
     fun play() {
         intendedPlayState = true
         renderer?.play()
@@ -424,16 +333,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     }
 
     /**
-     * Stop playback and release decoder resources.
-     *
-     * Delegates to [MPVLayerRenderer.stop], which issues mpv's "stop" command
-     * on a background thread (flushing the demuxer and releasing the
-     * MediaCodec hardware decoder) and then destroys the per-instance mpv
-     * handle there.
-     *
-     * Call this BEFORE navigating away from the player screen. A replacement
-     * renderer can mount immediately, but ownership keeps it queued until this
-     * decoder teardown finishes instead of briefly running two MPV instances.
+     * Stops mpv and releases the decoder off main ([MPVLayerRenderer.stop]). Call before leaving
+     * the player screen: ownership holds a replacement renderer until this teardown ends.
      */
     fun destroy() {
         renderer?.stop()
@@ -441,30 +342,13 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         // The next mpv handle starts at 1x; JS sets the speed again if needed.
         playbackSpeedValue = 1.0
 
-        // Reset view-level state so a subsequent loadVideo() on the SAME view
-        // instance re-creates the mpv handle and re-attaches the still-live
-        // SurfaceView surface. Without this, rendererStarted stays true and
-        // ensureRendererStarted() early-returns, so renderer.start() is never
-        // called again — but stop() already nulled the renderer's mpv handle.
-        // The next loadVideo() then runs loadVideoInternal() -> renderer.load()
-        // against mpv == null, where every mpv?.command() (including the
-        // "stop" and load commands) silently no-ops, leaving a black frame.
-        //
-        // This path is hit by direct-player.tsx's goToNextItem()/stop(),
-        // which call destroy() immediately before router.replace() to the
-        // same route — Expo Router reuses the same MpvPlayerView instance,
-        // so the next source load happens on this view without a remount.
-        //
-        // SurfaceView note: the surface is owned by the holder and survives
-        // across destroy()/loadVideo() on the same view instance. The next
-        // ensureRendererStarted() reads it from surfaceView.holder.surface.
+        // Expo Router reuses this view for the next item (direct-player's destroy() then replace),
+        // so the next load must start a new mpv handle, not load into the stopped one.
         rendererStarted = false
         pendingConfig = null
         currentUrl = null
-        activeSurface = null
-        // After rendererStarted: the renderer keeps its last pause state, so
-        // the session would otherwise go on saying "playing" and hold the
-        // wake lock until the next load.
+        // After rendererStarted: the renderer keeps its last pause state, and the session would
+        // go on saying "playing" and hold the wake lock.
         mediaPlayback?.updatePlaybackState()
     }
 
@@ -482,7 +366,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         mediaPlayback?.updatePlaybackState()
     }
 
-    /** Mute the player itself; the device volume is left untouched. */
     fun setMute(muted: Boolean) {
         renderer?.setMute(muted)
     }
@@ -503,8 +386,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         return cachedDuration
     }
 
-    // MARK: - Picture in Picture
-
     fun startPictureInPicture() {
         pipController?.startPictureInPicture()
     }
@@ -521,8 +402,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     fun isPictureInPictureActive(): Boolean {
         return pipController?.isPictureInPictureActive() ?: false
     }
-
-    // MARK: - Subtitle Controls
 
     fun getSubtitleTracks(): List<Map<String, Any>> {
         return renderer?.getSubtitleTracks() ?: emptyList()
@@ -543,8 +422,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     fun addSubtitleFile(url: String, select: Boolean = true) {
         renderer?.addSubtitleFile(url, select)
     }
-
-    // MARK: - Subtitle Positioning
 
     fun setSubtitlePosition(position: Int) {
         renderer?.setSubtitlePosition(position)
@@ -590,8 +467,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.setSubtitleAssOverride(mode)
     }
 
-    // MARK: - Audio Track Controls
-
     fun getAudioTracks(): List<Map<String, Any>> {
         return renderer?.getAudioTracks() ?: emptyList()
     }
@@ -604,8 +479,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         return renderer?.getCurrentAudioTrack() ?: 0
     }
 
-    // MARK: - Video Scaling
-
     private var _isZoomedToFill: Boolean = false
 
     fun setZoomedToFill(zoomed: Boolean) {
@@ -617,19 +490,14 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         return _isZoomedToFill
     }
 
-    // MARK: - Technical Info
-
     fun getTechnicalInfo(): Map<String, Any> {
         return renderer?.getTechnicalInfo() ?: emptyMap()
     }
-
-    // MARK: - MPVLayerRenderer.Delegate
 
     override fun onPositionChanged(position: Double, duration: Double, cacheSeconds: Double) {
         cachedPosition = position
         cachedDuration = duration
 
-        // Update PiP progress
         if (pipController?.isPictureInPictureActive() == true) {
             pipController?.setCurrentTime(position, duration)
         }
@@ -682,23 +550,13 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         onError(mapOf("error" to message))
     }
 
-    // MARK: - Resume Recovery
-
     /**
-     * Recreate the decoder when returning from the Android TV screensaver (or
-     * app background) while paused. Triggered from the host activity's
-     * onResume; the work is in [MPVLayerRenderer.recoverVideoOutput]. The
-     * playing case is skipped — the render thread re-primes the VO on surface
-     * reattach by itself — as is PiP (it owns its surface lifecycle).
+     * Reloads after a resume when paused or when the video track died (audio can play on with
+     * vid=no). PiP owns its own surface and is skipped.
      */
     private fun runResumeRecovery() {
         if (!rendererStarted) return
         if (pipController?.isPictureInPictureActive() == true) return
-        // Playing no longer self-heals: after the async-start/ownership rework
-        // the VO doesn't reliably re-prime on surface re-attach, and with
-        // FLAG_KEEP_SCREEN_ON now released on pause the screensaver can kill
-        // the surface mid-playback too. Check the actual pipeline state —
-        // audio can keep playing while the video track is dead (vid=no).
         val surface = surfaceView.holder.surface?.takeIf { it.isValid }
         val videoBroken = renderer?.isVideoOutputBroken() ?: false
         if (intendedPlayState && !videoBroken) {
@@ -715,12 +573,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
     private fun registerLifecycleCallbacks() {
         if (lifecycleRegistered) return
-        // Resume-recovery used to be TV-only (phones were assumed to self-heal
-        // via surfaceCreated → attachSurface). That no longer holds: with
-        // FLAG_KEEP_SCREEN_ON released on pause the screensaver can kill the
-        // surface mid-playback on phones too, and the VO doesn't reliably
-        // re-prime after the async-start/ownership rework — audio keeps
-        // playing against a dead video track. Register everywhere.
         Log.i(TAG, "[Recover] registering lifecycle recovery (isTv=${renderer?.isTv})")
         val app = context.applicationContext as? Application ?: run {
             Log.w(TAG, "Cannot register lifecycle callbacks: no Application")
@@ -743,14 +595,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
                     TAG,
                     "[Recover] onActivityResumed — host resumed, hasMedia=${currentUrl != null}, pip=${pipController?.isPictureInPictureActive()}, paused=${!intendedPlayState}"
                 )
-                // Only recover when there's loaded media and we're not in PiP.
-                // Playing-but-broken is filtered inside runResumeRecovery via
-                // the actual pipeline state, so healthy playback resumes with
-                // no reload.
                 if (currentUrl == null) return
                 if (pipController?.isPictureInPictureActive() == true) return
-                // Post past the resume/surfaceCreated race so the holder has a
-                // valid surface, then recreate the decoder against it.
                 pipHandler.removeCallbacks(recoverResumeRunnable)
                 pipHandler.postDelayed(recoverResumeRunnable, RESUME_RECOVERY_DELAY_MS)
             }
@@ -763,9 +609,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
                 if (activity !== hostActivity) return
                 Log.i(TAG, "[Recover] onActivityStopped — host stopped")
                 hostStopped = true
-                // Only the player screen plays on with the screen off (the
-                // service is what keeps it going): leaving the app with the
-                // screen on is leaving the video.
+                // Only the player screen plays on with the screen off; leaving the app is leaving the video.
                 if (shouldPauseOnActivityStop(
                         isTelevision = DeviceKind.isTelevision(activity),
                         backgroundPlayback = backgroundPlaybackEnabled,
@@ -795,10 +639,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     }
 
     private fun findActivity(): Activity? {
-        // Prefer Expo's currentActivity. The view's Context is a ReactContext
-        // whose base is the Application, not the Activity, so walking the
-        // context chain does not reliably reach the Activity. Mirrors
-        // PiPController.getActivity().
         appContext.currentActivity?.let { return it }
         var ctx: Context = context
         while (ctx is ContextWrapper) {
@@ -808,15 +648,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         return null
     }
 
-    // MARK: - Cleanup
-
-    /**
-     * Proactively tear down the player. Called from onDetachedFromWindow so
-     * the app releases mpv + decoder buffers when the View detaches from the
-     * window. The JS-facing destroy() is intentionally thinner (just
-     * renderer.stop()) — see this thread for why the full teardown was kept
-     * off the JS path.
-     */
+    /** The full teardown, when the view leaves the window; the JS destroy() only stops mpv. */
     fun cleanup() {
         pipHandler.removeCallbacksAndMessages(null)
         releaseMediaPlayback()
@@ -825,8 +657,6 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.stop()
         renderer?.delegate = null
 
-        // SurfaceView owns the Surface via its holder — do NOT release it.
-        activeSurface = null
         surfaceReady = false
         pendingConfig = null
         currentUrl = null

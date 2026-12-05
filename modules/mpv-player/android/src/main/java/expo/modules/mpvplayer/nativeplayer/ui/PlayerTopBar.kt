@@ -72,7 +72,6 @@ fun PlayerTopBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Close button
         IconButton(
             onClick = { viewModel.close() },
             modifier = Modifier.size(40.dp)
@@ -84,7 +83,6 @@ fun PlayerTopBar(
             )
         }
 
-        // Title and Subtitle
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -130,7 +128,6 @@ fun PlayerTopBar(
             }
         }
 
-        // PiP Button
         if (onPipClick != null) {
             IconButton(
                 onClick = { onPipClick() },
@@ -144,7 +141,6 @@ fun PlayerTopBar(
             }
         }
 
-        // Zoom to fill button (if not compact)
         if (!compact && viewModel.capabilities.zoom) {
             IconButton(
                 onClick = { viewModel.toggleZoomToFill() },
@@ -158,7 +154,6 @@ fun PlayerTopBar(
             }
         }
 
-        // Episode list button
         if (viewModel.episodeList.isNotEmpty() && !viewModel.syncPlayActive) {
             IconButton(
                 onClick = {
@@ -175,7 +170,6 @@ fun PlayerTopBar(
             }
         }
 
-        // Speed Menu Button (if not compact)
         if (!compact && !viewModel.syncPlayActive && viewModel.capabilities.speed) {
             Box {
                 IconButton(
@@ -220,7 +214,6 @@ fun PlayerTopBar(
             }
         }
 
-        // Audio Menu
         if (viewModel.audioMenu.isNotEmpty()) {
             Box {
                 IconButton(
@@ -270,12 +263,10 @@ fun PlayerTopBar(
                         )
                     }
 
-                    // The blocks below drive mpv-only engine calls (no-ops on
-                    // the Media3 engine) — hidden for an exo session.
+                    // mpv-only engine calls, no-ops on Media3: hidden for an exo session.
                     if (viewModel.isMpvEngine && viewModel.capabilities.decoderSettings) {
                         HorizontalDivider()
 
-                        // Sync Delays
                         Text(
                             text = viewModel.strings.get("audioSync", "Audio Sync"),
                             fontWeight = FontWeight.Bold,
@@ -303,7 +294,6 @@ fun PlayerTopBar(
 
                         HorizontalDivider()
 
-                        // Volume Boost
                         Text(
                             text = viewModel.strings.get("volumeBoost", "Volume Boost"),
                             fontWeight = FontWeight.Bold,
@@ -331,7 +321,6 @@ fun PlayerTopBar(
 
                         HorizontalDivider()
 
-                        // Dialogue Boost
                         DropdownMenuItem(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -348,7 +337,6 @@ fun PlayerTopBar(
                             }
                         )
 
-                        // Mono Downmix
                         DropdownMenuItem(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -369,7 +357,6 @@ fun PlayerTopBar(
             }
         }
 
-        // Subtitles Menu
         if (viewModel.subtitleMenu.isNotEmpty()) {
             Box {
                 IconButton(
@@ -441,7 +428,6 @@ fun PlayerTopBar(
                     }
 
                     if (viewModel.capabilities.decoderSettings) {
-                        // Subtitle Sync
                         Text(
                             text = viewModel.strings.get("subtitleSync", "Subtitle Sync"),
                             fontWeight = FontWeight.Bold,
@@ -488,7 +474,6 @@ fun PlayerTopBar(
             }
         }
 
-        // More Menu
         Box {
             IconButton(
                 onClick = {
@@ -522,7 +507,6 @@ fun PlayerTopBar(
                     HorizontalDivider()
                 }
 
-                // Quality options
                 if (viewModel.qualityMenu.isNotEmpty()) {
                     Text(
                         text = viewModel.strings.get("quality", "Quality"),
@@ -551,7 +535,6 @@ fun PlayerTopBar(
                     HorizontalDivider()
                 }
 
-                // Chapters
                 if (viewModel.chapters.isNotEmpty()) {
                     Text(
                         text = viewModel.strings.get("chapters", "Chapters"),
@@ -572,7 +555,6 @@ fun PlayerTopBar(
                     HorizontalDivider()
                 }
 
-                // Sleep Timer
                 if (!viewModel.syncPlayActive) {
                     Text(
                         text = viewModel.strings.get("sleepTimer", "Sleep Timer"),
@@ -611,7 +593,6 @@ fun PlayerTopBar(
 
                 HorizontalDivider()
 
-                // Rotate
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -626,7 +607,6 @@ fun PlayerTopBar(
                     }
                 )
 
-                // Lock Controls
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -642,7 +622,6 @@ fun PlayerTopBar(
                 )
 
                 if (viewModel.capabilities.technicalInfo) {
-                    // Technical Info
                     DropdownMenuItem(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {

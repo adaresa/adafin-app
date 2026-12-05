@@ -2,247 +2,30 @@ package expo.modules.mpvplayer.nativeplayer
 
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import expo.modules.mpvplayer.nativeplayer.engine.ChromeEngine
 import expo.modules.mpvplayer.nativeplayer.engine.PlayerEngine
-import expo.modules.mpvplayer.nativeplayer.engine.RenderingEngine
-import expo.modules.mpvplayer.nativeplayer.engine.isRemote
-import expo.modules.mpvplayer.nativeplayer.engine.technicalInfoOf
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
-internal fun calculateSubtitleScale(
-    baseScale: Double,
-    multiplier: Double,
-    videoWidth: Int,
-    videoHeight: Int,
-    surfaceWidth: Int,
-    surfaceHeight: Int
-): Double {
-    val scaled = baseScale * multiplier
-    if (videoWidth <= 0 || videoHeight <= 0 || surfaceWidth <= 0 || surfaceHeight <= 0) {
-        return scaled
-    }
-
-    val widthScale = surfaceWidth.toDouble() / videoWidth
-    val heightScale = surfaceHeight.toDouble() / videoHeight
-    val containScale = min(widthScale, heightScale)
-    val boost = if (containScale < 1) min(1 / containScale, 3.0) else 1.0
-    return (scaled * boost * 100).roundToInt() / 100.0
-}
-
-class PlayerViewModel : PlayerEngine.Delegate {
+class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
 
     companion object {
         private const val TAG = "PlayerViewModel"
-
-        /**
-         * Delay the FIRST auto-skip until playback has been stable this long.
-         * Direct play is always seekable so the wait is invisible there; a
-         * transcode is not, and seeking into it too early stalls at 0:00.
-         */
-        private const val AUTO_SKIP_ARM_DELAY_MS = 1_500L
-
-        /** How long the "… skipped" notice stays up. */
-        private const val SKIPPED_NOTICE_MS = 3_000L
     }
 
-    var engine: ChromeEngine? = null
-
-    // The screen of a local engine; null for one without, whose rendering calls do nothing.
-    private val rendering: RenderingEngine?
-        get() = engine as? RenderingEngine
-    var emit: ((String, Map<String, Any?>) -> Unit)? = null
-    var onDismissRequested: ((String) -> Unit)? = null
-    var onRotateRequested: (() -> Unit)? = null
-    var onHDRModeDetected: ((Boolean, Double) -> Unit)? = null
-    var onHapticRequested: (() -> Unit)? = null
-    var onPlaybackStateSync: (() -> Unit)? = null
-    var onMetadataSync: (() -> Unit)? = null
-    /** Each position report, for the media session to catch a seek or stall. */
-    var onPositionSync: (() -> Unit)? = null
-    var isTvChrome: Boolean = false
-
-    /**
-     * False when the chrome decodes through the Media3 engine: the UI hides
-     * the rows whose engine calls are mpv-only no-ops there (volume boost,
-     * dialogue boost, mono downmix, audio/subtitle sync).
-     */
-    var isMpvEngine by mutableStateOf(true)
-
-    /** What the chrome offers for the engine it holds, read once per presentation. */
-    var capabilities by mutableStateOf(
-        ChromeCapabilities.of(isRemote = false, pictureInPictureSupported = false, canChangeSpeed = true)
-    )
-        private set
-
-    /** Only the session knows whether the device floats a picture; the rest comes from the engine. */
-    fun applyCapabilities(pictureInPictureSupported: Boolean) {
-        val held = engine
-        capabilities = ChromeCapabilities.of(
-            isRemote = held?.isRemote ?: false,
-            pictureInPictureSupported = pictureInPictureSupported,
-            canChangeSpeed = held?.canChangeSpeed ?: true,
-        )
-    }
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    // MARK: - Playback State (Compose State for fast UI bindings)
-    var isPlaying by mutableStateOf(false)
-    var isBuffering by mutableStateOf(true)
-    var isReadyToSeek by mutableStateOf(false)
-    var duration by mutableDoubleStateOf(0.0)
-    var displayPosition by mutableDoubleStateOf(0.0)
-    var cacheSeconds by mutableDoubleStateOf(0.0)
     var speed by mutableDoubleStateOf(1.0)
         private set
 
-    // MARK: - Mute
-    //
-    // Two sources OR-ed because neither covers every device: the output
-    // volume, invisible on a box wired to a receiver that reports a fixed
-    // volume, and mpv's own mute, driven by the controls. Mirrors
-    // `useMuteState` in the JS player controls.
-
-    /** mpv's own mute. Survives a stream swap: it belongs to the session. */
-    var isPlayerMuted by mutableStateOf(false)
-        private set
-
-    /** Output volume at zero or mpv muted. What the mute button draws. */
-    var isMuted by mutableStateOf(false)
-        private set
-
-    private var deviceMuted = false
-    private var lastEmittedMute: Boolean? = null
-
-    /**
-     * Device output volume crossed zero. `seed` records the state a player
-     * opened on without firing an event for it.
-     */
-    fun onDeviceMuteChanged(muted: Boolean, seed: Boolean = false) {
-        deviceMuted = muted
-        refreshMuteState(emitting = !seed)
-    }
-
-    /**
-     * Mute mpv itself, leaving the output volume alone. The only mute path on
-     * a TV, where the volume belongs to the display or the receiver over
-     * HDMI-CEC.
-     */
-    fun toggleMute() {
-        isPlayerMuted = !isPlayerMuted
-        engine?.setMute(isPlayerMuted)
-        haptic()
-        refreshMuteState()
-    }
-
-    private fun refreshMuteState(emitting: Boolean = true) {
-        val muted = deviceMuted || isPlayerMuted
-        isMuted = muted
-        val changed = muted != lastEmittedMute
-        lastEmittedMute = muted
-        if (!emitting || !changed) return
-        emit?.invoke("onMuteStateChanged", mapOf(
-            "muted" to muted,
-            "positionSec" to displayPosition
-        ))
-    }
-    var isHoldSpeedActive by mutableStateOf(false)
-    var isPipActive by mutableStateOf(false)
-    var errorMessage by mutableStateOf<String?>(null)
-    var isZoomedToFill by mutableStateOf(false)
-    var subtitleScale by mutableDoubleStateOf(1.0)
-        private set
-    var subtitleScaleLocked by mutableStateOf(false)
-        private set
-    var subtitlesAtTop by mutableStateOf(false)
-        private set
-    var subtitleDelay by mutableDoubleStateOf(0.0)
-        private set
-    var audioDelay by mutableDoubleStateOf(0.0)
-        private set
-    var volumeBoostPercent by mutableIntStateOf(100)
-        private set
-    var dialogueBoostEnabled by mutableStateOf(false)
-    var monoAudioEnabled by mutableStateOf(false)
-
-    // MARK: - UI State
-    var controlsVisible by mutableStateOf(true)
-    var controlsLocked by mutableStateOf(false)
-    var unlockButtonRevealed by mutableStateOf(false)
-    var volumeSliderRevealed by mutableStateOf(false)
-    var brightnessSliderRevealed by mutableStateOf(false)
-    var isScrubbing by mutableStateOf(false)
-    var scrubPosition by mutableDoubleStateOf(0.0)
-    var showTechnicalInfo by mutableStateOf(false)
-    var showEpisodeList by mutableStateOf(false)
-    var doubleTapSeekForward by mutableStateOf<Boolean?>(null)
-    var showSubtitleSearch by mutableStateOf(false)
-    var showSubtitleScaleOverlay by mutableStateOf(false)
-    var subtitleScaleOverlayActivity by mutableIntStateOf(0)
-    var seekFeedbackVisible by mutableStateOf(false)
-    var showExitConfirmation by mutableStateOf(false)
-    var tvMenuRoute by mutableStateOf<List<TvMenuScreen>>(emptyList())
-
-    // MARK: - Content State
-    var metadata by mutableStateOf<MetadataRecord?>(null)
-    /** The stream being played; a local file needs no Wi-Fi lock in the background. */
-    var sourceUrl: String = ""
-    var chapters by mutableStateOf<List<ChapterRecord>>(emptyList())
-    var segments by mutableStateOf<List<MediaSegmentRecord>>(emptyList())
-    var activeSegment by mutableStateOf<MediaSegmentRecord?>(null)
-    /** Text of the "… skipped" notice while it is up, null the rest of the time. */
-    var skippedSegmentNotice by mutableStateOf<String?>(null)
-    /** One automatic skip per segment: re-entering it must not seek again. */
-    private val autoSkippedSegmentIds = mutableSetOf<String>()
-    /** When playback last became stable, for the auto-skip arming delay. */
-    private var autoSkipStableSince: Long? = null
-    private var noticeJob: Job? = null
-    var nextEpisode by mutableStateOf<NextEpisodeRecord?>(null)
-    var countdownRemaining by mutableStateOf<Double?>(null)
-    var showStillWatching by mutableStateOf(false)
-    var subtitleMenu by mutableStateOf<List<TrackMenuItemRecord>>(emptyList())
-    var audioMenu by mutableStateOf<List<TrackMenuItemRecord>>(emptyList())
-    var qualityMenu by mutableStateOf<List<TrackMenuItemRecord>>(emptyList())
-
-    var subtitleSearchStatus by mutableStateOf("idle")
-    var subtitleSearchResults by mutableStateOf<List<SubtitleSearchResultRecord>>(emptyList())
-    var subtitleSearchError by mutableStateOf<String?>(null)
-    var subtitleSearchLanguage by mutableStateOf("eng")
-    var downloadingResultId by mutableStateOf<String?>(null)
-    var episodeList by mutableStateOf<List<EpisodeListItemRecord>>(emptyList())
-    var trickplay by mutableStateOf<TrickplayProvider?>(null)
-    var sleepTimerMinutes by mutableStateOf<Int?>(null)
-    var sleepTimerEndDate by mutableStateOf<Long?>(null)
-
-    var uiOptions by mutableStateOf(UIOptionsRecord())
-    var strings by mutableStateOf(PlayerStrings(emptyMap()))
-
-    var syncPlay by mutableStateOf<SyncPlayStateRecord?>(null)
-        private set
-    var showSyncPlayQueue by mutableStateOf(false)
-    /** TV: the queue entry whose page of actions is open, by playlist item id. */
-    var syncPlayEntryMenu by mutableStateOf<String?>(null)
-    val syncPlayActive: Boolean get() = syncPlay != null
-    fun syncStr(key: String, fallback: String): String = syncPlay?.strings?.get(key) ?: fallback
+    private val segmentsAndCountdown = SegmentsAndCountdown(this)
 
     private val syncHandler = Handler(Looper.getMainLooper())
     private val syncScheduler = SyncPlayCommandScheduler(
@@ -259,15 +42,13 @@ class PlayerViewModel : PlayerEngine.Delegate {
                 when (command.command) {
                     "Pause" -> {
                         pauseLocal()
-                        // Engine snapshots are throttled. A matching cached
-                        // tick cannot prove the decoder paused at this target.
+                        // A matching throttled tick cannot prove the decoder paused at this target.
                         seekLocal(position)
                     }
                     "Seek" -> { pauseLocal(); seekLocal(position) }
                     "Unpause" -> {
-                        // A decoder already at the target is not seeked: every
-                        // seek reports loading, and a slow exact one would send
-                        // the group it just resumed back to waiting.
+                        // Every seek reports loading, and a slow exact one would send the group
+                        // it just resumed back to waiting: a decoder already there is not seeked.
                         val current = engine?.currentPosition
                         if (current == null ||
                             abs(current - position) > PlayerConstants.SYNC_PLAY_UNPAUSE_SEEK_TOLERANCE_SEC
@@ -286,8 +67,7 @@ class PlayerViewModel : PlayerEngine.Delegate {
         syncScheduler.updateIdentity(active?.groupId, active?.currentPlaylistItemId, active?.connected == true)
         val previous = syncPlay
         syncPlay = active
-        // The media session offers Previous and Next from the group's queue:
-        // republish when that changes, even while paused.
+        // The media session offers Previous and Next from the group's queue, paused or not.
         if ((previous == null) != (active == null) ||
             previous?.hasPrevious != active?.hasPrevious ||
             previous?.hasNext != active?.hasNext
@@ -296,12 +76,11 @@ class PlayerViewModel : PlayerEngine.Delegate {
             showSyncPlayQueue = false
         } else {
             forceSyncSpeed()
-            cancelCountdown()
+            segmentsAndCountdown.cancelCountdown()
             countdownRemaining = null
             showStillWatching = false
             activeSegment = null
-            // This runs on every state push, and cancelSleepTimer() re-arms the
-            // auto-hide: without the check the chrome could never stay hidden.
+            // Runs on every state push, and cancelSleepTimer() re-arms the auto-hide.
             if (sleepTimerMinutes != null) cancelSleepTimer()
             if (tvMenuRoute.any { it == TvMenuScreen.SPEED }) closeTvMenu()
         }
@@ -343,42 +122,18 @@ class PlayerViewModel : PlayerEngine.Delegate {
         restoreTvControlsFocus()
     }
 
-    fun str(key: String, fallback: String? = null): String = strings.get(key, fallback)
-
-    // Controllers
-    var volumeController: SystemVolumeController? = null
-    var brightnessController: BrightnessController? = null
-
-    // Internals
-    // Read by NativePlayerSession.dismiss(): what onDismiss reports. Never
-    // written by the Choreographer or a scrub, unlike displayPosition.
+    // What onDismiss reports. Never written by the Choreographer or a scrub, unlike displayPosition.
     var authoritativePosition: Double = 0.0
         private set
     private var hasAuthoritativePosition = false
-    // Decoder completion, rather than a nearby ordinary progress tick, reports
-    // didSeek=true so the JS coordinator persists the physical landing clock.
+    // The decoder's completion reports didSeek=true, so JS persists the physical landing clock.
     private val pendingSeekReport = PendingSeekReport()
     private var speedBeforeHold: Double? = null
     private var currentItemId: String? = null
     private var isTearingDown = false
     private var wasPlayingBeforeScrub = false
-    private var subtitleScaleMultiplier = 1.0
-    private var subtitleMarginY: Int? = null
-    private var subtitleVideoWidth = 0
-    private var subtitleVideoHeight = 0
-    private var subtitleSurfaceWidth = 0
-    private var subtitleSurfaceHeight = 0
-    private var countdownCanceled = false
-    private var countdownFired = false
 
-    private var autoHideJob: Job? = null
-    private var countdownJob: Job? = null
-    private var volumeRevealJob: Job? = null
-    private var brightnessRevealJob: Job? = null
-    private var unlockRevealJob: Job? = null
     private var doubleTapFeedbackJob: Job? = null
-    private var sleepTimerJob: Job? = null
-    private var seekFeedbackJob: Job? = null
 
     private var lastTickNanos: Long = 0L
     private val frameCallback = object : Choreographer.FrameCallback {
@@ -391,7 +146,7 @@ class PlayerViewModel : PlayerEngine.Delegate {
                     val newPos = displayPosition + (deltaSec * currentSpeed)
                     if (duration > 0 && newPos <= duration) {
                         displayPosition = newPos
-                        checkSegmentsAndCountdown(newPos)
+                        segmentsAndCountdown.check(newPos)
                     }
                 }
                 lastTickNanos = frameTimeNanos
@@ -406,8 +161,8 @@ class PlayerViewModel : PlayerEngine.Delegate {
         updateSyncPlay(config.syncPlay)
         val newItemId = config.metadata?.itemId
         if (newItemId == null || newItemId != currentItemId) {
-            countdownCanceled = false
-            countdownFired = false
+            segmentsAndCountdown.countdownCanceled = false
+            segmentsAndCountdown.countdownFired = false
             subtitleDelay = 0.0
             audioDelay = 0.0
             volumeBoostPercent = 100
@@ -453,7 +208,7 @@ class PlayerViewModel : PlayerEngine.Delegate {
         cancelSyncPlayCommands()
         pendingSeekReport.reset()
         isHoldSpeedActive = false
-        speedBeforeHold = nilSpeed()
+        speedBeforeHold = null
         isBuffering = true
         isReadyToSeek = false
         isScrubbing = false
@@ -461,8 +216,8 @@ class PlayerViewModel : PlayerEngine.Delegate {
         duration = 0.0
         cacheSeconds = 0.0
         activeSegment = null
-        resetAutoSkipState()
-        cancelCountdown()
+        segmentsAndCountdown.resetAutoSkip()
+        segmentsAndCountdown.cancelCountdown()
         countdownRemaining = null
         showStillWatching = false
         showEpisodeList = false
@@ -475,30 +230,17 @@ class PlayerViewModel : PlayerEngine.Delegate {
         hideSeekFeedback()
     }
 
-    private fun nilSpeed(): Double? = null
-
     fun updateSegments(newSegments: List<MediaSegmentRecord>) {
         segments = newSegments
-        // The modes travel with the segments, so a settings change mid-playback
-        // arrives here: clear the per-segment guard or a type just switched to
+        // The skip modes travel with the segments: without the reset, a type just switched to
         // "auto" would never fire for the segment already under the playhead.
-        resetAutoSkipState()
-        checkSegmentsAndCountdown(displayPosition)
-    }
-
-    private fun resetAutoSkipState() {
-        autoSkippedSegmentIds.clear()
-        autoSkipStableSince = null
-        noticeJob?.cancel()
-        skippedSegmentNotice = null
+        segmentsAndCountdown.resetAutoSkip()
+        segmentsAndCountdown.check(displayPosition)
     }
 
     fun updateNextEpisode(next: NextEpisodeRecord?) {
         nextEpisode = next
-        checkSegmentsAndCountdown(displayPosition)
-        // The media session offers Next from it. Published only with the next
-        // pause or seek, a next episode that came mid-playback left the lock
-        // screen and a headset without Next for the rest of the episode.
+        segmentsAndCountdown.check(displayPosition)
         onPlaybackStateSync?.invoke()
     }
 
@@ -534,92 +276,6 @@ class PlayerViewModel : PlayerEngine.Delegate {
         }
     }
 
-    // MARK: - Auto Hide
-    fun toggleControls() {
-        if (controlsLocked) {
-            if (unlockButtonRevealed) {
-                unlockRevealJob?.cancel()
-                unlockButtonRevealed = false
-            } else {
-                revealUnlockButton()
-            }
-            return
-        }
-        if (controlsVisible) {
-            controlsVisible = false
-            autoHideJob?.cancel()
-        } else {
-            showControls()
-        }
-    }
-
-    fun showControls() {
-        controlsVisible = true
-        scheduleAutoHide()
-    }
-
-    /**
-     * TV: when a focused composable unmounts (skip-segment button, technical
-     * info close), Compose focus dies with it and the remote goes dead —
-     * the ComposeView keeps view-level focus so keys land in a focus-less
-     * tree. Bump this tick to have TvControlsRow re-grab its default focus.
-     */
-    var tvControlsFocusRestoreTick by mutableStateOf(0)
-        private set
-
-    fun restoreTvControlsFocus() {
-        showControls()
-        tvControlsFocusRestoreTick++
-    }
-
-    fun scheduleAutoHide(delayMs: Long = PlayerConstants.AUTO_HIDE_DELAY_MS) {
-        autoHideJob?.cancel()
-        autoHideJob = scope.launch {
-            delay(delayMs)
-            if (canAutoHide()) {
-                controlsVisible = false
-            } else {
-                scheduleAutoHide()
-            }
-        }
-    }
-
-    fun menuInteractionStarted() {
-        scheduleAutoHide(PlayerConstants.MENU_AUTO_HIDE_DELAY_MS)
-    }
-
-    private fun canAutoHide(): Boolean {
-        return isPlaying && !isScrubbing && !isBuffering && !showSyncPlayQueue && !showEpisodeList && !showTechnicalInfo && !showSubtitleSearch && tvMenuRoute.isEmpty() && !showExitConfirmation && errorMessage == null
-    }
-
-    private fun revealUnlockButton() {
-        unlockButtonRevealed = true
-        unlockRevealJob?.cancel()
-        unlockRevealJob = scope.launch {
-            delay(3000L)
-            unlockButtonRevealed = false
-        }
-    }
-
-    fun revealVolumeSliderTransiently() {
-        volumeSliderRevealed = true
-        volumeRevealJob?.cancel()
-        volumeRevealJob = scope.launch {
-            delay(2000L)
-            volumeSliderRevealed = false
-        }
-    }
-
-    fun revealBrightnessSliderTransiently() {
-        brightnessSliderRevealed = true
-        brightnessRevealJob?.cancel()
-        brightnessRevealJob = scope.launch {
-            delay(2000L)
-            brightnessSliderRevealed = false
-        }
-    }
-
-    // MARK: - Playback Transport
     fun play() {
         if (syncPlayActive) { syncPlayAction("play"); return }
         playLocal()
@@ -663,14 +319,9 @@ class PlayerViewModel : PlayerEngine.Delegate {
         }
         engine?.seekToTracked(clamped, exact = syncPlayActive, requestId = requestId)
         onPlaybackStateSync?.invoke()
-        // Move JS's tracked position with the seek right away rather than on
-        // the next time-pos tick: at teardown JS takes the later of its tracked
-        // position and authoritativePosition above, so a backward seek has to
-        // lower the tracked value first or an exit before that tick reports
-        // the pre-seek position. trackingOnly keeps this tick out of the
-        // progress reports: it carries the requested target and mpv may still
-        // snap to a nearby keyframe, so the report rides the next
-        // authoritative tick (didSeek).
+        // At teardown JS takes the later of its tracked position and authoritativePosition, so a
+        // backward seek must lower the tracked one now. trackingOnly keeps this tick out of the
+        // reports: mpv may still snap to a keyframe, so the report rides the next real tick.
         if (trackOnly && !isTearingDown) {
             emit?.invoke("onProgress", mapOf(
                 "position" to clamped,
@@ -686,20 +337,6 @@ class PlayerViewModel : PlayerEngine.Delegate {
     fun seekBy(seconds: Double) {
         val target = max(0.0, displayPosition + seconds)
         seekTo(target)
-    }
-
-    fun flashSeekFeedback() {
-        seekFeedbackVisible = true
-        seekFeedbackJob?.cancel()
-        seekFeedbackJob = scope.launch {
-            delay(PlayerConstants.TV_SEEK_FEEDBACK_DURATION_MS)
-            seekFeedbackVisible = false
-        }
-    }
-
-    fun hideSeekFeedback() {
-        seekFeedbackJob?.cancel()
-        seekFeedbackVisible = false
     }
 
     fun doubleTapSeek(forward: Boolean) {
@@ -742,7 +379,6 @@ class PlayerViewModel : PlayerEngine.Delegate {
         engine?.setSpeed(original)
     }
 
-    // MARK: - Scrubbing (Phone Touch)
     fun startScrubbing() {
         wasPlayingBeforeScrub = isPlaying
         if (isPlaying && !syncPlayActive) engine?.pause()
@@ -759,16 +395,11 @@ class PlayerViewModel : PlayerEngine.Delegate {
     }
 
     fun finishScrubbing(targetPosition: Double) {
-        val clamped = max(0.0, targetPosition)
         isScrubbing = false
-        seekTo(clamped)
-        if (wasPlayingBeforeScrub && !syncPlayActive) {
-            engine?.play()
-        }
-        scheduleAutoHide()
+        seekTo(max(0.0, targetPosition))
+        resumeAfterScrub()
     }
 
-    // MARK: - Scrubbing (TV Remote Armed Scrub)
     fun beginScrub() {
         if (isScrubbing) return
         wasPlayingBeforeScrub = isPlaying
@@ -786,20 +417,15 @@ class PlayerViewModel : PlayerEngine.Delegate {
 
     fun commitScrub() {
         if (!isScrubbing) return
-        val target = scrubPosition
         isScrubbing = false
-        seekTo(target)
-        if (wasPlayingBeforeScrub && !syncPlayActive) {
-            engine?.play()
-        }
-        scheduleAutoHide()
+        seekTo(scrubPosition)
+        resumeAfterScrub()
     }
 
     fun commitScrubAndPlay() {
         if (!isScrubbing) return
-        val target = scrubPosition
         isScrubbing = false
-        seekTo(target)
+        seekTo(scrubPosition)
         play()
         scheduleAutoHide()
     }
@@ -807,13 +433,16 @@ class PlayerViewModel : PlayerEngine.Delegate {
     fun cancelScrub() {
         if (!isScrubbing) return
         isScrubbing = false
+        resumeAfterScrub()
+    }
+
+    private fun resumeAfterScrub() {
         if (wasPlayingBeforeScrub && !syncPlayActive) {
             engine?.play()
         }
         scheduleAutoHide()
     }
 
-    // MARK: - Chapters
     fun currentChapterIndex(): Int {
         if (chapters.isEmpty()) return -1
         val pos = if (isScrubbing) scrubPosition else displayPosition
@@ -858,325 +487,27 @@ class PlayerViewModel : PlayerEngine.Delegate {
         }
     }
 
-    // MARK: - Video Zoom & Track Controls
-    fun toggleZoomToFill() {
-        if (!capabilities.zoom) return
-        haptic()
-        isZoomedToFill = !isZoomedToFill
-        applyZoomState()
-        scheduleAutoHide()
-    }
-
-    fun applyZoomState() {
-        rendering?.setZoomedToFill(isZoomedToFill)
-    }
-
-    /** What the technical info overlay shows: empty for an engine without a screen. */
-    fun technicalInfo(): Map<String, Any> = technicalInfoOf(engine)
-
-    fun updateSubtitleGeometry(width: Int, height: Int) {
-        subtitleSurfaceWidth = width
-        subtitleSurfaceHeight = height
-        applySubtitleGeometry()
-    }
-
-    fun applySubtitleGeometry() {
-        subtitleMarginY?.let { margin ->
-            rendering?.setSubtitleMarginY(margin)
-        }
-        rendering?.setSubtitleScale(
-            if (isMpvEngine) {
-                calculateSubtitleScale(
-                    baseScale = subtitleScale,
-                    multiplier = subtitleScaleMultiplier,
-                    videoWidth = subtitleVideoWidth,
-                    videoHeight = subtitleVideoHeight,
-                    surfaceWidth = subtitleSurfaceWidth,
-                    surfaceHeight = subtitleSurfaceHeight
-                )
-            } else {
-                // Media3 text is already relative to the viewport.
-                subtitleScale * subtitleScaleMultiplier
-            }
-        )
-    }
-
-    @JvmName("applySubtitleScale")
-    fun setSubtitleScale(scale: Double) {
-        if (subtitleScaleLocked) return
-        subtitleScaleOverlayActivity++
-        subtitleScale = scale.coerceIn(0.1, 3.0)
-        applySubtitleGeometry()
-        emit?.invoke("onSubtitleScaleChange", mapOf("scale" to subtitleScale))
-        scheduleAutoHide()
-    }
-
-    @JvmName("applySubtitleDelay")
-    fun setSubtitleDelay(seconds: Double) {
-        subtitleDelay = seconds
-        rendering?.setSubtitleDelay(seconds)
-        scheduleAutoHide()
-    }
-
-    @JvmName("applyAudioDelay")
-    fun setAudioDelay(seconds: Double) {
-        audioDelay = seconds
-        engine?.setAudioDelay(seconds)
-        scheduleAutoHide()
-    }
-
-    @JvmName("applyVolumeBoost")
-    fun setVolumeBoost(percent: Int) {
-        volumeBoostPercent = percent
-        engine?.setVolumeBoost(percent)
-        scheduleAutoHide()
-    }
-
-    fun toggleDialogueBoost() {
-        dialogueBoostEnabled = !dialogueBoostEnabled
-        engine?.setDialogueBoost(dialogueBoostEnabled)
-        scheduleAutoHide()
-    }
-
-    fun toggleMonoAudio() {
-        monoAudioEnabled = !monoAudioEnabled
-        engine?.setMonoDownmix(monoAudioEnabled)
-        scheduleAutoHide()
-    }
-
-    fun selectSubtitle(item: TrackMenuItemRecord) {
-        haptic()
-        emit?.invoke("onTrackSelectionRequested", mapOf(
-            "kind" to "subtitle",
-            "jellyfinIndex" to item.jellyfinIndex,
-            "positionSec" to displayPosition
-        ))
-        if (!item.requiresReload) {
-            subtitleMenu = subtitleMenu.map { it.copy(selected = (it.jellyfinIndex == item.jellyfinIndex)) }
-        }
-        scheduleAutoHide()
-    }
-
-    fun selectAudio(item: TrackMenuItemRecord) {
-        haptic()
-        emit?.invoke("onTrackSelectionRequested", mapOf(
-            "kind" to "audio",
-            "jellyfinIndex" to item.jellyfinIndex,
-            "positionSec" to displayPosition
-        ))
-        if (!item.requiresReload) {
-            audioMenu = audioMenu.map { it.copy(selected = (it.jellyfinIndex == item.jellyfinIndex)) }
-        }
-        scheduleAutoHide()
-    }
-
-    fun selectQuality(item: TrackMenuItemRecord) {
-        haptic()
-        emit?.invoke("onQualitySelected", mapOf(
-            "bitrateValue" to item.jellyfinIndex,
-            "positionSec" to displayPosition
-        ))
-        scheduleAutoHide()
-    }
-
-    // MARK: - Lock Controls & Rotation
-    fun lockControls() {
-        controlsLocked = true
-        controlsVisible = false
-        revealUnlockButton()
-    }
-
-    fun unlockControls() {
-        controlsLocked = false
-        unlockButtonRevealed = false
-        showControls()
-    }
-
-    fun requestRotate() {
-        onRotateRequested?.invoke()
-        scheduleAutoHide()
-    }
-
-    fun close() {
-        onDismissRequested?.invoke("closeButton")
-    }
-
-    // MARK: - Sleep Timer
-    fun setSleepTimer(minutes: Int) {
-        if (syncPlayActive) return
-        sleepTimerMinutes = minutes
-        val deadline = System.currentTimeMillis() + (minutes * 60 * 1000L)
-        sleepTimerEndDate = deadline
-        sleepTimerJob?.cancel()
-        sleepTimerJob = scope.launch {
-            delay(minutes * 60 * 1000L)
-            onDismissRequested?.invoke("programmatic")
-        }
-        scheduleAutoHide()
-    }
-
-    fun cancelSleepTimer() {
-        sleepTimerMinutes = null
-        sleepTimerEndDate = null
-        sleepTimerJob?.cancel()
-        scheduleAutoHide()
-    }
-
-    // MARK: - Segments & Countdown
-    private fun checkSegmentsAndCountdown(pos: Double) {
-        if (syncPlayActive) return
-        // The list arrives in priority order (Commercial > Recap > Intro >
-        // Preview > Outro), so the first match is the one to act on.
-        val matched = segments.firstOrNull { pos >= it.startSec && pos < it.endSec }
-        activeSegment = matched
-
-        // Auto-skip, mirroring the JS and iOS drivers: one segment at a time,
-        // once per segment, and only once playback has been stable for a moment
-        // AND the renderer reports it can seek, so the seek lands on a timeline
-        // the source can actually serve — a transcode can still be catching up
-        // when the fixed delay alone would already have elapsed.
-        if (isPlaying && isReadyToSeek && !isBuffering && !isScrubbing) {
-            if (autoSkipStableSince == null) autoSkipStableSince = SystemClock.elapsedRealtime()
-        } else {
-            autoSkipStableSince = null
-        }
-        val armed = autoSkipStableSince?.let {
-            SystemClock.elapsedRealtime() - it >= AUTO_SKIP_ARM_DELAY_MS
-        } ?: false
-
-        if (armed && matched != null && matched.skipMode == "auto") {
-            val id = "${matched.type}:${matched.startSec}-${matched.endSec}"
-            if (autoSkippedSegmentIds.add(id)) {
-                skip(matched, automatic = true)
-                return
-            }
-        }
-
-        // Next episode countdown
-        val next = nextEpisode ?: return
-        if (countdownCanceled || countdownFired) return
-
-        val remaining = duration - pos
-        val countdownSecs = next.countdownSeconds
-        val shouldArm = countdownSecs > 0 && remaining <= countdownSecs && remaining > 0
-
-        if (shouldArm) {
-            if (countdownRemaining == null) {
-                startCountdown(remaining)
-            }
-        }
-    }
-
-    private fun startCountdown(initialSecs: Double) {
-        countdownRemaining = initialSecs
-        countdownJob?.cancel()
-        countdownJob = scope.launch {
-            var rem = initialSecs
-            // The countdown must survive a pause: only tick while playing,
-            // but keep the loop alive so it resumes when playback does.
-            while (rem > 0) {
-                delay(500L)
-                if (isPlaying) {
-                    rem -= 0.5
-                    countdownRemaining = max(0.0, rem)
-                    if (rem <= 0.0) {
-                        fireNextEpisode(reason = "countdown")
-                        break
-                    }
-                }
-            }
-        }
-    }
-
     fun skipActiveSegment() {
         val segment = activeSegment ?: return
         haptic()
-        skip(segment, automatic = false)
+        segmentsAndCountdown.skip(segment, automatic = false)
     }
 
-    private fun skip(segment: MediaSegmentRecord, automatic: Boolean) {
-        // Do NOT disarm the countdown for an outro skip. Seeking lands short of
-        // the file end so the natural EOF flow can still autoplay the next
-        // episode; disarming would make onPlaybackEnded() fall through to a
-        // dismiss instead. fireNextEpisode() is idempotent, so the short
-        // countdown that arms over the final seconds cannot fire a duplicate.
-
-        // The reported end of an outro sometimes overshoots the file. Land two
-        // seconds short so the natural end-of-video flow still runs, and do
-        // nothing at all when that target is already behind the playhead, which
-        // would otherwise rewind.
-        var target = segment.endSec
-        if (segment.type == "Outro" && duration > 0 && target >= duration) {
-            target = max(0.0, duration - 2.0)
-            if (target <= displayPosition) return
-        }
-
-        seekTo(target)
-
-        // An automatic skip is otherwise silent and reads as the video jumping
-        // on its own. A manual one needs no notice: the user just tapped for it.
-        if (automatic) showSkippedNotice(segment.type)
-    }
-
-    /** Pill label for a segment type. */
     fun skipLabel(type: String): String = segmentSkipLabel(type, strings)
 
-    /**
-     * "… skipped" notice for a segment type. Whole sentences rather than a
-     * template: the agreement follows the noun, so only the translator can
-     * write them.
-     */
-    private fun skippedNoticeText(type: String): String = when (type) {
-        "Outro" -> strings.get("segmentSkippedOutro", "Credits skipped")
-        "Recap" -> strings.get("segmentSkippedRecap", "Recap skipped")
-        "Commercial" -> strings.get("segmentSkippedCommercial", "Commercial skipped")
-        "Preview" -> strings.get("segmentSkippedPreview", "Preview skipped")
-        else -> strings.get("segmentSkippedIntro", "Intro skipped")
-    }
+    fun showNotice(text: String) = segmentsAndCountdown.showNotice(text)
 
-    private fun showSkippedNotice(type: String) {
-        showNotice(skippedNoticeText(type))
-    }
-
-    /**
-     * Transient one-line explanation, on the same surface as the "… skipped"
-     * notice. Pushed from JS for anything the coordinator decides, such as the
-     * automatic subtitles switching on while muted.
-     */
-    fun showNotice(text: String) {
-        skippedSegmentNotice = text
-        noticeJob?.cancel()
-        noticeJob = scope.launch {
-            delay(SKIPPED_NOTICE_MS)
-            skippedSegmentNotice = null
-        }
-    }
-
-    /**
-     * Kill the countdown for good before an episode change: cancelCountdown()
-     * alone leaves countdownCanceled false, so checkSegmentsAndCountdown can
-     * re-arm it while the next episode is still loading and fire a second
-     * advance.
-     */
-    fun disarmCountdownForEpisodeChange() {
-        countdownCanceled = true
-        cancelCountdown()
-        countdownRemaining = null
-    }
+    /** Before an episode change, so the countdown cannot fire a second advance while it loads. */
+    fun disarmCountdownForEpisodeChange() = segmentsAndCountdown.disarm()
 
     fun playNextEpisode() {
         if (syncPlayActive) { if (syncPlay?.hasNext == true) syncPlayAction("next"); return }
         haptic()
         disarmCountdownForEpisodeChange()
-        fireNextEpisode(reason = "userTap")
+        segmentsAndCountdown.fire(reason = "userTap")
     }
 
-    fun playNextEpisodeNow() {
-        if (syncPlayActive) { if (syncPlay?.hasNext == true) syncPlayAction("next"); return }
-        haptic()
-        disarmCountdownForEpisodeChange()
-        fireNextEpisode(reason = "userTap")
-    }
+    fun playNextEpisodeNow() = playNextEpisode()
 
     fun playPreviousEpisode() {
         if (syncPlayActive) { if (syncPlay?.hasPrevious == true) syncPlayAction("previous"); return }
@@ -1189,67 +520,16 @@ class PlayerViewModel : PlayerEngine.Delegate {
 
     fun cancelNextEpisodeCountdown() {
         haptic()
-        countdownCanceled = true
-        cancelCountdown()
-        countdownRemaining = null
-    }
-
-    private fun cancelCountdown() {
-        countdownJob?.cancel()
-        countdownJob = null
-    }
-
-    private fun fireNextEpisode(reason: String) {
-        if (syncPlayActive) return
-        // Idempotent: the countdown tick and the EOF handler can both reach
-        // here for the same transition. Emit onNextEpisodeRequested only once.
-        if (countdownFired) return
-        countdownFired = true
-        countdownRemaining = null
-        emit?.invoke("onNextEpisodeRequested", mapOf(
-            "reason" to reason,
-            "positionSec" to displayPosition
-        ))
+        disarmCountdownForEpisodeChange()
     }
 
     fun continueWatchingFromStillWatching() {
         showStillWatching = false
-        fireNextEpisode(reason = "userTap")
+        segmentsAndCountdown.fire(reason = "userTap")
     }
 
-    // MARK: - TV Menus
-    fun openTvMenu(screen: TvMenuScreen) {
-        if (syncPlayActive && screen == TvMenuScreen.SPEED) return
-        tvMenuRoute = listOf(screen)
-        menuInteractionStarted()
-    }
-
-    fun pushTvMenu(screen: TvMenuScreen) {
-        tvMenuRoute = tvMenuRoute + screen
-        menuInteractionStarted()
-    }
-
-    fun popTvMenu(): Boolean {
-        if (tvMenuRoute.isNotEmpty()) {
-            tvMenuRoute = tvMenuRoute.dropLast(1)
-            if (tvMenuRoute.isNotEmpty()) {
-                menuInteractionStarted()
-            } else {
-                scheduleAutoHide()
-            }
-            return true
-        }
-        return false
-    }
-
-    fun closeTvMenu() {
-        tvMenuRoute = emptyList()
-        scheduleAutoHide()
-    }
-
-    // MARK: - Exit Confirmation
     fun requestExitConfirmation() {
-        cancelCountdown()
+        segmentsAndCountdown.cancelCountdown()
         if (!uiOptions.confirmExitEnabled) {
             confirmExit()
             return
@@ -1257,16 +537,6 @@ class PlayerViewModel : PlayerEngine.Delegate {
         showExitConfirmation = true
     }
 
-    fun dismissExitConfirmation() {
-        showExitConfirmation = false
-    }
-
-    fun confirmExit() {
-        showExitConfirmation = false
-        onDismissRequested?.invoke("closeButton")
-    }
-
-    // MARK: - Episode List & Subtitle Search
     fun selectEpisode(itemId: String) {
         haptic()
         disarmCountdownForEpisodeChange()
@@ -1277,53 +547,11 @@ class PlayerViewModel : PlayerEngine.Delegate {
         showEpisodeList = false
     }
 
-    fun openSubtitleSearch() {
-        showSubtitleSearch = true
-        emit?.invoke("onSubtitleSearchRequested", mapOf("language" to subtitleSearchLanguage))
-        scheduleAutoHide(PlayerConstants.MENU_AUTO_HIDE_DELAY_MS)
-    }
-
-    fun closeSubtitleSearch() {
-        showSubtitleSearch = false
-        scheduleAutoHide()
-    }
-
-    fun searchSubtitles(language: String) {
-        subtitleSearchLanguage = language
-        subtitleSearchStatus = "searching"
-        emit?.invoke("onSubtitleSearchRequested", mapOf("language" to language))
-    }
-
-    fun downloadSubtitle(resultId: String) {
-        downloadingResultId = resultId
-        subtitleSearchStatus = "downloading"
-        emit?.invoke("onSubtitleDownloadRequested", mapOf(
-            "resultId" to resultId,
-            "positionSec" to displayPosition
-        ))
-    }
-
-    fun haptic() {
-        if (uiOptions.hapticsEnabled) {
-            onHapticRequested?.invoke()
-        }
-    }
-
     fun willTeardown() {
         isTearingDown = true
         cancelSyncPlayCommands()
-        autoHideJob?.cancel()
-        countdownJob?.cancel()
-        volumeRevealJob?.cancel()
-        brightnessRevealJob?.cancel()
-        unlockRevealJob?.cancel()
-        doubleTapFeedbackJob?.cancel()
-        sleepTimerJob?.cancel()
-        seekFeedbackJob?.cancel()
         scope.cancel()
     }
-
-    // MARK: - MPVLayerRenderer.Delegate Implementation
 
     override fun onPositionChanged(position: Double, duration: Double, cacheSeconds: Double) {
         reportPosition(position, duration, cacheSeconds, requestId = null)
@@ -1335,11 +563,8 @@ class PlayerViewModel : PlayerEngine.Delegate {
     }
 
     private fun reportPosition(position: Double, duration: Double, cacheSeconds: Double, requestId: Long?) {
-        // renderer.stop() zeroes its cached position, and a tick posted to the
-        // main handler before that runs still delivers those zeroed fields
-        // afterwards — emitting it would hand JS position 0 while teardown is
-        // still awaiting its stop report, which is the bug this whole path
-        // exists to prevent.
+        // renderer.stop() zeroes its position, and a tick posted before it still delivers that 0
+        // while teardown awaits its stop report.
         if (isTearingDown) return
         authoritativePosition = position
         if (this.duration != duration) {
@@ -1364,13 +589,20 @@ class PlayerViewModel : PlayerEngine.Delegate {
             "didSeek" to didSeek
         ))
 
-        // After the emit: an auto-skip fired from here seeks, and its tick has
-        // to follow this one, or this pre-skip position consumes the skip's
-        // seek report and the tick that lands at the segment end goes
-        // unreported until the next interval.
+        // After the emit: an auto-skip seeks from here, and this pre-skip tick must not consume
+        // the skip's seek report.
         if (!isScrubbing) {
-            checkSegmentsAndCountdown(position)
+            segmentsAndCountdown.check(position)
         }
+    }
+
+    private fun emitPlaybackState() {
+        emit?.invoke("onPlaybackStateChange", mapOf(
+            "isPaused" to !isPlaying,
+            "isPlaying" to isPlaying,
+            "isLoading" to isBuffering,
+            "isReadyToSeek" to isReadyToSeek
+        ))
     }
 
     override fun onPauseChanged(isPaused: Boolean) {
@@ -1384,41 +616,25 @@ class PlayerViewModel : PlayerEngine.Delegate {
             autoHideJob?.cancel()
         }
         onPlaybackStateSync?.invoke()
-        emit?.invoke("onPlaybackStateChange", mapOf(
-            "isPaused" to isPaused,
-            "isPlaying" to playing,
-            "isLoading" to isBuffering,
-            "isReadyToSeek" to isReadyToSeek
-        ))
+        emitPlaybackState()
     }
 
     override fun onLoadingChanged(isLoading: Boolean) {
         if (isTearingDown) return
         isBuffering = isLoading
         onPlaybackStateSync?.invoke()
-        emit?.invoke("onPlaybackStateChange", mapOf(
-            "isPaused" to !isPlaying,
-            "isPlaying" to isPlaying,
-            "isLoading" to isLoading,
-            "isReadyToSeek" to isReadyToSeek
-        ))
+        emitPlaybackState()
     }
 
     override fun onReadyToSeek() {
         if (isTearingDown) return
         isReadyToSeek = true
         onPlaybackStateSync?.invoke()
-        emit?.invoke("onPlaybackStateChange", mapOf(
-            "isPaused" to !isPlaying,
-            "isPlaying" to isPlaying,
-            "isLoading" to isBuffering,
-            "isReadyToSeek" to true
-        ))
+        emitPlaybackState()
     }
 
     override fun onTracksReady() {
-        // A swap's FILE_LOADED can post this after willTeardown(); letting it
-        // through would run the auto-subtitle path against a closed player.
+        // A swap's FILE_LOADED can post this after willTeardown().
         if (isTearingDown) return
         emit?.invoke("onTracksReady", emptyMap())
     }
@@ -1456,27 +672,16 @@ class PlayerViewModel : PlayerEngine.Delegate {
             return
         }
         val next = nextEpisode
-        if (next != null && next.countdownSeconds > 0 && !countdownCanceled) {
-            cancelCountdown()
-            fireNextEpisode(reason = "countdown")
+        if (next != null && next.countdownSeconds > 0 && !segmentsAndCountdown.countdownCanceled) {
+            segmentsAndCountdown.cancelCountdown()
+            segmentsAndCountdown.fire(reason = "countdown")
         } else if (next?.stillWatchingRequired == true) {
             isPlaying = false
             showStillWatching = true
-            // The media session and its locks follow the play state.
             onPlaybackStateSync?.invoke()
         } else {
             emit?.invoke("onPlaybackEnded", mapOf("positionSec" to displayPosition))
             onDismissRequested?.invoke("playbackEnded")
-        }
-    }
-
-    private fun TrackMenuItemRecord.copy(selected: Boolean): TrackMenuItemRecord {
-        val orig = this
-        return TrackMenuItemRecord().apply {
-            label = orig.label
-            jellyfinIndex = orig.jellyfinIndex
-            this.selected = selected
-            requiresReload = orig.requiresReload
         }
     }
 }

@@ -135,9 +135,12 @@ class ExoPlayerEngineSidecarTest {
         engine.addSubtitleFile(uri, select = true)
         awaitSidecar(uri)
         val plantedAudio = listOf(mapOf<String, Any>("id" to 1, "title" to "Main", "lang" to "eng"))
-        ExoPlayerEngine::class.java.getDeclaredField("cachedAudioTracks")
+        val engineTracks = ExoPlayerEngine::class.java.getDeclaredField("tracks")
             .apply { isAccessible = true }
-            .set(engine, plantedAudio)
+            .get(engine)
+        ExoTracks::class.java.getDeclaredField("cachedAudioTracks")
+            .apply { isAccessible = true }
+            .set(engineTracks, plantedAudio)
         val subtitlesBefore = engine.getSubtitleTracks()
 
         engine.reloadCurrentItem()

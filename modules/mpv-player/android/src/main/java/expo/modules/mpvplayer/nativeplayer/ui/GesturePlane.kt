@@ -25,11 +25,7 @@ import kotlin.math.abs
 
 private enum class DragAxis { HORIZONTAL, VERTICAL }
 
-/**
- * Whether a touch that went down at [y] on a gesture plane [height] tall
- * began in one of the edge strips, [edgePx] high, that are left to the
- * system. See [PlayerConstants.EDGE_DRAG_DEAD_ZONE_DP].
- */
+/** Whether a touch at [y] began in an edge strip left to the system ([PlayerConstants.EDGE_DRAG_DEAD_ZONE_DP]). */
 internal fun startsAtScreenEdge(y: Float, height: Float, edgePx: Float): Boolean =
     y < edgePx || y >= height - edgePx
 
@@ -114,7 +110,6 @@ fun GesturePlane(
                         val event = awaitPointerEvent()
                         val pointers = event.changes
 
-                        // Check for pinch zoom if 2+ pointers
                         if (pointers.size >= 2 && viewModel.uiOptions.pinchToZoomEnabled && viewModel.capabilities.zoom) {
                             dragSuppressed = true
                             val zoomChange = event.calculateZoom()
@@ -138,16 +133,13 @@ fun GesturePlane(
                             continue
                         }
 
-                        // A swipe in from the top or bottom edge is the
-                        // system's. Nothing is consumed, so a tap in the
-                        // strip still toggles the controls.
+                        // An edge swipe is the system's; a tap there still toggles the controls.
                         if (startedAtEdge) continue
 
                         val pan = event.calculatePan()
                         totalPanX += pan.x
                         totalPanY += pan.y
 
-                        // Determine drag axis lock on first significant movement (> 10px)
                         if (dragAxis == null) {
                             if (abs(totalPanX) > 15f || abs(totalPanY) > 15f) {
                                 dragAxis = if (abs(totalPanX) > abs(totalPanY)) {
@@ -155,8 +147,7 @@ fun GesturePlane(
                                 } else {
                                     DragAxis.VERTICAL
                                 }
-                                // A drag whose gesture is switched off does
-                                // nothing until the finger lifts.
+                                // A switched-off gesture does nothing until the finger lifts.
                                 val options = viewModel.uiOptions
                                 val allowed = when {
                                     dragAxis == DragAxis.HORIZONTAL -> options.horizontalSwipeSeekEnabled
@@ -183,7 +174,6 @@ fun GesturePlane(
                             }
                         }
 
-                        // Apply locked drag
                         when (dragAxis) {
                             DragAxis.HORIZONTAL -> {
                                 val deltaFraction = (totalPanX / width) * 0.8f
@@ -210,7 +200,6 @@ fun GesturePlane(
 
                     } while (event.changes.any { it.pressed })
 
-                    // Gesture ended
                     if (dragAxis == DragAxis.HORIZONTAL) {
                         viewModel.finishScrubbing(viewModel.scrubPosition)
                     } else if (dragAxis == DragAxis.VERTICAL) {
