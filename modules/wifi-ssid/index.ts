@@ -3,16 +3,11 @@ import { Linking } from "react-native";
 
 export interface WifiSsidResult {
   ssid: string | null;
-  /**
-   * Whether the device is connected to a Wi-Fi network. When true but `ssid` is
-   * null, the OS is withholding the network name — on Android this happens when
-   * device Location services are off (the SSID is location-sensitive).
-   */
+  /** True with a null `ssid`: the OS withholds the name (Android with Location off). */
   connectedToWifi: boolean;
 }
 
-// Load the native module on iOS and Android (not TV/web). Wrapped so a
-// missing/unlinked module degrades to null instead of crashing the bundle.
+// A missing module degrades to null instead of crashing the bundle.
 const WifiSsidModule = (() => {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
   try {
@@ -23,14 +18,8 @@ const WifiSsidModule = (() => {
 })();
 
 /**
- * Get the current WiFi SSID and whether the device is on a Wi-Fi network.
- *
- * iOS requirements:
- * - Location permission granted
- * - com.apple.developer.networking.wifi-info entitlement
- *
- * Android requirements:
- * - ACCESS_FINE_LOCATION granted at runtime, and device Location services on
+ * iOS needs Location permission and the wifi-info entitlement; Android needs
+ * ACCESS_FINE_LOCATION and Location services on.
  */
 export async function getSSID(): Promise<WifiSsidResult> {
   if (!WifiSsidModule) {
@@ -44,7 +33,7 @@ export async function getSSID(): Promise<WifiSsidResult> {
   }
 }
 
-/** Synchronous version (uses the older CNCopyCurrentNetworkInfo API on iOS). */
+/** Uses the older CNCopyCurrentNetworkInfo on iOS. */
 export function getSSIDSync(): WifiSsidResult {
   if (!WifiSsidModule) {
     return { ssid: null, connectedToWifi: false };
@@ -57,11 +46,7 @@ export function getSSIDSync(): WifiSsidResult {
   }
 }
 
-/**
- * Open the system Location settings so the user can enable Location services
- * (required on Android for the OS to reveal the Wi-Fi SSID). Falls back to the
- * app's settings page where there is no dedicated native action (e.g. iOS).
- */
+/** Falls back to the app's settings page where there is no native action (iOS). */
 export function openLocationSettings(): void {
   try {
     if (WifiSsidModule?.openLocationSettings) {
@@ -74,8 +59,7 @@ export function openLocationSettings(): void {
   Linking.openSettings();
 }
 
-// Both native modules return { ssid, connectedToWifi }. The string branch is a
-// defensive fallback in case a build returns the older plain-string shape.
+// The string branch covers builds that return the older plain string.
 function normalize(result: unknown): WifiSsidResult {
   if (typeof result === "string") {
     const ssid = result || null;

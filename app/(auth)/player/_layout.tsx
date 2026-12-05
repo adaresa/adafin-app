@@ -15,7 +15,7 @@ export default function Layout() {
       lockOrientation(settings.defaultVideoOrientation);
     }
 
-    // Re-apply orientation lock when app returns to foreground (iOS resets it)
+    // iOS resets the lock in the background.
     const subscription = AppState.addEventListener("change", (nextAppState) => {
       if (nextAppState === "active" && settings?.defaultVideoOrientation) {
         lockOrientation(settings.defaultVideoOrientation);

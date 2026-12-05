@@ -15,10 +15,6 @@ interface UseVideoSliderProps {
   showControls: boolean;
 }
 
-/**
- * Hook to manage video slider interactions.
- * MPV player uses milliseconds for time values.
- */
 export function useVideoSlider({
   progress,
   isSeeking,
@@ -64,7 +60,6 @@ export function useVideoSlider({
       setIsSliding(false);
       isSeeking.value = false;
       progress.value = value;
-      // MPV uses ms, seek expects ms
       const seekValue = Math.max(0, Math.floor(value));
       seek(seekValue);
       if (wasPlayingRef.current) {
@@ -74,9 +69,8 @@ export function useVideoSlider({
     [seek, play, progress, isSeeking],
   );
 
-  // Programmatic seek (chapter list, hotkeys) that bypasses the slide gesture.
-  // Reads `isPlaying` directly instead of `wasPlayingRef`, which is only set
-  // during a real slide and would carry stale state on a tap-to-seek.
+  // Chapter list and hotkeys. `isPlaying`, not `wasPlayingRef`: that is only
+  // set during a real slide.
   const seekTo = useCallback(
     (value: number) => {
       const seekValue = Math.max(0, Math.floor(value));
@@ -91,7 +85,6 @@ export function useVideoSlider({
 
   const handleSliderChange = useCallback(
     debounce((value: number) => {
-      // Convert ms to ticks for trickplay
       const progressInTicks = msToTicks(value);
       calculateTrickplayUrl(progressInTicks);
       const progressInSeconds = Math.floor(ticksToSeconds(progressInTicks));

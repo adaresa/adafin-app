@@ -16,13 +16,7 @@ const MESSAGE_KEY: Record<AutoSubtitleNoticeKind, string> = {
   none: "player.auto_subtitles_none",
 };
 
-/**
- * Transient explanation of what the automatic subtitle feature just did, or why
- * it could not act.
- *
- * Purely informational: no pressable and no focusable child, so it can never
- * steal or trap TV focus while the player controls are up.
- */
+/** What the automatic subtitles just did. Nothing focusable, so it cannot trap TV focus. */
 export const AutoSubtitleNotice: FC<{
   notice: AutoSubtitleNoticeKind | null;
   onDismiss: () => void;

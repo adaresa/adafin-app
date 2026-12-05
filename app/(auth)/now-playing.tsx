@@ -120,7 +120,6 @@ export default function NowPlayingScreen() {
 
   const windowSize = useWindowDimensions();
   const imageUrl = useMemo(() => {
-    // The same square PlayerView draws.
     const side = squareArtworkSide(windowSize, { inset: 80 });
     return getItemImageUrl(api, currentTrack, "album", {
       width: side,
@@ -220,7 +219,6 @@ export default function NowPlayingScreen() {
           paddingBottom: Platform.OS === "android" ? insets.bottom : 0,
         }}
       >
-        {/* Header */}
         <View className='flex-row items-center justify-between px-4 pt-3 pb-2'>
           <TouchableOpacity
             onPress={handleClose}
@@ -260,7 +258,6 @@ export default function NowPlayingScreen() {
               </Text>
             </TouchableOpacity>
           </View>
-          {/* Empty placeholder to balance header layout */}
           <View className='p-2' style={{ width: 44 }} />
         </View>
 
@@ -349,7 +346,7 @@ interface PlayerViewProps {
   onNext: () => void;
   onPrevious: () => void;
   onCycleRepeat: () => void;
-  /** Off while a Cast receiver plays the queue: it cannot shuffle it. */
+  // A Cast receiver cannot shuffle the queue it plays.
   canShuffle: boolean;
   onToggleShuffle: () => void;
   getRepeatIcon: () => string;
@@ -391,13 +388,11 @@ const PlayerView: React.FC<PlayerViewProps> = ({
   isCastConnected,
 }) => {
   const windowSize = useWindowDimensions();
-  // The square follows the window's short side, see utils/artworkSize.ts.
   const artworkSize = squareArtworkSide(windowSize, { inset: 80 });
   const audioStream = useMemo(() => {
     return mediaSource?.MediaStreams?.find((stream) => stream.Type === "Audio");
   }, [mediaSource]);
 
-  // Volume slider state, covered by hooks/useNowPlayingVolume.test.ts
   const { volume: volumeProgress, setVolume: handleVolumeChange } =
     useNowPlayingVolume(isCastConnected);
   const volumeMin = useSharedValue(0);
@@ -414,7 +409,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
     mediaSource && (fileSize || codec || bitrate || sampleRate);
   return (
     <ScrollView className='flex-1 px-6' showsVerticalScrollIndicator={false}>
-      {/* Album artwork */}
       <View
         className='self-center mb-8 mt-4'
         style={{
@@ -444,7 +438,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         )}
       </View>
 
-      {/* Track info with actions */}
       <View className='mb-6'>
         <View className='flex-row items-start justify-between'>
           <View className='flex-1 mr-4'>
@@ -499,7 +492,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Audio Stats */}
         {hasAudioStats && (
           <View className='flex-row flex-wrap gap-1.5 mt-3'>
             {fileSize && <Badge variant='gray' text={fileSize} />}
@@ -523,7 +515,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         )}
       </View>
 
-      {/* Progress slider */}
       <View className='mb-4'>
         <Slider
           theme={{
@@ -547,7 +538,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         </View>
       </View>
 
-      {/* Main Controls with Shuffle & Repeat */}
       <View className='flex flex-row items-center justify-center mb-6'>
         <TouchableOpacity
           onPress={onToggleShuffle}
@@ -611,7 +601,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Volume Slider */}
       {!isTv && isSystemVolumeAvailable() && (
         <View className='flex-row items-center mb-6'>
           <Ionicons name='volume-low' size={20} color='#666' />
@@ -635,7 +624,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
         </View>
       )}
 
-      {/* AirPlay & Chromecast Buttons */}
       {!isTv && (
         <View
           style={{
@@ -646,7 +634,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
             marginBottom: 16,
           }}
         >
-          {/* AirPlay (iOS only) */}
           {Platform.OS === "ios" && (
             <View style={{ transform: [{ scale: 2.8 }] }}>
               <ExpoAvRoutePickerView
@@ -656,7 +643,6 @@ const PlayerView: React.FC<PlayerViewProps> = ({
               />
             </View>
           )}
-          {/* Chromecast */}
           <CastButton
             tintColor={isCastConnected ? "#9334E9" : "#666"}
             style={{
@@ -676,13 +662,13 @@ interface QueueViewProps {
   queue: BaseItemDto[];
   queueIndex: number;
   onJumpToIndex: (index: number) => void;
-  /** Off while a Cast receiver plays the queue: it cannot move or remove a track. */
+  // A Cast receiver cannot move or remove a track.
   editable: boolean;
   onRemoveFromQueue: (index: number) => void;
   onReorderQueue: (newQueue: BaseItemDto[]) => void;
 }
 
-// Layout points of DraggableQueueList's square row artwork (w-12).
+// DraggableQueueList's row artwork (w-12).
 const QUEUE_ARTWORK_SIZE = 48;
 
 const QueueView: React.FC<QueueViewProps> = ({

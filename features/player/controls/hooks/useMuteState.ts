@@ -14,24 +14,13 @@ import {
   type MpvPlayerViewRef,
 } from "@/modules";
 
-/**
- * iOS 18 can answer 0 to the very first `outputVolume` read even when the
- * device is not muted (Apple developer forums thread 764731). Re-read once the
- * player has had time to activate its audio session before trusting a zero.
- */
+// iOS 18 can answer 0 to the first `outputVolume` read on an unmuted device.
 const IOS_INITIAL_READ_RECHECK_MS = 1000;
 
 /**
- * Consolidated mute state for the video player.
- *
- * Two independent sources OR-ed together, because neither is available on every
- * platform: the OS output volume (invisible on tvOS over HDMI, where the TV or
- * the AV receiver owns the volume over CEC, and on Android boxes reporting a
- * fixed volume) and the player's own mute.
- *
- * `toggleMute` drives the player, never the device volume: there is then no
- * previous value to remember and restore, so leaving the player while muted
- * cannot strand the device at zero.
+ * The device volume OR the player's own mute: neither is visible everywhere.
+ * `toggleMute` drives the player only, so leaving muted cannot strand the
+ * device at zero.
  */
 export const useMuteState = ({
   playerRef,
@@ -42,12 +31,9 @@ export const useMuteState = ({
   const [playerMuted, setPlayerMutedState] = useState(false);
   const recheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Observed for as long as the player is mounted, regardless of the automatic
-  // subtitle setting: this state is also what the session report sends to
-  // Jellyfin as `IsMuted`, which must stay accurate either way.
+  // Always observed: the session report sends it as `IsMuted`.
   useEffect(() => {
-    // A fixed-volume device never reports a change, so following it would pin
-    // the state to whatever the first read happened to return.
+    // A fixed-volume device never reports a change.
     if (!isSystemVolumeAvailable() || isSystemVolumeFixed()) return;
 
     let cancelled = false;
@@ -57,11 +43,8 @@ export const useMuteState = ({
 
     const initial = getSystemVolume();
     if (initial <= 0 && Platform.isTV && Platform.OS === "ios") {
-      // Apple TV over HDMI: the volume belongs to the display or the receiver
-      // over CEC and the app is only shown a placeholder, which can read zero
-      // on a set that is not muted at all. Trust a zero here only once a real
-      // change has been observed, which is what an AirPlay, HomePod or AirPods
-      // output does deliver. The mute button is the path that always works.
+      // Apple TV over HDMI sees a placeholder volume that can read zero:
+      // trust a zero only after a real change.
       apply(1);
     } else if (initial <= 0 && Platform.OS === "ios") {
       recheckTimer.current = setTimeout(() => {
@@ -93,9 +76,7 @@ export const useMuteState = ({
   const setPlayerMuted = useCallback(
     (muted: boolean) => {
       setPlayerMutedState(muted);
-      // The native call can reject when the player is not ready yet; the flag
-      // is retained natively and re-applied on creation, so the JS state stays
-      // authoritative either way.
+      // Can reject before the player is ready; the JS state stays authoritative.
       playerRef.current?.setMute?.(muted)?.catch((error) => {
         console.warn("[useMuteState] setMute failed:", error);
       });
@@ -107,13 +88,7 @@ export const useMuteState = ({
     setPlayerMuted(!playerMuted);
   }, [playerMuted, setPlayerMuted]);
 
-  /**
-   * Push the current flag at a player that has just become available. A mute
-   * asked for while the view was still mounting reached no native handle: the
-   * flag is retained natively only across an mpv re-creation, not before the
-   * first one. Without this the player stays audible while the session report
-   * and the automatic subtitles both believe it is muted.
-   */
+  // A mute asked for before the first native handle reached nothing.
   const reapplyPlayerMute = useCallback(() => {
     if (!playerMuted) return;
     playerRef.current?.setMute?.(true)?.catch((error) => {

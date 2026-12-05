@@ -1,8 +1,4 @@
-/**
- * The JS face of the module's Cast support. The names follow what the app used
- * from react-native-google-cast, so the screens kept their vocabulary when the
- * library left; the values are the strings the native side emits.
- */
+/** The module's Cast support; the values are the strings native emits. */
 
 export const CastState = {
   NO_DEVICES_AVAILABLE: "noDevicesAvailable",
@@ -60,16 +56,11 @@ export type CastSessionEvent =
 export interface CastSessionEventPayload {
   event: CastSessionEvent;
   sessionId: string | null;
-  /**
-   * Why the session ended, or null when the user ended it: the module
-   * reports no error only for a stop or a disconnect asked from this phone.
-   */
+  /** Null when this phone asked for the stop or disconnect. */
   error: string | null;
   /**
-   * True on an `ended` that a disconnect without stop brought: the TV still
-   * plays when this session joined a receiver app already running, and has
-   * closed when this session launched it. Absent otherwise, where an end
-   * without an error closed the receiver app.
+   * An `ended` from a disconnect without stop: the TV still plays only if this
+   * session joined a receiver app it did not launch.
    */
   withoutStop?: boolean;
 }
@@ -107,7 +98,6 @@ export interface CastChannel {
   remove(): Promise<void>;
 }
 
-/** What a screen needs from the session it casts to. */
 export interface CastClient {
   sessionId: string;
   getMediaStatus(): Promise<CastMediaStatus | null>;
@@ -124,10 +114,9 @@ export interface CastSubscription {
   remove(): void;
 }
 
-/** Where playback goes: nothing, a receiver being reached, a connected receiver, or one being left. */
 export type RemoteTargetPhase = "none" | "connecting" | "connected" | "ending";
 
-/** Only Cast targets exist so far; Play On and AirPlay come with their engines. */
+/** Only Cast targets exist so far. */
 export type RemoteTargetKind = "cast" | "playon" | "airplay" | "local";
 
 export interface RemoteTarget {
@@ -138,32 +127,21 @@ export interface RemoteTarget {
   capabilities: { volume: boolean };
 }
 
-/**
- * The target the module holds natively and publishes. JS reads it and asks for
- * a connection or a disconnection; the state itself only follows the SDK.
- */
+/** Held natively and follows the SDK; JS only asks to connect or disconnect. */
 export interface RemoteTargetState {
   state: RemoteTargetPhase;
   target: RemoteTarget | null;
   /** The SDK is reaching a session it lost, or one it resumes after a relaunch. */
   reconnecting: boolean;
-  /**
-   * Why the last session ended, or why a request the native side refused at once
-   * left the target as it was; null when nothing went wrong, or when the user
-   * ended the session.
-   */
+  /** Why the last session ended or a request was refused; null when the user ended it. */
   error: string | null;
-  /** The receiver's own volume, 0 to 1, as the SDK last reported it; null before it has, or with no target. */
+  /** 0 to 1, as the SDK last reported it. */
   volume: number | null;
-  /** The receiver is muted: the device, or on Android the playing stream, which is what the app mutes there. */
+  /** On Android the playing stream is what is muted, not the device. */
   muted: boolean;
-  /**
-   * The SDK's status code for `error`: null with no error, and for a refusal of the native side's own.
-   * Each platform has its own codes (CastStatusCodes on Android, GCKErrorCode on iOS): one failure
-   * comes with a different number on each.
-   */
+  /** CastStatusCodes on Android, GCKErrorCode on iOS; null for a refusal of native's own. */
   errorCode: number | null;
-  /** The receiver `error` belongs to, which may not be the target: a refused switch keeps the one that holds. */
+  /** May not be the target: a refused switch keeps the one that holds. */
   failedTarget: RemoteTarget | null;
 }
 
@@ -178,7 +156,7 @@ export const NO_REMOTE_TARGET: RemoteTargetState = Object.freeze({
   failedTarget: null,
 });
 
-/** The keys of the output sheet's texts, those of OutputPickerStrings.kt and OutputPickerStrings.swift. */
+/** Same keys as OutputPickerStrings.kt and OutputPickerStrings.swift. */
 export type OutputPickerStringKey =
   | "title"
   | "thisPhone"
@@ -210,7 +188,7 @@ export type OutputPickerStringKey =
 
 export type OutputPickerStrings = Record<OutputPickerStringKey, string>;
 
-/** A frame in window coordinates, points on iOS and dp on Android, as measureInWindow gives it. */
+/** Window coordinates as measureInWindow gives them: points on iOS, dp on Android. */
 export interface OutputPickerAnchor {
   x: number;
   y: number;
@@ -219,20 +197,16 @@ export interface OutputPickerAnchor {
 }
 
 export interface OutputPickerOptions {
-  /** A key left out falls back to the sheet's own English text. */
+  /** A missing key falls back to English. */
   strings: Partial<OutputPickerStrings>;
-  /** The button a popover points at on a wide window; it is centred without one. */
+  /** Where a wide window's popover points; centred without one. */
   anchor?: OutputPickerAnchor | null;
-  /**
-   * The button's native view (`findNodeHandle`), which the popover follows when the window turns or resizes;
-   * `anchor` is the fallback when the view cannot be found.
-   */
+  /** `findNodeHandle` of the button, followed on rotate or resize; `anchor` is the fallback. */
   anchorTag?: number | null;
-  /** What plays on this device, for its row; null when nothing does. */
   playingHere?: string | null;
 }
 
-/** Asked from the sheet's panel, after the sheet has closed. */
+/** Sent after the sheet has closed. */
 export type OutputPickerAction = "remote";
 
 export type CastNativeEvents = {
@@ -242,10 +216,7 @@ export type CastNativeEvents = {
   onMediaStatusChanged: (payload: { status: CastMediaStatus | null }) => void;
   /** The raw string the receiver sent; parsing is the caller's. */
   onReceiverMessage: (payload: { namespace: string; message: string }) => void;
-  /**
-   * Carries the new state, sent on each change only. A listener reads
-   * remoteTarget() once, when it subscribes, for the state until the first event.
-   */
+  /** Sent on change only: read remoteTarget() once when subscribing. */
   onRemoteTargetChanged: (payload: RemoteTargetState) => void;
   onOutputPickerAction: (payload: { action: OutputPickerAction }) => void;
 };

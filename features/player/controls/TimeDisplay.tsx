@@ -9,10 +9,6 @@ interface TimeDisplayProps {
   remainingTime: number;
 }
 
-/**
- * Displays current time and remaining time.
- * MPV player uses milliseconds for time values.
- */
 export const TimeDisplay: FC<TimeDisplayProps> = ({
   currentTime,
   remainingTime,
@@ -22,7 +18,6 @@ export const TimeDisplay: FC<TimeDisplayProps> = ({
   const getFinishTime = () => {
     if (!Number.isFinite(remainingTime)) return "—";
     const now = new Date();
-    // remainingTime is in ms
     const finishTime = new Date(now.getTime() + remainingTime);
     return finishTime.toLocaleTimeString([], {
       hour: "2-digit",

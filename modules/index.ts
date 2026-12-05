@@ -1,4 +1,3 @@
-// Background Downloader
 export type {
   ActiveDownload,
   DownloadCompleteEvent,
@@ -7,9 +6,7 @@ export type {
   DownloadStartedEvent,
 } from "./background-downloader";
 export { default as BackgroundDownloader } from "./background-downloader";
-// ExoPlayer (Android TV)
 export { ExoPlayerView } from "./exoplayer-player";
-// Hero Carousel (iOS + Android home tab)
 export type {
   HeroCarouselFilterOption,
   HeroCarouselFilterSection,
@@ -19,8 +16,6 @@ export type {
   HeroCarouselViewProps,
 } from "./hero-carousel";
 export { HeroCarouselView, isHeroCarouselAvailable } from "./hero-carousel";
-// MPV Player (iOS + Android)
-// Presented native player (iOS + Android phone/tablet)
 export type {
   AudioTrack as MpvAudioTrack,
   MpvPlayerViewProps,
@@ -71,12 +66,10 @@ export {
   updateNativePlayerSyncPlay,
   updateNativePlayerTrackMenus,
 } from "./mpv-player";
-// Notification settings link (iOS)
 export {
   addSettingsOpenListener,
   takePendingSettingsOpen,
 } from "./notification-settings-link";
-// System volume (iOS, tvOS, Android, Android TV)
 export type { SystemVolumeChangeEvent } from "./system-volume";
 export {
   addSystemVolumeListener,
@@ -87,14 +80,12 @@ export {
   isSystemVolumeFixed,
   setSystemVolume,
 } from "./system-volume";
-// Top Shelf cache (tvOS)
 export type {
   TopShelfCacheItem,
   TopShelfCachePayload,
   TopShelfCacheSection,
 } from "./top-shelf-cache";
 export { clearTopShelfCache, writeTopShelfCache } from "./top-shelf-cache";
-// TV recommendations (Android TV)
 export {
   clearTvRecommendations,
   syncTvRecommendations,

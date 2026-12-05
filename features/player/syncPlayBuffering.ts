@@ -1,9 +1,7 @@
 import { SYNCPLAY_BUFFERING_REPORT_DELAY_MS } from "@/constants/SyncPlay";
 
-/** MPV briefly reports loading for seeks, including a scheduled Unpause's
- * catch-up seek. Reporting those as stalls repeatedly pauses the whole group.
- * A decoder that is not loaded still enters the readiness barrier immediately.
- */
+// MPV briefly reports loading for seeks (an Unpause's catch-up seek too): as stalls
+// they would pause the whole group again and again.
 export class NativeSyncPlayBufferingReporter {
   private timer: ReturnType<typeof setTimeout> | null = null;
 

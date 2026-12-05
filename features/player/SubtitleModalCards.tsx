@@ -14,7 +14,6 @@ import { useTVFocusAnimation } from "@/components/tv";
 import { type SubtitleSearchResult } from "@/hooks/useRemoteSubtitles";
 import { scaleSize } from "@/utils/scaleSize";
 
-// Track card for subtitle track selection
 export const TVTrackCard = React.forwardRef<
   ViewInstance,
   {
@@ -87,7 +86,6 @@ export const TVTrackCard = React.forwardRef<
   );
 });
 
-// Language selector card
 export const LanguageCard = React.forwardRef<
   ViewInstance,
   {
@@ -157,14 +155,12 @@ export const LanguageCard = React.forwardRef<
   );
 });
 
-// Subtitle result card
 export const SubtitleResultCard = React.forwardRef<
   ViewInstance,
   {
     result: SubtitleSearchResult;
     hasTVPreferredFocus?: boolean;
     isDownloading?: boolean;
-    /** Another result is downloading: presses on this one are dropped. */
     dimmed?: boolean;
     onPress: () => void;
   }
@@ -196,7 +192,6 @@ export const SubtitleResultCard = React.forwardRef<
           },
         ]}
       >
-        {/* Provider/Source badge */}
         <View
           style={[
             styles.providerBadge,
@@ -220,7 +215,6 @@ export const SubtitleResultCard = React.forwardRef<
           </Text>
         </View>
 
-        {/* Name */}
         <Text
           style={[
             styles.resultName,
@@ -231,9 +225,7 @@ export const SubtitleResultCard = React.forwardRef<
           {result.name}
         </Text>
 
-        {/* Meta info row */}
         <View style={styles.resultMeta}>
-          {/* Format */}
           <Text
             style={[
               styles.resultMetaText,
@@ -246,7 +238,6 @@ export const SubtitleResultCard = React.forwardRef<
             {result.format?.toUpperCase()}
           </Text>
 
-          {/* Rating if available */}
           {result.communityRating !== undefined &&
             result.communityRating > 0 && (
               <View style={styles.ratingContainer}>
@@ -271,7 +262,6 @@ export const SubtitleResultCard = React.forwardRef<
               </View>
             )}
 
-          {/* Download count if available */}
           {result.downloadCount !== undefined && result.downloadCount > 0 && (
             <View style={styles.downloadCountContainer}>
               <Ionicons
@@ -296,7 +286,6 @@ export const SubtitleResultCard = React.forwardRef<
           )}
         </View>
 
-        {/* Flags */}
         <View style={styles.flagsContainer}>
           {result.isHashMatch && (
             <View
@@ -350,7 +339,6 @@ export const SubtitleResultCard = React.forwardRef<
           )}
         </View>
 
-        {/* Loading indicator when downloading */}
         {isDownloading && (
           <View style={styles.downloadingOverlay}>
             <ActivityIndicator size='small' color='#fff' />
@@ -361,7 +349,6 @@ export const SubtitleResultCard = React.forwardRef<
   );
 });
 
-// Stepper button for subtitle size control
 const TVStepperButton: React.FC<{
   icon: "remove" | "add";
   onPress: () => void;
@@ -403,7 +390,6 @@ const TVStepperButton: React.FC<{
   );
 };
 
-// Generic stepper control component
 export const TVStepperControl: React.FC<{
   value: number;
   min: number;
@@ -458,7 +444,6 @@ export const TVStepperControl: React.FC<{
   );
 };
 
-// Alignment option card
 export const TVAlignmentCard: React.FC<{
   label: string;
   selected: boolean;
@@ -510,9 +495,6 @@ export const TVAlignmentCard: React.FC<{
     </Pressable>
   );
 };
-
-// Spec: hooks/useTVSubtitleModal.test.tsx. It cannot sit next to this file,
-// Expo Router turns everything under app/ into a route.
 
 const styles = StyleSheet.create({
   trackCard: {

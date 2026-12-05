@@ -30,7 +30,6 @@ interface Params {
   isLiveTV: boolean;
   showControls: boolean;
   calculateTrickplayUrl: (ticks: number) => void;
-  /** Resets the controls' auto-hide timer. */
   interactionRef: MutableRefObject<() => void>;
 }
 
@@ -43,11 +42,7 @@ const toBubbleTime = (ms: number) => {
   };
 };
 
-/**
- * Seeking from the TV remote: 10 s D-pad steps on the focused bar, long
- * presses that start with 30 s and accelerate, and the minimal bar shown when the D-pad
- * seeks while the controls are hidden. Live TV does not seek past its edge.
- */
+/** TV remote seeking: D-pad steps, accelerating long presses, the minimal bar. Live TV stops at its edge. */
 export function useTVSeek({
   progress,
   max,
@@ -213,8 +208,6 @@ export function useTVSeek({
     [atLiveEdge, step, moveBy, stopContinuousSeeking, interactionRef],
   );
 
-  // A D-pad long press with the controls hidden keeps the minimal bar up
-  // until the press ends.
   const longSeek = useCallback(
     (direction: 1 | -1) => {
       if (!showControls) {

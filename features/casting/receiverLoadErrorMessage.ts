@@ -4,7 +4,6 @@ import type {
   ReceiverLoadOutcome,
 } from "@/features/casting/jellyfinReceiver";
 
-/** User-facing text for a load error the Jellyfin receiver sent back. */
 export const receiverLoadErrorMessage = (
   t: TFunction,
   error: ReceiverLoadError,
@@ -19,10 +18,7 @@ export const receiverLoadErrorMessage = (
   }
 };
 
-/**
- * Why a cast did not start, for the user, or null when it did start or a
- * newer cast replaced it.
- */
+/** Null when the cast started or a newer one replaced it. */
 export const castNotStartedMessage = (
   t: TFunction,
   outcome: ReceiverLoadOutcome,

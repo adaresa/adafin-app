@@ -29,7 +29,6 @@ const pressBack = async (props: { showControls?: boolean } = {}) => {
   await renderHook(() =>
     useRemoteControl({
       showControls: props.showControls ?? false,
-      toggleControls: jest.fn(),
       onBack,
       onWillExit,
       onHideControls,

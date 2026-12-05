@@ -6,7 +6,6 @@ type NotificationSettingsLinkNativeModule = {
   addListener(event: "onOpenSettings", listener: () => void): EventSubscription;
 };
 
-// iOS only, and wrapped so a build without the module simply has no link.
 const SettingsLink: NotificationSettingsLinkNativeModule | null = (() => {
   if (Platform.OS !== "ios") return null;
   try {
@@ -18,11 +17,10 @@ const SettingsLink: NotificationSettingsLinkNativeModule | null = (() => {
   }
 })();
 
-/** Whether the app was opened by the link in the iOS Settings, forgotten once read. */
+/** Whether the iOS Settings link opened the app; forgotten once read. */
 export const takePendingSettingsOpen = (): boolean =>
   SettingsLink?.takePendingSettingsOpen() ?? false;
 
-/** Called whenever the link in the iOS Settings is tapped while the app runs. */
 export const addSettingsOpenListener = (
   listener: () => void,
 ): EventSubscription | null =>

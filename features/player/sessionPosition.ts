@@ -1,10 +1,6 @@
 import { msToTicks, ticksToSeconds } from "@/utils/time";
 
-/**
- * Whether an MPV tick precedes any reached position: a first tick can carry a 0
- * cache, which would be reported and clear the resume point. Only a 0 on a
- * session that starts later is dropped; a user seek counts as live.
- */
+// A first MPV tick can carry a 0 that, reported, clears the resume point.
 export function isPlaceholderTick(
   positionSec: number,
   startTicks: number,
@@ -15,10 +11,7 @@ export function isPlaceholderTick(
   return startTicks > 0 && !(positionSec > 0);
 }
 
-/**
- * Report position in ticks: the start position until MPV reports one, since a
- * report at 0 makes the server clear the item's resume point.
- */
+// A report at 0 makes the server clear the item's resume point.
 export function resolveSessionPositionTicks(session: {
   hasLivePosition: boolean;
   positionMs: number;
@@ -29,10 +22,7 @@ export function resolveSessionPositionTicks(session: {
     : session.startTicks;
 }
 
-/**
- * Start ticks: the route's playbackPosition (rewritten during playback), else
- * the resume point. Parsed whole, not by parseInt, so "1200invalid" falls back.
- */
+// Not parseInt, so "1200invalid" falls back.
 export function resolveStartTicks(
   playbackPosition: string | undefined,
   resumeTicks: number | null | undefined,
@@ -44,10 +34,7 @@ export function resolveStartTicks(
     : (resumeTicks ?? 0);
 }
 
-/**
- * Whether a resume still needs a seek: seeking to the start MPV already has
- * only restarts the demuxer (~0.6 s first-frame delay on Android).
- */
+// Seeking to the start MPV already has restarts the demuxer (~0.6 s on Android).
 export function needsResumeSeek(
   resumeTicks: number,
   sourceStartSec: number | undefined,

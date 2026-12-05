@@ -14,22 +14,18 @@ import {
 } from "@/utils/jellyfin/getDefaultPlaySettings";
 
 interface AdjacentItemInput {
-  /** The episode to move to. */
   item: BaseItemDto;
   settings: Settings;
-  /** The route of what plays now. */
   route: {
     audioIndex: string | undefined;
     subtitleIndex: string | undefined;
     bitrateValue: string | undefined;
   };
   offline: boolean;
-  /** What plays now: its source, and offline its download record's tracks. */
   playing: {
     mediaSource: MediaSourceInfo | null | undefined;
     downloaded: DownloadedTrackIndexes | null | undefined;
   };
-  /** Offline, the next episode's own file and the tracks it was downloaded with. */
   nextDownload:
     | {
         mediaSource?: MediaSourceInfo | null;
@@ -39,10 +35,6 @@ interface AdjacentItemInput {
   serverVersion: string | null | undefined;
 }
 
-/**
- * The player route of the previous or next episode, carrying over the tracks
- * that play now as the player and its menus resolve them.
- */
 export const adjacentItemRoute = ({
   item,
   settings,
@@ -52,7 +44,6 @@ export const adjacentItemRoute = ({
   nextDownload,
   serverVersion,
 }: AdjacentItemInput): Record<string, string | undefined> => {
-  // A download opens with no track in its route and plays the ones its record names.
   const previousIndexes = routeTrackSelection({
     audioIndex: route.audioIndex,
     subtitleIndex: route.subtitleIndex,
@@ -60,8 +51,7 @@ export const adjacentItemRoute = ({
     downloaded: playing.downloaded,
   });
 
-  // Offline the next episode plays its own file, which can be another
-  // version than the server's first, with the tracks its download recorded.
+  // Offline the next episode's file can be another version than the server's first.
   const {
     mediaSource,
     audioIndex: defaultAudioIndex,

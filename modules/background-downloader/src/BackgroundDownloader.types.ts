@@ -5,7 +5,7 @@ export interface DownloadProgressEvent {
   bytesWritten: number;
   totalBytes: number;
   progress: number;
-  /** Jellyfin item id, echoed from the metadata passed at enqueue time (absent without metadata). */
+  /** Echoed from the enqueue metadata, on every event; absent without it. */
   itemId?: string;
 }
 
@@ -13,53 +13,43 @@ export interface DownloadCompleteEvent {
   taskId: number;
   filePath: string;
   url: string;
-  /** Jellyfin item id, echoed from the metadata passed at enqueue time (absent without metadata). */
   itemId?: string;
 }
 
 export interface DownloadErrorEvent {
   taskId: number;
   error: string;
-  /** Jellyfin item id, echoed from the metadata passed at enqueue time (absent without metadata). */
   itemId?: string;
 }
 
 export interface DownloadStartedEvent {
   taskId: number;
   url: string;
-  /** Jellyfin item id, echoed from the metadata passed at enqueue time (absent without metadata). */
   itemId?: string;
 }
 
 export interface ActiveDownload {
-  /** Native task id; `-1` for queued entries, which have no task yet. */
+  /** `-1` for a queued entry, which has no task yet. */
   taskId: number;
   url: string;
-  /** Jellyfin item id, echoed from the metadata passed at enqueue time (absent without metadata). */
   itemId?: string;
   destinationPath?: string;
-  /** `running` for the transfer in flight, `queued` for entries waiting behind it. */
   state?: "running" | "queued";
 }
 
 /**
- * Everything the iOS Live Activity needs in order to render without a JS runtime.
- *
- * The activity is driven from the native URLSession delegate, which keeps working when iOS has torn
- * down the JS runtime — so nothing here can be resolved lazily later. In particular `labels` carries
- * pre-translated strings, keeping i18n in `translations/*.json` instead of duplicating it in Swift.
- *
- * iOS only; ignored on Android.
+ * iOS: what the Live Activity renders. The URLSession delegate drives it after iOS has torn down
+ * the JS runtime, so nothing here may be resolved later; `labels` arrive translated.
  */
 export interface DownloadActivityMetadata {
   itemId: string;
   title: string;
   subtitle: string;
-  /** File name inside the directory returned by `getLiveActivityDirectory()`. */
+  /** In `getLiveActivityDirectory()`. */
   posterFileName?: string;
-  /** Fallback total used when the server sends no Content-Length (transcoded downloads). */
+  /** For a transcode, which sends no Content-Length. */
   estimatedTotalBytes?: number;
-  /** Localized labels keyed by state: `downloading` | `completed` | `failed` | `queued`. */
+  /** Keyed by state: `downloading` | `completed` | `failed` | `queued`. */
   labels: Record<string, string>;
 }
 
@@ -80,15 +70,10 @@ export interface BackgroundDownloaderModuleType {
   cancelQueuedDownload(url: string): void;
   cancelAllDownloads(): void;
   getActiveDownloads(): Promise<ActiveDownload[]>;
-  /** iOS only — absent from the Android module. */
+  // iOS only.
   setLiveActivityEnabled?(enabled: boolean): void;
-  /** iOS only — absent from the Android module. */
   getLiveActivityDirectory?(): string | null;
-  /**
-   * Adafin, iOS only: whether downloads begun from now on may use cellular and
-   * expensive or constrained networks. Absent from builds before M12 and from
-   * the Android module.
-   */
+  /** For downloads begun from now on, on cellular and expensive or constrained networks. */
   setAllowsCellularAccess?(allowed: boolean): void;
   addListener(
     eventName: string,

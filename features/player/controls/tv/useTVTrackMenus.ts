@@ -49,11 +49,7 @@ interface Params {
 const formatLabel = (s: MediaStream) =>
   s.DisplayTitle || `${streamLanguageName(s) || "Unknown"} (${s.Codec})`;
 
-/**
- * The audio, quality and subtitle sheets and the technical info toggle. A
- * pick in a sheet can replace the player route (transcoding, burn-in, a new
- * quality), so each applies once its modal is dismissed, or it is swallowed.
- */
+/** The track sheets. A pick can replace the route, so it applies once its modal is dismissed. */
 export function useTVTrackMenus({
   item,
   mediaSource,
@@ -79,8 +75,7 @@ export function useTVTrackMenus({
   const [lastOpenedModal, setLastOpenedModal] =
     useState<LastOpenedModal | null>(null);
 
-  // The row is the option value, so the pick is remembered without looking
-  // its language up again in a stream list that may have been refetched.
+  // The row is the value: the pick is remembered without a refetched list.
   const audioOptions: TVOptionItem<TrackMenuRow>[] = useMemo(
     () =>
       buildAudioMenu(mediaSource?.MediaStreams, {
@@ -117,8 +112,7 @@ export function useTVTrackMenus({
     [onBitrateChange],
   );
 
-  // Streams fetched again (after a server-side download, say). These rows do
-  // not pass through VideoContext's write, so the pick is remembered here.
+  // These rows skip VideoContext's write, so the pick is remembered here.
   const refreshSubtitleTracks = useCallback(async (): Promise<Track[]> => {
     try {
       const streams = (await onRefreshSubtitleTracks?.()) ?? [];
@@ -171,9 +165,8 @@ export function useTVTrackMenus({
 
   const handleOpenSubtitleSheet = useCallback(() => {
     setLastOpenedModal("subtitle");
-    // The modal adds its own "None". Each pick also updates the player's live
-    // index: the context's setParams targets the modal route, not the player,
-    // and the next episode would carry the old subtitle.
+    // The modal adds its own "None". The context's setParams hits the modal
+    // route, so each pick also sets the player's live index.
     const tracksWithoutDisable = (videoContextSubtitleTracks ?? [])
       .filter((track) => track.index !== -1)
       .map((track) => ({

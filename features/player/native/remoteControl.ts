@@ -18,17 +18,11 @@ import { playAdjacentItem, presentFromRequest } from "./lifecycle";
 import type { NativePlayerCore } from "./session";
 import { handleAudioSelection, handleSubtitleSelection } from "./tracks";
 
-/** Jellyfin's remote control (the WebSocket) driving the native player. */
-
 export const openDirectPlayer = (req: PlayRequest) =>
   router.push(
     `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
   );
 
-/**
- * A server "Play": the player the play button would pick, falling back to the
- * JS route when the native one declines.
- */
 export const handleRemotePlay = (core: NativePlayerCore, req: PlayRequest) => {
   const sync = core.syncRef.current;
   if (sync.enabled && !req.offline) {
@@ -83,7 +77,6 @@ const handleSyncPlayCommand = (
   return false;
 };
 
-/** A GeneralCommand or Playstate command, while a native session is up. */
 export const handleRemoteCommand = (
   core: NativePlayerCore,
   command: string | undefined,
@@ -112,8 +105,7 @@ export const handleRemoteCommand = (
       void dismissNativePlayer();
       break;
     case "ToggleMute":
-      // The player's mute, not the device's: leaving muted must not strand
-      // the device at zero.
+      // The player's mute: leaving muted must not strand the device at zero.
       void nativePlayerToggleMute();
       break;
     case "Seek": {

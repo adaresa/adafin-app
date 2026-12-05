@@ -19,7 +19,7 @@ import { CastNative, type CastNativeModule } from "./CastModule";
 
 const UNAVAILABLE = "Cast is not available on this platform";
 
-/** The module when it can cast, else null: every call through it turns into a no-op. */
+/** Null when it cannot cast, so every call through it is a no-op. */
 const native = (): CastNativeModule | null =>
   CastNative?.isAvailable() ? CastNative : null;
 
@@ -28,8 +28,8 @@ export const isCastAvailable = (): boolean => native() !== null;
 export const castState = (): CastStateValue | null =>
   native()?.getCastState() ?? null;
 
-// The module itself, not native(): Android answers unavailable for as long as
-// Play Services are not SUCCESS, which is exactly when these two are needed.
+// The module, not native(): Android is unavailable until Play Services are
+// SUCCESS, which is when these two are needed.
 export const playServicesState = (): PlayServicesStateValue | null =>
   CastNative?.getPlayServicesState() ?? null;
 
@@ -49,19 +49,13 @@ export const currentCastSession = (): CastSessionInfo | null =>
 export const remoteTarget = (): RemoteTargetState =>
   native()?.getRemoteTarget() ?? NO_REMOTE_TARGET;
 
-/**
- * Asks for a connection to a device discovery lists, without the SDK's dialog.
- * False when Cast is unavailable or the device is unknown; otherwise the
- * outcome arrives through onRemoteTargetChanged.
- */
+/** False for an unknown device; otherwise the outcome comes through onRemoteTargetChanged. */
 export const connectToCastDevice = (deviceId: string): Promise<boolean> =>
   native()?.connectToDevice(deviceId) ?? Promise.resolve(false);
 
 /**
- * Ends the session. `stopPlayback` (true unless set) also closes the receiver
- * app. False keeps it playing only when this session joined a receiver app
- * already running: the session that launched it stops it at its end on both
- * platforms, whatever it asks. The `ended` that follows carries `withoutStop`.
+ * `stopPlayback: false` keeps the TV playing only when this session joined a
+ * running receiver app: the launching session stops it at its end regardless.
  */
 export const disconnectRemoteTarget = ({
   stopPlayback = true,
@@ -70,18 +64,13 @@ export const disconnectRemoteTarget = ({
 } = {}): Promise<void> =>
   native()?.disconnect(stopPlayback) ?? Promise.resolve();
 
-/**
- * Sets the connected receiver's own volume, 0 to 1, and does nothing without a
- * connected target. The state's volume follows once the receiver reports it.
- * Android sets it in the Cast route's steps, 20 on a Chromecast.
- */
+/** 0 to 1. Android sets it in the Cast route's steps, 20 on a Chromecast. */
 export const setRemoteTargetVolume = (level: number): Promise<void> =>
   native()?.setTargetVolume(level) ?? Promise.resolve();
 
 /**
- * Mutes the connected receiver: the device on iOS, the playing stream on
- * Android, where the device's mute through the session would stop it following
- * the receiver. The stream's needs media loaded.
+ * The device on iOS, the playing stream on Android (a session mute there stops
+ * it following the receiver), which needs media loaded.
  */
 export const setRemoteTargetMuted = (muted: boolean): Promise<void> =>
   native()?.setTargetMuted(muted) ?? Promise.resolve();
@@ -93,10 +82,8 @@ export const showExpandedControls = (): Promise<boolean> =>
   native()?.showExpandedControls() ?? Promise.resolve(false);
 
 /**
- * Opens the output sheet: this device, the Cast receivers, and AirPlay on iOS.
- * True once it is on screen, false without the module, on a TV and on a Mac.
- * The module itself, not native(): without Play Services the sheet is where
- * Android says so and offers the fix.
+ * True once on screen; false on a TV and on a Mac. The module, not native():
+ * without Play Services the sheet is where Android offers the fix.
  */
 export const presentOutputPicker = (
   options: OutputPickerOptions,
@@ -118,16 +105,15 @@ const listeners: { [K in EventName]: Set<Listener<K>> } = {
 const nativeSubscriptions: Partial<Record<EventName, CastSubscription>> = {};
 
 /**
- * One native subscription per event, shared by every JS listener and released
- * with the last of them: the module only emits while something observes it,
- * and a listener dropped by one screen must not silence another.
+ * One native subscription per event, released with its last listener: one
+ * screen removing its listener must not silence another.
  */
 const subscribe = <K extends EventName>(
   event: K,
   listener: Listener<K>,
 ): CastSubscription => {
-  // The module itself, not native(): a subscription made while Cast is
-  // unavailable (Play Services updating) has to hear the events once it is.
+  // The module, not native(): a subscription made while Play Services update
+  // must hear the events once Cast is available.
   const module = CastNative;
   if (!module) return { remove() {} };
 
@@ -180,18 +166,12 @@ export const onRemoteTargetChanged = (
 ): CastSubscription =>
   subscribe("onRemoteTargetChanged", (state) => listener(state));
 
-/** What the sheet's panel asked for; the sheet has closed by then. */
 export const onOutputPickerAction = (
   listener: (action: OutputPickerAction) => void,
 ): CastSubscription =>
   subscribe("onOutputPickerAction", ({ action }) => listener(action));
 
-/**
- * Opens a custom channel on the current session and hands every message the
- * receiver sends on it, as the raw string, to `onMessage`. `connected` says
- * whether the receiver had the namespace open at that moment; a channel on a
- * session that has since changed hears nothing, which is the caller's to track.
- */
+/** Messages arrive raw. A channel on a session that has since changed hears nothing. */
 export const addCastChannel = async (
   namespace: string,
   onMessage: (message: ReceiverMessage) => void,
@@ -206,8 +186,7 @@ export const addCastChannel = async (
     };
   }
 
-  // The receiver can answer the moment the namespace opens natively, before
-  // addChannel has returned to JS: the listener has to be there first.
+  // The receiver can answer before addChannel returns: listen first.
   const subscription = subscribe("onReceiverMessage", (payload) => {
     if (payload.namespace === namespace) onMessage(payload.message);
   });
@@ -216,9 +195,7 @@ export const addCastChannel = async (
     info = await module.addChannel(namespace);
   } catch (error) {
     subscription.remove();
-    // A namespace the native side kept from the failed open would make the
-    // next open skip registering it, and the receiver would go unheard. The
-    // caller still gets why the open failed, whatever the removal does.
+    // A namespace kept from a failed open makes the next open skip registering it.
     await module.removeChannel(namespace).catch(() => {});
     throw error;
   }
@@ -238,11 +215,9 @@ export const addCastChannel = async (
   };
 };
 
-/** The client of a session: media status and transport, nothing about discovery. */
 export const castClientFor = (session: CastSessionInfo): CastClient => {
-  // The native transport acts on whatever session is current: a client kept
-  // across an await must not drive the next TV, as the library's client, bound
-  // to one remote media client, never did.
+  // Native transport acts on the current session: a client kept across an
+  // await must not drive the next TV.
   const own = (): CastNativeModule | null =>
     currentCastSession()?.id === session.id ? native() : null;
   return {

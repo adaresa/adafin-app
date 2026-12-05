@@ -1,8 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { Platform, StyleSheet, View } from "react-native";
-import { Slider } from "react-native-awesome-slider";
+import { Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import {
   addSystemVolumeListener,
@@ -10,6 +8,7 @@ import {
   hideSystemVolumeIndicator,
   setSystemVolume,
 } from "@/modules/system-volume";
+import { ControlSlider } from "./ControlSlider";
 
 interface AudioSliderProps {
   setVisibility: (show: boolean) => void;
@@ -18,15 +17,13 @@ interface AudioSliderProps {
 const AudioSlider: React.FC<AudioSliderProps> = ({ setVisibility }) => {
   const isTv = Platform.isTV;
 
-  const volume = useSharedValue<number>(50); // Explicitly type as number
-  const min = useSharedValue<number>(0); // Explicitly type as number
-  const max = useSharedValue<number>(100); // Explicitly type as number
+  const volume = useSharedValue<number>(50);
   const isUserInteracting = useRef(false);
   // Set once the system reported a volume: the first read, which can take
   // seconds on iOS, must not overwrite it.
   const volumeReported = useRef(false);
 
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); // Use a ref to store the timeout ID
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (isTv) return;
@@ -50,7 +47,6 @@ const AudioSlider: React.FC<AudioSliderProps> = ({ setVisibility }) => {
     volume.value = value;
     setSystemVolume(value / 100);
 
-    // Reset interaction flag after a delay
     setTimeout(() => {
       isUserInteracting.current = false;
     }, 100);
@@ -60,19 +56,16 @@ const AudioSlider: React.FC<AudioSliderProps> = ({ setVisibility }) => {
     if (isTv) return;
     const subscription = addSystemVolumeListener(({ volume: systemVolume }) => {
       volumeReported.current = true;
-      // Only update if user is not currently interacting with the slider
       if (!isUserInteracting.current) {
         volume.value = systemVolume * 100;
       }
 
       setVisibility(true);
 
-      // Clear any existing timeout
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
 
-      // Set a new timeout to hide the visibility after 2 seconds
       timeoutRef.current = setTimeout(() => {
         setVisibility(false);
       }, 1000);
@@ -89,43 +82,12 @@ const AudioSlider: React.FC<AudioSliderProps> = ({ setVisibility }) => {
   if (isTv) return null;
 
   return (
-    <View style={styles.sliderContainer}>
-      <Slider
-        progress={volume}
-        minimumValue={min}
-        maximumValue={max}
-        thumbWidth={0}
-        onValueChange={handleValueChange}
-        renderBubble={() => null}
-        renderThumb={() => null}
-        containerStyle={{
-          borderRadius: 50,
-        }}
-        theme={{
-          minimumTrackTintColor: "#FDFDFD",
-          maximumTrackTintColor: "#5A5A5A",
-        }}
-      />
-      <Ionicons
-        name='volume-high'
-        size={20}
-        color='#FDFDFD'
-        style={{
-          marginLeft: 8,
-        }}
-      />
-    </View>
+    <ControlSlider
+      progress={volume}
+      onValueChange={handleValueChange}
+      icon='volume-high'
+    />
   );
 };
-
-const styles = StyleSheet.create({
-  sliderContainer: {
-    width: 130,
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});
 
 export default AudioSlider;

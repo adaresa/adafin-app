@@ -1,9 +1,6 @@
 /**
- * TS mirror of the native player presentation contract.
- * Swift side: modules/mpv-player/ios/NativePlayer/PlayerConfig.swift +
- * NativePlayerModule.swift. All positions/durations cross the bridge in
- * seconds (or ms where named) — JS converts Jellyfin ticks before handing
- * anything down; native never sees ticks.
+ * Mirror of PlayerConfig.swift and NativePlayerModule.swift. Times cross the
+ * bridge in seconds (ms where named): native never sees Jellyfin ticks.
  */
 
 export type NativePlayerPlayMethod =
@@ -17,7 +14,7 @@ export type NativePlayerStreamConfig = {
   externalSubtitles?: string[];
   startPositionSec?: number;
   autoplay?: boolean;
-  /** MPV track ids pre-resolved by JS (1-based; -1 disables subtitles). */
+  /** 1-based mpv ids; -1 disables subtitles. */
   initialSubtitleMpvId?: number;
   initialAudioMpvId?: number;
   playMethod?: NativePlayerPlayMethod;
@@ -28,27 +25,22 @@ export type NativePlayerStreamConfig = {
     maxBytes?: number;
     maxBackBytes?: number;
   };
-  /** Source video dimensions (for zoom-to-fill subtitle compensation). */
+  /** For the zoom-to-fill subtitle compensation. */
   videoWidth?: number;
   videoHeight?: number;
   /**
-   * Content frame rate in fps (MediaStreams.RealFrameRate), sent only when
-   * the user's match-refresh-rate setting is on — the native side never reads
-   * settings. Android picks a display mode with this rate: direct-played MKV
-   * gives the platform no frame rate, so 25fps content otherwise stays on a
-   * 60Hz panel and judders. Ignored by iOS.
+   * Sent only with match refresh rate on. Android picks a display mode with it:
+   * direct-played MKV gives no frame rate, and 25fps judders on a 60Hz panel.
    */
   contentFrameRate?: number;
 };
 
 export type NativePlayerMetadata = {
-  /** Jellyfin item id — identifies whether a load() swap changed the item. */
+  /** Tells a load() swap whether the item changed. */
   itemId?: string;
   title?: string;
-  /** Second header line, e.g. "Series Name · S2E5". */
   subtitle?: string;
   artworkUri?: string;
-  /** Custom proxy auth headers for `artworkUri`, when it needs them. */
   artworkHeaders?: Record<string, string>;
   isEpisode?: boolean;
 };
@@ -65,34 +57,26 @@ export type NativePlayerSegmentType =
   | "Commercial"
   | "Preview";
 
-/**
- * What the player does with a segment. Resolved on the JS side from the
- * per-type skip settings so the native player never has to read settings, and
- * so both stay in step with the JS players.
- */
+/** Resolved in JS from the skip settings: native never reads settings. */
 export type NativePlayerSegmentSkipMode = "none" | "ask" | "auto";
 
 export type NativePlayerSegment = {
   type: NativePlayerSegmentType;
   startSec: number;
   endSec: number;
-  /** Defaults to "ask" natively when absent, matching the app default. */
+  /** Native defaults to "ask". */
   skipMode?: NativePlayerSegmentSkipMode;
 };
 
 export type NativePlayerTrickplay = {
   intervalMs: number;
-  /** Tiles per row (Jellyfin TileWidth). */
+  /** Jellyfin TileWidth. */
   tileCols: number;
-  /** Tiles per column (Jellyfin TileHeight). */
+  /** Jellyfin TileHeight. */
   tileRows: number;
-  /** Pixels per thumbnail. */
   thumbWidth: number;
   thumbHeight: number;
-  /**
-   * Fully-formed per-sheet URLs, index = sheet index. Online these carry
-   * the ApiKey query param; offline they are file:// paths.
-   */
+  /** By sheet index; online they carry the ApiKey, offline they are file:// paths. */
   sheetUrls: string[];
   headers?: Record<string, string>;
 };
@@ -102,14 +86,9 @@ export type NativePlayerNextEpisode = {
   title: string;
   subtitle?: string;
   imageUrl?: string;
-  /** 0 = no auto-countdown; show the "Next episode" button only. */
+  /** 0 shows the button with no countdown. */
   countdownSeconds?: number;
-  /**
-   * The "Still watching?" preset is due (utils/stillWatching.ts): EOF shows
-   * the card instead of auto-advancing (countdownSeconds is 0 in that case).
-   * Continue emits onNextEpisodeRequested with reason "userTap", which
-   * starts a new session JS-side.
-   */
+  /** EOF shows "Still watching?" instead of advancing; Continue sends a "userTap" request. */
   stillWatchingRequired?: boolean;
 };
 
@@ -117,22 +96,15 @@ export type NativePlayerTrackMenuItem = {
   label: string;
   jellyfinIndex: number;
   selected?: boolean;
-  /**
-   * Selecting this item forces a stream re-negotiation (burned-in subtitle,
-   * audio change while transcoding) — native won't optimistically checkmark
-   * it; push updateTrackMenus with the truth after applying.
-   */
+  /** Re-negotiates, so native does not checkmark it; JS pushes updateTrackMenus after. */
   requiresReload?: boolean;
 };
 
 export type NativePlayerTrackMenus = {
-  /** Include the "Off" item (jellyfinIndex = -1), labeled via i18n. */
+  /** Includes "Off" (jellyfinIndex -1). */
   subtitles: NativePlayerTrackMenuItem[];
   audio: NativePlayerTrackMenuItem[];
-  /**
-   * Max-bitrate options (online only; omit/empty offline). jellyfinIndex
-   * carries the bitrate in bps, -1 = "Max". Selection always re-negotiates.
-   */
+  /** Online only. jellyfinIndex is the bitrate in bps, -1 = Max. */
   quality?: NativePlayerTrackMenuItem[];
 };
 
@@ -141,12 +113,11 @@ export type NativePlayerEpisodeListItem = {
   title: string;
   indexNumber?: number;
   imageUrl?: string;
-  /** 0-100 watched progress. */
+  /** 0-100. */
   progressPercent?: number;
   isCurrent?: boolean;
 };
 
-/** One remote subtitle hit (display model; logic stays in the coordinator). */
 export type NativePlayerSubtitleSearchResult = {
   id: string;
   name: string;
@@ -160,7 +131,6 @@ export type NativePlayerSubtitleSearchResult = {
   aiTranslated?: boolean;
 };
 
-/** Pushed via updateSubtitleSearch to drive the native search sheet. */
 export type NativePlayerSubtitleSearchState = {
   status:
     | "idle"
@@ -170,7 +140,6 @@ export type NativePlayerSubtitleSearchState = {
     | "downloading"
     | "applied";
   results?: NativePlayerSubtitleSearchResult[];
-  /** Localized by JS; native only displays it. */
   errorMessage?: string;
 };
 
@@ -189,11 +158,7 @@ export type NativePlayerSubtitleStyle = {
   assOverride?: "no" | "force";
 };
 
-/**
- * Localized labels handed to the native UI; English fallbacks apply.
- * endsAt carries a literal %TIME% placeholder and stopPlayingTitle a literal
- * %TITLE% placeholder — the native side substitutes both.
- */
+/** endsAt holds a literal %TIME% and stopPlayingTitle a %TITLE%; native fills them in. */
 export type NativePlayerStrings = Partial<
   Record<
     | "skipIntro"
@@ -254,45 +219,31 @@ export type NativePlayerUIOptions = {
   seekForwardSec?: number;
   seekBackwardSec?: number;
   initialPlaybackSpeed?: number;
-  /** false disables all in-player haptics (settings.disableHapticFeedback). */
   hapticsEnabled?: boolean;
-  /** false hides the right-edge volume slider (settings.hideVolumeSlider). */
   showVolumeSlider?: boolean;
-  /** false hides the left-edge brightness slider (settings.hideBrightnessSlider). */
   showBrightnessSlider?: boolean;
-  /** false disables the horizontal drag that scrubs (settings.enableHorizontalSwipeSkip). */
   horizontalSwipeSeekEnabled?: boolean;
-  /** false disables the left-half vertical drag for brightness (settings.enableLeftSideBrightnessSwipe). */
   brightnessSwipeEnabled?: boolean;
-  /** false disables the right-half vertical drag for volume (settings.enableRightSideVolumeSwipe). */
   volumeSwipeEnabled?: boolean;
-  /** false disables press-and-hold speed boosting (settings.enableHoldToSpeed). */
   holdToSpeedEnabled?: boolean;
-  /** Speed applied while press-and-hold is held (settings.holdToSpeedRate). */
   holdToSpeedRate?: number;
-  /** false disables pinch to zoom-to-fill (settings.enablePinchToZoom). */
   pinchToZoomEnabled?: boolean;
-  /** true enables double tap on the video halves to seek (settings.enableDoubleTapToSeek). */
   doubleTapToSeekEnabled?: boolean;
-  /** false skips the "Stop playback?" dialog on Back/Menu (settings.confirmBeforeStoppingPlayback). TV only. */
+  /** TV only. */
   confirmExitEnabled?: boolean;
-  /** Remote subtitle search entry in the subtitles menu (online only). */
   subtitleSearchEnabled?: boolean;
-  /** ISO 639-2 codes + localized display names for the language picker. */
+  /** ISO 639-2 codes with display names. */
   subtitleSearchLanguages?: { code: string; name: string }[];
   subtitleSearchDefaultLanguage?: string;
   strings?: NativePlayerStrings;
 };
 
 /**
- * Which engine the native chrome builds. ExoPlayer exists on Android only;
- * both platforms refuse a name they do not build when the player is
- * presented (ERR_UNSUPPORTED_ENGINE). Defaults to "mpv" when absent (older
- * configs, mobile).
+ * ExoPlayer exists on Android only; a name the platform does not build is
+ * refused at present (ERR_UNSUPPORTED_ENGINE). Absent means mpv.
  */
 export type NativePlayerEngine = "mpv" | "exoplayer";
 
-/** Server-owned SyncPlay state rendered by SwiftUI / Compose. */
 export type NativePlayerSyncPlayState = {
   groupId: string;
   groupName: string;
@@ -305,7 +256,7 @@ export type NativePlayerSyncPlayState = {
     playlistItemId: string;
     title: string;
     subtitle?: string;
-    /** Poster. Loaded with the config's image headers. */
+    /** Loaded with the config's image headers. */
     imageUrl?: string;
   }[];
   currentPlaylistItemId?: string;
@@ -357,10 +308,7 @@ export type NativePlayerSyncPlayAction = {
 export type NativePlayerConfig = {
   stream: NativePlayerStreamConfig;
   metadata?: NativePlayerMetadata;
-  /**
-   * Custom proxy auth headers for the thumbnails the player loads itself
-   * (episode list, next episode). Same server as the stream.
-   */
+  /** Proxy auth headers for the thumbnails native loads itself. */
   imageHeaders?: Record<string, string>;
   chapters?: NativePlayerChapter[];
   segments?: NativePlayerSegment[];
@@ -371,31 +319,21 @@ export type NativePlayerConfig = {
   subtitleStyle?: NativePlayerSubtitleStyle;
   ui?: NativePlayerUIOptions;
   engine?: NativePlayerEngine;
-  /**
-   * mpv's video output driver, the "Video output" setting. Android-only and
-   * mpv-only: absent on iOS and for ExoPlayer. Defaults to "gpu-next" when
-   * absent.
-   */
+  /** Android mpv only; absent means gpu-next. */
   voDriver?: "gpu-next" | "gpu";
   syncPlay?: NativePlayerSyncPlayState;
 };
-
-// MARK: - Events
 
 export type NativePlayerProgressPayload = {
   position: number;
   duration: number;
   progress: number;
   cacheSeconds: number;
-  /** Present (true) on the first authoritative tick after a user/remote seek. */
+  /** The first authoritative tick after a seek. */
   didSeek?: boolean;
   /**
-   * Present (true) on the synthetic tick a seek emits immediately. It carries
-   * the requested target rather than where mpv landed, so the progress
-   * listener moves the tracked position and skips its own report; the next
-   * authoritative tick (didSeek) reports the landed position. Reports that
-   * read the tracked position for other reasons, such as a pause transition,
-   * can still carry the target.
+   * The tick a seek sends at once, with the target rather than where mpv
+   * landed: the listener moves the tracked position but does not report.
    */
   trackingOnly?: boolean;
 };
@@ -432,10 +370,7 @@ export type NativePlayerDismissPayload = {
 
 export type NativePlayerEvents = {
   onSyncPlayAction: (payload: NativePlayerSyncPlayAction) => void;
-  /**
-   * `muted` is the combined device-volume + player mute at load time, and
-   * `isPlaying` the play state the engine was just given.
-   */
+  /** `muted` combines device volume and player mute. */
   onLoad: (payload: {
     url: string;
     muted?: boolean;
@@ -444,49 +379,36 @@ export type NativePlayerEvents = {
   onProgress: (payload: NativePlayerProgressPayload) => void;
   onPlaybackStateChange: (payload: NativePlayerStateChangePayload) => void;
   onError: (payload: { error: string }) => void;
-  /**
-   * Fired after embedded track enumeration AND again after each external
-   * sub-add — re-run the subtitle identity resolution on every fire.
-   */
+  /** Fires again after each external sub-add: resolve the subtitle on every fire. */
   onTracksReady: (payload: Record<string, never>) => void;
   onPictureInPictureChange: (payload: { isActive: boolean }) => void;
   onTrackSelectionRequested: (
     payload: NativePlayerTrackSelectionRequest,
   ) => void;
   onSpeedChange: (payload: { speed: number }) => void;
-  /** Quality menu tap; bitrateValue in bps, -1 = "Max" (no limit), -2 = "Auto". */
+  /** bitrateValue in bps, -1 = Max, -2 = Auto. */
   onQualitySelected: (payload: {
     bitrateValue: number;
     positionSec: number;
   }) => void;
-  /** In-player subtitle size change; persist as settings.subtitleSize. */
   onSubtitleScaleChange: (payload: { scale: number }) => void;
-  /**
-   * In-player rotate button. The native VC already flipped its own mask and
-   * requested the geometry change, but when JS holds a window-level
-   * expo-screen-orientation lock (landscape-on-open setting) it outvotes the
-   * VC — JS must re-lock to the requested orientation.
-   */
+  /** A JS window-level orientation lock outvotes the native VC: JS re-locks. */
   onOrientationChangeRequested: (payload: {
     orientation: "portrait" | "landscape";
   }) => void;
   onNextEpisodeRequested: (payload: NativePlayerNextEpisodeRequest) => void;
   onPreviousEpisodeRequested: (payload: { positionSec: number }) => void;
   onEpisodeSelected: (payload: { itemId: string; positionSec: number }) => void;
-  /** EOF with no next episode configured; native auto-dismisses after this. */
+  /** EOF with no next episode; native dismisses itself after. */
   onPlaybackEnded: (payload: { positionSec: number }) => void;
   onDismiss: (payload: NativePlayerDismissPayload) => void;
-  /** Search sheet opened / language changed; answer via updateSubtitleSearch. */
+  /** Answer with updateSubtitleSearch. */
   onSubtitleSearchRequested: (payload: { language: string }) => void;
-  /** A result row was tapped; resultId keys into the last pushed results. */
   onSubtitleDownloadRequested: (payload: {
     resultId: string;
     positionSec: number;
   }) => void;
-  /**
-   * System volume crossed zero (either direction). JS may auto-enable
-   * subtitles while muted (settings.subtitlesOnMute) and revert on unmute.
-   */
+  /** Device volume crossed zero, either way. */
   onMuteStateChanged: (payload: {
     muted: boolean;
     positionSec: number;

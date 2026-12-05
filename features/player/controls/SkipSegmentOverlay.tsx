@@ -14,10 +14,6 @@ import SkipButton from "./SkipButton";
 
 interface Props {
   showSkipButton: boolean;
-  /**
-   * Label for the generic skip button. It carries whichever segment type is
-   * active (Intro, Recap, Commercial, Preview), so it cannot be hardcoded.
-   */
   skipButtonText?: string;
   showSkipCreditButton: boolean;
   skipCreditButtonText?: string;
@@ -25,10 +21,8 @@ interface Props {
   willShowNextEpisode: boolean;
   showNextEpisode: boolean;
   autoAdvanceNextEpisode: boolean;
-  /** Media time left in the current item, in milliseconds. */
   remainingTime: number;
   isPlaying: boolean;
-  /** Id of the item being played, to scope the countdown to it. */
   itemId?: string | null;
   nextIsEpisode?: boolean;
   skipIntro: () => void;
@@ -39,29 +33,15 @@ interface Props {
   hasChapters?: boolean;
 }
 
-// Offsets are relative to the safe-area insets so they hold in both portrait
-// and landscape (the insets move with the notch / home indicator).
-//
-// Hidden: low, far-right — nothing else is drawn there, this is the familiar
-//         spot and was working fine.
-// Visible: shifted up to clear the horizontal progress bar, while staying below
-//          the vertical volume slider which sits at the vertical middle of the
-//          screen. It only moves left when the chapters icon is actually
-//          rendered in that corner; with no icon there is nothing to clear and
-//          the button keeps the same right inset as when the controls are
-//          hidden, so it does not drift away from the edge.
+// Over the safe-area insets. Visible: above the progress bar, below the volume
+// slider, and left of the chapters icon only when it is drawn.
 const HIDDEN_BOTTOM = 24;
 const EDGE_RIGHT = 24;
 const VISIBLE_BOTTOM = 65;
-// Left shift used only while the controls show the chapters icon in the bottom
-// right corner, so the buttons never crowd it.
 const CHAPTERS_RIGHT = 52;
 const ANIM_DURATION = 250;
 
-// Keeps `value` true for `duration` ms after it turns false. SkipButton hides
-// itself instantly via a `hidden` (display:none) class, which would preempt
-// the parent's opacity fade-out — lagging the flag keeps the button rendered
-// (and visible) while the fade plays out.
+// SkipButton hides at once (display:none); a lagged flag lets the fade play out.
 const useDelayedHide = (value: boolean, duration: number): boolean => {
   const [display, setDisplay] = useState(value);
   useEffect(() => {
@@ -75,11 +55,7 @@ const useDelayedHide = (value: boolean, duration: number): boolean => {
   return value || display;
 };
 
-/**
- * Floating Skip Intro / Skip Credits buttons shown independently of the
- * player controls. They appear on their own during an intro or credits segment
- * without the user having to summon the controls.
- */
+/** Skip and Next Episode buttons, shown without the controls. */
 export const SkipSegmentOverlay: FC<Props> = ({
   showSkipButton,
   skipButtonText,
@@ -107,9 +83,6 @@ export const SkipSegmentOverlay: FC<Props> = ({
     showSkipCreditButton && (hasContentAfterCredits || !willShowNextEpisode);
   const visible = showSkipButton || showCredit || showNextEpisode;
 
-  // Drive each SkipButton with a lagged flag so it stays visible while the
-  // opacity fade-out plays, instead of disappearing the instant its segment
-  // ends. `visible` above still drives opacity/pointerEvents immediately.
   const renderSkip = useDelayedHide(showSkipButton, ANIM_DURATION);
   const renderCredit = useDelayedHide(showCredit, ANIM_DURATION);
 
@@ -126,8 +99,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
     opacity: opacity.value,
   }));
 
-  // Position is recomputed on render (no slide animation) so the button never
-  // sweeps through an overlap zone while the controls toggle.
+  // No slide animation: it would sweep through an overlap while controls toggle.
   const bottom =
     insets.bottom + (controlsVisible ? VISIBLE_BOTTOM : HIDDEN_BOTTOM);
   const right =
@@ -149,8 +121,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
         onPress={skipCredit}
         buttonText={skipCreditButtonText ?? t("player.skip_credits")}
       />
-      {/* Lives here (not in BottomControls) so it shares the skip buttons'
-          exact position and can never overlap them. */}
+      {/* Here, so it can never overlap the skip buttons. */}
       <NextEpisodeCountDownButton
         show={showNextEpisode}
         autoAdvance={autoAdvanceNextEpisode}

@@ -89,7 +89,6 @@ export const GestureOverlay = ({
             });
           });
         } else if (!isDraggingRef.current && !hideScheduledRef.current) {
-          // Cancel any pending hide from a previous drag
           if (hideTimeoutRef.current) {
             clearTimeout(hideTimeoutRef.current);
             hideTimeoutRef.current = null;
@@ -131,23 +130,20 @@ export const GestureOverlay = ({
     endBrightnessDrag,
   } = useVolumeAndBrightness({
     onVolumeChange: (volume: number) => {
-      // Throttle feedback updates during dragging to reduce callback frequency
       const now = Date.now();
       if (now - lastUpdateTime.current < 50) return; // 50ms throttle
       lastUpdateTime.current = now;
 
-      // Defer feedback update to avoid useInsertionEffect warning
+      // Deferred, here and below: a state update here warns about useInsertionEffect.
       requestAnimationFrame(() => {
         showFeedback("volume-high", `${volume}%`, "right", true);
       });
     },
     onBrightnessChange: (brightness: number) => {
-      // Throttle feedback updates during dragging to reduce callback frequency
       const now = Date.now();
       if (now - lastUpdateTime.current < 50) return; // 50ms throttle
       lastUpdateTime.current = now;
 
-      // Defer feedback update to avoid useInsertionEffect warning
       requestAnimationFrame(() => {
         showFeedback("sunny", `${brightness}%`, "left", true);
       });
@@ -157,7 +153,6 @@ export const GestureOverlay = ({
   const handleSkipForward = useCallback(() => {
     if (!settings.enableHorizontalSwipeSkip) return;
     lightHaptic();
-    // Defer all actions to avoid useInsertionEffect warning
     requestAnimationFrame(() => {
       onSkipForward();
       showFeedback("play-forward", `+${settings.forwardSkipTime}s`);
@@ -173,7 +168,6 @@ export const GestureOverlay = ({
   const handleSkipBackward = useCallback(() => {
     if (!settings.enableHorizontalSwipeSkip) return;
     lightHaptic();
-    // Defer all actions to avoid useInsertionEffect warning
     requestAnimationFrame(() => {
       onSkipBackward();
       showFeedback("play-back", `-${settings.rewindSkipTime}s`);
@@ -192,7 +186,6 @@ export const GestureOverlay = ({
     if (isHoldSpeedActiveRef.current) return;
     isHoldSpeedActiveRef.current = true;
     lightHaptic();
-    // Defer all actions to avoid useInsertionEffect warning
     requestAnimationFrame(() => {
       onHoldSpeedStart?.();
       Animated.timing(scrimOpacity, {
@@ -221,7 +214,6 @@ export const GestureOverlay = ({
   const handleHoldSpeedEnd = useCallback(() => {
     if (!isHoldSpeedActiveRef.current) return;
     isHoldSpeedActiveRef.current = false;
-    // Defer all actions to avoid useInsertionEffect warning
     requestAnimationFrame(() => {
       onHoldSpeedEnd?.();
       Animated.timing(scrimOpacity, {
@@ -233,21 +225,18 @@ export const GestureOverlay = ({
     });
   }, [onHoldSpeedEnd, hideDragFeedback, scrimOpacity]);
 
-  // A hold must not survive the overlay being removed, since entering
-  // picture in picture unmounts the controls mid-gesture
+  // Picture in picture unmounts the controls mid-hold.
   useEffect(() => handleHoldSpeedEnd, [handleHoldSpeedEnd]);
 
   const handleVerticalDragStart = useCallback(
     (side: "left" | "right", startY: number) => {
       if (side === "left" && settings.enableLeftSideBrightnessSwipe) {
         lightHaptic();
-        // Defer drag start to avoid useInsertionEffect warning
         requestAnimationFrame(() => {
           startBrightnessDrag(startY);
         });
       } else if (side === "right" && settings.enableRightSideVolumeSwipe) {
         lightHaptic();
-        // Defer drag start to avoid useInsertionEffect warning
         requestAnimationFrame(() => {
           startVolumeDrag(startY);
         });
@@ -264,7 +253,6 @@ export const GestureOverlay = ({
 
   const handleVerticalDragMove = useCallback(
     (side: "left" | "right", deltaY: number) => {
-      // Use requestAnimationFrame to defer drag move updates too
       requestAnimationFrame(() => {
         if (side === "left" && settings.enableLeftSideBrightnessSwipe) {
           updateBrightnessDrag(deltaY);
@@ -283,7 +271,6 @@ export const GestureOverlay = ({
 
   const handleVerticalDragEnd = useCallback(
     (side: "left" | "right") => {
-      // Defer drag end to avoid useInsertionEffect warning
       requestAnimationFrame(() => {
         if (side === "left") {
           endBrightnessDrag();
@@ -296,8 +283,7 @@ export const GestureOverlay = ({
     [endBrightnessDrag, endVolumeDrag, hideDragFeedback],
   );
 
-  // Wiring the long press only while enabled keeps a disabled setting from
-  // swallowing the tap, swipe and drag gestures
+  // Wired only while enabled: a disabled one would swallow the other gestures.
   const holdSpeedEnabled = settings.enableHoldToSpeed;
 
   const {
@@ -323,11 +309,8 @@ export const GestureOverlay = ({
 
   return (
     <>
-      {/* Gesture detection area */}
       {showControls ? (
-        // Controls are visible, so this acts like the old tap overlay. Long
-        // press uses Pressable directly because the swipe and drag gestures
-        // are not active here
+        // Swipes and drags are off here, so the long press is Pressable's own.
         <AnimatedPressable
           onPress={onToggleControls}
           onLongPress={holdSpeedEnabled ? handleHoldSpeedStart : undefined}
@@ -350,8 +333,7 @@ export const GestureOverlay = ({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          // A cancelled touch (backgrounding, a system gesture) never
-          // delivers touchEnd, which would leave the hold engaged
+          // A cancelled touch never delivers touchEnd.
           onTouchCancel={handleTouchCancel}
           style={{
             position: "absolute",
@@ -366,7 +348,6 @@ export const GestureOverlay = ({
         />
       )}
 
-      {/* Feedback overlay */}
       {feedback.visible && (
         <Animated.View
           style={{

@@ -13,10 +13,7 @@ import {
 } from "@/utils/jellyfin/subtitleUtils";
 import type { AutoSubtitleNoticeKind } from "../AutoSubtitleNotice";
 
-/**
- * Volume slides through zero while dragging a slider or holding a hardware key,
- * so let the value settle before acting on it.
- */
+// A dragged slider or a held key slides through zero: let the volume settle.
 const MUTE_DEBOUNCE_MS = 400;
 
 type UseAutoSubtitlesOnMuteParams = {
@@ -34,35 +31,24 @@ type UseAutoSubtitlesOnMuteParams = {
   onSelect: (index: number) => void;
 };
 
-/**
- * Turn subtitles on while audio is muted and undo it when sound returns.
- *
- * All the policy lives in `resolveAutoSubtitleAction`, which is pure and unit
- * tested; this hook only feeds it debounced input and performs the action.
- */
+/** Subtitles on while muted, off again with the sound; the policy is `resolveAutoSubtitleAction`. */
 export const useAutoSubtitlesOnMute = (
   params: UseAutoSubtitlesOnMuteParams,
 ) => {
   const [notice, setNotice] = useState<AutoSubtitleNoticeKind | null>(null);
   const stateRef = useRef<AutoSubtitleState>(INITIAL_AUTO_SUBTITLE_STATE);
   const wasMutedRef = useRef(false);
-  // Read inputs through a ref so the debounced effect never restarts on a
-  // stream or callback identity change, only on a real mute transition.
+  // A ref, so only a real mute transition restarts the debounce. Assigned after
+  // commit (an abandoned render must not leak), before the debounce effect.
   const latest = useRef(params);
-  // Assigned after commit, not during render: an abandoned render must not
-  // leave the debounced effect acting on inputs that never became state.
-  // Declared before the debounce effect so it always commits first.
   useEffect(() => {
     latest.current = params;
   });
 
   const { itemId, enabled, tracksReady, isPipMode, isMuted } = params;
 
-  // A new item is a fresh session. Ownership of the active subtitle is the one
-  // thing carried over: the app hands the previous selection to the next
-  // episode, so a track we applied can arrive already active and would
-  // otherwise never be turned back off. Keyed on itemId alone: the mute state
-  // is read through the ref, at that instant, on purpose.
+  // A new item is a fresh session, but a track we applied can arrive already
+  // active with the carried-over selection: ownership carries over too.
   useEffect(() => {
     stateRef.current = carryAutoSubtitleState(stateRef.current, {
       isMuted: latest.current.isMuted,
@@ -110,12 +96,8 @@ export const useAutoSubtitlesOnMute = (
     }, MUTE_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-    // `currentSubtitleIndex` is a dependency so a manual change while muted is
-    // seen as a user override, and `itemId` because an episode change while the
-    // sound stays off moves none of the other inputs (`tracksReady` is never
-    // reset), which would otherwise skip the adoption of a carried-over track.
-    // Everything else is read from `latest` inside the timeout, by which point
-    // the new item's state has settled.
+    // currentSubtitleIndex: a manual change while muted is an override. itemId:
+    // an episode change while muted moves no other input.
   }, [active, isMuted, itemId, params.currentSubtitleIndex]);
 
   const clearNotice = useCallback(() => setNotice(null), []);

@@ -10,64 +10,11 @@ import type {
 } from "./src/BackgroundDownloader.types";
 import BackgroundDownloaderModule from "./src/BackgroundDownloaderModule";
 
-export interface BackgroundDownloader {
+const BackgroundDownloader = {
   /**
-   * @param headers Custom proxy auth headers for a server behind an access
-   * gateway. Not persisted natively, so a queued download that outlives the
-   * process has to be restarted from the app.
+   * `headers`: custom proxy auth headers. Not persisted natively, so a queued
+   * download that outlives the process has to be restarted from the app.
    */
-  startDownload(
-    url: string,
-    destinationPath?: string,
-    metadata?: DownloadActivityMetadata,
-    headers?: Record<string, string>,
-  ): Promise<number>;
-  enqueueDownload(
-    url: string,
-    destinationPath?: string,
-    metadata?: DownloadActivityMetadata,
-    headers?: Record<string, string>,
-  ): Promise<number>;
-  cancelDownload(taskId: number): void;
-  cancelQueuedDownload(url: string): void;
-  cancelAllDownloads(): void;
-  getActiveDownloads(): Promise<ActiveDownload[]>;
-
-  /** iOS only; no-op elsewhere. Ends any live activity when turned off. */
-  setLiveActivityEnabled(enabled: boolean): void;
-
-  /**
-   * iOS only. Absolute path of the App Group directory the Live Activity extension can read, or
-   * `null` when unavailable. Poster images must be staged here — the extension has no access to the
-   * app's Documents directory.
-   */
-  getLiveActivityDirectory(): string | null;
-
-  /**
-   * Hands the "Download on cellular" rule to native, where the build has it
-   * (iOS). Returns whether it did; without it, the caller has to keep video
-   * downloads off cellular itself.
-   */
-  setAllowsCellularAccess(allowed: boolean): boolean;
-
-  addProgressListener(
-    listener: (event: DownloadProgressEvent) => void,
-  ): EventSubscription;
-
-  addCompleteListener(
-    listener: (event: DownloadCompleteEvent) => void,
-  ): EventSubscription;
-
-  addErrorListener(
-    listener: (event: DownloadErrorEvent) => void,
-  ): EventSubscription;
-
-  addStartedListener(
-    listener: (event: DownloadStartedEvent) => void,
-  ): EventSubscription;
-}
-
-const BackgroundDownloader: BackgroundDownloader = {
   async startDownload(
     url: string,
     destinationPath?: string,
@@ -101,11 +48,13 @@ const BackgroundDownloader: BackgroundDownloader = {
     BackgroundDownloaderModule.setLiveActivityEnabled?.(enabled);
   },
 
+  /** The App Group directory the Live Activity extension can read: posters go there. */
   getLiveActivityDirectory(): string | null {
     if (Platform.OS !== "ios") return null;
     return BackgroundDownloaderModule.getLiveActivityDirectory?.() ?? null;
   },
 
+  /** Whether native took the cellular rule; if not, the caller enforces it. */
   setAllowsCellularAccess(allowed: boolean): boolean {
     if (
       Platform.OS !== "ios" ||

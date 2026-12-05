@@ -19,26 +19,23 @@ import {
 import { getExternalSubtitleUrl } from "@/utils/jellyfin/subtitleUtils";
 import { writeInfoLog } from "@/utils/log";
 
-// ExoPlayer gets sidecar subtitles as local files: one it fetches itself over
-// a slow path wedges its whole pipeline. One cache and one in-flight map serve
-// the config-time link, the background prefetch and the per-pick fetch. A
-// sidecar that cannot be fetched is left out; picking it retries.
+// ExoPlayer gets sidecars as local files: one it fetches itself over a slow path
+// wedges its whole pipeline.
 
 // Unique per attempt and per run: an abandoned transfer keeps writing its `.part`.
 export const stagingName = (fileName: string): string =>
   `${fileName}.${Date.now()}-${Math.random().toString(36).slice(2, 8)}.part`;
 
-/** The engines sniff the MIME from the extension; keep the served one. */
+// The engines sniff the MIME from the extension.
 const extensionFromUrl = (url: string, codec?: string | null): string => {
   const path = url.split("?")[0] ?? "";
   const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
   if (/^[a-z0-9]{2,5}$/.test(ext)) return ext;
-  // An extensionless URL: the codec names the container ("subrip" is srt).
   const fromCodec = codec === "subrip" ? "srt" : (codec ?? "").toLowerCase();
   return /^[a-z0-9]{2,5}$/.test(fromCodec) ? fromCodec : "srt";
 };
 
-/** FNV-1a, 32 bits, as hex: a short, stable tag for a cache file name. */
+// FNV-1a, 32 bits.
 const shortHash = (value: string): string => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < value.length; i++) {
@@ -55,8 +52,7 @@ export const localSubtitleFileName = (
   url: string,
   basePath?: string | null,
 ): string => {
-  // Server, source and the stream itself are in the name: adding a sidecar
-  // shifts every index, and a row must not get another language's old file.
+  // Adding a sidecar shifts every index: a row must not get another language's old file.
   const identity = shortHash(
     [
       basePath ?? "",
@@ -73,26 +69,17 @@ export const localSubtitleFileName = (
   return `${prefix}-${identity}.${extensionFromUrl(url, sub.Codec)}`;
 };
 
-/**
- * Empties the cache for a new player: a sidecar re-synced in place keeps its
- * name. The cache only carries the next-episode warm to its swap.
- */
+// Per new player: a sidecar re-synced in place keeps its name.
 export const clearSubtitlePrefetchCache = (): void => {
   try {
     const dir = new Directory(Paths.cache, SUBTITLE_PREFETCH_CACHE_DIR);
     if (dir.exists) dir.delete();
-  } catch {
-    // Best effort: the next new player tries again.
-  }
+  } catch {}
 };
 
-/** Which sidecars a prefetch left where, by stream index. */
 export type SubtitlePrefetchOutcome = {
-  /** Read from disk by the engine. */
   onDisk: number[];
-  /** Fetched by the engine itself: the session's subtitle the budget missed. */
   keptRemote: number[];
-  /** Without a URL for the session: picking one renegotiates the stream. */
   leftOut: number[];
 };
 
@@ -107,28 +94,112 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
-/** One in-flight download per destination: the warm and the swap race for the same file. */
+// The warm and the swap race for the same file.
 const inFlight = new Map<string, Promise<void>>();
 
 const removeStaging = (file: File) => {
   try {
     file.delete();
+  } catch {}
+};
+
+const prefetchCacheDir = (): Directory | null => {
+  try {
+    const dir = new Directory(Paths.cache, SUBTITLE_PREFETCH_CACHE_DIR);
+    if (!dir.exists) dir.create();
+    return dir;
   } catch {
-    // The staging file lives in the OS cache; losing its cleanup is fine.
+    return null;
   }
 };
 
-/**
- * Downloads `mediaSource`'s sidecars, the preferred one first, and points each
- * `DeliveryUrl` at its file, as the offline flow does. A miss loses its remote
- * URL, except the preferred one. Sequential: concurrent requests make
- * Jellyfin's first extraction race with itself and serve corrupt files.
- */
+/** The cached file, null when the download failed, "late" when out of time before it began. */
+const downloadToCache = async (params: {
+  cacheDir: Directory;
+  fileName: string;
+  sub: MediaStream;
+  url: string;
+  api: Api;
+  deadline: number;
+  transferMs: number;
+}): Promise<File | "late" | null> => {
+  const { cacheDir, fileName, url, deadline } = params;
+  const destination = new File(cacheDir, fileName);
+  const key = destination.uri;
+
+  // Re-read after each wait: another waiter may have restarted a failed one.
+  let running = inFlight.get(key);
+  while (running && Date.now() < deadline) {
+    try {
+      await withTimeout(running, deadline - Date.now());
+    } catch {}
+    running = inFlight.get(key);
+  }
+  if (destination.exists) return destination;
+  // A download now would go out beside the one still running.
+  if (Date.now() >= deadline) return "late";
+
+  const pending = new File(cacheDir, stagingName(fileName));
+  // The path: a File repoints at its destination once moved, and a cleanup through it would delete it.
+  const stagingUri = pending.uri;
+  // No Jellyfin credentials on a URL the server does not host.
+  const proxyHeaders = getJellyfinHeadersForUrl(url, params.api.basePath);
+  const headers = params.sub.IsExternalUrl
+    ? proxyHeaders
+    : {
+        ...proxyHeaders,
+        ...(params.api.accessToken
+          ? { Authorization: `MediaBrowser Token="${params.api.accessToken}"` }
+          : {}),
+      };
+  // Out of time, the transfer is cancelled, not left to compete with the next request.
+  const transfer = new AbortController();
+  const task: Promise<void> = (async () => {
+    try {
+      await withTimeout(
+        File.downloadFileAsync(
+          url,
+          pending,
+          optionsWithOptionalHeaders({ signal: transfer.signal }, headers),
+        ),
+        Math.min(deadline - Date.now(), params.transferMs),
+      );
+    } catch (error) {
+      transfer.abort();
+      throw error;
+    }
+    // Awaited: the URL may only be exposed once the final file exists.
+    await pending.move(destination);
+  })();
+  inFlight.set(key, task);
+  void task
+    .finally(() => {
+      // A later caller may have taken the key.
+      if (inFlight.get(key) === task) inFlight.delete(key);
+    })
+    .catch(() => {});
+  try {
+    await withTimeout(task, deadline - Date.now());
+    return destination;
+  } catch {
+    transfer.abort();
+    // The late sweep removes what a cancelled transfer still wrote.
+    removeStaging(new File(stagingUri));
+    const sweep = setTimeout(
+      () => removeStaging(new File(stagingUri)),
+      SUBTITLE_PREFETCH_LATE_SWEEP_MS,
+    );
+    // A Node timer (Jest) keeps the process alive; React Native's has no unref.
+    (sweep as { unref?: () => void }).unref?.();
+    return null;
+  }
+};
+
+// Sequential: concurrent requests make Jellyfin's first extraction race itself into corrupt files.
 export const prefetchExternalSubtitles = async (params: {
   mediaSource: MediaSourceInfo;
   item: BaseItemDto;
   api: Api;
-  /** The subtitle the session will show: fetched first, never left out. */
   preferredIndex?: number | null;
   budgetMs?: number;
   perSubtitleMs?: number;
@@ -142,21 +213,12 @@ export const prefetchExternalSubtitles = async (params: {
   const startedAt = Date.now();
   const isPreferred = (sub: MediaStream) =>
     params.preferredIndex != null && sub.Index === params.preferredIndex;
-  // The budget may not reach every sidecar: the one on screen goes first.
   const ordered = [
     ...externals.filter(isPreferred),
     ...externals.filter((sub) => !isPreferred(sub)),
   ];
 
-  let cacheDir: Directory | null = null;
-  try {
-    cacheDir = new Directory(Paths.cache, SUBTITLE_PREFETCH_CACHE_DIR);
-    if (!cacheDir.exists) cacheDir.create();
-  } catch {
-    // Nowhere to cache: the sweep below leaves only the preferred one, remote.
-    cacheDir = null;
-  }
-
+  const cacheDir = prefetchCacheDir();
   const deadline =
     Date.now() + (params.budgetMs ?? SUBTITLE_BACKGROUND_BUDGET_MS);
   const perSubtitleMs =
@@ -168,7 +230,6 @@ export const prefetchExternalSubtitles = async (params: {
       offline: false,
       basePath: params.api.basePath,
     });
-    // Already local (a third-party path or a previous pass): keep as is.
     if (!url || url.startsWith("file://")) continue;
     if (Date.now() >= deadline) break;
     if (!cacheDir) continue;
@@ -180,93 +241,20 @@ export const prefetchExternalSubtitles = async (params: {
       url,
       params.api.basePath,
     );
-    const destination = new File(cacheDir, fileName);
-    const key = destination.uri;
-
-    // Wait for another caller's download; re-read after each wait, since a
-    // failed one may already have been restarted by another waiter.
-    let running = inFlight.get(key);
-    while (running && Date.now() < deadline) {
-      try {
-        await withTimeout(running, deadline - Date.now());
-      } catch {
-        // Failed or out of budget either way; the checks below decide.
-      }
-      running = inFlight.get(key);
-    }
-    // Cached already — by an earlier pass or by the warm that just finished.
-    if (destination.exists) {
-      sub.DeliveryUrl = destination.uri;
-      continue;
-    }
-    // Out of budget: a download now would go out beside the one still running.
-    if (Date.now() >= deadline) break;
-
-    const pending = new File(cacheDir, stagingName(fileName));
-    // The path, not the object: a File repoints at its destination once its
-    // move succeeds, and a cleanup through it would delete the final file.
-    const stagingUri = pending.uri;
-    // No Jellyfin credentials on a URL the server does not host.
-    const proxyHeaders = getJellyfinHeadersForUrl(url, params.api.basePath);
-    const headers = sub.IsExternalUrl
-      ? proxyHeaders
-      : {
-          ...proxyHeaders,
-          ...(params.api.accessToken
-            ? {
-                Authorization: `MediaBrowser Token="${params.api.accessToken}"`,
-              }
-            : {}),
-        };
-    // Staged under `.part`, moved into place when complete. Out of time, the
-    // transfer is cancelled, not left to compete with the next request.
-    const transfer = new AbortController();
-    const task: Promise<void> = (async () => {
-      try {
-        await withTimeout(
-          File.downloadFileAsync(
-            url,
-            pending,
-            optionsWithOptionalHeaders({ signal: transfer.signal }, headers),
-          ),
-          Math.min(deadline - Date.now(), perSubtitleMs),
-        );
-      } catch (error) {
-        transfer.abort();
-        throw error;
-      }
-      // The move must be awaited: the URL below may only be exposed once the
-      // final file exists at that path.
-      await pending.move(destination);
-    })();
-    inFlight.set(key, task);
-    void task
-      .finally(() => {
-        // Only this task's own entry: a later caller may have taken the key.
-        if (inFlight.get(key) === task) inFlight.delete(key);
-      })
-      .catch(() => {
-        // Handled by the await below.
-      });
-    try {
-      await withTimeout(task, deadline - Date.now());
-      sub.DeliveryUrl = destination.uri;
-    } catch {
-      transfer.abort();
-      // The late sweep removes what a cancelled transfer still wrote.
-      removeStaging(new File(stagingUri));
-      const sweep = setTimeout(
-        () => removeStaging(new File(stagingUri)),
-        SUBTITLE_PREFETCH_LATE_SWEEP_MS,
-      );
-      // A Node timer (Jest) keeps the process alive for the whole minute;
-      // React Native's has no unref and needs none.
-      (sweep as { unref?: () => void }).unref?.();
-    }
+    const result = await downloadToCache({
+      cacheDir,
+      fileName,
+      sub,
+      url,
+      api: params.api,
+      deadline,
+      transferMs: perSubtitleMs,
+    });
+    if (result === "late") break;
+    if (result) sub.DeliveryUrl = result.uri;
   }
 
-  // Misses are left out, or the engine would fetch them itself; the one on
-  // screen keeps its remote URL.
+  // Misses are left out, or the engine would fetch them itself.
   for (const sub of externals) {
     if (
       !isPreferred(sub) &&
@@ -277,7 +265,6 @@ export const prefetchExternalSubtitles = async (params: {
     }
   }
 
-  // One line per load, for a "subtitles missing" report.
   const onDisk: number[] = [];
   const keptRemote: number[] = [];
   const leftOut: number[] = [];
@@ -294,11 +281,7 @@ export const prefetchExternalSubtitles = async (params: {
   return { onDisk, keptRemote, leftOut };
 };
 
-/**
- * Config-time pass for ExoPlayer (mpv fetches its own): links cached sidecars,
- * strips every remote `DeliveryUrl`, and returns the plan, stream index →
- * remote URL, for the provider to fetch once the player is up.
- */
+// Returns stream index → remote URL, for the provider to fetch once the player is up.
 export const linkCachedSubtitleDeliveryUrls = (params: {
   mediaSource: MediaSourceInfo;
   item: BaseItemDto;
@@ -311,23 +294,16 @@ export const linkCachedSubtitleDeliveryUrls = (params: {
     ) ?? [];
   if (externals.length === 0) return remoteUrls;
 
-  let cacheDir: Directory | null = null;
-  try {
-    cacheDir = new Directory(Paths.cache, SUBTITLE_PREFETCH_CACHE_DIR);
-    if (!cacheDir.exists) cacheDir.create();
-  } catch {
-    cacheDir = null;
-  }
+  const cacheDir = prefetchCacheDir();
 
   for (const sub of externals) {
     const url = getExternalSubtitleUrl(sub, {
       offline: false,
       basePath: params.api.basePath,
     });
-    // Already local (a third-party path or a previous pass): keep as is.
     if (!url || url.startsWith("file://")) continue;
 
-    // No index, no plan key (-1 is SUBTITLES_OFF); still stripped.
+    // No plan key (-1 is SUBTITLES_OFF); still stripped.
     if (sub.Index == null) {
       sub.DeliveryUrl = undefined;
       continue;
@@ -355,116 +331,33 @@ export const linkCachedSubtitleDeliveryUrls = (params: {
   return remoteUrls;
 };
 
-/**
- * Fetches one planned sidecar and marks it delivered: the local `file://` URI,
- * or null when it could not be fetched in time.
- */
 export const fetchExternalSubtitle = async (params: {
   sub: MediaStream;
   item: BaseItemDto;
   api: Api;
-  /** Media source id; part of the cache file name. */
   mediaSourceId: string | null | undefined;
-  /** The remote URL to fetch (the delivery plan's remembered one). */
   url: string;
   timeoutMs?: number;
 }): Promise<string | null> => {
-  let cacheDir: Directory | null = null;
-  try {
-    cacheDir = new Directory(Paths.cache, SUBTITLE_PREFETCH_CACHE_DIR);
-    if (!cacheDir.exists) cacheDir.create();
-  } catch {
-    return null;
-  }
-
-  const fileName = localSubtitleFileName(
-    params.item,
-    params.mediaSourceId,
-    params.sub,
-    params.url,
-    params.api.basePath,
-  );
-  const destination = new File(cacheDir, fileName);
-  const key = destination.uri;
+  const cacheDir = prefetchCacheDir();
+  if (!cacheDir) return null;
   const timeoutMs = params.timeoutMs ?? SUBTITLE_BACKGROUND_PER_SUBTITLE_MS;
-  // One deadline for the whole call.
-  const deadline = Date.now() + timeoutMs;
-
-  // Wait for a download of this file already running.
-  let running = inFlight.get(key);
-  while (running && Date.now() < deadline) {
-    try {
-      await withTimeout(running, deadline - Date.now());
-    } catch {
-      // Failed or out of budget either way; the checks below decide.
-    }
-    running = inFlight.get(key);
-  }
-  // Cached already — by the warm, or a retry that landed since.
-  if (destination.exists) {
-    params.sub.DeliveryUrl = destination.uri;
-    return destination.uri;
-  }
-  // Out of budget: a download now would go out beside the one still running.
-  if (Date.now() >= deadline) return null;
-
-  const pending = new File(cacheDir, stagingName(fileName));
-  // The path, not the object: a File repoints at its destination once its
-  // move succeeds, and a cleanup through it would delete the final file.
-  const stagingUri = pending.uri;
-  const proxyHeaders = getJellyfinHeadersForUrl(
-    params.url,
-    params.api.basePath,
-  );
-  const headers = params.sub.IsExternalUrl
-    ? proxyHeaders
-    : {
-        ...proxyHeaders,
-        ...(params.api.accessToken
-          ? { Authorization: `MediaBrowser Token="${params.api.accessToken}"` }
-          : {}),
-      };
-  const transfer = new AbortController();
-  const task: Promise<void> = (async () => {
-    try {
-      await withTimeout(
-        File.downloadFileAsync(
-          params.url,
-          pending,
-          optionsWithOptionalHeaders({ signal: transfer.signal }, headers),
-        ),
-        deadline - Date.now(),
-      );
-    } catch (error) {
-      transfer.abort();
-      throw error;
-    }
-    // The move must be awaited: the URL below may only be exposed once the
-    // final file exists at that path.
-    await pending.move(destination);
-  })();
-  inFlight.set(key, task);
-  void task
-    .finally(() => {
-      if (inFlight.get(key) === task) inFlight.delete(key);
-    })
-    .catch(() => {
-      // Handled by the await below.
-    });
-  try {
-    await withTimeout(task, deadline - Date.now());
-    params.sub.DeliveryUrl = destination.uri;
-    return destination.uri;
-  } catch {
-    transfer.abort();
-    // Undelivered, so the matcher and the off-logic agree.
-    params.sub.DeliveryUrl = undefined;
-    removeStaging(new File(stagingUri));
-    const sweep = setTimeout(
-      () => removeStaging(new File(stagingUri)),
-      SUBTITLE_PREFETCH_LATE_SWEEP_MS,
-    );
-    (sweep as { unref?: () => void }).unref?.();
-    return null;
-  }
+  const result = await downloadToCache({
+    cacheDir,
+    fileName: localSubtitleFileName(
+      params.item,
+      params.mediaSourceId,
+      params.sub,
+      params.url,
+      params.api.basePath,
+    ),
+    sub: params.sub,
+    url: params.url,
+    api: params.api,
+    deadline: Date.now() + timeoutMs,
+    transferMs: timeoutMs,
+  });
+  if (result === "late") return null;
+  params.sub.DeliveryUrl = result?.uri;
+  return result?.uri ?? null;
 };

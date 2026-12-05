@@ -9,7 +9,6 @@ import { writeToLog } from "@/utils/log";
 import { msToTicks } from "@/utils/time";
 import type { NativePlayerCore, NativeSession } from "./session";
 
-/** The server's reports for a native session, in order, through the core's queue. */
 export const buildProgressInfo = (
   core: NativePlayerCore,
   session: NativeSession,
@@ -79,11 +78,7 @@ export const reportProgress = (
   );
 };
 
-/**
- * Gives the session's live stream reference back, once per negotiation: a
- * swap, its failure and the teardown can all get here, and the server counts
- * one reference per negotiation on a shared stream.
- */
+// Once per negotiation: the server counts one reference per negotiation on a shared stream.
 export const releaseLiveStream = (
   core: NativePlayerCore,
   session: Pick<NativeSession, "stream" | "offline"> & {
@@ -116,8 +111,7 @@ export const reportPlaybackStopped = async (
     MediaSourceId: session.mediaSourceId,
     PositionTicks: positionTicks ?? msToTicks(session.positionMs),
     PlaySessionId: session.stream.sessionId || undefined,
-    // No LiveStreamId: releaseLiveStream gives it back. Named here it would
-    // be released twice, cutting a shared channel stream from under others.
+    // No LiveStreamId: releaseLiveStream gives it back, twice would cut a shared channel.
   };
   const playstate = getSessionApi(api);
   try {
@@ -129,7 +123,6 @@ export const reportPlaybackStopped = async (
         playstate.reportPlaybackStopped({ playbackStopInfo }, { signal }),
     );
   } catch (error) {
-    // Un-marked so a later teardown path can retry.
     if (session.reportedStopKey === stopKey) session.reportedStopKey = null;
     logFailure("reportPlaybackStopped")(error);
   }

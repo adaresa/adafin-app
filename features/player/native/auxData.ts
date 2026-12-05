@@ -32,8 +32,6 @@ import {
 import { ticksToMs } from "@/utils/time";
 import type { NativePlayerCore, NativeSession } from "./session";
 
-/** What the native player shows beside the video: segments, next episode, episode list. */
-
 const posterUrl = (core: NativePlayerCore, item: BaseItemDto) =>
   getItemImageUrl(core.apiRef.current, item, "primary", {
     width: 300,
@@ -55,9 +53,7 @@ export const pushSegments = async (
       return;
     }
     if (core.sessionRef.current !== session) return;
-    // The skip mode is resolved here so native never reads settings. The
-    // native side takes the first segment holding the playhead, so this order
-    // is the overlap priority the JS players use.
+    // Native takes the first segment holding the playhead: this order is the overlap priority.
     const settings = core.settingsRef.current;
     const buckets: Array<
       [NativePlayerSegmentType, MediaTimeSegment[], SegmentSkipMode]
@@ -89,11 +85,7 @@ export const pushSegments = async (
   }
 };
 
-/**
- * Warms the next episode's ExoPlayer sidecars, resolved as playAdjacentItem
- * will resolve the swap, so its subtitle shows from the first frame. Once
- * per item; mpv fetches its own.
- */
+// Resolved as playAdjacentItem will resolve the swap; mpv fetches its own.
 const warmNextSubtitles = (
   core: NativePlayerCore,
   session: NativeSession,
@@ -147,8 +139,7 @@ export const buildNextEpisodePayload = (
   const settings = core.settingsRef.current;
   const autoplayWanted = settings?.autoPlayNextEpisode ?? false;
   warmNextSubtitles(core, session, next);
-  // Decided once per episode, against its projected end at 1x. The native
-  // chrome reports no touches, so only the episode count can trip it.
+  // The native chrome reports no touches, so only the episode count can trip it.
   const stillWatchingRequired =
     autoplayWanted &&
     decideStillWatchingOnce(session.item.Id ?? "", () =>

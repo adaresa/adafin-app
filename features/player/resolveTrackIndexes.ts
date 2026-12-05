@@ -7,27 +7,12 @@ import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 
-/**
- * Decide which audio/subtitle streams a playback session starts on.
- *
- * Precedence, highest first:
- *  1. What the caller explicitly asked for. The item pages resolve tracks
- *     themselves and an explicit pick must never be second-guessed.
- *  2. Offline only: the download record. A download's track set is whatever was
- *     pulled down, and only the record knows it — resolving against the server
- *     media source would hand back an index for a stream the local file does
- *     not contain (a transcoded download keeps one audio track and burns image
- *     subs in), so the session would start on a track that cannot play.
- *  3. A fresh resolution — series memory, then language preferences, then the
- *     server defaults — for callers that cannot resolve: top shelf, WebSocket
- *     Play commands, any bare playMedia({ itemId }).
- *  4. Subtitles off.
- */
+// Precedence: the caller's pick, then offline the download record (the local
+// file may lack the server source's streams), then a fresh resolution, then off.
 export function resolveTrackIndexes(params: {
   item: BaseItemDto;
   settings: Settings;
   offline: boolean;
-  /** Present for offline sessions; the pinned indexes of the local file. */
   downloaded?: DownloadedTrackIndexes | null;
   requested: {
     audioIndex?: number;
@@ -38,15 +23,11 @@ export function resolveTrackIndexes(params: {
   const { item, settings, offline, requested } = params;
   const downloaded = recordedTracks(params.downloaded);
 
-  // getDefaultPlaySettings always reads MediaSources[0], so when the caller
-  // named a different version resolve against that one — stream indexes are
-  // per-source and version 1's numbering does not apply to version 2.
+  // getDefaultPlaySettings reads MediaSources[0]; stream indexes are per source.
   const requestedSource = requested.mediaSourceId
     ? item.MediaSources?.find((s) => s.Id === requested.mediaSourceId)
     : undefined;
 
-  // Never offline: see (2) above. The download record is the authority there,
-  // and a resolution against the server source would contradict it.
   const needsResolve =
     !offline &&
     (requested.audioIndex === undefined ||

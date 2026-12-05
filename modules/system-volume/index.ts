@@ -2,7 +2,7 @@ import type { EventSubscription } from "expo-modules-core";
 import { Platform, requireNativeModule } from "expo-modules-core";
 
 export type SystemVolumeChangeEvent = {
-  /** Output volume in the 0..1 range. */
+  /** 0..1. */
   volume: number;
 };
 
@@ -18,8 +18,7 @@ type SystemVolumeNativeModule = {
   ): EventSubscription;
 };
 
-// Loaded on iOS/tvOS and Android/Android TV only. Wrapped so an unlinked module
-// degrades to "unsupported" instead of taking the whole bundle down.
+// An unlinked module degrades to unsupported instead of crashing the bundle.
 const SystemVolumeModule: SystemVolumeNativeModule | null = (() => {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
   try {
@@ -29,14 +28,10 @@ const SystemVolumeModule: SystemVolumeNativeModule | null = (() => {
   }
 })();
 
-/** False when the native module is missing, e.g. on web or an outdated build. */
 export const isSystemVolumeAvailable = (): boolean =>
   SystemVolumeModule !== null;
 
-/**
- * Current output volume in the 0..1 range. Returns 1 when unsupported, so a
- * missing module never reads as "muted".
- */
+/** 1 when unsupported, so a missing module never reads as muted. */
 export const getSystemVolume = (): number => {
   if (!SystemVolumeModule) return 1;
   try {
@@ -47,11 +42,7 @@ export const getSystemVolume = (): number => {
   }
 };
 
-/**
- * `getSystemVolume`, read off the JS thread. On iOS the read is a round trip to
- * the audio server that can take seconds, so a handler that reads the volume
- * to change it uses this one.
- */
+/** Off the JS thread: on iOS the read is an audio server round trip that can take seconds. */
 export const getSystemVolumeAsync = async (): Promise<number> => {
   if (!SystemVolumeModule) return 1;
   try {
@@ -63,9 +54,8 @@ export const getSystemVolumeAsync = async (): Promise<number> => {
 };
 
 /**
- * True on devices whose output volume the app cannot follow, typically a TV box
- * wired to an AV receiver. Always false on Apple platforms, which expose no
- * equivalent policy. Callers should fall back to the player mute when true.
+ * True where the app cannot follow the output volume (a TV box on an AV
+ * receiver); never on Apple platforms. Callers fall back to the player mute.
  */
 export const isSystemVolumeFixed = (): boolean => {
   if (!SystemVolumeModule) return true;
@@ -84,11 +74,7 @@ export const addSystemVolumeListener = (
   return SystemVolumeModule.addListener("onVolumeChange", listener);
 };
 
-/**
- * Sets the output volume, in the 0..1 range. No system indicator on Android;
- * on iOS one shows unless `hideSystemVolumeIndicator` holds it back. Does
- * nothing on tvOS, where the TV or the receiver owns the volume.
- */
+/** iOS shows the system indicator unless held back; tvOS does nothing (the TV owns the volume). */
 export const setSystemVolume = (volume: number): void => {
   if (!SystemVolumeModule) return;
   try {
@@ -111,11 +97,8 @@ const applyIndicatorHidden = (hidden: boolean) =>
   );
 
 /**
- * Keeps the system volume indicator off the screen, for a screen that shows
- * its own volume slider, until the returned function is called. The volume
- * keys still change the volume. Holds nest: the indicator comes back when the
- * last one is released, so a gesture ending does not bring it back over a
- * slider that is still on screen.
+ * Hides the system volume indicator until the returned function is called.
+ * Holds nest, so a gesture ending does not bring it back over a slider still shown.
  */
 export const hideSystemVolumeIndicator = (): (() => void) => {
   if (!SystemVolumeModule) return () => {};

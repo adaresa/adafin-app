@@ -69,7 +69,7 @@ import { perfStep } from "@/utils/perf/trace";
 import { msToTicks, ticksToSeconds } from "@/utils/time";
 import { useVideoSession } from "@/utils/videoSession";
 
-/** The route is written back every 30 s, so a remount resumes near where it left. */
+// So a remount resumes near where it left.
 const URL_UPDATE_INTERVAL = 30000;
 
 const fullScreen = {
@@ -83,23 +83,19 @@ const fullScreen = {
   alignItems: "center",
 } as const;
 
-// Spec: features/player/directPlayerPage.test.tsx. It cannot sit next to
-// this file, Expo Router turns everything under app/ into a route.
 export default function DirectPlayerPage() {
   const videoRef = useRef<MpvPlayerViewRef>(null);
   const api = useAtomValue(apiAtom);
   const { t } = useTranslation();
   const router = useRouter();
   const { settings, updateSettings } = useSettings();
-  // Where a matched alternate version starts; a cached answer will do.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
   });
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
   const [isPlaybackStopped, setIsPlaybackStopped] = useState(false);
-  // Already set when a report is built: the view keeps the onProgress it last
-  // rendered with, and a tick in flight after the stop would revive the session.
+  // A ref: the view keeps its last onProgress, and a late tick would revive the session.
   const isPlaybackStoppedRef = useRef(false);
   const markPlaybackStopped = useCallback(() => {
     isPlaybackStoppedRef.current = true;
@@ -109,8 +105,7 @@ export default function DirectPlayerPage() {
   const [isPipMode, setIsPipMode] = useState(false);
   const [isZoomedToFill, setIsZoomedToFill] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  // Already correct when a report is built; mpv stops ticking while paused,
-  // so a tick with the old value would never be corrected.
+  // A ref: mpv stops ticking while paused, so a stale value would never be corrected.
   const isPlayingRef = useRef(false);
   const setPlaying = useCallback((playing: boolean) => {
     isPlayingRef.current = playing;
@@ -127,15 +122,13 @@ export default function DirectPlayerPage() {
   >(undefined);
   const [currentSubtitleIndex, setCurrentSubtitleIndex] = useState<number>(-1);
 
-  // The device volume and the player's own mute, combined.
   const { isMuted, toggleMute, reapplyPlayerMute } = useMuteState({
     playerRef: videoRef,
   });
 
   const progress = useSharedValue(0);
-  // The stream the engine has reported a position from: until then `progress`
-  // is not a position. By identity: a refetch remounts the view, which starts
-  // over from the start position even with the same URL.
+  // Until the engine reports from this stream, `progress` is not a position. By
+  // identity: a refetch remounts the view at the start position, same URL or not.
   const livePositionStreamRef = useRef<DirectStream | null>(null);
   const isSeeking = useSharedValue(false);
   const cacheProgress = useSharedValue(0);
@@ -175,8 +168,7 @@ export default function DirectPlayerPage() {
     route,
     isPlaybackStoppedRef,
     setTracksReady,
-    // The page is reused across an in-place switch: the new item must not
-    // report at the old one's position before its playback starts.
+    // An in-place switch: the new item must not report at the old one's position.
     onNewItem: () => {
       setHasPlaybackStarted(false);
       progress.set(0);
@@ -214,10 +206,8 @@ export default function DirectPlayerPage() {
   });
 
   const initialSeekDoneRef = useRef(false);
-  // Where the loaded source started mpv, for the resume seek.
   const sourceStartRef = useRef<number | undefined>(undefined);
-  // Pinned on mount: the seek must not follow the position written back into
-  // the route. A missing one still resumes through the source's startPosition.
+  // Pinned on mount: the seek must not follow the position written into the route.
   const initialPlaybackTicksRef = useRef<number>(startTicks);
 
   // No undefined guard: with no audio index, take the media's default.
@@ -232,7 +222,6 @@ export default function DirectPlayerPage() {
     item,
     settings,
   );
-  // A long-press speed applies to the player only, never to the saved speeds.
   const speedBeforeHoldRef = useRef<number | null>(null);
 
   const handleSetPlaybackSpeed = useCallback(
@@ -264,7 +253,6 @@ export default function DirectPlayerPage() {
     await videoRef.current?.setSpeed?.(previousSpeed);
   }, []);
 
-  // A new item applies its own speed: a release must not restore the old one's.
   useEffect(() => {
     speedBeforeHoldRef.current = null;
   }, [item?.Id]);
@@ -274,7 +262,7 @@ export default function DirectPlayerPage() {
     if (initialSeekDoneRef.current) return;
     initialSeekDoneRef.current = true;
     const ticks = initialPlaybackTicksRef.current;
-    // Already started there from the source: a second seek held the first frame.
+    // A second seek to where the source already started held the first frame.
     if (needsResumeSeek(ticks, sourceStartRef.current)) {
       videoRef.current.seekTo(ticksToSeconds(ticks));
     }
@@ -289,8 +277,7 @@ export default function DirectPlayerPage() {
     };
   }, [settings?.defaultVideoOrientation, lockOrientation, unlockOrientation]);
 
-  // The item as of the last commit: the view's callbacks from before an
-  // in-place switch agree with the old route and pass a check against it.
+  // The view's callbacks from before an in-place switch pass a check against the old route.
   const currentItemIdRef = useRef(itemId);
   useEffect(() => {
     currentItemIdRef.current = itemId;
@@ -298,7 +285,6 @@ export default function DirectPlayerPage() {
 
   const togglePlay = async () => {
     lightHapticFeedback();
-    // The ref, so two taps in one render don't cancel each other.
     const wasPlaying = isPlayingRef.current;
     setPlaying(!wasPlaying);
     if (wasPlaying) {
@@ -313,14 +299,12 @@ export default function DirectPlayerPage() {
       playbackPosition: getSessionPositionTicks().toString(),
     });
     reportPlaybackStopped();
-    // A remote Stop can leave the page up: give the stream back now.
     releaseStream(stream);
     markPlaybackStopped();
-    // Before the next screen mounts: two 4K decoders OOM low-RAM devices.
+    // Two 4K decoders OOM low-RAM devices.
     videoRef.current?.destroy().catch(() => {});
     revalidateProgressCache();
     resumeInactivityTimer();
-    // The wakelock is only released on pause: leaving mid-play would keep it.
     deactivateKeepAwake();
   }, [
     videoRef,
@@ -337,8 +321,7 @@ export default function DirectPlayerPage() {
     stopRef.current = stop;
   }, [stop]);
 
-  // Stop before the screen goes, whichever way it is left. Expo Router 58 has
-  // no `beforeRemove`: the removal is held long enough to stop.
+  // Expo Router has no `beforeRemove`: the removal is held long enough to stop.
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(!leaving, ({ repeat }) => {
     stopRef.current();
@@ -346,8 +329,7 @@ export default function DirectPlayerPage() {
     repeat();
   });
 
-  // The intervals live in JS refs: a shared value written from JS reads back
-  // late, and ticks handled back to back would each see the old time.
+  // Refs: a shared value written from JS reads back late (shared-value-js-write-lands-later).
   const lastUrlUpdateTimeRef = useRef(0);
   const lastProgressReportTimeRef = useRef(0);
   const wasJustSeekingRef = useRef(false);
@@ -365,14 +347,12 @@ export default function DirectPlayerPage() {
   const onProgress = useCallback(
     async (data: { nativeEvent: MpvOnProgressEventPayload }) => {
       if (isSeeking.get() || isPlaybackStoppedRef.current) return;
-      // The previous episode's last tick after an in-place switch: written to
-      // the route or reported, it would become the next one's start.
+      // The previous item's last tick after an in-place switch would become the next one's start.
       if (!item?.Id || item.Id !== itemId || !stream) return;
       if (item.Id !== currentItemIdRef.current) return;
 
       const { position, cacheSeconds } = data.nativeEvent;
-      // A 0:00 tick before the engine has a position would move a resumed
-      // session to the start (ExoPlayer and mpv's own time-pos send one).
+      // ExoPlayer and mpv send a 0:00 tick before they have a position.
       if (
         isPlaceholderTick(position, startTicksRef.current, hasLivePosition())
       ) {
@@ -400,7 +380,6 @@ export default function DirectPlayerPage() {
         });
         lastUrlUpdateTimeRef.current = now;
       }
-      // A heartbeat, or at once after a seek: not a request (or DB write) a second.
       if (
         !justSeeked &&
         now - lastProgressReportTimeRef.current < PROGRESS_REPORT_INTERVAL
@@ -426,7 +405,6 @@ export default function DirectPlayerPage() {
     ],
   );
 
-  // A headset, a car or the notification skips what the on-screen buttons do.
   const sessionSkipSeconds = useMemo(
     () => ({
       forward: settings.forwardSkipTime,
@@ -473,7 +451,6 @@ export default function DirectPlayerPage() {
     sourceStartRef.current = videoSource?.startPosition;
   }, [videoSource?.startPosition]);
 
-  // Commands sent back to back each make a step (volumeStepper.test.ts).
   const remoteVolume = useMemo(
     () => createVolumeStepper(getSystemVolumeAsync, setSystemVolume),
     [],
@@ -482,7 +459,7 @@ export default function DirectPlayerPage() {
     if (Platform.isTV) return;
     await remoteVolume.step(0.1);
   }, [remoteVolume]);
-  // The player's mute: leaving muted must not strand the device at zero.
+  // The player's mute, not the device's: leaving muted must not strand it at zero.
   const toggleMuteCb = useCallback(async () => {
     toggleMute();
   }, [toggleMute]);
@@ -547,7 +524,6 @@ export default function DirectPlayerPage() {
   }, []);
 
   const startPictureInPicture = useCallback(async () => {
-    // Controls off first, so the window captures a clean view.
     _setShowControls(false);
     setIsPipMode(true);
     return videoRef.current?.startPictureInPicture?.();
@@ -562,8 +538,7 @@ export default function DirectPlayerPage() {
 
   const seek = useCallback(
     (position: number) => {
-      // A seek before the first position is the position: a seek to 0:00
-      // looks like the engine's own placeholder tick otherwise.
+      // Before the first position, a seek to 0:00 would look like a placeholder tick.
       if (stream && !hasLivePosition()) {
         progress.set(position);
         livePositionStreamRef.current = stream;
@@ -714,8 +689,7 @@ export default function DirectPlayerPage() {
                 source={videoSource}
                 style={{ width: "100%", height: "100%" }}
                 nowPlayingMetadata={nowPlayingMetadata}
-                // Not on TV: the remote's keys go to JS there, and an active
-                // session took Play/Pause again and undid the toggle.
+                // TV remote keys go to JS: a session took Play/Pause and undid the toggle.
                 backgroundPlayback={!Platform.isTV}
                 sessionSkipSeconds={sessionSkipSeconds}
                 liveStream={
@@ -741,9 +715,7 @@ export default function DirectPlayerPage() {
                 }}
                 onTracksReady={() => {
                   setTracksReady(true);
-                  // The first moment a native handle exists for an early mute.
                   reapplyPlayerMute();
-                  // Fires after each sidecar add; the last sees every track.
                   void applySubtitleSelection(currentSubtitleIndex);
                 }}
               />

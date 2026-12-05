@@ -251,11 +251,9 @@ const DropdownView = ({
     downloaded: downloadedItem?.userData,
   });
 
-  // Use ref to track playbackPosition without causing re-renders
   const playbackPositionRef = useRef(playbackPosition);
   playbackPositionRef.current = playbackPosition;
 
-  // Stabilize IDs to prevent unnecessary recalculations
   const itemIdRef = useRef(item.Id);
   const mediaSourceIdRef = useRef(mediaSource?.Id);
   itemIdRef.current = item.Id;
@@ -276,7 +274,6 @@ const DropdownView = ({
     [audioIndex, subtitleIndex, router],
   );
 
-  // Create stable identifiers for tracks
   const subtitleTracksKey = useMemo(
     () => subtitleTracks?.map((t) => `${t.index}-${t.name}`).join(",") ?? "",
     [subtitleTracks],
@@ -307,12 +304,10 @@ const DropdownView = ({
     [],
   );
 
-  // Transform sections into OptionGroup format
   const optionGroups = useMemo<OptionGroup[]>(() => {
     const groups: OptionGroup[] = [];
 
-    // Quality Section. A route that names no quality plays at the default
-    // one, marked as such.
+    // A route that names no quality plays at the default one, marked as such.
     if (!isOffline) {
       groups.push({
         title: t("player.menu.quality"),
@@ -329,7 +324,6 @@ const DropdownView = ({
       });
     }
 
-    // Subtitle Section
     if (subtitleTracks && subtitleTracks.length > 0) {
       groups.push({
         title: t("player.menu.subtitles"),
@@ -343,7 +337,6 @@ const DropdownView = ({
       });
     }
 
-    // Subtitle Scale Section
     groups.push({
       title: t("player.menu.subtitle_scale"),
       options: [
@@ -372,7 +365,6 @@ const DropdownView = ({
       });
     }
 
-    // Audio Section
     if (audioTracks && audioTracks.length > 0) {
       groups.push({
         title: t("player.menu.audio"),
@@ -386,7 +378,6 @@ const DropdownView = ({
       });
     }
 
-    // Speed Section
     if (setPlaybackSpeed) {
       groups.push({
         title: t("player.menu.speed"),
@@ -400,7 +391,6 @@ const DropdownView = ({
       });
     }
 
-    // Technical Info (at bottom)
     if (onToggleTechnicalInfo) {
       groups.push({
         options: [
@@ -436,11 +426,9 @@ const DropdownView = ({
     onSubtitleDelayChange,
     showTechnicalInfo,
     onToggleTechnicalInfo,
-    // Note: subtitleTracks and audioTracks are intentionally excluded
-    // because we use subtitleTracksKey and audioTracksKey for stability
+    // The tracks go by subtitleTracksKey and audioTracksKey, for stability.
   ]);
 
-  // Memoize the trigger to prevent re-renders
   const trigger = useMemo(
     () => (
       <View className='aspect-square flex flex-col rounded-xl items-center justify-center p-2'>
@@ -450,7 +438,6 @@ const DropdownView = ({
     [],
   );
 
-  // Hide on TV platforms
   if (Platform.isTV) return null;
 
   return (

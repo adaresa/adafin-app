@@ -25,7 +25,6 @@ import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import type { NativePlayerCore } from "./session";
 
-/** The native player as a SyncPlay group member: its adapter, queue display and notices. */
 export const useNativeSyncPlay = (
   core: NativePlayerCore,
   isActive: boolean,
@@ -87,8 +86,7 @@ export const useNativeSyncPlay = (
       void updateNativePlayerSyncPlay(nativeState).catch(() => {});
   }, [isActive, nativeState]);
 
-  // Dropped from the group, the player sits paused with no state to say why.
-  // Only an error that arrives while the player is up.
+  // Dropped from the group, the player sits paused with nothing to say why.
   const [noticed] = useState<{ error: string | null }>({ error: null });
   useEffect(() => {
     const error = syncPlay.error;

@@ -6,7 +6,6 @@ import type {
 } from "@/modules/mpv-player";
 import type { useSyncPlay } from "@/providers/SyncPlayProvider";
 
-/** What a queue row shows, by media id. */
 export type SyncPlayQueueDisplay = Record<
   string,
   { title: string; subtitle?: string; imageUrl?: string }
@@ -82,7 +81,6 @@ export function buildNativeSyncPlayState(
 
 type Coordinator = ReturnType<typeof useSyncPlay>;
 
-/** Swift/Compose requests change the Jellyfin group; they never mutate a solo decoder. */
 export async function dispatchNativeSyncPlayAction(
   sync: Coordinator,
   request: NativePlayerSyncPlayAction,
