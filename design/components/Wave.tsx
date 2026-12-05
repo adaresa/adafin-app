@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   type SharedValue,
   useAnimatedProps,
@@ -8,6 +9,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withRepeat,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
@@ -95,6 +97,12 @@ const RIPPLE_TURNS = 2.5;
 const RIPPLE_RISE_MS = 140;
 const RIPPLE_MS = 1300;
 const MIN_RIPPLE = 0.3;
+/** A drifting wave's arcs rise and fall this much of their height, */
+const DRIFT_LIFT = 0.22;
+/** one slow swell along the wave in this long, */
+const DRIFT_MS = 7000;
+/** and it eases into the drift over this long. */
+const DRIFT_IN_MS = 1800;
 
 /** How far past its end the page is pulled, 0 to 1. */
 const pullShare = (gap: number) => {
@@ -112,18 +120,26 @@ export const drawnShare = (gap: number, draw: number) => {
   return Math.min(draw, Math.min(Math.max(scrolled, 0), 1));
 };
 
-/** A line with the pull's lift and the ripple's turn in its arcs. */
+/** A line with the pull's lift, the ripple's turn and the drift's swell in its arcs. */
 const livePath = (
   y: number,
   first: number,
   gap: number,
   energy: number,
   turn: number,
+  sway: number,
+  drift: number,
 ) => {
   "worklet";
   const rest = 1 + PULL_LIFT * pullShare(gap);
-  const arc = (index: number) =>
-    rest + energy * RIPPLE_LIFT * Math.sin(turn - (first + index) * RIPPLE_LAG);
+  const arc = (index: number) => {
+    const lag = (first + index) * RIPPLE_LAG;
+    return (
+      rest +
+      energy * RIPPLE_LIFT * Math.sin(turn - lag) +
+      sway * DRIFT_LIFT * Math.sin(drift - lag)
+    );
+  };
   return wavePath(y, arc(0), arc(1), arc(2), arc(3));
 };
 
@@ -137,6 +153,11 @@ export interface LiveWaveProps extends WaveProps {
   endGap?: SharedValue<number>;
   /** Draws itself in when it appears, with one ripple (an empty state). */
   drawIn?: boolean;
+  /**
+   * Swells slowly along its length while true, and holds still where it is
+   * while false: give it whether its screen is in front and the app is.
+   */
+  drift?: boolean;
 }
 
 function MovingWave({
@@ -144,6 +165,7 @@ function MovingWave({
   color = tide.text3,
   endGap,
   drawIn = false,
+  drift = false,
 }: LiveWaveProps) {
   const still = useSharedValue(0);
   const far = endGap ?? still;
@@ -156,6 +178,8 @@ function MovingWave({
   const energy = useSharedValue(0);
   const turn = useSharedValue(0);
   const peakPull = useSharedValue(0);
+  const sway = useSharedValue(0);
+  const swell = useSharedValue(0);
 
   const ripple = (strength: number) => {
     "worklet";
@@ -187,6 +211,28 @@ function MovingWave({
     });
   }, []);
 
+  useEffect(() => {
+    if (!drift) {
+      cancelAnimation(swell);
+      return;
+    }
+    sway.value = withTiming(1, {
+      duration: DRIFT_IN_MS,
+      easing: Easing.inOut(Easing.quad),
+    });
+    // On from where it stopped; each round ends where the next one starts.
+    const from = swell.value % (2 * Math.PI);
+    swell.value = from;
+    swell.value = withRepeat(
+      withTiming(from + 2 * Math.PI, {
+        duration: DRIFT_MS,
+        easing: Easing.linear,
+      }),
+      -1,
+    );
+    return () => cancelAnimation(swell);
+  }, [drift, sway, swell]);
+
   useAnimatedReaction(
     () => gap.value,
     (now, before) => {
@@ -212,10 +258,26 @@ function MovingWave({
   // Each reads its shared values itself: Reanimated follows only the ones a
   // style or props worklet names, not those a helper it calls reads.
   const front = useAnimatedProps(() => ({
-    d: livePath(FRONT_Y, 0, gap.value, energy.value, turn.value),
+    d: livePath(
+      FRONT_Y,
+      0,
+      gap.value,
+      energy.value,
+      turn.value,
+      sway.value,
+      swell.value,
+    ),
   }));
   const back = useAnimatedProps(() => ({
-    d: livePath(BACK_Y, 1, gap.value, energy.value, turn.value),
+    d: livePath(
+      BACK_Y,
+      1,
+      gap.value,
+      energy.value,
+      turn.value,
+      sway.value,
+      swell.value,
+    ),
   }));
   const stretch = useAnimatedStyle(() => ({
     transform: [{ scaleX: 1 + PULL_STRETCH * pullShare(gap.value) }],

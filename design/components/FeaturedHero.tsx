@@ -1,7 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import type { CardImage, MediaKind } from "@/utils/media/cardModel";
@@ -14,7 +13,7 @@ import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
 import { GlassScene } from "./GlassScene";
 import { KindMarker } from "./KindMarker";
-import { PAGE_DOTS_HEIGHT, PageDots } from "./PageDots";
+import { PAGE_DOTS_HEIGHT, PageDots, type PageDotsProps } from "./PageDots";
 import type { TideIconName } from "./TideIcon";
 import { TideText } from "./TideText";
 
@@ -28,6 +27,8 @@ export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const TITLE_LINES = 2;
 const BOTTOM_INSET = 22;
 const DOTS_GAP = 18;
+/** How far above the hero's bottom edge the artwork stops. */
+const ARTWORK_CLEARANCE = 2;
 
 /** The fade from the artwork into the page: a light scrim under the status bar, clear in the middle, bg under the text. */
 const FADE = {
@@ -53,6 +54,8 @@ export interface FeaturedHeroProps {
     icon: TideIconName;
     accessibilityLabel: string;
     onPress?: () => void;
+    /** Its icon says a state it changes, and pops in when it does. */
+    pop?: boolean;
   };
   onPress?: () => void;
   /**
@@ -104,7 +107,7 @@ export function FeaturedHero({
               placeholder={
                 image.blurhash ? { blurhash: image.blurhash } : undefined
               }
-              style={StyleSheet.absoluteFill}
+              style={styles.artwork}
               contentFit='cover'
               contentPosition='top'
               cachePolicy='memory-disk'
@@ -155,6 +158,7 @@ export function FeaturedHero({
               icon={secondaryAction.icon}
               accessibilityLabel={secondaryAction.accessibilityLabel}
               onPress={secondaryAction.onPress}
+              pop={secondaryAction.pop}
               size={50}
             />
           ) : null}
@@ -168,13 +172,12 @@ export function FeaturedHero({
  * A pager's dots, drawn once over its pages where `paged` left room, so they
  * stay put while the pages slide.
  */
-export function FeaturedHeroDots(props: {
-  count: number;
-  position: SharedValue<number>;
-  index: number;
-}) {
+export function FeaturedHeroDots(props: PageDotsProps) {
   return (
-    <View style={styles.dots} pointerEvents='none'>
+    <View
+      style={styles.dots}
+      pointerEvents={props.onSelect ? "box-none" : "none"}
+    >
       <PageDots {...props} />
     </View>
   );
@@ -182,6 +185,16 @@ export function FeaturedHeroDots(props: {
 
 const styles = StyleSheet.create({
   hero: { flex: 0, width: "100%", backgroundColor: tide.bg },
+  // It stops short of the bottom edge, where the fade is the page's own
+  // colour: an edge that falls between two pixels (mid-scroll, under a pull
+  // to refresh) would otherwise blend the artwork into a thin light line.
+  artwork: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: ARTWORK_CLEARANCE,
+  },
   top: { position: "absolute", top: 0, left: 0, right: 0 },
   bottom: {
     position: "absolute",

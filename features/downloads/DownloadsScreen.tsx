@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,6 +35,7 @@ import {
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
+import { useAppActive } from "@/hooks/useAppActive";
 import useRouter from "@/hooks/useAppRouter";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
@@ -272,6 +274,8 @@ export function DownloadsScreen() {
   const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
   const [editing, setEditing] = useState(false);
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(() => queueRows(hub.jobs), [hub.jobs]);
@@ -513,6 +517,8 @@ export function DownloadsScreen() {
             <EmptyState
               title={t("adafin.hub.empty_title")}
               message={t("adafin.hub.empty_message")}
+              // A calm swell while someone is looking at it.
+              drift={focused && appActive}
             />
           ) : (
             <View style={[styles.grid, { gap: grid.gap }]}>

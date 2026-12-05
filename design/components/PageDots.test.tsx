@@ -28,6 +28,16 @@ describe("A pager's dots", () => {
     expect(pageDotFill(3.3, 3, 4)).toBe(1);
   });
 
+  test("a pager that loops shares the pill between the last dot and the first as it goes round", () => {
+    // Half way from the last page on to the first, and back from the first.
+    for (const position of [3.5, -0.5]) {
+      expect(pageDotFill(position, 3, 4, true)).toBeCloseTo(0.5);
+      expect(pageDotFill(position, 0, 4, true)).toBeCloseTo(0.5);
+      expect(pageDotFill(position, 1, 4, true)).toBe(0);
+    }
+    expect(pageDotFill(4, 0, 4, true)).toBe(1);
+  });
+
   test("reads as the page out of the count", async () => {
     await render(
       <PageDots count={4} index={2} position={makeSharedValue(2) as never} />,

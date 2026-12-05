@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { Text } from "react-native";
 import type { HeroModel } from "./cards";
 import { HomeHero } from "./HomeHero";
@@ -61,6 +66,10 @@ const renderHero = (pages: HeroModel[]) =>
     </QueryClientProvider>,
   );
 
+// Copies of the end pages are drawn for the loop, hidden from screen readers.
+const shown = { includeHiddenElements: false };
+const drawn = { includeHiddenElements: true };
+
 describe("The paging hero", () => {
   // The header and the dots used to be drawn by every page, so they slid
   // away with the artwork on a swipe.
@@ -68,7 +77,7 @@ describe("The paging hero", () => {
     await renderHero([page("First"), page("Second")]);
 
     const pages = screen.getByLabelText("adafin.home.featured");
-    expect(within(pages).getByText("First")).toBeTruthy();
+    expect(within(pages).getByText("First", shown)).toBeTruthy();
     expect(within(pages).queryByText("Header")).toBeNull();
     expect(screen.getAllByText("Header")).toHaveLength(1);
   });
@@ -77,13 +86,43 @@ describe("The paging hero", () => {
     await renderHero([page("First"), page("Second")]);
 
     const pages = screen.getByLabelText("adafin.home.featured");
-    expect(within(pages).queryByLabelText("1 / 2")).toBeNull();
-    expect(screen.getAllByLabelText("1 / 2")).toHaveLength(1);
+    expect(
+      within(pages).queryByLabelText("adafin.home.featured_page"),
+    ).toBeNull();
+    const dots = screen.getAllByLabelText("adafin.home.featured_page");
+    expect(dots).toHaveLength(1);
+    expect(dots[0].props.accessibilityValue).toEqual({ text: "1 / 2" });
   });
 
-  test("has no dots with a single page", async () => {
+  test("loops: an end page is drawn again past the other end, unseen by a screen reader", async () => {
+    await renderHero([page("First"), page("Second"), page("Third")]);
+
+    expect(screen.getAllByText("First", drawn)).toHaveLength(2);
+    expect(screen.getAllByText("Second", drawn)).toHaveLength(1);
+    for (const title of ["First", "Second", "Third"]) {
+      expect(screen.getAllByText(title, shown)).toHaveLength(1);
+    }
+  });
+
+  test("a screen reader steps through the pages on the dots", async () => {
+    await renderHero([page("First"), page("Second"), page("Third")]);
+    const dots = screen.getByLabelText("adafin.home.featured_page");
+
+    await fireEvent(dots, "accessibilityAction", {
+      nativeEvent: { actionName: "decrement" },
+    });
+    expect(dots.props.accessibilityValue).toEqual({ text: "3 / 3" });
+
+    await fireEvent(dots, "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    expect(dots.props.accessibilityValue).toEqual({ text: "1 / 3" });
+  });
+
+  test("has no dots and no copies with a single page", async () => {
     await renderHero([page("Only")]);
 
-    expect(screen.queryByLabelText("1 / 1")).toBeNull();
+    expect(screen.queryByLabelText("adafin.home.featured_page")).toBeNull();
+    expect(screen.getAllByText("Only")).toHaveLength(1);
   });
 });
