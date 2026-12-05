@@ -83,10 +83,7 @@ fun TvTransportBar(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Focusable Progress Bar Row. The tv-material3 Surface clips its
-        // children to the focus shape (graphicsLayer clip + Offscreen
-        // compositing), so the floating trickplay card renders as a sibling
-        // of the Surface in this wrapper instead of inside it.
+        // The tv-material3 Surface clips its children, so the trickplay card is its sibling.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val barWidthPx = constraints.maxWidth.toFloat()
 
@@ -98,10 +95,7 @@ fun TvTransportBar(
                 },
                 enabled = isFocusable,
                 shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
-                // No focus zoom: the default focusedScale of 1.1 makes the
-                // whole bar rescale when scrubbing starts (focus is evicted
-                // as the Surface disables). Focus is shown by border + track
-                // thickness instead.
+                // No focus zoom: the bar would rescale when scrubbing takes its focus.
                 scale = ClickableSurfaceDefaults.scale(
                     scale = 1f,
                     focusedScale = 1f,
@@ -158,7 +152,6 @@ fun TvTransportBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Play/Pause/Scrub Glyph
                     val glyph = when {
                         isScrubbing -> Icons.Filled.FastRewind
                         viewModel.isPlaying -> Icons.Filled.PlayArrow
@@ -171,7 +164,6 @@ fun TvTransportBar(
                         modifier = Modifier.size(24.dp)
                     )
 
-                    // Track and Chapter Ticks
                     BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
@@ -183,7 +175,6 @@ fun TvTransportBar(
                             ((viewModel.displayPosition + viewModel.cacheSeconds) / duration).coerceIn(0.0, 1.0).toFloat()
                         } else 0f
 
-                        // Background track
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -191,7 +182,6 @@ fun TvTransportBar(
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.25f))
                         ) {
-                            // Buffered track
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(bufferedFraction)
@@ -200,7 +190,6 @@ fun TvTransportBar(
                                     .background(Color.White.copy(alpha = 0.45f))
                             )
 
-                            // Played track
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(playedFraction)
@@ -209,7 +198,6 @@ fun TvTransportBar(
                                     .background(Color.White)
                             )
 
-                            // Chapter tick marks
                             if (duration > 0) {
                                 viewModel.chapters.forEach { chapter ->
                                     if (chapter.startSec > 0) {
@@ -231,17 +219,13 @@ fun TvTransportBar(
                 }
             }
 
-            // Floating trickplay card above the scrub position. Also shown
-            // during the seek-feedback flash (hidden-chrome left/right skips),
-            // where `position` is the freshly sought displayPosition.
+            // Also during the seek-feedback flash of a hidden-chrome skip.
             if (
                 (isScrubbing || viewModel.seekFeedbackVisible) &&
                 viewModel.trickplay?.isAvailable == true
             ) {
                 val density = LocalDensity.current
-                // Track geometry inside the Surface row: 4.dp row padding +
-                // 24.dp glyph + 16.dp spacing to the left of the track, 4.dp
-                // to its right (the time-labels row hardcodes the same 44.dp).
+                // 4.dp padding + 24.dp glyph + 16.dp spacing left of the track, 4.dp right of it.
                 val trackStartPx = with(density) { 44.dp.toPx() }
                 val trackEndPx = barWidthPx - with(density) { 4.dp.toPx() }
                 val trackSpanPx = max(0f, trackEndPx - trackStartPx)
@@ -252,9 +236,7 @@ fun TvTransportBar(
                 val cardLeftPx = (thumbCenterPx - cardWidthPx / 2f)
                     .coerceIn(trackStartPx, max(trackStartPx, trackEndPx - cardWidthPx))
 
-                // Measure the card unconstrained but report zero size — the
-                // floating card must never inflate the bar's own layout box,
-                // or the whole bar jumps up by the poster height on scrub.
+                // Zero size reported, or the bar jumps up by the card's height on scrub.
                 Box(
                     modifier = Modifier.layout { measurable, _ ->
                         val placeable = measurable.measure(Constraints())
@@ -272,7 +254,6 @@ fun TvTransportBar(
             }
         }
 
-        // 2. Time Labels Row (Elapsed + Chapter name left, Remaining + Ends at right)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -280,7 +261,6 @@ fun TvTransportBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
-            // Left: Elapsed time + chapter name
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
                     text = formatTimeSec(position),
@@ -302,7 +282,6 @@ fun TvTransportBar(
                 }
             }
 
-            // Right: -Remaining time + Ends at HH:mm
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "-${formatTimeSec(remaining)}",

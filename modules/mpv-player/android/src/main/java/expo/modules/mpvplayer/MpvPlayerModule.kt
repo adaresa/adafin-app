@@ -11,37 +11,27 @@ class MpvPlayerModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("MpvPlayer")
 
-        // Defines event names that the module can send to JavaScript.
         Events("onChange")
 
-        // Defines a JavaScript synchronous function that runs the native code on the JavaScript thread.
         Function("hello") {
             "Hello from MPV Player! 👋"
         }
 
-        // Defines a JavaScript function that always returns a Promise and whose native code
-        // is by default dispatched on the different thread than the JavaScript runtime runs on.
         AsyncFunction("setValueAsync") { value: String ->
             sendEvent("onChange", mapOf("value" to value))
         }
 
-        // mpv decodes AV1 on any Android device (dav1d in software), so direct play never
-        // needs this. It decides whether Jellyfin may transcode *to* AV1: mpv only hands
-        // AV1 to MediaCodec (hwdec-codecs includes av1) when a hardware decoder exists,
-        // otherwise every transcoded frame would be decoded on the CPU.
+        // Whether Jellyfin may transcode *to* AV1: without a hardware decoder mpv decodes it on the CPU.
         Function("supportsAv1HardwareDecode") {
             hasHardwareAv1Decoder()
         }
 
-        // Enables the module to be used as a native view.
         View(MpvPlayerView::class) {
-            // All video load options are passed via a single "source" prop
             Prop("source") { view: MpvPlayerView, source: Map<String, Any?>? ->
                 if (source == null) return@Prop
                 
                 val urlString = source["url"] as? String ?: return@Prop
 
-                // Parse cache config if provided (mirrors iOS)
                 @Suppress("UNCHECKED_CAST")
                 val cacheConfig = source["cacheConfig"] as? Map<String, Any?>
 
@@ -65,16 +55,12 @@ class MpvPlayerModule : Module() {
                 view.loadVideo(config)
             }
 
-            // Now Playing metadata for the media notification and lock screen.
-            // Typed loosely on purpose: the metadata carries nested values
-            // (artworkHeaders), and a Map<String, String> signature makes Expo
-            // reject the whole prop rather than ignore what it can't convert.
+            // Typed loosely: Expo rejects the whole prop when a nested value (artworkHeaders) does not convert.
             Prop("nowPlayingMetadata") { view: MpvPlayerView, metadata: Map<String, Any?>? ->
                 view.setNowPlayingMetadata(metadata)
             }
 
-            // The media session and the media playback service, for the player
-            // screen only (MpvPlayerView.setBackgroundPlayback).
+            // The media session and service, for the player screen only.
             Prop("backgroundPlayback") { view: MpvPlayerView, enabled: Boolean? ->
                 view.setBackgroundPlayback(enabled == true)
             }
@@ -92,66 +78,51 @@ class MpvPlayerModule : Module() {
                 )
             }
 
-            // Async function to play video
             AsyncFunction("play") { view: MpvPlayerView ->
                 view.play()
             }
 
-            // Async function to pause video
             AsyncFunction("pause") { view: MpvPlayerView ->
                 view.pause()
             }
 
-            // Stop playback, release the MediaCodec decoder + demuxer and
-            // destroy the native mpv handle, on a background thread (see
-            // MPVLib / MpvPlayerView.destroy docs). Call before navigating
-            // away from the player screen to avoid OOM during screen
-            // transitions on low-RAM devices.
+            // Releases the decoder and the mpv handle off main; call before leaving the player screen.
             AsyncFunction("destroy") { view: MpvPlayerView ->
                 view.destroy()
             }
 
-            // Async function to seek to position
             AsyncFunction("seekTo") { view: MpvPlayerView, position: Double ->
                 view.seekTo(position)
             }
 
-            // Async function to seek by offset
             AsyncFunction("seekBy") { view: MpvPlayerView, offset: Double ->
                 view.seekBy(offset)
             }
 
-            // Async function to set playback speed
             AsyncFunction("setSpeed") { view: MpvPlayerView, speed: Double ->
                 view.setSpeed(speed)
             }
 
-            // Async function to mute the player without touching device volume
             AsyncFunction("setMute") { view: MpvPlayerView, muted: Boolean ->
                 view.setMute(muted)
             }
 
-            // Function to get current speed
             AsyncFunction("getSpeed") { view: MpvPlayerView ->
                 view.getSpeed()
             }
 
-            // Function to check if paused
             AsyncFunction("isPaused") { view: MpvPlayerView ->
                 view.isPaused()
             }
 
-            // Function to get current position
             AsyncFunction("getCurrentPosition") { view: MpvPlayerView ->
                 view.getCurrentPosition()
             }
 
-            // Function to get duration
             AsyncFunction("getDuration") { view: MpvPlayerView ->
                 view.getDuration()
             }
 
-            // Picture in Picture functions
             AsyncFunction("startPictureInPicture") { view: MpvPlayerView ->
                 view.startPictureInPicture()
             }
@@ -168,7 +139,6 @@ class MpvPlayerModule : Module() {
                 view.isPictureInPictureActive()
             }
 
-            // Subtitle functions
             AsyncFunction("getSubtitleTracks") { view: MpvPlayerView ->
                 view.getSubtitleTracks()
             }
@@ -189,7 +159,6 @@ class MpvPlayerModule : Module() {
                 view.addSubtitleFile(url, select)
             }
 
-            // Subtitle positioning functions
             AsyncFunction("setSubtitlePosition") { view: MpvPlayerView, position: Int ->
                 view.setSubtitlePosition(position)
             }
@@ -234,7 +203,6 @@ class MpvPlayerModule : Module() {
                 view.setSubtitleAssOverride(mode)
             }
 
-            // Audio track functions
             AsyncFunction("getAudioTracks") { view: MpvPlayerView ->
                 view.getAudioTracks()
             }
@@ -247,7 +215,6 @@ class MpvPlayerModule : Module() {
                 view.getCurrentAudioTrack()
             }
 
-            // Video scaling functions
             AsyncFunction("setZoomedToFill") { view: MpvPlayerView, zoomed: Boolean ->
                 view.setZoomedToFill(zoomed)
             }
@@ -256,12 +223,10 @@ class MpvPlayerModule : Module() {
                 view.isZoomedToFill()
             }
 
-            // Technical info function
             AsyncFunction("getTechnicalInfo") { view: MpvPlayerView ->
                 view.getTechnicalInfo()
             }
 
-            // Defines events that the view can send to JavaScript
             Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
         }
     }

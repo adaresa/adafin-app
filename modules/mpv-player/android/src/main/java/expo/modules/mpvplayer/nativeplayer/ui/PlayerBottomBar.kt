@@ -63,7 +63,6 @@ fun PlayerBottomBar(
     val progress = if (duration > 0) (position / duration).coerceIn(0.0, 1.0) else 0.0
     val cacheProgress = if (duration > 0) ((position + viewModel.cacheSeconds) / duration).coerceIn(0.0, 1.0) else 0.0
 
-    // Find current chapter
     val currentChapter = viewModel.chapters.lastOrNull { position >= it.startSec }
 
     Column(
@@ -71,7 +70,6 @@ fun PlayerBottomBar(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Chapter name on the left above the scrubber
         currentChapter?.name?.let { chName ->
             Text(
                 text = chName,
@@ -84,7 +82,6 @@ fun PlayerBottomBar(
             )
         }
 
-        // Scrubber with time labels
         ScrubberBar(
             viewModel = viewModel,
             progress = progress,
@@ -95,12 +92,10 @@ fun PlayerBottomBar(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Time labels & ends-at
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Elapsed
             Text(
                 text = formatTimeSec(position),
                 color = Color.White,
@@ -110,7 +105,6 @@ fun PlayerBottomBar(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Duration & Ends at
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -162,13 +156,11 @@ private fun ScrubberBar(
     ) {
         val totalWidthPx = constraints.maxWidth.toFloat()
 
-        // Trickplay Preview Bubble (above scrubber)
         if (viewModel.isScrubbing && previewThumbnail != null) {
             val density = LocalDensity.current
             val thumbX = (progress * totalWidthPx).toFloat()
 
-            // Width follows the trickplay thumbnail's own aspect (iOS parity),
-            // so 4:3 and 2.39:1 sources aren't cropped into a 16:9 box.
+            // The thumbnail's own aspect, so 4:3 and 2.39:1 are not cropped to 16:9.
             val bubbleHeight = 84.dp
             val thumbAspect = (viewModel.trickplay?.aspectRatio ?: (16.0 / 9.0))
                 .takeIf { it.isFinite() && it > 0.0 }
@@ -186,9 +178,7 @@ private fun ScrubberBar(
                         val offsetYPx = -(bubbleHeightPx / 2f + with(density) { 18.dp.toPx() + 8.dp.toPx() })
                         IntOffset(offsetXPx.roundToInt(), offsetYPx.roundToInt())
                     }
-                    // requiredSize, not size: the bubble is drawn outside this
-                    // 36dp-tall BoxWithConstraints, and size() coerces into the
-                    // incoming constraints — which squashed it to 36dp tall.
+                    // requiredSize: size() coerced the bubble into this 36dp-tall box.
                     .requiredSize(bubbleWidth, bubbleHeight)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF1E1E1E))
@@ -203,7 +193,6 @@ private fun ScrubberBar(
                     )
                 }
 
-                // Bottom gradient scrim for text readability
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -216,7 +205,6 @@ private fun ScrubberBar(
                         )
                 )
 
-                // Chapter & Time Overlay in bottom-left
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -241,7 +229,6 @@ private fun ScrubberBar(
             }
         }
 
-        // Scrubber Track
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -281,7 +268,6 @@ private fun ScrubberBar(
                     )
                 }
         ) {
-            // Buffer bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth(cacheProgress.toFloat())
@@ -289,7 +275,6 @@ private fun ScrubberBar(
                     .background(PlayerBufferTrack)
             )
 
-            // Progress bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth(progress.toFloat())
@@ -297,7 +282,6 @@ private fun ScrubberBar(
                     .background(PlayerProgressTrack)
             )
 
-            // Chapter ticks
             if (duration > 0) {
                 viewModel.chapters.forEach { ch ->
                     val chFraction = (ch.startSec / duration).coerceIn(0.0, 1.0).toFloat()
@@ -314,7 +298,6 @@ private fun ScrubberBar(
             }
         }
 
-        // Thumb indicator
         val thumbRadius = if (viewModel.isScrubbing) 8.dp else 6.dp
         val density = LocalDensity.current
         val thumbRadiusPx = with(density) { thumbRadius.toPx() }

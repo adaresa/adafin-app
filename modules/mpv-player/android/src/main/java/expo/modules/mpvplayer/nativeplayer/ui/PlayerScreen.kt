@@ -35,17 +35,14 @@ fun PlayerScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isCompact = maxWidth < 500.dp
 
-        // Layer 1: Gesture plane (full screen touch and gesture handling)
         GesturePlane(viewModel = viewModel)
 
-        // Layer 2: Gradient scrims
         AnimatedVisibility(
             visible = viewModel.controlsVisible,
             enter = fadeIn(),
             exit = fadeOut()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Top scrim
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -58,7 +55,6 @@ fun PlayerScreen(
                         )
                 )
 
-                // Bottom scrim
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -73,7 +69,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 3: Controls (Top Bar, Center Controls, Bottom Bar)
         AnimatedVisibility(
             visible = viewModel.controlsVisible,
             enter = fadeIn(),
@@ -112,7 +107,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 4: Buffering Spinner (shown when controls are hidden)
         if (viewModel.isBuffering && !viewModel.isScrubbing && viewModel.errorMessage == null && !viewModel.controlsVisible) {
             Box(
                 modifier = Modifier
@@ -130,7 +124,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 5: Edge Sliders (Brightness left, Volume right)
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -159,7 +152,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 6: Action Pills (Skip Segment, Next Episode Countdown)
         if (!viewModel.controlsLocked) {
             Box(
                 modifier = Modifier
@@ -167,8 +159,7 @@ fun PlayerScreen(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
-                    // Clears the bottom bar, which carries a chapter label and
-                    // an ends-at line above the scrubber (iOS parity).
+                    // Clears the bottom bar's chapter label and ends-at line.
                     .padding(end = 24.dp, bottom = if (viewModel.controlsVisible) 124.dp else 32.dp),
                 contentAlignment = Alignment.BottomEnd
             ) {
@@ -181,8 +172,7 @@ fun PlayerScreen(
                         remaining = countdown
                     )
                 } else {
-                    // A type set to "auto" gets no pill: the user asked for it
-                    // to be handled for them, and the notice explains the jump.
+                    // A type set to "auto" gets no pill; the notice explains the jump.
                     viewModel.activeSegment
                         ?.takeIf { it.skipMode != "auto" }
                         ?.let { segment ->
@@ -192,7 +182,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 6b: "… skipped" notice, top centre
         viewModel.skippedSegmentNotice?.let { notice ->
             Box(
                 modifier = Modifier
@@ -207,7 +196,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 7: 2x Hold-Speed Pill
         if (viewModel.isHoldSpeedActive) {
             Box(
                 modifier = Modifier
@@ -222,7 +210,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 8: Double-Tap Seek Feedback Pill
         viewModel.doubleTapSeekForward?.let { forward ->
             Box(
                 modifier = Modifier
@@ -240,8 +227,7 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 9: Unlock Controls Pill (in lock mode) — top edge, same slot as
-        // the 2× pill above (iOS PlayerControlsRootView parity).
+        // Lock mode's unlock pill, in the 2x pill's slot.
         if (viewModel.controlsLocked && viewModel.unlockButtonRevealed) {
             Box(
                 modifier = Modifier
@@ -256,7 +242,6 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 10: Technical Info Overlay
         if (viewModel.showTechnicalInfo && viewModel.capabilities.technicalInfo) {
             Box(
                 modifier = Modifier
@@ -272,12 +257,10 @@ fun PlayerScreen(
             }
         }
 
-        // Layer 11: Still Watching Overlay
         if (viewModel.showStillWatching) {
             StillWatchingOverlay(viewModel = viewModel)
         }
 
-        // Layer 12: Sheets (Episode List & Subtitle Search)
         if (viewModel.showEpisodeList) {
             EpisodeListSheet(
                 viewModel = viewModel,

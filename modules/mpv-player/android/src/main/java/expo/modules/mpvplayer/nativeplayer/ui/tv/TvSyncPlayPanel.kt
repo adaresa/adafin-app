@@ -59,22 +59,13 @@ private val RepeatModes = listOf("RepeatNone", "RepeatAll", "RepeatOne")
 private const val FOCUS_DELAY_MS = 60L
 private const val REPEAT_ROW = "option:repeat"
 
-/**
- * The group's queue and modes in the TV player: the Apple TV panel
- * (TVSyncPlayPanel.swift) for a DPAD. The queue on the left, the modes and
- * the group on the right. An entry opens its own page of actions, since a
- * remote can neither drag nor swipe. Presses are requests to the shared
- * Jellyfin coordinator in JS; nothing here changes the decoder.
- */
+/** The group's queue and modes for a DPAD, as TVSyncPlayPanel.swift. Presses are requests to JS. */
 @Composable
 fun TvSyncPlayPanel(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     val state = viewModel.syncPlay ?: return
     fun label(key: String, fallback: String) = viewModel.syncStr(key, fallback)
-    // Nothing here is ever disabled: a disabled row hands its focus to a
-    // neighbour, and the state under these rows changes on every request,
-    // often because of the row's own press. What cannot act dims and ignores
-    // the press. The answer is whether the request went out, so a page
-    // that closes on its own press stays up for one that was ignored.
+    // Never disabled, which would hand the focus away: a row that cannot act dims and ignores the
+    // press. Returns whether the request went out.
     fun action(name: String, vararg details: Pair<String, Any?>): Boolean {
         val current = viewModel.syncPlay ?: return false
         if (!syncPlayQueueActionAllowed(current.connected || name == "leave", current.busy)) return false
@@ -83,8 +74,7 @@ fun TvSyncPlayPanel(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     }
 
     val menuEntry = state.playlist.firstOrNull { it.playlistItemId == viewModel.syncPlayEntryMenu }
-    // The row that takes focus next: the playing entry when the panel opens,
-    // the entry whose page was just left, a neighbour of a removed one.
+    // The playing entry on open, the entry whose page was left, a neighbour of a removed one.
     var focusTarget by remember {
         mutableStateOf<String?>(
             (state.playlist.firstOrNull { it.playlistItemId == state.currentPlaylistItemId }
@@ -99,8 +89,7 @@ fun TvSyncPlayPanel(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            // A modal moment, as the subtitle search: the video dims so the
-            // panel reads as the only interactive surface.
+            // Modal, as the subtitle search.
             .background(Color.Black.copy(alpha = 0.7f))
             .semantics { testTagsAsResourceId = true }
             .testTag("syncplay-native-queue"),
@@ -108,7 +97,6 @@ fun TvSyncPlayPanel(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     ) {
         Column(
             modifier = Modifier
-                // Sized so the right column shows all of its rows at once.
                 .size(width = 1040.dp, height = 620.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF1A1A1A))
@@ -200,7 +188,6 @@ private fun Queue(
 ) {
     val targetIndex = state.playlist.indexOfFirst { it.playlistItemId == focusTarget }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex.coerceAtLeast(0))
-    // A row can only take focus once it is composed.
     LaunchedEffect(focusTarget) {
         if (targetIndex >= 0) listState.scrollToItem(targetIndex)
     }
@@ -219,7 +206,6 @@ private fun Queue(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            // Room for the focused row's scale at the edges of the list.
             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)
         ) {
             itemsIndexed(state.playlist, key = { _, item -> item.playlistItemId }) { index, item ->
@@ -229,7 +215,6 @@ private fun Queue(
                 LaunchedEffect(focusTarget) {
                     if (focusTarget == id) {
                         delay(FOCUS_DELAY_MS)
-                        // Throws when the row is not attached yet.
                         if (runCatching { requester.requestFocus() }.isSuccess) onFocused()
                     }
                 }
@@ -253,8 +238,7 @@ private fun Queue(
                     },
                     trailingContent = if (current) {
                         {
-                            // Follows the row's focus state: white on the dark
-                            // row, black on the focused one.
+                            // White on the dark row, black on the focused one.
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Filled.PlayArrow, contentDescription = null,
@@ -311,8 +295,7 @@ private fun Options(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)
         ) {
-            // A remote has nothing to flick and no menu worth opening for
-            // three values: a press steps to the next one.
+            // A press steps to the next of the three values.
             item(key = "repeat") {
                 OptionRow(
                     label("repeat", "Repeat"), repeatName(state.repeatMode), "syncplay-native-repeat",
@@ -351,8 +334,7 @@ private fun Options(
                     state.connected, destructive = true
                 ) { send("stop") }
             }
-            // Leaving works without the server: it is what a member who lost
-            // it wants to do.
+            // Works without the server: a member who lost it wants to leave.
             item(key = "leave") {
                 OptionRow(
                     label("leave", "Leave group"), null, "syncplay-native-leave",
@@ -363,7 +345,6 @@ private fun Options(
     }
 }
 
-/** What an entry can do, on a page of its own: the Apple TV row's menu. */
 @Composable
 private fun EntryPage(
     entry: SyncPlayPlaylistItemRecord,
@@ -404,8 +385,7 @@ private fun EntryPage(
             label("play_now", "Play now"), null, "syncplay-native-entry-play", connected,
             modifier = Modifier.focusRequester(first), onClick = onPlay
         )
-        // A move keeps the page open: an entry usually travels more than
-        // one place.
+        // A move keeps the page open: an entry usually travels more than one place.
         OptionRow(label("move_up", "Move up"), null, "syncplay-native-entry-up", connected && index > 0) {
             if (index > 0) onMove(index - 1)
         }

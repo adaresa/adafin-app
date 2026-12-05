@@ -24,9 +24,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
-// tv-material3's Icon, not compose.material3's: the TV IconButton feeds its
-// content color through the TV library's LocalContentColor, which the mobile
-// Icon never reads (it defaults to black).
+// tv-material3's Icon: the mobile one never reads the TV LocalContentColor and draws black.
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -119,9 +117,7 @@ fun TvControlsRow(
         TvControl.entries.associateWith { FocusRequester() }
     }
 
-    // Fires on mount (tick 0) and again whenever the view model asks for a
-    // focus restore — e.g. after a focused overlay/button unmounted and left
-    // the Compose tree without any focused node.
+    // On mount and on each focus restore the view model asks for.
     LaunchedEffect(viewModel.tvControlsFocusRestoreTick) {
         delay(40L)
         runCatching {
@@ -129,17 +125,14 @@ fun TvControlsRow(
         }
     }
 
-    // The skip button can vanish while focused (clicked, or the segment
-    // expired under the user) — put focus back on a control that exists.
+    // The skip button can vanish while focused.
     LaunchedEffect(activeSegment) {
         if (activeSegment == null && lastFocused == TvControl.SKIP_SEGMENT) {
             viewModel.restoreTvControlsFocus()
         }
     }
 
-    // Previous and Next follow the group's queue, the queue button and the
-    // speed button follow membership. One of them unmounting under the focus
-    // (Next pressed on the second to last item) leaves the remote dead.
+    // Group controls that unmount under the focus leave the remote dead.
     LaunchedEffect(showPrevious, showNext, viewModel.syncPlayActive) {
         if (viewModel.controlsVisible && lastFocused != null && !isAvailable(lastFocused)) {
             viewModel.restoreTvControlsFocus()
@@ -151,7 +144,6 @@ fun TvControlsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // --- Left Transport Cluster ---
         if (showPrevious) {
             TvIconButton(
                 control = TvControl.PREV_EPISODE,
@@ -235,12 +227,7 @@ fun TvControlsRow(
             )
         }
 
-        // Grouped with the transport controls rather than the track selectors:
-        // it acts on playback, and the audio-track button on the right already
-        // carries a speaker icon. On a TV the output volume belongs to the
-        // display or the receiver over HDMI-CEC, so the app never sees it —
-        // this mutes mpv itself, which is also what drives the automatic
-        // subtitles.
+        // Mutes mpv: on a TV the output volume belongs to the display or receiver.
         TvIconButton(
             control = TvControl.MUTE,
             icon = if (viewModel.isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
@@ -284,7 +271,6 @@ fun TvControlsRow(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // --- Right Options Cluster ---
         if (viewModel.syncPlayActive) {
             TvIconButton(
                 control = TvControl.SYNCPLAY_QUEUE,
@@ -389,7 +375,6 @@ private fun TvIconButton(
     }
 }
 
-/** The round control with any glyph; the content reads its focus colour from LocalContentColor. */
 @Composable
 private fun TvIconButton(
     control: TvControl,

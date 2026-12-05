@@ -10,23 +10,10 @@ import android.util.Log
 import android.view.Surface
 
 /**
- * A surface nobody sees, for mpv to render into while the real one is gone
- * (screen locked, app in the background, the PiP window torn down by a lock).
- *
- * Without a surface mpv's VO fails to reinitialize, the core drops the video
- * track ("Video: no video"), and every track change is followed by a refresh
- * seek to the current position. In a file with no usable seek index (seen with
- * downloaded MKVs) that seek restarts at byte 0 and decodes forward to the
- * position: at 2h22 into a podcast that was ~20 s of silence on every lock
- * and another stall on unlock, the "loading forever" on the lock screen and in
- * PiP. Keeping a surface attached keeps the VO and the track, so there is
- * nothing to seek.
- *
- * Frames are drained and dropped as soon as they arrive, so the producer never
- * blocks on a full queue. Kept tiny: nothing is shown. The format is PRIVATE,
- * the one for pixels nobody reads: with RGBA_8888, a producer that picks
- * another format (mpv's EGL config can give RGBX_8888) makes every acquire
- * throw until Android 17, frame after frame with the screen off.
+ * A surface nobody sees, for mpv while the real one is gone: without one the VO fails, the video
+ * track drops and its refresh seek can restart an unindexed MKV at byte 0 (see
+ * mpv-surface-loss-drops-video-track-and-seeks). Frames are dropped on arrival so the producer
+ * never blocks. PRIVATE format: with RGBA_8888 an RGBX_8888 producer made every acquire throw.
  */
 internal class OffscreenSurfaceSink private constructor(
     private val reader: ImageReader,
@@ -49,8 +36,7 @@ internal class OffscreenSurfaceSink private constructor(
         const val WIDTH = 64
         const val HEIGHT = 36
         private const val MAX_IMAGES = 3
-        // The one of the two consumer usages ImageReader documents for PRIVATE that
-        // fits frames nobody reads; mpv's EGL surface adds its own render usage.
+        // ImageReader's documented PRIVATE usage for unread frames; EGL adds its render usage.
         internal const val CONSUMER_USAGE = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
 
         /** Null below Android 10, where ImageReader cannot be a GPU target. */

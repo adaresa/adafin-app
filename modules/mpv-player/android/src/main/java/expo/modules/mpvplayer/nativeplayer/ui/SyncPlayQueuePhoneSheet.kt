@@ -82,12 +82,7 @@ private val QueueRowHeight = 76.dp
 private const val REFUSED_MOVE_RESET_MS = 2000L
 private val RepeatModes = listOf("RepeatNone", "RepeatAll", "RepeatOne")
 
-/**
- * The queue inside the player on a phone: the same sections, in the same
- * order, as the iOS sheet (SyncPlayQueueView.swift). The TV has its own
- * panel (TvSyncPlayPanel). Presses are requests to the shared Jellyfin coordinator in JS;
- * nothing here changes the decoder.
- */
+/** The phone player's queue, as SyncPlayQueueView.swift. Presses are requests to JS. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SyncPlayQueuePhoneSheet(viewModel: PlayerViewModel) {
@@ -199,7 +194,6 @@ internal fun SyncPlayQueuePhoneSheet(viewModel: PlayerViewModel) {
                         label("repeat", "Repeat"), "syncplay-native-repeat", enabled,
                         onClick = { choosing = true }
                     ) {
-                        // The menu hangs from the value it changes.
                         Box {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(repeatName(state.repeatMode), color = SecondaryText)
@@ -255,15 +249,13 @@ internal fun SyncPlayQueuePhoneSheet(viewModel: PlayerViewModel) {
             item(key = "section:queue-title") {
                 SectionTitle(label("queue", "Shared queue"))
             }
-            // One card drawn across several list items: the entries stay
-            // lazy, and only the first and the last piece round their corners.
+            // One card across several lazy items; only the first and last round their corners.
             itemsIndexed(entries, key = { _, item -> item.playlistItemId }) { index, item ->
                 val id = item.playlistItemId
                 val dragging = id == dragId
                 val from = entries.indexOfFirst { it.playlistItemId == dragId }
                 val target = if (from < 0) -1 else dropTarget(from, entries.lastIndex)
-                // The entries between where the drag began and where it is
-                // make room for it.
+                // The entries the drag passed make room for it.
                 val shift = when {
                     from < 0 || dragging -> 0f
                     index in (from + 1)..target -> -rowPx
@@ -272,7 +264,6 @@ internal fun SyncPlayQueuePhoneSheet(viewModel: PlayerViewModel) {
                 }
                 val animatedShift by animateFloatAsState(
                     shift,
-                    // Once dropped, the list itself has the new order.
                     animationSpec = if (dragId == null) snap() else spring(),
                     label = "queue-shift"
                 )
@@ -335,8 +326,7 @@ internal fun SyncPlayQueuePhoneSheet(viewModel: PlayerViewModel) {
                     Divider()
                     ActionRow(label("stop", "Stop playback"), "syncplay-native-stop", enabled, Destructive) { action("stop") }
                     Divider()
-                    // Leaving works without the server: it is what a member
-                    // who lost it wants to do.
+                    // Works without the server: a member who lost it wants to leave.
                     ActionRow(label("leave", "Leave group"), "syncplay-native-leave", !state.busy, Destructive) {
                         action("leave")
                         viewModel.closeSyncPlayQueue()
@@ -372,7 +362,6 @@ private fun Divider() {
     HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = Color(0x33FFFFFF))
 }
 
-/** A label with its control or value at the trailing edge. */
 @Composable
 private fun ValueRow(
     title: String, tag: String?, enabled: Boolean,
@@ -394,7 +383,6 @@ private fun ValueRow(
     }
 }
 
-/** A row that is itself the button. */
 @Composable
 private fun ActionRow(
     title: String, tag: String, enabled: Boolean,

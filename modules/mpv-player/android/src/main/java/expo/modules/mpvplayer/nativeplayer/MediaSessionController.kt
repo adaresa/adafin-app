@@ -5,10 +5,7 @@ import expo.modules.mpvplayer.playback.MediaPlaybackController
 import expo.modules.mpvplayer.playback.MediaPlaybackTarget
 import expo.modules.mpvplayer.playback.NowPlayingInfo
 
-/**
- * The fully native player's media session: [MediaPlaybackController] (session,
- * audio focus, notification, foreground service) driven by the PlayerViewModel.
- */
+/** The native player's [MediaPlaybackController], driven by the PlayerViewModel. */
 class MediaSessionController(
     context: Context,
     private val viewModel: PlayerViewModel,
@@ -23,7 +20,6 @@ class MediaSessionController(
         override val playbackSpeed get() = viewModel.speed
         override val isNetworkSource get() = viewModel.sourceUrl.startsWith("http", ignoreCase = true)
         override val nowPlaying get() = nowPlayingInfo(viewModel.metadata)
-        // The skips the on-screen and remote buttons use.
         override val seekForwardSeconds get() = viewModel.uiOptions.seekForwardSec
         override val seekBackSeconds get() = viewModel.uiOptions.seekBackwardSec
         // In a group Next goes to the group's next item, and only that.
@@ -36,22 +32,13 @@ class MediaSessionController(
         override fun play() = viewModel.play()
         override fun pause() = viewModel.pause()
 
-        /**
-         * In a group pause() only asks the server, and the sound would keep
-         * coming out of the speaker until the answer returns, or for good if
-         * the request fails. Unplugged headphones and lost focus pause here
-         * first.
-         */
+        // In a group pause() only asks the server: the sound would play on until it answers.
         override fun pauseForInterruption() {
             if (viewModel.syncPlayActive) viewModel.pauseLocal()
             viewModel.pause()
         }
 
-        /**
-         * In a group a refused focus is this member's own business: pausing the
-         * group re-paused everyone on each resume for as long as the call
-         * lasted. Only this player stops.
-         */
+        // Only this member stops: pausing the group re-paused everyone for as long as a call lasted.
         override fun pauseForRefusedFocus() {
             if (viewModel.syncPlayActive) viewModel.pauseLocal() else viewModel.pause()
         }
@@ -73,8 +60,7 @@ class MediaSessionController(
             viewModel.engine?.setVolumeBoost(percent ?: viewModel.volumeBoostPercent)
         }
 
-        // Swiped away, the app keeps running for the foreground service, and a
-        // player left presented made every later play request fail.
+        // A player left presented made every later play request fail.
         override fun onTaskRemoved() = this@MediaSessionController.onTaskRemoved()
     }
 
@@ -87,11 +73,7 @@ class MediaSessionController(
     fun release() = controller.release()
 }
 
-/**
- * The lock screen and notification metadata of the native player. The artwork
- * headers are the user's custom proxy headers: without them a server behind
- * such a proxy refused the artwork, retried every 30 s.
- */
+/** Lock screen metadata; the artwork keeps the custom proxy headers, or a proxy refuses it. */
 internal fun nowPlayingInfo(metadata: MetadataRecord?): NowPlayingInfo? = metadata?.let {
     NowPlayingInfo(
         title = it.title ?: "Video",

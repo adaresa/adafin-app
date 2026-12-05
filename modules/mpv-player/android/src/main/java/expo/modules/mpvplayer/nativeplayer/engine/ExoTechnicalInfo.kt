@@ -1,10 +1,19 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package expo.modules.mpvplayer.nativeplayer.engine
 
+import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
 import androidx.media3.common.Tracks
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import expo.modules.mpvplayer.redactStreamUrls
+import java.io.IOException
 
 /** The ExoPlayer engine's technical info. Written on main; [latest] is read off-main. */
 internal class ExoTechnicalInfo {
@@ -41,12 +50,8 @@ internal class ExoTechnicalInfo {
         val videoFormat = pickFormat(tracks, C.TRACK_TYPE_VIDEO)
         val audioFormat = pickFormat(tracks, C.TRACK_TYPE_AUDIO)
 
-        val cacheSec = if (p.bufferedPosition > p.currentPosition) {
-            (p.bufferedPosition - p.currentPosition) / 1000.0
-        } else 0.0
-
         val info = LinkedHashMap<String, Any>()
-        info["cacheSeconds"] = cacheSec
+        info["cacheSeconds"] = p.bufferedAheadSec()
 
         if (cumulativeDroppedFrames > 0) {
             info["droppedFrames"] = cumulativeDroppedFrames
@@ -106,6 +111,64 @@ internal class ExoTechnicalInfo {
         }
 
         latest = info
+    }
+}
+
+/** Seconds buffered past the playhead. */
+internal fun ExoPlayer.bufferedAheadSec(): Double =
+    if (bufferedPosition > currentPosition) {
+        (bufferedPosition - currentPosition) / 1000.0
+    } else 0.0
+
+/** Decoder and dropped frames for [info]; the input format and each failed load to the log. */
+internal class ExoAnalyticsListener(private val info: ExoTechnicalInfo) : AnalyticsListener {
+    override fun onVideoDecoderInitialized(
+        eventTime: AnalyticsListener.EventTime,
+        decoderName: String,
+        initializedTimestampMs: Long,
+    ) {
+        info.onVideoDecoderInitialized(decoderName)
+    }
+
+    override fun onVideoInputFormatChanged(
+        eventTime: AnalyticsListener.EventTime,
+        format: Format,
+        decoderReuseEvaluation: DecoderReuseEvaluation?,
+    ) {
+        // The rate the codec is configured with, which the HDMI frame-rate switch follows.
+        Log.i(
+            TAG,
+            "Video input format: " + format.width + "x" + format.height +
+                " frameRate=" + format.frameRate,
+        )
+    }
+
+    override fun onDroppedVideoFrames(
+        eventTime: AnalyticsListener.EventTime,
+        droppedFrames: Int,
+        elapsedMs: Long,
+    ) {
+        info.onDroppedFrames(droppedFrames)
+    }
+
+    override fun onLoadError(
+        eventTime: AnalyticsListener.EventTime,
+        loadEventInfo: LoadEventInfo,
+        mediaLoadData: MediaLoadData,
+        error: IOException,
+        wasCanceled: Boolean,
+    ) {
+        // Per failed attempt, before the retry policy; a read timeout is a dead idle connection.
+        Log.w(
+            TAG,
+            "Load error (" + (if (wasCanceled) "canceled" else "retrying") + ")" +
+                " @ " + redactStreamUrls(loadEventInfo.uri.toString()) + ": " +
+                    redactStreamUrls(error.message ?: "unknown"),
+        )
+    }
+
+    private companion object {
+        const val TAG = "ExoPlayerEngine"
     }
 }
 

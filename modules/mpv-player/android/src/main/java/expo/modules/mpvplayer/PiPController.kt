@@ -45,19 +45,10 @@ class PiPController(private val context: Context, private val appContext: AppCon
     private var currentPosition: Double = 0.0
     private var currentDuration: Double = 0.0
     private var playbackRate: Double = 1.0
-    // Independently tracks whether the system should auto-enter PiP on home
-    // press. Decoupled from playbackRate so that disabling auto-enter
-    // (e.g. when the player unmounts) doesn't corrupt the play/pause icon
-    // state that buildPiPActions() derives from playbackRate.
+    // Apart from playbackRate, which drives the PiP play/pause icon.
     private var autoEnterEnabled: Boolean = false
 
-    /**
-     * Off for a view that only shows a clip (the subtitle preview): playing it
-     * must not arm the automatic picture in picture, which on Home shrank the
-     * whole app into a PiP window. A manual start is unaffected. Turned on, a
-     * view already playing arms at once, one that has not played yet waits for
-     * its first play.
-     */
+    /** Off for a clip view (the subtitle preview), which on Home shrank the whole app into PiP. */
     var autoEnterAllowed: Boolean = true
         set(value) {
             if (field == value) return
@@ -79,7 +70,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
     private var videoHeight: Int = 0
     private var playerView: View? = null
 
-    // PiP state tracking
     private var isInPiPMode: Boolean = false
     private var pipEntryNotified: Boolean = false
     private val pipHandler = Handler(Looper.getMainLooper())
@@ -136,10 +126,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
     }
 
     fun stopPictureInPicture() {
-        // Disable auto-enter eligibility without touching playbackRate.
-        // playbackRate drives the play/pause icon in buildPiPActions();
-        // mutating it here would cause a stale icon if PiP is re-entered
-        // before the next playback state callback corrects it.
         autoEnterEnabled = false
         isInPiPMode = false
         pipEntryNotified = false
@@ -152,12 +138,7 @@ class PiPController(private val context: Context, private val appContext: AppCon
         }
     }
 
-    /**
-     * Minimal params with just auto-enter disabled. Not buildPiPParams(): it
-     * calls ensurePiPReceiverRegistered() and setActions(), which would
-     * re-register the broadcast receiver and attach play/pause/skip actions to
-     * params being torn down, leaving a live receiver and stale actions.
-     */
+    /** Not buildPiPParams(), which would register the action receiver again. */
     private fun clearAutoEnterParams(activity: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -188,11 +169,9 @@ class PiPController(private val context: Context, private val appContext: AppCon
             registerLifecycleCallbacks()
         }
 
-        // Without auto-enter, and outside PiP, there is nothing to publish: the
-        // params would only register the action receiver.
+        // Nothing to publish: the params would only register the action receiver.
         if (!autoEnterAllowed && !isInPiPMode) return
 
-        // Update PiP params so autoEnterEnabled and action icons track play/pause state
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val activity = getActivity()
             if (activity != null) {
@@ -238,7 +217,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
 
         val displayAspectRatio = Rational(viewWidth.coerceAtLeast(1), viewHeight.coerceAtLeast(1))
 
-        // Video aspect ratio with 2.39:1 clamping
         val aspectRatio = if (videoWidth > 0 && videoHeight > 0) {
             Rational(
                 videoWidth.coerceAtMost((videoHeight * 2.39f).toInt()),
@@ -286,7 +264,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
         return null
     }
 
-    // MARK: - Lifecycle-based PiP Detection
 
     private fun registerLifecycleCallbacks() {
         if (lifecycleRegistered) return
@@ -311,9 +288,7 @@ class PiPController(private val context: Context, private val appContext: AppCon
             }
 
             override fun onActivityPaused(activity: Activity) {
-                // Proactively hide controls when user leaves while playing,
-                // before the PiP window captures the UI. onActivityStopped
-                // will restore if PiP didn't actually enter.
+                // Before the PiP window captures the UI; onActivityStopped restores it if PiP never came.
                 if (playbackRate > 0 && !isInPiPMode) {
                     isInPiPMode = true
                     pipEntryNotified = true
@@ -335,7 +310,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
                     if (!isInPiPMode) return@postDelayed
                     if (inPip) return@postDelayed
 
-                    // Not in PiP after 1s — check again to avoid false positive during transition
                     pipHandler.postDelayed({
                         if (!isInPiPMode) return@postDelayed
                         if (!activity.isInPictureInPictureMode) {
@@ -359,8 +333,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
     }
 
     private fun unregisterLifecycleCallbacks() {
-        // The action receiver comes with any params push, with lifecycle
-        // callbacks or without.
         unregisterPiPBroadcastReceiver()
         if (!lifecycleRegistered) return
         lifecycleCallbacks?.let {
@@ -405,7 +377,6 @@ class PiPController(private val context: Context, private val appContext: AppCon
         }, 3000)
     }
 
-    // MARK: - PiP Remote Actions
 
     private fun ensurePiPReceiverRegistered() {
         if (pipBroadcastReceiver != null) return
