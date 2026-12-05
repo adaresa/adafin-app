@@ -17,6 +17,7 @@ import com.facebook.react.uimanager.events.NativeGestureUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.min
@@ -61,6 +62,8 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   private var pull = 0f
   private var offset = 0f
   private var dragging = false
+  /** This gesture has started a refresh: one per pull, even if JS ends it with the finger still down. */
+  private var triggered = false
   private var animator: ValueAnimator? = null
   private var spinStart = 0L
 
@@ -106,6 +109,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   // as SwipeRefreshLayout does.
 
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+  private var downX = 0f
   private var downY = 0f
   private var lastY = 0f
   private var ownDrag = false
@@ -119,13 +123,16 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     when (ev.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
         target?.isNestedScrollingEnabled = true
+        downX = ev.x
         downY = ev.y
         ownDrag = false
       }
       MotionEvent.ACTION_MOVE -> {
         if (!ownDrag && pullEnabled && isEnabled && !dragging && cannotScroll()) {
           val dy = ev.y - downY
-          if (dy > touchSlop || (offset > 0f && -dy > touchSlop)) startOwnDrag(ev)
+          // Mostly vertical: a sideways swipe over a horizontal row stays the row's.
+          val vertical = abs(dy) > abs(ev.x - downX)
+          if (vertical && (dy > touchSlop || (offset > 0f && -dy > touchSlop))) startOwnDrag(ev)
         }
       }
       MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> ownDrag = false
@@ -136,6 +143,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   private fun startOwnDrag(ev: MotionEvent) {
     ownDrag = true
     dragging = true
+    triggered = false
     lastY = ev.y
     animator?.cancel()
     pull = PullMath.fingerTravel(offset, extent)
@@ -152,11 +160,12 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
         pull = (pull + ev.y - lastY).coerceAtLeast(0f)
         lastY = ev.y
         moveTo(PullMath.rubberBand(pull, extent))
-        if (!refreshing && offset >= triggerOffset) beginRefresh()
+        if (!refreshing && !triggered && offset >= triggerOffset) beginRefresh()
       }
       MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
         ownDrag = false
         dragging = false
+        triggered = false
         NativeGestureUtil.notifyNativeGestureEnded(this, ev)
         settle()
       }
@@ -177,6 +186,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     super.onNestedScrollAccepted(child, target, axes)
     animator?.cancel()
     dragging = true
+    triggered = false
     pull = PullMath.fingerTravel(offset, extent)
   }
 
@@ -194,7 +204,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     if (dyUnconsumed < 0) {
       pull -= dyUnconsumed
       moveTo(PullMath.rubberBand(pull, extent))
-      if (!refreshing && offset >= triggerOffset) beginRefresh()
+      if (!refreshing && !triggered && offset >= triggerOffset) beginRefresh()
     }
   }
 
@@ -203,6 +213,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   override fun onStopNestedScroll(child: View) {
     super.onStopNestedScroll(child)
     dragging = false
+    triggered = false
     settle()
   }
 
@@ -210,6 +221,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
 
   private fun beginRefresh() {
     refreshing = true
+    triggered = true
     spinStart = SystemClock.uptimeMillis()
     val feedback = if (Build.VERSION.SDK_INT >= 34) {
       HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
@@ -260,6 +272,12 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     target?.translationY = value
     if (!dragging) pull = PullMath.fingerTravel(value, extent)
     invalidate()
+  }
+
+  override fun onDetachedFromWindow() {
+    animator?.cancel()
+    animator = null
+    super.onDetachedFromWindow()
   }
 
   override fun dispatchDraw(canvas: Canvas) {
