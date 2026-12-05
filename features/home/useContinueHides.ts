@@ -21,10 +21,7 @@ export const continueHides = new ContinueHideStore(
   CONTINUE_HIDES_STORAGE_KEY,
 );
 
-/**
- * Tells the server about a hide or its undo, so every device shows it. The
- * device's record stands either way: only other devices miss a failed call.
- */
+// The device's record stands either way: only other devices miss a failed call.
 const sendToServer = (
   api: Api | null,
   url: string | undefined,
@@ -38,12 +35,6 @@ const sendToServer = (
   });
 };
 
-/**
- * Remove from Continue for the signed-in account: the hides to filter rows
- * with, and the actions. When the server offers its hide calls (the Home
- * feed's `hide` and `unhide`) it is told too, and its feed leaves the title
- * out on every device; the hide shows here at once either way.
- */
 export const useContinueHides = () => {
   const api = useAtomValue(apiAtom);
   const server = api?.basePath;

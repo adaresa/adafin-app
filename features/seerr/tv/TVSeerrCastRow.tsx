@@ -13,10 +13,7 @@ import type { SeerrApi } from "@/features/seerr/SeerrApi";
 import type { MovieDetails, TvDetails } from "@/features/seerr/types";
 import { TVCastCard } from "./TVCastCard";
 
-/**
- * A one-point-high, full-width guide sending the focus to `destination`. The
- * page's padding is cancelled so it spans the screen.
- */
+// The page's padding is cancelled so the guide spans the screen.
 export function TVSeerrGuideLine({
   destination,
 }: {
@@ -50,7 +47,6 @@ interface TVSeerrCastRowProps {
   onCastPress: (personId: number) => void;
 }
 
-/** The cast cards, with the focus guides to and from the buttons. */
 export function TVSeerrCastRow({
   cast,
   seerrApi,

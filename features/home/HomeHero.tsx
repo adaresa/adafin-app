@@ -28,10 +28,6 @@ import type { HeroModel, HomeAction } from "./cards";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
-/**
- * What sits top right over the artwork, as on every tab root: Cast and
- * SyncPlay while they are in use, then the account sheet's avatar.
- */
 function HomeTopActions() {
   return (
     <HeaderButtonGroup>
@@ -42,10 +38,7 @@ function HomeTopActions() {
   );
 }
 
-/**
- * Home's top without a hero (loading, nothing to feature, offline): the mark
- * and the actions in the same places, so nothing jumps when the hero comes.
- */
+// Same places as the hero's, so nothing jumps when the hero comes.
 export function HomeTopBar({ children }: { children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
@@ -56,7 +49,6 @@ export function HomeTopBar({ children }: { children?: ReactNode }) {
   );
 }
 
-/** The follow button of a show or a film: favourite, as the detail page has it. */
 function FollowButton({
   target,
   page,
@@ -79,7 +71,6 @@ type HeroSecondary = NonNullable<
   Parameters<typeof FeaturedHero>[0]["secondaryAction"]
 >;
 
-/** Downloads a series' new chapters, or its next unread ones. */
 const useDownloadChapters = () => {
   const queryClient = useQueryClient();
   const { session, source, server, userId, ready } = useManhwaContext();
@@ -116,7 +107,6 @@ const useDownloadChapters = () => {
 
 export interface HomeHeroProps {
   pages: HeroModel[];
-  /** Shows marked favourite, for the follow button of a new episode. */
   favoriteSeriesIds: ReadonlySet<string>;
   onAction: (action: HomeAction) => void;
   /** Top right instead of Cast, SyncPlay and the avatar (Read's hero). */
@@ -125,12 +115,6 @@ export interface HomeHeroProps {
   heading?: string;
 }
 
-/**
- * The featured hero at the top of Home (design brief §2, Direction B's
- * header in Tide's type): a few titles to swipe through, each with its one
- * action and a follow or download button. It never moves by itself, so
- * there is nothing for Reduce Motion to stop.
- */
 export const HomeHero = memo(function HomeHero({
   pages,
   favoriteSeriesIds,

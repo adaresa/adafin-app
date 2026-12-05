@@ -51,10 +51,7 @@ import { Loader } from "../../components/Loader";
 const AT_REST = { transform: [{ translateY: 0 }] };
 const BAND_HIDDEN = { opacity: 0 };
 
-/**
- * A season's episodes, one under the other as on Seerr's site: the still, the
- * number and title, the air date, and the whole overview.
- */
+/** A season's episodes, one under the other as on Seerr's site. */
 const SeasonEpisodes: React.FC<{
   details: TvDetails;
   seasonNumber: number;
@@ -64,9 +61,7 @@ const SeasonEpisodes: React.FC<{
   const { data: seasonWithEpisodes, isLoading } = useQuery({
     queryKey: ["seerr", details.id, "season", seasonNumber],
     queryFn: async () => seerrApi?.tvSeason(details.id, seasonNumber),
-    // Not before the Seerr client exists, or the query answers undefined. A
-    // season is open, so it exists: the specials of a series that has only
-    // them load as well.
+    // Not before the Seerr client exists, or the query answers undefined.
     enabled: !!seerrApi,
   });
 
@@ -94,7 +89,6 @@ const SeasonEpisodes: React.FC<{
   );
 };
 
-/** The row that opens or closes a season. */
 const SeasonToggle: React.FC<{
   open: boolean;
   onPress: () => void;
@@ -109,13 +103,8 @@ const SeasonToggle: React.FC<{
   </TouchableOpacity>
 );
 
-/**
- * An open season: its header, then its episodes. While they scroll past, the
- * header slides down with them and stays under the navigation bar, so the
- * season can be closed without scrolling back up; it stops at the season's
- * last episode. Closing it from there brings the season's top back under the
- * bar, where the header was, rather than leaving the page far below it.
- */
+// An open season. Its header follows the scroll under the navigation bar down to
+// the last episode; closing it there brings the season's top back under the bar.
 const OpenSeason: React.FC<{
   header: React.ReactNode;
   onClose: () => void;
@@ -128,10 +117,8 @@ const OpenSeason: React.FC<{
   const top = useHeaderHeight();
   const blockRef = useAnimatedRef<Animated.View>();
 
-  // How far the header is pushed down, read from the layout: the season and
-  // the top of the content are measured together, so the scroll position the
-  // layout holds, which trails the one the page is drawn at, cancels out, and
-  // the live position comes from the scroll alone.
+  // The season and the content top are measured together, so the layout's lagging
+  // scroll position cancels out and the live one comes from the scroll alone.
   const pushed = (scrolled: number) => {
     "worklet";
     if (!scrollView || !origin) return 0;
@@ -149,7 +136,6 @@ const OpenSeason: React.FC<{
     });
   };
 
-  // Read once a frame, for the header and for the band above it.
   const offset = useDerivedValue(() => (scroll ? pushed(scroll.value) : 0));
 
   const headerStyle = useAnimatedStyle(() =>
@@ -158,10 +144,8 @@ const OpenSeason: React.FC<{
       : { transform: [{ translateY: offset.value }] },
   );
 
-  // Pinned, the header sits under the navigation bar, and the episodes kept
-  // passing clear behind the bar above it: that band takes the page's black,
-  // fading in as the header starts to follow the scroll, so the header reads
-  // as held at the top of the screen.
+  // Pinned, the band above the header takes the page's black, fading in as the
+  // header starts to follow, so no episode shows between it and the bar.
   const bandStyle = useAnimatedStyle(() =>
     offset.value === 0
       ? BAND_HIDDEN
@@ -189,8 +173,7 @@ const OpenSeason: React.FC<{
               position: "absolute",
               left: 0,
               right: 0,
-              // Down to the header's own bottom, behind it: its rounded
-              // corners let the episodes passing under it show through.
+              // Down behind the header: its rounded corners show the episodes under it.
               top: -top,
               bottom: 0,
               backgroundColor: ParallaxPageColors.background,
@@ -253,13 +236,11 @@ const SeerrSeasons: React.FC<{
     () => (details ? seasonsWithStatus(details) : []),
     [details],
   );
-  // What Seerr's own modal reads from the server: the specials, and whether
-  // a series can be requested a season at a time.
+  // Seerr's server settings: the specials, and requests a season at a time.
   const publicSettings = useSeerrPublicSettings();
   const specials = publicSettings?.enableSpecialEpisodes === true;
   const partial = publicSettings?.partialRequestsEnabled !== false;
 
-  // Which seasons can still be asked for, by Seerr's own rules.
   const unrequested = useMemo(
     () => (details ? unrequestedSeasons(details, { specials }) : []),
     [details, specials],
@@ -318,9 +299,8 @@ const SeerrSeasons: React.FC<{
       ItemSeparatorComponent={() => <View className='h-2' />}
       renderItem={({ item: season }) => {
         const open = !!seasonStates?.[season.seasonNumber];
-        // One season at a time only where the server takes it.
-        // As the page's own button: not to someone who may not request, nor
-        // on a blocklisted series.
+        // A season at a time only where the server takes it; never without request
+        // rights or on a blocklisted series.
         const canRequest =
           offersRequest && partial && unrequested.includes(season.seasonNumber);
         const toggle = () =>
@@ -354,8 +334,7 @@ const SeerrSeasons: React.FC<{
                 size={16}
                 color={SheetColors.secondaryText}
               />
-              {/* Text rather than tags: the iOS glass behind a tag
-                  vanished once the list reloaded after a request. */}
+              {/* Text, not tags: the iOS glass behind a tag vanishes on reload. */}
               <Text
                 style={{ fontSize: 16, fontWeight: "600" }}
                 numberOfLines={1}
@@ -386,7 +365,6 @@ const SeerrSeasons: React.FC<{
             />
           </View>
         );
-        // Only an open season follows the scroll.
         return open ? (
           <OpenSeason header={header} onClose={toggle}>
             <SeasonEpisodes

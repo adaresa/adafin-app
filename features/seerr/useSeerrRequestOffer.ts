@@ -10,12 +10,7 @@ import type {
 } from "@/features/seerr/types";
 import { seerrPublicSettingsQuery, useSeerr } from "@/features/seerr/useSeerr";
 
-/**
- * What a title's page offers to request, the phone's and the TV's from one
- * rule (requestOffer), with the server's settings the season lists read.
- * Until those settings first answer, the offer is provisional — `specials`
- * reads its default of false — and `isSettingsLoading` says so.
- */
+// Provisional until the public settings answer (`specials` false meanwhile).
 export const useSeerrRequestOffer = (
   details: MovieResult | TvResult | MovieDetails | TvDetails | undefined,
   mediaType: MediaType | undefined,

@@ -1,10 +1,3 @@
-/**
- * The detail template's words and states for a manhwa series (design brief
- * §4.3 and §4.4; mockup A "Manhwa detail"): the meta line, the primary
- * button, the progress and release lines, chapter order, and the download
- * control's state for a chapter and for the whole series. Pure, pinned by
- * tests; the series page only wires them.
- */
 import type { TFunction } from "i18next";
 import type { DownloadStatus as ControlStatus } from "@/design/components/DownloadControl";
 import type { Chapter } from "@/features/manhwa/api/chapters";
@@ -28,7 +21,7 @@ export const publicationStatus = (
     : status.charAt(0) + status.slice(1).toLowerCase();
 };
 
-/** Mockup A: author · genre · status · chapters. */
+/** author · genre · status · chapters. */
 export const manhwaMeta = (t: TFunction, series: LibrarySeries): string[] =>
   [
     series.author || undefined,
@@ -47,10 +40,7 @@ export interface ManhwaPrimary {
   side?: string;
 }
 
-/**
- * Resume · Chapter 52 at the series' resume place, or Start reading at the
- * first chapter; undefined when there is nowhere to open.
- */
+/** Resume at the series' resume place, or Start reading; undefined with nowhere to open. */
 export const manhwaPrimary = (
   t: TFunction,
   series: LibrarySeries,
@@ -140,12 +130,8 @@ export interface ControlState {
   progress: number;
 }
 
-/**
- * A chapter's download as the one download control draws it (brief §4.5).
- * A queued chapter on a network it may not use waits for Wi-Fi; a newer
- * edition on the server is still a downloaded chapter (the row says
- * "Updated edition").
- */
+// A queued chapter on a network it may not use waits for Wi-Fi; a newer edition
+// on the server is still a downloaded chapter (the row says "Updated edition").
 export const chapterControl = (
   status: DownloadStatus,
   blocker: string | undefined,
@@ -172,11 +158,8 @@ export const chapterControl = (
   }
 };
 
-/**
- * The series' download as the actions row draws it: working while any of
- * its chapters is queued or downloading (filled by the share already on the
- * device), done once every chapter is, else the plain glyph.
- */
+// Working while any chapter is queued or downloading (filled by the share on the
+// device), done once every chapter is, else the plain glyph.
 export const seriesControl = (
   records: readonly DownloadRecord[],
   seriesId: string,

@@ -47,9 +47,7 @@ interface Props {
   type: MediaType;
   isAnime?: boolean;
   is4k?: boolean;
-  /** A series' details: its seasons are chosen here, as on Seerr. */
   details?: TvDetails;
-  /** Whether the user may pick the server, profile, folder, tags and user. */
   advanced?: boolean;
   onRequested?: () => void;
   onDismiss?: () => void;
@@ -76,8 +74,7 @@ const RequestModal = forwardRef<
     const { seerrApi, seerrUser, requestMedia } = useSeerr();
     const { height: windowHeight } = useWindowDimensions();
     const isSeries = type === "tv" && !!details;
-    // No user named until one is picked: Seerr refuses a request naming one,
-    // even the caller's own, from anyone who may not request for others.
+    // Seerr refuses a request naming any user from one who may not pick one.
     const [requestOverrides, setRequestOverrides] = useState<MediaRequestBody>({
       mediaId: Number(id),
       mediaType: type,
@@ -91,8 +88,6 @@ const RequestModal = forwardRef<
 
     const { t } = useTranslation();
 
-    // The seasons, the quota and the button's state, shared with the TV's
-    // season sheet.
     const {
       partial,
       rows,
@@ -116,15 +111,12 @@ const RequestModal = forwardRef<
       details,
       enabled: isSeries,
       opened: requestBody,
-      // The quota of whoever the request is for. Someone else's is read under
-      // the same two permissions as requesting for them, so only a user who
-      // may pick someone else reads it; for anyone else it would be a 403.
+      // Someone else's quota needs the same permissions as picking them: a 403.
       quotaUserId:
         (advanced && forOthers ? requestOverrides.userId : undefined) ??
         seerrUser?.id,
     });
 
-    // Reset all dropdown states when modal closes
     const handleDismiss = useCallback(() => {
       setQualityProfileOpen(false);
       setRootFolderOpen(false);
@@ -223,9 +215,8 @@ const RequestModal = forwardRef<
       });
     }, [requestBody?.seasons]);
 
-    // The service's active directory may not match any root folder (changed
-    // or removed server-side), so `defaultFolder` — despite its type — can be
-    // undefined and must never be handed to rootFolderLabel unchecked.
+    // `defaultFolder` can be undefined despite its type: the active directory
+    // may match no root folder.
     const selectedFolder: RootFolder | undefined = useMemo(
       () =>
         defaultServiceDetails?.rootFolders.find(
@@ -339,8 +330,7 @@ const RequestModal = forwardRef<
 
     const request = useCallback(() => {
       const body = {
-        // Only a user who may choose them sends a server, profile, folder,
-        // tags or another user: Seerr picks its defaults for everyone else.
+        // Seerr picks the defaults for anyone who may not choose them.
         ...(advanced && {
           is4k: defaultService?.is4k || defaultServiceDetails?.server.is4k,
           profileId: defaultProfile?.id,
@@ -374,8 +364,7 @@ const RequestModal = forwardRef<
     const requestLabel = isSeries ? seriesLabel : t("seerr.request_button");
     const requestDisabled = isSeries && seriesBlocked;
 
-    // iOS groups the sheet by default, hiding its controls from the accessibility tree.
-    // https://reactnative.dev/docs/accessibility#accessible
+    // iOS groups the sheet by default, hiding its controls from accessibility.
     return (
       <BottomSheetModal
         ref={ref}

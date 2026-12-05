@@ -23,7 +23,6 @@ interface Options {
   refetch: () => void;
 }
 
-/** Requesting the title or one of its seasons, and answering a pending request. */
 export function useTVSeerrRequestActions({
   seerr,
   id,

@@ -16,11 +16,6 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrCanRequest } from "@/features/seerr/useSeerrCanRequest";
 import { useSeerrTitleDetails } from "@/features/seerr/useSeerrDiscoverData";
 
-/**
- * What Seerr's request card shows for a request, on the TV card: the title's
- * details, the request as it stands now, its badge, who asked when the user
- * may see it, the seasons asked for and the images.
- */
 export const useSeerrRequestCard = (request: MediaRequest) => {
   const { t } = useTranslation();
   const { seerrApi, seerrUser, getTitle, getYear } = useSeerr();
@@ -29,8 +24,7 @@ export const useSeerrRequestCard = (request: MediaRequest) => {
 
   const { data: details } = useSeerrTitleDetails(mediaType, tmdbId);
 
-  // Asked again only while one of its downloads runs, to move the badge
-  // along: the list, asked again on each visit, brings the rest.
+  // Polled only while a download runs; the list brings the rest on each visit.
   const downloading = requestDownloads(request).length > 0;
   const { data: refreshed } = useQuery({
     queryKey: ["seerr", "requests", mediaType, request.id],
@@ -42,8 +36,7 @@ export const useSeerrRequestCard = (request: MediaRequest) => {
         : false,
   });
 
-  // A query switched off still answers from the cache, kept for a day: the
-  // list's request is the newer one then.
+  // A disabled query still answers from the persisted cache; the list's is newer.
   const current = (downloading && refreshed) || request;
   const [canRequest] = useSeerrCanRequest(details);
   const baseUrl = seerrApi?.axios.defaults.baseURL ?? "";
@@ -70,7 +63,6 @@ export const useSeerrRequestCard = (request: MediaRequest) => {
     badge: requestBadge(current),
     badgeText,
     avatar: seerrAvatarUrl(baseUrl, current.requestedBy?.avatar),
-    // Seerr names the requester to those who may see others' requests.
     showRequester: hasPermission(
       [Permission.MANAGE_REQUESTS, Permission.REQUEST_VIEW],
       seerrUser?.permissions ?? 0,

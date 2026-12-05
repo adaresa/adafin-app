@@ -7,7 +7,6 @@ import {
   type TvResult,
 } from "./types";
 
-/** What the app shows a poster, a title and a year for. */
 type Media =
   | MovieResult
   | TvResult
@@ -15,12 +14,7 @@ type Media =
   | TvDetails
   | PersonCreditCast;
 
-/**
- * Whether an item says what it is.
- *
- * Results and credits carry a `mediaType`. Details do not, and a person's
- * result carries "person", which is neither.
- */
+// Details carry no `mediaType`; a person's result carries "person".
 export const isMovieOrTvResult = (
   item: unknown,
 ): item is MovieResult | TvResult =>
@@ -29,13 +23,8 @@ export const isMovieOrTvResult = (
   "mediaType" in item &&
   (item.mediaType === MediaType.MOVIE || item.mediaType === MediaType.TV);
 
-/**
- * Film or series.
- *
- * Details are told apart by what they carry, a film's title against a
- * series' name. Reading `mediaInfo` instead left a film Seerr has never seen
- * without a type, since mediaInfo only exists once Seerr knows the title.
- */
+// Details by a film's title against a series' name: `mediaInfo` only exists
+// once Seerr knows the title.
 export const mediaTypeOf = (item?: Media): MediaType | undefined => {
   if (!item) return undefined;
   if (isMovieOrTvResult(item)) return item.mediaType;

@@ -1,35 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 
 type SeerrAutoRequestParams = {
-  /** Only a series opened with `autoRequest` ever opens on its own. */
   enabled: boolean;
-  /** Whether this screen is visible. The sheet must never open under a pushed screen. */
+  // The sheet must never open under a pushed screen.
   isFocused: boolean;
   isFetchedAfterMount: boolean;
   isFetching: boolean;
-  /** A failed fetch leaves the cached details in place; they prove nothing. */
+  // A failed fetch leaves stale cached details in place.
   isError: boolean;
-  /** Whether the fetched details still have seasons left to request. */
   offersRequest: boolean;
   refetch: () => unknown;
   onOpen: () => void;
 };
 
-/**
- * "Request more" from a library series means the request itself, not the
- * page: open the season picker the Request button opens, once per arrival,
- * on details fetched since the page became visible.
- *
- * The cache can hold details that predate Seerr's latest state and the picker
- * keeps the snapshot it opens with, so opening on stale data would strand it
- * on a series that cannot be requested. Freshness is read from the query's
- * own flags rather than timestamps: `isFetchedAfterMount` for the first
- * load, and an explicit `refetch()` when the page was remounted or refocused
- * behind a pushed screen. The hook settles once per mount — either by
- * opening the picker or by learning there is nothing to request — because
- * after that the person is on the page itself, where the Request button is
- * theirs to press. A settled page never refetches behind their back.
- */
+// Opens the season picker once per arrival, only on details fetched since the
+// page became visible: the picker keeps the snapshot it opens with, so stale
+// cache would strand it. Settles once per mount, opened or not.
 export const useSeerrAutoRequest = ({
   enabled,
   isFocused,
@@ -42,19 +28,14 @@ export const useSeerrAutoRequest = ({
 }: SeerrAutoRequestParams) => {
   const settledRef = useRef(false);
   const wasUnfocusedRef = useRef(false);
-  // A resolution can land after the state it answers is gone: the page
-  // blurred or unmounted mid-refetch. The generation counts those endings,
-  // and a stale refetch's finally finds itself outdated and leaves
-  // awaitingFocusRefetch for the fresh one.
+  // Counts blurs and unmounts, so a stale refetch's finally leaves the
+  // awaiting flag to the fresh one.
   const refetchGenerationRef = useRef(0);
   const [awaitingFocusRefetch, setAwaitingFocusRefetch] = useState(false);
-  // The state above retriggers the evaluation; the gate itself is this ref.
-  // On the commit focus returns, the evaluation effect runs in the same flush
-  // as the focus effect, before the state could reach it — only a ref the
-  // focus effect sets synchronously can hold it off there.
+  // The gate is this ref, the state only retriggers: on the commit focus
+  // returns both effects run in one flush, before the state lands.
   const awaitingRefetchRef = useRef(false);
 
-  // An unmounted page must never settle the awaiting flag again.
   useEffect(
     () => () => {
       refetchGenerationRef.current += 1;
@@ -62,10 +43,7 @@ export const useSeerrAutoRequest = ({
     [],
   );
 
-  // The page stays mounted under a pushed screen, so a cast tap plus a slow
-  // refetch would open the picker over the person page. On focus regain the
-  // details are refetched and the picker may only open on what that fetch
-  // brings back.
+  // On focus regain, refetch and open only on what that fetch brings back.
   useEffect(() => {
     if (!isFocused) {
       if (!settledRef.current) wasUnfocusedRef.current = true;
@@ -80,8 +58,7 @@ export const useSeerrAutoRequest = ({
       awaitingRefetchRef.current = true;
       setAwaitingFocusRefetch(true);
       void Promise.resolve(refetch())
-        // The query already surfaces the failure through isError; an
-        // unhandled rejection here would re-report it as a stackless crash.
+        // isError surfaces it; unhandled it is a stackless crash report.
         .catch(() => {})
         .finally(() => {
           if (refetchGenerationRef.current === generation) {
@@ -104,8 +81,6 @@ export const useSeerrAutoRequest = ({
     )
       return;
     settledRef.current = true;
-    // Settling is not opening: with nothing left to request the page is done
-    // asking, and a later focus cycle neither refetches nor opens.
     if (offersRequest) onOpen();
   }, [
     enabled,

@@ -15,15 +15,10 @@ import { useMyNotifications } from "@/hooks/useMyNotifications";
 import { awaitRequestFrom, showsAwaitButton } from "@/utils/awaitedTitles";
 import { createSubmission } from "@/utils/submission";
 
-/**
- * Lets the person wait for a title the server does not have, and be told when it arrives,
- * by Seerr or by hand (streamyfin/jellyfin-plugin-streamyfin#225). A second press stops.
- * Phone only: a TV gets no notifications, and its Seerr page is another component.
- */
+// Phone only: a TV gets no notifications.
 export const AwaitTitleButton: React.FC<{
   details: MovieDetails | TvDetails | undefined;
   mediaType: MediaType;
-  /** The person's Seerr account, to tell a title they requested themselves. */
   seerrUserId: number | undefined;
   className?: string;
   // NativeWind hands the classes a caller gives as this style.
@@ -31,25 +26,21 @@ export const AwaitTitleButton: React.FC<{
 }> = ({ details, mediaType, seerrUserId, className = "", style }) => {
   const { t } = useTranslation();
   const { mine } = useMyNotifications();
-  // Read only where the plugin offers the event: there is nothing to wait for otherwise.
   const offered = !!mine?.events.some(
     (event) => event.key === AWAITED_TITLE_EVENT,
   );
   const { supported, titles, isAwaited, add, remove } = useAwaitedTitles({
     enabled: offered,
   });
-  // One press at a time: a second one while the first is on its way, a double tap or the
-  // duplicate press Android TV can deliver, would undo it.
+  // One press at a time: a second one on its way would undo the first.
   const submission = useRef(createSubmission()).current;
   const [busy, setBusy] = useState(false);
 
   const request = awaitRequestFrom(details, mediaType);
-  // Nothing until the plugin has answered both: a button that appears, then goes because the
-  // event turns out not to reach the person, would be worse than one that appears late.
+  // Nothing until the plugin has answered both: better late than appearing then going.
   if (!supported || !titles || !mine || !request) return null;
 
   const waiting = isAwaited(request.mediaType, request.tmdbId);
-  // A title they wait for keeps its button, so they can stop, whatever changed since.
   if (
     !waiting &&
     !showsAwaitButton({ details, seerrUserId, events: mine.events })

@@ -6,7 +6,6 @@ import { MediaType } from "@/features/seerr/types";
 const SeerrMediaIcon: React.FC<
   {
     mediaType?: "tv" | "movie";
-    /** Drawn smaller, over a poster, so the poster shows. */
     small?: boolean;
   } & ViewProps
 > = ({ mediaType, small = false, className, ...props }) => {

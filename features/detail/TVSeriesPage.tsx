@@ -64,8 +64,7 @@ import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 const HORIZONTAL_PADDING = scaleSize(80);
 const TOP_PADDING = scaleSize(140);
 const SCALE_PADDING = scaleSize(20);
-// The row holds up to five buttons; an unbounded play or season label would
-// push the trailing controls out of the column and over the poster.
+// An unbounded play or season label would push the trailing controls over the poster.
 const ACTION_LABEL_MAX_WIDTH = scaleSize(280);
 
 interface TVSeriesPageProps {
@@ -101,26 +100,21 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   const seasonModalState = useAtomValue(tvSeriesSeasonModalAtom);
   const isSeasonModalVisible = seasonModalState !== null;
 
-  // Auto-play theme music (handles fade in/out and cleanup)
   useTVThemeMusic(item.Id);
 
-  // Season state (the selected index is resolved below, once seasons load)
   const [seasonIndexState, setSeasonIndexState] = useAtom(seasonIndexAtom);
 
-  // Focus guide refs (using useState to trigger re-renders when refs are set)
+  // State, not refs: setting one re-renders the focus guides.
   const [playButtonRef, setPlayButtonRef] = useState<ViewInstance | null>(null);
   const [firstEpisodeRef, setFirstEpisodeRef] = useState<ViewInstance | null>(
     null,
   );
 
-  // ScrollView ref for page scrolling
   const mainScrollRef = useRef<ScrollViewInstance>(null);
-  // ScrollView ref for scrolling back
   const episodeListRef = useRef<ScrollViewInstance>(null);
   const [focusedCount, setFocusedCount] = useState(0);
   const prevFocusedCount = useRef(0);
 
-  // Track focus count for episode list
   useEffect(() => {
     prevFocusedCount.current = focusedCount;
   }, [focusedCount]);
@@ -133,7 +127,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     setFocusedCount((c) => Math.max(0, c - 1));
   }, []);
 
-  // Fetch seasons
   const seasonsQuery = useQuery({
     queryKey: [
       "seasons",
@@ -160,10 +153,8 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   });
   const { data: seasons = [] } = seasonsQuery;
 
-  // Resolve which season is showing. A series may have no season 1 at all
-  // (specials-only, or seasons starting at 2+), so the default must come from
-  // the seasons the series actually has — otherwise the page shows "Season 1"
-  // and no episodes.
+  // A series may have no season 1 (specials-only, or starting at 2+), so the
+  // default comes from the seasons it has, or the page shows no episodes.
   const selectedSeasonIndex = useMemo(() => {
     const remembered = seasonIndexState[item.Id ?? ""];
     if (remembered !== undefined && remembered !== null) {
@@ -179,14 +170,12 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
       return initialSeasonIndex as number;
     }
 
-    // Same fallback convention as SeasonDropdown: season 1, then season 0
-    // (specials), then whatever the first season is.
+    // Season 1, then the specials, then the first season, as SeasonDropdown.
     const season1 = seasons.find((s: BaseItemDto) => s.IndexNumber === 1);
     const season0 = seasons.find((s: BaseItemDto) => s.IndexNumber === 0);
     return (season1 ?? season0 ?? seasons[0])?.IndexNumber ?? 1;
   }, [seasonIndexState, item.Id, initialSeasonIndex, seasons]);
 
-  // Get selected season ID
   const selectedSeasonId = useMemo(() => {
     const season = seasons.find(
       (s: BaseItemDto) =>
@@ -196,7 +185,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     return season?.Id ?? null;
   }, [seasons, selectedSeasonIndex]);
 
-  // Get selected season number for offline mode
   const selectedSeasonNumber = useMemo(() => {
     if (!isOffline) return null;
     const season = seasons.find(
@@ -207,7 +195,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     return season?.IndexNumber ?? null;
   }, [isOffline, seasons, selectedSeasonIndex]);
 
-  // Fetch episodes for selected season
   const episodesQuery = useQuery({
     queryKey: [
       "episodes",
@@ -244,13 +231,11 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
   const episodesForSeason = episodesQuery.data ?? [];
   const episodeRow = episodeRowState(seasonsQuery, episodesQuery);
 
-  // Find next unwatched episode
   const nextUnwatchedEpisode = useMemo(
     () => getSeriesPlaybackTarget(allEpisodes),
     [allEpisodes],
   );
 
-  // Get season name for button
   const selectedSeasonName = useMemo(
     () => seasonHeading(t, seasonsQuery.data, selectedSeasonIndex),
     [seasonsQuery.data, selectedSeasonIndex, t],
@@ -258,14 +243,12 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
 
   const handlePersonPress = useCallback(
     (personId: string) => {
-      // The id comes from the server: encoded, it stays one path segment
-      // whatever it contains.
+      // Encoded, a server id stays one path segment.
       router.push(`/(auth)/persons/${encodeURIComponent(personId)}`);
     },
     [router],
   );
 
-  // Handle episode press
   const handleEpisodePress = useCallback(
     (episode: BaseItemDto) => {
       const navigation = getItemNavigation(episode, from);
@@ -274,7 +257,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     [from, router],
   );
 
-  // Handle play next episode
   const handlePlayNextEpisode = useCallback(() => {
     if (nextUnwatchedEpisode) {
       const navigation = getItemNavigation(nextUnwatchedEpisode, from);
@@ -282,14 +264,9 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     }
   }, [nextUnwatchedEpisode, from, router]);
 
-  // Handle shuffle: let the user pick the pool (current season vs the whole
-  // series) via an option sheet, then build a randomized queue and start
-  // playing the first entry. usePlaybackManager then walks the shuffled order.
   const handleShuffle = useCallback(() => {
     if (!item.Id || allEpisodes.length === 0) return;
 
-    // A single-season series has no "season vs series" distinction — shuffle
-    // the whole thing without prompting.
     if (seasons.length <= 1) {
       startShuffle(allEpisodes, { isOffline });
       return;
@@ -336,7 +313,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     t,
   ]);
 
-  // Handle season selection
   const handleSeasonSelect = useCallback(
     (seasonIdx: number) => {
       if (!item.Id) return;
@@ -348,7 +324,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     [item.Id, setSeasonIndexState],
   );
 
-  // Season options for the modal
   const seasonOptions = useMemo(() => {
     return seasons.map((season: BaseItemDto) => ({
       label: seasonLabel(t, season.Name, season.IndexNumber),
@@ -359,7 +334,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     }));
   }, [seasons, selectedSeasonIndex, t]);
 
-  // Open season modal
   const handleOpenSeasonModal = useCallback(() => {
     if (!item.Id) return;
     showSeasonModal({
@@ -376,7 +350,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
     showSeasonModal,
   ]);
 
-  // Get play button text
   const playButtonText = useMemo(() => {
     if (!nextUnwatchedEpisode) return t("common.play");
 
@@ -395,7 +368,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      {/* Full-screen backdrop */}
       <View
         style={{
           position: "absolute",
@@ -412,7 +384,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
           height={windowHeight}
           style={{ width: "100%", height: "100%" }}
         />
-        {/* Gradient overlays for readability */}
         <LinearGradient
           colors={["transparent", "rgba(0,0,0,0.7)", "rgba(0,0,0,0.95)"]}
           locations={[0, 0.5, 1]}
@@ -438,7 +409,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
         />
       </View>
 
-      {/* Main content */}
       <ScrollView
         ref={mainScrollRef}
         style={{ flex: 1 }}
@@ -449,18 +419,15 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top section - Content + Poster */}
         <View
           style={{
             flexDirection: "row",
             minHeight: windowHeight * TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
           }}
         >
-          {/* Left side - Content */}
           <View style={{ flex: 1, justifyContent: "center" }}>
             <TVSeriesHeader item={item} />
 
-            {/* Action buttons */}
             <View
               style={{
                 flexDirection: "row",
@@ -573,7 +540,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
             </View>
           </View>
 
-          {/* Right side - Poster */}
           <View
             style={{
               width: windowWidth * TV_DETAIL_POSTER_WIDTH_RATIO,
@@ -602,7 +568,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
           </View>
         </View>
 
-        {/* Episodes section */}
         <View style={{ marginTop: scaleSize(40), overflow: "visible" }}>
           <Text
             style={{
@@ -613,12 +578,10 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
               marginLeft: SCALE_PADDING,
             }}
           >
-            {/* A blank line while the seasons are unknown, so the row
-                does not move when the name arrives. */}
+            {/* A blank line until the name arrives, so the row does not move. */}
             {selectedSeasonName ?? "\u00a0"}
           </Text>
 
-          {/* Bidirectional focus guides - stacked together above the list */}
           {/* Downward: Play button → first episode */}
           {firstEpisodeRef && (
             <TVFocusGuideView
@@ -653,7 +616,6 @@ export const TVSeriesPage: React.FC<TVSeriesPageProps> = ({
           />
         </View>
 
-        {/* Credits lines - creators, directors, writers */}
         <TVCastCrewText
           people={item.People}
           onPersonPress={isOffline ? undefined : handlePersonPress}

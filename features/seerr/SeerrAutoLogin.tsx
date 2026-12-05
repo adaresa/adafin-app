@@ -15,54 +15,36 @@ import {
 } from "@/utils/seerrSignInAtLogin";
 import { store } from "@/utils/store";
 
-/**
- * Signs in to Seerr on launch using the stored Jellyfin password.
- *
- * Only runs when the Streamyfin Jellyfin plugin supplies the Seerr server
- * URL. In that setup the server is chosen by the admin and every user signs in
- * to Seerr with their Jellyfin account anyway, so re-entering the password
- * whenever the cookie session lapses is pure friction. Users who typed their own
- * URL are left alone: nothing is stored and nothing is attempted for them.
- *
- * Renders nothing; it exists purely for the effect.
- */
+// Signs in to Seerr on launch, only when the server URL is admin-chosen (the
+// plugin or the server's capabilities); a URL the user typed is left alone.
 export const SeerrAutoLogin: React.FC = () => {
   const { settings, pluginSettings } = useSettings();
   const user = useAtomValue(userAtom);
   const api = useAtomValue(apiAtom);
   const { seerrUser, setSeerrUser } = useSeerr();
 
-  // One attempt per app run. A failed sign-in must not become a retry loop
-  // against the user's server.
+  // One attempt per app run, so a failure never becomes a retry loop.
   const attempted = useRef(false);
 
-  // Adafin: a URL the server advertises is admin-chosen too.
   const capabilityUrl = useAtomValue(capabilitySeerrUrlAtom);
   const pluginUrl = pluginSettings?.seerrServerUrl?.value ?? capabilityUrl;
   const serverUrl = settings?.seerrServerUrl;
   const enabled = settings?.autoLoginSeerr !== false;
-  // With an API key configured, the passwordless sign-in in JellyfinProvider
-  // owns this setup — no password is stored and none should be replayed.
+  // With an API key, JellyfinProvider's passwordless sign-in owns this.
   const apiKey = settings?.seerrApiKey;
   const username = user?.Name;
   const userId = user?.Id;
-  // A password sign-in in progress signs this user in to Seerr itself.
   const signingIn = useAtomValue(seerrSignInsAtLoginAtom);
 
   useEffect(() => {
     if (attempted.current) return;
-    // Plugin-provided URL only — see the note above.
     if (!enabled || apiKey || !pluginUrl || !serverUrl || !username || !userId)
       return;
-    // Not spent while that sign-in runs: once it is over, a session it opened
-    // stops this below, and one it could not open leaves this its turn.
+    // A password sign-in in progress signs this user in itself.
     if (signingIn.has(userId)) return;
-    // Waiting for the session api rather than spending the one attempt without
-    // it: Quick Connect needs it, and a user who signed in to Jellyfin with
-    // Quick Connect or OIDC has no stored password to fall back to, so a run
-    // started too early would give up for good on the launch that needed it.
+    // Quick Connect needs the api, and Quick Connect or OIDC users have no
+    // stored password, so the one attempt waits for it.
     if (!api) return;
-    // Already signed in (session restored from storage) — nothing to do.
     if (seerrUser) return;
 
     const jellyfinUrl = storage.getString("serverUrl");
@@ -72,11 +54,7 @@ export const SeerrAutoLogin: React.FC = () => {
 
     (async () => {
       try {
-        // Same headers as every other Seerr call: without them the
-        // sign-in fails behind an auth gateway (custom-header setups).
-        // No test() first: it toasts on every failure path, and this runs
-        // unprompted at launch — login() failing into the catch below is
-        // the silent behavior we want.
+        // No test() first: it toasts, and this runs unprompted at launch.
         const seerr = new SeerrApi(serverUrl, getIntegrationHeaders("seerr"));
 
         const stillCurrent = () => store.get(userAtom)?.Id === userId;
@@ -86,11 +64,8 @@ export const SeerrAutoLogin: React.FC = () => {
           signedIn: setSeerrUser,
         };
 
-        // Quick Connect first, even with no stored password: an OIDC or Quick
-        // Connect login to Jellyfin never had one, and this is the launch path
-        // that signs those users in to Seerr. When there is a stored password,
-        // it goes once Quick Connect works — nothing else would remove it,
-        // since a password that still works never looks like a problem.
+        // Quick Connect first; once it works the stored password goes, as
+        // nothing else would remove a password that still works.
         const quickConnected = await signInWithQuickConnect(
           seerr,
           api,
@@ -108,11 +83,9 @@ export const SeerrAutoLogin: React.FC = () => {
           return;
         }
 
-        // Password replay only when Quick Connect did not sign in.
         const password = await getSeerrPassword(jellyfinUrl, userId);
         if (!password) return;
-        // Nor the password for an account that has since been left: it is
-        // the previous user's, and would sign the next one in as them.
+        // The previous user's password would sign the next one in as them.
         if (!stillCurrent()) return;
 
         if (
@@ -121,9 +94,7 @@ export const SeerrAutoLogin: React.FC = () => {
           writeInfoLog("Seerr auto-login succeeded");
         }
       } catch (e) {
-        // Silent on purpose: this runs unprompted at launch, so a failure
-        // belongs in the log rather than as a toast over the home screen.
-        // WARN: the SeerrApi response interceptor already logs a server-side
+        // Silent, and WARN: the response interceptor already logs a server
         // failure as an error.
         writeToLog(
           "WARN",

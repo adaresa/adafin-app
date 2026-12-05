@@ -1,17 +1,5 @@
-/**
- * Home's rows as data: what Continue, New for you, Recently added and the
- * featured hero hold, and in what order. Pure: no React, no network. Two
- * sources fill the same `HomeFeed`:
- *
- * - the device's merge, below: Jellyfin's resume, next up and latest, and
- *   the bridge's library, merged by last activity;
- * - the server's feeds (`features.home`, `serverFeed.ts`) for Continue and
- *   New for you, which already hold the order and the hides and only need
- *   their entries read; Recently added and the hero are still made here.
- *
- * The screen only ever sees `HomeFeed`, so swapping the source never touches
- * the UI.
- */
+// Home's rows as pure data. The device merge below and the server's feeds
+// (serverFeed.ts, Continue and New for you only) fill the same HomeFeed.
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
   HOME_CONTINUE_LIMIT,
@@ -24,38 +12,25 @@ import type { LibrarySeries } from "@/features/manhwa/api/library";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One title or unit on Home, with what ordering and the hero need. */
 export type HomeEntry = JellyfinEntry | ManhwaEntry;
 
 interface EntryBase {
-  /** Unique within its row. */
   key: string;
-  /** The title it belongs to (a show, a film, a manhwa series): one per row. */
+  /** One per row: a show, a film, a manhwa series. */
   titleKey: string;
-  /** The last time you watched or read this title, ms since the epoch. */
+  /** Last watched or read, ms since the epoch. */
   activityAt?: number;
-  /** Units new to you; 0 or absent: none. */
   newCount?: number;
-  /** When the newest of them arrived, when known. */
   newAt?: number;
-  /**
-   * You have watched or read some of it (not only marked it favourite): the
-   * hero offers only such titles, since its button resumes.
-   */
+  /** Watched or read some of it; the hero offers only these, its button resumes. */
   started?: boolean;
 }
 
 export interface JellyfinEntry extends EntryBase {
   source: "jellyfin";
-  /** What the card shows: a movie, an episode, or a series (Latest's group). */
   item: BaseItemDto;
-  /** An unstarted episode offered as the next one (Next up). */
   nextUp?: boolean;
-  /**
-   * What Resume or Play starts: the item itself in Continue; for a new
-   * episode, the show's episode in progress, else its next up. Absent: the
-   * hero opens the title's page instead.
-   */
+  /** What Resume or Play starts; absent, the hero opens the title's page. */
   play?: BaseItemDto;
 }
 
@@ -64,7 +39,6 @@ export interface ManhwaEntry extends EntryBase {
   series: LibrarySeries;
 }
 
-/** The featured hero's pages: why each title is there. */
 export interface HeroEntry {
   entry: HomeEntry;
   reason: "new" | "continue";
@@ -77,26 +51,18 @@ export interface HomeFeed {
   recentlyAdded: HomeEntry[];
 }
 
-/** What the device's merge reads from Jellyfin. */
 export interface VideoSources {
-  /** Movies and episodes in progress (`/UserItems/Resume`). */
   resume: BaseItemDto[];
-  /** The next unstarted episode of each show being watched (`/Shows/NextUp`). */
   nextUp: BaseItemDto[];
   /** Played episodes, newest first: each show's last activity. */
   recentlyPlayed: BaseItemDto[];
-  /**
-   * Unwatched episodes, newest added first: each alone, or (Jellyfin's
-   * `/Items/Latest`, grouped) a series with `ChildCount` new ones.
-   */
+  /** Grouped by /Items/Latest: a Series entry carries `ChildCount` new ones. */
   latestEpisodes: BaseItemDto[];
-  /** Films and episodes added lately, across libraries, newest first. */
   latest: BaseItemDto[];
-  /** Shows marked favourite: followed, so their new episodes count. */
+  /** Favourites count as followed, so their new episodes count. */
   favoriteSeriesIds: ReadonlySet<string>;
 }
 
-/** What the device's merge reads from the bridge; absent without manhwa. */
 export interface ManhwaSources {
   series: LibrarySeries[];
 }
@@ -112,23 +78,18 @@ export const parseTime = (
 const later = (a: number | undefined, b: number | undefined) =>
   a === undefined ? b : b === undefined ? a : Math.max(a, b);
 
-/** The show an episode or a series item stands for. */
 const seriesIdOf = (item: BaseItemDto): string | undefined =>
   item.Type === "Series"
     ? (item.Id ?? undefined)
     : (item.SeriesId ?? undefined);
 
-/** One key per title: an episode counts as its show. */
 export const jellyfinTitleKey = (item: BaseItemDto): string =>
   `jellyfin:${seriesIdOf(item) ?? item.Id ?? ""}`;
 
 export const manhwaTitleKey = (series: LibrarySeries): string =>
   `manhwa:${series.id}`;
 
-/**
- * Each show's last activity: the newest play of any of its episodes, in
- * progress or watched. Jellyfin's series records carry no such date.
- */
+// Newest play of any episode: Jellyfin's series records carry no such date.
 export const seriesActivity = (
   resume: readonly BaseItemDto[],
   recentlyPlayed: readonly BaseItemDto[],
@@ -143,16 +104,12 @@ export const seriesActivity = (
   return activity;
 };
 
-/** Read to the end with nothing new: nothing to continue. */
 const isCaughtUp = (series: LibrarySeries) =>
   series.chapters > 0 &&
   series.read >= series.chapters &&
   series.newChapters.length === 0;
 
-/**
- * Newest activity first; entries with no known time keep their source's
- * order (Jellyfin's next up is already by recency) after the dated ones.
- */
+// Undated entries keep their source's order (next up is already by recency).
 const byActivity = <T extends EntryBase>(entries: T[]): T[] =>
   entries
     .map((entry, index) => ({ entry, index }))
@@ -175,12 +132,6 @@ const uniqueByTitle = <T extends EntryBase>(entries: T[]): T[] => {
   });
 };
 
-/**
- * Continue: episodes and films in progress, the next
- * episode of a show whose last one is finished, and manhwa series with a
- * place to resume, newest activity first. One card per title: a show with an
- * episode in progress shows that one rather than its next up.
- */
 export const mergeContinue = (
   video: Pick<VideoSources, "resume" | "nextUp" | "recentlyPlayed">,
   manhwa: ManhwaSources | undefined,
@@ -224,19 +175,12 @@ export const mergeContinue = (
       activityAt,
     });
   }
-  // Ordered before the de-duplication: a resume and a next up of one show
-  // share a title, and the first one listed (resume) wins a tie.
+  // Sorted before dedup, so resume beats next up of the same show on a tie.
   return uniqueByTitle(byActivity(entries)).slice(0, limit);
 };
 
-/**
- * New for you. Jellyfin has no "following" or
- * "seen" record, so a show counts as followed when you have watched it (it
- * has a last activity or a next up) or marked it favourite, and an episode is
- * new when it arrived after you last watched the show, and within
- * `HOME_NEW_MAX_AGE_DAYS`. Manhwa series bring the bridge's own "N new".
- * One card per title, the titles you were most recently into first.
- */
+// Jellyfin has no "following" record: a show is followed when watched or a
+// favourite, and an episode is new when it arrived after you last watched.
 export const mergeNewForYou = (
   video: VideoSources,
   manhwa: ManhwaSources | undefined,
@@ -299,17 +243,13 @@ export const mergeNewForYou = (
     });
   };
 
-  // The next episode of a show you are watching, when it arrived after you
-  // last watched: the card shows that episode.
   for (const item of video.nextUp) {
     const seriesId = item.SeriesId;
     const added = parseTime(item.DateCreated);
     if (!seriesId || added === undefined || !isNew(seriesId, added)) continue;
     offer(seriesId, item, 1, added);
   }
-  // Unwatched episodes of followed shows that arrived since you last
-  // watched: each counts one, a group its size; the card stays the next up
-  // when there is one, else the newest arrival.
+  // The card stays the next up when there is one, else the newest arrival.
   const counted = new Map<
     string,
     { item: BaseItemDto; count: number; added: number }
@@ -345,19 +285,14 @@ export const mergeNewForYou = (
       started: Boolean(series.resume && series.lastReadAt),
     });
   }
-  // Titles you were into most recently first; a followed title never
-  // watched goes after them, newest arrival first.
+  // A followed title never watched goes last, newest arrival first.
   const ordered = byActivity(
     [...entries].sort((a, b) => (b.newAt ?? 0) - (a.newAt ?? 0)),
   );
   return ordered.slice(0, limit);
 };
 
-/**
- * Recently added across libraries: Jellyfin's latest, newest first, without
- * the titles New for you already shows. Video only, with a server feed too:
- * the plugin's feeds cover Continue and New for you.
- */
+// Without the titles New for you already shows.
 export const mergeRecentlyAdded = (
   latest: readonly BaseItemDto[],
   exclude: ReadonlySet<string>,
@@ -387,15 +322,10 @@ export const mergeRecentlyAdded = (
   ).slice(0, limit);
 };
 
-/** What the cards can draw; Latest also returns albums, books and folders. */
+// Latest also returns albums, books and folders, which the cards can't draw.
 const RECENT_TYPES = new Set(["Movie", "Series", "Episode"]);
 
-/**
- * The featured hero: the newest thing in a title you are watching or
- * reading, then, to fill its pages, the most recent Continue items. A new
- * title you never started (a favourite) is left to the New for you row: the
- * hero's button resumes or reads.
- */
+// Unstarted titles stay out: the hero's button resumes or reads.
 export const pickHero = (
   newForYou: readonly HomeEntry[],
   continueRow: readonly HomeEntry[],
@@ -418,7 +348,6 @@ export const pickHero = (
   return hero;
 };
 
-/** The whole feed from the device's sources. */
 export const buildClientFeed = (
   video: VideoSources,
   manhwa: ManhwaSources | undefined,

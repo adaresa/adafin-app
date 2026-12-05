@@ -5,25 +5,14 @@ import { Colors, SeerrStatusColors, SheetColors } from "@/constants/Colors";
 import { quotaFill, seasonQuotaText } from "@/features/seerr/quota";
 
 interface Props {
-  /** Season requests left once the seasons switched on are counted. */
   remaining: number;
-  /** The series quota's limit, and the days it runs over. */
   limit?: number;
   days?: number;
-  /**
-   * The seasons a request needs when the quota left falls short of them: a
-   * whole series on a server that takes nothing less, or the seasons chosen
-   * once the quota changed under them.
-   */
+  // Seasons a request needs when the quota left falls short of them.
   overLimit?: number;
   restricted?: boolean;
 }
 
-/**
- * Seerr's quota line for a series (its QuotaDisplay): how many season
- * requests are left, over what period, and a bar of what is spent. When the
- * seasons a request needs do not fit, it says so.
- */
 export const SeasonQuota: React.FC<Props> = ({
   remaining,
   limit,

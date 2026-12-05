@@ -23,10 +23,7 @@ import { canPlayInRemoteSession } from "@/utils/jellyfin/media/isPlayableItem";
 import type { DetailAction } from "../DetailActions";
 import { trailerUrl, type VideoMenuEntry, videoMenuEntries } from "./menu";
 
-/**
- * Lets the menu close before a sheet of its own opens: on Android the menu
- * is itself a bottom sheet.
- */
+// Lets the menu close before its own sheet opens: on Android the menu is a bottom sheet.
 const afterMenu = (run: () => void) => setTimeout(run, 0);
 
 interface Options {
@@ -41,11 +38,7 @@ interface Options {
   onRequestMore?: () => void;
 }
 
-/**
- * The template's More action for a video page: the page's secondary
- * controls as one menu. On iOS it is the system menu (choices as submenus,
- * "Audio: English"), on Android a sheet: `PlatformDropdown` either way.
- */
+/** The More menu: the system menu on iOS, a sheet on Android, via PlatformDropdown. */
 export function useVideoMore({
   item,
   season,

@@ -98,10 +98,8 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
   });
   const { data: seasons = [] } = seasonsQuery;
 
-  // The remembered season can go away under the page: offline, deleting its
-  // last downloaded episode removes it from the list. SeasonDropdown only
-  // picks a season while none is remembered, so without this the page stays
-  // on a season it can no longer show.
+  // Offline, deleting the remembered season's last episode removes it, and
+  // SeasonDropdown only picks while none is remembered: move off it here.
   useEffect(() => {
     if (!item.Id) return;
     const replacement = replacementSeason(seasons, seasonIndex);
@@ -114,7 +112,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
     [seasons, seasonIndex],
   );
 
-  // For offline mode, we use season index number instead of ID
+  // Offline, seasons go by index number, not id.
   const selectedSeasonNumber = useMemo(() => {
     if (!isOffline) return null;
     return findRememberedSeason(seasons, seasonIndex)?.IndexNumber ?? null;
@@ -176,7 +174,6 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
     awaitingSeason,
   );
 
-  // Used for height calculation
   const [nrOfEpisodes, setNrOfEpisodes] = useState(0);
   useEffect(() => {
     if (episodes && episodes.length > 0) {
@@ -189,8 +186,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
     [episodes],
   );
 
-  // The shared card, plus the runtime line a season list wants. Episodes here
-  // keep their own still rather than the series poster.
+  // Episodes keep their own still rather than the series poster.
   const episodeCards = useMemo(() => {
     const base = buildItemCards(episodes ?? [], {
       api,
@@ -208,15 +204,13 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
       items: episodes ?? [],
       cards: episodeCards,
       kind: "rowWide",
-      // The rows this replaced were TouchableItemRouters, which carried it.
       enableActionSheet: true,
     });
 
   const { availabilityLabel } = useEpisodeAirLabels();
   const slots = useMemo(
     () => ({
-      // An episode the library has no file for says so, and offers no
-      // download, rather than looking like one that plays.
+      // An episode with no file says so and offers no download.
       overlay: (card: CardData) => {
         const label = availabilityLabel(episodeById.get(card.id));
         return label ? <CardPill label={label} /> : null;

@@ -8,8 +8,7 @@ import useRouter from "@/hooks/useAppRouter";
 import { useCreditLines } from "@/hooks/useCastCrew";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 
-// Wide enough for the English labels, so the names of every line start at the
-// same column.
+// Wide enough for the English labels, so every line's names start at one column.
 const LABEL_MIN_WIDTH = 96;
 
 interface Props extends ViewProps {
@@ -29,9 +28,7 @@ export const ItemCredits: React.FC<Props> = ({ people, ...props }) => {
     <View {...props}>
       {lines.map((line) => (
         <View key={line.kind} className='flex flex-row mb-1'>
-          {/* A minimum, not a width: the lines align in English, and a
-              longer translated label pushes its names over instead of
-              breaking mid-word. */}
+          {/* A minimum, so a longer translated label pushes its names over, unbroken. */}
           <Text
             className='text-neutral-400 mr-2'
             style={{ minWidth: LABEL_MIN_WIDTH }}
@@ -44,8 +41,7 @@ export const ItemCredits: React.FC<Props> = ({ people, ...props }) => {
             {line.people.map(({ id, name }, index) => (
               <Fragment key={id ?? name}>
                 {index > 0 && ", "}
-                {/* The person page is loaded from the server: offline, a
-                    link would open onto an error. */}
+                {/* Offline, a person page would open onto an error. */}
                 {id && !isOffline ? (
                   <Text
                     accessibilityRole='link'

@@ -16,23 +16,13 @@ export interface DetailAction {
   onPress?: () => void;
   /** What VoiceOver reads, when the label alone is not enough. */
   accessibilityLabel?: string;
-  /**
-   * A control of its own in place of the glyph (the download control, a
-   * menu). It carries its own label and press; the word under it is only
-   * drawn.
-   */
+  /** Its own control in place of the glyph, with its own label and press. */
   control?: ReactNode;
-  /**
-   * Wraps the whole cell, for a menu whose trigger is the cell (the More
-   * menu, PlatformDropdown).
-   */
+  /** Wraps the whole cell, for a menu triggered by it (More, PlatformDropdown). */
   wrap?: (cell: ReactNode) => ReactNode;
 }
 
-/**
- * The template's actions row: up to four actions, glyph over a word. From the
- * accessibility text sizes up they become a list.
- */
+/** Up to four actions, glyph over a word; a list from the accessibility sizes up. */
 export function DetailActions({ actions }: { actions: DetailAction[] }) {
   const { fontScale } = useWindowDimensions();
   const asList = fontScale >= DETAIL_ACTIONS_LIST_SCALE;

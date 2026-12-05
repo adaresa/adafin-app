@@ -53,7 +53,6 @@ import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 
 const HORIZONTAL_PADDING = scaleSize(60);
 const TOP_PADDING = scaleSize(100);
-// Generous gap between sections for Apple TV+ aesthetic
 const SECTION_GAP = scaleSize(24);
 
 type InfiniteScrollingCollectionListSection = {
@@ -76,9 +75,8 @@ export const Home = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const cacheVersion = useAtomValue(cacheVersionAtom);
-  // Only the first Home of a sign-in may pull the focus off the tab bar, and
-  // only its first content: clearing the cache rebuilds the content under the
-  // same Home (keyed on cacheVersion), and the new first card would ask again.
+  // Only the first content of a sign-in takes the focus: a cache clear rebuilds
+  // the content (keyed on cacheVersion) and the new first card would ask again.
   const firstCacheVersion = useRef(cacheVersion);
   const takesInitialFocus =
     useHomeInitialFocus(api?.accessToken) &&
@@ -95,8 +93,7 @@ export const Home = () => {
   const _invalidateCache = useInvalidatePlaybackProgressCache();
   const { showItemActions } = useTVItemActionModal();
 
-  // Fallback refresh for newly added content when returning to the home screen
-  // (primary path is the LibraryChanged WebSocket event).
+  // Fallback for the LibraryChanged WebSocket event.
   useRefreshLibraryOnFocus();
 
   const {
@@ -122,7 +119,6 @@ export const Home = () => {
   });
   useRemapHiddenLibraries(data, user?.Id);
 
-  // Fetch hero items (Continue Watching + Next Up combined)
   const { data: heroItems, isPending: heroPending } = useQuery({
     queryKey: ["home", "heroItems", user?.Id],
     queryFn: async () => {
@@ -150,7 +146,6 @@ export const Home = () => {
       const resumeItems = resumeResponse.data.Items || [];
       const nextUpItems = nextUpResponse.data.Items || [];
 
-      // Combine, sort by recent activity, and dedupe
       const combined = [...resumeItems, ...nextUpItems];
       const sorted = combined.sort((a, b) => {
         const dateA = a.UserData?.LastPlayedDate || a.DateCreated || "";
@@ -437,16 +432,12 @@ export const Home = () => {
 
   const sections = settings?.home?.sections ? customSections : defaultSections;
 
-  // Determine if hero should be shown (separate setting from backdrop)
-  // We need this early to calculate which sections will actually be rendered
   const showHero = useMemo(() => {
     return heroItems && heroItems.length > 0 && settings.showHeroCarousel;
   }, [heroItems, settings.showHeroCarousel]);
 
-  // One piece of content takes the initial focus: the hero when it has items,
-  // the first row otherwise. It is settled once the hero has answered, so the
-  // rows do not take it first and lose it to a hero that turns up later (its
-  // refetch), which asked for it again even with the user on the tab bar.
+  // Settled once the hero has answered, so a hero that turns up later can't
+  // ask for the focus again while the user is on the tab bar.
   const initialFocusOwner = useRef<"hero" | "rows" | null>(null);
   if (
     initialFocusOwner.current === null &&
@@ -459,19 +450,13 @@ export const Home = () => {
   const rowsTakeInitialFocus =
     takesInitialFocus && initialFocusOwner.current === "rows";
 
-  // Get sections that will actually be rendered (accounting for hero slicing)
-  // When hero is shown, skip the first sections since hero already displays that content
-  // - If mergeNextUpAndContinueWatching: skip 1 section (combined Continue & Next Up)
-  // - Otherwise: skip 2 sections (separate Continue Watching + Next Up)
   const renderedSections = useMemo(() => {
     if (!showHero) return sections;
     const sectionsToSkip = settings.mergeNextUpAndContinueWatching ? 1 : 2;
     return sections.slice(sectionsToSkip);
   }, [sections, showHero, settings.mergeNextUpAndContinueWatching]);
 
-  // The backdrop holds the focused item, so a focus move re-renders it and
-  // nothing else here. With the hero shown or the backdrop off, the rows get
-  // no focus handler at all and a focus move does no backdrop work.
+  // The backdrop holds the focused item, so a focus move re-renders only it.
   const isBackdropVisible = Boolean(!showHero && settings.showHomeBackdrop);
   const backdropRef = useRef<TVHomeBackdropRef>(null);
   const handleItemFocus = useCallback((item: BaseItemDto) => {
@@ -587,7 +572,6 @@ export const Home = () => {
 
   return (
     <View key={cacheVersion} style={{ flex: 1, backgroundColor: "#000000" }}>
-      {/* Dynamic backdrop with crossfade - only shown when hero is disabled */}
       {isBackdropVisible && <TVHomeBackdrop ref={backdropRef} />}
 
       <ScrollView
@@ -599,7 +583,6 @@ export const Home = () => {
           paddingBottom: insets.bottom + 60,
         }}
       >
-        {/* Hero Carousel - Apple TV+ style featured content */}
         {showHero && heroItems && (
           <TVHeroCarousel
             items={heroItems}
@@ -614,11 +597,7 @@ export const Home = () => {
             paddingTop: showHero ? SECTION_GAP : 0,
           }}
         >
-          {/* Skip first section (Continue Watching) when hero is shown since hero displays that content */}
           {renderedSections.map((section, index) => {
-            // Render Streamystats sections after Recently Added sections
-            // For default sections: place after Recently Added, before Suggested Movies (if present)
-            // For custom sections: place at the very end
             const hasSuggestedMovies =
               !settings?.streamyStatsMovieRecommendations &&
               !settings?.home?.sections;
@@ -657,7 +636,6 @@ export const Home = () => {
               ) : null;
 
             if (section.type === "InfiniteScrollingCollectionList") {
-              // First section only gets preferred focus if hero is not shown
               const isFirstSection =
                 rowsTakeInitialFocus && index === 0 && !showHero;
               return (

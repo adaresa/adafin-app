@@ -15,20 +15,13 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 
-/**
- * Opens a library series on its Seerr page, where the missing seasons can be
- * requested. Undefined when there is nothing to open: Seerr is not signed in,
- * the page is offline, the user may not request series, or Seerr cannot
- * identify the series.
- */
 export const useSeerrSeriesRequest = (
   item: BaseItemDto,
 ): (() => void) | undefined => {
   const { seerrApi, seerrUser } = useSeerr();
   const api = useAtomValue(apiAtom);
   const isOffline = useOfflineMode();
-  // Offline mode is a route flag, not connectivity: without a connection the
-  // Seerr page this opens can never answer its details query.
+  // Offline mode is a route flag: the Seerr page could never load offline.
   const { isConnected } = useNetworkStatus();
   const router = useRouter();
   const segments = useSegments();
@@ -45,8 +38,6 @@ export const useSeerrSeriesRequest = (
     if (!baseParams) return undefined;
 
     return () => {
-      // The poster this passes the Seerr page is drawn in its header, w-28 on a
-      // phone and the detail layout's share of the window on a TV.
       let posterWidth = SEERR_DETAIL_POSTER_WIDTH;
       if (Platform.isTV) {
         // biome-ignore lint/plugin/no-dimensions-window-in-ui: read current window width when this event handler runs

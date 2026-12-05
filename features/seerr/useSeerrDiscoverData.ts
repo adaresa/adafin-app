@@ -8,12 +8,6 @@ import {
 } from "@/features/seerr/types";
 import { Endpoints, useSeerr } from "@/features/seerr/useSeerr";
 
-/*
- * What Discover's rows read, for the phone's rows and the TV's alike: one
- * query each, so the two share their cache and their rules.
- */
-
-/** Seerr's recent requests (RecentRequestsSlider): the ten added last. */
 export const useSeerrRecentRequests = () => {
   const { seerrApi } = useSeerr();
   return useQuery({
@@ -25,10 +19,6 @@ export const useSeerrRecentRequests = () => {
   });
 };
 
-/**
- * What the library gained last (RecentlyAddedSlider), for those who manage
- * requests or may see what was added; `visible` false for anyone else.
- */
 export const useSeerrRecentlyAdded = () => {
   const { seerrApi, seerrUser } = useSeerr();
   const visible = canSeeRecentlyAdded(seerrUser?.permissions ?? 0);
@@ -42,7 +32,6 @@ export const useSeerrRecentlyAdded = () => {
   return { visible, media };
 };
 
-/** A title's details, by its type and TMDB number. */
 export const useSeerrTitleDetails = (
   mediaType: string | undefined,
   tmdbId: number | undefined,
@@ -58,7 +47,6 @@ export const useSeerrTitleDetails = (
   });
 };
 
-/** The film or series genres of a genres row, each with its pictures. */
 export const useSeerrGenreSliders = (slide: DiscoverSlider) => {
   const { seerrApi } = useSeerr();
   return useQuery({
@@ -69,8 +57,7 @@ export const useSeerrGenreSliders = (slide: DiscoverSlider) => {
           ? Endpoints.MOVIE
           : Endpoints.TV,
       ),
-    // Read through genresOf once more: the answer is kept on the device for a
-    // day, so one stored before the client checked it still gets here.
+    // genresOf again: the persisted answer may predate the client's check.
     select: genresOf,
     enabled: !!seerrApi,
   });

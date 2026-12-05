@@ -127,9 +127,7 @@ export function TVItemSummary({
         </BlurView>
       )}
 
-      {/* A Season, a Book or a folder can land on this page but has no
-          stream: say so rather than offer a Play button and playback
-          options that cannot work. */}
+      {/* A Season, a Book or a folder can land here with no stream: say so. */}
       {!playable && (
         <Text
           style={{

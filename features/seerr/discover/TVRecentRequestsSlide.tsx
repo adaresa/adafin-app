@@ -8,10 +8,6 @@ import {
 } from "@/features/seerr/types";
 import { useSeerrRecentRequests } from "@/features/seerr/useSeerrDiscoverData";
 
-/**
- * Seerr's recent requests row (RecentRequestsSlider) on the TV, as the phone
- * has it: the ten requests added last, each as Seerr's request card.
- */
 export const TVRecentRequestsSlide: React.FC<{
   slide: DiscoverSlider;
   isFirstSlide?: boolean;

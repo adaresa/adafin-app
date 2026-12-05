@@ -16,17 +16,8 @@ import {
 } from "@/utils/media/fromManhwa";
 import { chapterControl } from "./presentation";
 
-/**
- * One chapter on the series page and in the reader's Chapters sheet (design
- * brief §4.4 slot 6, §4.6): the M7 unit row with the cover standing in for a
- * thumbnail (decision 7: the blurred cover until the bridge serves first
- * pages), pages and status ("New" in accent, "Read", "N pages left"), and the
- * one download control. A tap opens the chapter; a long press or a press on
- * the control opens its download menu (download, cancel, retry, remove).
- *
- * `current` marks the chapter open in the reader; `currentLabel` then
- * replaces its status ("Reading · page 14 of 63").
- */
+// The cover stands in for the thumbnail. A tap opens the chapter, a long press or the
+// control its download menu; `currentLabel` replaces the status of the `current` one.
 export const ChapterRow = memo(function ChapterRow({
   chapter,
   series,
@@ -100,10 +91,7 @@ export const ChapterRow = memo(function ChapterRow({
   );
 });
 
-/**
- * A chapter's download control. It alone follows the engine's pages, so a
- * page landing redraws one ring, not every row's artwork.
- */
+// Only this follows the engine's pages, so a page landing redraws one ring, not every row.
 export function ChapterDownloadControl({
   bookId,
   onPress,

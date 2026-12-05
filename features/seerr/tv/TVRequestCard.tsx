@@ -17,7 +17,6 @@ import { useSeerrRequestCard } from "@/features/seerr/useSeerrRequestCard";
 import useRouter from "@/hooks/useAppRouter";
 import { scaleSize } from "@/utils/scaleSize";
 
-/** One of Seerr's pill badges at the TV's size, a download's progress behind. */
 const TVPill: React.FC<{
   tone: keyof typeof SeerrBadgeColors;
   text: string;
@@ -62,12 +61,7 @@ const TVPill: React.FC<{
   );
 };
 
-/**
- * Seerr's request card on the TV, in its Discover row: the title over its
- * backdrop, who asked, the seasons asked for and where the request stands, the
- * poster on the right. Past a few seasons it
- * lists the rest as "+N", a remote having no swipe to show them.
- */
+// Past a few seasons it lists the rest as "+N": a remote cannot swipe.
 export const TVRequestCard: React.FC<{
   request: MediaRequest;
   hasTVPreferredFocus?: boolean;
@@ -112,7 +106,6 @@ export const TVRequestCard: React.FC<{
     overflow: "hidden" as const,
   };
 
-  // Seerr's placeholder while the title loads: the card, empty.
   if (!details) return <View style={card} />;
 
   return (

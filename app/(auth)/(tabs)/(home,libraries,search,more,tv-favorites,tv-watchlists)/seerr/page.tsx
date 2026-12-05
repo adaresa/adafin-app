@@ -68,7 +68,6 @@ import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { writeErrorLog } from "@/utils/log";
 import { createSubmission } from "@/utils/submission";
 
-// Mobile page component
 const MobilePage: React.FC = () => {
   useDismissKeyboardOnLeave();
   const insets = useSafeAreaInsets();
@@ -127,12 +126,10 @@ const MobilePage: React.FC = () => {
     },
   });
 
-  // Route params can be blank when the entry point never had them; the TV
-  // page already prefers the fetched title and year for the same reason.
+  // Route params can be blank when the entry point never had them.
   const mediaTitle = getTitle(details) || titleParam;
   const releaseYear = getYear(details) || yearParam;
 
-  // Request, or Seerr's Request more on a series it knows with seasons left.
   const {
     hasAdvancedRequestPermission,
     requestMore,
@@ -192,8 +189,7 @@ const MobilePage: React.FC = () => {
 
   const issueSubmission = useRef(createSubmission()).current;
   const submitIssue = useCallback(() => {
-    // A title Seerr has never seen carries no mediaInfo, so there is nothing
-    // to file an issue against.
+    // A title Seerr has never seen has no mediaInfo to file an issue against.
     const mediaId = details?.mediaInfo?.id;
     if (
       !seerrApi ||
@@ -212,9 +208,7 @@ const MobilePage: React.FC = () => {
         setIssueMessage(undefined);
         bottomSheetModalRef?.current?.close();
       })
-      // The response interceptor already logs and reports the failure with
-      // its route; an uncaught rejection here would re-report it as a
-      // stackless unhandledrejection event.
+      // The interceptor already reports it; uncaught it is reported again.
       .catch((error) => {
         writeErrorLog("Seerr submitIssue failed", String(error));
       })
@@ -237,10 +231,8 @@ const MobilePage: React.FC = () => {
     const body: MediaRequestBody = {
       mediaId: Number(result.id!),
       mediaType: mediaType!,
-      // TMDB sends null for a show it has no TVDB id for, and the request
-      // schema takes a number or nothing.
+      // TMDB sends null without a TVDB id; the schema takes a number or nothing.
       tvdbId: details?.externalIds?.tvdbId ?? undefined,
-      // A series opens Seerr's season table with nothing chosen yet.
       ...(mediaType === MediaType.TV && { seasons: [] }),
     };
 
@@ -261,8 +253,6 @@ const MobilePage: React.FC = () => {
     setRequestBody,
   ]);
 
-  // Covered by features/seerr/SeerrPage.test.tsx and
-  // features/seerr/useSeerrAutoRequest.test.tsx.
   const isFocused = useIsFocused();
   useSeerrAutoRequest({
     enabled: autoRequest === "true" && mediaType === MediaType.TV,
@@ -309,8 +299,7 @@ const MobilePage: React.FC = () => {
     }
   }, [details]);
 
-  // Set once the library has the title. Read here rather than in the press
-  // handler below, which would lose the check the button was drawn behind.
+  // Read here, not in the press handler, to keep the check the button is drawn behind.
   const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
   const backdropPath = result.backdropPath || details?.backdropPath;
 
@@ -359,8 +348,7 @@ const MobilePage: React.FC = () => {
         }
       >
         <View className='flex flex-col'>
-          {/* Gaps as styles here: a release build drops the space-x and
-              space-y classes. */}
+          {/* A release build drops the space-x and space-y classes. */}
           <View style={{ gap: 16 }}>
             <View className='px-4'>
               <View className='flex flex-row justify-between w-full'>
@@ -382,8 +370,7 @@ const MobilePage: React.FC = () => {
                 </View>
                 <Image
                   className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
-                  // As a style: a release build drops the aspect-[10/15] class
-                  // from an image, and the poster came out as a thin bar.
+                  // A release build drops the aspect-[10/15] class from an image.
                   style={{ aspectRatio: POSTER_ASPECT_RATIO }}
                   cachePolicy={"memory-disk"}
                   transition={BACKGROUND_IMAGE_TRANSITION}
@@ -408,8 +395,6 @@ const MobilePage: React.FC = () => {
                 />
               ) : (
                 (jellyfinMediaId || offersRequest) && (
-                  // As on Seerr's page: play, then request, then the issue
-                  // report as a button of its own icon.
                   <View className='flex flex-row mt-4' style={{ gap: 8 }}>
                     {jellyfinMediaId && (
                       <Button
@@ -445,7 +430,6 @@ const MobilePage: React.FC = () => {
                         onPress={request}
                         iconLeft={<SeerrRequestIcon />}
                       >
-                        {/* Play's size, beside it. */}
                         <Text className='text-sm'>
                           {requestMore
                             ? t("seerr.request_more")
@@ -453,7 +437,7 @@ const MobilePage: React.FC = () => {
                         </Text>
                       </Button>
                     )}
-                    {jellyfinMediaId && !Platform.isTV && (
+                    {jellyfinMediaId && (
                       <TouchableOpacity
                         accessibilityRole='button'
                         accessibilityLabel={t("seerr.report_issue_button")}
@@ -479,8 +463,7 @@ const MobilePage: React.FC = () => {
                   </View>
                 )
               )}
-              {/* Kept mounted while the details refetch, as after a request: remounted, it
-                  would read the person's choices and titles again. */}
+              {/* Kept mounted while the details refetch, or it resets its choices. */}
               {!isLoading && (
                 <AwaitTitleButton
                   details={details}
@@ -554,8 +537,7 @@ const MobilePage: React.FC = () => {
 
             {mediaType === MediaType.TV && (
               <SeerrSeasons
-                // Only before the first answer: a refetch keeps the list, and
-                // with it the open seasons and the scroll position.
+                // Only before the first answer: a refetch keeps the open seasons.
                 isLoading={isLoading}
                 details={details as TvDetails}
                 refetch={refetch}
@@ -565,7 +547,6 @@ const MobilePage: React.FC = () => {
               />
             )}
             <DetailFacts
-              // The rows give the vertical rhythm, the box only the sides.
               className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
               details={details}
             />
@@ -591,77 +572,73 @@ const MobilePage: React.FC = () => {
         }}
         onDismiss={() => _setRequestBody(undefined)}
       />
-      {!Platform.isTV && (
-        // This is till it's fixed because the menu isn't selectable on TV
-        <BottomSheetModal
-          ref={bottomSheetModalRef}
-          enableDynamicSizing
-          handleIndicatorStyle={{
-            backgroundColor: "white",
-          }}
-          backgroundStyle={{
-            backgroundColor: SheetColors.background,
-          }}
-          backdropComponent={renderBackdrop}
-          stackBehavior='push'
-          onDismiss={handleIssueModalDismiss}
-        >
-          <BottomSheetView>
-            <View className='flex flex-col px-4 pb-8 pt-2' style={{ gap: 16 }}>
-              <View>
-                <Text className='font-bold text-2xl text-neutral-100'>
-                  {t("seerr.whats_wrong")}
-                </Text>
-              </View>
-              <View className='flex flex-col items-start' style={{ gap: 8 }}>
-                <View className='flex flex-col w-full'>
-                  <Text className='opacity-50 mb-1 text-xs'>
-                    {t("seerr.issue_type")}
-                  </Text>
-                  <PlatformDropdown
-                    groups={issueTypeOptionGroups}
-                    trigger={
-                      <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-                        <Text numberOfLines={1}>
-                          {issueType
-                            ? IssueTypeName[issueType]
-                            : t("seerr.select_an_issue")}
-                        </Text>
-                      </View>
-                    }
-                    title={t("seerr.types")}
-                    open={issueTypeDropdownOpen}
-                    onOpenChange={setIssueTypeDropdownOpen}
-                  />
-                </View>
-
-                <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full'>
-                  <BottomSheetTextInput
-                    multiline
-                    maxLength={254}
-                    style={{ color: "white" }}
-                    clearButtonMode='always'
-                    placeholder={t("seerr.issue_details")}
-                    placeholderTextColor='#9CA3AF'
-                    // Issue with multiline + Textinput inside a portal
-                    // https://github.com/callstack/react-native-paper/issues/1668
-                    defaultValue={issueMessage}
-                    onChangeText={setIssueMessage}
-                  />
-                </View>
-              </View>
-              <Button className='mt-auto' onPress={submitIssue} color='purple'>
-                {t("seerr.submit_button")}
-              </Button>
+      <BottomSheetModal
+        ref={bottomSheetModalRef}
+        enableDynamicSizing
+        handleIndicatorStyle={{
+          backgroundColor: "white",
+        }}
+        backgroundStyle={{
+          backgroundColor: SheetColors.background,
+        }}
+        backdropComponent={renderBackdrop}
+        stackBehavior='push'
+        onDismiss={handleIssueModalDismiss}
+      >
+        <BottomSheetView>
+          <View className='flex flex-col px-4 pb-8 pt-2' style={{ gap: 16 }}>
+            <View>
+              <Text className='font-bold text-2xl text-neutral-100'>
+                {t("seerr.whats_wrong")}
+              </Text>
             </View>
-          </BottomSheetView>
-        </BottomSheetModal>
-      )}
+            <View className='flex flex-col items-start' style={{ gap: 8 }}>
+              <View className='flex flex-col w-full'>
+                <Text className='opacity-50 mb-1 text-xs'>
+                  {t("seerr.issue_type")}
+                </Text>
+                <PlatformDropdown
+                  groups={issueTypeOptionGroups}
+                  trigger={
+                    <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
+                      <Text numberOfLines={1}>
+                        {issueType
+                          ? IssueTypeName[issueType]
+                          : t("seerr.select_an_issue")}
+                      </Text>
+                    </View>
+                  }
+                  title={t("seerr.types")}
+                  open={issueTypeDropdownOpen}
+                  onOpenChange={setIssueTypeDropdownOpen}
+                />
+              </View>
+
+              <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full'>
+                <BottomSheetTextInput
+                  multiline
+                  maxLength={254}
+                  style={{ color: "white" }}
+                  clearButtonMode='always'
+                  placeholder={t("seerr.issue_details")}
+                  placeholderTextColor='#9CA3AF'
+                  // Multiline input inside a portal:
+                  // https://github.com/callstack/react-native-paper/issues/1668
+                  defaultValue={issueMessage}
+                  onChangeText={setIssueMessage}
+                />
+              </View>
+            </View>
+            <Button className='mt-auto' onPress={submitIssue} color='purple'>
+              {t("seerr.submit_button")}
+            </Button>
+          </View>
+        </BottomSheetView>
+      </BottomSheetModal>
     </View>
   );
 };
 
-// Platform-conditional page component
 const Page: React.FC = () => {
   if (Platform.isTV) {
     return <TVSeerrPage />;

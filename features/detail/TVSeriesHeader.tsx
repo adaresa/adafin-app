@@ -49,7 +49,6 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
 
   return (
     <View style={{ flex: 1, justifyContent: "center" }}>
-      {/* Logo or Title */}
       {logoUrl ? (
         <Image
           source={{ uri: logoUrl }}
@@ -75,7 +74,6 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
         </Text>
       )}
 
-      {/* Metadata badges row */}
       <View
         style={{
           flexDirection: "row",
@@ -103,14 +101,12 @@ export const TVSeriesHeader: React.FC<TVSeriesHeaderProps> = ({ item }) => {
         <AwardsBadge item={item} />
       </View>
 
-      {/* Genres */}
       {item.Genres && item.Genres.length > 0 && (
         <View style={{ marginBottom: scaleSize(24) }}>
           <GenreTags genres={item.Genres} />
         </View>
       )}
 
-      {/* Overview */}
       {item.Overview && (
         <BlurView
           intensity={10}

@@ -1,46 +1,21 @@
-/**
- * The Seerr routes the app reads, and what the capture needs to call them.
- *
- * Written as the spec templates them, which is how `generated/api-shapes.json`
- * and `corrections.ts` are keyed, so all three can be compared without
- * translating between them.
- *
- * Only reads are here. A capture that posted a request or an issue would leave
- * data on whichever server it ran against, and a fixture is not worth that.
- * `POST /request` answers the same shape as `GET /request/{requestId}`, which
- * is captured, so the one that matters is covered either way.
- */
+// The routes the capture calls, keyed as the spec templates them. Reads only:
+// a write would leave data on the server, and `POST /request` answers the
+// shape of `GET /request/{requestId}` anyway.
 export interface AppRoute {
-  /** The route as the spec writes it. */
   template: string;
-  /** Values for the path parameters, chosen to exist on any server. */
   params?: Record<string, string | number>;
-  /** What the route needs in its query string to answer at all. */
   query?: Record<string, string | number>;
-  /**
-   * The status this route is expected to answer. Anything else stops the
-   * capture: a 401 or a 500 would otherwise write a fixture with no shape,
-   * the contract test would skip it, and a real check would have been
-   * replaced by none without anyone noticing.
-   */
+  // Anything else stops the capture, or a 401 would silently write a
+  // shapeless fixture the contract test skips.
   expect?: number;
-  /** Why this one is here, when the name does not say it. */
   note?: string;
 }
 
-/**
- * TMDB ids picked because they are old, popular and will not disappear:
- * a film, a series with many seasons, and a person with a long career.
- */
+// TMDB ids that will not disappear.
 const DUNE = 693134;
 const GAME_OF_THRONES = 1399;
 const BRAD_PITT = 287;
 
-/**
- * Stands for the id of the account the capture signs in with, for a route
- * that answers for that account and for no other without an administrator's
- * rights.
- */
 export const SIGNED_IN_USER = "{signed-in user}";
 
 export const APP_ROUTES: AppRoute[] = [

@@ -11,7 +11,6 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { scaleSize } from "@/utils/scaleSize";
 
-/** A row of TV Discover: its title and its cards, scrolling sideways. */
 export const TVSeerrRow = <T,>({
   title,
   data,

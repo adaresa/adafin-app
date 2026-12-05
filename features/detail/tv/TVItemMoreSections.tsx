@@ -82,7 +82,6 @@ export function TVItemMoreSections({
         </View>
       )}
 
-      {/* Episode only */}
       <TVSeriesNavigation
         item={item}
         seriesImageUrl={seriesImageUrl}
@@ -100,8 +99,7 @@ export function TVItemMoreSections({
         />
       )}
 
-      {/* Collections (Jellyfin 12 and newer). Gated here as well as in the
-          query: a disabled query still hands back what it cached online. */}
+      {/* Gated here too: a disabled query still hands back what it cached online. */}
       {!isOffline && (
         <TVCollectionsSection
           collections={collections}
@@ -110,7 +108,6 @@ export function TVItemMoreSections({
         />
       )}
 
-      {/* Credits lines: directors, writers, etc. */}
       <TVCastCrewText
         people={item.People}
         onPersonPress={isOffline ? undefined : navigation.handleActorPress}
@@ -121,8 +118,7 @@ export function TVItemMoreSections({
         <TVTechnicalDetails mediaStreams={mediaStreams} />
       )}
 
-      {/* Last, as on the phone. Only a movie or a series has any, and the
-          row draws nothing otherwise. */}
+      {/* Last, as on the phone. */}
       {!isOffline && (
         <TVSimilarItems item={item} horizontalPadding={horizontalPadding} />
       )}

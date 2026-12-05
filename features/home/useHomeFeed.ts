@@ -1,13 +1,5 @@
-/**
- * Home's data: every request at once, never one waiting on another, each
- * cached on its own and kept on disk, so a launch draws the last Home at once
- * and refreshes it in place.
- *
- * Continue and New for you come from the server's feeds (`serverFeed.ts`)
- * when the capability document offers them, and from the device's merge
- * otherwise or when they fail. Plain Jellyfin, with no Adafin plugin, is the
- * device's merge with no manhwa. Recently added is the device's either way.
- */
+// Every request runs at once and is persisted, so a launch draws the last Home
+// at once. The server's feeds are used when offered; on failure the device merges.
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
@@ -59,11 +51,8 @@ import { useContinueHides } from "./useContinueHides";
 const IMAGE_TYPES = ["Primary", "Backdrop", "Thumb"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Every Home query starts with the `home` family: persisted to disk
- * (`PERSISTED_QUERY_FAMILIES`) and invalidated after playback and on focus
- * (`PLAYBACK_PROGRESS_QUERY_KEYS`, `useRefreshLibraryOnFocus`).
- */
+// The `home` family is persisted (PERSISTED_QUERY_FAMILIES) and invalidated
+// after playback and on focus.
 export const homeQueryKey = (
   part: string,
   server: string | undefined,
@@ -71,10 +60,9 @@ export const homeQueryKey = (
   ...rest: string[]
 ) => ["home", "adafin", part, server ?? "", userId ?? "", ...rest] as const;
 
-/** The views query key, shared by Home and Watch. */
 const viewsKey = (userId: string | undefined) => ["home", "userViews", userId];
 
-/** The user's libraries; Watch shares the query. */
+// Watch shares this query.
 export const userViewsQuery = (
   api: Api | null | undefined,
   userId: string | undefined,
@@ -85,10 +73,7 @@ export const userViewsQuery = (
     (await getUserViewApi(api!).getUserViews({ userId })).data.Items ?? null,
 });
 
-/**
- * Movies and episodes in progress. Watch's Up next reads the same answer
- * (same key and request), so the two tabs share one request.
- */
+// Watch's Up next uses the same key and request, so the tabs share it.
 export const fetchResume = async (
   api: Api,
   userId: string | undefined,
@@ -105,7 +90,6 @@ export const fetchResume = async (
     })
   ).data.Items ?? [];
 
-/** The next unstarted episode of each show being watched. */
 export const fetchNextUp = async (
   api: Api,
   userId: string | undefined,
@@ -125,7 +109,6 @@ export const fetchNextUp = async (
     })
   ).data.Items ?? [];
 
-/** Played episodes, newest first: each show's last activity. */
 export const fetchRecentlyPlayed = async (
   api: Api,
   userId: string | undefined,
@@ -145,7 +128,6 @@ export const fetchRecentlyPlayed = async (
     })
   ).data.Items ?? [];
 
-/** Library types whose latest items Home can show as cards. */
 const EXCLUDED_COLLECTIONS = new Set([
   "playlists",
   "livetv",
@@ -157,11 +139,7 @@ const EXCLUDED_COLLECTIONS = new Set([
   "photos",
 ]);
 
-/**
- * Which libraries the recently added request asks: undefined for one request
- * across all of them, or the visible ones when the app hides some or the user
- * keeps some out of "latest" on the server.
- */
+// Undefined: one request across every library.
 const latestParents = (
   views: readonly BaseItemDto[] | undefined,
   hidden: readonly string[],
@@ -179,12 +157,8 @@ const latestParents = (
     .map((view) => view.Id as string);
 };
 
-/**
- * Films and episodes by the date they were added, newest first, played or not:
- * Recently added, and (unplayed episodes) New for you. Not Jellyfin's
- * `/Items/Latest`: asked without a library, it answers with two series from
- * one library on a server with several.
- */
+// Not /Items/Latest: asked without a library, it answers with two series from
+// one library on a server with several.
 const fetchRecent = async (
   api: Api,
   userId: string,
@@ -218,7 +192,7 @@ const fetchRecent = async (
     );
 };
 
-/** The server feed failed or was slow this session: the device merges. */
+// Servers whose feed failed or was slow this session.
 const serverFeedFallback = new Set<string>();
 
 const withTimeout = async <T>(
@@ -239,13 +213,10 @@ const withTimeout = async <T>(
 
 export interface HomeFeedState {
   feed: HomeFeed;
-  /** Nothing to show yet, and still asking: skeletons. */
   loading: boolean;
   /** Every request failed and nothing is cached. */
   error: boolean;
-  /** Where the rows came from, for the logs and the specs. */
   source: "device" | "server";
-  /** Shows marked favourite: the hero's follow button starts from it. */
   favoriteSeriesIds: ReadonlySet<string>;
   refetch: () => Promise<void>;
 }
@@ -259,7 +230,6 @@ export const useHomeFeed = (): HomeFeedState => {
   const { settings } = useSettings();
   const ready = Boolean(api && userId);
 
-  // ----------------------------------------------------- the server's feeds
   const homeFeature: HomeFeature | undefined = useAtomValue(
     currentCapabilitiesAtom,
   )?.home;
@@ -271,7 +241,6 @@ export const useHomeFeed = (): HomeFeedState => {
   const routes = serverFeedRoutes(homeFeature, server, fellBack);
   const useServer = Boolean(routes && ready);
   const hidden = settings.hiddenLibraries ?? [];
-  // The libraries hidden in the app stay out of New for you.
   const excludeLibraries = excludeLibrariesParam(hidden);
 
   const serverFeed = useQuery({
@@ -302,7 +271,6 @@ export const useHomeFeed = (): HomeFeedState => {
   });
   const deviceMerges = !useServer || serverFeed.isError;
 
-  // ------------------------------------------------------ Jellyfin, at once
   const video = (part: string) => ({
     queryKey: homeQueryKey(part, server, userId),
     enabled: ready && deviceMerges,
@@ -324,8 +292,7 @@ export const useHomeFeed = (): HomeFeedState => {
     queryFn: () => fetchRecentlyPlayed(api!, userId),
   });
 
-  // The hero's Follow button reads it whatever the source: the server's
-  // feeds do not say which shows are favourites.
+  // Fetched whatever the source: the server's feeds don't say which are favourites.
   const favoriteSeries = useQuery({
     ...video("favoriteSeries"),
     enabled: ready,
@@ -343,7 +310,6 @@ export const useHomeFeed = (): HomeFeedState => {
       ).data.Items?.map((item) => item.Id ?? "").filter(Boolean) ?? [],
   });
 
-  // Recently added stays on the device with a server feed too.
   const views = useQuery({
     ...userViewsQuery(api, userId),
     enabled: ready,
@@ -362,12 +328,10 @@ export const useHomeFeed = (): HomeFeedState => {
       userId,
       parents ? parents.join(",") : "all",
     ),
-    // Only libraries kept out make this wait for the views.
     enabled: ready && (parents === undefined || views.isSuccess),
     staleTime: HOME_STALE_MS,
     queryFn: () => fetchRecent(api!, userId!, parents),
   });
-  // New for you's candidates: episodes not watched yet.
   const latestEpisodes = useMemo(
     () =>
       (latest.data ?? []).filter(
@@ -376,7 +340,6 @@ export const useHomeFeed = (): HomeFeedState => {
     [latest.data],
   );
 
-  // ---------------------------------------------------------- the bridge
   const manhwaLibrary = useQuery({
     queryKey: homeQueryKey("manhwa", manhwa.server, manhwa.userId),
     enabled: manhwa.ready && deviceMerges,
@@ -394,7 +357,6 @@ export const useHomeFeed = (): HomeFeedState => {
     },
   });
 
-  // ------------------------------------------------------------ the feed
   // "New" is measured from when the answers came, not from each render.
   const now = Math.max(
     resume.dataUpdatedAt,
@@ -468,8 +430,6 @@ export const useHomeFeed = (): HomeFeedState => {
     now,
   ]);
 
-  // Remove from Continue: the titles hidden on this device leave
-  // Continue, and the hero fills its pages from what is left.
   const { hides } = useContinueHides();
   const shown = useMemo<HomeFeed>(() => {
     if (hides.length === 0) return feed;
@@ -481,8 +441,7 @@ export const useHomeFeed = (): HomeFeedState => {
     };
   }, [feed, hides]);
 
-  // The rows Continue and the hero stand on: until they answer (or fail),
-  // skeletons, so the first rows do not reorder under the thumb.
+  // Skeletons until these answer, so the first rows don't reorder under the thumb.
   const core = deviceMerges ? [resume, nextUp, recentlyPlayed] : [serverFeed];
   const loading =
     !ready ||

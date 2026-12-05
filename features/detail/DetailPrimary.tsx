@@ -28,10 +28,7 @@ export interface DetailPrimaryProps {
   notice?: string;
 }
 
-/**
- * The template's slot 3 (design brief §4.4): the page's one primary action,
- * then where you are in the title and, for manhwa, what came out.
- */
+/** The one primary action, where you are in the title and, for manhwa, what came out. */
 export function DetailPrimary({
   label,
   icon,

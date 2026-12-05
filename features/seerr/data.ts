@@ -1,24 +1,7 @@
-/**
- * The tables the Seerr web interface owns, copied rather than typed.
- *
- * These are not API shapes: they are the networks and studios its discover
- * rows offer, the colours it gives each genre, and two constants the app
- * reads alongside them. Nothing serves them over HTTP, so the spec cannot
- * describe them and the generator cannot reach them.
- *
- * Copied from seerr-team/seerr@v3.4.1, MIT:
- *   src/components/Discover/NetworkSlider/index.tsx
- *   src/components/Discover/StudioSlider/index.tsx
- *   src/components/Discover/constants.ts
- *   server/api/themoviedb/constants.ts
- *
- * The shape is the app's, not Seerr's: an `id` and a bare image path rather
- * than a `url` and a full one, because that is what the app's components read
- * and `COMPANY_LOGO_IMAGE_FILTER` is applied by the caller. The content is
- * Seerr's, checked row by row against the pinned version.
- */
+// Tables Seerr's web interface owns, copied from seerr-team/seerr@v3.4.1, MIT
+// (Discover's NetworkSlider, StudioSlider and constants, and
+// server/api/themoviedb/constants.ts). Nothing serves them over HTTP.
 
-/** TMDB's keyword id for anime, which the app filters series on. */
 export const ANIME_KEYWORD_ID = 210024;
 
 export interface Network {

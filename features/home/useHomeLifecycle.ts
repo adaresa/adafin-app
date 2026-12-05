@@ -12,19 +12,10 @@ import { pendingAccountSaveAtom } from "@/providers/JellyfinProvider";
 import { eventBus } from "@/utils/eventBus";
 import { storage } from "@/utils/mmkv";
 
-/** The wait before the first launch's intro sheet. */
 const INTRO_DELAY_MS = 1000;
 
-/**
- * What Home does besides drawing rows:
- *
- * - the first launch's intro sheet (its trigger lives in Home, after the
- *   post-sign-in save-account sheet);
- * - the downloads' cache clean-up;
- * - fresh watch progress when the connection comes back, and fresh rows when
- *   Home is focused again (the LibraryChanged socket event's safety net);
- * - scrolling to the top when the Home tab is tapped again.
- */
+// The intro sheet waits for the post-sign-in save-account sheet; the focus
+// refresh is the LibraryChanged socket event's safety net.
 export const useHomeLifecycle = (
   scrollRef: RefObject<ScrollViewInstance | null>,
 ) => {
@@ -49,9 +40,8 @@ export const useHomeLifecycle = (
     );
   }, []);
 
-  // Not while the persisted cache is coming back: restoring it after this
-  // would put back, as fresh, the answers this marks stale. A launch mounts
-  // Home in its first commit, whose effects run before the restore starts.
+  // Not while the persisted cache restores: it would put back, as fresh, the
+  // answers this marks stale. Home's first effects run before the restore.
   const isRestoring = useIsRestoring();
   useEffect(() => {
     if (isRestoring) return;

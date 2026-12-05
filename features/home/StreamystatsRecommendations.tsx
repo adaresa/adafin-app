@@ -35,7 +35,6 @@ export const StreamystatsRecommendations: React.FC<Props> = ({
     return Boolean(settings?.streamyStatsServerUrl);
   }, [settings?.streamyStatsServerUrl]);
 
-  // Fetch server info to get the Jellyfin server ID
   const { data: serverInfo } = useQuery({
     queryKey: ["jellyfin", "serverInfo"],
     queryFn: async (): Promise<PublicSystemInfo | null> => {

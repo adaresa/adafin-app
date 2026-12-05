@@ -60,12 +60,7 @@ import { VideoBatchDownloadControl } from "./VideoDownload";
 // Cast is off on TV, and TV never draws this page.
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
-/**
- * A show's page on the detail template: the hero, Resume or Play on the
- * series' target episode, the actions row, the overview, the season's
- * episodes under a season picker, then cast and similar shows. Online or,
- * from Downloads, built from the downloaded episodes. TV has its own page.
- */
+/** Online, or from Downloads built from the downloaded episodes. TV has its own page. */
 export function ShowDetailScreen() {
   const {
     id: seriesId,
@@ -79,8 +74,7 @@ export function ShowDetailScreen() {
   const isOffline = offlineParam === "true";
   const { item, allEpisodes } = useSeriesQueries(seriesId, isOffline);
 
-  // Offline, the show is only its downloaded episodes: once the last one is
-  // deleted there is nothing left, so go back.
+  // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
   useDetailHeader();
 
@@ -182,8 +176,7 @@ function ShowDetail({
       (allEpisodes !== undefined && (offline || !nextUp.isPending)),
   });
 
-  // Play starts the target episode with the settings' default tracks, the
-  // resume, downloaded-copy and Chromecast questions as the episode's page.
+  // Same resume, downloaded-copy and Chromecast questions as the episode's page.
   const defaults = useDefaultPlaySettings(target ?? null, settings);
   const selectedOptions = useMemo(
     () => ({
@@ -200,7 +193,6 @@ function ShowDetail({
     ? seasonLabel(t, season.Name, season.IndexNumber ?? season.Name)
     : undefined;
 
-  // "Request more" opens the request sheet over this page.
   const requestTarget = useSeriesRequest(item, offline);
   const { open: openRequest, sheet: requestSheet } = useRequestSheet();
   const requestMore = useCallback(() => {

@@ -15,14 +15,9 @@ interface TVDiscoverProps {
   sliders?: DiscoverSlider[];
 }
 
-/**
- * Seerr's Discover on the TV: every row the server enables, in its order, as
- * the phone draws them (Discover).
- */
 export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
   const { seerrUser } = useSeerr();
-  // Only rows that show: the first one takes the focus, and a row that drew
-  // nothing, such as recently added for a plain user, left it on no card.
+  // Only rows that show: the first takes the focus, and an empty one has no card.
   const sortedSliders = useMemo(
     () => discoverRows(sliders, seerrUser?.permissions ?? 0),
     [sliders, seerrUser],

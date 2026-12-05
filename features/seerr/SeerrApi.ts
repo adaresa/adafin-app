@@ -52,18 +52,13 @@ interface SearchResults {
   results: Results[];
 }
 
-// The app's own placeholder for an image Seerr has none of. The server's
-// changed name twice (overseerr_ up to Jellyseerr 2.3, jellyseerr_ up to 2.7,
-// seerr_ since Seerr 3), and a name it does not know answers with its HTML
-// page, a broken image.
-// resolveAssetSource only answers undefined for a source it cannot read, and
-// a bundled require() always resolves.
+// Our own placeholder: the server's has been renamed across versions, and an
+// unknown name answers with its HTML page, a broken image.
 const POSTER_PLACEHOLDER =
   NativeImage.resolveAssetSource(
     require("@/assets/images/seerr-poster-placeholder.png"),
   )?.uri ?? "";
 
-/** Who the session belongs to: answered while Seerr knows the session. */
 const AUTH_ME = "/auth/me";
 
 export const clearSeerrStorageData = () => {
@@ -130,19 +125,10 @@ const truncateForLog = (value: unknown): string | undefined => {
 
 export class SeerrApi {
   axios: AxiosInstance;
-  /** Proxy auth headers for a Seerr behind an access gateway. */
   private customHeaders: Record<string, string>;
-  /** Admin API key: authenticates every call without a session cookie. */
   private apiKey?: string;
-  /**
-   * API-key calls act as the key's owner, so requests must carry the Seerr id
-   * of the signed-in user to be attributed to them.
-   */
+  // API-key calls act as the key's owner; requests carry this id instead.
   actAsUserId?: number;
-  /**
-   * Whether the server keeps an image cache (cacheImages, in its public settings): its images
-   * then load through it, as in Seerr's own app. See withImageCache.
-   */
   cacheImages = false;
 
   constructor(
@@ -162,9 +148,7 @@ export class SeerrApi {
     this.setInterceptors();
   }
 
-  // `quiet` is for a caller the user did not prompt, a sign-in testing the
-  // plugin's address: a Seerr out of reach from where the user is would
-  // otherwise toast over the home screen. The failures are logged either way.
+  // `quiet`: a background check must not toast over the home screen.
   async test({ quiet = false }: { quiet?: boolean } = {}): Promise<TestResult> {
     const user = storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY);
     const cookies = storage.get<string[]>(SEERR_COOKIES_STORAGE_KEY);
@@ -188,9 +172,7 @@ export class SeerrApi {
             if (!quiet) {
               toast.error(t("seerr.toasts.seerr_does_not_meet_requirements"));
             }
-            // Return rather than throw: the catch below exists for transport
-            // failures and would stack a second, misleading "could not test
-            // the server URL" toast on top of this precise one.
+            // Not a throw: the catch would add a second, misleading toast.
             return {
               isValid: false,
               requiresPass: false,
@@ -242,11 +224,7 @@ export class SeerrApi {
       });
   }
 
-  /**
-   * Passwordless sign-in: resolve the Seerr account linked to a Jellyfin user
-   * through GET /user/jellyfin/{jellyfinUserId}. Needs the admin API key; the
-   * route 404s on Seerr servers that predate it.
-   */
+  // Needs the admin API key; 404s on Seerr servers that predate the route.
   async loginWithApiKey(jellyfinUserId: string): Promise<SeerrUser> {
     return this.axios
       .get<SeerrUser>(
@@ -259,26 +237,14 @@ export class SeerrApi {
       });
   }
 
-  /**
-   * One GET, for the cookies. Seerr with CSRF protection on hands out its token
-   * on every response and expects it back on every POST, so a client that has
-   * only ever POSTed never gets one. The response interceptor stores whatever
-   * arrives, which is why nothing is read here.
-   */
+  // A GET for the CSRF cookie, which a client that only POSTs never gets; the
+  // response interceptor stores it.
   async prime(): Promise<void> {
     await this.axios.get(Endpoints.API_V1 + Endpoints.STATUS);
   }
 
-  /**
-   * Quick Connect sign-in, first half: Seerr asks its own Jellyfin server for a
-   * code, and this device approves it with the token it already holds.
-   *
-   * Undefined rather than a throw on a 404, which is how a Seerr older than
-   * 3.4.0 says it has no such route. Only a 404 counts: a server that is down
-   * must not be mistaken for one that is merely old, and a 200 whose body has
-   * no code or secret is a broken 3.4.0, not a missing route, so it throws
-   * rather than reading as an absent one in the log.
-   */
+  // Undefined only on a 404 (Seerr before 3.4.0 has no route); a server that
+  // is down, or a 200 without a code, still throws.
   async initiateQuickConnect(): Promise<
     { code: string; secret: string } | undefined
   > {
@@ -294,19 +260,8 @@ export class SeerrApi {
     }
   }
 
-  /**
-   * Quick Connect sign-in, second half: the approved secret becomes an ordinary
-   * Seerr session for the Jellyfin user who approved it.
-   *
-   * A session per device, which is the part an API key acting as its owner
-   * could never give: two devices sharing one key share one identity, and the
-   * only thing separating them is a header the client fills in itself.
-   *
-   * Nothing is stored here, unlike the other two sign-ins. Three round trips
-   * pass between the start of this flow and its end, which is long enough for
-   * the user to log out or switch account, so whether the result still belongs
-   * to anyone is the caller's to decide.
-   */
+  // Not stored here: the user may have logged out or switched account during
+  // the flow, so the caller decides whether the session still belongs to them.
   async authenticateQuickConnect(secret: string): Promise<SeerrUser> {
     const { data } = await this.axios.post<SeerrUser>(
       Endpoints.API_V1 + Endpoints.AUTH_JELLYFIN_QUICK_CONNECT_AUTHENTICATE,
@@ -316,21 +271,15 @@ export class SeerrApi {
     return data;
   }
 
-  /** Persists a session this client just opened. */
   remember(user: SeerrUser) {
     rememberSeerrSession(storage, user);
   }
 
-  /** Drops the stored Seerr session, cookies included. */
   forget() {
     clearSeerrStorageData();
   }
 
-  /**
-   * The rows of the server's Discover, none when what answered is not a list
-   * of them (slidersOf). The body then stays in the local log, truncated, as
-   * the one trace of a proxy or a server URL answering in Seerr's place.
-   */
+  // A non-list body is logged: the one trace of a proxy answering for Seerr.
   async discoverSettings(): Promise<DiscoverSlider[]> {
     const { data } = await this.axios.get<unknown>(
       Endpoints.API_V1 + Endpoints.SETTINGS + Endpoints.DISCOVER,
@@ -354,10 +303,6 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  /**
-   * The genres of a genres row, none when what answered is not a list of
-   * them (genresOf), with the body kept in the local log as for the sliders.
-   */
   async getGenreSliders(
     endpoint: Endpoints.TV | Endpoints.MOVIE,
     params: any = undefined,
@@ -376,7 +321,6 @@ export class SeerrApi {
     return genresOf(data);
   }
 
-  /** What the server makes public: whether it shows specials, takes partial requests. */
   async publicSettings(): Promise<PublicSettings | undefined> {
     return this.axios
       ?.get<PublicSettings>(
@@ -385,7 +329,7 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  /** A user's quotas. Another user's takes Manage Users and Manage Requests. */
+  // Another user's quota takes Manage Users and Manage Requests.
   async userQuota(userId: number): Promise<QuotaResponse | undefined> {
     return this.axios
       ?.get<QuotaResponse>(
@@ -413,10 +357,6 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  /**
-   * What the library gained last, the way Seerr's recently added row asks
-   * for it (RecentlyAddedSlider).
-   */
   async recentlyAdded(): Promise<MediaResultsResponse> {
     return this.axios
       ?.get<MediaResultsResponse>(Endpoints.API_V1 + Endpoints.MEDIA, {
@@ -466,17 +406,13 @@ export class SeerrApi {
   async movieDetails(id: number) {
     return this.axios
       ?.get<MovieDetails>(`${Endpoints.API_V1 + Endpoints.MOVIE}/${id}`)
-      .then((response) => {
-        return response?.data;
-      });
+      .then(({ data }) => data);
   }
 
   async personDetails(id: number | string): Promise<PersonDetails> {
     return this.axios
       ?.get<PersonDetails>(`${Endpoints.API_V1 + Endpoints.PERSON}/${id}`)
-      .then((response) => {
-        return response?.data;
-      });
+      .then(({ data }) => data);
   }
 
   async personCombinedCredits(id: number | string): Promise<CombinedCredit> {
@@ -486,9 +422,7 @@ export class SeerrApi {
           Endpoints.API_V1 + Endpoints.PERSON
         }/${id}${Endpoints.COMBINED_CREDITS}`,
       )
-      .then((response) => {
-        return response?.data;
-      });
+      .then(({ data }) => data);
   }
 
   async movieRatings(id: number) {
@@ -502,9 +436,7 @@ export class SeerrApi {
   async tvDetails(id: number) {
     return this.axios
       ?.get<TvDetails>(`${Endpoints.API_V1}${Endpoints.TV}/${id}`)
-      .then((response) => {
-        return response?.data;
-      });
+      .then(({ data }) => data);
   }
 
   async tvRatings(id: number) {
@@ -520,9 +452,7 @@ export class SeerrApi {
       ?.get<SeasonWithEpisodes>(
         `${Endpoints.API_V1}${Endpoints.TV}/${id}/season/${seasonId}`,
       )
-      .then((response) => {
-        return response?.data;
-      });
+      .then(({ data }) => data);
   }
 
   async user(params: any) {
@@ -533,7 +463,6 @@ export class SeerrApi {
       .then(({ data }) => data.results);
   }
 
-  /** A TMDB image at one of TMDB's sizes, or the placeholder poster without a path. */
   imageProxy(path: string | null | undefined, size: string) {
     return (
       tmdbImageUrl(
@@ -545,7 +474,6 @@ export class SeerrApi {
     );
   }
 
-  /** This client, loading its images through the server's image cache. */
   withImageCache(): SeerrApi {
     const api = new SeerrApi(
       this.axios.defaults.baseURL ?? "",
@@ -557,7 +485,6 @@ export class SeerrApi {
     return api;
   }
 
-  /** An episode still, at a thumbnail's size. */
   episodeStill(still: string | null | undefined) {
     return episodeStillUrl(
       this.axios.defaults.baseURL ?? "",
@@ -599,7 +526,7 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  /** Whether Seerr still knows this session; unanswered counts as known. */
+  // Unanswered counts as known.
   private knowsSession(): Promise<boolean> {
     return this.axios.get(Endpoints.API_V1 + AUTH_ME).then(
       () => true,
@@ -623,32 +550,26 @@ export class SeerrApi {
         const status = error.response?.status;
         const path = error.config?.url?.split("?")[0];
         if (error.response) {
-          // A real server response — one capture covers the entire Seerr
-          // surface. Expected answers and retries of a failure already
-          // captured are marked instead, so that React Query's own error
+          // Expected answers and retries are marked, so React Query's error
           // handler does not report what this one passed over.
           settleSeerrFailure(error, () =>
             writeErrorLog("Seerr response error", error),
           );
         } else {
-          // No response = connectivity; routine when away from the server,
-          // so a warning, not an error.
+          // Routine when away from the server: a warning.
           writeToLog("WARN", `Seerr unreachable: ${error.toString()}`);
         }
         if (error.response) {
-          // Body stays local-only and truncated — a proxy's HTML error page
-          // must not bloat the 100-entry log blob.
+          // Truncated: a proxy's HTML page must not bloat the log blob.
           writeToLog(
             "DEBUG",
             "Seerr response body",
             truncateForLog(error.response.data),
           );
         }
-        // Only a read refused means the session is gone: a request past the
-        // quota is refused with a 403 too, and signed the user out of Seerr.
-        // Right after a sign-in Seerr can refuse a read while the session is
-        // still being saved, so the session ends only once Seerr refuses it
-        // too: /auth/me's own refusal comes back through here.
+        // Only a refused read ends the session (a request past the quota is a
+        // 403 too), and only once /auth/me agrees: right after a sign-in Seerr
+        // can refuse reads while it still saves the session.
         if (
           endsSeerrSession(status, error.config?.method, path) &&
           (path?.endsWith(AUTH_ME) || !(await this.knowsSession()))
@@ -661,8 +582,7 @@ export class SeerrApi {
 
     this.axios.interceptors.request.use(
       async (config) => {
-        // set() rather than index assignment so axios normalizes the name and
-        // a differently-cased duplicate cannot be emitted twice.
+        // set() normalizes the name, so a differently-cased duplicate is not sent.
         for (const [key, value] of Object.entries(this.customHeaders)) {
           config.headers.set(key, value);
         }
@@ -685,8 +605,6 @@ export class SeerrApi {
       },
       (error) => {
         writeErrorLog("Seerr request setup failed", error);
-        // Without re-rejecting, axios would proceed with an undefined config
-        // and fail somewhere unrelated.
         return Promise.reject(error);
       },
     );

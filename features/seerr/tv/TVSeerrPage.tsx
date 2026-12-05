@@ -81,12 +81,10 @@ export const TVSeerrPage: React.FC = () => {
     },
   });
 
-  // The title and year come with the route from search, not from Discover's
-  // rows: Seerr's details give them either way.
+  // Only search passes them in the route; the details always have them.
   const mediaTitle = getTitle(details) || titleParam;
   const releaseYear = getYear(details) || yearParam;
 
-  // Request, or Seerr's Request more, by the phone's own rule.
   const {
     hasAdvancedRequestPermission,
     requestMore,
@@ -251,10 +249,8 @@ export const TVSeerrPage: React.FC = () => {
           </View>
         </View>
 
-        {/* Between the buttons and the seasons, stacked like the cast's: down
-            from the buttons to the first season, up from the seasons to the
-            buttons. The seasons start under the poster, left of the buttons,
-            where tvOS looks for nothing going down. */}
+        {/* The seasons start under the poster, left of the buttons, where
+            tvOS looks for nothing going down. */}
         {mediaType === MediaType.TV && firstSeasonCardRef && (
           <TVSeerrGuideLine destination={firstSeasonCardRef} />
         )}
@@ -262,7 +258,6 @@ export const TVSeerrPage: React.FC = () => {
           <TVSeerrGuideLine destination={playButtonRef} />
         )}
 
-        {/* Seasons, as the phone lists them */}
         {mediaType === MediaType.TV && details && (
           <TVSeerrSeasons
             details={details as TvDetails}

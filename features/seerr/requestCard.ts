@@ -6,11 +6,7 @@ import {
   MediaType,
 } from "./types";
 
-/*
- * What Seerr's RequestCard shows about a request, as data: the badge under
- * the title (its AvailabilityBadge, then StatusBadge for the media) and the
- * downloads it follows.
- */
+// Seerr's RequestCard badge and downloads, as data.
 
 export type RequestBadgeTone = "success" | "primary" | "warning" | "danger";
 
@@ -28,18 +24,13 @@ export type RequestBadgeLabel =
 export interface RequestBadge {
   tone: RequestBadgeTone;
   label: RequestBadgeLabel;
-  /** How far the download is, 0 to 100, while one is under way. */
   progress?: number;
 }
 
-/** How far a download is, 0 to 100 (Seerr's calculateDownloadProgress). */
 export const downloadProgress = (item: DownloadingItem): number =>
   item.size ? Math.round(((item.size - item.sizeLeft) / item.size) * 100) : 0;
 
-/**
- * A request's downloads: for a series, only those of the seasons it asked
- * for (Seerr's getRequestDownloadStatus).
- */
+// For a series, only the seasons it asked for.
 export const requestDownloads = (request: MediaRequest): DownloadingItem[] => {
   const items =
     (request.is4k
@@ -55,7 +46,6 @@ export const requestDownloads = (request: MediaRequest): DownloadingItem[] => {
   );
 };
 
-/** The badge Seerr's RequestCard draws for a request, if any. */
 export const requestBadge = (
   request: MediaRequest,
 ): RequestBadge | undefined => {
@@ -75,8 +65,7 @@ export const requestBadge = (
   }
 
   const [download] = requestDownloads(request);
-  // Seerr names a title whose download is under way "Processing", whatever
-  // the library says of it, and draws how far it is behind the name.
+  // A download under way reads "Processing", whatever the library says.
   const underWay = (
     tone: RequestBadgeTone,
     label: RequestBadgeLabel,
@@ -103,10 +92,7 @@ export const requestBadge = (
   }
 };
 
-/**
- * A Seerr user's avatar: a path on the Seerr server for a Jellyfin user,
- * served without a session (/avatarproxy), or a full address.
- */
+// A Jellyfin user's avatar is a server path served without a session.
 export const seerrAvatarUrl = (
   baseUrl: string,
   avatar: string | null | undefined,
@@ -115,11 +101,7 @@ export const seerrAvatarUrl = (
   return /^https?:\/\//i.test(avatar) ? avatar : `${baseUrl}${avatar}`;
 };
 
-/**
- * Which sides of a scrolling row hide more, so a fade can say so: Seerr's own
- * row scrolls with its scrollbar hidden and nothing to tell it does. A
- * worklet, for the fades to follow the row on the UI thread.
- */
+// Which sides of a scrolling row hide more, for its fades.
 export const overflowEdges = ({
   offset,
   width,
@@ -136,10 +118,6 @@ export const overflowEdges = ({
   };
 };
 
-/**
- * How far left a row slides to show its end, none when it fits or before
- * either width is known. A worklet, for the pan that slides it.
- */
 export const slideLimit = ({
   width,
   contentWidth,

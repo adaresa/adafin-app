@@ -57,8 +57,7 @@ export const SeriesHeader = ({ item }: Props) => {
         {item?.Name}
       </Text>
       {Boolean(yearString) && (
-        // An explicit line height: without one the descenders spill past the
-        // text's box, and whatever follows is laid out against the box.
+        // An explicit line height, or the descenders spill past the box the next line follows.
         <Text
           className='opacity-50'
           style={{ lineHeight: 20, marginBottom: 16 }}
@@ -66,8 +65,7 @@ export const SeriesHeader = ({ item }: Props) => {
           {yearString}
         </Text>
       )}
-      {/* Top-aligned: the actions are taller than the badges, and centring
-          them pulled the badge row up towards the year. */}
+      {/* Top-aligned: centring the taller actions pulled the badges up to the year. */}
       <View className='flex flex-row items-start justify-between mb-2'>
         <Ratings item={item} className='flex-1 mr-2' />
         <ItemActions item={item} />

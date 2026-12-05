@@ -6,7 +6,6 @@ import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 
-// Cast card component
 interface TVCastCardProps {
   person: {
     id: number;

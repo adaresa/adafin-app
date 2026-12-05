@@ -1,11 +1,6 @@
-/**
- * What the video More menu holds. Pure, so the rules for when each entry
- * shows are pinned by tests; the page wires each entry to its action.
- */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 
 export type VideoMenuEntry =
-  /** Opens the trailer link. */
   | "trailer"
   /** An episode's series page. */
   | "series"
@@ -16,7 +11,6 @@ export type VideoMenuEntry =
   | "shuffle"
   /** Asks Seerr for the seasons the library lacks, in the request sheet. */
   | "requestMore"
-  /** Streamystats watchlists. */
   | "watchlist"
   /** Sends Play to another session (admins only). */
   | "remoteSession";
@@ -39,7 +33,6 @@ export interface VideoMenuContext {
   seerrRequest?: boolean;
 }
 
-/** The first trailer link. */
 export const trailerUrl = (
   item: Pick<BaseItemDto, "RemoteTrailers">,
 ): string | undefined =>

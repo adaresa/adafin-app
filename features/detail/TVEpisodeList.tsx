@@ -17,23 +17,16 @@ interface TVEpisodeListProps {
   currentEpisodeId?: string;
   /** Disable all cards (e.g., when modal is open) */
   disabled?: boolean;
-  /** Handler when an episode is pressed */
   onEpisodePress: (episode: BaseItemDto) => void;
-  /** Called when any episode is long-pressed */
   onEpisodeLongPress?: (episode: BaseItemDto) => void;
-  /** Called when any episode gains focus */
   onFocus?: () => void;
-  /** Called when any episode loses focus */
   onBlur?: () => void;
-  /** Ref for programmatic scrolling */
   scrollViewRef?: React.RefObject<ScrollViewInstance | null>;
   /** Setter for the first episode ref (for focus guide destinations) */
   firstEpisodeRefSetter?: (ref: ViewInstance | null) => void;
-  /** Text to show when episodes array is empty */
   emptyText?: string;
   /** The episodes are still on their way: an empty list is not an empty season yet. */
   isLoading?: boolean;
-  /** Horizontal padding for the list content */
   horizontalPadding?: number;
 }
 
@@ -58,8 +51,7 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
       const isCurrent = currentEpisodeId
         ? episode.Id === currentEpisodeId
         : false;
-      // An episode the library has no file for says so, rather than looking
-      // like one that plays.
+      // An episode with no file says so, rather than looking like one that plays.
       const unavailable = availabilityLabel(episode);
       return (
         <TVPosterCard
@@ -78,9 +70,7 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
           overlay={
             unavailable ? <TVPosterPill label={unavailable} /> : undefined
           }
-          // Each episode's own image, as on the phone's series and episode
-          // pages; the Next up setting is for the Next Up and Continue
-          // Watching rows.
+          // Each episode's own image; the Next up setting is for the Next Up rows.
           preferEpisodeImage
         />
       );
@@ -99,10 +89,8 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
 
   const keyExtractor = useCallback((episode: BaseItemDto) => episode.Id!, []);
 
-  // While the episodes load, cards in their shape hold the row: an empty row
-  // read as nothing happening. The shape includes the label line and the
-  // title TVPosterCard draws under an episode, in the same type, so the row
-  // keeps its height when the cards arrive.
+  // Cards in the episodes' shape, label line and title included, hold the row
+  // while they load, so it keeps its height when they arrive.
   const posterSizes = useScaledTVPosterSizes();
   const typography = useScaledTVTypography();
   const renderSkeleton = useCallback(() => {
@@ -124,8 +112,7 @@ export const TVEpisodeList: React.FC<TVEpisodeListProps> = ({
             backgroundColor: TV_SKELETON,
           }}
         />
-        {/* Text there for its height only: read aloud, it named an episode
-            that is not there. */}
+        {/* Text there for its height only, so hidden from VoiceOver. */}
         <View
           testID='tv-episode-skeleton-text'
           accessibilityElementsHidden

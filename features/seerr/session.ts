@@ -8,13 +8,8 @@ interface SessionStore {
   setAny(key: string, value: unknown): void;
 }
 
-/**
- * Keeps a signed-in Seerr session: the user, and the cookie list the app
- * builds its Seerr client on (useSeerr). iOS does not show Set-Cookie to
- * JavaScript, so that list can stay empty; what matters is that it exists, as
- * test() leaves it. An automatic sign-in never calls test(), so without this
- * the user was signed in and Seerr was still gone from the app.
- */
+// The cookie list must exist for useSeerr to build a client, even empty (iOS
+// hides Set-Cookie from JavaScript); an automatic sign-in never calls test().
 export const rememberSeerrSession = (store: SessionStore, user: unknown) => {
   store.setAny(SEERR_USER_STORAGE_KEY, user);
   if (store.get<string[]>(SEERR_COOKIES_STORAGE_KEY) === undefined) {

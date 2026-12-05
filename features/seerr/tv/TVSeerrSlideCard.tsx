@@ -9,10 +9,6 @@ import { useScaledTVTypography } from "@/constants/TVTypography";
 import { textShadowStyle } from "@/features/seerr/discover/textShadow";
 import { scaleSize } from "@/utils/scaleSize";
 
-/**
- * A genre's or a company's card in a TV Discover row: its picture, and a
- * genre's name over it.
- */
 export const TVSeerrSlideCard: React.FC<{
   imageUrl?: string;
   title?: string;

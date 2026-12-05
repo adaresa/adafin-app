@@ -32,8 +32,7 @@ export const Favorites = () => {
   const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
-  // Signing out clears the api, the user and the query cache while this tab
-  // stays mounted: the rows wait for the next session instead of fetching.
+  // Sign-out clears the session while this tab stays mounted.
   const hasSession = !!api && !!user?.Id;
   const pageSize = 20;
   const [emptyState, setEmptyState] = useState<EmptyState>({
@@ -51,9 +50,7 @@ export const Favorites = () => {
       startIndex: number = 0,
       limit: number = 20,
     ) => {
-      // The rows are disabled without a session. Should a fetch get here
-      // anyway, throw: an empty page would be cached as a success and kept
-      // into the next session.
+      // Throw: an empty page would be cached as a success into the next session.
       if (!api || !user?.Id) {
         throw new Error("Favorites requested without a session");
       }

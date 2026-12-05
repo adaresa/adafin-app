@@ -13,13 +13,8 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { isJellyfinItem, refetchUnlessItem } from "@/utils/jellyfin/jellyfin";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 
-/**
- * The series page's two queries: the series and every episode of it. Online
- * they come from the server and the downloads play no part in their keys.
- * Offline they are built from the downloaded episodes, read again on every
- * download refresh, and keep their answer on screen while they do.
- * Covered by useSeriesQueries.test.tsx.
- */
+// Offline, both are built from the downloaded episodes, read again on every download
+// refresh, and keep their answer on screen while they do.
 export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -44,8 +39,7 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
       });
     },
     placeholderData: keepThroughDownloadRefresh(seriesKey),
-    // A cache saved by an earlier version can hold an answer that was not an
-    // item: read as none, and fetched again on mount even while fresh.
+    // An older cache can hold an answer that is not an item: read as none, refetched on mount.
     select: (data) => (isJellyfinItem(data) ? data : null),
     refetchOnMount: refetchUnlessItem,
     staleTime: isOffline ? Infinity : 60 * 1000,

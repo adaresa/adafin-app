@@ -17,13 +17,12 @@ const GAP: Record<HomeRowShape, number> = {
   continue: layout.landscapeGap,
   poster: layout.cardGap,
 };
-/** One separator component per shape: a new one each render remounts them. */
+// Module-level: a separator made per render remounts.
 const SEPARATOR: Record<HomeRowShape, ComponentType> = {
   continue: () => <View style={{ width: GAP.continue }} />,
   poster: () => <View style={{ width: GAP.poster }} />,
 };
 const keyOf = (card: CardModel) => card.id;
-/** Placeholders a skeleton row draws: more than a phone shows at once. */
 const SKELETON_CARDS = 4;
 
 export interface HomeRowProps {
@@ -43,11 +42,7 @@ export interface HomeRowProps {
   compact?: boolean;
 }
 
-/**
- * One of Home's rows: a serif header, then a horizontal list of cards at
- * fixed widths, so the list lays out without measuring and scrolls smoothly.
- * A row with no cards is not drawn (no dead ends).
- */
+// Fixed card widths, so the list lays out without measuring.
 export const HomeRow = memo(function HomeRow({
   title,
   count,
@@ -116,7 +111,6 @@ export const HomeRow = memo(function HomeRow({
   );
 });
 
-/** A row's shape while it loads: the header's place and grey cards. */
 export function HomeRowSkeleton({ shape }: { shape: HomeRowShape }) {
   const width = WIDTH[shape];
   const imageHeight =

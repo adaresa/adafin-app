@@ -19,8 +19,7 @@ export const CurrentSeries: React.FC<Props> = ({ item, ...props }) => {
   const { t } = useTranslation();
   const router = useRouter();
 
-  // The prebuilt card describes the series this episode belongs to — its
-  // name and poster — not the episode itself.
+  // The card describes the episode's series, not the episode.
   const cards = useMemo(
     () =>
       item

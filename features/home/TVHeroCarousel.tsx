@@ -163,13 +163,11 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
   const router = useRouter();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
-  // Active item for featured display (debounced)
   const [activeItem, setActiveItem] = useState<BaseItemDto | null>(
     items[0] || null,
   );
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cleanup debounce timer on unmount
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current) {
@@ -178,7 +176,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     };
   }, []);
 
-  // Crossfade animation state
   const [activeLayer, setActiveLayer] = useState<0 | 1>(0);
   const [layer0Url, setLayer0Url] = useState<string | null>(null);
   const [layer1Url, setLayer1Url] = useState<string | null>(null);
@@ -192,7 +189,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
   const heroBoxHeight = heroHeight + insets.top + tvosTopPadding;
   const logoHeight = scaleSize(100);
 
-  // Get backdrop URL for active item
   const backdropUrl = useMemo(() => {
     if (!activeItem) return null;
     return getItemImageUrl(api, activeItem, "backdrop", {
@@ -201,7 +197,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     });
   }, [api, activeItem, windowWidth, heroBoxHeight]);
 
-  // Get logo URL for active item
   const logoUrl = useMemo(() => {
     if (!activeItem) return null;
     return getItemImageUrl(api, activeItem, "logo", {
@@ -209,7 +204,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     });
   }, [api, activeItem, logoHeight]);
 
-  // Crossfade effect for backdrop
   useEffect(() => {
     let isCancelled = false;
 
@@ -240,13 +234,11 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     }
 
     const performCrossfade = async () => {
-      // Disk-only prefetch: backdrops are ~8MB decoded ARGB; keeping them
-      // out of the memory cache avoids bloat when the user cycles through
-      // hero items quickly.
+      // Disk only: a decoded backdrop is ~8MB, too much for the memory cache.
       try {
         await prefetchServerImage(backdropUrl, api?.basePath, "disk");
       } catch {
-        // Continue even if prefetch fails
+        // Crossfade anyway.
       }
 
       if (isCancelled) return;
@@ -294,14 +286,11 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     };
   }, [backdropUrl, api?.basePath]);
 
-  // Handle card focus with debounce
   const handleCardFocus = useCallback(
     (item: BaseItemDto) => {
-      // Clear any pending debounce timer
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
-      // Set new timer to update active item after debounce delay
       debounceTimerRef.current = setTimeout(() => {
         setActiveItem(item);
         onItemFocus?.(item);
@@ -310,7 +299,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     [onItemFocus],
   );
 
-  // Handle card press - navigate to item
   const handleCardPress = useCallback(
     (item: BaseItemDto) => {
       const navigation = getItemNavigation(item, "(home)");
@@ -319,7 +307,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     [router],
   );
 
-  // Get metadata for active item
   const year = activeItem?.ProductionYear;
   const duration = activeItem?.RunTimeTicks
     ? runtimeTicksToMinutes(activeItem.RunTimeTicks)
@@ -327,7 +314,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
   const hasProgress = (activeItem?.UserData?.PlaybackPositionTicks ?? 0) > 0;
   const playedPercent = activeItem?.UserData?.PlayedPercentage ?? 0;
 
-  // Get display title
   const displayTitle = useMemo(() => {
     if (!activeItem) return "";
     if (activeItem.Type === "Episode") {
@@ -336,16 +322,13 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     return activeItem.Name || "";
   }, [activeItem]);
 
-  // Get subtitle for episodes
   const episodeSubtitle = useMemo(() => {
     if (activeItem?.Type !== "Episode") return null;
     return `S${activeItem.ParentIndexNumber} E${activeItem.IndexNumber} · ${activeItem.Name}`;
   }, [activeItem]);
 
-  // Memoize hero items to prevent re-renders
   const heroItems = useMemo(() => items.slice(0, 8), [items]);
 
-  // Memoize renderItem for FlatList
   const renderHeroCard = useCallback(
     ({ item, index }: { item: BaseItemDto; index: number }) => (
       <HeroCard
@@ -366,7 +349,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
     ],
   );
 
-  // Memoize keyExtractor
   const keyExtractor = useCallback((item: BaseItemDto) => item.Id!, []);
 
   if (items.length === 0) return null;
@@ -379,7 +361,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
         paddingTop: insets.top + tvosTopPadding,
       }}
     >
-      {/* Backdrop layers with crossfade */}
       <View
         style={{
           position: "absolute",
@@ -389,7 +370,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
           bottom: 0,
         }}
       >
-        {/* Layer 0 */}
         <Animated.View
           style={{
             position: "absolute",
@@ -406,7 +386,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
             />
           )}
         </Animated.View>
-        {/* Layer 1 */}
         <Animated.View
           style={{
             position: "absolute",
@@ -424,7 +403,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
           )}
         </Animated.View>
 
-        {/* Gradient overlays */}
         <LinearGradient
           colors={["transparent", "rgba(0,0,0,0.5)", "rgba(0,0,0,0.95)"]}
           locations={[0, 0.5, 1]}
@@ -463,7 +441,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
         />
       </View>
 
-      {/* Content overlay - text elements with padding */}
       <View
         style={{
           position: "absolute",
@@ -476,7 +453,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
             scaleSize(20),
         }}
       >
-        {/* Logo or Title */}
         {logoUrl ? (
           <Image
             source={{ uri: logoUrl }}
@@ -502,7 +478,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
           </Text>
         )}
 
-        {/* Episode subtitle */}
         {episodeSubtitle && (
           <Text
             style={{
@@ -516,7 +491,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
           </Text>
         )}
 
-        {/* Description */}
         {activeItem?.Overview && (
           <Text
             style={{
@@ -532,7 +506,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
           </Text>
         )}
 
-        {/* Metadata badges */}
         <View
           style={{
             flexDirection: "row",
@@ -619,7 +592,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
         </View>
       </View>
 
-      {/* Thumbnail carousel - edge-to-edge */}
       <View
         style={{
           position: "absolute",
@@ -639,16 +611,6 @@ const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
             paddingLeft: sizes.padding.horizontal,
             paddingRight: sizes.padding.horizontal,
           }}
-          // Below is a work around with the contentInset, same in infiniteScrollingCollectionList, if okay on apple remove
-          // ListHeaderComponent={
-          //   <View style={{ width: sizes.padding.horizontal }} />
-          // }
-          // contentInset={{
-          //   left: sizes.padding.horizontal,
-          //   right: sizes.padding.horizontal,
-          // }}
-          // contentOffset={{ x: -sizes.padding.horizontal, y: 0 }}
-          // contentContainerStyle={{ paddingVertical: sizes.gaps.small }}
           renderItem={renderHeroCard}
           removeClippedSubviews={false}
           initialNumToRender={8}

@@ -23,7 +23,6 @@ export function useTVItemImages(
   const [api] = useAtom(apiAtom);
   const sizes = useScaledTVSizes();
 
-  // The box the page draws the item's picture in, see the right-hand column.
   const detailImageWidth =
     item?.Type === "Episode"
       ? windowWidth * TV_DETAIL_EPISODE_WIDTH_RATIO
@@ -61,8 +60,7 @@ export function useTVItemImages(
     [api, item, sizes.posters.poster],
   );
 
-  // Prefer the episode's still unless showSeriesPosterOnEpisode selects the
-  // series-first landscape chain.
+  // The episode's still unless showSeriesPosterOnEpisode picks the series-first chain.
   const episodeImageUrl = useMemo(
     () =>
       item?.Type === "Episode"

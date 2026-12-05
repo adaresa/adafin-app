@@ -1,8 +1,3 @@
-/**
- * The detail template's words for a film, a show and an episode: the
- * eyebrow, the meta line, the primary button and the progress line. Pure, so
- * the page's language is pinned by tests.
- */
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
 import {
@@ -56,10 +51,7 @@ export const yearSpan = (
 const minutesOf = (item: Pick<BaseItemDto, "RunTimeTicks">) =>
   item.RunTimeTicks ? ticksToMinutes(item.RunTimeTicks) : 0;
 
-/**
- * The one meta line: year · genre · rating, then the
- * seasons for a show, the length for a film, the series for an episode.
- */
+/** year · genre · rating, then the seasons, a film's length or an episode's series. */
 export const videoMeta = (
   t: TFunction,
   item: BaseItemDto,
@@ -114,10 +106,7 @@ export interface PrimaryText {
   fraction?: number;
 }
 
-/**
- * The primary button for one video (a film, an episode, or a show's next
- * episode): "Resume" or "Play", with the episode for a show, and what's left.
- */
+/** "Resume" or "Play", with the episode for a show, and what's left. */
 export const playText = (
   t: TFunction,
   item: BaseItemDto,

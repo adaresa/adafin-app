@@ -36,9 +36,7 @@ export function useTVItemPlay({
     (playbackPosition: string) => {
       if (!item || !selectedOptions) return;
 
-      // The chooser clears the shuffle queue, resets the auto-play chain
-      // and routes to the native player (default on tvOS 26+) or the JS
-      // route.
+      // The chooser clears the shuffle queue and the auto-play chain, then picks the player.
       const positionTicks = Number(playbackPosition);
       void playMedia(
         {
@@ -59,15 +57,12 @@ export function useTVItemPlay({
   );
 
   const handlePlay = () => {
-    // While the selected version's own resume point is on its way, the one
-    // in hand is the primary version's. The press is dropped rather than
-    // the button disabled, which would hand its focus to a neighbour.
+    // The selected version's own resume point is still loading. The press is dropped
+    // rather than the button disabled, which would hand its focus to a neighbour.
     if (!item || !selectedOptions || isVersionPending) return;
 
     const hasPlaybackProgress = (userData?.PlaybackPositionTicks ?? 0) > 0;
 
-    // With the resume dialog turned off in settings, an in-progress item
-    // resumes right away instead of asking resume-or-restart.
     if (hasPlaybackProgress && !settings.showResumeDialog) {
       navigateToPlayer(userData?.PlaybackPositionTicks?.toString() ?? "0");
       return;

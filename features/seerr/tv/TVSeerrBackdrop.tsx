@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { BACKGROUND_IMAGE_TRANSITION } from "@/constants/Values";
 
-/** The full-screen backdrop, darkened toward the bottom and the left. */
 export function TVSeerrBackdrop({
   backdropUrl,
 }: {

@@ -10,7 +10,6 @@ interface Props {
   mediaStatus?: MediaStatus;
   showRequestIcon: boolean;
   onPress?: () => void;
-  /** Drawn smaller, over a poster, so the poster shows. */
   small?: boolean;
 }
 
@@ -32,8 +31,7 @@ const SeerrStatusIcon: React.FC<Props & ViewProps> = ({
   small = false,
   ...props
 }) => {
-  // Derived on each render: set from an effect, the badge was never cleared
-  // when a title went back to having none.
+  // Derived on each render, so a title back to none clears its badge.
   const badge = seerrStatusBadge(mediaStatus, showRequestIcon);
 
   return (
