@@ -81,3 +81,26 @@ export type Reselect = "popToRoot" | "scrollToTop";
 
 export const reselectAction = (stackDepth: number): Reselect =>
   stackDepth > 1 ? "popToRoot" : "scrollToTop";
+
+/**
+ * The pages a tab opens as a sheet. iOS's sheet covers its tab bar; Android
+ * shows them as pushed pages, so the floating bar steps aside for them.
+ */
+export const TAB_SHEET_ROUTES: readonly string[] = [
+  "watchlists/create",
+  "watchlists/edit/[watchlistId]",
+];
+
+interface StackState {
+  index?: number;
+  routes?: readonly { name: string }[];
+}
+
+/** Whether a tab's stack is showing one of its sheets. */
+export function showsSheet(stack: StackState | undefined): boolean {
+  const routes = stack?.routes;
+  if (!routes?.length) return false;
+  // A stack restored from a link may leave out its index: the last page shows.
+  const focused = routes[stack?.index ?? routes.length - 1];
+  return focused !== undefined && TAB_SHEET_ROUTES.includes(focused.name);
+}

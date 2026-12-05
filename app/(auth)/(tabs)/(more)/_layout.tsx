@@ -17,7 +17,8 @@ import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 export const unstable_settings = { anchor: "index" };
 
 export default function MoreLayout() {
-  const tabStackOptions = useTabStackScreenOptions();
+  // Its menu doesn't clear the floating bar: every page here stops above it.
+  const tabStackOptions = useTabStackScreenOptions({ rootUnderBar: false });
   const { t } = useTranslation();
   const router = useRouter();
   const streamystatsEnabled = useStreamystatsEnabled();

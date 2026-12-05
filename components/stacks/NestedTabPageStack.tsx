@@ -32,9 +32,14 @@ type StackOptions = Exclude<
  * A phone tab's stack options. On Android the floating tab bar sits over the
  * tab: its root (`index`) runs under it and clears it itself, as on iOS; a
  * page pushed above it ends where the bar begins, since upstream pages only
- * clear the system's inset.
+ * clear the system's inset. A tab whose root doesn't clear the bar (More,
+ * which has no button in it) passes `rootUnderBar: false`.
  */
-export function useTabStackScreenOptions(): StackScreenOptions {
+export function useTabStackScreenOptions({
+  rootUnderBar = true,
+}: {
+  rootUnderBar?: boolean;
+} = {}): StackScreenOptions {
   const { bottom } = useSafeAreaInsets();
   return useMemo(() => {
     if (Platform.OS !== "android" || Platform.isTV) return stackScreenOptions;
@@ -45,9 +50,10 @@ export function useTabStackScreenOptions(): StackScreenOptions {
         paddingBottom: bottom + FLOATING_BAR_BOTTOM_GAP + FLOATING_BAR_HEIGHT,
       },
     };
+    if (!rootUnderBar) return pushed;
     return ({ route }: { route: { name: string } }) =>
       route.name === "index" ? base : pushed;
-  }, [bottom]);
+  }, [bottom, rootUnderBar]);
 }
 
 export const commonScreenOptions: ICommonScreenOptions = {

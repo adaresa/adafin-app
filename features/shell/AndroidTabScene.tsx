@@ -12,7 +12,7 @@ import { type ComponentRef, type ReactNode, useCallback, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { eventBus } from "@/utils/eventBus";
 import { type FloatingTab, FloatingTabBar } from "./FloatingTabBar";
-import { reselectAction } from "./floatingTabBarLayout";
+import { reselectAction, showsSheet } from "./floatingTabBarLayout";
 
 type TabsState = NavigationState | PartialState<NavigationState> | undefined;
 
@@ -41,8 +41,10 @@ export function AndroidTabScene({
     (state) => state.routes.find((r) => r.key === route.key)?.state,
   ) as TabsState;
 
-  const selected =
-    tabsState?.routes?.[tabsState.index ?? 0]?.name ?? tabs[0]?.name;
+  const selectedRoute = tabsState?.routes?.[tabsState.index ?? 0];
+  const selected = selectedRoute?.name ?? tabs[0]?.name;
+  // A sheet covers the bar on iOS; here it would sit over the sheet's form.
+  const sheet = showsSheet(selectedRoute?.state);
 
   const onPress = useCallback(
     (name: string) => {
@@ -78,6 +80,7 @@ export function AndroidTabScene({
         selected={selected}
         onPress={onPress}
         blurTarget={target}
+        hidden={sheet}
       />
     </View>
   );

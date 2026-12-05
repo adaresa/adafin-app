@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { watchlistSheetScreenOptions } from "@/components/stacks/NestedTabPageStack";
 import {
   FLOATING_BAR_BOTTOM_GAP,
   FLOATING_BAR_GAP,
@@ -6,6 +8,8 @@ import {
   FLOATING_BAR_MARGIN,
   floatingBarLayout,
   reselectAction,
+  showsSheet,
+  TAB_SHEET_ROUTES,
   WIDE_TAB_WIDTH,
 } from "./floatingTabBarLayout";
 
@@ -79,5 +83,37 @@ describe("reselectAction", () => {
 
   it("scrolls a tab already at its root", () => {
     expect(reselectAction(1)).toBe("scrollToTop");
+  });
+});
+
+describe("showsSheet", () => {
+  it("is true when the focused page is a sheet", () => {
+    expect(
+      showsSheet({
+        index: 1,
+        routes: [{ name: "index" }, { name: "watchlists/create" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("is false under a sheet and on ordinary pages", () => {
+    const routes = [{ name: "watchlists/create" }, { name: "series/[id]" }];
+    expect(showsSheet({ index: 1, routes })).toBe(false);
+    expect(showsSheet({ index: 0, routes: [{ name: "index" }] })).toBe(false);
+    expect(showsSheet(undefined)).toBe(false);
+  });
+
+  it("takes the last page when the index is missing", () => {
+    expect(
+      showsSheet({
+        routes: [{ name: "index" }, { name: "watchlists/edit/[watchlistId]" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("lists every sheet the tab stacks declare", () => {
+    const t = ((key: string) => key) as unknown as TFunction;
+    const names = Object.keys(watchlistSheetScreenOptions(t));
+    expect([...names].sort()).toEqual([...TAB_SHEET_ROUTES].sort());
   });
 });

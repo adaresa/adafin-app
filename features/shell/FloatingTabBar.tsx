@@ -47,6 +47,8 @@ export interface FloatingTabBarProps {
   onPress: (name: string) => void;
   /** The view the bar blurs: the tabs' content, never the bar's own parent. */
   blurTarget: RefObject<ComponentRef<typeof View> | null>;
+  /** Out of the way, as for a sheet that covers the tab. */
+  hidden?: boolean;
 }
 
 // RenderEffect blur (Android 12+). Older phones get a frosted solid.
@@ -78,6 +80,7 @@ export function FloatingTabBar({
   selected,
   onPress,
   blurTarget,
+  hidden = false,
 }: FloatingTabBarProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -150,12 +153,13 @@ export function FloatingTabBar({
     onPress(name);
   };
 
-  // Hidden while the keyboard is up, as the system bar is.
+  // Hidden while the keyboard is up, as the system bar is, and under sheets.
   const keyboard = useKeyboardShown();
-  const shown = useSharedValue(1);
+  const away = keyboard || hidden;
+  const shown = useSharedValue(away ? 0 : 1);
   useEffect(() => {
-    shown.value = withTiming(keyboard ? 0 : 1, { duration: 180 });
-  }, [keyboard, shown]);
+    shown.value = withTiming(away ? 0 : 1, { duration: 180 });
+  }, [away, shown]);
   const barStyle = useAnimatedStyle(() => ({
     opacity: shown.value,
     transform: [{ translateY: (1 - shown.value) * 24 }],
@@ -165,8 +169,12 @@ export function FloatingTabBar({
   const selectionHeight = FLOATING_BAR_HEIGHT - 2 * FLOATING_BAR_INSET;
 
   return (
+    // One tab list, search included, as TalkBack should read it.
     <Animated.View
-      pointerEvents={keyboard ? "none" : "box-none"}
+      accessibilityRole='tablist'
+      accessibilityElementsHidden={away}
+      importantForAccessibility={away ? "no-hide-descendants" : "auto"}
+      pointerEvents={away ? "none" : "box-none"}
       style={[
         styles.root,
         { bottom: layout.bottom, height: FLOATING_BAR_HEIGHT },
@@ -174,7 +182,6 @@ export function FloatingTabBar({
       ]}
     >
       <View
-        accessibilityRole='tablist'
         style={[
           styles.bar,
           capsule,
@@ -333,7 +340,8 @@ function useKeyboardShown() {
 }
 
 const styles = StyleSheet.create({
-  root: { position: "absolute", left: 0, right: 0 },
+  // Laid out left to right in every locale: the selection's offset counts from the left.
+  root: { position: "absolute", left: 0, right: 0, direction: "ltr" },
   bar: { position: "absolute", top: 0, bottom: 0 },
   clip: { overflow: "hidden" },
   edge: {

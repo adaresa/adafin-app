@@ -272,7 +272,11 @@ export default function TabLayout() {
       </NativeTabs.Trigger>
       {!Platform.isTV ? searchTrigger : null}
       {/* Hidden: the account sheet holds its settings. Kept for the TV pages that import from it. */}
-      <NativeTabs.Trigger name='(more)' hidden>
+      <NativeTabs.Trigger
+        name='(more)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        hidden
+      >
         <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf='ellipsis'
