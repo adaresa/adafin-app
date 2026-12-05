@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { type SharedValue, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import type { CardImage, MediaKind } from "@/utils/media/cardModel";
@@ -13,6 +13,7 @@ import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
 import { GlassScene } from "./GlassScene";
 import { KindMarker } from "./KindMarker";
+import { PAGE_DOTS_HEIGHT, PageDots } from "./PageDots";
 import type { TideIconName } from "./TideIcon";
 import { TideText } from "./TideText";
 
@@ -24,6 +25,8 @@ export const FEATURED_HERO_HEIGHT = 520;
  */
 export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const TITLE_LINES = 2;
+const BOTTOM_INSET = 22;
+const DOTS_GAP = 18;
 
 /** The fade from the artwork into the page: a light scrim under the status bar, clear in the middle, bg under the text. */
 const FADE = {
@@ -51,9 +54,13 @@ export interface FeaturedHeroProps {
     onPress?: () => void;
   };
   onPress?: () => void;
-  /** The tab's header (`TabHeader`), over the artwork; it keeps clear of the status bar itself. */
+  /**
+   * The tab's header (`TabHeader`), over the artwork; it keeps clear of the
+   * status bar itself. A pager leaves it out and draws one over its pages.
+   */
   header?: ReactNode;
-  pages?: { count: number; index: number };
+  /** One of a pager's pages: leaves room under the buttons for `FeaturedHeroDots`. */
+  paged?: boolean;
   height?: number;
   safeAreaTop?: boolean;
 }
@@ -68,7 +75,7 @@ export function FeaturedHero({
   secondaryAction,
   onPress,
   header,
-  pages,
+  paged = false,
   height = FEATURED_HERO_HEIGHT,
   safeAreaTop = true,
 }: FeaturedHeroProps) {
@@ -117,7 +124,10 @@ export function FeaturedHero({
         </View>
       ) : null}
 
-      <View style={styles.bottom} pointerEvents='box-none'>
+      <View
+        style={[styles.bottom, paged && styles.bottomPaged]}
+        pointerEvents='box-none'
+      >
         <TideText variant='eyebrow' color='accentText'>
           {eyebrow}
         </TideText>
@@ -148,22 +158,24 @@ export function FeaturedHero({
             />
           ) : null}
         </View>
-        {pages && pages.count > 1 ? (
-          <View
-            style={styles.dots}
-            accessible
-            accessibilityLabel={`${pages.index + 1} / ${pages.count}`}
-          >
-            {Array.from({ length: pages.count }, (_, i) => (
-              <View
-                key={i}
-                style={[styles.dot, i === pages.index && styles.dotOn]}
-              />
-            ))}
-          </View>
-        ) : null}
       </View>
     </GlassScene>
+  );
+}
+
+/**
+ * A pager's dots, drawn once over its pages where `paged` left room, so they
+ * stay put while the pages slide.
+ */
+export function FeaturedHeroDots(props: {
+  count: number;
+  position: SharedValue<number>;
+  index: number;
+}) {
+  return (
+    <View style={styles.dots} pointerEvents='none'>
+      <PageDots {...props} />
+    </View>
   );
 }
 
@@ -174,8 +186,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: layout.screenMargin,
     right: layout.screenMargin,
-    bottom: 22,
+    bottom: BOTTOM_INSET,
   },
+  bottomPaged: { paddingBottom: DOTS_GAP + PAGE_DOTS_HEIGHT },
   title: { marginTop: 10 },
   meta: { marginTop: 8 },
   actions: {
@@ -185,17 +198,5 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   primary: { flex: 1 },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 18,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(255, 255, 255, 0.35)",
-  },
-  dotOn: { width: 18, backgroundColor: tide.text },
+  dots: { position: "absolute", left: 0, right: 0, bottom: BOTTOM_INSET },
 });

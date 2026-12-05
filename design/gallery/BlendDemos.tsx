@@ -3,13 +3,14 @@ import type { TFunction } from "i18next";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
 import { StyleSheet, Switch, View } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { apiAtom } from "@/utils/atoms/api";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { tide } from "../colors";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { DownloadQueueRow } from "../components/DownloadQueueRow";
-import { FeaturedHero } from "../components/FeaturedHero";
+import { FeaturedHero, FeaturedHeroDots } from "../components/FeaturedHero";
 import { GlassIconButton } from "../components/GlassIconButton";
 import { GlassScene } from "../components/GlassScene";
 import { PosterCard } from "../components/PosterCard";
@@ -29,33 +30,37 @@ const poster = (sample: (typeof SAMPLES)[keyof typeof SAMPLES]) => ({
 });
 
 export function HomeHeroDemo() {
+  const position = useSharedValue(0);
   return (
-    <FeaturedHero
-      image={poster(SAMPLES.saltwater)}
-      eyebrow='New episode'
-      title='Saltwater Kings'
-      kind='show'
-      meta='Drama · Season 2 · Episode 5 is out'
-      action={{ label: "Resume · S2 · E4", icon: "play", onPress: () => {} }}
-      secondaryAction={{
-        icon: "add",
-        accessibilityLabel: "Add to watchlist",
-        onPress: () => {},
-      }}
-      header={
-        <TabHeader
-          trailing={
-            <GlassIconButton
-              icon='person'
-              accessibilityLabel='Account'
-              onPress={() => {}}
-            />
-          }
-        />
-      }
-      pages={{ count: 4, index: 0 }}
-      onPress={() => {}}
-    />
+    <View>
+      <FeaturedHero
+        image={poster(SAMPLES.saltwater)}
+        eyebrow='New episode'
+        title='Saltwater Kings'
+        kind='show'
+        meta='Drama · Season 2 · Episode 5 is out'
+        action={{ label: "Resume · S2 · E4", icon: "play", onPress: () => {} }}
+        secondaryAction={{
+          icon: "add",
+          accessibilityLabel: "Add to watchlist",
+          onPress: () => {},
+        }}
+        header={
+          <TabHeader
+            trailing={
+              <GlassIconButton
+                icon='person'
+                accessibilityLabel='Account'
+                onPress={() => {}}
+              />
+            }
+          />
+        }
+        paged
+        onPress={() => {}}
+      />
+      <FeaturedHeroDots count={4} position={position} index={0} />
+    </View>
   );
 }
 

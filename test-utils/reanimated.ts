@@ -6,7 +6,7 @@ import {
   useReducer,
   useRef,
 } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { FlatList, ScrollView, Text, View } from "react-native";
 
 // Reanimated's interpolation module has no native code, so the double runs the
 // real one rather than a copy: past the range it extends unless told to clamp.
@@ -94,6 +94,7 @@ const Animated = {
   View,
   Text,
   ScrollView,
+  FlatList,
   // The real one applies `animatedProps` on the UI thread; here they land as
   // plain props, so a spec sees what the component draws.
   createAnimatedComponent: (component: ComponentType<object>) =>
@@ -159,6 +160,11 @@ export const reanimatedModule = {
   useSharedValue: <Value>(initial: Value) =>
     useRef(makeSharedValue(initial)).current,
   useDerivedValue: <Value>(updater: () => Value) => ({ value: updater() }),
+  // The real one runs on the UI thread with the native event; here the
+  // worklet runs where a spec fires the scroll.
+  useAnimatedScrollHandler:
+    (onScroll: (event: object) => void) => (event: { nativeEvent: object }) =>
+      onScroll(event.nativeEvent),
   useAnimatedStyle: (updater: () => object) => updater(),
   // The real one updates the props on the UI thread whenever a shared value
   // they read changes; here such a change renders the component again.

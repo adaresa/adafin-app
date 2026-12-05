@@ -43,7 +43,8 @@ export function TabHeader({
       style={[styles.bar, { paddingTop: safeAreaTop ? insets.top : 0 }]}
       pointerEvents='box-none'
     >
-      <View style={styles.lead}>
+      {/* Nothing here takes a press, so a swipe that starts on it reaches what is under the header. */}
+      <View style={styles.lead} pointerEvents='none'>
         {title ? (
           <TideText
             variant='largeTitle'
