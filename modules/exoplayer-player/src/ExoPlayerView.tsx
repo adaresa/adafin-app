@@ -7,7 +7,7 @@ import type {
   MpvPlayerViewRef,
   SubtitleStyleConfig,
 } from "@/modules/mpv-player";
-import { forwardNativeMethods } from "@/modules/mpv-player/src/forwardNativeMethods";
+import { forwardNativeMethods } from "../../mpv-player/src/forwardNativeMethods";
 
 const NativeView: React.ComponentType<MpvPlayerViewProps & { ref?: any }> =
   requireNativeView("ExoPlayer");
