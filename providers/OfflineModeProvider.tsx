@@ -9,10 +9,7 @@ interface OfflineModeProviderProps {
   children: ReactNode;
 }
 
-/**
- * Provides offline mode state to all child components.
- * Wrap pages that support offline mode with this provider.
- */
+/** Wrap pages that serve downloaded content. */
 export function OfflineModeProvider({
   isOffline,
   children,
@@ -24,10 +21,7 @@ export function OfflineModeProvider({
   );
 }
 
-/**
- * Returns whether the current view is in offline mode.
- * Must be used within an OfflineModeProvider (set at page level).
- */
+/** Set at page level by an OfflineModeProvider. */
 export function useOfflineMode(): boolean {
   const context = useContext(OfflineModeContext);
   if (context === UNSET) {

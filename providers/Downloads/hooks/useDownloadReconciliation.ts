@@ -53,10 +53,7 @@ function jobFromRecord(
   };
 }
 
-/**
- * Hands a record back to the native queue, with the headers it has to be sent
- * with. Returns whether the record survived — a failed re-enqueue drops it.
- */
+/** Re-enqueues a record with its headers. Returns whether it survived: a failure drops it. */
 async function reEnqueue(
   record: PendingDownload,
   headers?: Record<string, string>,
@@ -74,8 +71,7 @@ async function reEnqueue(
     }
     return true;
   } catch (error) {
-    // Dropping the record permanently loses the download without any user
-    // signal, so report it.
+    // A dropped record loses the download silently, so report it.
     writeErrorLog("Re-enqueueing interrupted download failed", error);
     removePendingDownload(record.itemId);
     deletePendingDownloadFiles(record);
@@ -84,20 +80,11 @@ async function reEnqueue(
 }
 
 /**
- * Settles pending download records left behind by a previous JS runtime.
- *
- * The native layer keeps transferring after the app dies and moves the finished file into place on
- * relaunch — but it cannot write the downloads database. On startup each persisted record is
- * matched against reality:
- *
- * - task still running natively → resurrect the UI process; progress events flow again
- * - still queued natively (iOS persists its queue and re-arms it on launch) → resurrect the UI
- *   process as queued; native starts it when its turn comes. Custom proxy headers don't survive
- *   that persistence, so a download that needs them is re-queued with them
- * - never started (`queued`) and native lost it (Android process death) → re-enqueue as a backstop
- * - video file exists → the download finished while JS was dead; finalize it into the database
- * - started but no task and no file → genuinely lost (e.g. force-quit cancels background
- *   transfers); drop the record
+ * Settles pending records left by a previous JS runtime: native keeps transferring after the app
+ * dies but cannot write the downloads database. Per record: a running or natively queued task
+ * gets its UI process back (iOS persists its queue, but not the proxy headers, so a task needing
+ * them is re-queued with them); a never-started one native lost (Android process death) is
+ * re-enqueued; an existing video file is finalized; anything else was lost and is dropped.
  */
 export function useDownloadReconciliation({
   setProcesses,
@@ -115,8 +102,7 @@ export function useDownloadReconciliation({
       try {
         active = await BackgroundDownloader.getActiveDownloads();
       } catch (error) {
-        // An empty list here makes the loop below misclassify every
-        // in-flight download as lost or completed.
+        // An empty list would misclassify every in-flight download as lost or completed.
         writeErrorLog("Querying native downloads failed", error);
       }
       const nativeByItemId = new Map(
@@ -131,10 +117,8 @@ export function useDownloadReconciliation({
         const nativeTask = nativeByItemId.get(record.itemId);
 
         if (nativeTask?.state === "queued") {
-          // A queued task hasn't sent its request yet, and the headers it was
-          // enqueued with are gone (they must not be written to the App Group
-          // container). Behind a gateway it would start and 403, so it is
-          // re-armed with them; without headers it can simply carry on.
+          // The headers a queued task was enqueued with are gone (they must not be written to
+          // the App Group container); behind a gateway it would 403, so re-arm it with them.
           const headers = getHeadersForUrl(record.inputUrl, {});
           if (!headers) {
             console.log(
@@ -164,8 +148,7 @@ export function useDownloadReconciliation({
           continue;
         }
 
-        // A stored name with a path in it is never looked up: the record falls through and is
-        // dropped below.
+        // A stored name with a path in it is never looked up; the record is dropped below.
         const file = isPlainFileName(record.videoFileName)
           ? new File(Paths.document, record.videoFileName)
           : undefined;
@@ -179,8 +162,7 @@ export function useDownloadReconciliation({
         }
 
         if (record.status === "queued") {
-          // Backstop: native lost the queued item (Android queue dies with the process; on iOS
-          // this only fires if the persisted queue failed to restore).
+          // Native lost the queued item (Android's queue dies with the process).
           console.log(`[RECONCILE] Re-enqueueing: ${record.item.Name}`);
           if (await reEnqueue(record, getHeadersForUrl(record.inputUrl, {}))) {
             restored.push(jobFromRecord(record, "queued"));
@@ -198,8 +180,7 @@ export function useDownloadReconciliation({
           const known = new Set(prev.map((process) => process.id));
           return [
             ...prev,
-            // A completion event may have finalized (and removed) a record while the native query
-            // above was in flight — only restore processes whose record still exists.
+            // A completion event may have removed a record during the native query.
             ...restored.filter(
               (process) =>
                 !known.has(process.id) && getPendingDownload(process.id),

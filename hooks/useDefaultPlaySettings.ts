@@ -3,13 +3,7 @@ import { useMemo } from "react";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 
-/**
- * React hook wrapper for getDefaultPlaySettings.
- * Used in UI components for initial playback (no previous track state).
- *
- * @param item - The media item to play
- * @param settings - User settings (language preferences, bitrate, etc.)
- */
+/** getDefaultPlaySettings for a first playback, with no previous track state. */
 const useDefaultPlaySettings = (
   item: BaseItemDto | null | undefined,
   settings: Settings | null,

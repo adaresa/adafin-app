@@ -4,10 +4,10 @@ import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
 
-export type LintProbe = {
-  /** The repo folder the probe goes under, which decides the overrides. */
+type LintProbe = {
+  /** Decides which biome.json overrides apply. */
   dir: string;
-  /** The probe's file name. The output is matched on it, so names differ. */
+  /** Output is matched on it, so names must differ. */
   name: string;
   content: string;
 };
@@ -16,10 +16,9 @@ const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Lints the probes and the repo files in `existing` in one Biome run, and
- * returns the lines a plugin flagged, by file name. Each probe is written for
- * the run to a temporary folder under its `dir`, where the biome.json overrides
- * that wire the plugins apply: a lint of stdin runs no plugin.
+ * Lints the probes and `existing` in one Biome run and returns the plugin-flagged
+ * lines by file name. Probes are written under their `dir` so the overrides that
+ * wire the plugins apply: a lint of stdin runs no plugin.
  */
 export const pluginLines = (
   probes: LintProbe[],
@@ -44,8 +43,7 @@ export const pluginLines = (
       { cwd: ROOT, encoding: "utf8" },
     );
     const output = `${result.stdout}${result.stderr}`;
-    // A Biome that never ran reports nothing, which every allowed case would
-    // take as a pass.
+    // A Biome that never ran reports nothing, which would pass.
     if (result.error || !output.includes(`Checked ${targets.length} file`)) {
       throw new Error(
         `biome lint did not check the probes: ${result.error ?? output}`,
@@ -64,7 +62,6 @@ export const pluginLines = (
           ),
         ]
           .map((match) => Number(match[1]))
-          // Biome prints the diagnostics in no set order.
           .sort((a, b) => a - b),
       ]),
     );
@@ -77,10 +74,7 @@ export const pluginLines = (
 
 type PluginEntry = { path: string; includes: string[] };
 
-/**
- * The biome.json override that loads a plugin, and the plugin's own entry in
- * it, for the folders a probe cannot go in.
- */
+// The override that loads a plugin, for folders a probe cannot go in.
 export const pluginScope = (plugin: string) => {
   const config = JSON.parse(
     fs.readFileSync(path.join(ROOT, "biome.json"), "utf8"),

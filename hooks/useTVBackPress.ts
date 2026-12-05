@@ -41,15 +41,7 @@ export function useTVMenuKeyInterception(enabled = true) {
   }, [enabled]);
 }
 
-/**
- * Subscribe to TV back presses through React Native's BackHandler.
- *
- * On Android TV this handles the hardware back button. On tvOS,
- * react-native-tvos maps the Apple TV menu button to the same API when menu key
- * interception is enabled.
- *
- * @see https://reactnative.dev/docs/backhandler
- */
+/** TV back presses: Android TV's back button, and tvOS menu while interception is on. */
 export function useTVBackPress(
   handler: TVBackPressHandler,
   deps: DependencyList,
@@ -57,9 +49,6 @@ export function useTVBackPress(
   useEffect(() => {
     if (!Platform.isTV) return;
 
-    // BackHandler is the shared back/menu surface for TV platforms:
-    // Android TV sends hardware back here, and react-native-tvos sends menu
-    // here when menu key interception is enabled.
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       handler,

@@ -1,6 +1,6 @@
 import { type ConfigPlugin, withAppBuildGradle } from "expo/config-plugins";
 
-/** The Media3 release every androidx.media3 artifact resolves to, as the local players declare it. */
+/** The Media3 release the local players declare. */
 export const MEDIA3_VERSION = "1.11.1";
 
 // track-player's DASH, SmoothStreaming and RTSP artifacts, which nothing in the app plays.
@@ -27,19 +27,15 @@ configurations.all {
 }
 `;
 
-// The version an alignment rule this plugin wrote pins, whichever release that was.
 const ALIGNED_VERSION = new RegExp(
   `details\\.useVersion '[^']*'(\\s*details\\.because '${ALIGNMENT_REASON}')`,
 );
 
 /**
- * Adds the Media3 blocks to the app's build.gradle, ahead of its dependencies, once each.
- *
- * Gradle picks the highest version of each media3 artifact on its own, so the players' release
- * next to react-native-track-player's older one would mix two (exoplayer from one, session from
- * the other): every androidx.media3 artifact is aligned on MEDIA3_VERSION instead. A build file
- * that an earlier prebuild left behind gets what it lacks: the alignment next to the exclusions
- * written before it existed, or the current release in place of an earlier one.
+ * Adds the Media3 blocks to build.gradle once each. Gradle would mix the
+ * players' Media3 with track-player's older one, so every androidx.media3
+ * artifact is aligned on MEDIA3_VERSION. A build file from an earlier prebuild
+ * gets what it lacks, or the current release in place of an older one.
  */
 export const alignMedia3 = (contents: string): string => {
   if (ALIGNED_VERSION.test(contents)) {

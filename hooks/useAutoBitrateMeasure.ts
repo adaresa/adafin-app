@@ -9,11 +9,7 @@ import {
   lastDetection,
 } from "@/utils/jellyfin/bitrateTest";
 
-/**
- * What the Auto settings show and do, on the phone and on TV: the bitrate
- * Auto streams at from the server now (or why its last measure failed), and
- * a measure run on demand with the options set.
- */
+/** Auto quality's current bitrate (or why it failed) and an on-demand measure. */
 export const useAutoBitrateMeasure = () => {
   const api = useAtomValue(apiAtom);
   const { settings } = useSettings();
@@ -33,8 +29,7 @@ export const useAutoBitrateMeasure = () => {
     [ratio, ttlMinutes, floor],
   );
 
-  // The measure shown is the network's, kept from an earlier launch too: it
-  // shows once NetInfo has said which network the device is on.
+  // Per network, kept across launches: shown once NetInfo knows the network.
   useEffect(() => {
     let mounted = true;
     void ensureNetworkKnown().then(() => {

@@ -23,18 +23,15 @@ import {
 } from "@/utils/pluginReads";
 import { useOrderedWrites } from "./useOrderedWrites";
 
-/** The query key every reader of the person's awaited titles shares. */
 export const AWAITED_TITLES_QUERY = "myAwaitedTitles";
 
-// The plugin's refusals on purpose: the title is already here (409), or it keeps no more of
-// them, or cannot keep this one (400).
+// Deliberate refusals: already here (409), or no more or not this one (400).
 const isRefusal = (error: unknown): boolean =>
   statusOf(error) === 409 || statusOf(error) === 400;
 
 /**
- * The titles the signed in person waits for on this server, changed optimistically like the
- * rest of their notification choices: the button moves at once, and comes back with a message
- * when the plugin refuses.
+ * The titles the signed-in person waits for, changed optimistically: the button
+ * moves at once and comes back with a message when the plugin refuses.
  */
 export const useAwaitedTitles = ({
   enabled = true,
@@ -54,7 +51,7 @@ export const useAwaitedTitles = ({
     retry: retryPluginRead,
   });
 
-  // Why a change failed, in the person's words. A 400 is a full list only when the list is.
+  // A 400 is a full list only when the list is.
   const sayWhy = (error: unknown) => {
     const status = statusOf(error);
     const full =
@@ -71,7 +68,7 @@ export const useAwaitedTitles = ({
     );
   };
 
-  // Each change is one title of its own, so a later one does not carry an earlier one.
+  // Each change is its own title: a later one does not carry an earlier one.
   const apply = useOrderedWrites<AwaitedTitle[]>(key, {
     laterCarriesEarlier: false,
     onFailure: sayWhy,
@@ -79,9 +76,7 @@ export const useAwaitedTitles = ({
   });
 
   const supported = !(query.isError && isNotFound(query.error));
-  // A failed read keeps what an earlier one returned, and a disabled query what it kept: a
-  // plugin that lost the route, or stopped offering the event, would otherwise leave that
-  // list showing.
+  // A failed or disabled query keeps old data, which would stay on screen.
   const titles = enabled && supported ? query.data : undefined;
 
   return {

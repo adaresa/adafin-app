@@ -1,13 +1,11 @@
-// Registers the tsx require hook so the TypeScript config plugins referenced
-// from app.json ("./plugins/*.ts") can be loaded by Node during config evaluation.
+// Lets Node load the TypeScript plugins app.json references.
 import "tsx/cjs";
 import { execFileSync } from "node:child_process";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import { ADAFIN_FEATURES } from "./constants/Features";
 
-// Build metadata, injected into `extra.build` and read at runtime via
-// expo-constants (see utils/version.ts). Sources in priority order:
-// EAS cloud build → GitHub Actions → explicit EXPO_PUBLIC_* → local git → null.
+// Build metadata for `extra.build` (utils/version.ts), from EAS, then GitHub
+// Actions, then EXPO_PUBLIC_*, then local git.
 const git = (args: string[]): string | null => {
   try {
     return execFileSync("git", args, { stdio: ["ignore", "pipe", "ignore"] })
@@ -38,8 +36,7 @@ const buildMeta = {
     process.env.EAS_BUILD_PROFILE ||
     process.env.EXPO_PUBLIC_BUILD_PROFILE ||
     null,
-  // GitHub Actions run number: lets anyone map a sideloaded CI build back
-  // to its Actions run (artifacts + logs) without Expo access. Null outside CI.
+  // Maps a sideloaded CI build back to its Actions run.
   runNumber:
     process.env.GITHUB_RUN_NUMBER ||
     process.env.EXPO_PUBLIC_GIT_RUN_NUMBER ||
@@ -51,19 +48,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (process.env.EXPO_TV !== "1") {
     config.plugins?.push("expo-background-task");
 
-    // F007D354 is Jellyfin's own Cast receiver: unlike the default Google
-    // receiver it authenticates against the server and reports playback, so a
-    // cast shows up in the dashboard and in the user's watch history. The
-    // native module configures the Cast SDK itself; the plugin only writes
-    // what the module reads at launch.
+    // F007D354 is Jellyfin's own Cast receiver, which authenticates and
+    // reports playback, so casts reach the dashboard and watch history.
     config.plugins?.push([
       "./plugins/withCast.ts",
       { receiverAppId: "F007D354" },
     ]);
 
-    // The camera only scans a TV's sign-in QR code, which is off
-    // (constants/Features.ts). Turning it back on also takes expo-camera out of
-    // package.json's autolinking exclude.
+    // Only for the TV sign-in QR code, which is off. Turning it on also takes
+    // expo-camera out of package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
       config.plugins?.push([
         "expo-camera",
@@ -77,9 +70,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
 
   // TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
-  // `ios.appleTeamId` or `updates` yet. `eas init` creates the project; put
-  // the owner and project id it prints into app.json (this dynamic config
-  // cannot be rewritten by the CLI).
+  // `ios.appleTeamId` or `updates` yet; put what `eas init` prints there.
 
   const androidConfig: { googleServicesFile?: string } = {};
   if (process.env.GOOGLE_SERVICES_JSON) {

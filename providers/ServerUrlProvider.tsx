@@ -45,12 +45,10 @@ export function ServerUrlProvider({ children }: Props): React.ReactElement {
   const remoteUrlRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSSIDRef = useRef<string | null>(null);
-  // A ref, not a dependency: a new evaluator re-runs the debounce effect, whose
-  // cleanup would drop a pending evaluation.
+  // A ref: a new evaluator would re-run the debounce effect and drop a pending evaluation.
   const basePathRef = useRef(api?.basePath);
   basePathRef.current = api?.basePath;
 
-  // Sync remoteUrl from storage when api changes
   useEffect(() => {
     const storedUrl = storage.getString("serverUrl");
     if (storedUrl) {
@@ -61,19 +59,14 @@ export function ServerUrlProvider({ children }: Props): React.ReactElement {
     }
   }, [api?.basePath, effectiveServerUrl]);
 
-  // Function to evaluate and switch URL based on current config and SSID
   const evaluateAndSwitchUrl = useCallback(() => {
-    // Read now rather than when the api last changed: the remote address can
-    // be replaced in storage while the app stays on the local one (a server
-    // moved off a legacy route prefix), and the ref would still name the old.
+    // Read now: storage can get a new remote address while the app stays on the local one.
     const remoteUrl = storage.getString("serverUrl") || remoteUrlRef.current;
     if (!remoteUrl || !switchServerUrl) return;
 
     const config = getServerLocalConfig(remoteUrl);
-    // Installs hold local URLs saved before the settings field checked them,
-    // some without a scheme. One of those as the API base path fails every
-    // request and crashed the app at launch, so it is never switched to: the
-    // remote URL keeps the app working, and the settings screen flags it.
+    // Local URLs saved before the field was validated can lack a scheme and fail every
+    // request, so they are never switched to; the settings screen flags them.
     const shouldUseLocal = Boolean(
       config?.enabled &&
         isHttpUrl(config.localUrl) &&
@@ -83,8 +76,7 @@ export function ServerUrlProvider({ children }: Props): React.ReactElement {
 
     const targetUrl = shouldUseLocal ? config!.localUrl : remoteUrl;
 
-    // A switch builds a new api, which reopens the WebSocket. The api drops one
-    // trailing slash from its base path, so compare without it.
+    // A switch reopens the WebSocket. The api drops one trailing slash, so compare without it.
     if (targetUrl.replace(/\/$/, "") !== basePathRef.current) {
       switchServerUrl(targetUrl);
     }
@@ -92,12 +84,10 @@ export function ServerUrlProvider({ children }: Props): React.ReactElement {
     setEffectiveServerUrl(targetUrl);
   }, [ssid, switchServerUrl]);
 
-  // Manual refresh function for when config changes
   const refreshUrlState = useCallback(() => {
     evaluateAndSwitchUrl();
   }, [evaluateAndSwitchUrl]);
 
-  // Debounced SSID change handler
   useEffect(() => {
     if (permissionStatus !== "granted") return;
     if (ssid === lastSSIDRef.current) return;

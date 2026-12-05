@@ -20,9 +20,8 @@ export function useRemapHiddenLibraries(
 ) {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const hidden = settings.hiddenLibraries;
-  // Until settings load the list reads as its default, and a locked list is
-  // the admin's: either way the write below would not land, and the carried
-  // over origin would be gone with nothing hidden in its place.
+  // Before settings load, or with an admin-locked list, the write would not
+  // land and the carried-over origin would be lost.
   const writable =
     useAtomValue(settingsAtom) !== null &&
     pluginSettings?.hiddenLibraries?.locked !== true;
@@ -36,8 +35,8 @@ export function useRemapHiddenLibraries(
       storage.get<HiddenViewOrigins>(HIDDEN_LIBRARY_ORIGINS_STORAGE_KEY) ?? {};
     const result = remapHiddenLibraries(current, knownOrigins, views, userId);
 
-    // The hidden list first: should the origins fail to save, the next run
-    // finds the new id hidden already and only consumes them again.
+    // Hidden list first: should the origins fail to save, the next run only
+    // consumes them again.
     if (!isEqual(result.hidden, current)) {
       updateSettings({ hiddenLibraries: result.hidden });
     }

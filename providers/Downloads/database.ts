@@ -7,24 +7,15 @@ import { rebaseOntoDocuments } from "./utils";
 
 const DOWNLOADS_DATABASE_KEY = "downloads.v2.json";
 
-// Performance optimization: Cache the parsed database to avoid repeated JSON.parse calls
+// Caches of the parsed database, its flattened items and an id index. A save
+// clears the two derived ones.
 let cachedDb: DownloadsDatabase | null = null;
-let cacheVersion = 0;
-
-// Performance optimization: Cache the flattened items array
 let cachedItems: DownloadedItem[] | null = null;
-let itemsCacheVersion = -1;
-
-// Performance optimization: Index for O(1) item lookups by ID
 let itemIndex: Map<string, DownloadedItem> | null = null;
-let indexCacheVersion = -1;
 
 /**
- * Points every local file an item stores (the video, the trickplay sheets, the downloaded
- * subtitles) at the Documents directory the app has now. The locations are stored whole, and
- * an iOS app update can move the app's container, which left every download unplayable until
- * it was downloaded again (#2252). Android's files directory never moves, so nothing changes
- * there. Mutates and returns the item.
+ * Points every stored local file of an item at the current Documents directory: an iOS app
+ * update can move the app's container. Android's never moves. Mutates and returns the item.
  */
 function withCurrentDocumentPaths(
   item: DownloadedItem,
@@ -50,14 +41,13 @@ function withCurrentDocumentPaths(
 }
 
 /**
- * Fills in the sections an older or damaged stored database lacks, so every reader and writer
- * below can rely on them, and drops the entries that are not downloads at all. Mutates and
- * returns the database.
+ * Fills in the sections an older or damaged stored database lacks and drops entries that are
+ * not downloads. Mutates and returns the database.
  */
 function withAllSections(db: Partial<DownloadsDatabase>): DownloadsDatabase {
   const isObject = (entry: unknown): entry is Record<string, unknown> =>
     !!entry && typeof entry === "object";
-  // A download carries the item it describes; the lookups index it by that item's id.
+  // The lookups index a download by its item's id.
   const isDownload = (entry: unknown) =>
     isObject(entry) && isObject(entry.item);
   const keep = <T>(
@@ -94,19 +84,14 @@ function forEachItem(
 }
 
 /**
- * Get the downloads database from storage
- * PERFORMANCE: Caches the parsed database to avoid repeated JSON.parse calls.
- * NOTE: Returns the shared cached instance — do NOT mutate it directly. Go
- * through addDownloadedItem/updateDownloadedItem/removeDownloadedItem so
- * saveDownloadsDatabase() runs and the derived caches stay consistent.
+ * The cached, shared instance: never mutate it, go through the writers below so the derived
+ * caches stay consistent.
  */
 export function getDownloadsDatabase(): DownloadsDatabase {
-  // Return cached database if available
   if (cachedDb !== null) {
     return cachedDb;
   }
 
-  // Parse from storage and cache the result
   const file = storage.getString(DOWNLOADS_DATABASE_KEY);
   if (file) {
     const db = withAllSections(JSON.parse(file));
@@ -121,75 +106,34 @@ export function getDownloadsDatabase(): DownloadsDatabase {
   return emptyDb;
 }
 
-/**
- * Save the downloads database to storage
- * PERFORMANCE: Updates cache and invalidates derived caches
- */
 function saveDownloadsDatabase(db: DownloadsDatabase): void {
   storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
-  // Update the cache with the new database
   cachedDb = db;
-  // Invalidate derived caches (items array and index)
   cachedItems = null;
   itemIndex = null;
-  cacheVersion++;
 }
 
-/**
- * Get all downloaded items as a flat array
- * PERFORMANCE: Caches the flattened array to avoid rebuilding on every call
- */
 export function getAllDownloadedItems(): DownloadedItem[] {
-  // Return cached items if available and up-to-date
-  if (cachedItems !== null && itemsCacheVersion === cacheVersion) {
-    return cachedItems;
+  if (cachedItems === null) {
+    const items: DownloadedItem[] = [];
+    forEachItem(getDownloadsDatabase(), (item) => items.push(item));
+    cachedItems = items;
   }
-
-  // Build the items array from the database
-  const db = getDownloadsDatabase();
-  const items: DownloadedItem[] = [];
-  forEachItem(db, (item) => items.push(item));
-
-  // Cache the result
-  cachedItems = items;
-  itemsCacheVersion = cacheVersion;
-
-  return items;
+  return cachedItems;
 }
 
-/**
- * Build or refresh the item index for O(1) lookups
- */
-function ensureItemIndex(): void {
-  if (itemIndex !== null && indexCacheVersion === cacheVersion) {
-    return; // Index is up-to-date
-  }
-
-  // Build new index from all items
-  itemIndex = new Map<string, DownloadedItem>();
-  const items = getAllDownloadedItems();
-
-  for (const item of items) {
-    if (item.item.Id) {
-      itemIndex.set(item.item.Id, item);
+export function getDownloadedItemById(id: string): DownloadedItem | undefined {
+  if (itemIndex === null) {
+    itemIndex = new Map<string, DownloadedItem>();
+    for (const item of getAllDownloadedItems()) {
+      if (item.item.Id) {
+        itemIndex.set(item.item.Id, item);
+      }
     }
   }
-
-  indexCacheVersion = cacheVersion;
+  return itemIndex.get(id);
 }
 
-/**
- * Get a downloaded item by its ID
- * PERFORMANCE: Uses O(1) index lookup instead of O(n²) iteration
- */
-export function getDownloadedItemById(id: string): DownloadedItem | undefined {
-  ensureItemIndex();
-  return itemIndex!.get(id);
-}
-
-/**
- * Add a downloaded item to the database
- */
 export function addDownloadedItem(item: DownloadedItem): void {
   const db = getDownloadsDatabase();
   const baseItem = item.item;
@@ -206,7 +150,6 @@ export function addDownloadedItem(item: DownloadedItem): void {
     baseItem.IndexNumber !== undefined &&
     baseItem.IndexNumber !== null
   ) {
-    // Ensure series exists
     if (!db.series[baseItem.SeriesId]) {
       const seriesInfo: Partial<BaseItemDto> = {
         Id: baseItem.SeriesId,
@@ -219,7 +162,6 @@ export function addDownloadedItem(item: DownloadedItem): void {
       };
     }
 
-    // Ensure season exists
     const seasonNumber = baseItem.ParentIndexNumber;
     if (!db.series[baseItem.SeriesId].seasons[seasonNumber]) {
       db.series[baseItem.SeriesId].seasons[seasonNumber] = {
@@ -227,7 +169,6 @@ export function addDownloadedItem(item: DownloadedItem): void {
       };
     }
 
-    // Add episode
     const episodeNumber = baseItem.IndexNumber;
     db.series[baseItem.SeriesId].seasons[seasonNumber].episodes[episodeNumber] =
       item;
@@ -239,20 +180,15 @@ export function addDownloadedItem(item: DownloadedItem): void {
   saveDownloadsDatabase(db);
 }
 
-/**
- * Remove a downloaded item from the database
- * Returns the removed item if found, undefined otherwise
- */
+/** Returns the removed item, if there was one. */
 export function removeDownloadedItem(id: string): DownloadedItem | undefined {
   const db = getDownloadsDatabase();
   let itemToDelete: DownloadedItem | undefined;
 
-  // Check movies
   if (db.movies[id]) {
     itemToDelete = db.movies[id];
     delete db.movies[id];
   } else {
-    // Check series episodes
     for (const seriesId in db.series) {
       const series = db.series[seriesId];
       for (const seasonNum in series.seasons) {
@@ -263,12 +199,10 @@ export function removeDownloadedItem(id: string): DownloadedItem | undefined {
             itemToDelete = episode;
             delete season.episodes[episodeNum];
 
-            // Clean up empty season
             if (Object.keys(season.episodes).length === 0) {
               delete series.seasons[seasonNum];
             }
 
-            // Clean up empty series
             if (Object.keys(series.seasons).length === 0) {
               delete db.series[seriesId];
             }
@@ -279,7 +213,6 @@ export function removeDownloadedItem(id: string): DownloadedItem | undefined {
       }
     }
 
-    // Check other items
     if (!itemToDelete && db.other?.[id]) {
       itemToDelete = db.other[id];
       delete db.other[id];
@@ -293,9 +226,6 @@ export function removeDownloadedItem(id: string): DownloadedItem | undefined {
   return itemToDelete;
 }
 
-/**
- * Update a downloaded item in the database
- */
 export function updateDownloadedItem(
   _id: string,
   updatedItem: DownloadedItem,
@@ -328,10 +258,6 @@ export function updateDownloadedItem(
   saveDownloadsDatabase(db);
 }
 
-/**
- * Clear all downloaded items from the database
- */
 export function clearAllDownloadedItems(): void {
   saveDownloadsDatabase({ movies: {}, series: {}, other: {} });
-  // saveDownloadsDatabase already invalidates caches
 }

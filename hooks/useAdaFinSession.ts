@@ -1,20 +1,10 @@
 /**
  * Adafin's part of the signed-in session, mounted once by the tabs layout:
- *
- * - refreshes the server's capabilities at sign-in, on a server or account
- *   switch, and on each return to the foreground;
- * - opens the manhwa session in the background when manhwa is offered (the
- *   home screen never waits for it), with the Jellyfin sign-in, and ends it
- *   when the Jellyfin session ends or changes: sign-out, the 401 that
- *   expires it, an account or server switch. Those all replace `apiAtom`, so no sign-out or
- *   switch code has to call in here. Cached manhwa data is keyed by server
- *   and user, and sign-out clears the whole query cache;
- * - applies the server's request budget;
- * - keeps the reading-progress queue flushing (`useProgressSync`);
- * - runs the offline chapters and keeps them to their account
- *   (`useDownloadsLifecycle`).
- *
- * @returns Whether the Manhwa tab should be shown.
+ * refreshes the server's capabilities (sign-in, switch, foreground); opens the
+ * manhwa session in the background and ends it when `apiAtom` changes (sign
+ * out, the expiring 401, a switch); applies the request budget; keeps reading
+ * progress flushing; runs the offline chapters. Returns whether the Manhwa tab
+ * shows.
  */
 import NetInfo from "@react-native-community/netinfo";
 import { useAtomValue } from "jotai";
@@ -102,10 +92,8 @@ export const useAdaFinSession = (): boolean => {
     });
     void session.exchange();
 
-    // A refused profile stays refused until the next sign-in; the transient
-    // states are worth another try when the user comes back, and when the
-    // network does (an offline start leaves the session unavailable, and
-    // queued reads and downloads wait for it).
+    // A refused profile stays refused until the next sign-in; transient states
+    // retry on foreground and on network return.
     const retryTransient = () => {
       const { state } = session.access;
       if (state === "unavailable" || state === "denied") {

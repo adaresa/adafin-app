@@ -1,17 +1,6 @@
 /**
- * Adafin's guards, run by `bun run guards` in `bun run test` and in CI. Fails when:
- * - an `@sentry` package is imported, required or mocked again, or comes back
- *   into package.json or the Expo plugins;
- * - code in `features/`, `design/` or the Manhwa routes imports a
- *   `@react-navigation` package instead of expo-router's bundled copy;
- * - a component in `design/` uses `className`, which NativeWind drops there;
- * - an English string shown to users says "Streamyfin";
- * - the app's name is spelled the old way (capital F) anywhere, or the
- *   display name or Jellyfin client name is not "Adafin";
- * - an identity field in app.json or eas.json carries Streamyfin's name,
- *   bundle identifier, Apple team, App Store app or EAS project, or any file
- *   names Streamyfin's Expo project (push tokens are minted for it);
- * - the About screen's licence list no longer matches node_modules.
+ * Adafin's guards (`bun run guards`, in `bun run test` and CI). Each section
+ * below is one check; the run fails with every problem found.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -25,25 +14,20 @@ const problems: string[] = [];
 const readJson = (path: string) =>
   JSON.parse(readFileSync(join(ROOT, path), "utf8"));
 
-// --- Sentry ----------------------------------------------------------------
+// No @sentry package imported, required, mocked, or back in package.json or the plugins.
 
 const SOURCE_FILE = /\.(c|m)?(j|t)sx?$/;
 const SENTRY_IMPORT =
   /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bjest\.(?:mock|requireActual|requireMock|createMockFromModule)\s*(?:<[^>]*>)?\s*\(\s*)["'`]@sentry\//;
 
-// --- React Navigation (our code only) ------------------------------------------
-// expo-router 58 bundles its own copy of React Navigation. A hook imported from
-// the "@react-navigation/*" packages reads their context, which no navigator
-// provides, and throws "Couldn't find a navigation object" on render.
+// expo-router bundles its own React Navigation: a hook imported from the
+// "@react-navigation/*" packages finds no navigator and throws on render.
 // Type-only imports are harmless.
 const OUR_CODE = /^(design\/|features\/|app\/\(auth\)\/\(tabs\)\/\(manhwa\)\/)/;
 const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
 
-// --- NativeWind (design/ only) -------------------------------------------------
-// NativeWind 2 compiles `className` only in files under tailwind.config.js's
-// `content` (app/, components/ and features/). Anywhere else it is dropped
-// without a warning.
+// NativeWind drops `className` silently outside tailwind.config.js's `content`.
 const UNSTYLED = /^design\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
@@ -56,12 +40,9 @@ const allFiles = execFileSync(
   .filter(Boolean);
 const files = allFiles.filter((file) => SOURCE_FILE.test(file));
 
-// --- Streamyfin's Expo project (any file) --------------------------------------
-// Push tokens are minted for an Expo project: with Streamyfin's ID in the code,
-// an Adafin install registers its token under Streamyfin's project. The ID
-// comes from app.json (expo.extra.eas.projectId) at runtime and must not appear
-// as a literal anywhere, comments and docs included. Assembled from parts so
-// this file does not trip its own check.
+// Push tokens are minted per Expo project, so Streamyfin's project ID may not
+// appear anywhere, comments and docs included. Built from parts so this file
+// passes its own check.
 const UPSTREAM_EXPO_PROJECT = [
   "e79219d1",
   "797f",
@@ -70,14 +51,9 @@ const UPSTREAM_EXPO_PROJECT = [
   "cfd360690a68",
 ].join("-");
 
-// --- The app's name ------------------------------------------------------------
-// The name is written "Adafin". The spelling with a capital F may not appear as
-// a word anywhere, comments and docs included, so it cannot reach a screen, a
-// purpose string or the client name either. Code
-// identifiers that merely contain it (`useAdaFinSession`, the Swift
-// `AdaFinIdentifiers`, the `AdaFinFileAttributes` module) are not words and
-// stay, as does the file name `AdaFin.swift`. Assembled from parts so this file
-// does not trip its own check.
+// The capital-F spelling may not appear as a word anywhere; identifiers that
+// contain it, and the Swift file name, are not words. Built from parts so this
+// file passes its own check.
 const OLD_SPELLING = new RegExp(`\\b${"Ada"}${"Fin"}\\b(?!\\.swift)`);
 const APP_NAME = "Adafin";
 
@@ -146,7 +122,7 @@ for (const plugin of expo.plugins ?? []) {
   }
 }
 
-// --- English strings ---------------------------------------------------------
+// No English string shown to users says "Streamyfin".
 
 const UPSTREAM_NAME = /streamyfin/i;
 
@@ -176,7 +152,7 @@ walkStrings(expo.ios?.infoPlist ?? {}, "expo.ios.infoPlist", (path, text) => {
   }
 });
 
-// --- Identity ----------------------------------------------------------------
+// No identity field in app.json or eas.json carries Streamyfin's values.
 
 /** Streamyfin's identity values; none may appear in an identity field. */
 const UPSTREAM_IDENTITY = new RegExp(
@@ -211,8 +187,7 @@ for (const [field, value] of Object.entries(identityFields)) {
   }
 }
 
-// The Jellyfin server's subtitle policy matches the client name exactly, so a
-// change here is a server change too (constants/Identity.ts).
+// The server's subtitle policy matches the client name exactly (constants/Identity.ts).
 if (expo.name !== APP_NAME) {
   problems.push(`app.json expo.name: "${expo.name}", expected "${APP_NAME}"`);
 }
@@ -228,9 +203,7 @@ if (expo.ios?.bundleIdentifier !== "com.kvaus.adafin") {
   );
 }
 
-// --- Licences ------------------------------------------------------------------
-// The About screen's licence list is generated from node_modules. A dependency
-// added, removed or bumped leaves it stale.
+// The About screen's licence list must match node_modules.
 
 const LICENSES_FILE = "features/about/licenses.generated.json";
 try {
@@ -244,8 +217,6 @@ try {
 } catch (error) {
   problems.push(`${LICENSES_FILE}: ${(error as Error).message}`);
 }
-
-// --- Report --------------------------------------------------------------------
 
 if (problems.length > 0) {
   console.error(`Guards failed (${problems.length}):`);

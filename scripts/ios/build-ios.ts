@@ -1,33 +1,9 @@
 #!/usr/bin/env -S bun --transpile-only
 /**
- * Standalone iOS Build Script
+ * Builds and runs the iOS app like `expo run:ios`, or builds a production IPA
+ * like `eas build -p ios --local` without an EAS login. Options: `--help`.
  *
- * Author: Victor Cristea (retrozenith) <80767544+retrozenith@users.noreply.github.com>
- *
- * This script builds iOS apps similar to `cross-env EXPO_TV=0 expo run:ios`
- * but as a completely separate standalone script.
- *
- * It also supports production builds similar to `eas build -p ios --local --non-interactive`
- * without requiring EAS login.
- *
- * Usage:
  *   EXPO_TV=0 bun scripts/ios/build-ios.ts [options]
- *
- * Options:
- *   --configuration [Debug|Release]  Xcode build configuration (default: Debug)
- *   --device [name|udid]             Target device or simulator
- *   --scheme [name]                  Xcode scheme to build
- *   --no-bundler                     Skip starting Metro bundler
- *   --no-install                     Skip installing dependencies (pods)
- *   --clean                          Clean build before building
- *   --project-root [path]            Project root directory (default: cwd)
- *   --port [number]                  Metro bundler port (default: 8081)
- *   --production                     Build production IPA (like eas build --local)
- *   --output [path]                  Output path for production build artifact
- *   --simulator                      Build for simulator (production mode)
- *   --skip-credentials               Skip credentials setup (unsigned build)
- *   --verbose                        Show verbose output
- *   --help                           Show this help message
  */
 
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -38,82 +14,56 @@ const { spawn, execSync, spawnSync } = require("node:child_process");
 
 import type { ChildProcess } from "node:child_process";
 
-// Track Metro bundler process for cleanup
 let metroProcess: ChildProcess | null = null;
 
-// =============================================================================
-// Configuration Constants
-// =============================================================================
-
-/** Default Metro bundler port */
 const DEFAULT_METRO_PORT = 8081;
 
-/** Minimum allowed port number (avoiding privileged ports) */
+// Avoids the privileged ports.
 const MIN_PORT = 1024;
 
-/** Maximum allowed port number */
 const MAX_PORT = 65535;
 
-/** Progress line width for padding */
 const PROGRESS_LINE_WIDTH = 60;
 
-/** Maximum buffer size for xcodebuild output (100MB) */
 const MAX_BUILD_BUFFER = 100 * 1024 * 1024;
 
 /** Lines of captured xcodebuild stdout replayed when a non-verbose build fails */
 const FAILURE_LOG_TAIL_LINES = 200;
 
-/** Default build timeout in milliseconds (30 minutes) */
 const DEFAULT_BUILD_TIMEOUT_MS = 30 * 60 * 1000;
 
-/** Regex to find .app path in DerivedData build output */
 const DERIVED_DATA_APP_PATH_REGEX =
   /\/[\S]+\/DerivedData\/[\S]+\/Build\/Products\/[\S]+-[\S]+\/[\S]+\.app/;
 
-/** Name of the iOS directory */
 const IOS_DIR_NAME = "ios";
 
-/** Maximum build timeout in milliseconds (2 hours) */
 const MAX_BUILD_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 
-/** Simulator boot wait time in milliseconds (30 seconds max) */
 const SIMULATOR_BOOT_WAIT_MS = 30 * 1000;
 
-/** Number of output lines to show when no errors found */
+/** Lines of output shown when no error line is found */
 const ERROR_OUTPUT_TAIL_LINES = 50;
 
-// =============================================================================
-// Security Helpers
-// =============================================================================
-
 /**
- * Validates and sanitizes a path to prevent command injection.
- * Throws an error if the path contains dangerous characters.
- * @param inputPath - The path to sanitize
- * @param projectRoot - Optional project root to verify path doesn't escape
- * @param mustExist - If true, validates that the path exists (default: false)
- * @returns The validated absolute path
- * @throws Error if validation fails
+ * Validates a path against shell injection and returns it absolute. With
+ * `projectRoot`, the path must stay inside it (or the system temp directory).
  */
 function sanitizePath(
   inputPath: string,
   projectRoot?: string,
   mustExist = false,
 ): string {
-  // Validate input is a string
   if (typeof inputPath !== "string" || inputPath.trim() === "") {
     throw new Error("Path must be a non-empty string");
   }
 
-  // Check for null bytes (common injection technique)
   if (inputPath.includes("\0")) {
     throw new Error("Path contains null byte");
   }
 
-  // Resolve to absolute path to prevent traversal
   const resolved = path.resolve(inputPath);
 
-  // Check for dangerous shell metacharacters (allow tilde for Unix home paths)
+  // Shell metacharacters; a tilde is allowed for Unix home paths.
   const dangerousChars = /[`$&|;<>(){}[\]!#]/;
   if (dangerousChars.test(resolved)) {
     throw new Error(
@@ -121,10 +71,8 @@ function sanitizePath(
     );
   }
 
-  // If projectRoot provided, ensure path doesn't escape it
   if (projectRoot) {
     const absProjectRoot = path.resolve(projectRoot);
-    // Allow system temp directories for build artifacts
     const systemTempDir = require("node:os").tmpdir();
     if (
       !resolved.startsWith(absProjectRoot) &&
@@ -136,12 +84,10 @@ function sanitizePath(
     }
   }
 
-  // Optionally validate path exists
   if (mustExist && !fs.existsSync(resolved)) {
     throw new Error(`Path does not exist: ${resolved}`);
   }
 
-  // Check for symlink traversal (optional additional security)
   if (mustExist && fs.existsSync(resolved)) {
     try {
       const realPath = fs.realpathSync(resolved);
@@ -164,17 +110,13 @@ function sanitizePath(
       ) {
         throw error;
       }
-      // Ignore other errors (e.g., permission issues)
+      // Other errors (permissions, say) are ignored.
     }
   }
 
   return resolved;
 }
 
-/**
- * Validates a bundle ID to prevent command injection.
- * Bundle IDs should only contain alphanumeric, dots, and hyphens.
- */
 function validateBundleId(bundleId: string): string {
   if (!/^[a-zA-Z0-9.-]+$/.test(bundleId)) {
     throw new Error(`Invalid bundle ID format: ${bundleId}`);
@@ -182,10 +124,6 @@ function validateBundleId(bundleId: string): string {
   return bundleId;
 }
 
-/**
- * Validates a scheme name to prevent command injection.
- * Scheme names should only contain alphanumeric, spaces, dashes, and underscores.
- */
 function validateSchemeName(scheme: string): string {
   if (!/^[a-zA-Z0-9 _-]+$/.test(scheme)) {
     throw new Error(`Invalid scheme name format: ${scheme}`);
@@ -193,13 +131,6 @@ function validateSchemeName(scheme: string): string {
   return scheme;
 }
 
-/**
- * Validates a port number to ensure it's within valid range.
- * Ports must be between 1024 and 65535 (avoiding privileged ports).
- * @param port - The port number to validate
- * @returns The validated port number
- * @throws Error if port is invalid
- */
 function validatePort(port: number): number {
   if (!Number.isInteger(port)) {
     throw new Error(`Port must be an integer, got: ${port}`);
@@ -212,12 +143,6 @@ function validatePort(port: number): number {
   return port;
 }
 
-/**
- * Validates a timeout value in milliseconds.
- * @param timeoutMs - The timeout in milliseconds
- * @returns The validated timeout value
- * @throws Error if timeout is invalid
- */
 function validateTimeout(timeoutMs: number): number {
   if (!Number.isInteger(timeoutMs)) {
     throw new Error(`Timeout must be an integer, got: ${timeoutMs}`);
@@ -227,7 +152,6 @@ function validateTimeout(timeoutMs: number): number {
       `Timeout cannot be negative, got ${timeoutMs}ms. Use --no-timeout to disable timeout.`,
     );
   }
-  // Warn but allow large timeouts
   if (timeoutMs > MAX_BUILD_TIMEOUT_MS) {
     console.warn(
       `\x1b[33m⚠ Warning: Custom timeout ${timeoutMs / 1000}s exceeds default limit of ${MAX_BUILD_TIMEOUT_MS / 1000}s. Proceeding anyway.\x1b[0m`,
@@ -235,10 +159,6 @@ function validateTimeout(timeoutMs: number): number {
   }
   return timeoutMs;
 }
-
-// =============================================================================
-// Types
-// =============================================================================
 
 interface BuildOptions {
   configuration: "Debug" | "Release";
@@ -270,10 +190,6 @@ interface Device {
   state: string;
   isSimulator: boolean;
 }
-
-// =============================================================================
-// Argument Parsing
-// =============================================================================
 
 function parseArgs(argv: string[]): BuildOptions {
   const args = argv.slice(2);
@@ -356,10 +272,7 @@ function parseArgs(argv: string[]): BuildOptions {
           throw new Error("--port requires an argument");
         }
         const effectivePort = parseInt(portArg, 10);
-        // Handle 0 or NaN validly based on PR suggestion logic
-        // Using isNaN check allows 0 to be a valid input if that was intended,
-        // though typically 0 means "random free port".
-        // The original PR suggestion was: const effectivePort = Number.isNaN(parsedPort) ? DEFAULT_METRO_PORT : parsedPort;
+        // A port that does not parse falls back to the default.
         const validPort = Number.isNaN(effectivePort)
           ? DEFAULT_METRO_PORT
           : effectivePort;
@@ -477,10 +390,6 @@ Examples:
 `);
 }
 
-// =============================================================================
-// Logging
-// =============================================================================
-
 const log = {
   info: (msg: string) => console.log(`\x1b[36m›\x1b[0m ${msg}`),
   success: (msg: string) => console.log(`\x1b[32m✓\x1b[0m ${msg}`),
@@ -489,13 +398,7 @@ const log = {
   step: (msg: string) => console.log(`\x1b[1m› ${msg}\x1b[0m`),
 };
 
-/**
- * Displays build error output in a structured format.
- * Shows stderr, extracts error lines from stdout, or falls back to showing last N lines.
- * @param stderr - Standard error output from the build process
- * @param stdout - Standard output from the build process
- * @param errorPatterns - Patterns to search for in stdout to identify errors
- */
+/** Prints stderr, then the error lines of stdout, else its last lines. */
 function displayBuildError(
   stderr: string,
   stdout: string,
@@ -508,14 +411,12 @@ function displayBuildError(
     "** EXPORT FAILED **",
   ],
 ): void {
-  // Show stderr if present (may contain warnings or errors)
   if (stderr.trim()) {
     console.error("\n--- Build Error Output (stderr) ---");
     console.error(stderr);
     console.error("--- End stderr ---\n");
   }
 
-  // Extract and show actual error lines from stdout
   const errorLines = stdout
     .split("\n")
     .filter((line: string) =>
@@ -530,10 +431,8 @@ function displayBuildError(
     console.error("--- End Build Errors ---\n");
   }
 
-  // Linker failures ("Undefined symbols for architecture …", the SwiftUICore
-  // autolink rejection, "ld: …") don't carry an "error:" token, so the pattern
-  // filter above drops the symbol name and "referenced from" context that
-  // actually pinpoints the culprit. Surface that block explicitly.
+  // Linker failures carry no "error:" token, so the filter above drops the
+  // symbol name and the "referenced from" lines that name the culprit.
   const stdoutLines = stdout.split("\n");
   const undefIdx = stdoutLines.findIndex((line: string) =>
     line.includes("Undefined symbols"),
@@ -543,7 +442,6 @@ function displayBuildError(
     console.error(stdoutLines.slice(undefIdx, undefIdx + 40).join("\n"));
     console.error("--- End linker error detail ---\n");
   } else if (errorLines.length === 0 && stdout.trim()) {
-    // No specific error patterns found, show last N lines of stdout
     const lastLines = stdoutLines.slice(-ERROR_OUTPUT_TAIL_LINES).join("\n");
     console.error(
       `\n--- Last ${ERROR_OUTPUT_TAIL_LINES} lines of build output ---`,
@@ -553,16 +451,8 @@ function displayBuildError(
   }
 }
 
-/**
- * Sleeps for a specified duration.
- * @param ms - Duration in milliseconds
- */
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
-
-// =============================================================================
-// Platform Check
-// =============================================================================
 
 function assertPlatform(): void {
   if (process.platform !== "darwin") {
@@ -572,17 +462,7 @@ function assertPlatform(): void {
   }
 }
 
-// =============================================================================
-// Xcode Project Resolution
-// =============================================================================
-
-/**
- * Finds the Xcode project or workspace in the iOS directory.
- * Prefers .xcworkspace over .xcodeproj when both exist.
- * @param projectRoot - The root directory of the project
- * @returns XcodeProject object containing project information
- * @throws Error if iOS directory is not found or not readable
- */
+/** The project or workspace in ios/, the workspace when both exist. */
 function findXcodeProject(projectRoot: string): XcodeProject {
   const iosPath = path.join(projectRoot, IOS_DIR_NAME);
 
@@ -604,7 +484,6 @@ function findXcodeProject(projectRoot: string): XcodeProject {
       process.exit(1);
     }
 
-    // Prefer workspace over project
     const workspace = files.find((f: string) => f.endsWith(".xcworkspace"));
     if (workspace) {
       return {
@@ -633,16 +512,6 @@ function findXcodeProject(projectRoot: string): XcodeProject {
   }
 }
 
-// =============================================================================
-// Scheme Resolution
-// =============================================================================
-
-/**
- * Retrieves available schemes from an Xcode project.
- * Falls back to project name if xcodebuild command fails.
- * @param xcodeProject - The Xcode project to query
- * @returns Array of scheme names
- */
 function getSchemes(xcodeProject: XcodeProject): string[] {
   try {
     const flag = xcodeProject.isWorkspace ? "-workspace" : "-project";
@@ -661,26 +530,16 @@ function getSchemes(xcodeProject: XcodeProject): string[] {
         .filter(Boolean);
     }
   } catch (error) {
-    // xcodebuild -list failed; log a warning and fall back to inferring from project name
     console.warn(
       `Warning: Failed to list Xcode schemes for project "${xcodeProject.path}". Falling back to project-name-based scheme inference.`,
       error,
     );
   }
 
-  // Default scheme from project name
   const name = xcodeProject.name.replace(/\.(xcworkspace|xcodeproj)$/, "");
   return [name];
 }
 
-/**
- * Resolves and validates the scheme name for building.
- * Uses provided scheme if valid, otherwise selects best match.
- * @param xcodeProject - The Xcode project
- * @param schemeName - Optional scheme name to use
- * @returns The validated scheme name
- * @throws Error if no schemes are available
- */
 function resolveScheme(
   xcodeProject: XcodeProject,
   schemeName?: string,
@@ -696,7 +555,6 @@ function resolveScheme(
     process.exit(1);
   }
 
-  // Prefer scheme that matches project name
   const projectName = xcodeProject.name.replace(
     /\.(xcworkspace|xcodeproj)$/,
     "",
@@ -707,14 +565,6 @@ function resolveScheme(
   return validateSchemeName(finalScheme);
 }
 
-// =============================================================================
-// Device Resolution
-// =============================================================================
-
-/**
- * Retrieves list of available iOS simulators.
- * @returns Array of Device objects representing available simulators
- */
 function getAvailableSimulators(): Device[] {
   try {
     const output = execSync("xcrun simctl list devices available --json", {
@@ -744,13 +594,6 @@ function getAvailableSimulators(): Device[] {
   }
 }
 
-/**
- * Resolves target device for installation.
- * Prefers booted simulator or matches by name/UDID.
- * @param deviceName - Optional device name or UDID to match
- * @returns Device object for the resolved target
- * @throws Error if no simulators are available
- */
 function resolveDevice(deviceName?: string): Device {
   const simulators = getAvailableSimulators();
 
@@ -761,7 +604,6 @@ function resolveDevice(deviceName?: string): Device {
   }
 
   if (deviceName) {
-    // Match by name or UDID
     const match = simulators.find(
       (d) =>
         d.udid.toLowerCase() === deviceName.toLowerCase() ||
@@ -773,7 +615,6 @@ function resolveDevice(deviceName?: string): Device {
     log.warn(`Device "${deviceName}" not found, using default simulator.`);
   }
 
-  // Prefer booted simulator, otherwise pick the first iPhone
   const bootedDevice = simulators.find((d) => d.state === "Booted");
   if (bootedDevice) {
     return bootedDevice;
@@ -783,15 +624,6 @@ function resolveDevice(deviceName?: string): Device {
   return iPhoneDevice || simulators[0];
 }
 
-// =============================================================================
-// CocoaPods
-// =============================================================================
-
-/**
- * Installs CocoaPods dependencies for the iOS project.
- * Tries `pod install` first, falls back to `pod install --repo-update`.
- * @param projectRoot - Project root directory
- */
 function installPods(projectRoot: string): void {
   const iosPath = path.join(projectRoot, IOS_DIR_NAME);
   const podfilePath = path.join(iosPath, "Podfile");
@@ -826,10 +658,6 @@ function installPods(projectRoot: string): void {
   }
 }
 
-// =============================================================================
-// Build Process
-// =============================================================================
-
 function getXcodeBuildArgs(
   xcodeProject: XcodeProject,
   scheme: string,
@@ -859,7 +687,6 @@ function getProcessEnv(options: BuildOptions): NodeJS.ProcessEnv {
     ...process.env,
     RCT_METRO_PORT: options.port.toString(),
     RCT_NO_LAUNCH_PACKAGER: options.bundler ? undefined : "true",
-    // Preserve EXPO_TV and other environment variables
     EXPO_TV: process.env.EXPO_TV,
   };
 }
@@ -881,7 +708,7 @@ async function runXcodeBuild(
     let output = "";
     let errorOutput = "";
 
-    // Always capture stdout for binary path extraction
+    // Always captured: the binary path is read from it.
     buildProcess.stdout?.on("data", (data: Buffer) => {
       const str = data.toString();
       output += str;
@@ -889,11 +716,9 @@ async function runXcodeBuild(
       if (verbose) {
         process.stdout.write(str);
       } else {
-        // Simple progress indicator
         if (str.includes("Build succeeded")) {
           log.success("Build succeeded");
         } else if (str.includes("Compiling")) {
-          // Show compilation progress
           const match = str.match(/Compiling\s+(\S+)/);
           if (match) {
             process.stdout.write(
@@ -912,10 +737,8 @@ async function runXcodeBuild(
       }
     });
 
-    // In non-verbose mode nothing was streamed, so replay enough of the
-    // captured output to make a CI failure debuggable without re-running
-    // in verbose mode. xcodebuild reports compile errors on stdout, so the
-    // stderr buffer alone is not sufficient.
+    // Nothing was streamed in non-verbose mode, so replay the captured output
+    // for CI. xcodebuild reports compile errors on stdout, not stderr.
     const dumpFailureLogs = () => {
       if (verbose) return;
       const tail = output
@@ -952,7 +775,6 @@ async function runXcodeBuild(
 }
 
 function extractBinaryPath(buildOutput: string): string | null {
-  // Extract CONFIGURATION_BUILD_DIR and UNLOCALIZED_RESOURCES_FOLDER_PATH
   const buildDirMatch = buildOutput.match(
     /export CONFIGURATION_BUILD_DIR\\?=(.+)$/m,
   );
@@ -964,21 +786,10 @@ function extractBinaryPath(buildOutput: string): string | null {
     return path.join(buildDirMatch[1], appNameMatch[1]);
   }
 
-  // Fallback: find .app path in DerivedData
   const appPathMatch = buildOutput.match(DERIVED_DATA_APP_PATH_REGEX);
   return appPathMatch ? appPathMatch[0] : null;
 }
 
-// =============================================================================
-// App Launch
-// =============================================================================
-
-/**
- * Waits for simulator to boot by polling its state.
- * @param udid - Simulator UDID
- * @param maxWaitMs - Maximum time to wait in milliseconds
- * @throws Error if simulator doesn't boot within timeout
- */
 async function waitForSimulatorBoot(
   udid: string,
   maxWaitMs: number,
@@ -993,7 +804,6 @@ async function waitForSimulatorBoot(
       });
       const data = JSON.parse(result);
 
-      // Find the device in the JSON output
       let isBooted = false;
       const devices = data.devices || {};
 
@@ -1015,10 +825,9 @@ async function waitForSimulatorBoot(
         return;
       }
     } catch {
-      // Simulator not found or not booted yet, continue polling
+      // Not booted yet; keep polling.
     }
 
-    // Wait before next poll
     await sleep(pollIntervalMs);
   }
 
@@ -1027,39 +836,27 @@ async function waitForSimulatorBoot(
   );
 }
 
-/**
- * Installs and launches the app on the specified simulator.
- * Handles simulator booting, app installation, and launching.
- * @param binaryPath - Path to the compiled .app directory
- * @param device - Target simulator device
- * @throws Error if installation or launch fails
- */
 async function launchApp(binaryPath: string, device: Device): Promise<void> {
   log.step("Installing and launching app...");
 
   const sanitizedBinaryPath = sanitizePath(binaryPath);
 
-  // Boot simulator if not running
   if (device.state !== "Booted") {
     log.info(`Booting simulator: ${device.name}`);
     try {
-      // Use spawnSync with array to prevent command injection via device.udid
+      // An argument array, so the UDID cannot inject a command.
       spawnSync("xcrun", ["simctl", "boot", device.udid], { stdio: "ignore" });
     } catch {
-      // May already be booting
+      // May already be booting.
     }
   }
 
-  // Open Simulator app
   spawnSync("open", ["-a", "Simulator"], { stdio: "ignore" });
 
-  // Wait for simulator to be ready with polling
   await waitForSimulatorBoot(device.udid, SIMULATOR_BOOT_WAIT_MS);
 
-  // Install the app
   log.info("Installing app on simulator...");
   try {
-    // Use spawnSync with array to prevent command injection
     const installResult = spawnSync(
       "xcrun",
       ["simctl", "install", device.udid, sanitizedBinaryPath],
@@ -1073,7 +870,6 @@ async function launchApp(binaryPath: string, device: Device): Promise<void> {
     throw error;
   }
 
-  // Get bundle ID from Info.plist
   const infoPlistPath = path.join(sanitizedBinaryPath, "Info.plist");
   let bundleId: string | null = null;
 
@@ -1093,7 +889,6 @@ async function launchApp(binaryPath: string, device: Device): Promise<void> {
   if (bundleId) {
     log.info(`Launching app: ${bundleId}`);
     try {
-      // Use spawnSync with array to prevent command injection
       const launchResult = spawnSync(
         "xcrun",
         ["simctl", "launch", device.udid, bundleId],
@@ -1110,16 +905,6 @@ async function launchApp(binaryPath: string, device: Device): Promise<void> {
   }
 }
 
-// =============================================================================
-// Metro Bundler
-// =============================================================================
-
-/**
- * Starts the Metro bundler in a detached process.
- * Tracks the process for cleanup on script exit.
- * @param projectRoot - Project root directory
- * @param port - Port to run Metro on
- */
 function startMetroBundler(projectRoot: string, port: number): void {
   log.step("Starting Metro bundler...");
 
@@ -1136,24 +921,18 @@ function startMetroBundler(projectRoot: string, port: number): void {
   log.info(`Metro bundler started on port ${port}`);
 }
 
-/**
- * Cleanup handler for Metro bundler process.
- * Ensures Metro is killed when script exits.
- */
 function cleanupMetroBundler(): void {
   if (metroProcess && !metroProcess.killed) {
     try {
       metroProcess.kill();
       log.info("Metro bundler stopped");
     } catch (_error) {
-      // Process might already be killed, ignore error
+      // Already gone.
     }
   }
 }
 
-// Register cleanup handler for process exit
 process.on("exit", cleanupMetroBundler);
-// Handle process termination for graceful cleanup
 const handleExit = (signal: NodeJS.Signals, exitCode: number) => () => {
   log.info(`Received ${signal}, shutting down gracefully...`);
   cleanupMetroBundler();
@@ -1162,10 +941,6 @@ const handleExit = (signal: NodeJS.Signals, exitCode: number) => () => {
 
 process.on("SIGINT", handleExit("SIGINT", 130));
 process.on("SIGTERM", handleExit("SIGTERM", 143));
-
-// =============================================================================
-// Production Build (IPA/App Archive)
-// =============================================================================
 
 interface AppConfig {
   expo?: {
@@ -1178,13 +953,7 @@ interface AppConfig {
   };
 }
 
-/**
- * Reads and parses the app configuration.
- * @param projectRoot - Project root directory
- * @returns Parsed app configuration object
- */
 function getAppConfig(projectRoot: string): AppConfig {
-  // Try to read app.json or app.config.js
   const appJsonPath = path.join(projectRoot, "app.json");
   const appConfigPath = path.join(projectRoot, "app.config.js");
   const appConfigTsPath = path.join(projectRoot, "app.config.ts");
@@ -1203,7 +972,7 @@ function getAppConfig(projectRoot: string): AppConfig {
     }
   }
 
-  // For JS/TS configs, we'd need to evaluate them - just return defaults
+  // JS/TS configs are not evaluated; their apps get the defaults.
   if (fs.existsSync(appConfigPath) || fs.existsSync(appConfigTsPath)) {
     log.warn("Dynamic app config detected. Using defaults for bundle ID.");
     return {};
@@ -1218,12 +987,10 @@ function getBundleIdentifier(
 ): string {
   const appConfig = getAppConfig(projectRoot);
 
-  // Try from app config
   if (appConfig.ios?.bundleIdentifier) {
     return appConfig.ios.bundleIdentifier;
   }
 
-  // Try from Xcode project
   const projectName = xcodeProject.name.replace(
     /\.(xcworkspace|xcodeproj)$/,
     "",
@@ -1245,21 +1012,13 @@ function getBundleIdentifier(
         return match[1];
       }
     } catch {
-      // Fall through
+      // Falls through to the default.
     }
   }
 
-  // Default fallback
   return `com.example.${projectName.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
 }
 
-/**
- * Creates the ExportOptions.plist file for IPA export.
- * @param options - Build options
- * @param outputDir - Directory to write the plist to
- * @returns Path to the created plist file
- * @throws Error if file creation fails
- */
 function createExportOptionsPlist(
   options: BuildOptions,
   outputDir: string,
@@ -1303,12 +1062,6 @@ function createExportOptionsPlist(
   }
 }
 
-/**
- * Executes xcodebuild command with standardized error handling and options.
- * @param args - Arguments for xcodebuild
- * @param options - Build options
- * @param errorContext - Description of action for error messages
- */
 function runXcodeBuildCommand(
   args: string[],
   options: BuildOptions,
@@ -1343,12 +1096,7 @@ function runXcodeBuildCommand(
   }
 }
 
-/**
- * Orchestrates the production build process (Archive -> Export IPA).
- * Handles both device (IPA) and simulator (.app) builds.
- * @param options - Build options
- * @throws Error if build, archive, or export fails
- */
+/** Archive and export an IPA, or build a .app for the simulator. */
 async function runProductionBuild(options: BuildOptions): Promise<void> {
   log.step("Production Build Mode");
   console.log(
@@ -1365,12 +1113,10 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
   const bundleId = getBundleIdentifier(options.projectRoot, xcodeProject);
   log.info(`Bundle ID: ${bundleId}`);
 
-  // Install pods if needed
   if (options.install) {
     installPods(options.projectRoot);
   }
 
-  // Create output directory
   const outputDir = options.output
     ? path.dirname(options.output)
     : path.join(options.projectRoot, "build");
@@ -1385,7 +1131,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
     : "-project";
 
   if (options.simulator) {
-    // Simulator build - just build the .app
     log.step("Building for Simulator...");
 
     const buildArgs = [
@@ -1410,7 +1155,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
 
     runXcodeBuildCommand(buildArgs, options, "Simulator build");
 
-    // Find the built .app
     const derivedDataPath = path.join(outputDir, "DerivedData");
     const productsPath = path.join(derivedDataPath, "Build", "Products");
 
@@ -1432,7 +1176,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
     }
 
     if (appPath && fs.existsSync(appPath)) {
-      // Copy to output location
       const finalPath = sanitizePath(
         options.output || path.join(outputDir, `${scheme}.app`),
         options.projectRoot,
@@ -1451,7 +1194,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
       log.warn("Build completed but .app not found");
     }
   } else {
-    // Device build - create archive and export IPA
     log.step("Creating Archive...");
 
     const archiveArgs = [
@@ -1489,7 +1231,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
     log.success(`Archive created: ${archivePath}`);
 
     if (!options.skipCredentials) {
-      // Export IPA
       log.step("Exporting IPA...");
 
       const exportDir = path.join(outputDir, "export");
@@ -1512,7 +1253,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
 
       runXcodeBuildCommand(exportArgs, options, "IPA export");
 
-      // Find the IPA
       const ipaFile = fs
         .readdirSync(exportDir)
         .find((f: string) => f.endsWith(".ipa"));
@@ -1536,7 +1276,7 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
         log.info(`Archive available at: ${archivePath}`);
       }
     } else {
-      // Create unsigned IPA manually from the archive
+      // Unsigned: the IPA is zipped from the archive by hand.
       log.step("Creating unsigned IPA from archive...");
 
       const productsPath = path.join(archivePath, "Products", "Applications");
@@ -1562,13 +1302,11 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
         options.projectRoot,
       );
 
-      // Clean up previous Payload directory if exists
       if (fs.existsSync(payloadDir)) {
         fs.rmSync(payloadDir, { recursive: true });
       }
       fs.mkdirSync(payloadDir, { recursive: true });
 
-      // Copy .app to Payload
       log.info("Copying app to Payload folder...");
       fs.cpSync(
         sanitizePath(appPath),
@@ -1578,13 +1316,11 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
         },
       );
 
-      // Create IPA (zip the Payload folder)
       log.info("Creating IPA...");
       const safeOutputDir = sanitizePath(outputDir);
       const safeIpaPath = ipaPath; // Already sanitized above
 
-      // Zip Payload directory to create IPA
-      // Using /usr/bin/zip to ensure compatibility
+      // /usr/bin/zip, for compatibility.
       const zipArgs = ["-r", "-y", safeIpaPath, "Payload"];
 
       const zipResult = spawnSync("zip", zipArgs, {
@@ -1601,7 +1337,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
         process.exit(1);
       }
 
-      // Clean up Payload directory
       fs.rmSync(payloadDir, { recursive: true });
 
       console.log("");
@@ -1615,15 +1350,6 @@ async function runProductionBuild(options: BuildOptions): Promise<void> {
   }
 }
 
-// =============================================================================
-// Main
-// =============================================================================
-
-/**
- * Main entry point for the iOS build script.
- * Handles argument parsing, environment setup, and dispatching to appropriate build flow.
- * @throws Error if build fails to complete
- */
 async function main(): Promise<void> {
   assertPlatform();
 
@@ -1637,48 +1363,38 @@ async function main(): Promise<void> {
   console.log(`  Project Root: ${options.projectRoot}`);
   console.log("\n");
 
-  // Production build mode
   if (options.production) {
     await runProductionBuild(options);
     return;
   }
 
-  // Development build mode (original behavior)
-  // Find Xcode project
   const xcodeProject = findXcodeProject(options.projectRoot);
   log.info(`Found Xcode project: ${xcodeProject.name}`);
 
-  // Resolve scheme
   const scheme = resolveScheme(xcodeProject, options.scheme);
   log.info(`Using scheme: ${scheme}`);
 
-  // Resolve device
   const device = resolveDevice(options.device);
   log.info(`Target device: ${device.name} (${device.udid})`);
 
-  // Install pods if needed
   if (options.install) {
     installPods(options.projectRoot);
   }
 
-  // Build the app
   const buildArgs = getXcodeBuildArgs(xcodeProject, scheme, device, options);
   const env = getProcessEnv(options);
   try {
     const buildOutput = await runXcodeBuild(buildArgs, env, options.verbose);
 
-    // Find the built binary
     const binaryPath = extractBinaryPath(buildOutput);
 
     if (binaryPath && fs.existsSync(binaryPath)) {
       log.success(`Built app at: ${binaryPath}`);
 
-      // Start Metro bundler if needed
       if (options.bundler && options.configuration === "Debug") {
         startMetroBundler(options.projectRoot, options.port);
       }
 
-      // Launch the app
       await launchApp(binaryPath, device);
 
       console.log("\n");

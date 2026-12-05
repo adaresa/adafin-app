@@ -4,16 +4,11 @@ import path from "node:path";
 import { type ConfigPlugin, withDangerousMod } from "expo/config-plugins";
 
 /**
- * Expo config plugin that adds EXPO_TV=1 and NODE_BINARY to .xcode.env.local for TV builds.
- *
- * This ensures that when building directly from Xcode (without using `bun run ios:tv`),
- * Metro bundler knows it's a TV build and properly excludes unsupported modules
- * like react-native-track-player.
- *
- * It also sets NODE_BINARY for nvm users since Xcode can't resolve shell functions.
+ * Writes EXPO_TV=1 and NODE_BINARY to .xcode.env.local on TV builds, so a build
+ * started from Xcode bundles for TV, and finds node under nvm, whose shell
+ * functions Xcode cannot run.
  */
 const withTVXcodeEnv: ConfigPlugin = (config) => {
-  // Only apply for TV builds
   if (process.env.EXPO_TV !== "1") {
     return config;
   }
@@ -24,10 +19,8 @@ const withTVXcodeEnv: ConfigPlugin = (config) => {
       const iosPath = path.join(config.modRequest.projectRoot, "ios");
       const xcodeEnvLocalPath = path.join(iosPath, ".xcode.env.local");
 
-      // Read existing content or start fresh — no exists-check first, so a
-      // concurrent create/delete can't race between check and read. Only a
-      // missing file means "start fresh"; any other read error must not let
-      // the plugin silently rebuild the file from scratch.
+      // No exists-check, so nothing races between check and read. Only a
+      // missing file starts fresh; another read error must not rebuild it.
       let content = "";
       try {
         content = fs.readFileSync(xcodeEnvLocalPath, "utf-8");
@@ -39,7 +32,6 @@ const withTVXcodeEnv: ConfigPlugin = (config) => {
 
       let modified = false;
 
-      // Add NODE_BINARY if not already present (needed for nvm users)
       if (!content.includes("export NODE_BINARY=")) {
         const nodePath = getNodeBinaryPath();
         if (nodePath) {
@@ -54,7 +46,6 @@ const withTVXcodeEnv: ConfigPlugin = (config) => {
         }
       }
 
-      // Add EXPO_TV=1 if not already present
       const expoTvExport = "export EXPO_TV=1";
       if (!content.includes(expoTvExport)) {
         if (content.length > 0 && !content.endsWith("\n")) {
@@ -74,24 +65,17 @@ const withTVXcodeEnv: ConfigPlugin = (config) => {
   ]);
 };
 
-/**
- * Get the actual node binary path, handling nvm installations.
- */
 function getNodeBinaryPath(): string | null {
   try {
-    // First try to get node path directly (works for non-nvm installs)
     const directPath = execSync("which node 2>/dev/null", {
       encoding: "utf-8",
     }).trim();
     if (directPath && fs.existsSync(directPath)) {
       return directPath;
     }
-  } catch {
-    // Ignore errors
-  }
+  } catch {}
 
   try {
-    // For nvm users, source nvm and get the path
     const nvmPath = execSync(
       'bash -c "source ~/.nvm/nvm.sh 2>/dev/null && which node"',
       { encoding: "utf-8" },
@@ -99,11 +83,8 @@ function getNodeBinaryPath(): string | null {
     if (nvmPath && fs.existsSync(nvmPath)) {
       return nvmPath;
     }
-  } catch {
-    // Ignore errors
-  }
+  } catch {}
 
-  // Fallback: look for node in common nvm location
   const homeDir = process.env.HOME || process.env.USERPROFILE;
   if (homeDir) {
     const nvmVersionsDir = path.join(homeDir, ".nvm", "versions", "node");

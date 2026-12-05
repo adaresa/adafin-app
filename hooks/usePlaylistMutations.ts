@@ -6,9 +6,6 @@ import { toast } from "sonner-native";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
-/**
- * Hook to create a new playlist
- */
 export const useCreatePlaylist = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -53,9 +50,6 @@ export const useCreatePlaylist = () => {
   return mutation;
 };
 
-/**
- * Hook to add a track to a playlist
- */
 export const useAddToPlaylist = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -104,9 +98,6 @@ export const useAddToPlaylist = () => {
   return mutation;
 };
 
-/**
- * Hook to remove a track from a playlist
- */
 export const useRemoveFromPlaylist = () => {
   const api = useAtomValue(apiAtom);
   const queryClient = useNetworkAwareQueryClient();
@@ -156,9 +147,6 @@ export const useRemoveFromPlaylist = () => {
   return mutation;
 };
 
-/**
- * Hook to delete a playlist
- */
 export const useDeletePlaylist = () => {
   const api = useAtomValue(apiAtom);
   const queryClient = useNetworkAwareQueryClient();

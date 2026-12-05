@@ -16,10 +16,7 @@ const FADE_IN_DURATION = 2000;
 const FADE_OUT_DURATION = 1000;
 const FADE_STEP_MS = 50;
 
-/**
- * Smoothly transitions audio volume from `from` to `to` over `duration` ms.
- * Returns a cleanup function that cancels the fade.
- */
+/** Returns a function that cancels the fade. */
 function fadeVolume(
   player: AudioPlayer,
   from: number,
@@ -62,14 +59,12 @@ function fadeVolume(
   return { promise, cancel };
 }
 
-// --- Module-level singleton state ---
 let sharedPlayer: AudioPlayer | null = null;
 let currentSongId: string | null = null;
 let ownerCount = 0;
 let activeFade: { cancel: () => void } | null = null;
 let cleanupPromise: Promise<void> | null = null;
 
-/** Fade out, stop, and release the shared player. */
 async function teardownSharedPlayer(): Promise<void> {
   const player = sharedPlayer;
   if (!player) return;
@@ -96,7 +91,7 @@ async function teardownSharedPlayer(): Promise<void> {
   }
 }
 
-/** Begin cleanup idempotently; returns the shared promise. */
+/** Idempotent; returns the shared promise. */
 function beginCleanup(): Promise<void> {
   if (!cleanupPromise) {
     cleanupPromise = teardownSharedPlayer().finally(() => {
@@ -118,7 +113,6 @@ export function useTVThemeMusic(itemId: string | undefined) {
     !!itemId &&
     settings.tvThemeMusicEnabled;
 
-  // Fetch theme songs
   const { data: themeSongs } = useQuery({
     queryKey: ["themeSongs", itemId],
     queryFn: async () => {
@@ -133,7 +127,6 @@ export function useTVThemeMusic(itemId: string | undefined) {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Load and play audio when theme songs are available and enabled
   useEffect(() => {
     if (!enabled || !themeSongs?.Items?.length || !api) {
       return;
@@ -146,12 +139,10 @@ export function useTVThemeMusic(itemId: string | undefined) {
     let mounted = true;
 
     const startPlayback = async () => {
-      // If the same song is already playing, keep it going
       if (currentSongId === songId && sharedPlayer) {
         return;
       }
 
-      // If a different song is playing (or cleanup is in progress), tear it down first
       if (sharedPlayer || cleanupPromise) {
         activeFade?.cancel();
         activeFade = null;
@@ -207,14 +198,12 @@ export function useTVThemeMusic(itemId: string | undefined) {
 
     startPlayback();
 
-    // Cleanup: decrement owner count, defer teardown check
     return () => {
       mounted = false;
       ownerCount--;
 
-      // Defer the check so React can finish processing both unmount + mount
-      // in the same commit. If another instance mounts (same song), ownerCount
-      // will be back to >0 and we skip teardown entirely.
+      // Deferred so an unmount and mount in the same commit (same song) skip
+      // the teardown.
       setTimeout(() => {
         if (ownerCount === 0) {
           beginCleanup();

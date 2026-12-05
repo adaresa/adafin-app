@@ -40,9 +40,8 @@ export type {
 
 interface SyncPlayContextValue extends SyncPlaySnapshot {
   enabled: boolean;
-  /** This device can play in a group at all. Entry points hide without it. */
+  /** This device can play in a group. Entry points hide without it. */
   available: boolean;
-  /** The account is allowed to use SyncPlay. */
   supported: boolean;
   canCreate: boolean;
   refreshGroups(): Promise<void>;
@@ -56,7 +55,6 @@ interface SyncPlayContextValue extends SyncPlaySnapshot {
   stopWatching(): Promise<void>;
   /** Open the group's playback again, wherever it is by now. */
   startWatching(): Promise<void>;
-  /** Leave the current group for another one. */
   switchGroup(groupId: string): Promise<void>;
   clearError(): void;
   getGroup(groupId: string): Promise<SyncPlayGroup | undefined>;
@@ -151,8 +149,7 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
     },
     [api, user?.Id],
   );
-  // No controller where no player can follow a group: the context stays at
-  // its inert default and every entry point hides itself on `available`.
+  // Inert default where no player can follow a group; entry points hide on `available`.
   const controller = useMemo(
     () =>
       api && isSyncPlayAvailable()
@@ -168,9 +165,8 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     controller?.setConnected(isConnected);
   }, [controller, isConnected]);
-  // A group left because the app went away (background, closed PiP window,
-  // lost socket) is taken up again once the app is in front and connected.
-  // The socket closes in the background, so the two arrive in either order.
+  // A group left because the app went away is rejoined once it is in front and connected,
+  // which arrive in either order.
   useEffect(() => {
     if (!controller) return;
     const resume = () => {
@@ -202,8 +198,7 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
     [controller],
   );
 
-  // The server keeps ignore wait per session and forgets it with the
-  // membership, so the user's preference is applied again at every join.
+  // The server forgets ignore wait with the membership, so it is applied at every join.
   const groupId = snapshot.group?.GroupId;
   const ignoreWaitByDefault = settings.syncPlayIgnoreWait;
   useEffect(() => {

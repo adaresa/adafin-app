@@ -6,25 +6,22 @@ const createRowId = () =>
 
 interface UseCustomHeaderRowsProps {
   headers: CustomHeader[];
-  /** Every keystroke; keeps the owner's state in sync without persisting. */
+  /** Every keystroke, without persisting. */
   onChange: (headers: CustomHeader[]) => void;
-  /** Persist: structural edits, and blur after an actual edit. */
+  /** Structural edits, and a blur after an actual edit. */
   onCommit?: (headers: CustomHeader[]) => void;
 }
 
 /**
- * The row bookkeeping behind the header editors — stable React keys, the edit
- * operations, and when a change is persisted. Shared by the mobile
- * `CustomHeaderList` and `TVCustomHeaderEditor`, which differ only in how a row
- * is drawn.
+ * Row bookkeeping for the header editors (phone CustomHeaderList and
+ * TVCustomHeaderEditor): stable keys, edits, and when a change persists.
  */
 export function useCustomHeaderRows({
   headers,
   onChange,
   onCommit,
 }: UseCustomHeaderRowsProps) {
-  // Rows are identified by position, which changes as rows are added and
-  // removed; a parallel id list keeps React keys stable across those edits.
+  // Rows are identified by position, which shifts: stable ids for React keys.
   const rowIdsRef = useRef<string[]>([]);
   while (rowIdsRef.current.length < headers.length) {
     rowIdsRef.current.push(createRowId());
@@ -33,9 +30,8 @@ export function useCustomHeaderRows({
     rowIdsRef.current = rowIdsRef.current.slice(0, headers.length);
   }
 
-  // Committing writes every value to the Keychain and invalidates every cached
-  // header, so a blur that follows no edit — tabbing through the fields — must
-  // not trigger one.
+  // A commit writes the Keychain and invalidates every cached header, so a
+  // blur without an edit (tabbing through) must not trigger one.
   const dirtyRef = useRef(false);
 
   const commit = useCallback(
@@ -86,7 +82,7 @@ export function useCustomHeaderRows({
     [removeRows],
   );
 
-  /** Applies the same change to every row of a group (enable/disable). */
+  /** Same change to every row of a group (enable/disable). */
   const updateRows = useCallback(
     (indices: number[], updates: Partial<CustomHeader>, commitNow = false) => {
       const touched = new Set(indices);

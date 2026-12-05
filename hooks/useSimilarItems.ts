@@ -8,10 +8,7 @@ import {
 } from "@/constants/Recommendations";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
-/**
- * The items the server considers similar to a movie or a series, in the
- * server's order. Any other kind of item has none, and nothing is asked.
- */
+/** Similar movies or series, in the server's order; other kinds ask nothing. */
 export const useSimilarItems = (
   item: Pick<BaseItemDto, "Id" | "Type"> | null | undefined,
 ) => {
@@ -22,8 +19,7 @@ export const useSimilarItems = (
   const hasSimilarItems = !!type && SIMILAR_ITEMS_SOURCE_TYPES.includes(type);
 
   return useQuery<BaseItemDto[]>({
-    // The limit is part of the key: a list cached under a smaller limit never
-    // goes stale, and would otherwise be served in place of the longer one.
+    // A list cached under a smaller limit would be served for the longer one.
     queryKey: ["similarItems", itemId, SIMILAR_ITEMS_LIMIT],
     queryFn: async () => {
       if (!api || !user?.Id || !itemId) return [];
@@ -33,9 +29,7 @@ export const useSimilarItems = (
         limit: SIMILAR_ITEMS_LIMIT,
       });
 
-      // A series gets series and a movie gets movies. Jellyfin 12 answers
-      // that way by itself; an older server mixes trailers and live TV
-      // programmes into a movie's list.
+      // Older servers than Jellyfin 12 mix trailers and live TV into a movie's.
       return (response.data.Items ?? []).filter(
         (similar) => similar.Type === type,
       );

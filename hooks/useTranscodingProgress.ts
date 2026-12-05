@@ -10,12 +10,9 @@ import {
 } from "@/utils/jellyfin/transcodingProgress";
 
 /**
- * How far along the server is with the transcode it runs for this device,
- * polled for as long as `enabled` holds. The server knows this only through
- * the device's own session, which any user may read.
- *
- * `itemId` is what is playing. It only keys the answer, so the next episode
- * starts empty instead of showing the last one's numbers until the next poll.
+ * The server's progress on this device's transcode, polled while `enabled`,
+ * from the device's own session. `itemId` only keys the answer, so the next
+ * episode starts empty.
  */
 export const useTranscodingProgress = (
   enabled: boolean,
@@ -33,10 +30,8 @@ export const useTranscodingProgress = (
     },
     enabled: enabled && !!api && !!deviceId,
     refetchInterval: TRANSCODE_PROGRESS_POLL_INTERVAL,
-    // The numbers are optional: a failed poll is retried by the next one.
     retry: false,
-    // Dropped as soon as nobody polls, so the next transcode never opens on
-    // the last one's percentage, and nothing is written to the persisted cache.
+    // Never opens on the last transcode's numbers, nor reaches the persisted cache.
     gcTime: 0,
   });
 

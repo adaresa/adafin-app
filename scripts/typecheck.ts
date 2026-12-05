@@ -4,7 +4,6 @@ import process from "node:process";
 
 const require = createRequire(import.meta.url);
 
-// Enhanced ANSI color codes and styles
 const colors = {
   red: "\x1b[31m",
   green: "\x1b[32m",
@@ -28,7 +27,6 @@ const colors = {
 
 const border = "━".repeat(80);
 
-// Center the title within the border
 const title = "🔥 ADAFIN TYPESCRIPT CHECK";
 const titlePadding = Math.floor((80 - title.length) / 2);
 const centeredTitle = " ".repeat(titlePadding) + title;
@@ -46,25 +44,21 @@ function log(message: string, color = "") {
 function formatError(errorLine: string): string {
   if (!useColor) return errorLine;
 
-  // Color file paths in cyan
   let formatted = errorLine.replace(
     /^([^(]+\([^)]+\):)/,
     `${colors.cyan}$1${colors.reset}`,
   );
 
-  // Color error codes in red bold
   formatted = formatted.replace(
     /(error TS\d+:)/g,
     `${colors.red}${colors.bold}$1${colors.reset}`,
   );
 
-  // Color type names in yellow
   formatted = formatted.replace(
     /(Type '[^']*')/g,
     `${colors.yellow}$1${colors.reset}`,
   );
 
-  // Color property names in magenta
   formatted = formatted.replace(
     /(Property '[^']*')/g,
     `${colors.magenta}$1${colors.reset}`,
@@ -87,37 +81,30 @@ function parseErrorsAndCreateSummary(errorOutput: string): {
     const trimmedLine = line.trim();
     if (!trimmedLine) continue;
 
-    // Check if this is the start of a new error (has file path and error code)
     const errorMatch = line.match(/^([^(]+\([^)]+\):)\s*(error TS\d+:)/);
 
     if (errorMatch) {
-      // If we have a previous error, add it to the list
       if (currentError.length > 0) {
         formattedErrors.push(currentError.join("\n"));
         currentError = [];
       }
 
-      // Extract file info for summary
       const filePath = errorMatch[1].split("(")[0];
       if (!errorsByFile.has(filePath)) {
         errorsByFile.set(filePath, 0);
       }
       errorsByFile.set(filePath, (errorsByFile.get(filePath) ?? 0) + 1);
 
-      // Start new error
       currentError.push(formatError(line));
     } else if (currentError.length > 0) {
-      // This is a continuation of the current error
       currentError.push(`  ${colors.gray}${line}${colors.reset}`);
     } else if (line.match(/Found \d+ errors? in \d+ files?/)) {
-      // Skip the summary line; no action needed for this line
+      // The summary line is skipped.
     } else {
-      // Standalone line
       formattedErrors.push(formatError(line));
     }
   }
 
-  // Add the last error if exists
   if (currentError.length > 0) {
     formattedErrors.push(currentError.join("\n"));
   }
@@ -145,9 +132,7 @@ function createErrorSummaryTable(errorsByFile: Map<string, number>): string {
 function runTypeCheck(): { ok: boolean } {
   const extraArgs = process.argv.slice(2);
 
-  // Prefer local TypeScript binary when available
-  // --pretty false: TS 6 enables pretty output even when piped, which breaks
-  // the line-based error parser below
+  // --pretty false: TS 6 is pretty even when piped, which breaks the parser below.
   const runnerArgs = [
     "-p",
     "tsconfig.json",
@@ -161,7 +146,6 @@ function runTypeCheck(): { ok: boolean } {
     const tscBin = require.resolve("typescript/bin/tsc");
     execArgs = { cmd: process.execPath, args: [tscBin, ...runnerArgs] };
   } catch {
-    // fallback to PATH tsc (reuse runnerArgs so --pretty false is preserved)
     execArgs = { cmd: "tsc", args: runnerArgs };
   }
 
@@ -191,8 +175,7 @@ function runTypeCheck(): { ok: boolean } {
       .filter((chunk): chunk is string => Boolean(chunk))
       .join("\n");
 
-    // No compiler output = tsc never ran (e.g. binary missing). Don't let a
-    // launch failure fall through to the "passed" branch and green-light CI.
+    // No output means tsc never ran; that must not pass CI.
     if (!errorOutput) {
       const message = error instanceof Error ? error.message : String(error);
       log(
@@ -205,39 +188,32 @@ function runTypeCheck(): { ok: boolean } {
     const filteredLines = errorOutput.split("\n").filter((line) => line.trim());
 
     if (filteredLines.length > 0) {
-      // Count TypeScript error occurrences (TS####)
       const remainingMatches = (
         filteredLines.join("\n").match(/\berror\s+TS\d+:/gi) || []
       ).length;
 
-      // Parse errors and create formatted output with summary
       const { formattedErrors, errorsByFile } = parseErrorsAndCreateSummary(
         filteredLines.join("\n"),
       );
 
-      // Enhanced error header
       log(
         `\n${colors.bg.red} ERROR ${colors.reset} ${colors.red}${colors.bold}TypeScript errors found:${colors.reset}`,
       );
       console.log();
 
-      // Display errors with spacing between each error
       for (let i = 0; i < formattedErrors.length; i++) {
         console.log(formattedErrors[i]);
 
-        // Add spacing between errors (but not after the last one)
         if (i < formattedErrors.length - 1) {
           console.log(); // Empty line between errors
         }
       }
 
-      // Create and display summary table
       const summaryTable = createErrorSummaryTable(errorsByFile);
       if (summaryTable) {
         console.log(summaryTable);
       }
 
-      // Clean summary - just the error count
       const errorIcon = "🚨";
       log(
         `${errorIcon} ${colors.red}${colors.bold}${remainingMatches} TypeScript error${remainingMatches !== 1 ? "s" : ""}${colors.reset}`,
@@ -255,13 +231,11 @@ function runTypeCheck(): { ok: boolean } {
   }
 }
 
-// Enhanced header
 console.log(`${colors.blue}${colors.bold}${border}${colors.reset}`);
 console.log(`${colors.blue}${colors.bold}${centeredTitle}${colors.reset}`);
 console.log(`${colors.blue}${colors.bold}${border}${colors.reset}`);
 console.log();
 
-// Main execution
 const result = runTypeCheck();
 
 console.log();

@@ -12,10 +12,7 @@ import {
 } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { shuffle } from "@/utils/shuffle";
 
-/**
- * The entries a queue can play: a missing or unaired episode is listed by the
- * server as a "Virtual" placeholder, with no media file behind it.
- */
+/** Not a "Virtual" placeholder: a missing or unaired episode has no file. */
 export const playableQueueItems = (candidates: BaseItemDto[]): BaseItemDto[] =>
   candidates.filter((item) => item.Id && item.LocationType !== "Virtual");
 
@@ -24,29 +21,20 @@ interface StartQueueOptions {
 }
 
 /**
- * Shared, platform-agnostic control for the play queue.
- *
- * `startQueue` stores the items in the order given and immediately starts
- * playing the first entry. Once the queue is set, `usePlaybackManager` walks
- * it for next/previous instead of the sequential adjacent-episode order.
- * `startShuffle` does the same in a random order.
- *
- * `clearShuffleQueue` tears the queue down; it is called from the normal
- * (non-queue) play paths so a stale queue can't hijack a later playback.
+ * Play-queue control. `startQueue` stores the items in order and plays the
+ * first; usePlaybackManager then walks it for next/previous. Normal play paths
+ * call `clearShuffleQueue`, so a stale queue can't hijack a later playback.
  */
 export const useShuffleQueue = () => {
   const playMedia = usePlayMedia();
   const { settings } = useSettings();
   const setShuffleQueue = useSetAtom(shuffleQueueAtom);
-  // Decides where a matched alternate version starts, see
-  // getAdjacentStartTicks. Whatever is cached will do: a server does not go
-  // back a major version.
+  // For getAdjacentStartTicks. Cached will do: servers don't downgrade.
   const serverVersion = useServerVersion({
     staleTime: Number.POSITIVE_INFINITY,
   });
-  // usePlayMedia hands out a new function on every render, and these
-  // callbacks end up in header options set from an effect: reading the latest
-  // through a ref keeps them stable, so the header is not rebuilt per render.
+  // usePlayMedia changes every render, and these callbacks go into header
+  // options set from an effect: a ref keeps them stable.
   const latest = useRef({ playMedia, settings, serverVersion });
   latest.current = { playMedia, settings, serverVersion };
 
@@ -67,7 +55,6 @@ export const useShuffleQueue = () => {
       const { mediaSource, audioIndex, subtitleIndex, bitrate } =
         getDefaultPlaySettings(first, settings);
 
-      // The queue was just set — the chooser must not clear it.
       void playMedia(
         {
           itemId: first.Id ?? "",

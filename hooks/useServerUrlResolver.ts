@@ -14,11 +14,8 @@ export type ServerUrlResolverState =
   | { status: "error"; reason: ResolveFailureReason };
 
 /**
- * Stateful wrapper around `resolveServerUrl` for screens.
- *
- * `resolve(input)` cancels any in-flight resolution, drives the state machine
- * (idle → resolving → ok | error) and returns the raw result. Pass a stable
- * (module-level) probe; memoize `options` if you supply one.
+ * `resolveServerUrl` with state for screens; `resolve` cancels any resolution
+ * in flight. Pass a module-level probe and memoized `options`.
  */
 export function useServerUrlResolver(
   probe: ServerProbe,
@@ -41,10 +38,8 @@ export function useServerUrlResolver(
         signal: controller.signal,
       });
 
-      // Superseded/cancelled resolution: a candidate may have validated
-      // before the abort landed, so the raw result can still be `ok`.
-      // Report "cancelled" instead so no caller adopts a stale URL over
-      // newer input, and leave the state to the newer resolution.
+      // Superseded: a candidate may have validated before the abort, so say
+      // "cancelled" rather than let a caller adopt a stale URL.
       if (controller.signal.aborted) {
         return { ok: false, reason: "cancelled" };
       }

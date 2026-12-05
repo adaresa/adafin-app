@@ -3,9 +3,8 @@ import { DOWNLOAD_STALL_AFTER_MS } from "@/constants/Downloads";
 import type { JobStatus } from "@/providers/Downloads/types";
 
 /**
- * Whether a running download has gone quiet. A stall sends no event, so nothing re-renders the
- * card and it would keep showing the last speed for as long as the stall lasts: only a timer can
- * notice. Holding the update it fired for, and not a flag, clears the stall on the next event.
+ * Whether a running download has gone quiet. A stall sends no event, so only a timer can notice.
+ * Holding the update it fired for, not a flag, clears the stall on the next event.
  */
 export function useDownloadStalled(process: JobStatus): boolean {
   // Until the first byte, quiet is counted from startTime, or timestamp for
@@ -20,8 +19,7 @@ export function useDownloadStalled(process: JobStatus): boolean {
     lastUpdate !== undefined
       ? lastUpdate + DOWNLOAD_STALL_AFTER_MS - Date.now()
       : undefined;
-  // Report an already-elapsed stall on first render to avoid a one-frame flash
-  // of stale speed and skip scheduling a timer with a negative delay.
+  // Avoids a one-frame flash of stale speed and a timer with a negative delay.
   const isAlreadyStalled = remaining !== undefined && remaining <= 0;
   const [stalledForTimestamp, setStalledForTimestamp] = useState<number>();
 

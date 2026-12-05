@@ -52,13 +52,9 @@ interface UseDownloadEventHandlersProps {
 }
 
 /**
- * Hook to set up download event listeners (progress, complete, error, started).
- *
- * Events are correlated by the `itemId` native echoes back from the metadata passed at enqueue
- * time — no taskId bookkeeping in JS. Events without an `itemId` are not ours (e.g. AudioStorage
- * downloads, which keep their own taskId map) and are ignored. Completion is finalized from the
- * persisted pending record rather than in-memory state, so it also works when the download was
- * enqueued by a previous app session.
+ * Download event listeners. Events are matched by the `itemId` native echoes back from the
+ * enqueue metadata; events without one are not ours (AudioStorage's) and are ignored. Completion
+ * is finalized from the persisted pending record, so it works across app sessions.
  */
 export function useDownloadEventHandlers({
   processes,
@@ -76,9 +72,8 @@ export function useDownloadEventHandlers({
         if (!itemId) return;
 
         if (!getPendingDownload(itemId)) {
-          // The record is saved before the download is handed to native, so a video download
-          // that starts without one was cancelled while native was starting it. That cancel
-          // only had the queue to try, and the download was no longer in it.
+          // The record is saved before native gets the download, so a start without one was
+          // cancelled while native was starting it, when the cancel could only try the queue.
           BackgroundDownloader.cancelDownload(event.taskId);
           return;
         }
@@ -94,7 +89,6 @@ export function useDownloadEventHandlers({
     return () => startedSub.remove();
   }, [updateProcess]);
 
-  // Track last logged progress per process to avoid spam
   const lastLoggedProgress = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
@@ -158,12 +152,11 @@ export function useDownloadEventHandlers({
           progress = 0;
         }
 
-        // Only log when crossing 10% milestones (not on every update at that milestone)
         const lastProgress = lastLoggedProgress.current.get(processId) ?? -1;
         const progressMilestone = Math.floor(progress / 10) * 10;
         const lastMilestone = Math.floor(lastProgress / 10) * 10;
 
-        // Log when crossing a milestone, or when first hitting 99%
+        // Log on crossing a 10% milestone, or on first reaching 99%.
         const shouldLog =
           progressMilestone !== lastMilestone ||
           (progress === 99 && lastProgress < 99);
@@ -197,14 +190,12 @@ export function useDownloadEventHandlers({
         if (!itemId) return;
 
         const record = getPendingDownload(itemId);
-        // The record belongs to another transfer when it is waiting on a different task: the
-        // item was cancelled and started again before the first transfer reported back.
+        // A record waiting on another task belongs to a restart of the item.
         const isStale =
           record?.taskId !== undefined && record.taskId !== event.taskId;
         if (!record || isStale) {
-          // Either the download was finalized before this event arrived (reconciliation does
-          // that), or it was cancelled while it finished and its video is now a leftover.
-          // deleteUnclaimedVideo keeps a file that a download still accounts for.
+          // Finalized before this event (by reconciliation), or cancelled while it finished.
+          // deleteUnclaimedVideo keeps a file a download still accounts for.
           deleteUnclaimedVideo(event.filePath);
           return;
         }
@@ -217,8 +208,8 @@ export function useDownloadEventHandlers({
             `[COMPLETE] Video download complete (${videoFileSize} bytes) for ${record.item.Name}`,
           );
 
-          // In-memory process may carry a live isTranscoding signal derived from progress events;
-          // finalize falls back to the media source when it is gone (e.g. after a relaunch).
+          // The live isTranscoding from progress events; finalize falls back to the media
+          // source after a relaunch.
           const process = processes.find((p) => p.id === itemId);
           finalizePendingDownload(
             record,
@@ -246,8 +237,7 @@ export function useDownloadEventHandlers({
             removeProcess(itemId);
           }, 2000);
         } catch (error) {
-          // A download that finished on disk is discarded here, one of the
-          // worst silent failures, so always report it. `record` is the one
+          // A finished download is discarded here, so always report it. `record` is the one
           // read on entry: finalizePendingDownload may have cleared the store.
           writeErrorLog("Handling download completion failed", error);
           removePendingDownload(itemId);
@@ -270,10 +260,8 @@ export function useDownloadEventHandlers({
         const record = getPendingDownload(itemId);
         if (!record) return;
 
-        // User-environment failures stay in the local log; the rest is
-        // reported once per distinct error per session, however many queued
-        // items fail the same way. The scrubbers redact any scheme-less
-        // host/IP the native message embeds.
+        // User-environment failures stay in the local log; the rest is reported once per
+        // distinct error per session.
         const errorClass = classifyDownloadError(String(event.error));
         if (errorClass.kind === "environment") {
           writeToLog("WARN", "Download failed (user environment)", event.error);
@@ -299,8 +287,8 @@ export function useDownloadEventHandlers({
           notificationContent.title,
           notificationContent.body,
         );
-        // The toast that said the download started is no longer true: the notification takes
-        // over, or, without notification permission, the reason shows in its place.
+        // Replaces the "started" toast: the notification takes over, or without notification
+        // permission the reason shows here.
         const toastId = getDownloadToastId(itemId);
         if (notified) {
           toast.dismiss(toastId);

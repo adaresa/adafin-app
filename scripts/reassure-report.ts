@@ -1,21 +1,13 @@
 /**
- * Turns Reassure's `.reassure/output.json` into the PR comment.
- *
- * Reassure flags a duration change at 5% with no absolute floor, and puts a
- * 🔴 on every scenario with an initial or redundant update. On a shared CI
- * runner that is mostly noise: a 0.2 ms wobble on a 2 ms scenario reads as a
- * regression. Its thresholds are not configurable, so the comment is built
- * here from the JSON instead, and the full report stays in the job summary.
- *
- * A 🔴 here means a duration regression past both floors, or a render count
- * that went up.
+ * Turns `.reassure/output.json` into the PR comment. Reassure's own thresholds
+ * (5%, no absolute floor) are noise on shared CI and not configurable, so a 🔴
+ * here means a regression past both floors below, or a render count that rose.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
-/** A change under this many milliseconds is timer noise, whatever its percentage. */
-export const MIN_DURATION_DIFF_MS = 1;
-/** A change under this share of the baseline is within run to run variance. */
-export const MIN_RELATIVE_DURATION_DIFF = 0.1;
+// Below either floor a change is timer noise or run-to-run variance.
+const MIN_DURATION_DIFF_MS = 1;
+const MIN_RELATIVE_DURATION_DIFF = 0.1;
 
 interface Run {
   meanDuration: number;
@@ -112,7 +104,6 @@ export const buildReport = (output: ReassureOutput): string => {
   const verdict = findings
     ? `🔴 ${plural(findings, "regression")}`
     : "✅ No regressions";
-  // Improvements need no action, so they stay folded away.
   const credits = improvements.length + countDown.length;
 
   return [

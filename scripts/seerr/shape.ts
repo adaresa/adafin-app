@@ -1,27 +1,15 @@
 /**
- * A response reduced to its keys and the type of each value.
- *
- * A leaf is a type name, or several joined with `|` when the elements of an
- * array disagree: `null|string` for a date some titles send as null. An object
- * maps its keys to their shapes, and an array is an object whose one key,
- * `[]`, describes its elements.
- *
- * Reading more than one element adds two marks. A key some element went
- * without ends in `?`, as in TypeScript. And a structure some element sent as
- * null keeps its shape, with `null` under the key `|` beside it.
+ * A response reduced to its keys and value types. A leaf is a type name, or
+ * several joined by `|` when array elements disagree; an array is an object
+ * whose one key, `[]`, describes its elements. A key some element lacked ends
+ * in `?`, and a structure some element sent as null keeps `null` under `|`.
  */
 export type Shape = string | { [key: string]: Shape };
 
 type Structure = Exclude<Shape, string>;
 
-/**
- * How deep a fixture describes a response before it says "object".
- *
- * Deep enough for the paths the spec declares: a request nested in a media
- * entry nested in a film reaches `mediaInfo.requests[].requestedBy.id`, which
- * is six levels down, and a cutoff above it would hide a property the
- * contract test is there to compare.
- */
+// Deep enough for `mediaInfo.requests[].requestedBy.id`, six levels down: a
+// shallower cutoff would hide a property the contract test compares.
 const DEEPEST = 7;
 
 /** The key an object or an array keeps its other readings under. */
@@ -35,7 +23,6 @@ interface Property {
   optional: boolean;
 }
 
-/** An object's or an array's keys, by their bare names. */
 const propertiesOf = (shape: Structure) =>
   new Map<string, Property>(
     Object.entries(shape)
@@ -49,18 +36,15 @@ const propertiesOf = (shape: Structure) =>
 
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-/** Readings as one leaf, in the same order whatever order they came in. */
+/** Readings as one leaf, in an order independent of arrival. */
 const leafOf = (readings: string[]): string => {
   const all = new Set(readings);
 
-  // An empty array says nothing about what an array holds once another
-  // reading does.
   if (all.has("array")) all.delete(EMPTY);
 
   return [...all].sort(byName).join("|");
 };
 
-/** A structure with what a leaf read noted beside it. */
 const withReadings = (structure: Structure, leaf: string): Structure => {
   const isArray = Object.hasOwn(structure, "[]");
   const readings = leaf
@@ -75,15 +59,9 @@ const withReadings = (structure: Structure, leaf: string): Structure => {
 };
 
 /**
- * Two shapes of the same thing, as one.
- *
- * Elements of one array disagree in practice, and each way they do is kept
- * rather than letting one side win. A key only some elements carry comes out
- * marked. A null where another element sends an object is noted beside the
- * object instead of replacing it, so nothing under the object drops out of
- * the comparison. An empty array says nothing about what an array holds, so
- * a filled one decides. In every case the order of the elements does not
- * change the result.
+ * Two shapes of the same thing as one, whatever the element order. Each
+ * disagreement is kept: a key some elements lack is marked, a null beside an
+ * object is noted rather than replacing it, and a filled array beats an empty one.
  */
 const merge = (a: Shape, b: Shape): Shape => {
   if (typeof a === "string") {
@@ -93,8 +71,7 @@ const merge = (a: Shape, b: Shape): Shape => {
   }
   if (typeof b === "string") return withReadings(a, b);
 
-  // Keys and a description of elements cannot share one object, and keeping
-  // either would describe something the server did not send.
+  // Keys and an element description cannot share one object.
   if (Object.hasOwn(a, "[]") !== Object.hasOwn(b, "[]")) {
     throw new Error(
       "One element sends an array where another sends an object, and a shape cannot hold both.",
@@ -127,12 +104,8 @@ const merge = (a: Shape, b: Shape): Shape => {
 };
 
 /**
- * A response as a shape.
- *
- * No value ever comes out of here. The fixtures live in the repository and are
- * read in review, so a captured title, address or token would be a leak rather
- * than a test. Keys are sorted for the same reason: two captures of one route
- * have to produce the same file.
+ * A response as a shape. No value comes out: the fixtures are committed, so a
+ * captured title or token would leak. Keys are sorted so captures are stable.
  */
 export const shapeOf = (value: unknown, depth = 0): Shape => {
   if (value === null) return "null";
@@ -141,9 +114,8 @@ export const shapeOf = (value: unknown, depth = 0): Shape => {
     if (value.length === 0) return EMPTY;
     if (depth >= DEEPEST) return "array";
 
-    // Every element, not the first. A property the server omits on one title
-    // and sends on the next would otherwise be missing from the fixture, and
-    // the contract test would pass on a response it had never seen whole.
+    // Every element: a property only some titles send would otherwise be
+    // missing from the fixture.
     return {
       "[]": value.map((element) => shapeOf(element, depth + 1)).reduce(merge),
     };
@@ -162,12 +134,8 @@ export const shapeOf = (value: unknown, depth = 0): Shape => {
 };
 
 /**
- * A shape flattened into property paths.
- *
- * Written the way `generate-types.ts` writes the declared ones, because the
- * contract test puts the two lists side by side. The same flattening on both
- * sides is the only thing that makes that comparison mean anything, so the
- * marks stay out of it.
+ * A shape as property paths, flattened the way `generate-types.ts` writes the
+ * declared ones, without the marks, since the contract test compares the two.
  */
 export const pathsOf = (shape: Shape, prefix = ""): string[] => {
   if (typeof shape === "string") return [];
@@ -186,10 +154,8 @@ export const pathsOf = (shape: Shape, prefix = ""): string[] => {
 };
 
 /**
- * What a path leads to in a shape, and whether the last key on the way was
- * one some element went without. Undefined where the capture never went.
- *
- * The path is written the way `pathsOf` writes it, without the marks.
+ * What a `pathsOf` path leads to, and whether its last key was optional.
+ * Undefined where the capture never went.
  */
 export const propertyAt = (
   shape: Shape | undefined,

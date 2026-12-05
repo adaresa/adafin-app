@@ -1,24 +1,15 @@
-/*
- * What a fixture is, and where the capture reads and writes one: plain
- * functions, so they run under Jest as well as under Bun.
- */
+// Fixture shape and paths as plain functions, so Jest can run them.
 import { type AppRoute, SIGNED_IN_USER } from "../../features/seerr/routes";
 import type { Shape } from "./shape";
 
 export interface Fixture {
-  /**
-   * The route this came from, as the spec templates it. Kept in the file so a
-   * fixture says what it describes, in review and to the contract test, rather
-   * than having its name read backwards.
-   */
+  /** The route as the spec templates it, so a fixture says what it describes. */
   route: string;
-  /** What the server answered. */
   status: number;
-  /** Its body, reduced to keys and types. Absent when there was no body. */
+  /** Absent when there was no body. */
   shape?: Shape;
 }
 
-/** The file a route's fixture is written to. */
 export const fileNameFor = (template: string): string =>
   `${template
     .replace(/^GET /, "")
@@ -26,10 +17,7 @@ export const fileNameFor = (template: string): string =>
     .replace(/^\//, "")
     .replace(/\//g, "-")}.json`;
 
-/**
- * The path to call, with the parameters and the query filled in, the account
- * signed in standing where a route asks for it.
- */
+// The signed-in account stands where a route asks for one.
 export const urlFor = (
   route: AppRoute,
   base: string,

@@ -1,28 +1,16 @@
 /**
- * Builds the third-party licence list the About screen shows
- * (`features/about/licenses.generated.json`), from what is installed rather
- * than from a hand-typed list. Run by `generate-licenses.ts`; the logic lives
- * here so a spec can drive it against a fixture tree.
- *
- * Three sources, in the order they are listed:
- * - npm: the closure of package.json `dependencies`, resolved the way Node
- *   resolves them. Dev and optional dependencies are left out: dev ones never
- *   reach the app, and optional ones are platform builds of tools (esbuild,
- *   lightningcss) that differ between machines and would break `--check`.
- * - native: the components that reach the iOS app outside npm, from
- *   `features/about/nativeComponents.json` (the MPVKit player pod and what it
- *   is built from). Their licence texts are files in `features/about/texts/`.
- * - cocoapods: when a CocoaPods acknowledgements plist is given (an iOS
- *   build, after `pod install`), every pod it lists.
- *
- * The output is deterministic (sorted, no timestamps, LF only), so `--check`
- * can compare it with the committed copy.
+ * Builds the About screen's licence list (`features/about/licenses.generated.json`)
+ * from what is installed. Sources: the closure of package.json `dependencies`
+ * (dev and optional ones left out: optional ones are per-machine tool builds
+ * that would break `--check`), `features/about/nativeComponents.json`, and a
+ * CocoaPods acknowledgements plist when given. The output is deterministic so
+ * `--check` can compare it with the committed copy.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-export type LicenseSource = "npm" | "native" | "cocoapods";
+type LicenseSource = "npm" | "native" | "cocoapods";
 
 export interface LicensedComponent {
   name: string;
@@ -30,7 +18,6 @@ export interface LicensedComponent {
   /** SPDX expression or the package's own words, "UNKNOWN" when it has none. */
   license: string;
   source: LicenseSource;
-  /** Where its source code is published, when the package says. */
   url: string | null;
   /** Key into `texts`, null when the package ships no licence file. */
   textId: string | null;
@@ -41,7 +28,6 @@ export interface LicenseDocument {
   /** Adafin's own licence (`LICENSE.txt`, MPL-2.0), a key into `texts`. */
   appTextId: string;
   components: LicensedComponent[];
-  /** Licence texts, shared by every component with the same text. */
   texts: Record<string, string>;
 }
 
@@ -60,7 +46,6 @@ interface NativeComponent {
   version?: string;
   license: string;
   url?: string;
-  /** Licence text files, relative to the repository root, joined in order. */
   textFiles: string[];
 }
 
@@ -71,14 +56,12 @@ const NOTICE_FILE = /^notice([-._].*)?$/i;
 const normalizeText = (text: string) =>
   `${text.replace(/\r\n?/g, "\n").replace(/^﻿/, "").trim()}\n`;
 
-/** A short, stable id for a text: identical texts share one entry. */
 export const textId = (text: string) =>
   createHash("sha256").update(text).digest("hex").slice(0, 12);
 
 const readJson = (file: string): PackageJson =>
   JSON.parse(readFileSync(file, "utf8")) as PackageJson;
 
-/** `license`, or the deprecated `licenses` array, as one expression. */
 export const licenseOf = (pkg: PackageJson): string => {
   const one = (value: unknown): string | null => {
     if (typeof value === "string" && value.trim()) return value.trim();
@@ -98,7 +81,6 @@ export const licenseOf = (pkg: PackageJson): string => {
   return "UNKNOWN";
 };
 
-/** A browsable https address for the package's repository, if it has one. */
 export const urlOf = (pkg: PackageJson): string | null => {
   const raw =
     typeof pkg.repository === "string"
@@ -130,8 +112,7 @@ export const urlOf = (pkg: PackageJson): string | null => {
     : null;
 };
 
-/** The licence and notice files of a package directory, joined. */
-export const licenseTextIn = (dir: string): string | null => {
+const licenseTextIn = (dir: string): string | null => {
   let entries: string[];
   try {
     entries = readdirSync(dir).sort();
@@ -157,11 +138,8 @@ export const licenseTextIn = (dir: string): string | null => {
   );
 };
 
-/**
- * Where `name` resolves from `fromDir`, the way Node looks it up: the
- * nearest `node_modules` going up, stopping at the project root.
- */
-export const resolvePackageDir = (
+// Resolved the way Node does: the nearest `node_modules` up to the root.
+const resolvePackageDir = (
   name: string,
   fromDir: string,
   rootDir: string,
@@ -177,12 +155,9 @@ export const resolvePackageDir = (
   }
 };
 
-/**
- * Every installed package the app's `dependencies` pull in. A dependency
- * that is not installed is an error: a list that silently misses packages is
- * the failure this script exists to prevent.
- */
-export const collectNpmPackages = (rootDir: string) => {
+// A dependency that is not installed is an error: a silently short list is
+// what this script exists to prevent.
+const collectNpmPackages = (rootDir: string) => {
   const root = readJson(path.join(rootDir, "package.json"));
   const seen = new Map<string, { dir: string; pkg: PackageJson }>();
   const missing: string[] = [];
@@ -213,7 +188,7 @@ export const collectNpmPackages = (rootDir: string) => {
   return [...seen.values()];
 };
 
-export interface PodAcknowledgement {
+interface PodAcknowledgement {
   name: string;
   license: string;
   text: string | null;
@@ -231,11 +206,8 @@ const decodeXml = (value: string) =>
     )
     .replace(/&amp;/g, "&");
 
-/**
- * The pods in a CocoaPods `Pods-<target>-acknowledgements.plist`: each
- * `PreferenceSpecifiers` group with a `Title` other than the header and
- * footer CocoaPods adds.
- */
+// Each `PreferenceSpecifiers` group with a `Title`, minus CocoaPods' header
+// and footer.
 export const parsePodAcknowledgements = (
   plist: string,
 ): PodAcknowledgement[] => {
@@ -266,7 +238,6 @@ const byName = (a: LicensedComponent, b: LicensedComponent) =>
 
 export interface BuildOptions {
   rootDir: string;
-  /** Contents of a CocoaPods acknowledgements plist, if there is one. */
   podsPlist?: string | null;
 }
 

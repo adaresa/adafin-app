@@ -4,22 +4,20 @@ import { markExpectedError } from "@/utils/errors";
 
 type Options = {
   /**
-   * Whether each write carries the ones before it, as a write that replaces everything does.
-   * An earlier write that fails is then left to the later one; otherwise each failure is said.
+   * Each write carries the earlier ones (it replaces everything): an earlier
+   * failure is left to the later write. Otherwise each failure is said.
    */
   laterCarriesEarlier: boolean;
-  /** Says a write failed. */
   onFailure: (error: unknown) => void;
-  /** An answer the server gives on purpose, which is not reported as a defect. */
+  /** A deliberate server answer, not reported as a defect. */
   expected?: (error: unknown) => boolean;
 };
 
 /**
- * Optimistic writes to data the server answers in full after each one. They go one at a time,
- * in the order they were made, through a mutation scope. A read on its way is dropped when a
- * write starts, since it answers with the state from before. An answer is shown once no write
- * waits behind it, since an earlier one lacks the changes still waiting. When the last write
- * fails, the data goes back to what the server last said, and is read again.
+ * Optimistic writes to data the server answers in full, one at a time in
+ * order through a mutation scope. A read on its way is dropped when a write
+ * starts, and an answer shows only once no write waits behind it. When the
+ * last write fails, the data reverts to the server's and is read again.
  */
 export const useOrderedWrites = <T>(
   key: readonly unknown[],
@@ -41,7 +39,6 @@ export const useOrderedWrites = <T>(
     },
   });
 
-  // The writes sent or waiting their turn; one that was answered no longer counts.
   const waiting = () => queryClient.isMutating({ mutationKey: key });
 
   return async (
@@ -63,8 +60,7 @@ export const useOrderedWrites = <T>(
       }
       queryClient.setQueryData(key, confirmed.current);
       onFailure(error);
-      // The server may have kept part of it, so what it has decides, and the snapshot only
-      // stands in until it answers.
+      // The server may have kept part of it: the snapshot stands in until it answers.
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };

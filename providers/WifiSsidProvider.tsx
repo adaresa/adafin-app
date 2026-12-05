@@ -28,9 +28,7 @@ export interface UseWifiSSIDReturn {
 
 const WifiSsidContext = createContext<UseWifiSSIDReturn | null>(null);
 
-// WiFi SSID is not available on tvOS, and expo-location isn't needed there.
-// Adafin: nor while home Wi-Fi switching is off; expo-location is then not
-// linked into the app at all (constants/Features.ts).
+// Not on tvOS, nor while home Wi-Fi switching is off (then expo-location is not linked).
 const Location =
   Platform.isTV || !ADAFIN_FEATURES.homeWifiSwitching
     ? null
@@ -55,15 +53,8 @@ interface Props {
 }
 
 /**
- * Single source of truth for the current WiFi SSID and the location permission
- * that gates it. State is shared via context so that granting permission in one
- * place (e.g. the network settings screen) is reflected everywhere else — most
- * importantly ServerUrlProvider, which switches between the local and remote
- * server URLs based on the connected SSID.
- *
- * Previously each consumer created its own useWifiSSID instance with independent
- * state, so the provider never learned that permission had been granted later
- * in the session and reported "not connected to WiFi" forever.
+ * The current Wi-Fi SSID and its location permission, shared so a permission granted in one
+ * place (the network settings) reaches ServerUrlProvider's local/remote switch.
  */
 export function WifiSsidProvider({ children }: Props): React.ReactElement {
   const [ssid, setSSID] = useState<string | null>(null);
@@ -97,8 +88,7 @@ export function WifiSsidProvider({ children }: Props): React.ReactElement {
     }
   }, []);
 
-  // Check the location permission once on mount. The poll effect below takes
-  // over fetching the SSID whenever permission becomes "granted".
+  // Once on mount; the poll effect below fetches the SSID once permission is granted.
   useEffect(() => {
     if (Platform.isTV || !Location) {
       setIsLoading(false);
@@ -124,10 +114,6 @@ export function WifiSsidProvider({ children }: Props): React.ReactElement {
     };
   }, []);
 
-  // Fetch the SSID immediately, then poll, whenever permission is granted.
-  // Because permissionStatus is shared, this also covers the case where
-  // permission was granted later (from another consumer) than this provider's
-  // mount time — the original root cause of the "not connected to WiFi" bug.
   useEffect(() => {
     if (Platform.isTV || permissionStatus !== "granted") return;
 

@@ -15,13 +15,8 @@ const levelForNativeType = (type: string): LogLevel => {
 };
 
 /**
- * Mirrors the native player's log (mpv errors/warnings, the negotiated audio
- * output, the AVAudioSession route) into the JS app log so it shows up in
- * Settings → Logs and in the exported logs.txt. Without this the native side
- * writes to a file nobody reads, which is why silent-audio reports from tvOS
- * never came with evidence.
- *
- * iOS/tvOS only: the Android module has no Logger to bridge.
+ * Mirrors the native player's log (mpv, audio output, AVAudioSession route)
+ * into the app log, Settings → Logs and logs.txt. iOS and tvOS only.
  */
 export function useNativePlayerLogBridge() {
   useEffect(() => {

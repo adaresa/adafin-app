@@ -1,11 +1,3 @@
-/**
- * Audio Storage Types
- *
- * Shared foundation supporting both:
- * - Look-ahead cache (auto-managed, ephemeral)
- * - Future full music downloads (user-initiated, permanent)
- */
-
 export interface StoredTrackInfo {
   itemId: string;
   localPath: string;

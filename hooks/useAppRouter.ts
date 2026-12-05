@@ -1,6 +1,5 @@
-// Imported from expo-router's bundled copy, NOT "@react-navigation/*": Expo
-// CLI (SDK 58) does not point those imports at it, so a direct one loads a
-// second copy whose contexts the router never provides.
+// expo-router's bundled copy, not "@react-navigation/*": Expo CLI (SDK 58)
+// does not redirect those, and a second copy's contexts are never provided.
 import { useRouter } from "expo-router";
 import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
@@ -8,34 +7,20 @@ import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { perfNavigation } from "@/utils/perf/trace";
 
 /**
- * Drop-in replacement for expo-router's useRouter that automatically
- * preserves offline state across navigation and guards against duplicate
- * screens from rapid taps.
- *
- * - For object-form navigation, automatically adds offline=true when in offline context
- * - For string URLs, passes through unchanged (caller handles offline param)
- * - push() is a no-op while the source screen is not focused, so taps fired
- *   before the pushed screen has rendered (slow devices) can't stack duplicates
- *
- * @example
- * import useRouter from "@/hooks/useAppRouter";
- *
- * const router = useRouter();
- * router.push({ pathname: "/items/page", params: { id: item.Id } }); // offline added automatically
+ * useRouter that adds offline=true to object-form navigation in an offline
+ * context (string URLs pass through), and drops a push while the source
+ * screen is not focused, so rapid taps can't stack duplicate screens.
  */
 export function useAppRouter() {
   const router = useRouter();
   const isOffline = useOfflineMode();
 
-  // Optional: undefined when used outside a navigator (root layout, providers).
-  // When present it reflects the focus state of the screen this hook lives in.
+  // Undefined outside a navigator (root layout, providers).
   const navigation = useContext(NavigationContext);
 
-  // Synchronous re-entry guard for TV: a single remote "select" on Android TV
-  // can fire onPress more than once within the same JS batch
-  // (react-native-tvos#110/#138), BEFORE react-navigation commits the pushed
-  // route — so isFocused() still reads true for the duplicate. The ref flips
-  // synchronously on the first push and resets when the screen regains focus.
+  // Android TV can fire onPress twice in one JS batch (react-native-tvos#110,
+  // #138), before the push commits, so isFocused() still reads true. Reset on
+  // focus.
   const pushInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -47,11 +32,8 @@ export function useAppRouter() {
 
   const push = useCallback(
     (href: Parameters<typeof router.push>[0]) => {
-      // Rapid-push guard: a push blurs the source screen synchronously in the
-      // navigation state (only the native render is slow). Any further push from
-      // this screen — duplicate or not — is dropped until focus returns, so taps
-      // fired before the pushed screen renders can't stack screens.
-      // No navigation context => nothing to guard (deep-link pushes from root).
+      // A push blurs the source screen at once in the navigation state: any
+      // further push from it is dropped until focus returns.
       if (navigation) {
         if (navigation.isFocused?.() === false || pushInFlightRef.current)
           return;
@@ -74,7 +56,7 @@ export function useAppRouter() {
         }
       } catch (e) {
         // A push that throws never blurs the screen, so the focus listener
-        // would never reset the guard — release it here to avoid a stuck lock.
+        // would never release the guard.
         pushInFlightRef.current = false;
         throw e;
       }

@@ -6,27 +6,17 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Options {
-  /**
-   * Keep only people credited as one of these kinds. Pass a constant
-   * (`constants/CastCrew.ts`): a new array on every render gives a new answer.
-   */
+  /** Pass a constant (`constants/CastCrew.ts`): a new array gives a new answer. */
   kinds?: readonly PersonKind[];
-  /**
-   * A person with no role gets the name of their credit instead, in the
-   * user's language. Left off, such a person has no role.
-   */
+  /** A person with no role gets their credit's name instead, translated. */
   labelRoles?: boolean;
-  /** Keep at most this many people, counted after the merge. */
+  /** Counted after the merge. */
   limit?: number;
 }
 
-/** A merged person: always has an `Id`, so it can be opened and keyed on. */
 export type CastCrewPerson = BaseItemPerson & { Id: string };
 
-/**
- * What one credit says about a person: the role when there is one, otherwise
- * the kind of credit. Crew members usually come without a role.
- */
+/** The role when there is one, else the credit kind: crew usually has no role. */
 const creditText = (
   person: BaseItemPerson,
   kindLabel: ((kind: string) => string) | undefined,
@@ -38,11 +28,8 @@ const creditText = (
 };
 
 /**
- * Collapses the credits of an item to one entry per person, in the order they
- * first appear. `Role` of the result lists everything the person is credited
- * for, each once, or is null when no credit says anything.
- *
- * Returns new objects: the input is the query's cached data.
+ * One entry per person, in first-appearance order; `Role` lists every credit
+ * once, or is null. New objects: the input is the query's cached data.
  */
 const mergePeopleById = (
   people: BaseItemPerson[] | null | undefined,
@@ -74,12 +61,9 @@ const mergePeopleById = (
 };
 
 /**
- * The people of an item, one entry per person in the order they first appear.
- * The server lists a person once per credit, so an actor with two roles
- * arrives twice under the same `Id`: merged, `Id` is safe to use as a list
- * key, and a cut of the result counts people.
- *
- * People without an `Id` are dropped: they cannot be opened.
+ * The people of an item, one entry per person: the server lists a person once
+ * per credit, so `Id` would not be a safe list key. People without an `Id`
+ * are dropped: they cannot be opened.
  */
 export const useCastCrew = (
   people: BaseItemPerson[] | null | undefined,
@@ -93,8 +77,7 @@ export const useCastCrew = (
         kinds
           ? people?.filter((p) => !!p.Type && kinds.includes(p.Type))
           : people,
-        // A missing kind label falls back to the server's own word for it,
-        // which is what a kind newer than the catalogue shows as.
+        // A kind newer than the catalogue shows the server's own word.
         labelRoles
           ? (k) => t(`item_card.person_kind.${k}`, { defaultValue: k })
           : undefined,
@@ -103,7 +86,7 @@ export const useCastCrew = (
   );
 };
 
-/** Person kinds that get a labelled credits line, in the order the lines are drawn. */
+/** In the order the lines are drawn. */
 const CREDIT_KINDS = [
   "Director",
   "Writer",
@@ -115,7 +98,7 @@ const CREDIT_KINDS = [
 type CreditKind = (typeof CREDIT_KINDS)[number];
 
 interface CreditPerson {
-  /** Missing when the server sent a bare name: shown, but not linked. */
+  /** Missing for a bare name: shown, but not linked. */
   id?: string;
   name: string;
 }
@@ -126,11 +109,9 @@ interface CreditLine {
 }
 
 /**
- * The people of an item as labelled credits lines (directors, writers, ...),
- * one per kind in `CREDIT_KINDS`. A kind nobody is credited for gets no line.
- *
- * Dedupes apart from `useCastCrew` on purpose: by id or name within one kind,
- * keeping bare names. Sharing one merge would drop unlinked credits.
+ * Labelled credits lines (directors, writers, ...), one per kind that has
+ * people. Deduped by id or name within a kind, apart from useCastCrew, so
+ * unlinked credits are kept.
  */
 export const useCreditLines = (
   people: BaseItemPerson[] | null | undefined,
@@ -139,8 +120,7 @@ export const useCreditLines = (
     const lines: CreditLine[] = [];
 
     for (const kind of CREDIT_KINDS) {
-      // The server lists a person once per job, so someone credited for both
-      // the story and the screenplay arrives as two writers.
+      // Story and screenplay arrive as two writer credits.
       const seen = new Set<string>();
       const credited: CreditPerson[] = [];
 
@@ -148,8 +128,7 @@ export const useCreditLines = (
         if (person.Type !== kind) continue;
         const name = person.Name?.trim();
         if (!name) continue;
-        // An empty id is no id: keyed on it, every such person would collapse
-        // into the first.
+        // Keyed on "", every such person would collapse into the first.
         const id = person.Id || undefined;
         const key = id ?? name;
         if (seen.has(key)) continue;

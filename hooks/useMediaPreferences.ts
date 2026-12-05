@@ -22,38 +22,12 @@ import {
 } from "@/utils/jellyfin/serverVersion";
 import { buildUserConfigurationPayload } from "@/utils/jellyfin/userConfiguration";
 
-/**
- * The settings that are not really the app's own: they mirror fields of the
- * Jellyfin user profile.
- *
- * The app keeps a local copy because it resolves tracks client-side — for
- * offline downloads, on the item page before any stream is negotiated, and
- * across three playback engines — none of which can wait on the server's
- * PlaybackInfo answer. jellyfin-web needs no local copy because it does no
- * selection of its own; it just renders whatever DefaultAudioStreamIndex /
- * DefaultSubtitleStreamIndex the server computed.
- *
- * The local copy is therefore a cache, not a second setting, and everything
- * that writes one of these keys must write through {@link useMediaPreferences}
- * so the two stay in step.
- */
-const SERVER_BACKED_KEYS = [
-  "subtitleMode",
-  "playDefaultAudioTrack",
-  "rememberAudioSelections",
-  "rememberSubtitleSelections",
-  "defaultAudioLanguage",
-  "defaultSubtitleLanguage",
-] as const;
-
-export type ServerBackedSetting = (typeof SERVER_BACKED_KEYS)[number];
-
 // Stable reference so a pending cultures query does not churn effect deps.
 const EMPTY_CULTURES: CultureDto[] = [];
 
 export interface MediaPreferences {
   settings: Settings | null;
-  /** Writes locally *and* mirrors the change to the Jellyfin user profile. */
+  /** Writes locally and mirrors the change to the Jellyfin user profile. */
   updateMediaSettings: (update: Partial<Settings>) => void;
   user: UserDto | undefined;
   cultures: CultureDto[];
@@ -64,14 +38,11 @@ export interface MediaPreferences {
 }
 
 /**
- * Two-way binding between the local settings atom and the Jellyfin user
- * profile: seeds the local copy from the server on mount, and mirrors local
- * edits back.
- *
- * Shared by the mobile settings screens (via MediaProvider) and the TV settings
- * screen, which has no provider of its own — without a single owner the two
- * platforms drift, which is exactly how an Apple TV ends up resolving tracks
- * from a preference the phone had already set on the server.
+ * Two-way binding between the local settings and the Jellyfin user profile:
+ * seeds the local copy from the server, mirrors local edits back. The local
+ * copy (subtitle mode, default audio and subtitle languages and the related
+ * toggles) is a cache, as tracks are resolved client-side, offline too, so
+ * every write to them goes through here. Shared by phone and TV settings.
  */
 export function useMediaPreferences(): MediaPreferences {
   const { settings, updateSettings, pluginSettings } = useSettings();
@@ -89,8 +60,6 @@ export function useMediaPreferences(): MediaPreferences {
     staleTime: 0,
   });
 
-  // Kept aligned with the other consumers of this key (useJellyfinServerId,
-  // the Streamystats components): same shape, same nullable contract.
   const { data: serverInfo, isSuccess: isServerInfoAvailable } = useQuery({
     queryKey: ["jellyfin", "serverInfo"],
     queryFn: async (): Promise<PublicSystemInfo | null> => {
@@ -115,33 +84,21 @@ export function useMediaPreferences(): MediaPreferences {
       staleTime: 43200000, // 12 hours
     });
 
-  // Keyed on the queries having answered, not on the payload being non-empty:
-  // a server legitimately returning no culture would otherwise pin the audio
-  // settings in their loading state forever.
+  // On the queries having answered, not on a non-empty payload: a server with
+  // no cultures would leave the audio settings loading forever.
   const isReady = !!user && isServerInfoAvailable && areCulturesAvailable;
 
   /**
-   * Our running belief about what the server's configuration holds.
-   *
-   * Jellyfin replaces the whole configuration on write, so each PATCH has to
-   * merge onto a baseline. Reading that baseline straight off `user` is wrong:
-   * `user` only refreshes once the invalidation round-trips, so two edits inside
-   * that window both merge onto the same pre-edit snapshot and the second
-   * silently reverts the first — toggle two settings quickly and one of them
-   * comes back on its own. Folding each write into the baseline keeps a burst of
-   * edits additive.
+   * What the server's configuration holds, by our writes. Jellyfin replaces the
+   * whole configuration on write, and `user` refreshes only after the round
+   * trip, so two quick edits merged onto `user` would revert the first.
    */
   const serverConfigRef = useRef<UserConfiguration | undefined>(undefined);
   useEffect(() => {
     if (user?.Configuration) serverConfigRef.current = user.Configuration;
   }, [user]);
 
-  /**
-   * Apply a partial configuration on top of the server's own copy, so
-   * preferences this client did not touch are never overwritten.
-   *
-   * Resolves true when the server accepted the write.
-   */
+  /** Merges onto the server's copy; resolves true when the server accepted it. */
   const updateUserConfiguration = useCallback(
     async (
       configuration: Partial<UserConfiguration>,
@@ -156,14 +113,12 @@ export function useMediaPreferences(): MediaPreferences {
         serverConfigRef.current = merged;
         queryClient.invalidateQueries({ queryKey: ["authUser"] });
         if (invalidateItems) {
-          // Audio/subtitle preferences feed the server-computed
-          // DefaultAudio/SubtitleStreamIndex carried by each item's MediaSources.
+          // Feeds the server-computed Default*StreamIndex of every item.
           queryClient.invalidateQueries({ queryKey: ["item"] });
         }
         return true;
       } catch {
-        // Offline or a server that rejects the write: the local copy still
-        // applies, and the next mount re-seeds from whatever the server has.
+        // The local copy still applies; the next mount re-seeds from the server.
         return false;
       }
     },
@@ -183,9 +138,7 @@ export function useMediaPreferences(): MediaPreferences {
         return;
       }
 
-      // The audio-language write depends on the cultures list and on the server
-      // version gate, so it waits for them. Every other setting, including the
-      // client-only subtitle appearance ones, stays writable meanwhile.
+      // Waits for the cultures and the version gate; other settings stay writable.
       if ("defaultAudioLanguage" in update && !isReady) return;
 
       let nextUpdate = update;
@@ -201,15 +154,12 @@ export function useMediaPreferences(): MediaPreferences {
             ORIGINAL_LANGUAGE;
 
         // Jellyfin short-circuits to the default-flagged stream when
-        // PlayDefaultAudioTrack is set, which defeats the original-language pick
-        // (MediaStreamSelector.GetDefaultAudioStreamIndex).
+        // PlayDefaultAudioTrack is set, defeating the original-language pick.
         if (picksOriginal) {
           nextUpdate = { ...update, playDefaultAudioTrack: false };
         } else if (leavesOriginal && clearsPreference) {
-          // Restore the Jellyfin default only when the preference is cleared for
-          // good. Switching straight to a real language keeps the flag off, since
-          // turning it back on would send the server back to the default-flagged
-          // stream and ignore the language that was just picked.
+          // Restored only when the preference is cleared: with a real language
+          // picked it would send the server back to the default-flagged stream.
           nextUpdate = { ...update, playDefaultAudioTrack: true };
         }
       }
@@ -231,25 +181,10 @@ export function useMediaPreferences(): MediaPreferences {
     ],
   );
 
-  // Seed the local copy from the server profile — once per user, not once per
-  // refetch.
-  //
-  // `updateMediaSettings` invalidates ["authUser"], so every edit produces a
-  // fresh `user` object moments later. Seeding on that would write the server's
-  // value back over the change the user just made: the control flips and then
-  // snaps back, which is indistinguishable from a dead control. Seeding is a
-  // session-start concern, so it keys off the user's identity instead.
-  //
-  // The server-side correction below is deliberately NOT under that guard. The
-  // two are separate concerns with separate lifetimes: seeding is once per
-  // session, while the correction is a convergence step whose own condition is
-  // self-extinguishing — once the server is fixed, `PlayDefaultAudioTrack` reads
-  // false and it stops matching. Gating both on one key means widening that key
-  // by hand for every input the correction reads, and missing one silently
-  // disables the correction: keyed on the admin lock alone, a `serverInfo`
-  // refetch that flips `supportsOriginalLanguage` on — which any of the five
-  // other consumers of that query key can trigger — would re-run this effect,
-  // hit the unchanged key, and return before the correction was even evaluated.
+  // Seeds once per user, not per refetch: every edit invalidates ["authUser"],
+  // and re-seeding would snap the control back to the server's old value.
+  // The correction below is not under that guard: it stops matching by itself
+  // once the server is fixed, and must re-run when serverInfo changes.
   const playDefaultAudioTrackLocked =
     pluginSettings?.playDefaultAudioTrack?.locked;
   const seededForUserId = useRef<string | null>(null);
@@ -264,10 +199,8 @@ export function useMediaPreferences(): MediaPreferences {
         ? cultures.find((c) => c.ThreeLetterISOLanguageName === code)
         : undefined;
 
-    // A server carrying both the original-language preference and
-    // PlayDefaultAudioTrack keeps falling back to the default-flagged stream.
-    // Correct it server-side, but never at the cost of the other preferences:
-    // the write below only carries that single field.
+    // Original language plus PlayDefaultAudioTrack keeps falling back to the
+    // default-flagged stream: correct that one field server-side.
     const correctsPlayDefaultAudioTrack =
       supportsOriginalLanguage &&
       userAudioPreference === ORIGINAL_LANGUAGE &&
@@ -277,9 +210,8 @@ export function useMediaPreferences(): MediaPreferences {
     if (seededForUserId.current !== user.Id) {
       seededForUserId.current = user.Id;
 
-      // Only keys the server actually sent. Spreading an absent field in as
-      // `undefined` would blank a perfectly good local value — and a toggle
-      // whose value is `undefined` renders off and refuses to stay on.
+      // Only keys the server sent: an `undefined` toggle renders off and
+      // refuses to stay on.
       const seed: Partial<Settings> = {};
       if (config?.SubtitleLanguagePreference !== undefined) {
         seed.defaultSubtitleLanguage = findCulture(
@@ -287,8 +219,7 @@ export function useMediaPreferences(): MediaPreferences {
         );
       }
       if (userAudioPreference !== undefined) {
-        // The original-language sentinel is not an ISO code and so is absent
-        // from the cultures list — it has to be carried through as-is.
+        // The original-language sentinel is not in the cultures list.
         seed.defaultAudioLanguage =
           userAudioPreference === ORIGINAL_LANGUAGE && supportsOriginalLanguage
             ? ({ ThreeLetterISOLanguageName: ORIGINAL_LANGUAGE } as CultureDto)
@@ -298,10 +229,8 @@ export function useMediaPreferences(): MediaPreferences {
         seed.subtitleMode = config.SubtitleMode;
       }
       if (config?.PlayDefaultAudioTrack !== undefined) {
-        // Seeded from the correction decision, not the raw server field: track
-        // resolution reads this local copy and cannot wait for the round trip,
-        // so seeding the uncorrected `true` would pick the default-flagged
-        // stream for as long as the PATCH is in flight.
+        // From the correction, not the raw field: track resolution cannot wait
+        // for the PATCH.
         seed.playDefaultAudioTrack = correctsPlayDefaultAudioTrack
           ? false
           : config.PlayDefaultAudioTrack;
@@ -316,18 +245,13 @@ export function useMediaPreferences(): MediaPreferences {
       if (Object.keys(seed).length > 0) updateSettings(seed);
     }
 
-    // Runs on any pass, not just the seeding one — an admin unlock or a server
-    // version that only now reports support both surface here. The ref is a
-    // de-duplicator, not a lifetime guard: the write is fire-and-forget, so
-    // without it a re-run before the refetch lands would PATCH twice. Cleared
-    // on failure so a rejected write is retried rather than lost.
+    // The ref only de-duplicates the fire-and-forget write; cleared on failure
+    // so a rejected write is retried.
     if (
       correctsPlayDefaultAudioTrack &&
       correctedForUserId.current !== user.Id
     ) {
       correctedForUserId.current = user.Id;
-      // Keep the local copy in step immediately, for the same reason the seed
-      // above does — the round trip is not something track resolution can wait on.
       updateSettings({ playDefaultAudioTrack: false });
       void updateUserConfiguration(
         { PlayDefaultAudioTrack: false },
@@ -336,8 +260,7 @@ export function useMediaPreferences(): MediaPreferences {
         if (!ok) correctedForUserId.current = null;
       });
     }
-    // updateSettings is intentionally omitted: it is recreated on every settings
-    // write, and depending on it would re-run this effect on our own writes.
+    // Not updateSettings: it changes on every settings write, ours included.
   }, [
     user,
     isReady,

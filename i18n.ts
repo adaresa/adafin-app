@@ -6,21 +6,18 @@ import { readStoredAppLanguage } from "./utils/storedSettings";
 
 const _APP_LANGUAGES = [{ label: "English", value: "en" }];
 
-// Only the languages it ships (utils/languages.ts).
 export const APP_LANGUAGES = _APP_LANGUAGES.filter(({ value }) =>
   isShippedLanguage(value),
 );
 
-// A static import evaluates a catalogue at launch whether or not it is shown.
-// Metro's inline requires do not help: a default JSON import stays eager. Each
-// thunk runs only when i18next asks for that language.
+// Thunks: a static JSON import would evaluate every catalogue at launch, inline
+// requires or not.
 const CATALOGUES: Record<string, () => object> = {
   en: () => require("./translations/en.json"),
 };
 
-// Answers synchronously, so `t()` works as soon as this module has run and
-// `changeLanguage` never leaves a render in the previous language. A language
-// with no catalogue gets null, which i18next treats as loaded and empty.
+// Synchronous, so `t()` works at once and `changeLanguage` never leaves a render
+// in the previous language. No catalogue answers null: loaded and empty.
 const catalogueBackend = {
   type: "backend" as const,
   // i18next 27 deprecates guessing the calling convention from read's arity.
@@ -41,8 +38,7 @@ i18n
   .init({
     initAsync: false,
 
-    // The stored language rather than the device's, which the layout effect
-    // would only correct after the first requests had gone out in it.
+    // The stored language, so the first requests do not go out in the device's.
     lng: shippedLanguage(
       readStoredAppLanguage() ?? (getLocales()[0].languageCode || "en"),
     ),

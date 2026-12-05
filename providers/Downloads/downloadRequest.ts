@@ -1,16 +1,9 @@
 import type { MediaSourceInfo } from "@jellyfin/sdk/lib/generated-client/models";
 
 /**
- * Whether a download the user confirmed has to be turned down for want of a
- * media source.
- *
- * A single item downloads the source picked in the sheet, and the server only
- * lists sources for what it can play: a video (a missing episode included, as
- * a placeholder), a song, a live channel. A folder, a photo or a book has none
- * and gets a download button on the item page all the same. The user gets
- * there by pressing download, so it is theirs to be told about and not an
- * error of the app's to report. Several items each resolve their own default
- * source once the download starts, so nothing is asked of them up front.
+ * Whether a confirmed single-item download has no media source to download. The server lists
+ * sources only for playable items, but a folder, photo or book still gets a download button, so
+ * the user is told rather than an error reported. Several items resolve their sources later.
  */
 export const lacksMediaSource = (
   pendingCount: number,

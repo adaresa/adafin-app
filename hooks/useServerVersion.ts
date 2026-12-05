@@ -8,14 +8,12 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 interface Options {
   /** False keeps this reader from asking; it still sees what is cached. */
   enabled?: boolean;
-  /** How long the cached answer is good enough for this reader. */
   staleTime?: number;
 }
 
 /**
- * The Jellyfin server's version, undefined until it has answered. Same key
- * and shape as the other readers of the server's public info, so they share
- * one request.
+ * The Jellyfin server's version, undefined until it answers. Shares the key of
+ * the other public info readers, so one request serves them all.
  */
 export const useServerVersion = ({
   enabled = true,

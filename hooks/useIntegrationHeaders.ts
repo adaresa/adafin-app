@@ -7,12 +7,8 @@ import {
 } from "@/utils/customHeaders";
 
 /**
- * Effective custom proxy auth headers for an integration, re-read whenever the
- * configuration changes.
- *
- * `resolveOptions` is shaped for `ServerUrlField` / `useServerUrlResolver`:
- * without the headers, a service behind an access gateway answers 403 and its
- * URL never validates.
+ * An integration's custom proxy auth headers. `resolveOptions` feeds
+ * `useServerUrlResolver`: behind a gateway the URL never validates without them.
  */
 export function useIntegrationHeaders(integrationKey: IntegrationKey): {
   headers: Record<string, string>;
@@ -23,6 +19,5 @@ export function useIntegrationHeaders(integrationKey: IntegrationKey): {
   return useMemo(() => {
     const headers = getIntegrationHeaders(integrationKey);
     return { headers, resolveOptions: { headers } };
-    // customHeadersVersion: re-resolve after the configuration changes.
   }, [integrationKey, customHeadersVersion]);
 }

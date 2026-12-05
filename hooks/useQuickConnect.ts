@@ -38,14 +38,11 @@ interface Attempt {
   timer?: ReturnType<typeof setTimeout>;
   /** When the server stops honouring the code. */
   endsAt?: number;
-  /** A failure that is not an HTTP answer was logged; once is enough. */
+  /** A non-HTTP failure was logged; once is enough. */
   reported?: boolean;
 }
 
-/**
- * What an HTTP answer means for the code: 400 and 404, the server no longer
- * knows it; 401, Quick Connect is turned off. Anything else may pass.
- */
+/** 400 and 404: the server forgot the code; 401: Quick Connect is off. */
 const outcomeOf = (error: unknown): QuickConnectStatus | undefined => {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
   if (status === 401) return "disabled";
@@ -53,7 +50,6 @@ const outcomeOf = (error: unknown): QuickConnectStatus | undefined => {
   return undefined;
 };
 
-/** A sign-in answer the session can be built from. */
 const isAuthenticationResult = (data: unknown): data is AuthenticationResult =>
   typeof data === "object" &&
   data !== null &&
@@ -101,7 +97,6 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
     attemptRef.current = attempt;
 
     try {
-      // An end still on its way would end the session this code opens too.
       await sessionEndsSettled(api.basePath);
       if (!isCurrent(attempt)) return;
 
@@ -125,8 +120,7 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
       attempt.endsAt = Date.now() + QUICK_CONNECT_CODE_LIFETIME_MS;
       setStatus("waiting");
 
-      // Ends the attempt on an answer that decides the code's fate, and
-      // otherwise says whether to try again.
+      // Ends the attempt on a deciding answer, else says whether to retry.
       const settle = (error: unknown) => {
         const outcome = outcomeOf(error);
         if (outcome) {
@@ -134,7 +128,6 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
           setStatus(outcome);
           return false;
         }
-        // Not an HTTP answer at all, so possibly a bug rather than a network.
         if (!axios.isAxiosError(error) && !attempt.reported) {
           attempt.reported = true;
           writeErrorLog("Quick Connect request failed", {
@@ -145,8 +138,7 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
         return true;
       };
 
-      // The server drops the code at the end of its lifetime: rather than ask
-      // again then, the attempt ends as expired, whatever kept it going.
+      // The server drops the code at the end of its lifetime.
       const expireIfOver = () => {
         if (Date.now() < (attempt.endsAt ?? 0)) return false;
         cancelAttempt();
@@ -154,8 +146,7 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
         return true;
       };
 
-      // Schedule after the previous request settles: a slow response must not
-      // overlap another request or exchange the same secret more than once.
+      // After the previous request settles: never exchange the secret twice.
       const retry = (step: () => Promise<void>) => {
         if (!isCurrent(attempt) || expireIfOver()) return;
         attempt.timer = setTimeout(() => {
@@ -172,8 +163,7 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
             { headers, timeout: QUICK_CONNECT_REQUEST_TIMEOUT_MS },
           );
           if (!isCurrent(attempt)) return;
-          // Not a session, a proxy's own page for one: asking again would get
-          // the same answer.
+          // A proxy's page: asking again gets the same answer.
           if (!isAuthenticationResult(authResponse.data)) {
             cancelAttempt();
             setStatus("expired");
@@ -181,21 +171,18 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
             return;
           }
 
-          // Committing replaces the API and unmounts the login screen. End
-          // this attempt first so that cleanup cannot undo the signed-in state
-          // or make a slow plugin refresh authenticate the same code twice.
+          // Committing unmounts the login screen: end the attempt first, so its
+          // cleanup cannot undo the sign-in or authenticate the code twice.
           cancelAttempt();
           setStatus("signed-in");
           try {
             await onAuthenticatedRef.current(authResponse.data, api);
           } catch {
-            // Never retry an already committed session or log its credentials.
             writeErrorLog("Failed to finish Quick Connect sign-in");
           }
         } catch (error) {
           if (!isCurrent(attempt)) return;
-          // The server approved the code: try the sign-in itself again, without
-          // going back to the code or through Connect.
+          // The code is approved: retry only the sign-in.
           if (settle(error)) retry(authenticate);
         }
       };
@@ -230,10 +217,7 @@ export function useQuickConnect({ api, headers, onAuthenticated }: Options) {
     }
   }, [api, headers, cancelAttempt, isCurrent]);
 
-  /**
-   * Asks the server right now whether the waiting code was approved, for a
-   * caller that cannot wait for the next poll. Undefined when it can't tell.
-   */
+  /** For a caller that can't wait for the next poll; undefined when unsure. */
   const isQuickConnectApproved = useCallback(async () => {
     const attempt = attemptRef.current;
     if (!attempt?.secret) return false;

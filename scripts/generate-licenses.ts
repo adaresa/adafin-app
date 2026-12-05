@@ -1,17 +1,7 @@
 /**
- * Writes `features/about/licenses.generated.json`, the licence list behind
- * Settings → About → Open-source licences (see `licenses.ts`).
- *
- *   bun run licenses                                  write it
- *   bun scripts/generate-licenses.ts --check   fail if it is stale
- *
- * `bun run guards` runs the same staleness check.
- *
- * The committed file covers npm packages and `features/about/nativeComponents.json`.
- * On an iOS build, after `pod install` (EAS runs `eas-build-post-install` then),
- * it also picks up every pod from CocoaPods' acknowledgements, so the shipped
- * list names the native libraries too. `--check` ignores the pods: they exist
- * only on a Mac with an `ios/` folder.
+ * Writes `features/about/licenses.generated.json` (see `licenses.ts`), or with
+ * `--check` fails when it is stale. After `pod install` it adds CocoaPods'
+ * acknowledgements too; `--check` ignores the pods, which exist only on a Mac.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -21,7 +11,7 @@ const ROOT = path.join(import.meta.dir, "..");
 const OUTPUT = path.join(ROOT, "features/about/licenses.generated.json");
 const SUPPORT_FILES = path.join(ROOT, "ios/Pods/Target Support Files");
 
-/** Every target's acknowledgements, merged: the extension's pods ship too. */
+// Every target's acknowledgements, merged: the extension's pods ship too.
 const readPodAcknowledgements = (): string | null => {
   if (!existsSync(SUPPORT_FILES)) return null;
   const plists = readdirSync(SUPPORT_FILES)

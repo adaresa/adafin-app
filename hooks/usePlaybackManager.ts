@@ -22,9 +22,6 @@ interface PlaybackManagerProps {
   isOffline?: boolean;
 }
 
-/**
- * Gets adjacent items (previous/current/next) for offline mode from downloaded files
- */
 const getOfflineAdjacentItems = (
   item: BaseItemDto,
   downloadedFiles: DownloadedItem[],
@@ -62,18 +59,10 @@ const getOfflineAdjacentItems = (
 };
 
 /**
- * A hook to manage playback state, abstracting away the complexities of
- * online/offline and local/remote state management.
- *
- * This provides a simple facade for player components to report playback
- * without needing to know the underlying details of data syncing.
- */
-/**
- * The LastPlayedDate each user's own save last wrote into a download, by
- * `${userId}:${itemId}`. A failed report may only queue a stamp its user wrote:
- * the record's current one can be another account's (downloads carry no
- * owner), and the offline sync takes a matching stamp as proof of ownership.
- * Module level, as several playback managers report for the same items.
+ * The LastPlayedDate each user's own save wrote into a download, by
+ * `${userId}:${itemId}`. A failed report queues only a stamp its user wrote:
+ * downloads carry no owner, and the offline sync takes a matching stamp as
+ * proof of ownership. Module level: several managers report the same items.
  */
 const ownSavedStamps = new Map<string, string>();
 
@@ -84,15 +73,11 @@ export const usePlaybackManager = ({
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const shuffleQueue = useAtomValue(shuffleQueueAtom);
-  const { isConnected, serverConnected } = useNetworkStatus();
+  const { isConnected: isOnline, serverConnected } = useNetworkStatus();
   const queryClient = useQueryClient();
   const { getDownloadedItemById, updateDownloadedItem, getDownloadedItems } =
     useDownload();
 
-  /** Whether the device is online. actually it's connected to the internet. */
-  const isOnline = isConnected;
-
-  // Adjacent episodes logic
   const { data: adjacentItems } = useQuery({
     queryKey: ["adjacentItems", item?.Id, item?.SeriesId, isOffline],
     queryFn: async (): Promise<BaseItemDto[] | null> => {
@@ -122,37 +107,24 @@ export const usePlaybackManager = ({
       !!item?.Id &&
       !!item?.SeriesId &&
       (item?.Type === "Episode" || item?.Type === "Audio"),
-    // The player page and its controls both ask for this item's neighbours,
-    // the controls a moment later: with no stale time their mount asked the
-    // server again for the same list.
+    // The player page and its controls both ask for the neighbours.
     staleTime: 60 * 1000,
   });
 
-  /**
-   * When a queue is active and contains the current item, prev/next come from
-   * the queued order instead of the sequential adjacent-episode order. The
-   * current item has to be in it, so an unrelated item opened while a stale
-   * queue is set falls back to the adjacent-items path cleanly. Membership is
-   * the whole guard: a library queue holds movies, which belong to no series.
-   */
+  // A queue holding the current item gives prev/next; otherwise the adjacent
+  // episodes do. A library queue holds movies, which belong to no series.
   const shuffleActive =
     !!shuffleQueue &&
     !!item?.Id &&
     shuffleQueue.items.some((e) => e.Id === item.Id);
 
-  /**
-   * Derive prev/next from the current item's real position in the adjacent
-   * list rather than from the array length. `getEpisodes({ adjacentTo })` does
-   * not guarantee a fixed [prev, current, next] shape — at the first/last
-   * episode it can still return the current item as the first/last entry — so
-   * length-based indexing wrongly surfaces the current episode as "previous".
-   */
+  // `adjacentTo` does not always answer [prev, current, next]: at the first or
+  // last episode the current one can sit at either end.
   const currentIndex = useMemo(
     () => adjacentItems?.findIndex((e) => e.Id === item?.Id) ?? -1,
     [adjacentItems, item],
   );
 
-  /** Index of the current item within the shuffle queue (or -1). */
   const shuffleIndex = useMemo(
     () =>
       shuffleActive
@@ -161,8 +133,7 @@ export const usePlaybackManager = ({
     [shuffleActive, shuffleQueue, item],
   );
 
-  /** A neighbour is only navigable if it has an actual media file (not a
-   * "Virtual"/missing episode placeholder, e.g. an absent Special). */
+  // Not a "Virtual" (missing) episode placeholder.
   const isNavigable = (episode?: BaseItemDto | null): episode is BaseItemDto =>
     !!episode && episode.Id !== item?.Id && episode.LocationType !== "Virtual";
 
@@ -184,7 +155,6 @@ export const usePlaybackManager = ({
     item,
   ]);
 
-  /** The next item in the series */
   const nextItem = useMemo(() => {
     if (shuffleActive) {
       if (shuffleIndex < 0) return null;
@@ -203,11 +173,7 @@ export const usePlaybackManager = ({
     item,
   ]);
 
-  /**
-   * Writes progress to the downloads database when the item is downloaded.
-   * Synchronous, so a caller that queues its server reports can still save
-   * the resume position at once.
-   */
+  /** Synchronous, so a caller that queues its server reports saves at once. */
   const saveLocalPlaybackProgress = (
     playbackProgressInfo: PlaybackProgressInfo,
   ) => {
@@ -220,7 +186,6 @@ export const usePlaybackManager = ({
       const playedPercentage =
         runTimeTicks > 0 ? (positionTicks / runTimeTicks) * 100 : 0;
 
-      // Jellyfin thresholds
       const MINIMUM_PERCENTAGE = 5; // 5% minimum to save progress
       const PLAYED_THRESHOLD_PERCENTAGE = 90; // 90% to mark as played
 
@@ -230,9 +195,8 @@ export const usePlaybackManager = ({
 
       const shouldSaveProgress =
         meetsMinimumPercentage && !isItemConsideredPlayed;
-      // A watched download re-opened for a moment stays watched, as Jellyfin
-      // 12 keeps it: otherwise the offline sync would push Played=false and
-      // un-mark it everywhere.
+      // A watched download re-opened for a moment stays watched, as in
+      // Jellyfin 12; else the offline sync would un-mark it everywhere.
       if (localItem.item.UserData?.Played && !meetsMinimumPercentage) return;
       const lastPlayed = new Date().toISOString();
 
@@ -241,8 +205,7 @@ export const usePlaybackManager = ({
         item: {
           ...localItem.item,
           UserData: {
-            // SDK 1.0 requires Key; local-only state has none yet. Preserve
-            // a real key when present, and never send this default to Jellyfin.
+            // SDK 1.0 requires Key; never sent to Jellyfin.
             Key: "",
             ...localItem.item.UserData,
             PlaybackPositionTicks:
@@ -259,18 +222,16 @@ export const usePlaybackManager = ({
         },
       });
       if (user?.Id) ownSavedStamps.set(`${user.Id}:${itemId}`, lastPlayed);
-      // Saved where the server cannot see it: queue it for the sync that
-      // runs once the server answers again (useOfflineProgressSync).
+      // Queued for useOfflineProgressSync.
       if (user?.Id && (!isOnline || serverConnected !== true)) {
         markOfflineProgress(user.Id, itemId, lastPlayed);
       }
-      // Force invalidate queries so they refetch from updated local database
       queryClient.invalidateQueries({ queryKey: ["item", itemId] });
       queryClient.invalidateQueries({ queryKey: ["episodes"] });
     }
   };
 
-  /** Reports progress to the server when online. Never throws. */
+  /** Never throws. */
   const reportRemotePlaybackProgress = async (
     playbackProgressInfo: PlaybackProgressInfo,
     signal?: AbortSignal,
@@ -283,8 +244,7 @@ export const usePlaybackManager = ({
         );
       } catch (error) {
         console.error("Failed to report playback progress", error);
-        // A downloaded item's progress is still on the device: queue it, with
-        // the stamp this user's own save wrote, and only if it wrote one.
+        // Queued with the stamp this user's own save wrote, if it wrote one.
         const itemId = playbackProgressInfo.ItemId;
         const stamp =
           user?.Id && itemId
@@ -297,13 +257,6 @@ export const usePlaybackManager = ({
     }
   };
 
-  /**
-   * Reports playback progress.
-   *
-   * - If offline and the item is downloaded, updates are saved locally.
-   * - If online and the item is downloaded, it updates locally and syncs with the server.
-   * - If online and streaming, it reports directly to the server.
-   */
   const reportPlaybackProgress = async (
     playbackProgressInfo: PlaybackProgressInfo,
   ) => {
@@ -311,19 +264,10 @@ export const usePlaybackManager = ({
     await reportRemotePlaybackProgress(playbackProgressInfo);
   };
 
-  /**
-   * Marks an item as played.
-   *
-   * - If offline and downloaded, it marks as played locally.
-   * - If online, it marks as played on the server and syncs the state back to the local item if it exists.
-   *
-   * @param itemId The ID of the item.
-   */
-  const markItemPlayed = async (itemId: string) => {
+  const setItemPlayed = async (itemId: string, played: boolean) => {
     const localItem = getDownloadedItemById(itemId);
     const lastPlayed = new Date().toISOString();
 
-    // Handle local state update for downloaded items
     if (localItem) {
       updateDownloadedItem(itemId, {
         ...localItem,
@@ -332,94 +276,41 @@ export const usePlaybackManager = ({
           UserData: {
             Key: "",
             ...localItem.item.UserData,
-            Played: true,
+            Played: played,
             PlaybackPositionTicks: 0,
             PlayedPercentage: 0,
             LastPlayedDate: lastPlayed,
           },
         },
       });
-      // Marked where the server cannot see it: the offline sync sends it once
-      // the server answers again (useOfflineProgressSync).
+      // Queued for useOfflineProgressSync.
       if (user?.Id && (!isOnline || serverConnected !== true)) {
         markOfflineProgress(user.Id, itemId, lastPlayed);
       }
-      // Force invalidate queries so they refetch from updated local database
       queryClient.invalidateQueries({ queryKey: ["item", itemId] });
       queryClient.invalidateQueries({ queryKey: ["episodes"] });
     }
 
-    // Handle remote state update if online
     if (isOnline && api && user) {
       try {
-        await getUserDataApi(api).markPlayedItem({
-          itemId,
-          userId: user.Id,
-        });
+        const userDataApi = getUserDataApi(api);
+        await (played
+          ? userDataApi.markPlayedItem({ itemId, userId: user.Id })
+          : userDataApi.markUnplayedItem({ itemId, userId: user.Id }));
       } catch (error) {
-        // The download keeps the mark: queue it for the offline sync.
         if (localItem && user.Id)
           markOfflineProgress(user.Id, itemId, lastPlayed);
-        console.error("Failed to mark item as played on server", error);
+        console.error(
+          `Failed to mark item as ${played ? "played" : "unplayed"} on server`,
+          error,
+        );
         throw error;
       }
     }
   };
 
-  /**
-   * Marks an item as unplayed.
-   *
-   * - If offline and downloaded, it marks as unplayed locally.
-   * - If online, it marks as unplayed on the server and syncs the state back to the local item if it exists.
-   *
-   * @param itemId The ID of the item.
-   */
-  const markItemUnplayed = async (itemId: string) => {
-    const localItem = getDownloadedItemById(itemId);
-    const lastPlayed = new Date().toISOString();
-
-    // Handle local state update for downloaded items
-    if (localItem) {
-      updateDownloadedItem(itemId, {
-        ...localItem,
-        item: {
-          ...localItem.item,
-          UserData: {
-            Key: "",
-            ...localItem.item.UserData,
-            Played: false,
-            PlaybackPositionTicks: 0,
-            PlayedPercentage: 0,
-            LastPlayedDate: lastPlayed,
-          },
-        },
-      });
-      // Marked where the server cannot see it: the offline sync sends it once
-      // the server answers again (useOfflineProgressSync).
-      if (user?.Id && (!isOnline || serverConnected !== true)) {
-        markOfflineProgress(user.Id, itemId, lastPlayed);
-      }
-      // Force invalidate queries so they refetch from updated local database
-      queryClient.invalidateQueries({ queryKey: ["item", itemId] });
-      queryClient.invalidateQueries({ queryKey: ["episodes"] });
-    }
-
-    // Handle remote state update if online
-    if (isOnline && api && user) {
-      try {
-        await getUserDataApi(api).markUnplayedItem({
-          itemId,
-          userId: user.Id,
-        });
-      } catch (error) {
-        // The download keeps the mark: queue it for the offline sync.
-        if (localItem && user.Id)
-          markOfflineProgress(user.Id, itemId, lastPlayed);
-        console.error("Failed to mark item as unplayed on server", error);
-        throw error;
-      }
-    }
-  };
+  const markItemPlayed = (itemId: string) => setItemPlayed(itemId, true);
+  const markItemUnplayed = (itemId: string) => setItemPlayed(itemId, false);
 
   return {
     reportPlaybackProgress,

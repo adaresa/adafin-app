@@ -27,33 +27,57 @@ const errorMessage = (error: Error, fallback: string): string => {
   return error.message || fallback;
 };
 
-/**
- * Hook to create a new watchlist
- */
-export const useCreateWatchlist = () => {
+/** A Streamystats client getter that throws when Streamystats is not set up. */
+const useStreamystatsClient = () => {
   const api = useAtomValue(apiAtom);
   const { settings } = useSettings();
+  return () => {
+    if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
+      throw new Error(t("watchlists.not_configured_title"));
+    }
+    return createStreamystatsApi({
+      serverUrl: settings.streamyStatsServerUrl,
+      jellyfinToken: api.accessToken,
+    });
+  };
+};
+
+const checked = <R extends { error?: string }>(response: R): R => {
+  if (response.error) {
+    throw new Error(response.error);
+  }
+  return response;
+};
+
+type WatchlistItemVariables = {
+  watchlistId: number;
+  itemId: string;
+  watchlistName?: string;
+};
+
+const invalidateWatchlistItem = (
+  queryClient: ReturnType<typeof useNetworkAwareQueryClient>,
+  { watchlistId, itemId }: WatchlistItemVariables,
+) => {
+  for (const queryKey of [
+    ["streamystats", "watchlists"],
+    ["streamystats", "watchlist", watchlistId],
+    ["streamystats", "watchlistItems", watchlistId],
+    ["streamystats", "itemInWatchlists", itemId],
+  ]) {
+    queryClient.invalidateQueries({ queryKey });
+  }
+};
+
+export const useCreateWatchlist = () => {
+  const client = useStreamystatsClient();
   const queryClient = useNetworkAwareQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (
       data: CreateWatchlistRequest,
-    ): Promise<StreamystatsWatchlist> => {
-      if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
-        throw new Error(t("watchlists.not_configured_title"));
-      }
-
-      const streamystatsApi = createStreamystatsApi({
-        serverUrl: settings.streamyStatsServerUrl,
-        jellyfinToken: api.accessToken,
-      });
-
-      const response = await streamystatsApi.createWatchlist(data);
-      if (response.error) {
-        throw new Error(response.error);
-      }
-      return response.data;
-    },
+    ): Promise<StreamystatsWatchlist> =>
+      checked(await client().createWatchlist(data)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["streamystats", "watchlists"],
@@ -68,12 +92,8 @@ export const useCreateWatchlist = () => {
   return mutation;
 };
 
-/**
- * Hook to update a watchlist
- */
 export const useUpdateWatchlist = () => {
-  const api = useAtomValue(apiAtom);
-  const { settings } = useSettings();
+  const client = useStreamystatsClient();
   const queryClient = useNetworkAwareQueryClient();
 
   const mutation = useMutation({
@@ -83,22 +103,8 @@ export const useUpdateWatchlist = () => {
     }: {
       watchlistId: number;
       data: UpdateWatchlistRequest;
-    }): Promise<StreamystatsWatchlist> => {
-      if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
-        throw new Error(t("watchlists.not_configured_title"));
-      }
-
-      const streamystatsApi = createStreamystatsApi({
-        serverUrl: settings.streamyStatsServerUrl,
-        jellyfinToken: api.accessToken,
-      });
-
-      const response = await streamystatsApi.updateWatchlist(watchlistId, data);
-      if (response.error) {
-        throw new Error(response.error);
-      }
-      return response.data;
-    },
+    }): Promise<StreamystatsWatchlist> =>
+      checked(await client().updateWatchlist(watchlistId, data)).data,
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["streamystats", "watchlists"],
@@ -116,29 +122,13 @@ export const useUpdateWatchlist = () => {
   return mutation;
 };
 
-/**
- * Hook to delete a watchlist
- */
 export const useDeleteWatchlist = () => {
-  const api = useAtomValue(apiAtom);
-  const { settings } = useSettings();
+  const client = useStreamystatsClient();
   const queryClient = useNetworkAwareQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (watchlistId: number): Promise<void> => {
-      if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
-        throw new Error(t("watchlists.not_configured_title"));
-      }
-
-      const streamystatsApi = createStreamystatsApi({
-        serverUrl: settings.streamyStatsServerUrl,
-        jellyfinToken: api.accessToken,
-      });
-
-      const response = await streamystatsApi.deleteWatchlist(watchlistId);
-      if (response.error) {
-        throw new Error(response.error);
-      }
+      checked(await client().deleteWatchlist(watchlistId));
     },
     onSuccess: (_data, watchlistId) => {
       queryClient.invalidateQueries({
@@ -157,53 +147,19 @@ export const useDeleteWatchlist = () => {
   return mutation;
 };
 
-/**
- * Hook to add an item to a watchlist with optimistic update
- */
 export const useAddToWatchlist = () => {
-  const api = useAtomValue(apiAtom);
-  const { settings } = useSettings();
+  const client = useStreamystatsClient();
   const queryClient = useNetworkAwareQueryClient();
 
   const mutation = useMutation({
     mutationFn: async ({
       watchlistId,
       itemId,
-    }: {
-      watchlistId: number;
-      itemId: string;
-      watchlistName?: string;
-    }): Promise<void> => {
-      if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
-        throw new Error(t("watchlists.not_configured_title"));
-      }
-
-      const streamystatsApi = createStreamystatsApi({
-        serverUrl: settings.streamyStatsServerUrl,
-        jellyfinToken: api.accessToken,
-      });
-
-      const response = await streamystatsApi.addWatchlistItem(
-        watchlistId,
-        itemId,
-      );
-      if (response.error) {
-        throw new Error(response.error);
-      }
+    }: WatchlistItemVariables): Promise<void> => {
+      checked(await client().addWatchlistItem(watchlistId, itemId));
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlists"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlist", variables.watchlistId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlistItems", variables.watchlistId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "itemInWatchlists", variables.itemId],
-      });
+      invalidateWatchlistItem(queryClient, variables);
       if (variables.watchlistName) {
         toast.success(
           t("watchlists.toasts.added_to", { name: variables.watchlistName }),
@@ -220,53 +176,19 @@ export const useAddToWatchlist = () => {
   return mutation;
 };
 
-/**
- * Hook to remove an item from a watchlist with optimistic update
- */
 export const useRemoveFromWatchlist = () => {
-  const api = useAtomValue(apiAtom);
-  const { settings } = useSettings();
+  const client = useStreamystatsClient();
   const queryClient = useNetworkAwareQueryClient();
 
   const mutation = useMutation({
     mutationFn: async ({
       watchlistId,
       itemId,
-    }: {
-      watchlistId: number;
-      itemId: string;
-      watchlistName?: string;
-    }): Promise<void> => {
-      if (!settings?.streamyStatsServerUrl || !api?.accessToken) {
-        throw new Error(t("watchlists.not_configured_title"));
-      }
-
-      const streamystatsApi = createStreamystatsApi({
-        serverUrl: settings.streamyStatsServerUrl,
-        jellyfinToken: api.accessToken,
-      });
-
-      const response = await streamystatsApi.removeWatchlistItem(
-        watchlistId,
-        itemId,
-      );
-      if (response.error) {
-        throw new Error(response.error);
-      }
+    }: WatchlistItemVariables): Promise<void> => {
+      checked(await client().removeWatchlistItem(watchlistId, itemId));
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlists"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlist", variables.watchlistId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "watchlistItems", variables.watchlistId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["streamystats", "itemInWatchlists", variables.itemId],
-      });
+      invalidateWatchlistItem(queryClient, variables);
       if (variables.watchlistName) {
         toast.success(
           t("watchlists.toasts.removed_from", {

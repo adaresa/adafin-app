@@ -1,23 +1,12 @@
 /**
- * Measures the Reassure baseline on a base branch, with the scenarios of the
- * branch you are on.
+ * Measures the Reassure baseline on a base branch, with this branch's
+ * scenarios copied onto it so both sides run the same tests. When the copied
+ * scenarios do not all run (they need code the PR adds), the base is measured
+ * again with its own scenarios.
  *
- * Switching to the base removes the scenarios a PR adds and reverts the ones it
- * changes, so a new scenario would have no baseline, and a changed one would be
- * measured as a different test. Here the PR's scenario files (and the test
- * doubles they share) are copied onto the base first, so both sides run the same
- * test and only the code under test differs.
- *
- * A scenario that needs code the PR introduces cannot run on the base, and
- * Reassure then keeps no baseline for any test of its file, which the report
- * would list as added instead of compared. So when the copied scenarios do not
- * all run, the base is measured again with its own scenarios, as it was before
- * this script existed, and the run says so.
- *
- * The base is the argument if given. Without one it is the target branch of
- * this branch's open PR (what CI measures against), else `develop`, looked up on
- * `upstream` first and then `origin`: a fork's `origin/develop` is often not
- * fetched, and is not the branch the PR lands on.
+ * The base is the argument, else the target of this branch's open PR, else
+ * `develop`, looked up on `upstream` before `origin` (a fork's `origin/develop`
+ * is often stale).
  *
  * Usage: bun scripts/reassure-baseline.ts [baseRef]
  */
@@ -27,7 +16,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 export const isScenarioFile = (file: string) =>
   /\.perf-test\.[jt]sx?$/.test(file) || file.startsWith("test-utils/");
 
-/** Where a branch name may live, nearest to the PR's real target first. */
 export const baseRefCandidates = (name: string, remotes: string[]) => [
   ...["upstream", "origin"]
     .filter((remote) => remotes.includes(remote))
@@ -35,7 +23,6 @@ export const baseRefCandidates = (name: string, remotes: string[]) => [
   name,
 ];
 
-/** Whether `ref` already names a remote-tracking branch, like CI's `origin/develop`. */
 const isRemoteRef = (ref: string, remotes: string[]) =>
   remotes.some((remote) => ref.startsWith(`${remote}/`));
 
@@ -53,11 +40,8 @@ const attempt = (command: string, args: string[]) => {
   }
 };
 
-/**
- * What to switch back to once the base is measured: the branch name, or the
- * commit when HEAD is detached. CI checks a PR out detached, where
- * `symbolic-ref` exits 1, so its failure is the signal and not an error.
- */
+// HEAD's branch name, or the commit when detached: CI checks a PR out
+// detached, where `symbolic-ref` exits 1.
 export const currentCheckout = (cwd?: string) => {
   const out = (args: string[]) =>
     execFileSync("git", args, {
@@ -73,11 +57,9 @@ export const currentCheckout = (cwd?: string) => {
 };
 
 /**
- * The scenario files this branch adds or changes (`copy`) and the ones it
- * deletes (`remove`). Rename detection is off, so a moved file is an addition
- * at its new path and a deletion at its old one: left on the base, the old
- * file would run next to the copy under the same test names, and Reassure
- * refuses a result file with duplicated names.
+ * Scenario files this branch adds or changes (`copy`) and deletes (`remove`).
+ * Rename detection is off: an old path left on the base would duplicate the
+ * test names, which Reassure refuses.
  */
 export const changedScenarioFiles = (
   baseRef: string,
@@ -105,10 +87,7 @@ export const changedScenarioFiles = (
   return { copy, remove };
 };
 
-/**
- * Whether a tracked file has changes. Untracked files are left out: switching
- * to the base keeps them, and `git stash` would not take them anyway.
- */
+// Untracked files are left out: switching to the base keeps them.
 export const hasTrackedChanges = (cwd?: string) =>
   execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
     cwd,
@@ -128,8 +107,7 @@ const resolveBaseRef = (explicit?: string) => {
       ".baseRefName",
     ]) ||
     "develop";
-  // A bare name, given or found, is looked up on the remotes first: the local
-  // branch of that name is often behind, or missing.
+  // Remotes first: a local branch of that name is often behind or missing.
   const candidates =
     explicit && isRemoteRef(explicit, remotes)
       ? [explicit]
@@ -148,8 +126,7 @@ class Interrupted extends Error {}
 
 const run = (command: string, args: string[]) => {
   const { status, signal } = spawnSync(command, args, { stdio: "inherit" });
-  // Ctrl+C reaches the child as well. Stopping here lets `finally` put the
-  // branch back instead of leaving the clone on the base.
+  // Ctrl+C reaches the child too; stop so `finally` restores the branch.
   if (signal === "SIGINT" || signal === "SIGTERM") {
     throw new Interrupted(`${command} was interrupted`);
   }
@@ -188,8 +165,8 @@ const measureBase = (baseRef: string) => {
       );
     }
     if (!run("bun", ["run", "--if-present", "perf:baseline"])) {
-      // Reassure writes its result file before Jest starts, so the file always
-      // exists; the exit status is what says a file could not run.
+      // Reassure writes its result file before Jest starts; only the exit
+      // status says a file could not run.
       if (!fromBranch)
         throw new Error(`No baseline was measured on ${baseRef}`);
       console.warn(
@@ -208,8 +185,8 @@ const measureBase = (baseRef: string) => {
       origin === head ? "--detach" : origin,
       ...(origin === head ? [head] : []),
     );
-    // Not thrown: that would hide the error this `finally` is cleaning up after.
-    // The PR is measured next without a reinstall, so a failure must be seen.
+    // Not thrown, which would hide the error being cleaned up after; the PR is
+    // measured next without a reinstall, so the failure must show.
     if (!run("bun", ["install", "--frozen-lockfile"])) {
       console.error("::error::bun install failed while restoring this branch.");
       process.exitCode = 1;

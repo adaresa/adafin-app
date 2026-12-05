@@ -32,14 +32,12 @@ function setGradlePropertiesValue(
 }
 
 const withCustomGradleProperties: ConfigPlugin = (config) => {
-  // Expo 52 is not setting this
   // https://github.com/expo/expo/issues/32558
   config = setGradlePropertiesValue(config, "android.enableJetifier", "true");
 
   // NDK version required by libmpv 1.0.0
   config = setGradlePropertiesValue(config, "ndkVersion", "29.0.14206865");
 
-  // Increase memory
   config = setGradlePropertiesValue(
     config,
     "org.gradle.jvmargs",

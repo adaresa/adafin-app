@@ -3,32 +3,17 @@ import { type Fixture, fileNameFor, urlFor } from "./fixtures";
 import { shapeOf } from "./shape";
 
 /**
- * Measures what a real Seerr sends, as shapes.
+ * Writes the shapes a real Seerr sends for the routes the app uses under
+ * `features/seerr/__fixtures__/`, for the contract test to compare with the spec.
  *
- * The spec is a contract on the way in and documentation on the way back, so
- * the only way to know what a response carries is to ask a server. This calls
- * the routes the app reads and writes their shape, keys and types, under
- * `features/seerr/__fixtures__/`. The contract test then compares those with what
- * the spec declares, without touching the network.
+ *   SEERR_URL=... SEERR_JELLYFIN_USER=... SEERR_JELLYFIN_PASSWORD=... bun run seerr:capture
  *
- * Run it with:
- *
- *   SEERR_URL=... SEERR_JELLYFIN_USER=... SEERR_JELLYFIN_PASSWORD=... \
- *     bun run seerr:capture
- *
- * The address and the credentials come from the environment rather than from
- * arguments, so they do not end up in a shell history.
+ * Credentials come from the environment so they stay out of shell history.
  */
 
 const FIXTURES = "features/seerr/__fixtures__";
 
-/**
- * Signs in the way the app does.
- *
- * Without `hostname`: a server that is already configured answers 500
- * "Jellyfin hostname already configured" when it is sent one, which reads as a
- * broken script rather than as the redundant argument it is.
- */
+// Without `hostname`: a configured server answers 500 when sent one.
 const signIn = async (
   base: string,
   username: string,
@@ -49,7 +34,6 @@ const signIn = async (
     throw new Error("Signing in answered no session cookie");
   }
 
-  // The answer is the account itself, whose id some routes ask for.
   const { id } = (await answer.json()) as { id: number };
   return { session: cookie.split(";")[0], userId: id };
 };

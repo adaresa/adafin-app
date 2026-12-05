@@ -30,9 +30,8 @@ export const useNowPlayingVolume = (isCastConnected: boolean) => {
     };
   }, [isTv, volume]);
 
-  // The slider is the volume indicator on this screen. Not while casting: on
-  // Android a hold takes the volume keys, and they must reach the system then,
-  // which hands them to the Cast session.
+  // Not while casting: on Android a hold takes the volume keys, which must
+  // reach the system and the Cast session.
   useEffect(() => {
     if (isTv || isCastConnected) return;
     return hideSystemVolumeIndicator();

@@ -13,7 +13,7 @@ import {
 } from "@/utils/notificationPreferences";
 import { isPlainTap } from "@/utils/notificationRoute";
 
-// Left out of TV builds (react-native.config.js), where loading it fails as the app starts.
+// Left out of TV builds (react-native.config.js), where loading it fails.
 const Notifications = Platform.isTV
   ? null
   : (require("expo-notifications") as typeof NotificationsType);
@@ -25,11 +25,9 @@ const isButton = (response: Response | null): response is Response =>
   !isPlainTap(response, Notifications?.DEFAULT_ACTION_IDENTIFIER ?? "");
 
 /**
- * Carries out the buttons on the plugin's notifications: one pressed while the app runs,
- * and the one that opened it. A plain tap is left to the navigation.
- *
- * Takes the query client rather than reading it from context: the root layout calls it
- * above its provider.
+ * Carries out the buttons of the plugin's notifications, pressed while running
+ * or the one that opened the app. Takes the query client: the root layout
+ * calls it above the provider.
  */
 export const useNotificationActions = (queryClient: QueryClient): void => {
   const api = useAtomValue(apiAtom);
@@ -37,12 +35,11 @@ export const useNotificationActions = (queryClient: QueryClient): void => {
   const { t } = useTranslation();
 
   useEffect(() => {
-    // Null on TV, which shows no notifications and so no buttons.
     const notifications = Notifications;
     if (!notifications || !api) return;
 
     const carryOut = async (response: Response) => {
-      // Forgotten at once, so a later start or a new run of this effect does not do it again.
+      // So a later start or effect run does not do it again.
       notifications.clearLastNotificationResponse();
       try {
         const outcome = await handleNotificationAction(response, api);
@@ -54,9 +51,8 @@ export const useNotificationActions = (queryClient: QueryClient): void => {
               : "home.settings.notifications.actions.muted",
           ),
         );
-        // What the button changed, on the Notifications screen once it has read the rest. The
-        // pause and the muted shows have routes of their own, so a switch on its way keeps
-        // its change.
+        // The pause and muted shows have routes of their own, so a switch on
+        // its way keeps its change.
         queryClient.setQueryData<MyNotifications>(
           myNotificationsKey(api.basePath, user?.Id),
           (shown) =>
