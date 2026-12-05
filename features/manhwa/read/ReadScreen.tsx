@@ -4,7 +4,6 @@ import {
   Animated,
   type ListRenderItem,
   Platform,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -51,6 +50,7 @@ import {
 } from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
@@ -363,7 +363,7 @@ export function ReadScreen() {
         initialNumToRender={grid.columns * 4}
         windowSize={7}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={library.isRefetching && !library.isLoading}
             onRefresh={refresh}
             tintColor={tide.text}

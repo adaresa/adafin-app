@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import {
   Animated,
   Platform,
-  RefreshControl,
   type ScrollViewInstance,
   StyleSheet,
   View,
@@ -22,6 +21,7 @@ import {
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { perfHomeShown } from "@/utils/perf/startup";
 import {
@@ -167,7 +167,7 @@ export function HomeScreen() {
           empty && styles.grow,
         ]}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
             tintColor={tide.text}

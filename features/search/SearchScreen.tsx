@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import {
   Animated,
   Platform,
-  RefreshControl,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -61,6 +60,7 @@ import {
 } from "@/features/shell/TabRootHeader";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
@@ -359,7 +359,7 @@ export function SearchScreen() {
         ]}
         refreshControl={
           offline ? undefined : (
-            <RefreshControl
+            <PullRefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
               tintColor={tide.text2}

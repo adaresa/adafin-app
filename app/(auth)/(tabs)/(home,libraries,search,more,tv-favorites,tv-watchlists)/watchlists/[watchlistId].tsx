@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  RefreshControl,
   ScrollView,
   useWindowDimensions,
   View,
@@ -38,6 +37,7 @@ import {
   useWatchlistDetailQuery,
   useWatchlistItemsQuery,
 } from "@/hooks/useWatchlists";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { userAtom } from "@/providers/JellyfinProvider";
 
 const TV_ITEM_GAP = 20;
@@ -388,7 +388,10 @@ export default function WatchlistDetailScreen() {
           paddingRight: insets.right,
         }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          <PullRefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+          />
         }
         renderItem={grid.renderItem}
         ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}

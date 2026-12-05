@@ -6,7 +6,7 @@ import { useNavigation } from "expo-router";
 import { useAtom } from "jotai";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
@@ -24,6 +24,7 @@ import {
   type PlaylistSortOrder,
   PlaylistSortSheet,
 } from "@/features/music/PlaylistSortSheet";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;
@@ -156,7 +157,7 @@ export default function PlaylistsScreen() {
           paddingHorizontal: 16,
         }}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={false}
             onRefresh={() => {
               refetch();

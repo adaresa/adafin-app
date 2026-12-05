@@ -3,7 +3,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, RefreshControl, TouchableOpacity, View } from "react-native";
+import { Platform, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
@@ -15,6 +15,7 @@ import {
   useStreamystatsEnabled,
   useWatchlistsQuery,
 } from "@/hooks/useWatchlists";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { userAtom } from "@/providers/JellyfinProvider";
 import type { StreamystatsWatchlist } from "@/utils/streamystats/types";
 
@@ -275,7 +276,7 @@ export default function WatchlistsScreen() {
         paddingRight: insets.right,
       }}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        <PullRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
       }
       renderItem={({ item }) => {
         if (item.type === "header") {

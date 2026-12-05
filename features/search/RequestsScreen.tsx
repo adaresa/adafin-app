@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
-  RefreshControl,
   StyleSheet,
   View,
 } from "react-native";
@@ -15,6 +14,7 @@ import { layout } from "@/design/space";
 import type { MediaRequest } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { RequestRow } from "./RequestRow";
 import { ResultSeparator } from "./ResultRow";
 import { useRequestSheet } from "./useRequestSheet";
@@ -75,7 +75,7 @@ export function RequestsScreen() {
           rows.length === 0 && styles.grow,
         ]}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
             tintColor={tide.text2}

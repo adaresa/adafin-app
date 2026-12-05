@@ -1,0 +1,23 @@
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'expo.modules.pullrefresh'
+version = '1.0.0'
+
+expoModule {
+  canBePublished false
+}
+
+android {
+  namespace "expo.modules.pullrefresh"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // NativeGestureUtil, to cancel React Native's touch when the pull takes the gesture.
+  implementation 'com.facebook.react:react-android'
+
+  testImplementation 'junit:junit:4.13.2'
+}
