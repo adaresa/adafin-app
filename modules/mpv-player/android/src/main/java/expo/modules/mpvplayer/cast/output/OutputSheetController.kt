@@ -21,10 +21,7 @@ data class OutputSheetEnvironment(
     val receiverPlaying: Boolean = false,
 )
 
-/**
- * The output sheet's behaviour, on the hub: discovery while it is open, the requests a tap makes, and
- * the slider held between a release and the receiver's echo. Main thread only, like the hub.
- */
+/** The output sheet's behaviour on the hub: discovery while open, tap requests, the slider until the echo. Main thread only. */
 class OutputSheetController(
     private val hub: RemoteTargetHub,
     private val schedule: (Long, () -> Unit) -> (() -> Unit),
@@ -42,7 +39,7 @@ class OutputSheetController(
     private var showingList = false
     private var dragged: Double? = null
     private var held: Double? = null
-    // The level the rest sent for a drag still under the finger: its release then asks nothing more.
+    // The level sent at rest during a drag: its release then asks nothing more.
     private var restSent: Double? = null
     private var discoveryPaused = false
     private var requestedId: String? = null
@@ -83,7 +80,7 @@ class OutputSheetController(
         removeListener?.invoke()
         removeListener = null
         hub.stopDiscovery(RemoteTargetHub.SHEET_DISCOVERY)
-        // The sheet showed the last failure while it was open: the next opening starts clean.
+        // The sheet showed the last failure: the next opening starts clean.
         hub.clearFailure()
         discoveryPaused = false
         showingList = false
@@ -94,10 +91,7 @@ class OutputSheetController(
         panelOn = null
     }
 
-    /**
-     * The app is out of sight: an active scan costs battery, so the sheet's discovery waits for it to come back.
-     * Android only: the iOS SDK suspends its discovery in the background itself.
-     */
+    /** An active scan costs battery: discovery waits for the app to come back. The iOS SDK does this itself. */
     fun pauseDiscovery() {
         if (!open || discoveryPaused) return
         discoveryPaused = true
@@ -113,7 +107,7 @@ class OutputSheetController(
     fun tap(row: OutputRow) {
         when (row) {
             is OutputRow.Device -> connect(row.id)
-            // Playback comes back to this phone: the target stops (the hand-off at the position comes with B4).
+            // Playback comes back to this phone: the target stops.
             is OutputRow.ThisDevice -> {
                 if (hub.snapshot.phase != TargetPhase.NONE) hub.disconnect(stopPlayback = true)
                 onOutput?.invoke(OutputSheetOutput.DISMISS)
@@ -142,7 +136,7 @@ class OutputSheetController(
     fun dragVolume(level: Double) {
         dragged = level.coerceIn(0.0, 1.0)
         restSent = null
-        // A release that never comes must not leave the level unsent: a slider left still counts as released.
+        // A slider left still counts as released, should the release never come.
         cancelRest?.invoke()
         cancelRest = schedule(RemoteTargetConstants.VOLUME_DRAG_REST_MS) {
             cancelRest = null
@@ -176,10 +170,7 @@ class OutputSheetController(
 
     fun toggleMute() = hub.setMuted(!hub.snapshot.muted)
 
-    /**
-     * The one end action: it closes the receiver app, as the end of a session this phone launched does anyway, and
-     * the sheet, as the Cast SDK's dialog does.
-     */
+    /** Closes the receiver app and the sheet, as the Cast SDK's dialog does. */
     fun stop() {
         requestedId = null
         hub.disconnect(stopPlayback = true)
@@ -196,8 +187,7 @@ class OutputSheetController(
             cancelSettle?.invoke()
             cancelSettle = null
         }
-        // The asked receiver took the session, or refused it: the state says so from now on. The receiver a switch
-        // leaves is the target until its session ends, which takes nothing.
+        // Taken or refused, the state says so from now on; a switch's old receiver stays the target until its end.
         val asked = requestedId
         val took = snapshot.target?.id == asked && (snapshot.phase == TargetPhase.CONNECTING || snapshot.phase == TargetPhase.CONNECTED)
         if (asked != null && (took || snapshot.failedTarget?.id == asked)) requestedId = null
@@ -214,17 +204,15 @@ class OutputSheetController(
 
     private fun connect(deviceId: String) {
         val holder = hub.snapshot.target
-        // The receiver already there, which discovery may have lost: back to its panel. During a switch the sheet
-        // asked for, it is a request like another's.
+        // The receiver already there, perhaps lost by discovery: back to its panel, unless a switch is on its way.
         if (holder?.id == deviceId && requestedId == null) {
             hub.connect(deviceId)
             showingList = false
             publish()
             return
         }
-        // Over a session the hub waits for its end: the row shows the request meanwhile, and the list stays until the
-        // asked receiver is connected. Set before the request, as a port can refuse inside it; a refused request
-        // leaves a switch on its way as it was.
+        // Over a session the row shows the request and the list stays until connected. Set first: a port can
+        // refuse inside the request.
         val requested = requestedId
         val panel = panelOn
         requestedId = deviceId.takeIf { holder != null }

@@ -16,10 +16,8 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
 
-// The device proof of the Cast engine, in debug builds only (e2e/suites/cast/README.md, "Cast engine
-// probe"): armed by a broadcast, it waits for the first PlayNow JS sends, binds an engine to that
-// session and drives each face of it on the TV, while logcat shows what the receiver did. Nothing it
-// logs carries a message: the access token rides on every one.
+// Debug builds only (e2e/suites/cast/README.md, "Cast engine probe"): binds an engine to the session of the
+// first PlayNow JS sends and drives each face of it on the TV. It never logs a message: each carries the token.
 
 /** The steps, each at its offset from the first playing of the item. */
 internal class CastEngineProbeScript(
@@ -52,8 +50,7 @@ internal class CastEngineProbeScript(
                 engine.setTargetVolume(it - VOLUME_STEP)
             }
             "volume-back" -> volumeBefore?.let(engine::setTargetVolume)
-            // The same track: the receiver reloads for any audio change, under a new play session. A direct
-            // stream of a FLAC track reports none, and track -1 stops the receiver on a playback error.
+            // The same track: the receiver reloads for any audio change. Track -1 stops it on a playback error.
             "audio-reload" -> engine.getCurrentAudioTrack().takeIf { it >= 0 }?.let(engine::setAudioTrack)
                 ?: log("audio-reload skipped, no audio track known")
             "subtitles-off" -> engine.disableSubtitles()
@@ -63,9 +60,8 @@ internal class CastEngineProbeScript(
         }
     }
 
-    // A quality change as the engine applies it: the item again where it is, with its source and tracks,
-    // under a lower cap. The probe's engine never loaded, so it has no queue and the receiver keeps that
-    // item alone: next goes before it, while the receiver still has the queue JS cast.
+    // A quality change: the item again under a lower cap. The probe's engine has no queue, so the receiver
+    // then keeps that item alone: next goes first.
     private fun reloadCapped() = engine.reloadCurrentItem(server.copy(maxBitrate = CAPPED_BITRATE))
 
     companion object {
@@ -80,11 +76,7 @@ internal class CastEngineProbeScript(
     }
 }
 
-/**
- * Arms on the hub: the first PlayNow JS sends names the server and the item, an engine binds to the
- * session, and the script starts at the first playing of that item. One run per arming, which the
- * detach step or a lost binding ends.
- */
+/** One run per arming: the script starts at the first playing of the item, and ends at detach or a lost binding. */
 internal class CastEngineProbe(
     private val hub: ReceiverChannelHub,
     private val makeEngine: (ReceiverServer) -> CastEngine?,
@@ -142,9 +134,7 @@ internal class CastEngineProbe(
         engine.delegate = this
         engine.bindingListener = this
         script = CastEngineProbeScript(engine, server, schedule, log)
-        // An item the receiver never plays (a PlaybackInfo error, a TV that cannot reach the server)
-        // gets as long as a load, or the probe stays armed until the session ends. Set before the start:
-        // a status handed over inside it can start the script, whose end then replaces this wait.
+        // An item never played gets as long as a load. Set before the start, which can start the script.
         cancelEnd = schedule(CastEngineConstants.LOAD_TIMEOUT_MS) {
             log("item never played")
             disarm()
@@ -237,7 +227,7 @@ internal class CastEngineProbe(
         private val DETACH_AT_MS = CastEngineProbeScript.STEPS.first { it.second == "detach" }.first
         private var current: CastEngineProbe? = null
 
-        /** One probe at a time on the app's hub: a broadcast while one runs does nothing. */
+        /** One probe at a time: a broadcast while one runs does nothing. */
         @MainThread
         fun arm(context: Context) {
             if (current?.isActive == true) {

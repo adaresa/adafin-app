@@ -7,9 +7,8 @@ interface RemoteTargetListener {
 }
 
 /**
- * Where playback goes, for the whole process: the module publishes it to JS, and native callers (the
- * debug probe) read and drive it without JS in between. The hub reaches the receivers through one
- * port at a time. Main thread only; [snapshot] and [devices] can be read from any thread.
+ * Where playback goes, for the whole process: the module publishes it to JS, native callers (the debug
+ * probe) drive it directly. One port at a time. Main thread only; [snapshot] and [devices] read anywhere.
  */
 class RemoteTargetHub {
     private var machine = RemoteTargetMachine()
@@ -27,15 +26,13 @@ class RemoteTargetHub {
         private set
 
     /**
-     * True after a disconnect that asked to keep the receiver playing, until a connection after its end; the module
-     * marks the end it brings. The receiver keeps playing only when this session joined it: the session that
-     * launched the receiver app stops it at its end whatever it asks, on both SDKs (bench, 04/11).
+     * After a disconnect that asked to keep the receiver playing, until a later connection; the module marks
+     * that end. Only a joined session leaves it playing: the launching one stops it whatever it asks.
      */
     @Volatile
     var disconnectedWithoutStop = false
         private set
-    // The receiver that disconnect left, until its end comes: a connection back to it meanwhile leaves the mark to
-    // that end, since the receiver may still play the session it ends; one to another receiver ends it with a stop.
+    // The receiver that disconnect left, until its end: connecting back to it meanwhile keeps the mark.
     private var endWithoutStopFrom: String? = null
 
     var log: (String) -> Unit = {}
@@ -45,16 +42,15 @@ class RemoteTargetHub {
         if (port === this.port) return
         this.port?.stop()
         this.port = port
-        // A target the old port reported means nothing to the new one.
         machine = RemoteTargetMachine()
         publish()
         updateDevices(emptyList())
-        // The devices come from discovery, as before the hub: a port lists none until it is asked to look.
+        // A port lists no devices until asked to discover.
         port.start(eventsFor(port))
         if (discoveryOwners.isNotEmpty()) port.startDiscovery()
     }
 
-    /** A new listener hears changes from now on; it reads [snapshot] and [devices] for the present. */
+    /** Hears changes from now on; [snapshot] and [devices] give the present. */
     fun addListener(listener: RemoteTargetListener): () -> Unit {
         listeners += listener
         return { listeners.remove(listener) }
@@ -74,13 +70,12 @@ class RemoteTargetHub {
         if (held && !machine.isSwitching) return true
         // Announced before the port is asked: its first event can come back inside connect.
         if (machine.connectRequested(device)) publish()
-        // While another device is connected, the port ends that session before this one starts: the
-        // Android SDK does it on route selection, the iOS port asks for it.
+        // The port ends another device's session first (the Android SDK on route selection).
         port.connect(device)
         return true
     }
 
-    /** The state follows the port's events, ending then ended, not this call. */
+    /** The state follows the port's events, not this call. */
     fun disconnect(stopPlayback: Boolean) {
         disconnectedWithoutStop = !stopPlayback
         endWithoutStopFrom = if (stopPlayback) null else snapshot.target?.id
@@ -88,7 +83,7 @@ class RemoteTargetHub {
         port?.disconnect(stopPlayback)
     }
 
-    /** Bounded to 0..1, and only for a connected receiver: the state follows what the SDK reports back. */
+    /** Only for a connected receiver; the state follows what the SDK reports back. */
     fun setVolume(level: Double) {
         if (snapshot.phase != TargetPhase.CONNECTED) return
         port?.setVolume(level.coerceIn(0.0, 1.0))
@@ -112,7 +107,7 @@ class RemoteTargetHub {
         if (discoveryOwners.remove(owner) && discoveryOwners.isEmpty()) port?.stopDiscovery()
     }
 
-    // Each port gets its own events: one replaced, or stopped late, is no longer heard.
+    // Per port, so a replaced or late-stopped one is no longer heard.
     private fun eventsFor(port: TargetPort) = object : TargetPortEvents {
         override fun sessionEvent(event: String, device: TargetDevice?, error: String?) =
             sessionEvent(event, device, error, null)
@@ -121,8 +116,7 @@ class RemoteTargetHub {
             if (this@RemoteTargetHub.port !== port) return
             // The sheet reads a cause by its family; the SDK's own text is for the log.
             if (error != null) log("Cast session $event: $error")
-            // A session the SDK starts on its own, from its dialog, is a new connection too; a session the SDK
-            // kept, or one that came back, is no end of that disconnect any more.
+            // A session started from the SDK's dialog, kept or come back ends that disconnect's mark.
             if (event == "starting" || event == "endRefused" || event == "resumed") {
                 disconnectedWithoutStop = false
                 endWithoutStopFrom = null
@@ -159,13 +153,9 @@ class RemoteTargetHub {
     companion object {
         val shared = RemoteTargetHub()
 
-        /** The app's own request: the module, for JS and its foreground pauses. */
+        // Discovery owners: the module (for JS), the debug probe, the open output sheet.
         const val APP_DISCOVERY = "app"
-
-        /** The debug probe's. */
         const val PROBE_DISCOVERY = "probe"
-
-        /** The output sheet's, while it is open. */
         const val SHEET_DISCOVERY = "sheet"
     }
 }

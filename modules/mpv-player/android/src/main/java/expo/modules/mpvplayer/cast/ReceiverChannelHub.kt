@@ -4,10 +4,10 @@ package expo.modules.mpvplayer.cast
 interface ReceiverBusListener {
     fun onMessage(raw: String)
 
-    /** The namespace is registered on a session: after a resume, the receiver may need speaking to again. */
+    /** Registered on a session: after a resume the receiver may need speaking to again. */
     fun onReady(sessionId: String) {}
 
-    /** The session went away, suspended (it may come back) or ended. */
+    /** Suspended (it may come back) or ended. */
     fun onLost(sessionId: String?, ended: Boolean) {}
 }
 
@@ -27,10 +27,8 @@ interface ReceiverChannelPort {
 }
 
 /**
- * The SDK takes one message callback per namespace and per session, while the JS relay of CastModule
- * and the native Cast engine both listen to the receiver: the hub makes that one registration and
- * hands every message to all of them. It follows the session through suspends, resumes and ends,
- * and runs on the main thread only.
+ * The SDK takes one callback per namespace and session, while JS and the native Cast engine both listen:
+ * the hub makes that registration and fans messages out, across suspends, resumes and ends. Main thread only.
  */
 class ReceiverChannelHub {
     /** Sees every message sent, before it goes; the debug probe arms on the first PlayNow. */
@@ -44,8 +42,7 @@ class ReceiverChannelHub {
     private var port: ReceiverChannelPort? = null
     private var lastSessionId: String? = null
 
-    // Bumped on every attach and detach: a callback registered on an earlier port, or on the same
-    // port before a resume, still holds the old value and its messages are dropped.
+    // Bumped on every attach and detach: an older callback's messages are dropped.
     private var generation = 0
 
     fun attach(port: ReceiverChannelPort) {
@@ -112,8 +109,7 @@ class ReceiverChannelHub {
         subscribers[namespace]?.toList()?.forEach { it.onMessage(raw) }
     }
 
-    // The SDK drops the channel callbacks of a session that goes away, so there is nothing to
-    // unregister: only what the hub knew is forgotten.
+    // The SDK drops a gone session's callbacks: nothing to unregister.
     private fun detach(ended: Boolean) {
         val sessionId = port?.sessionId ?: lastSessionId
         port = null

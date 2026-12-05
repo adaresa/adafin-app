@@ -14,10 +14,8 @@ import com.google.android.gms.common.images.WebImage
 import expo.modules.mpvplayer.R
 
 /**
- * Read by the Cast SDK through the manifest meta-data at first use. The receiver id comes
- * from the string resource the app's config plugin writes. The notification keeps the SDK's
- * controls and the expanded controls stay the SDK's, until the native chrome gets its remote
- * mode; the receiver is stopped with the session, so a stop from the phone also clears the TV.
+ * Read by the SDK through the manifest at first use; the receiver id is the config plugin's string
+ * resource. The receiver stops with the session, so a stop from the phone clears the TV.
  */
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions {
@@ -46,10 +44,7 @@ class CastOptionsProvider : OptionsProvider {
 
     override fun getAdditionalSessionProviders(context: Context): List<SessionProvider>? = null
 
-    /**
-     * The receiver sends one artwork per item; the SDK asks for one per surface, through the hints call (the
-     * type-only one is deprecated).
-     */
+    /** The receiver sends one artwork per item; the SDK asks per surface (the type-only call is deprecated). */
     internal class FirstImagePicker : ImagePicker() {
         override fun onPickImage(metadata: MediaMetadata?, hints: ImageHints): WebImage? =
             metadata?.images?.firstOrNull()

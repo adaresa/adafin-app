@@ -14,13 +14,9 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 
 /**
- * The media playback foreground service that keeps a video player audible
- * with the screen off. It holds no player itself: the [MediaPlaybackController]
- * of the current player owns the session and builds the notification, and this
- * service only puts that notification in the foreground.
- *
- * Started from [MediaPlaybackController.start] (a play request, so the app is
- * visible and allowed to start it) and stopped when that controller releases.
+ * The media playback foreground service that keeps a video player audible with the screen off. The
+ * current player's [MediaPlaybackController] owns the session and the notification; this only puts it
+ * in the foreground, from that controller's start to its release.
  */
 class PlaybackService : Service() {
 
@@ -38,15 +34,12 @@ class PlaybackService : Service() {
 
         @Volatile private var owner: MediaPlaybackController? = null
         @Volatile private var running = false
-        // A start sent but not answered yet: stopping the service now would
-        // kill the process, so onStartCommand answers it and stops instead.
+        // A start not answered yet: stopping now would kill the process, so onStartCommand answers and stops.
         @Volatile private var startPending = false
 
         fun attach(context: Context, controller: MediaPlaybackController) {
             owner = controller
-            // Already in the foreground (a player handing over to the next
-            // one, possibly with the screen off): take over its notification.
-            // Starting it again from the background would be refused.
+            // A handover, maybe with the screen off: take over the notification; a background start is refused.
             if (running) {
                 refresh(context, controller)
                 return
@@ -57,18 +50,12 @@ class PlaybackService : Service() {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 startPending = false
-                // ForegroundServiceStartNotAllowedException: the app is not
-                // visible. Playback still works on screen, only the
-                // background protection is missing.
+                // Not visible (ForegroundServiceStartNotAllowedException): only the background protection is lost.
                 Log.w(TAG, "Could not start the playback service: ${e.message}")
             }
         }
 
-        /**
-         * Starts the service for [controller] if it should be running and is
-         * not: an earlier start refused in the background. Never takes the
-         * service from another player.
-         */
+        /** Retries a start refused in the background; never takes the service from another player. */
         fun ensureStarted(context: Context, controller: MediaPlaybackController) {
             if (running || startPending) return
             if (owner != null && owner !== controller) return
@@ -86,11 +73,9 @@ class PlaybackService : Service() {
         }
 
         fun detach(context: Context, controller: MediaPlaybackController) {
-            // A newer player already took over: leave its service alone.
             if (owner !== controller) return
             owner = null
-            // The next owner must start the service again rather than post to
-            // one that is going away.
+            // The next owner starts it again rather than post to one going away.
             running = false
             if (startPending) return
             context.stopService(Intent(context, PlaybackService::class.java))
@@ -121,8 +106,7 @@ class PlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startPending = false
         val controller = owner
-        // Answer every start with startForeground() before anything else, even
-        // when about to stop: a start left unanswered kills the process.
+        // startForeground() first, even when about to stop: an unanswered start kills the process.
         val notification = controller?.buildNotification(this) ?: placeholderNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -145,10 +129,8 @@ class PlaybackService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         owner?.onTaskRemoved()
-        // Nothing may post to a service on its way out: a refresh landing
-        // before onDestroy re-posted the media notification as a plain one
-        // nothing cancelled. A start not answered yet is answered, then
-        // stopped, in onStartCommand: stopping it here kills the process.
+        // Nothing may post to a service on its way out: a refresh would leave a plain notification
+        // nothing cancels. An unanswered start is stopped in onStartCommand instead.
         running = false
         if (!startPending) stopSelf()
         super.onTaskRemoved(rootIntent)

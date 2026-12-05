@@ -1,10 +1,6 @@
 package expo.modules.mpvplayer.cast
 
-/**
- * CSS colours as React Native hands them over (`#RGB`, `#RRGGBB`, `#RRGGBBAA`, `transparent`),
- * to the ARGB int Android drawables take. Color.parseColor rejects the short form and reads
- * eight digits as AARRGGBB, so the parsing is done here, the way the iOS button does it.
- */
+/** React Native's CSS colours to ARGB: Color.parseColor rejects `#RGB` and reads eight digits as AARRGGBB. */
 object CastColors {
     fun parseCssColor(value: String): Int? {
         val trimmed = value.trim()

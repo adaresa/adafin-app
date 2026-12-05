@@ -13,19 +13,14 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.roundToLong
 
-/**
- * What the performance trace (utils/perf/trace.ts) cannot read from
- * JavaScript: how long ago the process started, its memory, and display
- * frames. Only a build with the trace turned on calls it.
- */
+/** What utils/perf/trace.ts cannot read from JS: the process's age, its memory, and display frames. */
 class PerfProbeModule : Module() {
   private val frames = FrameCounter()
 
   override fun definition() = ModuleDefinition {
     Name("PerfProbe")
 
-    // From when the launch was requested (Android 13+), else from when the
-    // process was forked: the closer each version offers to the user's tap.
+    // From the launch request (Android 13+), else from the fork: the closest to the tap each offers.
     Function("msSinceProcessStart") {
       val start =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -68,11 +63,8 @@ class PerfProbeModule : Module() {
 }
 
 /**
- * Counts frames with Choreographer. A frame that comes later than one
- * interval means the main thread missed frames; each interval it skipped
- * counts as one dropped frame. The interval is the one frames actually arrive
- * at (their median gap): a 120 Hz panel can run the app at 60 Hz while the
- * display reports 120. Only touched on the main thread.
+ * Choreographer frames: each skipped interval counts as one dropped frame. The interval is the median
+ * gap, as a 120 Hz panel can run the app at 60. Main thread only.
  */
 private class FrameCounter : Choreographer.FrameCallback {
   private var running = false

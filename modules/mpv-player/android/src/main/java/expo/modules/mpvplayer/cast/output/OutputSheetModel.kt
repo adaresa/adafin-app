@@ -9,8 +9,8 @@ import expo.modules.mpvplayer.cast.target.TargetDevice
 import expo.modules.mpvplayer.cast.target.TargetPhase
 import java.text.Collator
 
-// The output sheet as a value: what it shows follows from the target state and from the screen that
-// opened it, so both platforms draw the same sheet and the tests read it without a UI.
+// The output sheet as a value of the target state and the opening screen: both platforms draw the same
+// sheet, and tests read it without a UI.
 
 /** Whether discovery can run: Android needs Play Services; iOS always can. */
 enum class PlayServicesStatus { AVAILABLE, MISSING, UPDATE_REQUIRED }
@@ -28,9 +28,7 @@ data class OutputSheetInput(
     val playServices: PlayServicesStatus,
     val airPlay: AirPlayInput?,
     val thisDevice: ThisDeviceKind,
-    /** What plays on this device, null when nothing does. */
     val playingHere: String?,
-    /** What the receiver plays, null when it plays nothing or names nothing. */
     val receiverTitle: String?,
     /** Something plays on the receiver, with a title or without. */
     val receiverPlaying: Boolean = false,
@@ -38,7 +36,7 @@ data class OutputSheetInput(
     val showingList: Boolean,
     /** The level under the finger, or the one sent until the receiver echoes it. */
     val draggedVolume: Double?,
-    /** The receiver tapped while another holds the session: the hub starts it once that session ends. */
+    /** Tapped while another holds the session: the hub starts it once that session ends. */
     val requestedId: String? = null,
 )
 
@@ -79,27 +77,18 @@ sealed interface OutputSheetState {
 
     data class Connected(
         val target: RemoteTarget,
-        /** From discovery's record of the target: a speaker has none. */
+        /** A speaker has none. */
         val videoOut: Boolean,
         val volume: Double?,
         val muted: Boolean,
-        /** The receiver has a level to set: the volume row is drawn. */
         val showsVolume: Boolean,
-        /** The row takes a change: not while the session reconnects, as the hub sends none until it is back. */
+        /** Not while the session reconnects: the hub sends nothing until it is back. */
         val canSetVolume: Boolean,
-        /**
-         * Android mutes the playing stream, as muting the device through the session would stop it following the
-         * receiver: none while the receiver plays nothing, nor over a mute set on the device itself, which the
-         * stream's cannot lift.
-         */
+        /** Android mutes the playing stream: not while nothing plays, nor over a mute set on the device. */
         val canMute: Boolean,
         val reconnecting: Boolean,
         val receiverTitle: String?,
-        /**
-         * The receiver plays something: the end action reads "Stop playback" and the remote is offered.
-         * Otherwise it reads "Disconnect"; both close the receiver app, which the session that launched
-         * it does at its end whatever it asks.
-         */
+        /** "Stop playback" and the remote, else "Disconnect"; both close the receiver app. */
         val canStop: Boolean,
     ) : OutputSheetState
 }
@@ -108,18 +97,17 @@ enum class OutputLayout { SHEET, POPOVER }
 
 fun outputLayout(widthDp: Int) = if (widthDp >= RemoteTargetConstants.REGULAR_WIDTH_DP) OutputLayout.POPOVER else OutputLayout.SHEET
 
-/** The popover's height cap: the window less a margin at each edge, so that a long list scrolls inside it. */
+/** The window less a margin at each edge, so a long list scrolls inside the popover. */
 fun popoverMaxHeightDp(windowHeightDp: Int) = (windowHeightDp - 2 * RemoteTargetConstants.POPOVER_MARGIN_DP).coerceAtLeast(0)
 
 /**
- * The receiver's media status as the sheet reads it. A suspended session loses its media client until it resumes,
- * and the resumed client reports nothing until the receiver sends: the last status heard stands in meanwhile, so the
- * panel keeps what the receiver plays. Main thread only, like the module that holds it.
+ * The last media status heard, standing in while a suspended session has no media client and a resumed
+ * one has reported nothing yet. Main thread only.
  */
 class LastHeardStatus<T : Any> {
     private var held: T? = null
 
-    /** The session is suspended with this last status; none keeps the one an earlier suspension held. */
+    /** None keeps what an earlier suspension held. */
     fun hold(last: T?) {
         held = last ?: held
     }
@@ -132,12 +120,11 @@ class LastHeardStatus<T : Any> {
     }
 }
 
-// CastStatusCodes, from the play-services-cast reference. 2155 is not documented: the SDK ends a session
-// with it on a network loss, and on a switch, which the machine never shows as a failure (bench, 04/11).
+// CastStatusCodes. 2155, undocumented, ends a session on a network loss and on a switch (never shown as a failure).
 private val NETWORK_CODES = setOf(7, 15, 2016, 2155)
 private val RECEIVER_CODES = setOf(2004, 2005)
 
-/** The family of a failure, for the line under its row: the port's refusals by message, the SDK's by code. */
+/** The port's refusals by message, the SDK's by code. */
 fun failureCause(error: String?, code: Int?): FailureCause =
     when {
         error == GoogleCastTargetPort.RECEIVER_GONE || error == FakeCastDevices.NOT_ON_THE_BENCH -> FailureCause.DeviceGone
@@ -150,7 +137,7 @@ fun failureCause(error: String?, code: Int?): FailureCause =
 fun outputSheetState(input: OutputSheetInput): OutputSheetState {
     val snapshot = input.snapshot
     val target = snapshot.target
-    // A suspended session stays the receiver's while the SDK reaches it again: its panel reads Reconnecting.
+    // A suspended session keeps its panel, reading Reconnecting.
     val held =
         snapshot.phase == TargetPhase.CONNECTED || (snapshot.phase == TargetPhase.CONNECTING && snapshot.reconnecting)
     if (held && target != null && !input.showingList) {

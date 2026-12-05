@@ -1,12 +1,8 @@
 package expo.modules.mpvplayer.playback
 
 /**
- * What a player exposes to [MediaPlaybackController]: its state for the
- * media session and notification, and the commands that come back from the
- * lock screen, the notification, headphones and audio focus.
- *
- * Both Android players implement it: the embedded JS-route MpvPlayerView and
- * the fully native player (through PlayerViewModel).
+ * A player's state for the media session and notification, and the commands coming back from them,
+ * headphones and audio focus. MpvPlayerView and the native player (PlayerViewModel) implement it.
  */
 interface MediaPlaybackTarget {
     val isPlaying: Boolean
@@ -16,24 +12,14 @@ interface MediaPlaybackTarget {
     val playbackSpeed: Double
     val nowPlaying: NowPlayingInfo?
 
-    /**
-     * A network stream also needs the Wi-Fi radio kept awake while the screen
-     * is off; a downloaded file only needs the CPU.
-     */
+    /** A network stream also keeps the Wi-Fi radio awake; a downloaded file only the CPU. */
     val isNetworkSource: Boolean
 
-    /**
-     * How far fast forward and rewind go from the session and notification: the
-     * user's skip settings where the player has them.
-     */
+    /** The user's skip settings, where the player has them. */
     val seekForwardSeconds: Double get() = 30.0
     val seekBackSeconds: Double get() = 10.0
 
-    /**
-     * A live stream cannot be sought: no seek, fast forward, rewind or restart
-     * is offered for it, so a headset cannot jump past the live edge or back
-     * to the start of the stream.
-     */
+    /** False for a live stream: no seek, fast forward, rewind or restart is offered. */
     val canSeek: Boolean get() = true
 
     val canSkipToNext: Boolean get() = false
@@ -44,16 +30,10 @@ interface MediaPlaybackTarget {
     fun play()
     fun pause()
 
-    /**
-     * Pause for something the user did not press: headphones unplugged,
-     * another app took audio focus. Defaults to [pause].
-     */
+    /** A pause the user did not press: headphones unplugged, audio focus lost. */
     fun pauseForInterruption() = pause()
 
-    /**
-     * Pause because a play could not get the audio focus: a call holds it.
-     * Defaults to [pauseForInterruption].
-     */
+    /** A play refused the audio focus (a call holds it). */
     fun pauseForRefusedFocus() = pauseForInterruption()
 
     fun seekTo(seconds: Double)
@@ -65,7 +45,7 @@ interface MediaPlaybackTarget {
     /** Lower the volume for a transient duck; null restores it. */
     fun duck(percent: Int?) {}
 
-    /** The user swiped the app away from recents. Defaults to [pause]. */
+    /** The user swiped the app away from recents. */
     fun onTaskRemoved() = pause()
 }
 

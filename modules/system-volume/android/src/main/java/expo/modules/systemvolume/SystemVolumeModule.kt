@@ -20,20 +20,13 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.roundToInt
 
-/**
- * Undocumented but stable since API 1, and the only broadcast that fires for a
- * hardware volume key press. The framework declares it as a protected system
- * broadcast, which is why RECEIVER_NOT_EXPORTED is the correct flag on API 33+.
- */
+/** Undocumented but stable since API 1, the only broadcast for a volume key; protected, so RECEIVER_NOT_EXPORTED. */
 private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
 private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
 private const val TAG = "SystemVolume"
 
-/**
- * The device's media volume, for Android and Android TV: read, follow, set, and
- * keep the system volume panel away while the app shows its own slider.
- */
+/** The media volume: read, follow, set, and the system panel kept away while the app shows its slider. */
 class SystemVolumeModule : Module() {
   private val context: Context
     get() = requireNotNull(appContext.reactContext)
@@ -58,8 +51,7 @@ class SystemVolumeModule : Module() {
     // Off the JS thread: each AudioManager read is a binder call.
     AsyncFunction("getVolumeAsync") { currentVolume() }
 
-    // True on devices whose output volume the app cannot follow, typically a TV
-    // box wired to an AV receiver. Callers must then rely on the player mute.
+    // A TV box wired to an AV receiver, typically: callers then rely on the player mute.
     Function("isVolumeFixed") { audioManager.isVolumeFixed }
 
     // No system panel: the app shows its own slider wherever it sets the volume.
@@ -92,8 +84,7 @@ class SystemVolumeModule : Module() {
 
   private fun setVolume(volume: Double) {
     val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-    // Rounded, not truncated: a volume read back as index / max must land on
-    // the same index, and 7 / 15 * 15 truncates to 6.
+    // Rounded: 7 / 15 * 15 truncates to 6.
     val index = (volume.coerceIn(0.0, 1.0) * max).roundToInt()
     try {
       audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0)
@@ -142,8 +133,7 @@ class SystemVolumeModule : Module() {
     }
 
     if (observer == null) {
-      // Safety net: the broadcast above is not public API and some OEM builds
-      // skip it. Settings.System carries the volume rows on every build.
+      // Some OEM builds skip the broadcast; Settings.System carries the volume rows on every build.
       val next = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) = emitIfChanged()
       }
@@ -166,10 +156,8 @@ class SystemVolumeModule : Module() {
 }
 
 /**
- * Takes the volume keys while the app shows its own volume slider: they still
- * change the media volume, one step per press, without the system panel on top
- * of the player. Stays installed once there and passes everything through when
- * inactive, so a callback another library wraps around it is never cut off.
+ * The volume keys, one step per press, without the system panel while the app shows its slider. Stays
+ * installed and passes everything through when inactive, so a callback wrapped around it is never cut off.
  */
 private class VolumeKeyCallback(
   private val wrapped: Window.Callback,
@@ -188,8 +176,7 @@ private class VolumeKeyCallback(
       try {
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
       } catch (e: SecurityException) {
-        // As in setVolume: Do Not Disturb can refuse the change, and thrown
-        // from key dispatch it would crash the app.
+        // Do Not Disturb can refuse it; thrown from key dispatch it would crash the app.
         Log.w(TAG, "adjustStreamVolume refused", e)
       }
     }

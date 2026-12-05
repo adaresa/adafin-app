@@ -36,9 +36,8 @@ class BackgroundDownloaderModule : Module() {
 
   private val downloadManager = OkHttpDownloadManager()
 
-  /// Guards all mutable download state below. The module is entered from the JS thread (function
-  /// bodies) and from OkHttp dispatcher threads (download callbacks); the collections must never
-  /// be touched from two of them at once. Methods suffixed `Locked` assume the lock is held.
+  /// Guards the download state below, touched from the JS thread and OkHttp's dispatcher threads.
+  /// Methods suffixed `Locked` assume it is held.
   private val stateLock = Any()
   private val downloadTasks = mutableMapOf<Int, DownloadTaskInfo>()
   private val downloadQueue = mutableListOf<QueuedDownload>()
@@ -95,9 +94,7 @@ class BackgroundDownloaderModule : Module() {
       }
     }
 
-    // `metadata` carries the iOS Live Activity payload; here only `itemId` is used, echoed back in
-    // events so JS can correlate them without a taskId bookkeeping layer. The parameter must exist
-    // on both platforms regardless — JS always passes three arguments.
+    // `metadata` is iOS's Live Activity payload; here only `itemId`, echoed in events for JS to match on.
     AsyncFunction("startDownload") { urlString: String, destinationPath: String?, metadata: Map<String, Any?>?, headers: Map<String, String>?, promise: Promise ->
       try {
         val taskId = synchronized(stateLock) {
@@ -114,7 +111,6 @@ class BackgroundDownloaderModule : Module() {
         Log.d(TAG, "Enqueuing download: url=${redactCredentials(urlString)}")
 
         val taskId = synchronized(stateLock) {
-          // Add to queue
           val wasEmpty = downloadQueue.isEmpty()
           downloadQueue.add(
             QueuedDownload(
@@ -126,12 +122,10 @@ class BackgroundDownloaderModule : Module() {
           )
           Log.d(TAG, "Queue size: ${downloadQueue.size}")
 
-          // If queue was empty and no active downloads, start processing immediately
           if (wasEmpty && downloadTasks.isEmpty()) {
             processNextInQueueLocked()
           } else {
-            // Return placeholder taskId for queued items
-            -1
+            -1 // queued: no task id yet
           }
         }
         promise.resolve(taskId)
@@ -146,7 +140,6 @@ class BackgroundDownloaderModule : Module() {
 
       synchronized(stateLock) {
         downloadTasks.remove(taskId)
-        // Process next item in queue after cancellation
         processNextInQueueLocked()
         syncServiceLocked()
       }
@@ -154,7 +147,6 @@ class BackgroundDownloaderModule : Module() {
 
     Function("cancelQueuedDownload") { url: String ->
       synchronized(stateLock) {
-        // Remove from queue by URL
         downloadQueue.removeAll { queuedItem ->
           queuedItem.url == url
         }
@@ -174,8 +166,7 @@ class BackgroundDownloaderModule : Module() {
 
     AsyncFunction("getActiveDownloads") { promise: Promise ->
       try {
-        // Running and queued are snapshotted under one lock, so an item mid-transition
-        // (dequeued and started) can never be missing from both lists.
+        // One lock for both lists, so an item being dequeued and started is never missing from both.
         val downloads = synchronized(stateLock) {
           val running = downloadTasks.map { (taskId, taskInfo) ->
             val entry = mutableMapOf<String, Any>(
@@ -225,13 +216,11 @@ class BackgroundDownloaderModule : Module() {
       headers = headers
     )
 
-    // Start foreground service if not running
     startDownloadService()
     syncServiceLocked()
 
     Log.d(TAG, "Starting download: taskId=$taskId, url=${redactCredentials(urlString)}")
 
-    // Send started event
     val payload = mutableMapOf<String, Any>(
       "taskId" to taskId,
       "url" to urlString
@@ -239,7 +228,6 @@ class BackgroundDownloaderModule : Module() {
     itemId?.let { payload["itemId"] = it }
     sendEvent("onDownloadStarted", payload)
 
-    // Start the download with OkHttp
     downloadManager.startDownload(
       taskId = taskId,
       url = urlString,
@@ -260,19 +248,17 @@ class BackgroundDownloaderModule : Module() {
   }
 
   private fun processNextInQueueLocked(): Int {
-    // Check if queue has items
     if (downloadQueue.isEmpty()) {
       Log.d(TAG, "Queue is empty")
       return -1
     }
 
-    // Check if there are active downloads (one at a time)
+    // One at a time.
     if (downloadTasks.isNotEmpty()) {
       Log.d(TAG, "Active downloads in progress (${downloadTasks.size}), waiting...")
       return -1
     }
 
-    // Get next item from queue
     val next = downloadQueue.removeAt(0)
     Log.d(TAG, "Processing next in queue: ${redactCredentials(next.url)}")
 
@@ -280,7 +266,6 @@ class BackgroundDownloaderModule : Module() {
       startDownloadLocked(next.url, next.destinationPath, next.itemId, next.headers)
     } catch (e: Exception) {
       Log.e(TAG, "Error processing queue item: ${e.message}", e)
-      // Try to process next item
       processNextInQueueLocked()
     }
   }
@@ -296,7 +281,6 @@ class BackgroundDownloaderModule : Module() {
 
     val taskInfo = synchronized(stateLock) { downloadTasks[taskId] }
 
-    // Update notification
     if (taskInfo != null) {
       val progressPercent = (progress * 100).toInt()
       downloadService?.updateProgress("Downloading video", progressPercent)
@@ -316,10 +300,8 @@ class BackgroundDownloaderModule : Module() {
     val taskInfo = synchronized(stateLock) { downloadTasks[taskId] }
 
     if (taskInfo == null) {
-      // Only a cancel removes the task info of a running transfer, so this one finished while
-      // it was being cancelled: the last bytes were already read when the call was cancelled.
-      // JS has dropped its record and gets no event for a cancelled task, so nothing would ever
-      // remove the file.
+      // Finished while being cancelled (only a cancel removes a running task's info): JS dropped its
+      // record and hears nothing of a cancelled task, so nothing else would remove the file.
       Log.d(TAG, "Download completed after it was cancelled, removing file: taskId=$taskId")
       File(filePath).delete()
       return
@@ -337,7 +319,6 @@ class BackgroundDownloaderModule : Module() {
 
     synchronized(stateLock) {
       downloadTasks.remove(taskId)
-      // Process next item in queue
       processNextInQueueLocked()
       syncServiceLocked()
     }
@@ -357,7 +338,6 @@ class BackgroundDownloaderModule : Module() {
 
     synchronized(stateLock) {
       downloadTasks.remove(taskId)
-      // Process next item in queue even on error
       processNextInQueueLocked()
       syncServiceLocked()
     }

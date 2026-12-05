@@ -3,8 +3,7 @@ package expo.modules.mpvplayer.cast.engine
 import expo.modules.mpvplayer.cast.receiver.ReceiverLoadOutcome
 import org.json.JSONObject
 
-// What the Cast engine needs from the Cast SDK, in plain types: GoogleCastPorts.kt implements these
-// and the tests fake them, so the engine never touches an SDK type.
+// The Cast SDK in plain types: GoogleCastPorts.kt implements these, the tests fake them.
 
 /** One media status as the SDK reported it, with the names of CastMapping. */
 data class CastMediaSnapshot(
@@ -59,7 +58,6 @@ interface CastSessionSource {
     fun setListener(listener: CastSessionListener?)
 }
 
-/** How a load ended: settled by what the receiver reported, or never sent. */
 sealed interface CastLoadResult {
     data class Settled(val outcome: ReceiverLoadOutcome) : CastLoadResult
     data class NotSent(val error: String) : CastLoadResult

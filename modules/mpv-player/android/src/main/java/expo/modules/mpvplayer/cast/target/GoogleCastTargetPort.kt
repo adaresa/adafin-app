@@ -20,10 +20,7 @@ internal class CastRoute(val device: TargetDevice, val enabled: Boolean = true, 
 /** The SDK's current session when the port starts: connected, or still connecting. */
 internal class RunningSession(val device: TargetDevice?, val connected: Boolean)
 
-/**
- * The Cast SDK as the hub sees it. The SDK calls come in as functions so that a test can stand in
- * for MediaRouter and the session manager, and [of] wires the real ones. Main thread only.
- */
+/** The Cast SDK as the hub sees it, its calls as functions a test can stand in for; [of] wires the real ones. Main thread only. */
 internal class GoogleCastTargetPort(
     private val routes: () -> List<CastRoute>,
     private val runningSession: () -> RunningSession?,
@@ -31,31 +28,27 @@ internal class GoogleCastTargetPort(
     private val unselectRoute: () -> Unit,
     private val watchSessions: (((String, TargetDevice?, String?, Int?) -> Unit)?) -> Unit,
     private val watchRoutes: ((() -> Unit)?) -> Unit,
-    /** The main loop, for what has to wait until the SDK has finished the callback it is in. */
+    /** The main loop, for what must wait until the SDK's current callback is done. */
     private val schedule: (Long, () -> Unit) -> (() -> Unit),
     /** The current session's receiver volume and mute, null without a session. */
     private val sessionVolume: () -> Pair<Double, Boolean>?,
     private val setSessionVolume: (Double) -> Unit,
     private val setSessionMuted: (Boolean) -> Unit,
     private val watchVolume: (((Double, Boolean) -> Unit)?) -> Unit,
-    /** The current session's device muted itself, apart from its stream: another sender did it. False without one. */
+    /** The device itself is muted, apart from its stream (another sender did it). */
     private val deviceMuted: () -> Boolean,
 ) : TargetPort {
     private var events: TargetPortEvents? = null
     private var discovering = false
-    // The receiver a switch is taking the session from, until the SDK reports that session's end, and the
-    // one asked back meanwhile. Its route is selected on the main loop turn after that end: the SDK's
-    // cleanup of an ended session selects the default route when that session's route is selected at that
-    // moment, after the listeners have run, so a route selected before, or inside the callback, lost to it.
+    // The receiver a switch leaves, until its session ends, and the one asked back meanwhile: selected on
+    // the loop turn after that end, or the SDK's cleanup selects the default route over it.
     private var leaving: TargetDevice? = null
     private var afterLeaving: TargetDevice? = null
-    // A session ended before it was up, a launch or a suspended session reconnecting, which the hub was told ended at
-    // once. Ending it then reaches no receiver: a launch goes on and leaves the receiver app open on the TV (bench,
-    // 04/11), and a suspended session's stop never arrives, the TV goes on playing (bench, 05/11). The session is
-    // ended once it is up instead, which closes the app. Its events stay away from the hub until that end.
+    // A session ended before it was up (a launch, a resume), reported ended to the hub at once. Ending it then
+    // reaches no receiver, so it is ended once up; its events stay away from the hub until then.
     private var endedEarly: EndedEarly? = null
 
-    /** [stopWhenUp] is the stop asked, null once none is due: sent already, or another route ends the session. */
+    /** [stopWhenUp] is the stop asked, null once none is due. */
     private class EndedEarly(val device: TargetDevice, var stopWhenUp: Boolean?)
 
     override fun start(events: TargetPortEvents) {
@@ -63,13 +56,13 @@ internal class GoogleCastTargetPort(
         watchSessions { event, device, error, code ->
             if (!endedEarlyEvent(event, device)) {
                 this.events?.sessionEvent(event, device, error, code)
-                // A session's volume is the receiver's: read once it is up, then followed.
+                // The receiver's volume: read once up, then followed.
                 if (event == "started" || event == "resumed") reportVolume()
             }
             sessionChanged(event, device)
         }
         watchVolume { level, muted -> this.events?.volumeChanged(level, muted, deviceMuted()) }
-        // A session that was there before the port (a JS reload, the SDK's own reconnection at launch).
+        // A session from before the port (a JS reload, the SDK's reconnection at launch).
         runningSession()?.let { session ->
             events.sessionEvent(if (session.connected) "resumed" else "resuming", session.device, null)
             reportVolume()
@@ -111,8 +104,7 @@ internal class GoogleCastTargetPort(
 
     override fun connect(device: TargetDevice) {
         endedEarly?.takeIf { it.device.id == device.id }?.let { early ->
-            // Asked again before it was up, the session goes on and the hub follows it again; asked again while it is
-            // being ended, it is selected again once it has, as for a switch back.
+            // Before it was up the session goes on; while it is being ended, it is selected again after, as a switch back.
             if (early.stopWhenUp != null) endedEarly = null else leaving = early.device
         }
         if (device.id == leaving?.id) {
@@ -123,8 +115,7 @@ internal class GoogleCastTargetPort(
         select(device, from = runningSession()?.device?.takeIf { it.id != device.id })
     }
 
-    // [from] is the receiver a switch leaves: left only once this route can be selected, so a refused one leaves
-    // nothing behind for a Disconnect to take for a switch.
+    // [from] is the receiver a switch leaves, recorded only once this route can be selected.
     private fun select(device: TargetDevice, from: TargetDevice? = null) {
         val route = routes().firstOrNull { it.device.id == device.id }
         if (route == null) {
@@ -137,10 +128,9 @@ internal class GoogleCastTargetPort(
             return
         }
         from?.let { leaving = it }
-        // Another receiver's route ends a session ended early: no stop is due once it is selected, and that session's
-        // end still stays away from the hub. A refused route selects nothing, and the stop stays due.
+        // Another receiver's route ends the early-ended session itself: no stop is due.
         endedEarly?.takeIf { it.device.id != device.id }?.stopWhenUp = null
-        // The SDK's session manager follows the selected route: it ends a session on another one first.
+        // The session manager follows the route, ending a session on another one first.
         route.select()
     }
 
@@ -150,8 +140,7 @@ internal class GoogleCastTargetPort(
         // Not up: a launch, or a suspended session reconnecting.
         val notUp = session?.device?.takeIf { !session.connected }
         if (notUp != null) {
-            // A switch from it had the next receiver's route selected: let go, or the SDK starts that receiver once
-            // this session has ended, after the user left.
+            // A switch from it selected the next route: let go, or the SDK starts that receiver after the user left.
             if (leaving != null) unselectRoute()
             endedEarly = EndedEarly(notUp, stopPlayback)
             events?.sessionEvent("ended", notUp, null)
@@ -166,8 +155,7 @@ internal class GoogleCastTargetPort(
         events?.sessionEvent("ended", null, null)
     }
 
-    // Whether the event is the early-ended session's, which the hub no longer follows; once that session is up, it is
-    // ended with the stop asked.
+    // Whether the event is the early-ended session's; once it is up, it is ended with the stop asked.
     private fun endedEarlyEvent(event: String, device: TargetDevice?): Boolean {
         val early = endedEarly ?: return false
         if (device != null && device.id != early.device.id) return false
@@ -233,12 +221,9 @@ internal class GoogleCastTargetPort(
             var sessionListener: SessionManagerListener<CastSession>? = null
             var routerCallback: MediaRouter.Callback? = null
             var volumeRelay: ((Double, Boolean) -> Unit)? = null
-            // The session's own setters are not used: after CastSession.setVolume or setMute the session no longer
-            // follows the receiver, a level or a mute set elsewhere never reaches it (bench, 04/11). The level goes
-            // through the route, as the Cast dialog's slider does; the app mutes the stream, as the route has no mute.
-            // The SDK's own mute toggle, in its expanded controls, mutes the device instead (reference and bench, 05/11).
-            // MediaRouter selects a switch's next route before the old session has ended: the level goes to the
-            // route of the session's own receiver.
+            // Never CastSession.setVolume or setMute: the session stops following the receiver. The level goes
+            // through the route of the session's own receiver (a switch selects the next route early), and the
+            // app mutes the stream, the route having no mute.
             fun sessionCastRoute(): MediaRouter.RouteInfo? {
                 val selector = cast.mergedSelector ?: return null
                 // A route with no maximum stays: a fixed one still has to hide its level.
@@ -247,8 +232,7 @@ internal class GoogleCastTargetPort(
                     .map { CastDevice.getFromBundle(it.extras)?.deviceId to it }
                 return sessionRoute(sessions.currentCastSession?.castDevice?.deviceId, routes)
             }
-            // The route is variable from the session's start on a Chromecast, and fixed for good on a Google TV that
-            // leaves its sound to the TV (bench, 04/11).
+            // Variable from the session's start on a Chromecast, fixed for good on a Google TV whose sound the TV sets.
             fun levelOf(session: CastSession) =
                 reportedLevel(
                     session.volume,
@@ -258,8 +242,7 @@ internal class GoogleCastTargetPort(
             fun relayVolume() {
                 sessions.currentCastSession?.let(::levelOf)?.let { (level, muted) -> volumeRelay?.invoke(level, muted) }
             }
-            // The device's level and mute come through the session's Cast.Listener, the stream's mute through its
-            // media client: one of each per session.
+            // The device's level and mute come through Cast.Listener, the stream's mute through the media client.
             val volumeListener = object : Cast.Listener() {
                 override fun onVolumeChanged() = relayVolume()
             }
@@ -345,8 +328,7 @@ internal class GoogleCastTargetPort(
             )
         }
 
-        // The same event names and errors as the module's own listener, which onSessionEvent publishes; an
-        // error comes with the SDK's status code. [onUp] and [onGone] follow the session for its volume.
+        // The module listener's event names and errors, with the SDK's status code. [onUp] and [onGone] follow the volume.
         private fun sessionListener(
             report: (String, TargetDevice?, String?, Int?) -> Unit,
             endError: (Int) -> String?,
@@ -367,8 +349,7 @@ internal class GoogleCastTargetPort(
 
             override fun onSessionStartFailed(session: CastSession, error: Int) = failure("startFailed", session, error)
 
-            // A resume can come with another media client: the listeners go with the suspension and come back
-            // with the resume.
+            // A resume can bring another media client: the listeners go and come back with it.
             override fun onSessionSuspended(session: CastSession, reason: Int) {
                 onGone(session)
                 report("suspended", device(session.castDevice), null, null)

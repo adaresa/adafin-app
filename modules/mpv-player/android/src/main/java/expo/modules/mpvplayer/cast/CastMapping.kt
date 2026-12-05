@@ -7,10 +7,7 @@ import com.google.android.gms.cast.framework.CastReasonCodes
 import com.google.android.gms.cast.framework.CastState
 import com.google.android.gms.common.ConnectionResult
 
-/**
- * The SDK's integer codes as the names the JS side reads (see Cast.types.ts). Pure, so the
- * unit tests pin the vocabulary without a device.
- */
+/** The SDK's integer codes as the names JS reads (Cast.types.ts). */
 object CastMapping {
     fun castStateName(state: Int): String? = when (state) {
         CastState.NO_DEVICES_AVAILABLE -> "noDevicesAvailable"
@@ -47,10 +44,7 @@ object CastMapping {
         else -> "none"
     }
 
-    /**
-     * Something plays on the receiver, with a title or without. Not once it stopped: a stop from the TV keeps the
-     * idle media and its metadata, and the output sheet would offer to stop it again.
-     */
+    /** Not once it stopped: a stop from the TV keeps the idle media, and the sheet would offer to stop it again. */
     fun isPlaying(playerState: Int): Boolean = when (playerState) {
         MediaStatus.PLAYER_STATE_PLAYING,
         MediaStatus.PLAYER_STATE_PAUSED,
@@ -63,17 +57,12 @@ object CastMapping {
     /** The title of what the receiver plays, none once it stopped. */
     fun playingTitle(playerState: Int, title: String?): String? = if (isPlaying(playerState)) title else null
 
-    /**
-     * A subtitle change goes over the bus only when the media carries text tracks; without any, the
-     * receiver has to reload the stream to burn the subtitles in.
-     */
+    /** Without text tracks the receiver reloads the stream to burn a subtitle in. */
     fun hasTextTracks(trackTypes: List<Int>): Boolean = trackTypes.any { it == MediaTrack.TYPE_TEXT }
 
     /**
-     * Null only when casting was stopped from this phone, which also closes the receiver app;
-     * any other end may leave the TV playing and the stop reporter checks. The SDK reports that
-     * stop as success or under a status code of its own (2154 on 22.3.1), which `reasonCode`,
-     * CastContext's reading of it, gives as CASTING_STOPPED.
+     * Null only for a stop from this phone; any other end may leave the TV playing. The SDK reports that
+     * stop as success or under its own code (2154 on 22.3.1), which `reasonCode` reads as CASTING_STOPPED.
      */
     fun sessionEndError(errorCode: Int, reasonCode: Int): String? =
         if (errorCode == CastStatusCodes.SUCCESS || reasonCode == CastReasonCodes.CASTING_STOPPED) null

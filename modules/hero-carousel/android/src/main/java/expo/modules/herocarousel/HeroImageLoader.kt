@@ -14,19 +14,12 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Header-aware image loader with an in-memory cache, mirroring
- * `HeroImageLoader` on iOS. The Jellyfin server can sit behind an auth proxy
- * (Cloudflare Access, Pangolin, ...), so every request carries the custom
- * headers passed down from JS.
- *
- * Fetches run on a process-wide scope with a per-URL inflight latch rather
- * than in the caller's coroutine: paging swaps cards in and out constantly,
- * and a card that scrolls away mid-download should hand its work to the next
- * one that asks instead of cancelling it and starting over.
+ * Image loader with a memory cache, as iOS's; every request carries JS's custom headers (auth
+ * proxies). Fetches run on a process-wide scope, one per URL, so a card paged away mid-download
+ * hands its fetch to the next one that asks.
  */
 internal object HeroImageLoader {
-  // Backdrops decode to a few MB each and ten of them stay reachable while
-  // the carousel is on screen.
+  // Ten backdrops of a few MB each stay reachable while the carousel is on screen.
   private const val MAX_CACHE_BYTES = 48 * 1024 * 1024
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,8 +37,7 @@ internal object HeroImageLoader {
 
     val deferred = inflight[url] ?: run {
       val fetch = scope.async(start = CoroutineStart.LAZY) { fetch(url, headers) }
-      // Another caller may have registered between the read and the write;
-      // whoever lands first owns the fetch and the loser is never started.
+      // Whoever registers first owns the fetch; the loser is never started.
       val existing = inflight.putIfAbsent(url, fetch)
       if (existing != null) {
         fetch.cancel()

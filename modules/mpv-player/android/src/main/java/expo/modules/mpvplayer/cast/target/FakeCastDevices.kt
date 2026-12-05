@@ -1,9 +1,8 @@
 package expo.modules.mpvplayer.cast.target
 
 /**
- * Two receivers that exist only in a tier 1 build (e2e/README.md, "Fake Cast receivers"): they connect
- * and end on timers, through the states a real receiver walks the hub through, so the flows that pick
- * a target run without one. RemoteTargets installs them only when the build asked for them.
+ * Two receivers of a tier 1 build (e2e/README.md, "Fake Cast receivers"): they walk the hub through a real
+ * receiver's states on timers, so target flows run without one. Installed only when the build asks.
  */
 class FakeCastDevices(private val schedule: (Long, () -> Unit) -> (() -> Unit)) : TargetPort {
     private var events: TargetPortEvents? = null

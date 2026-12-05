@@ -1,10 +1,6 @@
 package expo.modules.mpvplayer.cast
 
-/**
- * The app's discovery request: JS asks for it, the activity's foreground allows it, and the active scan
- * runs while both hold. A request made in the background waits for the foreground instead of scanning
- * until the next pause. Main thread only.
- */
+/** The active scan runs while JS asks for it and the app is in the foreground. Main thread only. */
 internal class AppDiscovery(private val start: () -> Unit, private val stop: () -> Unit) {
     private var wanted = false
     private var foreground = true

@@ -19,8 +19,8 @@ import expo.modules.mpvplayer.cast.GoogleCastChannelBinding
 import expo.modules.mpvplayer.cast.ReceiverChannelHub
 import expo.modules.mpvplayer.cast.receiver.ReceiverServer
 
-// The Cast SDK behind the engine's ports: the one file of the engine that imports it. Every call runs
-// on the main thread, as the SDK asserts; what the SDK throws is caught and logged.
+// The Cast SDK behind the engine's ports, the engine's only file importing it. Main thread only; what
+// the SDK throws is caught and logged.
 
 private const val TAG = "CastEngine"
 
@@ -31,14 +31,10 @@ private inline fun <T> sdk(what: String, call: () -> T): T? = try {
     null
 }
 
-/**
- * The engine for this device, bound to the shared receiver channel hub, or null where Cast is
- * unavailable (Android TV, no Play Services). It runs its timers and its calls on the main looper.
- */
+/** The engine on the shared hub and the main looper, or null without Cast (Android TV, no Play Services). */
 @MainThread
 fun CastEngine.Companion.create(context: Context, server: ReceiverServer): CastEngine? {
-    // The availability check is a Play Services call too: it throws where the app's manifest lacks
-    // the services version, as under Robolectric.
+    // Throws where the manifest lacks the services version, as under Robolectric.
     if (sdk("isAvailable") { CastSupport.isAvailable(context) } != true) return null
     val cast = sdk("CastContext") { CastContext.getSharedInstance(context.applicationContext) } ?: return null
     GoogleCastChannelBinding.install(cast.sessionManager)
@@ -67,10 +63,7 @@ internal fun mainLooperSchedule(): (Long, () -> Unit) -> (() -> Unit) {
     }
 }
 
-/**
- * The session manager as the engine sees it: the current session, and what happens to sessions.
- * `reasonFor` is CastContext's reading of a status code, which alone tells a stop from a failure.
- */
+/** `reasonFor` is CastContext's reading of a status code, which alone tells a stop from a failure. */
 internal class GoogleCastSessionSource(
     private val sessionManager: SessionManager,
     private val reasonFor: (Int) -> Int,
@@ -78,8 +71,7 @@ internal class GoogleCastSessionSource(
     private var listener: CastSessionListener? = null
     private var listening = false
 
-    // A Cast.Listener per session object, for the volume: a session keeps its listeners, so one only,
-    // removed when the engine stops listening.
+    // One Cast.Listener for the volume: a session keeps its listeners.
     private val castListeners = SessionListeners<CastSession, Cast.Listener>(
         { session, listener -> sdk("addCastListener") { session.addCastListener(listener) } },
         { session, listener -> sdk("removeCastListener") { session.removeCastListener(listener) } },
@@ -185,7 +177,7 @@ internal class GoogleCastMediaPort(val client: RemoteMediaClient) : CastMediaPor
 
     private val progress = RemoteMediaClient.ProgressListener { progressMs, _ -> listener?.onProgress(progressMs) }
 
-    // The receiver writes its customData on the media information, not on the status (spec §3.1).
+    // The receiver writes its customData on the media information, not on the status.
     override val status: CastMediaSnapshot?
         get() {
             val status = sdk("mediaStatus") { client.mediaStatus } ?: return null

@@ -54,17 +54,15 @@ sealed interface ReceiverMessage {
     data class Unparsed(val raw: String) : ReceiverMessage
 }
 
-/** Why the receiver failed a load, named after what its bus message means. */
 /**
- * A request holding a container, refused before anything is sent: the receiver plays children it
- * picks itself, and startIndex counts in its own list of them, so no item id tells that load from
- * the media the TV already plays. Callers send the items to play instead, as music does with its
- * tracks.
+ * A request holding a container, refused before sending: the receiver plays children it picks, so no
+ * item id tells that load from what the TV plays. Callers send the items instead, as music does.
  */
 class ReceiverContainerRefused(val item: ReceiverItem) : IllegalArgumentException(
     "Cannot cast ${item.type ?: "item"} ${item.id}: the receiver plays a container through children it picks, so cast its items instead",
 )
 
+/** Why the receiver failed a load, named after what its bus message means. */
 enum class ReceiverLoadError(val wireName: String) {
     /** connectionerror: its PlaybackInfo request failed (network, 401, 400, 500). */
     PLAYBACK_INFO_FAILED("playback_info_failed"),
@@ -101,20 +99,16 @@ object ReceiverProtocol {
     const val FALLBACK_ID_LENGTH = 8
 
     /**
-     * The cap sent when the user picked none: the receiver keeps the last cap it was given for as
-     * long as its app runs, so a message without one would leave an earlier cast's cap in place.
+     * Sent when the user picked no cap: the receiver keeps the last one it got while its app runs.
      * Same value as RECEIVER_UNCAPPED_BITRATE in constants/Cast.ts.
      */
     const val UNCAPPED_BITRATE = 120_000_000L
     const val TICKS_PER_SECOND = 10_000_000L
 
-    /** A playlist, an artist or a genre plays through children the receiver picks, as any folder does. */
+    /** These play through children the receiver picks, as any folder does. */
     private val CONTAINER_TYPES = setOf("Playlist", "MusicArtist", "MusicGenre")
 
-    /**
-     * JavaScript's `\s` (the receiver cleans its name with it): Java's and ICU's differ, so the set
-     * is written out.
-     */
+    /** JavaScript's `\s`, which the receiver cleans its name with; Java's and ICU's differ. */
     private val JS_WHITESPACE: Set<Char> = buildSet {
         addAll(listOf('\t', '\n', '\u000B', '\u000C', '\r', ' ', '\u00A0', '\u1680'))
         addAll('\u2000'..'\u200A')
@@ -141,10 +135,7 @@ object ReceiverProtocol {
         }
     }
 
-    /**
-     * A guide program is not playable itself, and the receiver has no lookup from a program to its
-     * channel: its channel plays instead, live, with none of the program's stream picks.
-     */
+    /** A guide program is not playable and the receiver cannot find its channel: the channel plays instead, live. */
     fun toReceiverRequest(request: ReceiverPlayRequest): ReceiverPlayRequest {
         val first = request.items.singleOrNull() ?: return request
         if (first.type != "Program" || first.channelId == null) return request
@@ -193,14 +184,14 @@ object ReceiverProtocol {
         return QueueWindow(queue.subList(start, minOf(queue.size, start + maxItems)), selected - start)
     }
 
-    /** The receiver's own cleanup of the name it is given, before it uses it as its device name. */
+    /** The receiver's own cleanup of the name it is given, for its device name. */
     fun toReceiverDeviceName(receiverName: String): String =
         receiverName.filter { isAsciiWord(it) || it in JS_WHITESPACE }
 
     /**
-     * The name to hand the receiver. It keeps only ASCII letters, digits, `_` and whitespace, then
-     * calls btoa() on the rest, so a whitespace above U+00FF (which btoa refuses) becomes a plain
-     * space, and a name with no ASCII letter or digit falls back to "Chromecast" and the id's tail.
+     * The receiver keeps ASCII word characters and whitespace, then btoa()s the rest: whitespace above
+     * U+00FF (btoa refuses it) becomes a space, and a name with no ASCII word character falls back to
+     * "Chromecast" and the id's tail.
      */
     fun receiverNameFor(device: ReceiverDevice?): String? {
         if (device == null) return null
@@ -211,9 +202,8 @@ object ReceiverProtocol {
     }
 
     /**
-     * The bridges deliver what the receiver sent as a string; it is JSON unless something broke.
-     * org.json takes unquoted names, single quotes, comments and text after the object, which
-     * JSON.parse and JSONSerialization refuse: a strict reader decides first, so all three agree.
+     * org.json takes unquoted names, single quotes, comments and trailing text that JSON.parse and
+     * JSONSerialization refuse: a strict reader decides first, so all three agree.
      */
     fun parseMessage(raw: String): ReceiverMessage {
         if (!isStrictJsonObject(raw)) return ReceiverMessage.Unparsed(raw)
@@ -270,10 +260,7 @@ object ReceiverProtocol {
         )
     }
 
-    /**
-     * Where the receiver is in the item, in seconds, from its media status currentTime. A stream it
-     * cannot seek in itself (transcoded music, live TV) runs from the position it was loaded at.
-     */
+    /** Seconds into the item. A stream the receiver cannot seek in (transcoded music, live TV) runs from its load position. */
     fun positionInItem(currentTime: Double, customData: ReceiverCustomData): Double =
         if (customData.canClientSeek == false) {
             currentTime + (customData.startPositionTicks ?: 0L).toDouble() / TICKS_PER_SECOND
