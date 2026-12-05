@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import {
   FlatList,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -67,6 +66,7 @@ import { usePrefetchChapterStart } from "@/features/manhwa/reader/prefetch";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import {
   fromManhwaSeries,
   type ManhwaCardOptions,
@@ -500,7 +500,7 @@ export const SeriesDetailScreen: React.FC = () => {
         paddingRight: insets.right,
       }}
       refreshControl={
-        <RefreshControl
+        <PullRefreshControl
           refreshing={
             (chapters.isRefetching || library.isRefetching) &&
             !chapters.isLoading

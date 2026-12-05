@@ -7,6 +7,8 @@ import { SystemBars } from "react-native-edge-to-edge";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
+import { AndroidTabScene } from "@/features/shell/AndroidTabScene";
+import type { FloatingTab } from "@/features/shell/FloatingTabBar";
 import { useOfflineStart } from "@/features/shell/offlineStart";
 import { tabBarStyle } from "@/features/shell/tabBar";
 import { useAdaFinSession } from "@/hooks/useAdaFinSession";
@@ -44,6 +46,9 @@ export const unstable_settings = {
 };
 
 const IS_ANDROID_TV = Platform.isTV && Platform.OS === "android";
+// Android phones draw iOS's floating bar themselves (`AndroidTabScene`) over
+// the native tabs, whose own bar is hidden and whose content runs under it.
+const FLOATING_BAR = Platform.OS === "android" && !Platform.isTV;
 
 function TVTabLayout() {
   const { t } = useTranslation();
@@ -122,6 +127,32 @@ export default function TabLayout() {
   const manhwaVisible = useAdaFinSession();
   useOfflineStart();
 
+  const floatingTabs = useMemo<FloatingTab[]>(
+    () => [
+      { name: "(home)", label: t("tabs.home"), glyph: "home" },
+      { name: "(libraries)", label: t("adafin.shell.watch"), glyph: "watch" },
+      ...(manhwaVisible
+        ? [
+            {
+              name: "(manhwa)",
+              label: t("adafin.shell.read"),
+              glyph: "read" as const,
+            },
+          ]
+        : []),
+      {
+        name: "(saved)",
+        label: t("adafin.shell.downloads"),
+        glyph: "downloads",
+      },
+    ],
+    [t, manhwaVisible],
+  );
+  const floatingSearch = useMemo<FloatingTab>(
+    () => ({ name: "(search)", label: t("tabs.search"), glyph: "search" }),
+    [t],
+  );
+
   // "/" lands on this group's index, which native tabs render as a black screen.
   if (segments.at(-1) === "(tabs)") {
     return <Redirect href='/(auth)/(tabs)/(home)' />;
@@ -134,6 +165,7 @@ export default function TabLayout() {
   const searchTrigger = (
     <NativeTabs.Trigger
       name='(search)'
+      disableAutomaticContentInsets={FLOATING_BAR}
       // On tvOS the search role turns the tab into a bare magnifier.
       role={Platform.isTV ? undefined : "search"}
       // On iOS 26 the system search field sits in the bar (`systemSearchField.ts`).
@@ -151,105 +183,129 @@ export default function TabLayout() {
     </NativeTabs.Trigger>
   );
 
+  const nativeTabs = (
+    <NativeTabs sidebarAdaptable={false} hidden={FLOATING_BAR} {...tabBarStyle}>
+      <NativeTabs.Trigger
+        name='(home)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
+      >
+        <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "house", selected: "house.fill" }}
+          src={require("@/assets/icons/house.fill.png")}
+        />
+      </NativeTabs.Trigger>
+      {Platform.isTV ? searchTrigger : null}
+      {/* tvOS reports focus returning to the selected tab as a reselection, which pops it to
+            root: a page with nothing to focus yet (a loading watchlist) closed before it showed. */}
+      <NativeTabs.Trigger
+        name='(tv-favorites)'
+        hidden={!Platform.isTV}
+        disablePopToTop
+      >
+        <NativeTabs.Trigger.Label>
+          {t("tabs.favorites")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf='heart.fill' />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger
+        name='(tv-watchlists)'
+        hidden={!Platform.isTV || !watchlists}
+        disablePopToTop
+      >
+        <NativeTabs.Trigger.Label>
+          {t("watchlists.title")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf='list.star' />
+      </NativeTabs.Trigger>
+      {/* tvOS can reselect Library while a row opens, popping its new page back to root.
+            See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
+      <NativeTabs.Trigger
+        name='(libraries)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        disablePopToTop={Platform.isTV}
+      >
+        <NativeTabs.Trigger.Label>
+          {Platform.isTV ? t("tabs.library") : t("adafin.shell.watch")}
+        </NativeTabs.Trigger.Label>
+        {Platform.isTV ? (
+          <NativeTabs.Trigger.Icon
+            sf='rectangle.stack.fill'
+            src={require("@/assets/icons/rectangle.stack.fill.png")}
+          />
+        ) : (
+          <NativeTabs.Trigger.Icon
+            sf={{ default: "tv", selected: "tv.fill" }}
+            src={require("@/assets/icons/material.tv.png")}
+          />
+        )}
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger
+        name='(manhwa)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        hidden={Platform.isTV || !manhwaVisible}
+      >
+        <NativeTabs.Trigger.Label>
+          {t("adafin.shell.read")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "book", selected: "book.fill" }}
+          src={require("@/assets/icons/material.menu_book.png")}
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger
+        name='(saved)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        hidden={Platform.isTV}
+      >
+        <NativeTabs.Trigger.Label>
+          {t("adafin.shell.downloads")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{
+            default: "arrow.down.circle",
+            selected: "arrow.down.circle.fill",
+          }}
+          src={require("@/assets/icons/material.download.png")}
+        />
+      </NativeTabs.Trigger>
+      {!Platform.isTV ? searchTrigger : null}
+      {/* Hidden: the account sheet holds its settings. Kept for the TV pages that import from it. */}
+      <NativeTabs.Trigger
+        name='(more)'
+        disableAutomaticContentInsets={FLOATING_BAR}
+        hidden
+      >
+        <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf='ellipsis'
+          src={require("@/assets/icons/ellipsis.png")}
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger
+        name='(tv-settings)'
+        hidden={!Platform.isTV}
+        disablePopToTop
+      >
+        <NativeTabs.Trigger.Label>
+          {t("tabs.settings")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf='gearshape.fill' />
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
-      <NativeTabs sidebarAdaptable={false} {...tabBarStyle}>
-        <NativeTabs.Trigger
-          name='(home)'
-          listeners={{ tabPress: () => eventBus.emit("scrollToTop") }}
-        >
-          <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf={{ default: "house", selected: "house.fill" }}
-            src={require("@/assets/icons/house.fill.png")}
-          />
-        </NativeTabs.Trigger>
-        {Platform.isTV ? searchTrigger : null}
-        {/* tvOS reports focus returning to the selected tab as a reselection, which pops it to
-            root: a page with nothing to focus yet (a loading watchlist) closed before it showed. */}
-        <NativeTabs.Trigger
-          name='(tv-favorites)'
-          hidden={!Platform.isTV}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.favorites")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='heart.fill' />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(tv-watchlists)'
-          hidden={!Platform.isTV || !watchlists}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("watchlists.title")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='list.star' />
-        </NativeTabs.Trigger>
-        {/* tvOS can reselect Library while a row opens, popping its new page back to root.
-            See https://docs.expo.dev/router/advanced/native-tabs/#dismiss-behavior. */}
-        <NativeTabs.Trigger name='(libraries)' disablePopToTop={Platform.isTV}>
-          <NativeTabs.Trigger.Label>
-            {Platform.isTV ? t("tabs.library") : t("adafin.shell.watch")}
-          </NativeTabs.Trigger.Label>
-          {Platform.isTV ? (
-            <NativeTabs.Trigger.Icon
-              sf='rectangle.stack.fill'
-              src={require("@/assets/icons/rectangle.stack.fill.png")}
-            />
-          ) : (
-            <NativeTabs.Trigger.Icon
-              sf={{ default: "tv", selected: "tv.fill" }}
-              src={require("@/assets/icons/material.tv.png")}
-            />
-          )}
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(manhwa)'
-          hidden={Platform.isTV || !manhwaVisible}
-        >
-          <NativeTabs.Trigger.Label>
-            {t("adafin.shell.read")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf={{ default: "book", selected: "book.fill" }}
-            src={require("@/assets/icons/material.menu_book.png")}
-          />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name='(saved)' hidden={Platform.isTV}>
-          <NativeTabs.Trigger.Label>
-            {t("adafin.shell.downloads")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf={{
-              default: "arrow.down.circle",
-              selected: "arrow.down.circle.fill",
-            }}
-            src={require("@/assets/icons/material.download.png")}
-          />
-        </NativeTabs.Trigger>
-        {!Platform.isTV ? searchTrigger : null}
-        {/* Hidden: the account sheet holds its settings. Kept for the TV pages that import from it. */}
-        <NativeTabs.Trigger name='(more)' hidden>
-          <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='ellipsis'
-            src={require("@/assets/icons/ellipsis.png")}
-          />
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(tv-settings)'
-          hidden={!Platform.isTV}
-          disablePopToTop
-        >
-          <NativeTabs.Trigger.Label>
-            {t("tabs.settings")}
-          </NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf='gearshape.fill' />
-        </NativeTabs.Trigger>
-      </NativeTabs>
+      {FLOATING_BAR ? (
+        <AndroidTabScene tabs={floatingTabs} search={floatingSearch}>
+          {nativeTabs}
+        </AndroidTabScene>
+      ) : (
+        nativeTabs
+      )}
       <MiniPlayerBar />
       <MusicPlaybackEngine />
     </View>

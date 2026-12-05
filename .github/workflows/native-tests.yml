@@ -105,6 +105,7 @@ jobs:
             :background-downloader:testDebugUnitTest \
             :hero-carousel:testDebugUnitTest \
             :display-refresh-rate:testDebugUnitTest \
+            :pull-refresh:testDebugUnitTest \
             --no-daemon
 
       - name: 📤 Upload test reports

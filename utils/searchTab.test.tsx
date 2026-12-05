@@ -19,6 +19,10 @@ jest.mock("@/utils/atoms/settings", () => ({
 jest.mock("@/features/music/MiniPlayerBar", () => ({
   MiniPlayerBar: () => null,
 }));
+// Android's floating bar (expo-blur, Reanimated) is not what these tests look at.
+jest.mock("@/features/shell/AndroidTabScene", () => ({
+  AndroidTabScene: ({ children }: { children?: ReactNode }) => children,
+}));
 jest.mock("@/features/music/MusicPlaybackEngine", () => ({
   MusicPlaybackEngine: () => null,
 }));

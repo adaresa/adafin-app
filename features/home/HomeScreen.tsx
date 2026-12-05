@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import {
   Animated,
   Platform,
-  RefreshControl,
   type ScrollViewInstance,
   StyleSheet,
   View,
@@ -17,11 +16,13 @@ import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { perfHomeShown } from "@/utils/perf/startup";
 import {
@@ -45,8 +46,8 @@ import { useSharedModels } from "./useSharedModels";
 
 const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
-// iOS's floating tab bar draws over the page; Android's sits below it.
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+// The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page.
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -167,7 +168,7 @@ export function HomeScreen() {
           empty && styles.grow,
         ]}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
             tintColor={tide.text}

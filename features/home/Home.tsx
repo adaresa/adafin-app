@@ -14,7 +14,6 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Platform,
-  RefreshControl,
   ScrollView,
   type ScrollViewInstance,
   View,
@@ -39,6 +38,7 @@ import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { fetchUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useIntroSheet } from "@/providers/IntroSheetProvider";
 import {
@@ -548,7 +548,7 @@ const HomeMobile = () => {
       nestedScrollEnabled
       contentInsetAdjustmentBehavior='automatic'
       refreshControl={
-        <RefreshControl
+        <PullRefreshControl
           refreshing={loading}
           onRefresh={refetch}
           tintColor='white'

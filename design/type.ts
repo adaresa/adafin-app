@@ -1,15 +1,22 @@
 /**
  * Tide's type: New York for large titles and headers, SF for everything
- * functional, SF Mono only for eyebrows. No font file ships: on iOS React
- * Native maps "ui-serif" to New York and "ui-monospace" to SF Mono
- * (RCTFontUtils.mm); Android has no New York, "serif" is Noto Serif. Sizes
- * scale with Dynamic Type; a style that must not grow sets
- * `maxFontSizeMultiplier` where it is drawn.
+ * functional, SF Mono only for eyebrows. On iOS React Native maps "ui-serif"
+ * to New York and "ui-monospace" to SF Mono (RCTFontUtils.mm). Android has no
+ * New York, and its "serif" alias is the vendor's to change (OxygenOS draws
+ * sans), so it gets Source Serif 4 Subhead SemiBold, bundled by expo-font's
+ * plugin as the family "SourceSerif4" (app.json). Sizes scale with Dynamic
+ * Type; a style that must not grow sets `maxFontSizeMultiplier` where it is
+ * drawn.
  */
 import { Platform, type TextStyle } from "react-native";
 
 export const fontFamily = {
-  serif: Platform.select({ ios: "ui-serif", default: "serif" }),
+  // The bundled face has one weight, 600, the one every serif style uses.
+  // Android TV keeps the system serif its layouts were made with.
+  serif: Platform.select({
+    ios: "ui-serif",
+    default: Platform.isTV ? "serif" : "SourceSerif4",
+  }),
   mono: Platform.select({ ios: "ui-monospace", default: "monospace" }),
   sans: undefined,
 } as const;

@@ -4,7 +4,6 @@ import {
   Animated,
   type ListRenderItem,
   Platform,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -44,6 +43,7 @@ import {
   AccessStateView,
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -51,6 +51,7 @@ import {
 } from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
@@ -63,8 +64,8 @@ import {
 } from "./seriesSort";
 import { useReadFeed } from "./useReadFeed";
 
-/** iOS's floating tab bar draws over the page; Android's sits below it. */
-const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+/** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
+const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 /** A step larger than a shelf's. */
 const CONTINUE_POSTER_WIDTH = 132;
 
@@ -363,7 +364,7 @@ export function ReadScreen() {
         initialNumToRender={grid.columns * 4}
         windowSize={7}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={library.isRefetching && !library.isLoading}
             onRefresh={refresh}
             tintColor={tide.text}

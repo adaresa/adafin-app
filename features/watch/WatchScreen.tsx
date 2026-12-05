@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import {
   Animated,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -33,6 +32,7 @@ import {
   TabRootHeader,
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { useWatchData } from "./useWatchData";
@@ -147,7 +147,7 @@ export function WatchScreen() {
           empty && styles.grow,
         ]}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
             tintColor={tide.text}

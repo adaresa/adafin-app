@@ -7,12 +7,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
 import { userViewsQuery } from "@/features/home/useHomeFeed";
+import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { isShelfLibrary } from "./useWatchData";
 import { WatchGrid } from "./WatchGrid";
 
-// iOS's floating tab bar draws over the page; Android's sits below it.
-export const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
+// The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over a tab root.
+export const BOTTOM_CLEARANCE =
+  Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
+// A pushed page: on Android it already ends where the bar begins (`useTabStackScreenOptions`).
+const GRID_CLEARANCE = Platform.OS === "ios" ? BOTTOM_CLEARANCE : 24;
 
 export function WatchLibraryScreen() {
   const { t } = useTranslation();
@@ -40,7 +44,11 @@ export function WatchLibraryScreen() {
       {library && isShelfLibrary(library) ? (
         <WatchGrid
           library={library}
-          bottomInset={insets.bottom + BOTTOM_CLEARANCE}
+          bottomInset={
+            Platform.OS === "ios"
+              ? insets.bottom + GRID_CLEARANCE
+              : GRID_CLEARANCE
+          }
         />
       ) : views.isPending ? null : (
         <EmptyState

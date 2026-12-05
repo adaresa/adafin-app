@@ -5,7 +5,7 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import {
   nestedTabPageScreenOptions,
-  stackScreenOptions,
+  useTabStackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import useRouter from "@/hooks/useAppRouter";
@@ -17,12 +17,14 @@ import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 export const unstable_settings = { anchor: "index" };
 
 export default function MoreLayout() {
+  // Its menu doesn't clear the floating bar: every page here stops above it.
+  const tabStackOptions = useTabStackScreenOptions({ rootUnderBar: false });
   const { t } = useTranslation();
   const router = useRouter();
   const streamystatsEnabled = useStreamystatsEnabled();
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={tabStackOptions}>
       <Stack.Screen
         name='index'
         options={{

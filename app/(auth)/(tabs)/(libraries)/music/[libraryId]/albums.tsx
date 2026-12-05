@@ -4,13 +4,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { MusicScreenLoader } from "@/components/music/MusicDetail";
 import { MusicAlbumRowCard } from "@/features/music/MusicAlbumRowCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;
@@ -88,7 +89,7 @@ export default function AlbumsScreen() {
           paddingHorizontal: 16,
         }}
         refreshControl={
-          <RefreshControl
+          <PullRefreshControl
             refreshing={false}
             onRefresh={() => {
               refetch();

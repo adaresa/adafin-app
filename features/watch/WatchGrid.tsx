@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import {
   FlatList,
   type ListRenderItem,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -23,6 +22,7 @@ import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { buildLibraryItemsQuery } from "@/features/watch/library/libraryItemsQuery";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -360,7 +360,7 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
       initialNumToRender={grid.columns * 5}
       windowSize={9}
       refreshControl={
-        <RefreshControl
+        <PullRefreshControl
           refreshing={items.isRefetching && !items.isFetchingNextPage}
           onRefresh={() => void items.refetch()}
           tintColor={tide.text}

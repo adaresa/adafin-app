@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { OfflineState } from "@/design/components/EmptyState";
@@ -12,6 +12,7 @@ import { seriesDownloads } from "@/features/manhwa/downloads/downloadIndex";
 import { offlineSeries } from "@/features/manhwa/downloads/downloads";
 import { useDownloadRecords } from "@/features/manhwa/downloads/useDownloads";
 import { DOWNLOADS_TAB_HREF } from "@/features/shell/routes";
+import { PullRefreshControl } from "@/modules/pull-refresh";
 import { useDownload } from "@/providers/DownloadProvider";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
@@ -94,7 +95,7 @@ export function OfflineHome({
         nothing && styles.grow,
       ]}
       refreshControl={
-        <RefreshControl
+        <PullRefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
           tintColor={tide.text}
