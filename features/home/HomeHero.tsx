@@ -212,13 +212,9 @@ export const HomeHero = memo(function HomeHero({
   // Where the pager is, in pages: the dots follow it as the pages move, under
   // a finger or by themselves.
   const position = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler(
-    (event) => {
-      position.value =
-        windowWidth > 0 ? event.contentOffset.x / windowWidth : 0;
-    },
-    [windowWidth],
-  );
+  const onScroll = useAnimatedScrollHandler((event) => {
+    position.value = windowWidth > 0 ? event.contentOffset.x / windowWidth : 0;
+  });
   // A new set of pages starts at the first one, and its new list sends no
   // scroll event to say so.
   const pagesKey = keys;
