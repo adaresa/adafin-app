@@ -33,6 +33,7 @@ import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
 import { SearchField } from "@/design/components/SearchField";
 import { SectionHeader } from "@/design/components/SectionHeader";
+import { TabHeader } from "@/design/components/TabHeader";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
@@ -230,7 +231,12 @@ export function SearchScreen() {
 
   const top = (
     <>
-      <TabRootHeader title={t("tabs.search")} />
+      {USES_SYSTEM_SEARCH_FIELD ? (
+        // The account button is in the navigation bar, on this row.
+        <TabHeader title={t("tabs.search")} />
+      ) : (
+        <TabRootHeader title={t("tabs.search")} />
+      )}
       {USES_SYSTEM_SEARCH_FIELD ? null : (
         <SearchField
           value={text}

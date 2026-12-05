@@ -8,6 +8,7 @@ import {
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import { USES_SYSTEM_SEARCH_FIELD } from "@/features/search/systemSearchField";
+import { AccountButton } from "@/features/shell/AccountButton";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
@@ -22,8 +23,9 @@ export default function SearchLayout() {
         name='index'
         options={{
           // The page draws its own top (`TabRootHeader`); the title stays for the
-          // back button. iOS 26 keeps the bar, empty and transparent, for the
-          // system search field it puts in the tab bar (`systemSearchField.ts`).
+          // back button. iOS 26 keeps the bar, transparent, for the system search
+          // field it puts in the tab bar (`systemSearchField.ts`), and the account
+          // button goes in it: a transparent bar still takes the taps in its frame.
           ...(Platform.isTV ? {} : tabRootHeaderOptions),
           headerTitle: t("tabs.search"),
           ...(USES_SYSTEM_SEARCH_FIELD
@@ -37,6 +39,8 @@ export default function SearchLayout() {
                   color: "transparent",
                 },
                 scrollEdgeEffects: { top: "hidden" },
+                // In the bar, so the bar takes its tap; iOS's glass is its disc.
+                headerRight: () => <AccountButton inBar />,
               }
             : { headerShown: false }),
         }}

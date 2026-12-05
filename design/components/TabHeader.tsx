@@ -7,8 +7,6 @@ import { AdafinMark } from "./AdafinMark";
 import { GlassPanel } from "./GlassPanel";
 import { TideText } from "./TideText";
 
-/** Below the status bar. */
-const TOP_GAP = 6;
 const BOTTOM_GAP = 6;
 /** A disc is the touch target. */
 export const TAB_HEADER_DISC = sizes.minTarget;
@@ -40,10 +38,9 @@ export function TabHeader({
   const insets = useSafeAreaInsets();
   return (
     <View
-      style={[
-        styles.bar,
-        { paddingTop: (safeAreaTop ? insets.top : 0) + TOP_GAP },
-      ]}
+      // The row starts at the status bar's edge, as a navigation bar's does, so
+      // its discs centre where iOS centres bar items (Search's account on iOS 26).
+      style={[styles.bar, { paddingTop: safeAreaTop ? insets.top : 0 }]}
       pointerEvents='box-none'
     >
       <View style={styles.lead}>
