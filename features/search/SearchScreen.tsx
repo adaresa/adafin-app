@@ -196,6 +196,7 @@ export function SearchScreen() {
         onSubmit={remember}
         inputRef={field}
         style={styles.field}
+        testID='search-field'
       />
     </>
   );
@@ -258,21 +259,8 @@ export function SearchScreen() {
 
   if (!sections.downloadsOnly && !api) return null;
 
-  if (sections.downloadsOnly) {
-    return (
-      <View style={styles.screen}>
-        <OfflineSearch
-          top={top}
-          onScroll={onScroll}
-          query={query}
-          recent={recent}
-          onRecent={fillField}
-          onOpen={(href) => open(href)}
-        />
-        <StatusBackdrop scrollY={scrollY} />
-      </View>
-    );
-  }
+  // Offline swaps only the body: the field stays mounted, keyboard and all.
+  const offline = sections.downloadsOnly;
 
   const cardOptions = { api, t, posterWidth: ROW_IMAGE_REQUEST };
   const watchRows = show.watch ? jellyfinRows(watch.titles, cardOptions) : [];
@@ -317,321 +305,342 @@ export function SearchScreen() {
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={[
           { paddingBottom: insets.bottom + BOTTOM_CLEARANCE },
-          startEmpty && !query && styles.grow,
+          (offline || (startEmpty && !query)) && styles.grow,
         ]}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor={tide.text2}
-            progressViewOffset={insets.top}
-          />
+          offline ? undefined : (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={tide.text2}
+              progressViewOffset={insets.top}
+            />
+          )
         }
       >
         {top}
-        {sections.scopes ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-            keyboardShouldPersistTaps='handled'
-          >
-            {(["all", "watch", "read"] as const).map((value) => (
-              <Chip
-                key={value}
-                label={
-                  value === "all"
-                    ? t("adafin.search.scope_all")
-                    : value === "watch"
-                      ? t("adafin.shell.watch")
-                      : t("adafin.shell.read")
-                }
-                selected={effectiveScope === value}
-                onPress={() => {
-                  if (value !== scope) selectHaptic();
-                  setScope(value);
-                }}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-
-        {query === "" ? (
+        {offline ? (
+          <OfflineSearch
+            query={query}
+            recent={recent}
+            onRecent={fillField}
+            onOpen={(href) => open(href)}
+          />
+        ) : (
           <>
-            {recent.length > 0 ? (
-              <View>
-                <SectionHeader
-                  title={t("adafin.search.recent")}
-                  first
-                  onSeeAll={() => updateRecent({ owner, change: () => [] })}
-                  actionLabel={t("adafin.search.clear")}
-                  actionIcon={null}
-                />
-                {recent.map((entry, index) => (
-                  <View key={entry}>
-                    {index > 0 ? <View style={styles.recentLine} /> : null}
-                    <RecentRow
-                      text={entry}
-                      onPress={() => fillField(entry)}
-                      onRemove={() =>
-                        updateRecent({
-                          owner,
-                          change: (list) => removeRecent(list, entry),
-                        })
+            {sections.scopes ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chips}
+                keyboardShouldPersistTaps='handled'
+              >
+                {(["all", "watch", "read"] as const).map((value) => (
+                  <Chip
+                    key={value}
+                    label={
+                      value === "all"
+                        ? t("adafin.search.scope_all")
+                        : value === "watch"
+                          ? t("adafin.shell.watch")
+                          : t("adafin.shell.read")
+                    }
+                    selected={effectiveScope === value}
+                    onPress={() => {
+                      if (value !== scope) selectHaptic();
+                      setScope(value);
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
+
+            {query === "" ? (
+              <>
+                {recent.length > 0 ? (
+                  <View>
+                    <SectionHeader
+                      title={t("adafin.search.recent")}
+                      first
+                      onSeeAll={() => updateRecent({ owner, change: () => [] })}
+                      actionLabel={t("adafin.search.clear")}
+                      actionIcon={null}
+                    />
+                    {recent.map((entry, index) => (
+                      <View key={entry}>
+                        {index > 0 ? <View style={styles.recentLine} /> : null}
+                        <RecentRow
+                          text={entry}
+                          onPress={() => fillField(entry)}
+                          onRemove={() =>
+                            updateRecent({
+                              owner,
+                              change: (list) => removeRecent(list, entry),
+                            })
+                          }
+                        />
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                {sections.yourRequests && requestRows.length > 0 ? (
+                  <View>
+                    <SectionHeader
+                      title={t("adafin.search.your_requests")}
+                      first={recent.length === 0}
+                      onSeeAll={() => router.push(SEARCH_REQUESTS_HREF)}
+                    />
+                    {requestRows
+                      .slice(0, MY_REQUESTS_PREVIEW)
+                      .map((request, index) => (
+                        <View key={request.id}>
+                          {index > 0 ? <ResultSeparator /> : null}
+                          <RequestRow request={request} onOpen={openSheet} />
+                        </View>
+                      ))}
+                  </View>
+                ) : null}
+
+                {addManhwa ? (
+                  <ManhwaStartSections
+                    first={recent.length === 0 && requestRows.length === 0}
+                    // On the Read scope its shelves come before Discover.
+                    shelves={effectiveScope === "read" || !sections.discover}
+                    onOpen={openManhwa}
+                  />
+                ) : null}
+
+                {sections.discover
+                  ? discover.map((row, index) =>
+                      row.loading ? (
+                        <HomeRowSkeleton key={row.key} shape='poster' />
+                      ) : (
+                        <DiscoverShelf
+                          key={row.key}
+                          title={DISCOVER_TITLES[row.key](t)}
+                          titles={row.titles}
+                          first={
+                            index === 0 &&
+                            recent.length === 0 &&
+                            requestRows.length === 0
+                          }
+                          onOpen={openSeerr}
+                        />
+                      ),
+                    )
+                  : null}
+
+                {startEmpty ? (
+                  <View style={styles.centre}>
+                    <EmptyState
+                      title={t("adafin.search.start_title")}
+                      message={
+                        manhwaVisible
+                          ? t("adafin.search.start_message_all")
+                          : t("adafin.search.start_message")
                       }
                     />
                   </View>
-                ))}
-              </View>
-            ) : null}
-
-            {sections.yourRequests && requestRows.length > 0 ? (
-              <View>
-                <SectionHeader
-                  title={t("adafin.search.your_requests")}
-                  first={recent.length === 0}
-                  onSeeAll={() => router.push(SEARCH_REQUESTS_HREF)}
-                />
-                {requestRows
-                  .slice(0, MY_REQUESTS_PREVIEW)
-                  .map((request, index) => (
-                    <View key={request.id}>
-                      {index > 0 ? <ResultSeparator /> : null}
-                      <RequestRow request={request} onOpen={openSheet} />
-                    </View>
-                  ))}
-              </View>
-            ) : null}
-
-            {addManhwa ? (
-              <ManhwaStartSections
-                first={recent.length === 0 && requestRows.length === 0}
-                // On the Read scope its shelves come before Discover.
-                shelves={effectiveScope === "read" || !sections.discover}
-                onOpen={openManhwa}
-              />
-            ) : null}
-
-            {sections.discover
-              ? discover.map((row, index) =>
-                  row.loading ? (
-                    <HomeRowSkeleton key={row.key} shape='poster' />
-                  ) : (
-                    <DiscoverShelf
-                      key={row.key}
-                      title={DISCOVER_TITLES[row.key](t)}
-                      titles={row.titles}
-                      first={
-                        index === 0 &&
-                        recent.length === 0 &&
-                        requestRows.length === 0
-                      }
-                      onOpen={openSeerr}
+                ) : null}
+              </>
+            ) : (
+              <>
+                {watch.failed ? (
+                  <View style={styles.failed}>
+                    <TideText variant='secondary' color='text2'>
+                      {t("adafin.search.failed")}
+                    </TideText>
+                    <Button
+                      variant='secondary'
+                      label={t("adafin.search.retry")}
+                      onPress={() => watch.refetch()}
                     />
-                  ),
-                )
-              : null}
+                  </View>
+                ) : null}
 
-            {startEmpty ? (
-              <EmptyState
-                title={t("adafin.search.start_title")}
-                message={
-                  manhwaVisible
-                    ? t("adafin.search.start_message_all")
-                    : t("adafin.search.start_message")
-                }
-              />
-            ) : null}
-          </>
-        ) : (
-          <>
-            {watch.failed ? (
-              <View style={styles.failed}>
-                <TideText variant='secondary' color='text2'>
-                  {t("adafin.search.failed")}
-                </TideText>
-                <Button
-                  variant='secondary'
-                  label={t("adafin.search.retry")}
-                  onPress={() => watch.refetch()}
-                />
-              </View>
-            ) : null}
+                {libraryCount === 0 && waiting ? <SkeletonRows /> : null}
 
-            {libraryCount === 0 && waiting ? <SkeletonRows /> : null}
-
-            {watchRows.length > 0 ? (
-              <Section
-                title={t("adafin.shell.watch")}
-                count={watchRows.length}
-                first
-                expanded={expanded.watch}
-                onExpand={() => setExpanded((e) => ({ ...e, watch: true }))}
-              >
-                {shown("watch", watchRows).map(({ item, card }) => (
-                  <ResultRow
-                    key={card.id}
-                    title={card.title}
-                    detail={watchDetail(t, item, card)}
-                    icon={card.mediaKind}
-                    image={card.poster}
-                    onPress={() => card.route && open(card.route)}
-                    accessibilityLabel={card.accessibilityLabel}
-                  />
-                ))}
-              </Section>
-            ) : null}
-
-            {readRows.length > 0 ? (
-              <Section
-                title={t("adafin.shell.read")}
-                count={readRows.length}
-                first={watchRows.length === 0}
-                expanded={expanded.read}
-                onExpand={() => setExpanded((e) => ({ ...e, read: true }))}
-              >
-                {shown("read", readRows).map(({ series, card }) => (
-                  <ResultRow
-                    key={card.id}
-                    title={card.title}
-                    detail={readDetail(t, series, card)}
-                    icon='manhwa'
-                    image={card.poster}
-                    onPress={() => open(searchManhwaSeriesHref(series.id))}
-                    accessibilityLabel={card.accessibilityLabel}
-                  />
-                ))}
-              </Section>
-            ) : null}
-
-            {episodeRows.length > 0 ? (
-              <Section
-                title={t("adafin.search.episodes")}
-                count={episodeRows.length}
-                expanded={expanded.episodes}
-                onExpand={() => setExpanded((e) => ({ ...e, episodes: true }))}
-              >
-                {shown("episodes", episodeRows).map(({ item, card }) => (
-                  <ResultRow
-                    key={card.id}
-                    title={item.Name ?? card.title}
-                    detail={[card.title, card.progress?.where]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    icon='show'
-                    image={card.poster}
-                    onPress={() => card.route && open(card.route)}
-                    accessibilityLabel={card.accessibilityLabel}
-                  />
-                ))}
-              </Section>
-            ) : null}
-
-            {moreRows.length > 0 ? (
-              <Section
-                title={t("adafin.search.more_in_library")}
-                count={moreRows.length}
-                expanded={expanded.more}
-                onExpand={() => setExpanded((e) => ({ ...e, more: true }))}
-              >
-                {shown("more", moreRows).map((item) => {
-                  const kind = moreKind(t, item);
-                  return (
-                    <ResultRow
-                      key={item.Id}
-                      title={item.Name ?? ""}
-                      detail={kind.label}
-                      icon={kind.icon}
-                      round={kind.round}
-                      image={{
-                        uri:
-                          getItemImageUrl(api, item, "primary", {
-                            width: ROW_IMAGE_REQUEST,
-                          }) ?? undefined,
-                        aspect: kind.round ? 1 : aspect.poster,
-                        fit: "fill",
-                      }}
-                      onPress={() =>
-                        open(getItemNavigation(item, "(search)") as Href)
-                      }
-                      accessibilityLabel={spoken(item.Name ?? "", kind.label)}
-                    />
-                  );
-                })}
-              </Section>
-            ) : null}
-
-            {addRows.length > 0 ? (
-              <View>
-                <SectionHeader
-                  title={t("adafin.search.not_in_library")}
-                  caption={t("adafin.search.add_caption")}
-                  first={libraryCount === 0}
-                />
-                {addRows.map((title, index) => {
-                  const state = titleRequestState(title.mediaInfo);
-                  const card = fromSeerr(title, { t, api: seerrApi });
-                  return (
-                    <View key={seerrKey(title)}>
-                      {index > 0 ? <ResultSeparator /> : null}
+                {watchRows.length > 0 ? (
+                  <Section
+                    title={t("adafin.shell.watch")}
+                    count={watchRows.length}
+                    first
+                    expanded={expanded.watch}
+                    onExpand={() => setExpanded((e) => ({ ...e, watch: true }))}
+                  >
+                    {shown("watch", watchRows).map(({ item, card }) => (
                       <ResultRow
+                        key={card.id}
                         title={card.title}
-                        detail={card.subtitle}
+                        detail={watchDetail(t, item, card)}
                         icon={card.mediaKind}
                         image={card.poster}
-                        onPress={() => openSeerr(title)}
-                        trailing={
-                          state === "none" ? (
-                            <Button
-                              variant='soft'
-                              icon='add'
-                              label={t("adafin.search.request")}
-                              onPress={() => openSeerr(title)}
-                              accessibilityLabel={t(
-                                "adafin.search.request_title",
-                                { title: card.title },
-                              )}
-                            />
-                          ) : (
-                            <StatusPill state={state} />
-                          )
-                        }
-                        accessibilityLabel={spoken(
-                          card.accessibilityLabel,
-                          t(`adafin.search.status.${state}`),
-                        )}
+                        onPress={() => card.route && open(card.route)}
+                        accessibilityLabel={card.accessibilityLabel}
+                        testID='search-watch-result'
                       />
-                    </View>
-                  );
-                })}
-                <TideText
-                  variant='caption'
-                  color='text3'
-                  style={styles.footnote}
-                >
-                  {t("adafin.search.add_footnote")}
-                </TideText>
-              </View>
-            ) : null}
+                    ))}
+                  </Section>
+                ) : null}
 
-            {addManhwa ? (
-              <ManhwaAddSection
-                query={query}
-                first={libraryCount === 0 && addRows.length === 0}
-                onOpen={openManhwa}
-              />
-            ) : null}
+                {readRows.length > 0 ? (
+                  <Section
+                    title={t("adafin.shell.read")}
+                    count={readRows.length}
+                    first={watchRows.length === 0}
+                    expanded={expanded.read}
+                    onExpand={() => setExpanded((e) => ({ ...e, read: true }))}
+                  >
+                    {shown("read", readRows).map(({ series, card }) => (
+                      <ResultRow
+                        key={card.id}
+                        title={card.title}
+                        detail={readDetail(t, series, card)}
+                        icon='manhwa'
+                        image={card.poster}
+                        onPress={() => open(searchManhwaSeriesHref(series.id))}
+                        accessibilityLabel={card.accessibilityLabel}
+                      />
+                    ))}
+                  </Section>
+                ) : null}
 
-            {settled && nothing && !watch.failed ? (
-              <EmptyState
-                title={t("adafin.search.no_results", { query })}
-                message={
-                  sections.addTitles
-                    ? t("adafin.search.no_results_anywhere")
-                    : t("adafin.search.no_results_message")
-                }
-              />
-            ) : null}
+                {episodeRows.length > 0 ? (
+                  <Section
+                    title={t("adafin.search.episodes")}
+                    count={episodeRows.length}
+                    expanded={expanded.episodes}
+                    onExpand={() =>
+                      setExpanded((e) => ({ ...e, episodes: true }))
+                    }
+                  >
+                    {shown("episodes", episodeRows).map(({ item, card }) => (
+                      <ResultRow
+                        key={card.id}
+                        title={item.Name ?? card.title}
+                        detail={[card.title, card.progress?.where]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        icon='show'
+                        image={card.poster}
+                        onPress={() => card.route && open(card.route)}
+                        accessibilityLabel={card.accessibilityLabel}
+                      />
+                    ))}
+                  </Section>
+                ) : null}
+
+                {moreRows.length > 0 ? (
+                  <Section
+                    title={t("adafin.search.more_in_library")}
+                    count={moreRows.length}
+                    expanded={expanded.more}
+                    onExpand={() => setExpanded((e) => ({ ...e, more: true }))}
+                  >
+                    {shown("more", moreRows).map((item) => {
+                      const kind = moreKind(t, item);
+                      return (
+                        <ResultRow
+                          key={item.Id}
+                          title={item.Name ?? ""}
+                          detail={kind.label}
+                          icon={kind.icon}
+                          round={kind.round}
+                          image={{
+                            uri:
+                              getItemImageUrl(api, item, "primary", {
+                                width: ROW_IMAGE_REQUEST,
+                              }) ?? undefined,
+                            aspect: kind.round ? 1 : aspect.poster,
+                            fit: "fill",
+                          }}
+                          onPress={() =>
+                            open(getItemNavigation(item, "(search)") as Href)
+                          }
+                          accessibilityLabel={spoken(
+                            item.Name ?? "",
+                            kind.label,
+                          )}
+                        />
+                      );
+                    })}
+                  </Section>
+                ) : null}
+
+                {addRows.length > 0 ? (
+                  <View>
+                    <SectionHeader
+                      title={t("adafin.search.not_in_library")}
+                      caption={t("adafin.search.add_caption")}
+                      first={libraryCount === 0}
+                    />
+                    {addRows.map((title, index) => {
+                      const state = titleRequestState(title.mediaInfo);
+                      const card = fromSeerr(title, { t, api: seerrApi });
+                      return (
+                        <View key={seerrKey(title)}>
+                          {index > 0 ? <ResultSeparator /> : null}
+                          <ResultRow
+                            title={card.title}
+                            detail={card.subtitle}
+                            icon={card.mediaKind}
+                            image={card.poster}
+                            onPress={() => openSeerr(title)}
+                            trailing={
+                              state === "none" ? (
+                                <Button
+                                  variant='soft'
+                                  icon='add'
+                                  label={t("adafin.search.request")}
+                                  onPress={() => openSeerr(title)}
+                                  accessibilityLabel={t(
+                                    "adafin.search.request_title",
+                                    { title: card.title },
+                                  )}
+                                />
+                              ) : (
+                                <StatusPill state={state} />
+                              )
+                            }
+                            accessibilityLabel={spoken(
+                              card.accessibilityLabel,
+                              t(`adafin.search.status.${state}`),
+                            )}
+                          />
+                        </View>
+                      );
+                    })}
+                    <TideText
+                      variant='caption'
+                      color='text3'
+                      style={styles.footnote}
+                    >
+                      {t("adafin.search.add_footnote")}
+                    </TideText>
+                  </View>
+                ) : null}
+
+                {addManhwa ? (
+                  <ManhwaAddSection
+                    query={query}
+                    first={libraryCount === 0 && addRows.length === 0}
+                    onOpen={openManhwa}
+                  />
+                ) : null}
+
+                {settled && nothing && !watch.failed ? (
+                  <EmptyState
+                    title={t("adafin.search.no_results", { query })}
+                    message={
+                      sections.addTitles
+                        ? t("adafin.search.no_results_anywhere")
+                        : t("adafin.search.no_results_message")
+                    }
+                  />
+                ) : null}
+              </>
+            )}
           </>
         )}
       </Animated.ScrollView>
@@ -645,7 +654,9 @@ export function SearchScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
   field: { marginTop: 4, marginBottom: 4 },
-  grow: { flexGrow: 1, justifyContent: "center" },
+  grow: { flexGrow: 1 },
+  // Only the start page's message centres; the header and field stay on top.
+  centre: { flex: 1, justifyContent: "center" },
   chips: {
     flexDirection: "row",
     gap: layout.chipGap,

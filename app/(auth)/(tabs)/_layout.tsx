@@ -136,8 +136,8 @@ export default function TabLayout() {
       name='(search)'
       // On tvOS the search role turns the tab into a bare magnifier.
       role={Platform.isTV ? undefined : "search"}
-      // iOS leaves an auto-activated search tab when its field closes, and without
-      // the activation iOS 27 folds the tab into the bar, hence prominent.
+      // The phone's Search draws its own field under the tab header, so nothing
+      // activates on selection; prominent stops iOS 27 folding the tab into the bar.
       disableAutomaticSearchActivation
       prominent={!Platform.isTV}
       listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}

@@ -1,5 +1,8 @@
 import type { Ref } from "react";
+import { useTranslation } from "react-i18next";
 import {
+  Platform,
+  Pressable,
   type StyleProp,
   StyleSheet,
   TextInput,
@@ -20,6 +23,7 @@ export interface SearchFieldProps {
   onSubmit?: (text: string) => void;
   inputRef?: Ref<TextInputInstance>;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /** A page's search field: Read's All series and the Search tab. */
@@ -30,7 +34,11 @@ export function SearchField({
   onSubmit,
   inputRef,
   style,
+  testID,
 }: SearchFieldProps) {
+  const { t } = useTranslation();
+  // Android's field has no clear button of its own; iOS's does (`clearButtonMode`).
+  const ownClearButton = Platform.OS === "android";
   return (
     <View style={[styles.field, style]}>
       <TideIcon name='search' size={16} color={tide.text2} />
@@ -51,7 +59,19 @@ export function SearchField({
         selectionColor={tide.accentText}
         maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
         accessibilityLabel={placeholder}
+        testID={testID}
       />
+      {ownClearButton && value !== "" ? (
+        <Pressable
+          onPress={() => onChangeText("")}
+          hitSlop={10}
+          accessibilityRole='button'
+          accessibilityLabel={t("adafin.search.clear")}
+          style={styles.clear}
+        >
+          <TideIcon name='close' size={12} color={tide.bg} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -66,6 +86,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     backgroundColor: tide.surface2,
+  },
+  clear: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tide.text3,
   },
   input: {
     flex: 1,

@@ -23,6 +23,7 @@ export interface ResultRowProps {
   onLongPress?: () => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
+  testID?: string;
 }
 
 export function ResultRow({
@@ -36,6 +37,7 @@ export function ResultRow({
   onLongPress,
   accessibilityLabel,
   accessibilityHint,
+  testID,
 }: ResultRowProps) {
   const { fontScale } = useWindowDimensions();
   const height = RESULT_ROW_IMAGE_WIDTH / aspect.poster;
@@ -52,6 +54,7 @@ export function ResultRow({
         accessibilityRole='button'
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
+        testID={testID}
       >
         <View style={box}>
           <CardImage
