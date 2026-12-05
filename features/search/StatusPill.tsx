@@ -20,7 +20,14 @@ const LOOK: Record<RequestTone, { fill: string; text: string }> = {
 export const statusColor = (state: RequestState): string =>
   LOOK[requestTone(state)].text;
 
-export function StatusPill({ state }: { state: RequestState }) {
+/** `label` replaces the state's own word (manhwa requests borrow the tones). */
+export function StatusPill({
+  state,
+  label,
+}: {
+  state: RequestState;
+  label?: string;
+}) {
   const { t } = useTranslation();
   const look = LOOK[requestTone(state)];
   return (
@@ -31,7 +38,7 @@ export function StatusPill({ state }: { state: RequestState }) {
         numberOfLines={1}
         maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
       >
-        {t(`adafin.search.status.${state}`)}
+        {label ?? t(`adafin.search.status.${state}`)}
       </TideText>
     </View>
   );

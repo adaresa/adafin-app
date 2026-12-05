@@ -11,6 +11,8 @@ export const manhwaQueryKeys = {
     [MANHWA_QUERY_ROOT, server, userId, "chapters", seriesId] as const,
   pages: (server: string, userId: string, bookId: string) =>
     [MANHWA_QUERY_ROOT, server, userId, "pages", bookId] as const,
+  requests: (server: string, userId: string, ...parts: (string | number)[]) =>
+    [MANHWA_QUERY_ROOT, server, userId, "requests", ...parts] as const,
 };
 
 export const isManhwaListKey = (key: QueryKey): boolean =>

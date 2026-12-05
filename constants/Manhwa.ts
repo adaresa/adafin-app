@@ -77,5 +77,15 @@ export const READ_SORT_STORAGE_KEY = "adafin.read.sort.v1";
 
 /** A document offering a newer major hides the request entry. */
 export const MANHWA_REQUESTS_API_VERSION = 1;
-/** The request flow is not built: its entries stay hidden whatever the server. */
-export const MANHWA_REQUESTS_BUILT = false;
+/** This build has the request flow; the server's offer still decides. */
+export const MANHWA_REQUESTS_BUILT = true;
+/** How often a listing the server is still fetching is asked again. */
+export const MANHWA_REQUESTS_POLL_MS = 2_000;
+/** How often the catalog is asked again while one of the user's requests is being checked. */
+export const MANHWA_REQUESTS_SETTLING_POLL_MS = 10_000;
+/** Polling stops after this long; the next visit, refresh or search asks again. */
+export const MANHWA_REQUESTS_POLL_MAX_MS = 3 * 60_000;
+export const MANHWA_REQUESTS_SETTLING_POLL_MAX_MS = 10 * 60_000;
+/** Every search reaches outside sites: shorter text is not sent. */
+export const MANHWA_REQUESTS_MIN_QUERY = 2;
+export const MANHWA_REQUESTS_STALE_MS = 60_000;

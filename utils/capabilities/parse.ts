@@ -33,7 +33,7 @@ export interface HomeFeature {
   unhideUrl?: string;
 }
 
-/** Parsed, but the flow is not built yet (`MANHWA_REQUESTS_BUILT`). */
+/** The manhwa requests API: `features/manhwa/requests/`. */
 export interface ManhwaRequestsFeature {
   api: number;
   baseUrl: string;

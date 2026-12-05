@@ -1632,6 +1632,52 @@
       "title_gone": "This title is no longer on your server",
       "load_failed": "Couldn't load this right now"
     },
+    "manhwa_requests": {
+      "add_title": "Add manhwa",
+      "add_caption": "Request a series, and your server adds it.",
+      "searching": "Looking for series to add…",
+      "min_query": "Type {{min}} letters or more to look for series to add.",
+      "no_results": "No series to add for “{{query}}”",
+      "search_problem": {
+        "limit": "You've searched a lot just now. Try again in a few minutes.",
+        "refused": "Your server didn't take this search.",
+        "unavailable": "Couldn't look for new series right now. Try again shortly.",
+        "failed": "Couldn't look for new series."
+      },
+      "browse": {
+        "popular": "Popular to add",
+        "latest": "Recently updated",
+        "new": "New series"
+      },
+      "your_requests": "Your manhwa requests",
+      "status": {
+        "requested": "Requested",
+        "adding": "Adding",
+        "inLibrary": "In your library",
+        "failed": "Couldn't add"
+      },
+      "status_line": {
+        "none": "Your server adds the series, then new chapters arrive on their own.",
+        "requested": "Requested. Your server checks the series before adding it.",
+        "adding": "Your server is adding its chapters. It appears in Read when they're ready.",
+        "inLibrary": "Ready to read in your library.",
+        "failed": "Your server couldn't add it. You can try again."
+      },
+      "problem": {
+        "limit": "You've requested a lot today. Try again tomorrow.",
+        "refused": "Your server didn't take the request.",
+        "unavailable": "Your server is busy. Try again shortly.",
+        "failed": "The request didn't go through. Try again."
+      },
+      "series_status": {
+        "ongoing": "Ongoing",
+        "completed": "Completed",
+        "hiatus": "On hiatus",
+        "cancelled": "Cancelled"
+      },
+      "open_series": "Open in Read",
+      "request_again": "Request again"
+    },
     "reader": {
       "back": "Back",
       "next_chapter": "Next chapter",

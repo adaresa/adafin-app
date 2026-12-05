@@ -83,9 +83,10 @@ describe("manhwaRequestsOn", () => {
     expect(manhwaRequestsOn(undefined, true)).toBe(false);
   });
 
-  test("this build has no flow yet, so a server's flag shows nothing", () => {
-    expect(MANHWA_REQUESTS_BUILT).toBe(false);
-    expect(manhwaRequestsOn(feature)).toBe(false);
+  test("this build has the flow, so the server's flag decides", () => {
+    expect(MANHWA_REQUESTS_BUILT).toBe(true);
+    expect(manhwaRequestsOn(feature)).toBe(true);
+    expect(manhwaRequestsOn({})).toBe(false);
   });
 });
 

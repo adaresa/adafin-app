@@ -34,6 +34,15 @@ import { aspect, layout } from "@/design/space";
 import { HomeRowSkeleton } from "@/features/home/HomeRow";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
 import {
+  type ManhwaRequestTarget,
+  useManhwaRequestSheet,
+} from "@/features/manhwa/requests/ManhwaRequestSheet";
+import {
+  ManhwaAddSection,
+  ManhwaStartSections,
+} from "@/features/manhwa/requests/ManhwaSearchSections";
+import { useManhwaRequests } from "@/features/manhwa/requests/queries";
+import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
@@ -43,14 +52,13 @@ import { AccountButton } from "@/features/shell/AccountButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
-import { manhwaRequestsOn, searchSections } from "./gating";
+import { searchSections } from "./gating";
 import { type SearchScope, type SeerrTitle, scopeShows } from "./model";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
@@ -114,9 +122,11 @@ export function SearchScreen() {
 
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const capabilities = useAtomValue(currentCapabilitiesAtom);
   const manhwaVisible = useAtomValue(manhwaTabVisibleAtom);
   const { session } = useManhwaContext();
+  // Resolved as the request queries resolve it: the server's flag, this build
+  // and the server's own origin.
+  const manhwaRequests = useManhwaRequests();
   const { seerrApi } = useSeerr();
   const { isConnected, serverConnected } = useNetworkStatus();
   const online = isConnected && serverConnected !== false;
@@ -124,7 +134,7 @@ export function SearchScreen() {
   const sections = searchSections({
     seerr: Boolean(seerrApi),
     manhwa: manhwaVisible,
-    manhwaRequests: manhwaRequestsOn(capabilities),
+    manhwaRequests: Boolean(manhwaRequests.base),
     online,
   });
 
@@ -210,6 +220,7 @@ export function SearchScreen() {
   const discover = useDiscover(sections.discover && query === "");
   const requests = useMyRequests(sections.yourRequests);
   const { open: openSheet, sheet } = useRequestSheet();
+  const manhwaSheet = useManhwaRequestSheet();
 
   const manhwaOptions = useMemo(
     () => ({
@@ -232,6 +243,7 @@ export function SearchScreen() {
       await queryClient.invalidateQueries({
         predicate: (q) =>
           q.queryKey[0] === "search" ||
+          (q.queryKey[0] === "adafin-manhwa" && q.queryKey[3] === "requests") ||
           (q.queryKey[0] === "seerr" &&
             (q.queryKey[1] === "discover" || q.queryKey[1] === "requests")),
       });
@@ -247,6 +259,10 @@ export function SearchScreen() {
   const openSeerr = (title: SeerrTitle) => {
     if (query) remember(query);
     openSheet(targetOf(title));
+  };
+  const openManhwa = (target: ManhwaRequestTarget) => {
+    if (query) remember(query);
+    manhwaSheet.open(target);
   };
 
   if (!sections.downloadsOnly && !api) return null;
@@ -282,13 +298,15 @@ export function SearchScreen() {
     (show.watch && (watch.loading || add.loading)) ||
     (show.read && read.loading);
   const settled = !waiting && !watch.fetching;
-  const nothing = libraryCount === 0 && addRows.length === 0;
+  const addManhwa = sections.addManhwa && show.read;
+  const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
 
   const requestRows = (requests.data?.pages[0]?.results ??
     []) as MediaRequest[];
   const startEmpty =
     recent.length === 0 &&
     !sections.discover &&
+    !addManhwa &&
     (!sections.yourRequests || requestRows.length === 0);
 
   return (
@@ -382,6 +400,15 @@ export function SearchScreen() {
                     </View>
                   ))}
               </View>
+            ) : null}
+
+            {addManhwa ? (
+              <ManhwaStartSections
+                first={recent.length === 0 && requestRows.length === 0}
+                // Read's + lands on the Read scope: its shelves come before Discover.
+                shelves={effectiveScope === "read" || !sections.discover}
+                onOpen={openManhwa}
+              />
             ) : null}
 
             {sections.discover
@@ -586,6 +613,14 @@ export function SearchScreen() {
               </View>
             ) : null}
 
+            {addManhwa ? (
+              <ManhwaAddSection
+                query={query}
+                first={libraryCount === 0 && addRows.length === 0}
+                onOpen={openManhwa}
+              />
+            ) : null}
+
             {settled && nothing && !watch.failed ? (
               <EmptyState
                 title={t("adafin.search.no_results", { query })}
@@ -600,6 +635,7 @@ export function SearchScreen() {
         )}
       </ScrollView>
       {sheet}
+      {manhwaSheet.sheet}
     </>
   );
 }
