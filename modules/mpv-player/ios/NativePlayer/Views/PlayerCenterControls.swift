@@ -1,19 +1,11 @@
 #if os(iOS)
 import SwiftUI
 
-/// Center transport row: previous episode (episodes only), seek back,
-/// previous/next chapter (chaptered items only), play/pause, seek forward,
-/// next episode (episodes only).
-///
-/// The row has a fixed natural width (buttons + spacing), which in portrait
-/// can exceed the screen — and an overflowing child inflates the root ZStack,
-/// dragging the bars and edge sliders off screen with it. ViewThatFits steps
-/// the density down until the row fits the available width.
+/// An overflowing row inflates the root ZStack and drags the bars off screen, so
+/// ViewThatFits steps the density down until it fits.
 struct PlayerCenterControls: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// Not read directly, but hasPrevious/hasNextChapter derive from the
-	/// playback clock — observing it keeps the chapter buttons' enabled
-	/// state fresh as playback crosses chapter marks.
+	/// Not read directly: keeps the chapter buttons' state fresh across chapter marks.
 	@ObservedObject var time: PlaybackTimeModel
 
 	private var hasChapters: Bool { !viewModel.chapters.isEmpty }
@@ -23,10 +15,7 @@ struct PlayerCenterControls: View {
 			row(.regular)
 			row(.compact)
 			row(.dense)
-			// Last resort (narrow portrait with chapters): drop the episode
-			// prev/next buttons — the JS player never has them in the center
-			// row either, and the episode list / countdown / top bar keep
-			// episode navigation reachable.
+			// Last resort: the episode buttons, reachable elsewhere.
 			row(.dense, includeEpisodeButtons: false)
 		}
 	}
@@ -37,10 +26,8 @@ struct PlayerCenterControls: View {
 		let spacing: CGFloat
 		let sideButton: CGFloat
 		let playButton: CGFloat
-		/// Seek forward/backward glyphs.
-		let seekIconSize: CGFloat
-		/// Episode/chapter jump glyphs.
-		let jumpIconSize: CGFloat
+			let seekIconSize: CGFloat
+			let jumpIconSize: CGFloat
 		let playIconSize: CGFloat
 	}
 

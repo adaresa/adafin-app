@@ -1,15 +1,10 @@
 #if os(iOS)
 import SwiftUI
 
-/// Top bar: close, title block, then PiP / episode list / speed / audio /
-/// subtitle / more menus. Menu contents are display models pushed down by JS
-/// (updateTrackMenus); taps emit intent events — selection logic stays in JS.
+/// Menus show what JS pushes; taps emit intents, selection stays in JS.
 struct PlayerTopBar: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// Narrow widths (portrait phones): the fixed button row would outgrow
-	/// the screen once late data pushes add buttons (episode list), inflating
-	/// the whole overlay — so zoom + speed fold into the More menu and the
-	/// buttons tighten.
+	/// Portrait: late pushes would grow the row past the screen, so zoom and speed fold into More.
 	var compact = false
 
 	private var buttonSize: CGFloat { compact ? 40 : 44 }
@@ -116,8 +111,6 @@ struct PlayerTopBar: View {
 		}
 	}
 
-	/// Audio track picker plus nested sync-offset (mpv audio-delay), volume
-	/// boost, and dialogue boost entries.
 	private var audioTracksMenu: some View {
 		Menu {
 			trackMenuItems(viewModel.audioMenu) { viewModel.selectAudio($0) }
@@ -220,7 +213,6 @@ struct PlayerTopBar: View {
 		}
 	}
 
-	/// Subtitle track picker plus the shared subtitle-size control.
 	private var subtitlesMenu: some View {
 		Menu {
 			trackMenuItems(viewModel.subtitleMenu) { viewModel.selectSubtitle($0) }
@@ -328,8 +320,6 @@ struct PlayerTopBar: View {
 		.simultaneousGesture(TapGesture().onEnded { viewModel.menuInteractionStarted() })
 	}
 
-	/// When the timer fires the player dismisses fully, so the idle timer
-	/// re-enables and the phone auto-locks on its own.
 	private var sleepTimerMenu: some View {
 		Menu {
 			if viewModel.sleepTimerMinutes != nil {

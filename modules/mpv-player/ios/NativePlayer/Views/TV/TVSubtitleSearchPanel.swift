@@ -1,17 +1,10 @@
 #if os(tvOS)
 import SwiftUI
 
-/// Full-screen remote subtitle search — the TV counterpart of the iOS
-/// SubtitleSearchView sheet. Opens from the subtitles menu; the chrome hides
-/// first so the panel's buttons are the only focusable content while the VC
-/// recognizers stand down (focus mode). Results are display models pushed by
-/// JS (updateSubtitleSearch); selecting one emits onSubtitleDownloadRequested
-/// — search/download/refresh logic stays in JS. A successful apply closes the
-/// panel from the JS side, straight back to the video.
+/// Search and download stay in JS, which closes the panel after an apply.
 @available(tvOS 26.0, *)
 struct TVSubtitleSearchPanel: View {
-	/// The panel's two focusable regions. Results are addressed by index so
-	/// the coordinator can name one — see the tvFocusZone call below.
+	/// Results by index, so tvFocusZone can name one.
 	private enum PanelFocus: Hashable {
 		case language
 		case result(Int)
@@ -23,8 +16,6 @@ struct TVSubtitleSearchPanel: View {
 
 	var body: some View {
 		ZStack {
-			// Unlike the shelf, this is a modal moment: dim the video fully so
-			// the panel reads as the only interactive surface.
 			Color.black.opacity(0.6).ignoresSafeArea()
 			VStack(spacing: 28) {
 				header
@@ -35,12 +26,9 @@ struct TVSubtitleSearchPanel: View {
 			.frame(width: 1100, height: 800)
 			.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
 		}
-		// Backup for the VC's always-live Menu recognizer (same pattern as
-		// the episode shelf) — whichever fires, closing twice is harmless.
+		// Backs up the VC's Menu recognizer; closing twice is harmless.
 		.onExitCommand { viewModel.closeSubtitleSearch() }
-		// Results arrive from JS after the panel is already up, so opening
-		// lands on the language picker; the first batch then takes focus,
-		// which is also what you want after switching language.
+		// Results arrive after the panel opens; each first batch takes focus.
 		.onChange(of: viewModel.subtitleSearchResults.count) { count in
 			if count > 0, focusedElement == .language {
 				focusedElement = .result(0)
@@ -107,9 +95,7 @@ struct TVSubtitleSearchPanel: View {
 
 	private var resultsList: some View {
 		VStack(spacing: 12) {
-			// Inline failure banner (e.g. a download that errored) — the
-			// result list stays usable underneath, unlike the full-screen
-			// search-error state.
+			// A failed download keeps the list usable underneath.
 			if let message = viewModel.subtitleSearchError {
 				Text(message)
 					.font(.callout)
@@ -126,8 +112,7 @@ struct TVSubtitleSearchPanel: View {
 							.focused($focusedElement, equals: .result(index))
 					}
 				}
-				// Headroom for the focus scale so rows don't clip at the
-				// scroll edges.
+				// Room for the focus scale at the scroll edges.
 				.padding(.vertical, 16)
 				.padding(.horizontal, 8)
 			}
@@ -174,8 +159,6 @@ struct TVSubtitleSearchPanel: View {
 				if viewModel.downloadingResultId == result.id {
 					ProgressView()
 				} else if result.isHashMatch {
-					// Exact file-hash match — the closest thing to a
-					// guaranteed sync.
 					Image(systemName: "checkmark.seal")
 						.opacity(0.7)
 				}
@@ -184,7 +167,6 @@ struct TVSubtitleSearchPanel: View {
 			.padding(.vertical, 6)
 		}
 		.buttonStyle(.glass)
-		// Rows stay visible but inert while one download is in flight.
 		.disabled(viewModel.downloadingResultId != nil)
 	}
 

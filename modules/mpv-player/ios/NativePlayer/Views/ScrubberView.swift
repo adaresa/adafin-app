@@ -1,13 +1,9 @@
 #if os(iOS)
 import SwiftUI
 
-/// Custom scrubber modeled on the iOS system player: capsule track with
-/// buffered range, elapsed fill, chapter ticks, a full-width 44pt drag
-/// surface, and a trickplay preview bubble anchored to the drag position.
-/// SwiftUI's Slider can render none of that, hence hand-rolled.
+/// Hand-rolled: SwiftUI's Slider has no buffered range, chapter ticks or preview bubble.
 struct ScrubberView: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// The fast clock — the progress fill only moves when this fires.
 	@ObservedObject var time: PlaybackTimeModel
 
 	private var trackHeight: CGFloat { viewModel.isScrubbing ? 11 : 7 }
@@ -19,22 +15,18 @@ struct ScrubberView: View {
 			let bufferedFraction = fraction(of: time.displayPosition + time.cacheSeconds)
 
 			ZStack(alignment: .leading) {
-				// Track
 				Capsule()
 					.fill(.white.opacity(0.25))
 					.frame(height: trackHeight)
 
-				// Buffered
 				Capsule()
 					.fill(.white.opacity(0.4))
 					.frame(width: max(trackHeight, width * bufferedFraction), height: trackHeight)
 
-				// Elapsed
 				Capsule()
 					.fill(.white)
 					.frame(width: max(trackHeight, width * progressFraction), height: trackHeight)
 
-				// Chapter ticks (skip the implicit chapter at 0)
 				ForEach(Array(viewModel.chapters.enumerated()), id: \.offset) { _, chapter in
 					if chapter.startSec > 0 {
 						RoundedRectangle(cornerRadius: 1)
@@ -50,8 +42,7 @@ struct ScrubberView: View {
 			.gesture(
 				DragGesture(minimumDistance: 0)
 					.onChanged { value in
-						// A zero width would make the fraction NaN/infinite
-						// (same guard as PlayerControlsRootView's drag gesture).
+						// A zero width would make the fraction NaN.
 						guard width > 0 else { return }
 						if !viewModel.isScrubbing {
 							viewModel.beginScrub()
@@ -86,7 +77,6 @@ struct ScrubberView: View {
 		return CGFloat(min(max(position / viewModel.duration, 0), 1))
 	}
 
-	/// Center the bubble over the thumb, clamped to the track bounds.
 	private func bubbleOffsetX(trackWidth: CGFloat, provider: TrickplayProvider) -> CGFloat {
 		let bubbleWidth = TrickplayBubbleView.height * provider.aspectRatio
 		let thumbX = trackWidth * fraction(of: viewModel.scrubPosition)

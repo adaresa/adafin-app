@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// Next-episode countdown card shown during the outro: thumbnail, titles, a
-/// countdown ring on the play button, and a dismiss (X) that stays canceled
-/// until the next stream load.
+/// Its X stays cancelled until the next stream load.
 struct NextEpisodeCountdownView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	let next: NextEpisodeRecord

@@ -1,15 +1,10 @@
 #if os(tvOS)
 import SwiftUI
 
-/// The group's queue and modes in the TV player — the counterpart of the iOS
-/// SyncPlayQueueView sheet, as a focus panel like TVSubtitleSearchPanel. The
-/// chrome hides first, so the panel's buttons are the only focusable content
-/// while it is up. Presses are requests to the shared Jellyfin coordinator in
-/// JS: nothing here changes the decoder.
+/// Presses are requests to the group through JS: nothing here changes the decoder.
 @available(tvOS 26.0, *)
 struct TVSyncPlayPanel: View {
-	/// Queue entries are named by their id, not their index: a moved entry
-	/// keeps the focus it was moved with.
+	/// Entries by id, not index, so a moved entry keeps its focus.
 	private enum PanelFocus: Hashable {
 		case entry(String)
 		case clearUpcoming, clearAll
@@ -22,18 +17,15 @@ struct TVSyncPlayPanel: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	let focusCoordinator: TVFocusCoordinator
 	@FocusState private var focused: PanelFocus?
-	/// See TVControlsRow.focusGate: the panel opens on the entry that is
-	/// playing, which is rarely the top-left control the engine would pick.
+	/// See tvFocusZone: the panel opens on the playing entry.
 	@State private var focusGate: PanelFocus?
 
 	private func text(_ key: String, _ fallback: String) -> String {
 		viewModel.syncStr(key, fallback)
 	}
 
-	/// Nothing here is ever disabled: a disabled control hands its focus to
-	/// a neighbour, and the state under these changes on every request,
-	/// often because of the control's own press. What cannot act right now
-	/// dims and ignores the press.
+	/// Never disabled: a disabled control hands its focus to a neighbour, and the state
+	/// changes under these on every request. What cannot act dims and ignores the press.
 	private func request(
 		_ action: String, _ fields: [String: Any] = [:], when capable: Bool = true
 	) {
@@ -59,8 +51,6 @@ struct TVSyncPlayPanel: View {
 
 	var body: some View {
 		ZStack {
-			// A modal moment, as the subtitle search: dim the video so the
-			// panel reads as the only interactive surface.
 			Color.black.opacity(0.6).ignoresSafeArea()
 			if let state = viewModel.syncPlay {
 				VStack(alignment: .leading, spacing: 28) {
@@ -80,8 +70,7 @@ struct TVSyncPlayPanel: View {
 				.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
 			}
 		}
-		// Backup for the VC's always-live Menu recognizer — whichever fires,
-		// closing twice is harmless.
+		// Backs up the VC's Menu recognizer; closing twice is harmless.
 		.onExitCommand { viewModel.closeSyncPlayQueue() }
 		.onChange(of: focused) { newValue in
 			// Focus landed: let the rest of the panel back in.
@@ -131,8 +120,7 @@ struct TVSyncPlayPanel: View {
 								current: item.playlistItemId == state.currentPlaylistItemId)
 						}
 					}
-					// Headroom for the focus scale so rows don't clip at the
-					// scroll edges.
+					// Room for the focus scale at the scroll edges.
 					.padding(.vertical, 16)
 					.padding(.horizontal, 8)
 				}
@@ -155,8 +143,7 @@ struct TVSyncPlayPanel: View {
 		}
 	}
 
-	/// A remote cannot drag: the entry opens a menu with what a drag, a swipe
-	/// and a tap do on the phone.
+	/// A remote cannot drag, so the entry opens a menu instead.
 	private func entryRow(
 		_ item: SyncPlayPlaylistItemRecord, index: Int, count: Int, current: Bool
 	) -> some View {
@@ -244,8 +231,7 @@ struct TVSyncPlayPanel: View {
 			actionButton(.stop, text("stop", "Stop playback"), role: .destructive) {
 				request("stop")
 			}
-			// Leaving works without the server: it is what a member who lost
-			// it wants to do.
+			// Works without the server: a member who lost it wants exactly this.
 			Button(role: .destructive) {
 				viewModel.syncPlayAction("leave")
 				viewModel.closeSyncPlayQueue()
@@ -301,9 +287,7 @@ struct TVSyncPlayPanel: View {
 			.padding(.horizontal, 8)
 	}
 
-	/// What every row of the right column and the buttons under the queue
-	/// show. No colour of its own: the glass style owns it, dark on the
-	/// focused platter and light at rest.
+	/// No colour of its own: the glass style owns it.
 	private func rowLabel(
 		_ title: String, systemImage: String? = nil, value: String? = nil
 	) -> some View {
@@ -321,8 +305,7 @@ struct TVSyncPlayPanel: View {
 		.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
 	}
 
-	/// A mode that is on or off: a remote has nothing to flick, so the row
-	/// is a button that says where it stands.
+	/// A remote has nothing to flick, so the row is a button stating its value.
 	private func valueButton(
 		_ id: PanelFocus, _ systemImage: String, _ title: String, on: Bool,
 		action: @escaping () -> Void

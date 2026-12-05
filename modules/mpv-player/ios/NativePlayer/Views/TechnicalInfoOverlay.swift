@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Stats-for-nerds overlay: play method + transcode reasons from the config,
-/// live values polled from the engine once per second. Shared by the iOS
-/// touch chrome and the tvOS panel (which scales it up for viewing distance).
+/// Live values polled from the engine once per second.
 struct TechnicalInfoOverlay: View {
 	@ObservedObject var viewModel: PlayerViewModel
 

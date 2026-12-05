@@ -14,12 +14,10 @@ internal final class NoPresenterException: Exception, @unchecked Sendable {
 	}
 }
 
-/// One presentation lifecycle of the native player: owns the engine, the view
-/// controller and the view model, and funnels every dismissal path through a
-/// single teardown ordering (see dismiss(reason:completion:)).
+/// One presentation: owns the engine, the view controller and the view model.
 final class NativePlayerSession {
 	let engine: ChromeEngine
-	/// The screen of a local engine; nil for one without, whose surface paths do not run.
+	/// nil for an engine without a screen, whose surface paths do not run.
 	private var rendering: RenderingEngine? { engine as? RenderingEngine }
 	let viewModel = PlayerViewModel()
 
@@ -79,8 +77,7 @@ final class NativePlayerSession {
 		#endif
 		viewController = vc
 
-		// Kick the stream load off immediately so it races the rotation wait
-		// and the presentation fade instead of waiting for them.
+		// Load now, so it races the rotation wait and the fade.
 		startStream(config: config)
 
 		presentAfterRotation(
@@ -91,14 +88,8 @@ final class NativePlayerSession {
 		)
 	}
 
-	/// The JS coordinator locks the window to landscape (expo-screen-orientation)
-	/// right before calling present, which starts rotating the whole app.
-	/// Presenting while that rotation is in flight makes UIKit run a second
-	/// rotation pass for the incoming landscape-only VC (a visible double
-	/// rotate) and can leave the overlay laid out with portrait safe-area
-	/// insets (top bar sitting too low). Wait until the scene reports
-	/// landscape, then one extra beat for the rotation animation to finish,
-	/// and present into a settled window.
+	/// JS locks the window to landscape just before present. Presenting mid-rotation
+	/// rotates twice and can lay the overlay out with portrait safe-area insets.
 	private func presentAfterRotation(
 		_ vc: NativePlayerViewController,
 		from presenter: UIViewController,
@@ -106,7 +97,6 @@ final class NativePlayerSession {
 		promise: Promise
 	) {
 		#if os(tvOS)
-		// No interface orientation on tvOS — present immediately.
 		presenter.present(vc, animated: true) {
 			promise.resolve()
 		}
@@ -120,17 +110,13 @@ final class NativePlayerSession {
 			return
 		}
 
-		// ~1.5s at 30Hz before giving up and presenting anyway (the VC's own
-		// landscape mask then rotates as part of the presentation, as before).
+		// ~1.5s at 30Hz, then present anyway.
 		var attemptsLeft = 45
 		func poll() {
 			if SceneGeometry.interfaceOrientation(for: presenter.view).isLandscape || attemptsLeft <= 0 {
-				// interfaceOrientation flips at the START of the rotation
-				// animation — the beat lets the animation land first.
+				// The orientation flips at the start of the rotation animation.
 				DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-					// The session can die during the wait (load error, app
-					// reload) — presenting then would put a zombie player over
-					// a shut-down engine.
+					// The session can die during the wait; never present over a shut-down engine.
 					guard let self, !self.isDismissing, self.viewController === vc else {
 						promise.resolve()
 						return
@@ -150,9 +136,7 @@ final class NativePlayerSession {
 		#endif
 	}
 
-	/// In-place stream swap while presented: track/bitrate re-negotiation and
-	/// episode changes. The renderer replaces the current file on the live mpv
-	/// handle — no destroy/restart dance is needed on this path.
+	/// In-place swap on the live mpv handle.
 	func load(config: PlayerPresentConfigRecord) {
 		viewModel.prepareForReload()
 		viewModel.apply(config: config)
@@ -164,18 +148,12 @@ final class NativePlayerSession {
 		engine.loadVideo(config: loadConfig, force: force)
 		rendering?.setPictureInPictureAutoStartEnabled(config.ui.allowPip)
 		engine.setSkipIntervals(forward: viewModel.seekForwardSec, backward: viewModel.seekBackwardSec)
-		// Written on every swap, not only on a change: mpv's speed property
-		// persists on the handle across loadfile, so an in-place swap from a 2×
-		// stream to a 1× config must write 1.0 or the old speed carries over.
-		// An engine that cannot change speed is left alone; mpv always can.
+		// Written on every swap: mpv properties persist on the handle across loadfile.
 		if viewModel.capabilities.speed {
 			let speed = config.syncPlay == nil ? config.ui.initialPlaybackSpeed : 1.0
 			engine.setSpeed(speed: speed)
 			viewModel.speed = speed
 		}
-		// Same persistence rule as speed: sync offsets and gain survive on
-		// the mpv handle across loadfile, so write the view model's current
-		// values on every swap (apply() resets them when the item changes).
 		rendering?.setSubtitleDelay(viewModel.subtitleDelay)
 		engine.setAudioDelay(viewModel.audioDelay)
 		engine.setVolumeBoost(viewModel.volumeBoostPercent)
@@ -184,8 +162,7 @@ final class NativePlayerSession {
 		if let style = config.subtitleStyle {
 			applySubtitleStyle(style)
 		}
-		// Zoom survives in-place swaps (layer gravity), but the subtitle
-		// position compensation depends on the NEW video's aspect ratio.
+		// The subtitle compensation depends on the new video's aspect ratio.
 		viewModel.applyZoomState()
 		if let metadata = config.metadata {
 			applyNowPlayingMetadata(metadata)
@@ -222,7 +199,6 @@ final class NativePlayerSession {
 		if let fromContext = presenterProvider(), fromContext.presentedViewController == nil {
 			return fromContext
 		}
-		// Fallback: walk the key window's presented chain.
 		var top = SceneGeometry.keyWindow()?.rootViewController
 		while let presented = top?.presentedViewController, !presented.isBeingDismissed {
 			top = presented
@@ -232,12 +208,8 @@ final class NativePlayerSession {
 
 	// MARK: - Teardown
 
-	/// Every dismissal path (close button, programmatic dismiss(), EOF
-	/// auto-close, fatal error) funnels through here. Ordering matters:
-	/// 1. stop UI timers, 2. disarm/stop PiP, 3. emit onDismiss from a
-	/// coherent position snapshot BEFORE engine teardown so JS reports the
-	/// final progress correctly, 4. dismiss the VC, 5. shut the engine down
-	/// in the completion so the last frame stays up during the fade.
+	/// Every dismissal comes here. onDismiss is emitted before engine teardown so JS
+	/// reports the final position; the engine shuts down after the fade.
 	func dismiss(reason: PlayerDismissReason, completion: (() -> Void)? = nil) {
 		guard !isDismissing else {
 			completion?()
@@ -252,14 +224,8 @@ final class NativePlayerSession {
 		}
 
 		let duration = engine.getDuration()
-		// Read the position off the view model, not the engine: the engine's
-		// cache starts at 0 and only fills on mpv's first time-pos callback, so
-		// an exit before that reports 0 and loses the resume point — the
-		// reported bug. `position` is seeded with the stream's start position,
-		// written by every authoritative tick and synchronously by every seek,
-		// and never by the display link or a scrub, so it is exactly what the
-		// last onProgress carried, or the target of a seek made since. Android
-		// reads its authoritativePosition the same way.
+		// The view model's position, not the engine's: the engine reads 0 until mpv's
+		// first time-pos, which lost the resume point on an early exit.
 		emit("onDismiss", [
 			"positionSec": viewModel.position,
 			"durationSec": duration,
@@ -268,9 +234,7 @@ final class NativePlayerSession {
 
 		let finish = { [weak self] in
 			guard let self else { return }
-			// shutdown() performs mpv_terminate_destroy on a background queue
-			// (renderer.stop()) and hands the audio session back — never
-			// reorder this to before the VC dismissal completes.
+			// Never before the dismissal completes.
 			self.engine.shutdown()
 			self.viewController = nil
 			self.onTornDown()
@@ -279,13 +243,8 @@ final class NativePlayerSession {
 
 		if let vc = viewController, let presenter = vc.presentingViewController {
 			presenter.dismiss(animated: true) {
-				// The landscape lock died with the VC, but iOS never re-reads
-				// the hierarchy's supported orientations on its own after a
-				// dismissal — the JS-side expo-screen-orientation unlock runs
-				// on onDismiss, while this VC is still up, so its
-				// re-evaluation resolves against our landscape mask. Without
-				// this the app stays stuck in landscape until some navigation
-				// forces a re-evaluation.
+				// JS unlocked while this VC was still up, and iOS does not re-read the
+				// orientations after a dismissal: the app stayed stuck in landscape.
 				#if os(iOS)
 				presenter.setNeedsUpdateOfSupportedInterfaceOrientations()
 				#endif
@@ -296,8 +255,7 @@ final class NativePlayerSession {
 		}
 	}
 
-	/// Synchronous teardown for module destruction (app reload). No events —
-	/// the JS side is going away with us.
+	/// For module destruction (app reload): no events, JS is going away too.
 	func teardownImmediately() {
 		guard !isDismissing else { return }
 		isDismissing = true

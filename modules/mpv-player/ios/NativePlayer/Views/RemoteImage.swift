@@ -1,11 +1,7 @@
 #if os(iOS) || os(tvOS)
 import SwiftUI
 
-/// `AsyncImage` that can carry custom proxy auth headers.
-///
-/// The player loads a few thumbnails itself (episode list, next episode), and
-/// behind an access gateway those URLs need the same headers as the stream —
-/// which `AsyncImage(url:)` has no way to send.
+/// `AsyncImage` with the proxy auth headers `AsyncImage(url:)` cannot send.
 struct RemoteImage<Placeholder: View>: View {
 	let url: URL
 	let headers: [String: String]?

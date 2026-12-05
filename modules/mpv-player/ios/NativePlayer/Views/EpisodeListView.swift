@@ -1,9 +1,6 @@
 #if os(iOS)
 import SwiftUI
 
-/// In-player episode picker, presented as a sheet. Rows are display models
-/// pushed down by JS (updateEpisodeList); tapping one emits onEpisodeSelected
-/// and the JS coordinator swaps the stream in place.
 struct EpisodeListView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 

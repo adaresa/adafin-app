@@ -7,18 +7,12 @@ import AVKit
 import CoreMedia
 #endif
 
-/// Full-screen presented player: hosts the engine's display layer and a
-/// SwiftUI controls overlay. On iOS that overlay is a single child
-/// UIHostingController and the VC owns orientation, status bar, home
-/// indicator and keep-awake for the duration of playback. On tvOS the VC
-/// owns the Siri Remote press handling AND the focus orchestration: the
-/// overlay is split into stacked layer hosts (chrome, status, shelf,
-/// subtitle search, still watching, error) and TVFocusCoordinator decides
-/// which single layer the focus engine may see at any moment — SwiftUI
-/// handles focus WITHIN a layer, UIKit decides between layers.
+/// The presented player: the engine's display layer under a SwiftUI overlay. On tvOS
+/// the overlay is stacked layer hosts; SwiftUI moves focus within a layer and
+/// TVFocusCoordinator decides between layers.
 final class NativePlayerViewController: UIViewController {
 	private let engine: ChromeEngine
-	/// The screen of a local engine; nil for one without, which shows no video layer.
+	/// nil for an engine without a screen, which shows no video layer.
 	private var rendering: RenderingEngine? { engine as? RenderingEngine }
 	private let viewModel: PlayerViewModel
 	#if os(iOS)
@@ -28,8 +22,6 @@ final class NativePlayerViewController: UIViewController {
 
 	private let videoContainerView = UIView()
 	#if os(tvOS)
-	/// UIKit-side focus orchestration between the stacked layer hosts —
-	/// see TVFocusCoordinator for the sequencing contract.
 	private let focusCoordinator = TVFocusCoordinator()
 	#else
 	private var hostingController: UIHostingController<PlayerControlsRootView>?
@@ -37,12 +29,10 @@ final class NativePlayerViewController: UIViewController {
 	private var cancellables: Set<AnyCancellable> = []
 	private var isViewVisible = false
 	#if os(tvOS)
-	/// Whether the current pan gesture is driving the scrub (a pan that
-	/// merely revealed hidden chrome must not).
+	/// A pan that only revealed the chrome must not scrub.
 	private var panIsScrubbing = false
-	/// All transport recognizers — disabled while the options panel is open
-	/// so SwiftUI focus owns the remote (a recognizer that fires on .select
-	/// would otherwise eat the press before the focused Button gets it).
+	/// Disabled while a focusable layer is up: one firing on .select would eat the
+	/// press before the focused Button gets it.
 	private var remoteRecognizers: [UIGestureRecognizer] = []
 	#endif
 
@@ -63,20 +53,13 @@ final class NativePlayerViewController: UIViewController {
 	// MARK: - System chrome (iOS only — tvOS has no status bar / orientation)
 
 	#if os(iOS)
-	// Presenting a full-screen modal that only supports landscape makes UIKit
-	// rotate automatically. The JS coordinator additionally locks orientation
-	// via expo-screen-orientation BEFORE presenting (same as the JS player's
-	// useOrientation) — expo-screen-orientation implements
-	// application(_:supportedInterfaceOrientationsForWindow:), and presenting
-	// a landscape-only VC while the window mask is portrait-only would crash
-	// with UIApplicationInvalidInterfaceOrientation.
+	// JS locks the window's orientation before presenting: a landscape-only VC over a
+	// portrait-only window mask crashes with UIApplicationInvalidInterfaceOrientation.
 	override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
 		orientationMask
 	}
 
-	/// The in-player rotate button: flip between landscape and portrait and
-	/// lock there. iOS has no "unlock and rotate once", so the button always
-	/// forces the opposite orientation and the lock follows it.
+	/// iOS has no "unlock and rotate once", so this forces the opposite orientation and locks it.
 	private func rotateInterface() {
 		guard let scene = view.window?.windowScene else { return }
 		let toPortrait = SceneGeometry.interfaceOrientation(for: view).isLandscape
@@ -85,9 +68,7 @@ final class NativePlayerViewController: UIViewController {
 		scene.requestGeometryUpdate(
 			.iOS(interfaceOrientations: orientationMask)
 		)
-		// When the landscape-on-open setting is active, JS holds a WINDOW-level
-		// landscape mask via expo-screen-orientation that outvotes the
-		// geometry request above — the coordinator must re-lock to match.
+		// JS may hold a window-level landscape mask that outvotes this; it re-locks to match.
 		viewModel.emit?("onOrientationChangeRequested", [
 			"orientation": toPortrait ? "portrait" : "landscape",
 		])
@@ -128,16 +109,8 @@ final class NativePlayerViewController: UIViewController {
 		}
 
 		#if os(tvOS)
-		// The TV chrome is tvOS 26+ by design (native glass menus etc.) —
-		// the JS chooser never routes older boxes here, so pre-26 gets a
-		// bare spinner-less surface as a defensive fallback only.
-		//
-		// One hosting controller per layer, stacked back-to-front. The zones
-		// (.chrome/.shelf/...) are the focusable layers; the coordinator
-		// enables exactly one of their host views at a time, which is the
-		// UIKit-level containment that used to be per-view .disabled()
-		// bookkeeping. `zone: nil` layers are display-only and never join
-		// the focus system.
+		// The TV chrome needs tvOS 26; JS never routes older boxes here, so the else is
+		// a fallback only. One host per layer, back to front.
 		if #available(tvOS 26.0, *) {
 			addOverlayLayer(
 				AnyView(
@@ -188,12 +161,8 @@ final class NativePlayerViewController: UIViewController {
 			.receive(on: DispatchQueue.main)
 			.sink { [weak self] visible in
 				guard let self else { return }
-				// Deprecated, and knowingly so: RN's required
-				// UIViewControllerBasedStatusBarAppearance=false disables
-				// prefersStatusBarHidden app-wide, so the app-level setter is
-				// the only working control — the same call RN's own StatusBar
-				// module makes. (iPhone landscape masks the whole issue: no
-				// status bar there ever.)
+				// Deprecated, knowingly: RN's UIViewControllerBasedStatusBarAppearance=false
+				// disables prefersStatusBarHidden, so this is the only working control.
 				UIApplication.shared.setStatusBarHidden(!visible, with: .fade)
 				UIView.animate(withDuration: 0.2) {
 					self.setNeedsStatusBarAppearanceUpdate()
@@ -203,9 +172,7 @@ final class NativePlayerViewController: UIViewController {
 			.store(in: &cancellables)
 		#endif
 
-		// Keep-awake follows playback: paused video releases the idle timer so
-		// the screen can sleep (mirror of the JS player's deactivateKeepAwake
-		// on pause).
+		// Keep-awake follows playback, so a paused screen can sleep.
 		viewModel.$isPlaying
 			.removeDuplicates()
 			.receive(on: DispatchQueue.main)
@@ -216,31 +183,22 @@ final class NativePlayerViewController: UIViewController {
 			.store(in: &cancellables)
 
 		#if os(iOS)
-		// A hidden MPVolumeView in the hierarchy suppresses the system volume
-		// HUD; the player draws its own slider instead. Skipped when the
-		// slider is hidden by settings so the system HUD behaves normally.
+		// A hidden MPVolumeView suppresses the system volume HUD; the player draws its own.
 		if viewModel.showVolumeSlider {
 			view.addSubview(viewModel.volumeController.volumeView)
 		}
-		// Pinch to zoom-to-fill. UIKit-level (not a SwiftUI gesture) so the
-		// two-finger pinch can be observed without entering the SwiftUI gesture
-		// arena, where it would fight the surface drag for the same touches.
-		// The recognizer is always attached — enable/lock state is re-checked
-		// per pinch in the view model, so config swaps need no re-wiring.
+		// UIKit, not SwiftUI, so the pinch does not fight the surface drag for touches.
 		let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
 		pinch.cancelsTouchesInView = false
-		// Without a delegate, whichever gesture begins first excludes the other
-		// for the whole touch sequence — the overlay's 12pt surface drag usually
-		// wins (first finger moves before the second lands) and the pinch is
-		// silently starved. Simultaneous recognition lets the pinch always fire;
-		// the overlay stands down via isPinching once it does.
+		// Without simultaneous recognition the surface drag usually starves the pinch;
+		// the overlay stands down through isPinching instead.
 		pinch.delegate = self
 		view.addGestureRecognizer(pinch)
 		#endif
 
 		#if os(tvOS)
 		setupRemotePressRecognizers()
-		// Zoom toggles re-run layout — the layer frame carries the fill.
+		// The layer frame carries the fill.
 		viewModel.$isZoomedToFill
 			.removeDuplicates()
 			.receive(on: DispatchQueue.main)
@@ -249,8 +207,7 @@ final class NativePlayerViewController: UIViewController {
 				self?.view.layoutIfNeeded()
 			}
 			.store(in: &cancellables)
-		// HDR: the old TV player requests matching display criteria from the
-		// window's AVDisplayManager — without this, HDR plays as SDR.
+		// Without matching display criteria HDR plays as SDR.
 		viewModel.onHDRModeDetected = { [weak self] mode, fps in
 			self?.applyDisplayCriteria(for: mode, fps: Float(fps))
 		}
@@ -260,11 +217,8 @@ final class NativePlayerViewController: UIViewController {
 	// MARK: - tvOS layer hosting & focus orchestration
 
 	#if os(tvOS)
-	/// Adds one full-screen SwiftUI layer as a child hosting controller.
-	/// Layers stack in call order (later = on top). A `zone` registers the
-	/// layer with the focus coordinator, which enables its host view only
-	/// while that zone is active; `zone: nil` layers are display-only and
-	/// never join the focus system.
+	/// Later calls stack on top. A layer with a zone is enabled only while that zone is
+	/// active; `zone: nil` layers are display-only and never join the focus system.
 	private func addOverlayLayer(_ root: AnyView, zone: TVFocusZone?) {
 		let hosting = UIHostingController(rootView: root)
 		hosting.view.backgroundColor = .clear
@@ -284,9 +238,7 @@ final class NativePlayerViewController: UIViewController {
 		}
 	}
 
-	/// System-driven focus updates (initial assignment when the window
-	/// attaches, restore after a UIAlertController dismisses) resolve into
-	/// whatever layer the coordinator has active.
+	/// System focus updates (window attach, an alert dismissed) land in the active layer.
 	override var preferredFocusEnvironments: [UIFocusEnvironment] {
 		let environments = focusCoordinator.preferredEnvironments
 		return environments.isEmpty ? super.preferredFocusEnvironments : environments
@@ -310,9 +262,7 @@ final class NativePlayerViewController: UIViewController {
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
-		// The video fills the physical screen (NOT the safe area); the SwiftUI
-		// overlay reads safe areas itself so controls avoid the notch/home
-		// indicator while scrims extend under them.
+		// The video fills the screen, not the safe area; the overlay reads safe areas itself.
 		CATransaction.begin()
 		CATransaction.setDisableActions(true)
 		videoContainerView.frame = view.bounds
@@ -325,12 +275,8 @@ final class NativePlayerViewController: UIViewController {
 		viewModel.applySubtitleScale()
 	}
 
-	/// tvOS zoom-to-fill: AVSampleBufferDisplayLayer.videoGravity has a
-	/// history of silently not applying (and mpv's VO owns the layer), so
-	/// fill is implemented by sizing the layer to the aspect-fill rect —
-	/// the clipping container crops the overflow. The layer's aspect then
-	/// matches the video's, making gravity irrelevant. iOS keeps the
-	/// gravity-based fill (proven, and PiP depends on the layer geometry).
+	/// tvOS fills by sizing the layer to the aspect-fill rect, clipped by the container:
+	/// videoGravity silently fails to apply there. iOS keeps gravity, which PiP relies on.
 	private func zoomAwareLayerFrame() -> CGRect {
 		let bounds = videoContainerView.bounds
 		#if os(tvOS)
@@ -366,9 +312,7 @@ final class NativePlayerViewController: UIViewController {
 		UIApplication.shared.setStatusBarHidden(!viewModel.controlsVisible, with: .none)
 		#endif
 		#if os(tvOS)
-		// The initial zone activation ran at viewDidLoad time, before the
-		// view joined a window — no focus system existed and the kick was
-		// dropped. Re-assert now that focus updates can resolve.
+		// The first activation ran before the view had a window and was dropped.
 		focusCoordinator.refresh()
 		#endif
 	}
@@ -376,20 +320,15 @@ final class NativePlayerViewController: UIViewController {
 	#if os(iOS)
 	// MARK: - Hardware keyboard
 
-	// Key commands and key presses only reach this controller while it is in
-	// the responder chain, so it claims first responder once on screen.
+	// Keys only reach this controller in the responder chain, so it claims first responder.
 	override var canBecomeFirstResponder: Bool { true }
 
-	/// The presses pressesBegan kept. UIKit sends the later phases of a press
-	/// to the responder that got it, and one that keeps a press from super has
-	/// to keep its end and cancel too.
+	/// A responder that keeps a press from super must keep its end and cancel too.
 	private var handledPresses = Set<UIPress>()
 
 	override var keyCommands: [UIKeyCommand]? {
-		// The arrows are key commands, which repeat, so a held arrow keeps
-		// seeking. The space bar is a press: a held one toggles once. A command
-		// with priority swallows the arrow before the focus system sees it, so the
-		// commands are only there while nothing else on screen wants the arrows.
+		// Arrows are key commands, which repeat; space is a press. A priority command
+		// swallows the arrow before focus sees it, so only while nothing else wants arrows.
 		guard PlayerKeyboardPolicy.registersArrowCommands(in: keyboardState) else { return [] }
 		let commands = [
 			UIKeyCommand(input: UIKeyCommand.inputLeftArrow, modifierFlags: [], action: #selector(handleLeftArrowCommand)),
@@ -397,8 +336,7 @@ final class NativePlayerViewController: UIViewController {
 		]
 		for command in commands {
 			command.wantsPriorityOverSystemBehavior = true
-			// The physical key, as the press path reads it: a mirrored command
-			// would swap the arrows in a right-to-left interface.
+			// Mirroring would swap the arrows in a right-to-left interface.
 			command.allowsAutomaticMirroring = false
 		}
 		return commands
@@ -414,8 +352,7 @@ final class NativePlayerViewController: UIViewController {
 				forwarded.insert(press)
 			}
 		}
-		// Anything not ours goes up the chain, space included while an overlay
-		// is up, so it can still activate the focused button there.
+		// Space under an overlay goes up too, to activate the focused button there.
 		if !forwarded.isEmpty { super.pressesBegan(forwarded, with: event) }
 	}
 
@@ -434,17 +371,13 @@ final class NativePlayerViewController: UIViewController {
 		if !forwarded.isEmpty { super.pressesCancelled(forwarded, with: event) }
 	}
 
-	/// Forgets the handled presses among these, which are over, and returns
-	/// the others for super.
 	private func releaseHandledPresses(_ presses: Set<UIPress>) -> Set<UIPress> {
 		let forwarded = presses.subtracting(handledPresses)
 		handledPresses.subtract(presses)
 		return forwarded
 	}
 
-	/// The prompts, the sheets, the error overlay and the lock mode own the
-	/// input, same as the touch controls. Without the sheets here, the arrows
-	/// seek while the search sheet is up.
+	/// An overlay left out here leaves the arrows seeking under it.
 	private var keyboardState: PlayerKeyboardState {
 		PlayerKeyboardState(
 			overlayOwnsInput: viewModel.showStillWatching || viewModel.showEpisodeList
@@ -484,8 +417,7 @@ final class NativePlayerViewController: UIViewController {
 	}
 
 	private func perform(_ action: PlayerKeyAction) {
-		// As a touch does: a key shows hidden controls, and only keeps shown
-		// ones up, so each repeat of a held arrow does not show them again.
+		// As a touch: shows hidden controls, only keeps shown ones up.
 		if viewModel.controlsVisible {
 			viewModel.scheduleAutoHide()
 		} else {
@@ -505,8 +437,7 @@ final class NativePlayerViewController: UIViewController {
 		rendering?.setPictureInPictureHostVisible(false)
 		UIApplication.shared.isIdleTimerDisabled = false
 		#if os(iOS)
-		// Hand the bar back visible — the app-level state persists past this
-		// VC, and the RN screens underneath expect the bar shown.
+		// App-level state outlives this VC; the screens underneath expect the bar.
 		UIApplication.shared.setStatusBarHidden(false, with: .fade)
 		#endif
 		#if os(tvOS)
@@ -517,20 +448,12 @@ final class NativePlayerViewController: UIViewController {
 	// MARK: - tvOS remote input
 
 	#if os(tvOS)
-	/// VC-level press recognizers own the transport gestures whenever no
-	/// focusable layer is up (zone .none); the zone sink below hands the
-	/// remote to SwiftUI focus otherwise. Consuming Menu here is mandatory:
-	/// an unhandled Menu press on a presented full-screen VC would suspend
-	/// the app instead of closing the player.
+	/// These own the remote while no focusable layer is up. An unhandled Menu press on
+	/// a presented VC suspends the app, so Menu always stays enabled.
 	private func setupRemotePressRecognizers() {
-		// Menu stays enabled even while the options panel owns the remote:
-		// if focus ever fails to land inside the panel, an unhandled Menu
-		// press would suspend the app instead of closing the panel. The
-		// handler is panel-aware; the panel's onExitCommand is the backup.
 		addPressRecognizer(
 			for: .menu, action: #selector(handleMenuPress), disabledWhilePanelOpen: false)
-		// Play/Pause stays live even in focus mode: pause must work while
-		// the chrome is up without hunting for the focused pause button.
+		// Pause must work with the chrome up, without finding the pause button.
 		addPressRecognizer(
 			for: .playPause, action: #selector(handlePlayPausePress),
 			disabledWhilePanelOpen: false)
@@ -544,15 +467,8 @@ final class NativePlayerViewController: UIViewController {
 		view.addGestureRecognizer(pan)
 		remoteRecognizers.append(pan)
 
-		// Zone routing: whenever any focusable layer is up, SwiftUI focus
-		// owns the remote and the transport recognizers go quiet (a
-		// recognizer firing on .select would eat the press before the
-		// focused Button gets it). Scrubbing keeps them live — the bar shows
-		// without focusable content in that state. The native Menu popups
-		// present in their own window, so they never see these recognizers
-		// at all. The coordinator flips host focusability and points the
-		// focus engine at the active layer AFTER SwiftUI commits — see
-		// TVFocusCoordinator for why that ordering is the whole ballgame.
+		// While a focusable layer is up SwiftUI focus owns the remote. Scrubbing keeps
+		// the recognizers live: the bar has nothing focusable then.
 		Publishers.CombineLatest4(
 			viewModel.$controlsVisible, viewModel.$isScrubbing,
 			viewModel.$showEpisodeList, viewModel.$showStillWatching
@@ -560,7 +476,7 @@ final class NativePlayerViewController: UIViewController {
 		.combineLatest(viewModel.$showSubtitleSearch, viewModel.$showSyncPlayQueue)
 		.map { state, subtitleSearch, syncPlayQueue -> TVFocusZone in
 			let (visible, scrubbing, shelf, stillWatching) = state
-			// Top-most focusable layer wins — mirror of the hosts' z-order.
+			// Top-most layer wins, as the hosts' z-order.
 			if stillWatching { return .stillWatching }
 			if syncPlayQueue { return .syncPlay }
 			if subtitleSearch { return .subtitleSearch }
@@ -593,11 +509,7 @@ final class NativePlayerViewController: UIViewController {
 	}
 
 	@objc private func handleMenuPress() {
-		// Mirror of useRemoteControl's useTVBackPress flow, extended for the
-		// scrub state (open native Menu popups consume Menu in their own
-		// window before this recognizer ever sees it): an armed scrub is
-		// abandoned first, visible chrome is hidden next; only a Menu press
-		// from the bare-video state asks to leave playback.
+		// Peels one layer per press; only bare video asks to leave.
 		if viewModel.showSyncPlayQueue {
 			viewModel.closeSyncPlayQueue()
 		} else if viewModel.showSubtitleSearch {
@@ -609,8 +521,7 @@ final class NativePlayerViewController: UIViewController {
 		} else if viewModel.controlsVisible {
 			viewModel.toggleControls()
 		} else if viewModel.countdownRemaining != nil {
-			// Below the chrome/scrub branches: the card hides while either is
-			// up, and Menu must dismiss what's on screen, not invisible state.
+			// After chrome and scrub: the card hides while either is up.
 			viewModel.cancelCountdown()
 		} else if viewModel.seekFeedbackVisible {
 			viewModel.hideSeekFeedback()
@@ -621,34 +532,23 @@ final class NativePlayerViewController: UIViewController {
 
 	@objc private func handlePlayPausePress() {
 		if viewModel.isScrubbing {
-			// An armed scrub outranks an active segment: a scrub armed inside
-			// an intro must commit its target, not skip the intro.
-			// Play/Pause on an armed scrub means "jump there and play" even
-			// when playback was paused before the scrub began.
+			// An armed scrub outranks a segment, and means "jump there and play".
 			viewModel.endScrub()
 			if engine.isPaused() {
-				// Shared playback resumes through the coordinator after the
-				// seek request; only Jellyfin's command starts the decoder.
+				// In SyncPlay only the group's command starts the decoder.
 				engine.requestPlaying(true)
 			}
 		} else {
-			// Never skips a segment or fires the next-episode card:
-			// Play/Pause is playback only. Acting on pills/cards is Select's
-			// job — pausing on the countdown card freezes its timer instead.
+			// Playback only: pills and cards are Select's.
 			viewModel.togglePlayPause()
 		}
 	}
 
 	@objc private func handleSelectPress() {
-		// Reachable with the chrome hidden or while any scrub is armed (the
-		// idle full chrome disables this recognizer, and the bar disables
-		// itself mid-scrub so this is Select's sole owner): commit an armed
-		// scrub, otherwise summon the chrome.
+		// Reached only with the chrome hidden or a scrub armed.
 		if viewModel.countdownRemaining != nil {
 			viewModel.playNextEpisode()
 		} else if viewModel.isScrubbing {
-			// Same precedence as Play/Pause: commit the armed scrub even
-			// while a segment is active.
 			viewModel.endScrub()
 		} else if viewModel.activeSegment != nil {
 			viewModel.skipActiveSegment()
@@ -657,10 +557,8 @@ final class NativePlayerViewController: UIViewController {
 		}
 	}
 
-	/// Left/right clickpad-edge clicks (arrow keys in the simulator) with
-	/// the chrome hidden jump by the configured skip amounts — WITHOUT
-	/// summoning the chrome, which would flip the remote into focus
-	/// navigation mid-jump. While a scrub is armed they nudge the target.
+	/// Jumps without summoning the chrome, which would switch the remote to focus
+	/// mid-jump. With a scrub armed it nudges the target.
 	@objc private func handleLeftPress() {
 		if viewModel.isScrubbing {
 			nudgeScrub(by: -viewModel.seekBackwardSec)
@@ -679,31 +577,25 @@ final class NativePlayerViewController: UIViewController {
 		}
 	}
 
-	/// Clickpad top/bottom-edge clicks (up/down keys in the simulator):
-	/// summon the chrome, like Select.
 	@objc private func handleDownPress() {
 		guard viewModel.errorMessage == nil, !viewModel.isScrubbing else { return }
 		viewModel.showControls()
 	}
 
-	// MARK: tvOS scrubbing (Apple TV convention: pan to arm a position,
-	// Select/Play to commit, Menu to abandon — viewModel.beginScrub already
-	// pauses, endScrub seeks and resumes)
+	// MARK: tvOS scrubbing: pan to arm, Select or Play to commit, Menu to abandon
 
-	/// Seconds moved per pan point at rest — a slow drag gives fine control.
+	/// Seconds per pan point at rest.
 	private static let panBaseSecondsPerPoint: Double = 0.05
-	/// Finger velocity (points/sec) at which acceleration reaches 2x base.
+	/// Points per second at which the rate doubles.
 	private static let panAccelerationReferenceVelocity: Double = 1000
-	/// Curve exponent: >1 keeps slow drags fine and rewards hard flicks.
 	private static let panAccelerationPower: Double = 1.5
-	/// Acceleration ceiling so a violent flick can't cross a whole film.
+	/// So a flick cannot cross a whole film.
 	private static let panMaxSecondsPerPoint: Double = 1.0
 
 	@objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
 		switch gesture.state {
 		case .began:
-			// A predominantly-vertical swipe never scrubs — it summons the
-			// chrome (focus mode) instead.
+			// A mostly vertical swipe summons the chrome instead.
 			let velocity = gesture.velocity(in: view)
 			if !viewModel.isScrubbing, abs(velocity.y) > abs(velocity.x) {
 				panIsScrubbing = false
@@ -712,7 +604,6 @@ final class NativePlayerViewController: UIViewController {
 				}
 				return
 			}
-			// Horizontal pan with the chrome hidden arms a scrub.
 			guard viewModel.isReadyToSeek,
 				viewModel.duration > 0, viewModel.errorMessage == nil
 			else {
@@ -726,9 +617,7 @@ final class NativePlayerViewController: UIViewController {
 			gesture.setTranslation(.zero, in: view)
 		case .changed:
 			guard panIsScrubbing, viewModel.duration > 0 else { return }
-			// Incremental deltas scaled by finger velocity (system-player
-			// feel): the same physical distance covers seconds when dragged
-			// slowly and minutes when flicked.
+			// Deltas scaled by finger velocity, as the system player.
 			let dx = Double(gesture.translation(in: view).x)
 			gesture.setTranslation(.zero, in: view)
 			let speed = abs(Double(gesture.velocity(in: view).x))
@@ -737,8 +626,7 @@ final class NativePlayerViewController: UIViewController {
 			viewModel.updateScrub(
 				fraction: (viewModel.scrubPosition + dx * rate) / viewModel.duration)
 		case .ended, .cancelled, .failed:
-			// Lifting the finger keeps the scrub armed; consecutive pans
-			// accumulate from the armed position.
+			// The scrub stays armed; the next pan continues from it.
 			panIsScrubbing = false
 		default:
 			break
@@ -751,14 +639,10 @@ final class NativePlayerViewController: UIViewController {
 			fraction: (viewModel.scrubPosition + delta) / viewModel.duration)
 	}
 
-	/// JS-player parity: Menu with no chrome up asks before leaving playback.
-	/// While the alert is presented the system routes presses to it (Menu
-	/// triggers the cancel action), so our recognizers stay quiet.
+	/// While the alert is up the system routes presses to it.
 	private func presentExitConfirmation() {
 		guard presentedViewController == nil else { return }
-		// JS parity (handleWillExit): the countdown must not swap the episode
-		// underneath the exit alert. Sticky-cancel is fine — a user who was
-		// asked "stop playback?" and said no is deliberately still watching.
+		// The countdown must not swap the episode under the alert.
 		viewModel.cancelCountdown()
 
 		guard viewModel.confirmExitEnabled else {
@@ -789,8 +673,7 @@ final class NativePlayerViewController: UIViewController {
 		present(alert, animated: true)
 	}
 
-	// MARK: tvOS HDR display criteria (port of MpvPlayerView's extension —
-	// createHDRFormatDescription + avDisplayManager.preferredDisplayCriteria)
+	// MARK: tvOS HDR display criteria
 
 	private func applyDisplayCriteria(for hdrMode: HDRMode, fps: Float) {
 		guard #available(tvOS 17.0, *), let window = view.window else { return }
@@ -849,9 +732,7 @@ final class NativePlayerViewController: UIViewController {
 	#endif
 }
 #if os(iOS)
-// Simultaneous recognition for the pinch (see setup). iOS-only: the tvOS
-// press/pan recognizers never set a delegate and must keep default
-// exclusivity.
+// For the pinch. The tvOS recognizers keep default exclusivity.
 extension NativePlayerViewController: UIGestureRecognizerDelegate {
 	func gestureRecognizer(
 		_ gestureRecognizer: UIGestureRecognizer,

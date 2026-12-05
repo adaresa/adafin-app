@@ -5,31 +5,21 @@ import ExpoModulesCore
 import MediaPlayer
 import UIKit
 
-/// System volume access for the in-player slider. Backed by a hidden
-/// MPVolumeView: keeping it in the view hierarchy suppresses the system
-/// volume HUD (the player draws its own slider instead), and its internal
-/// UISlider is the only sanctioned way to SET the system volume.
-/// Hardware volume-button presses surface through KVO on the audio session's
-/// outputVolume — the view model uses that to transiently reveal the slider.
+/// A hidden MPVolumeView suppresses the system HUD, and its UISlider is the only
+/// sanctioned way to set the volume. Hardware presses arrive by KVO on outputVolume.
 final class SystemVolumeController: NSObject, ObservableObject {
 	@Published var volume: Double = 0.5
 
-	/// Add to the presented view controller's hierarchy (offscreen frame) to
-	/// suppress the system volume HUD while the player is up.
 	let volumeView = MPVolumeView(frame: CGRect(x: -2000, y: -2000, width: 1, height: 1))
 
-	/// Set while the user drags our slider so KVO echoes of our own writes
-	/// aren't mistaken for hardware presses.
+	/// So KVO echoes of our own writes are not taken for hardware presses.
 	var isUserInteracting = false
 
-	/// Fired on volume changes that did NOT come from our slider.
 	var onExternalChange: (() -> Void)?
 
 	private var observation: NSKeyValueObservation?
-	/// KVO delivery lags our own writes by a few hundred ms, so a synchronous
-	/// isUserInteracting flip alone would let late echoes of mid-drag writes
-	/// snap the slider back after the finger lifts. Echoes inside this grace
-	/// window after the last self-write are dropped too.
+	/// KVO lags our writes by a few hundred ms; late echoes would snap the slider back
+	/// after the finger lifts, so echoes in a grace window are dropped too.
 	private var lastSelfWriteAt: Date = .distantPast
 	private let selfWriteGraceInterval: TimeInterval = 0.5
 
@@ -65,17 +55,12 @@ final class SystemVolumeController: NSObject, ObservableObject {
 	}
 }
 
-/// Screen brightness access for the in-player slider. External changes
-/// (Control Center, auto-brightness) surface through the system notification
-/// so the slider stays in sync.
 final class SystemBrightnessController: ObservableObject {
-	// The player only exists inside a scene; mid-way is a placeholder for the
-	// moment none is connected yet.
+	// 0.5 only until a scene is connected.
 	@Published var brightness: Double = SystemBrightnessController.screenBrightness ?? 0.5
 
-	/// Set when a drag starts, which reads the screen first: the scene can move
-	/// to another screen (iOS 27 resizes apps and moves them between displays)
-	/// with neither screen's brightness changing, so no notification says so.
+	/// A drag start reads the screen first: the scene can move to another display
+	/// (iOS 27) with no brightness notification.
 	var isUserInteracting = false {
 		didSet {
 			guard isUserInteracting, !oldValue,
@@ -112,7 +97,7 @@ final class SystemBrightnessController: ObservableObject {
 		}
 	}
 
-	/// The screen the player's scene is on, rather than `UIScreen.main`.
+	/// The scene's screen, not `UIScreen.main`.
 	private static var screen: UIScreen? {
 		SceneGeometry.windowScene()?.screen
 	}

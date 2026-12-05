@@ -80,11 +80,8 @@ final class SyncPlayCommandScheduler {
 	deinit { cancel() }
 }
 
-/// AVKit wraps a skip made in the picture in picture window in set-playing
-/// calls of its own: a pause just before the skip, and another once the seek
-/// has landed, with no play to follow. Seen on an iPad, iOS 26: one tap on
-/// skip, two pause requests. In a group each would pause everyone, so what
-/// the window asks for around a skip is not the user's.
+/// AVKit wraps a PiP window skip in pauses of its own, one before and one after the
+/// seek (iPad, iOS 26). In a group each would pause everyone, so they are ignored.
 struct SyncPlayPipSkipBracket {
 	/// Seconds after a skip in which the window's play and pause are AVKit's.
 	static let window: TimeInterval = 1.5

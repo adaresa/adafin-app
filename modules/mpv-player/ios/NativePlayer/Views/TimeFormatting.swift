@@ -1,7 +1,6 @@
 import Foundation
 
-/// "H:MM:SS" over an hour, "M:SS" under. Shared by the iOS touch chrome and
-/// the tvOS remote chrome.
+/// "H:MM:SS" over an hour, "M:SS" under.
 func formatTime(_ seconds: Double) -> String {
 	guard seconds.isFinite, seconds >= 0 else { return "0:00" }
 	let total = Int(seconds.rounded())
@@ -14,11 +13,9 @@ func formatTime(_ seconds: Double) -> String {
 	return String(format: "%d:%02d", minutes, secs)
 }
 
-/// The whole seconds a skip button shows, or nil for a skip-time setting
-/// that is not a number.
+/// nil for a skip-time setting that is not a number.
 func seekCount(_ seconds: Double) -> Int? {
-	// Int(_: Double) traps on non-finite input; this runs in body, so a
-	// bad persisted skip-time setting must degrade, not crash.
+	// Int(_: Double) traps on non-finite input, and this runs in body.
 	// Negative before rounding: -0.4 rounds to -0, which would pass as 0.
 	guard seconds >= 0, let rounded = Int(exactly: seconds.rounded()) else { return nil }
 	return rounded

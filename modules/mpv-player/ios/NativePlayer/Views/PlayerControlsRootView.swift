@@ -3,57 +3,41 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Root overlay for the presented native player. Flat dark look modeled on
-/// the iOS system player: white SF Symbols, gradient scrims, monospaced-digit
-/// time labels. Subtitles are burned into the video frames by mpv
-/// (avfoundation-composite-osd), so this overlay never has to dodge them.
+/// mpv burns subtitles into the frames (avfoundation-composite-osd), so nothing here dodges them.
 struct PlayerControlsRootView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 
 	private enum DragAxis { case horizontal, vertical }
 
-	// One gesture session on the background surface: the axis locks on the
-	// first movement and sticks for the whole drag (mirror of the JS
-	// useGestureDetection).
+	// The axis locks on the first movement for the whole drag, as useGestureDetection.
 	@State private var dragAxis: DragAxis?
 	@State private var dragOnLeftHalf = false
 	@State private var dragStartFraction: Double = 0
 	@State private var dragStartLevel: Double = 0
 	@State private var bottomBarHeight: CGFloat = 0
-	/// A pinch or an engaged 2× hold took over this touch sequence — the drag
-	/// must stay dead until the fingers lift, or its accumulated translation
-	/// (finger spread / hold drift) would scrub or yank the sliders against a
-	/// stale baseline.
+	/// Dead until the fingers lift, or the spread or drift would act on a stale baseline.
 	@State private var dragSuppressed = false
 
-	/// Points of vertical travel for a full 0→1 volume/brightness swing.
+	/// Points of vertical travel for a full 0→1 swing.
 	private let verticalDragRange: CGFloat = 280
 
 	var body: some View {
 		GeometryReader { geometry in
-			// Portrait phones can't fit the full top-bar button row — late
-			// data pushes (episode list) add buttons after load, so the bar
-			// must adapt by width, not by content.
+			// The top bar adapts by width: late pushes add buttons after load.
 			content(size: geometry.size, bottomSafeAreaInset: geometry.safeAreaInsets.bottom)
 		}
 	}
 
 	private func content(size: CGSize, bottomSafeAreaInset: CGFloat) -> some View {
 		ZStack {
-			// Tap-to-toggle catcher behind everything interactive; also the
-			// gesture surface — controls layered above receive their own
-			// touches first, so drags here only start on empty video area.
+			// Behind every control, so drags here only start on empty video.
 			tapSurface(size: size)
 				.gesture(surfaceDragGesture(size: size))
 				.gesture(holdSpeedGesture)
 
 			if viewModel.controlsVisible {
 				scrims
-				// zIndex lifts the bars above the center-controls layer below:
-				// the trickplay bubble pops up out of the bottom bar's scrubber
-				// and must cover the play/skip buttons in landscape, not duck
-				// under them. Hit-testing is unaffected — the layer's empty
-				// middle isn't tappable.
+				// Above the center controls, so the trickplay bubble covers them.
 				topChrome(compact: size.width < 500)
 					.transition(.opacity)
 					.zIndex(1)
@@ -89,8 +73,7 @@ struct PlayerControlsRootView: View {
 					.zIndex(1)
 			}
 
-			// Hold-to-speed feedback pill; lives outside controlsVisible so it
-			// shows over clean video too.
+			// Outside controlsVisible, like the next two, so they show over clean video.
 			if viewModel.isHoldSpeedActive {
 				VStack {
 					HStack(spacing: 5) {
@@ -110,10 +93,7 @@ struct PlayerControlsRootView: View {
 				.allowsHitTesting(false)
 			}
 
-			// Double-tap seek feedback: the numbered seek glyph flashes on the
-			// tapped half; lives outside controlsVisible so it shows over
-			// clean video too. id(forward) swaps sides via a crossfade instead
-			// of sliding the pill across the screen.
+			// id(forward) crossfades sides instead of sliding the pill across.
 			if let forward = viewModel.doubleTapSeekForward {
 				HStack {
 					if forward { Spacer() }
@@ -133,7 +113,6 @@ struct PlayerControlsRootView: View {
 				.allowsHitTesting(false)
 			}
 
-			// Lock mode: taps only toggle this transient unlock pill.
 			if viewModel.controlsLocked && viewModel.unlockButtonRevealed {
 				VStack {
 					Button {
@@ -169,8 +148,7 @@ struct PlayerControlsRootView: View {
 			}
 
 			if viewModel.showStillWatching {
-				// Above the bars layer (zIndex 1); shown even in lock mode —
-				// the video has ended and this is the only way forward.
+				// Shown in lock mode too: it is the only way forward.
 				StillWatchingOverlay(viewModel: viewModel)
 					.transition(.opacity)
 					.zIndex(2)
@@ -181,9 +159,7 @@ struct PlayerControlsRootView: View {
 					.zIndex(3)
 			}
 		}
-		// Any touch-down anywhere on the overlay (buttons included — the
-		// gesture is simultaneous, so it never steals their taps) re-arms the
-		// auto-hide so the chrome can't vanish mid-press.
+		// Simultaneous, so it never steals a button's tap.
 		.simultaneousGesture(
 			DragGesture(minimumDistance: 0)
 				.onChanged { _ in viewModel.touchInteractionOccurred() }
@@ -230,18 +206,14 @@ struct PlayerControlsRootView: View {
 			}
 		}
 		.animation(.easeInOut(duration: 0.2), value: viewModel.controlsVisible)
-		// SwiftUI never delivers onEnded when the SYSTEM cancels the touch
-		// (incoming call, Control Center edge swipe, backgrounding) — release
-		// an engaged hold here or playback stays stuck at 2×.
+		// A touch the system cancels (a call, Control Centre) never reaches onEnded,
+		// so undo the hold and the drag here.
 		.onReceive(
 			NotificationCenter.default.publisher(
 				for: UIApplication.willResignActiveNotification
 			)
 		) { _ in
 			viewModel.endHoldSpeed()
-			// A drag the system cancels never reaches onEnded either: undo
-			// what it started, or the next drag keeps its axis (and could
-			// seek although that swipe is off) or stays ignored.
 			if dragAxis == .horizontal { viewModel.cancelScrub() }
 			if dragAxis == .vertical {
 				if dragOnLeftHalf {
@@ -266,11 +238,8 @@ struct PlayerControlsRootView: View {
 
 	// MARK: - Surface gestures
 
-	/// The tap catcher. With double-tap-to-seek on, the double tap is
-	/// composed exclusively before the single tap, so the toggle waits out
-	/// the double-tap window; when off (the default, and in lock mode where
-	/// taps must keep revealing the unlock pill instantly) no double tap is
-	/// attached at all and the toggle stays immediate.
+	/// A double tap makes the single tap wait out its window, so it is attached only
+	/// when enabled and never in lock mode.
 	@ViewBuilder
 	private func tapSurface(size: CGSize) -> some View {
 		let surface = Color.clear.contentShape(Rectangle())
@@ -294,11 +263,8 @@ struct PlayerControlsRootView: View {
 		viewModel.toggleControls()
 	}
 
-	/// Press-and-hold anywhere on empty video = 2× until release. The long
-	/// press alone ends the moment its duration elapses, so it sequences into
-	/// a zero-distance drag that keeps the composite alive until the finger
-	/// lifts — onEnded is the release. beginHoldSpeed re-entry-guards itself,
-	/// so the repeated onChanged ticks during the drag phase are harmless.
+	/// A long press ends when its duration elapses, so a zero-distance drag keeps it
+	/// alive until the finger lifts. beginHoldSpeed guards re-entry.
 	private var holdSpeedGesture: some Gesture {
 		LongPressGesture(minimumDuration: 0.5)
 			.sequenced(before: DragGesture(minimumDistance: 0))
@@ -312,11 +278,8 @@ struct PlayerControlsRootView: View {
 			}
 	}
 
-	/// Horizontal drag anywhere = scrub (Apple TV app style, through the same
-	/// beginScrub/updateScrub/endScrub path as the scrubber, so trickplay,
-	/// chapter haptics and pause-while-scrubbing come along). Vertical drag =
-	/// brightness on the left half, volume on the right (JS GestureOverlay
-	/// parity), with the edge pills transiently revealed as feedback.
+	/// Horizontal scrubs through the scrubber's path; vertical is brightness on the left
+	/// half, volume on the right.
 	private func surfaceDragGesture(size: CGSize) -> some Gesture {
 		DragGesture(minimumDistance: 12)
 			.onChanged { value in
@@ -325,18 +288,14 @@ struct PlayerControlsRootView: View {
 					viewModel.errorMessage == nil
 				else { return }
 
-				// iOS briefly delivers an edge swipe (Notification Centre,
-				// Control Centre, the home indicator) before taking ownership.
-				// Ignore the sequence before it changes player state.
+				// iOS briefly delivers a system edge swipe before taking it over.
 				if surfaceDragStartsAtScreenEdge(
 					startY: value.startLocation.y, surfaceHeight: size.height
 				) {
 					return
 				}
 
-				// A two-finger pinch or an engaged 2× hold owns this touch
-				// sequence. Abandon any in-flight drag and ignore the rest;
-				// resuming would apply accumulated movement to a stale baseline.
+				// A pinch or a hold owns this touch sequence.
 				if viewModel.isPinching || viewModel.isHoldSpeedActive || dragSuppressed {
 					if !dragSuppressed {
 						dragSuppressed = true
@@ -358,8 +317,7 @@ struct PlayerControlsRootView: View {
 					let allowed = horizontal
 						? viewModel.horizontalSwipeSeekEnabled
 						: (onLeftHalf ? viewModel.brightnessSwipeEnabled : viewModel.volumeSwipeEnabled)
-					// A drag whose gesture is switched off does nothing until the
-					// finger lifts, rather than switching axis or side mid-drag.
+					// Off: nothing until the finger lifts, never another axis mid-drag.
 					if !allowed {
 						dragSuppressed = true
 						return
@@ -375,8 +333,7 @@ struct PlayerControlsRootView: View {
 						dragAxis = .vertical
 						dragOnLeftHalf = onLeftHalf
 						if dragOnLeftHalf {
-							// First: starting the interaction reads the screen's brightness. An engine with no
-							// screen here leaves no brightness to drive.
+							// First: starting the interaction reads the screen's brightness.
 							viewModel.brightnessController.isUserInteracting = viewModel.capabilities.brightness
 							dragStartLevel = viewModel.brightnessController.brightness
 						} else {
@@ -728,17 +685,14 @@ private struct SubtitleScaleOverlay: View {
 	}
 }
 
-/// Bottom bar: the custom scrubber, then time labels with the wall-clock
-/// finish time under the remaining time (JS TimeDisplay). The root overlay
-/// positions the current chapter relative to this scrubber's anchor.
+/// The root overlay places the current chapter from this scrubber's anchor.
 struct PlayerBottomBar: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// The fast clock — time labels and the chapter caption tick off this.
 	@ObservedObject var time: PlaybackTimeModel
 
 	private static let endsAtFormatter: DateFormatter = {
 		let formatter = DateFormatter()
-		// The JS player renders hour12:false 2-digit — a fixed 24h format.
+		// 24h, as the JS player.
 		formatter.dateFormat = "HH:mm"
 		return formatter
 	}()
@@ -766,9 +720,7 @@ struct PlayerBottomBar: View {
 							.foregroundStyle(.white.opacity(0.55))
 					}
 					if viewModel.sleepTimerMinutes != nil, let end = viewModel.sleepTimerEndDate {
-						// TimelineView ticks the label on its own — the
-						// countdown must keep moving while paused, when the
-						// display-link clock driving this bar is frozen.
+						// Its own tick: the display-link clock stops while paused.
 						TimelineView(.periodic(from: .now, by: 1)) { context in
 							HStack(spacing: 3) {
 								Image(systemName: "moon.zzz.fill")
@@ -787,10 +739,8 @@ struct PlayerBottomBar: View {
 		.padding(.bottom, 8)
 	}
 
-	/// Wall-clock finish time. The i18n template carries a %TIME% placeholder;
-	/// translations without one (e.g. sv "slutar") get the time appended.
+	/// A translation without %TIME% gets the time appended. Not speed-adjusted, as in JS.
 	private func endsAtLabel(remaining: Double) -> String {
-		// Real remaining wall time, not speed-adjusted — matches the JS player.
 		let time = Self.endsAtFormatter.string(from: Date().addingTimeInterval(remaining))
 		let template = viewModel.str("endsAt", "Ends at %TIME%")
 		if template.contains("%TIME%") {
@@ -799,6 +749,4 @@ struct PlayerBottomBar: View {
 		return "\(template) \(time)"
 	}
 }
-
-// formatTime lives in Views/TimeFormatting.swift (shared with the tvOS UI).
 #endif

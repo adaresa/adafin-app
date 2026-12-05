@@ -24,14 +24,8 @@ internal final class UnsupportedEngineException: GenericException<String>, @unch
 	}
 }
 
-/// Module-level (non-view) player: presents a full-screen native
-/// UIViewController with SwiftUI controls over the engine the config names.
-/// Compiles for both iOS and tvOS; the view controller hosts the platform's
-/// root view (touch chrome on iOS, focus/remote chrome on tvOS).
-/// All Jellyfin orchestration (stream negotiation, session reporting,
-/// next-episode resolution) stays in JS — see providers/NativePlayerProvider.tsx.
-/// JS must attach every event listener BEFORE calling presentPlayer: module
-/// events emitted with no listener are dropped.
+/// Jellyfin orchestration stays in JS (providers/NativePlayerProvider.tsx). JS must
+/// attach every listener before presentPlayer: an event with no listener is dropped.
 public class NativePlayerModule: Module {
 	private var session: NativePlayerSession?
 
@@ -107,7 +101,7 @@ public class NativePlayerModule: Module {
 
 		AsyncFunction("dismiss") { (promise: Promise) in
 			guard let session = self.session else {
-				// Already gone — dismissal must be idempotent for the JS side.
+				// Idempotent for JS.
 				promise.resolve()
 				return
 			}
@@ -168,25 +162,20 @@ public class NativePlayerModule: Module {
 			self.session?.viewModel.updateSubtitleSearch(state)
 		}.runOnQueue(.main)
 
-		// Transient one-line notice on the player's own notice surface, for
-		// things the JS coordinator decides (automatic subtitles on mute).
 		AsyncFunction("showNotice") { (text: String) in
 			self.session?.viewModel.showNotice(text)
 		}.runOnQueue(.main)
 
-		// Jellyfin remote ToggleMute. Same entry point as the TV mute button.
+		// Jellyfin remote ToggleMute.
 		AsyncFunction("toggleMute") {
 			self.session?.viewModel.toggleMute()
 		}.runOnQueue(.main)
 
-		// Adds a sidecar subtitle to the live mpv handle and selects it
-		// (client-side downloaded subtitle file, e.g. OpenSubtitles fallback).
 		AsyncFunction("addExternalSubtitle") { (url: String) in
 			self.session?.engine.addSubtitleFile(url: url, select: true)
 		}.runOnQueue(.main)
 
-		// MARK: - Transport (driven by the JS coordinator: WebSocket remote
-		// control commands from the Jellyfin server, not the native UI)
+		// MARK: - Transport, for the server's remote control commands
 
 		AsyncFunction("play") {
 			self.session?.engine.play()
@@ -196,10 +185,7 @@ public class NativePlayerModule: Module {
 			self.session?.engine.pause()
 		}.runOnQueue(.main)
 
-		// Through the view model, not straight to the engine: a remote seek has
-		// to arm pendingSeekReport and move the tracked position like a native
-		// one, or the server keeps reporting the pre-seek position until the
-		// next 10s interval. Android routes this the same way.
+		// Through the view model, or the server keeps the pre-seek position until the next report.
 		AsyncFunction("seekTo") { (positionSec: Double) in
 			self.session?.viewModel.seekFromCoordinator(to: positionSec)
 		}.runOnQueue(.main)
@@ -216,16 +202,10 @@ public class NativePlayerModule: Module {
 			return self.session?.engine.getDuration() ?? 0
 		}.runOnQueue(.main)
 
-		// MARK: - Track plumbing for the JS identity resolver
-		// (utils/jellyfin/subtitleUtils.ts drives these through a
-		// SubtitleSelectablePlayer facade; selection logic never lives here)
+		// MARK: - Tracks, for the JS identity resolver (utils/jellyfin/subtitleUtils.ts)
 
-		// Track/info getters resolve via completion: the underlying mpv
-		// property reads block on the core and must never run on the main
-		// thread (vo_create deadlock → 0x8BADF00D watchdog kill; see
-		// MPVLayerRenderer.onQueue). Main is only used to read self.session.
-		// (develop gates these to iOS; this branch runs the engine on tvOS
-		// too, so the non-blocking path applies on both.)
+		// Getters resolve through completions: mpv reads block on the core and must never
+		// run on main (vo_create deadlock, watchdog kill). Main only reads self.session.
 		AsyncFunction("getSubtitleTracks") { (promise: Promise) in
 			guard let engine = self.session?.engine else { return promise.resolve([[String: Any]]()) }
 			engine.getSubtitleTracks { promise.resolve($0) }
@@ -253,15 +233,13 @@ public class NativePlayerModule: Module {
 		}.runOnQueue(.main)
 
 		OnDestroy {
-			// App reload / module teardown while a player is up: tear down
-			// synchronously so the mpv handle and audio session are released.
+			// Synchronous, so the mpv handle and audio session are released.
 			self.session?.teardownImmediately()
 			self.session = nil
 		}
 	}
 
-	/// The engine a kind stands for. No default case: a kind added later does not compile here
-	/// until it is built.
+	/// No default case: a new kind does not compile until it is built.
 	private static func makeEngine(_ kind: NativeEngineKind) -> ChromeEngine {
 		switch kind {
 		case .mpv: return MPVPlayerEngine()

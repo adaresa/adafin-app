@@ -1,9 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// Vertical slider pill (volume / brightness), modeled on the JS player's
-/// rotated edge sliders: capsule track filling from the bottom with an icon
-/// underneath; drag anywhere on the pill to set the value.
+/// Drag anywhere on the pill to set the value.
 struct VerticalSliderPill: View {
 	let systemImage: String
 	/// 0–1.
@@ -55,9 +53,6 @@ struct VerticalSliderPill: View {
 	}
 }
 
-/// System volume. Also shown transiently (without the rest of the chrome) on
-/// hardware volume presses — the hidden MPVolumeView suppresses the system
-/// HUD, so this pill is the only visible feedback.
 struct VolumeSliderView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	@ObservedObject var controller: SystemVolumeController
@@ -87,8 +82,6 @@ struct VolumeSliderView: View {
 	}
 }
 
-/// Screen brightness, kept in sync with Control Center / auto-brightness via
-/// the system notification.
 struct BrightnessSliderView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	@ObservedObject var controller: SystemBrightnessController
