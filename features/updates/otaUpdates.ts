@@ -10,7 +10,7 @@
 import * as Updates from "expo-updates";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
 
-/** A foreground return checks again only after this long. */
+/** A foreground return checks again only this long after a check that worked. */
 export const RECHECK_AFTER_MS = 15 * 60 * 1000;
 
 /** Whether this build takes updates from a channel. */
@@ -43,6 +43,8 @@ export const checkForUpdate = (force = false): Promise<void> => {
         });
       }
     } catch (error) {
+      // Offline or the server down: the next foreground return tries again.
+      lastCheckAt = 0;
       writeErrorLog("Update check failed", {
         message: error instanceof Error ? error.message : String(error),
       });

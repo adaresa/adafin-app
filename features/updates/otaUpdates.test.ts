@@ -131,6 +131,15 @@ describe("checkForUpdate", () => {
     });
   });
 
+  test("a foreground return after a failed check tries again at once", async () => {
+    mockUpdates.checkForUpdateAsync.mockRejectedValueOnce(new Error("offline"));
+    await checkForUpdate(true);
+
+    await checkForUpdate();
+
+    expect(mockUpdates.checkForUpdateAsync).toHaveBeenCalledTimes(2);
+  });
+
   test("shares one check between calls made while it runs", async () => {
     const first = checkForUpdate(true);
     const second = checkForUpdate(true);
