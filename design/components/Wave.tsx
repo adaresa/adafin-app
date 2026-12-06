@@ -76,10 +76,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** Room above and below the drawing for arcs taller than the logo's. */
 const HEADROOM = 7;
 
-/** The wave draws itself in over the last stretch of the page: from here, about where it comes out from under the tab bar, */
-const DRAW_FROM_GAP = 60;
-/** to here, a little before the end. */
-const DRAW_DONE_GAP = 6;
+/** The wave listens to the scroll only this close to the page's end, about where it comes out from under the tab bar. */
+const LISTEN_GAP = 60;
 /** The page counts as landed on its end within this. */
 const LANDED_GAP = 1;
 /** A landing at this many points a frame ripples at full strength. */
@@ -110,16 +108,6 @@ const pullShare = (gap: number) => {
   return Math.min(Math.max(-gap, 0), PULL_FULL) / PULL_FULL;
 };
 
-/**
- * How much of the wave is drawn: all of it at the page's end, none while the
- * end is still a stretch away, and never more than `draw` allows.
- */
-export const drawnShare = (gap: number, draw: number) => {
-  "worklet";
-  const scrolled = (DRAW_FROM_GAP - gap) / (DRAW_FROM_GAP - DRAW_DONE_GAP);
-  return Math.min(draw, Math.min(Math.max(scrolled, 0), 1));
-};
-
 /** A line with the pull's lift, the ripple's turn and the drift's swell in its arcs. */
 const livePath = (
   y: number,
@@ -146,9 +134,8 @@ const livePath = (
 export interface LiveWaveProps extends WaveProps {
   /**
    * How far the page is from its end, below zero while it is pulled past it
-   * (`useTabRootScroll`). The wave draws itself in with the last stretch of
-   * the scroll, ripples when the page lands on its end, and rises with a pull
-   * past it.
+   * (`useTabRootScroll`). The wave is drawn in full, ripples when the page
+   * lands on its end, and rises with a pull past it.
    */
   endGap?: SharedValue<number>;
   /** Draws itself in when it appears, with one ripple (an empty state). */
@@ -172,7 +159,7 @@ function MovingWave({
   // Only the last stretch before the end and a pull past it matter here, so
   // the wave hears nothing of the scroll while the page is anywhere else.
   const gap = useDerivedValue(() =>
-    Math.min(Math.max(far.value, -PULL_FULL), DRAW_FROM_GAP),
+    Math.min(Math.max(far.value, -PULL_FULL), LISTEN_GAP),
   );
   const draw = useSharedValue(drawIn ? 0 : 1);
   const energy = useSharedValue(0);
@@ -282,9 +269,10 @@ function MovingWave({
   const stretch = useAnimatedStyle(() => ({
     transform: [{ scaleX: 1 + PULL_STRETCH * pullShare(gap.value) }],
   }));
-  // Drawn from the left: a window over the drawing that opens to its width.
+  // Drawn from the left on appearing (an empty state): a window over the
+  // drawing that opens to its width. At a page's end it is simply there.
   const reveal = useAnimatedStyle(() => ({
-    width: drawnShare(gap.value, draw.value) * width,
+    width: draw.value * width,
   }));
 
   const unit = width / VIEW_WIDTH;
