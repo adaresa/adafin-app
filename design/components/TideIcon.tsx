@@ -1,4 +1,7 @@
-/** Tide's glyphs: SF Symbols on iOS, Material Symbols on Android. Every SF Symbol here exists in iOS 16 (the deployment target). */
+/**
+ * Tide's glyphs: SF Symbols on iOS, Material Symbols on Android. Every SF Symbol here exists in iOS 16 (the deployment target).
+ * A `.fill` symbol draws filled on Android too (`symbolWeight`).
+ */
 import { SymbolView } from "expo-symbols";
 import {
   Platform,
@@ -7,6 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { tide } from "../colors";
+import { symbolWeight } from "../symbolFill";
 
 const ICONS = {
   show: { ios: "tv", android: "tv" },
@@ -83,6 +87,7 @@ export function TideIcon({
   return (
     <SymbolView
       name={ICONS[name]}
+      weight={symbolWeight(ICONS[name].ios)}
       size={android ? side / fontScale : side}
       tintColor={color}
       resizeMode='scaleAspectFit'
