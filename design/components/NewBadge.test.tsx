@@ -5,8 +5,10 @@ import {
   releaseSharedValueWrites,
 } from "@/test-utils/reanimated";
 import { BADGE_POP_FROM } from "../motion";
+import { forgetShownBadges } from "../shownBadges";
 import { useReduceMotion } from "../useReduceMotion";
-import { NewBadge, resetShownBadges } from "./NewBadge";
+import { EntranceScreen } from "./Entrance";
+import { NewBadge } from "./NewBadge";
 
 jest.mock(
   "react-native-reanimated",
@@ -42,7 +44,7 @@ beforeAll(() => {
 // The UI thread doesn't take the entrance's start until a spec lets it, so
 // what a spec reads is the first frame drawn.
 beforeEach(() => {
-  resetShownBadges();
+  forgetShownBadges();
   holdSharedValueWrites();
 });
 afterEach(async () => {
@@ -95,5 +97,45 @@ describe("The New badge", () => {
     await render(<NewBadge id='solo' label='3 new' />);
 
     expect(firstFrame("3 new")).toEqual({ opacity: 0, scale: 1 });
+  });
+
+  test("pops again for the next account", async () => {
+    const view = await render(<NewBadge id='solo' label='3 new' />);
+    await view.unmount();
+
+    // What the app does on sign-out and a user switch.
+    forgetShownBadges();
+    await render(<NewBadge id='solo' label='3 new' />);
+    expect(firstFrame("3 new").opacity).toBe(0);
+  });
+});
+
+describe("A New badge on a screen behind another", () => {
+  // Tab roots load at launch behind Home.
+  beforeEach(releaseSharedValueWrites);
+
+  const on = (focused: boolean) => (
+    <EntranceScreen focused={focused}>
+      <NewBadge id='solo' label='3 new' />
+    </EntranceScreen>
+  );
+
+  test("waits, hidden, and pops when the screen comes to the front", async () => {
+    const view = await render(on(false));
+    await view.rerender(on(false));
+    expect(firstFrame("3 new").opacity).toBe(0);
+
+    await view.rerender(on(true));
+    await view.rerender(on(true));
+    expect(firstFrame("3 new")).toEqual({ opacity: 1, scale: 1 });
+  });
+
+  test("still pops when first seen, if it was only ever mounted out of sight", async () => {
+    const view = await render(on(false));
+    await view.unmount();
+
+    holdSharedValueWrites();
+    await render(on(true));
+    expect(firstFrame("3 new")).toEqual({ opacity: 0, scale: BADGE_POP_FROM });
   });
 });

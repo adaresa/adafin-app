@@ -6,7 +6,14 @@ import {
 } from "@/test-utils/reanimated";
 import { entrance } from "../motion";
 import { useReduceMotion } from "../useReduceMotion";
-import { claimEntranceDelay, Entrance, Reveal, useFirstLoad } from "./Entrance";
+import {
+  claimEntranceDelay,
+  Entrance,
+  EntranceScreen,
+  Reveal,
+  useEntranceSettled,
+  useFirstLoad,
+} from "./Entrance";
 
 jest.mock(
   "react-native-reanimated",
@@ -68,15 +75,34 @@ const firstFrame = (text: string) => {
   return undefined;
 };
 
-function Feed({ ready, rows }: { ready: boolean; rows: string[] }) {
-  const firstLoad = useFirstLoad(ready);
-  if (!ready) return <Text>Loading</Text>;
-  return rows.map((row) => (
-    <Entrance key={row} when={firstLoad}>
-      <Text>{row}</Text>
-    </Entrance>
-  ));
+/** A screen as the app's are: its first load waits for it to be in front. */
+function Feed({
+  ready,
+  rows,
+  focused = true,
+}: {
+  ready: boolean;
+  rows: string[];
+  focused?: boolean;
+}) {
+  const firstLoad = useFirstLoad(ready && focused);
+  return (
+    <EntranceScreen focused={focused}>
+      {ready ? (
+        rows.map((row) => (
+          <Entrance key={row} when={firstLoad}>
+            <Text>{row}</Text>
+          </Entrance>
+        ))
+      ) : (
+        <Text>Loading</Text>
+      )}
+    </EntranceScreen>
+  );
 }
+
+/** Where a part stands now, its entrance writes landed (the double draws what it holds at render). */
+const nowShown = firstFrame;
 
 describe("A screen's first load", () => {
   test("rows that replace the skeleton start hidden and a little low", async () => {
@@ -137,6 +163,83 @@ describe("A screen's first load", () => {
     );
     expect(screen.queryByText("Skeleton")).toBeNull();
     expect(firstFrame("Movies")?.opacity).toBe(0);
+  });
+});
+
+describe("A screen behind another", () => {
+  // Tab roots load at launch behind Home, often from the cached data.
+  beforeEach(releaseSharedValueWrites);
+
+  test("keeps its rows hidden until it comes to the front, then brings them in", async () => {
+    const view = await render(
+      <Feed ready focused={false} rows={["Up next"]} />,
+    );
+    await view.rerender(<Feed ready focused={false} rows={["Up next"]} />);
+    expect(nowShown("Up next")?.opacity).toBe(0);
+
+    await view.rerender(<Feed ready focused rows={["Up next"]} />);
+    await view.rerender(<Feed ready focused rows={["Up next"]} />);
+    expect(nowShown("Up next")).toEqual({ opacity: 1, rise: 0 });
+  });
+
+  test("plays its first load once: back in front later, a new row is just there", async () => {
+    const view = await render(
+      <Feed ready focused={false} rows={["Up next"]} />,
+    );
+    await view.rerender(<Feed ready focused rows={["Up next"]} />);
+    await view.rerender(<Feed ready focused={false} rows={["Up next"]} />);
+    await view.rerender(<Feed ready focused rows={["Up next", "Movies"]} />);
+
+    expect(firstFrame("Movies")).toBeUndefined();
+  });
+
+  test("brings its parts in top to bottom, whichever part loaded them", async () => {
+    // Watch: the chips follow the screen's load, each shelf its own.
+    const settled: Record<string, number | null> = {};
+    const Part = ({ name }: { name: string }) => {
+      settled[name] = useEntranceSettled();
+      return <Text>{name}</Text>;
+    };
+    function Watch({ focused }: { focused: boolean }) {
+      const firstLoad = useFirstLoad(focused);
+      return (
+        <EntranceScreen focused={focused}>
+          <Entrance when={firstLoad}>
+            <Part name='Chips' />
+          </Entrance>
+          <Reveal ready>
+            <Part name='Movies' />
+          </Reveal>
+          <Reveal ready>
+            <Part name='Shows' />
+          </Reveal>
+        </EntranceScreen>
+      );
+    }
+    const view = await render(<Watch focused={false} />);
+    await view.rerender(<Watch focused />);
+
+    const { Chips, Movies, Shows } = settled;
+    expect(Chips).not.toBeNull();
+    expect(Movies).toBe((Chips ?? 0) + entrance.rowStep);
+    expect(Shows).toBe((Chips ?? 0) + 2 * entrance.rowStep);
+  });
+
+  test("a part loading on its own waits for the screen too", async () => {
+    const shelf = (focused: boolean) => (
+      <EntranceScreen focused={focused}>
+        <Reveal ready placeholder={<Text>Skeleton</Text>}>
+          <Text>Shows</Text>
+        </Reveal>
+      </EntranceScreen>
+    );
+    const view = await render(shelf(false));
+    await view.rerender(shelf(false));
+    expect(nowShown("Shows")?.opacity).toBe(0);
+
+    await view.rerender(shelf(true));
+    await view.rerender(shelf(true));
+    expect(nowShown("Shows")?.opacity).toBe(1);
   });
 });
 

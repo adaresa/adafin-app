@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedProps,
@@ -13,6 +13,7 @@ import { glass } from "../glass";
 import { duration, easing } from "../motion";
 import { hairline, layout } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
+import { useScreenFocused } from "./Entrance";
 import { GlassPanel } from "./GlassPanel";
 import { TideText } from "./TideText";
 
@@ -92,14 +93,19 @@ export function StorageSummary({
 }
 
 /**
- * Fills from empty when it first shows, and from the old value when usage
- * changes. Under Reduce Motion it is at its value at once.
+ * Fills from empty when it is first seen (Downloads loads behind Home, so not
+ * before its screen is in front), and from the old value when usage changes.
+ * Under Reduce Motion it is at its value at once.
  */
 function UsageArc({ fraction }: { fraction: number }) {
   const reduceMotion = useReduceMotion();
+  const focused = useScreenFocused();
   const fill = useSharedValue(reduceMotion ? fraction : 0);
+  const seen = useRef(false);
 
   useEffect(() => {
+    if (!focused && !seen.current) return;
+    seen.current = true;
     if (reduceMotion) {
       fill.value = fraction;
       return;
@@ -110,7 +116,7 @@ function UsageArc({ fraction }: { fraction: number }) {
     });
     // From empty, it waits for the screen to be there before filling.
     fill.value = fill.value === 0 ? withDelay(duration.base, to) : to;
-  }, [fraction, reduceMotion, fill]);
+  }, [fraction, reduceMotion, focused, fill]);
 
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: RING_LENGTH * (1 - fill.value),
