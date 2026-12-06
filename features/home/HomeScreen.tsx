@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import { tide, withAlpha } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import { Entrance, useFirstLoad } from "@/design/components/Entrance";
 import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
@@ -63,6 +64,7 @@ export function HomeScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const { feed } = home;
+  const firstLoad = useFirstLoad(!home.loading);
   useEffect(() => {
     if (PERF_TRACE_ENABLED && !home.loading && !offline) {
       requestAnimationFrame(perfHomeShown);
@@ -196,24 +198,38 @@ export function HomeScreen() {
           </>
         ) : (
           <>
-            <HomeRow
-              title={t("adafin.home.continue")}
-              cards={continueCards}
-              shape='continue'
-              first={hero.length === 0}
-              onPress={resume}
-              onLongPress={openMenu}
-            />
-            <HomeRow
-              title={t("adafin.home.new_for_you")}
-              cards={newCards}
-              shape='poster'
-            />
-            <HomeRow
-              title={t("adafin.home.recently_added")}
-              cards={recentCards}
-              shape='poster'
-            />
+            {/* An empty row takes no place in the stagger; a row that fills
+                later just appears. */}
+            {continueCards.length > 0 ? (
+              <Entrance when={firstLoad}>
+                <HomeRow
+                  title={t("adafin.home.continue")}
+                  cards={continueCards}
+                  shape='continue'
+                  first={hero.length === 0}
+                  onPress={resume}
+                  onLongPress={openMenu}
+                />
+              </Entrance>
+            ) : null}
+            {newCards.length > 0 ? (
+              <Entrance when={firstLoad}>
+                <HomeRow
+                  title={t("adafin.home.new_for_you")}
+                  cards={newCards}
+                  shape='poster'
+                />
+              </Entrance>
+            ) : null}
+            {recentCards.length > 0 ? (
+              <Entrance when={firstLoad}>
+                <HomeRow
+                  title={t("adafin.home.recently_added")}
+                  cards={recentCards}
+                  shape='poster'
+                />
+              </Entrance>
+            ) : null}
           </>
         )}
 

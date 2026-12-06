@@ -9,6 +9,7 @@ import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import { Entrance, Reveal, useFirstLoad } from "@/design/components/Entrance";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
@@ -129,6 +130,7 @@ export function WatchScreen() {
   const loadingViews =
     data.views.isPending && data.views.fetchStatus !== "idle";
   const empty = !loadingViews && data.libraries.length === 0;
+  const firstViews = useFirstLoad(!loadingViews);
 
   return (
     <View style={styles.screen}>
@@ -153,25 +155,28 @@ export function WatchScreen() {
       >
         <TabRootHeader title={t("adafin.shell.watch")} />
         {chipList.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {chipList.map((chip) => (
-              <Chip
-                key={chip.key}
-                icon={chip.icon}
-                label={chip.label}
-                onPress={() => actions.open(chip.href)}
-              />
-            ))}
-          </ScrollView>
+          <Entrance when={firstViews}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+            >
+              {chipList.map((chip) => (
+                <Chip
+                  key={chip.key}
+                  icon={chip.icon}
+                  label={chip.label}
+                  onPress={() => actions.open(chip.href)}
+                />
+              ))}
+            </ScrollView>
+          </Entrance>
         ) : null}
 
-        {data.upNextLoading ? (
-          <HomeRowSkeleton shape='continue' />
-        ) : (
+        <Reveal
+          ready={!data.upNextLoading}
+          placeholder={<HomeRowSkeleton shape='continue' />}
+        >
           <HomeRow
             title={t("adafin.watch.up_next")}
             cards={upNextCards}
@@ -180,15 +185,17 @@ export function WatchScreen() {
             onPress={playUpNext}
             onLongPress={openShow}
           />
-        )}
+        </Reveal>
 
         {loadingViews ? <HomeRowSkeleton shape='poster' /> : null}
-        {data.shelves.map((shelf) =>
-          shelf.loading ? (
-            <HomeRowSkeleton key={shelf.library.Id} shape='poster' />
-          ) : (
+        {/* Each shelf arrives when its own items do. */}
+        {data.shelves.map((shelf) => (
+          <Reveal
+            key={shelf.library.Id}
+            ready={!shelf.loading}
+            placeholder={<HomeRowSkeleton shape='poster' />}
+          >
             <HomeRow
-              key={shelf.library.Id}
               title={shelf.library.Name ?? ""}
               count={
                 shelf.total !== undefined
@@ -210,11 +217,11 @@ export function WatchScreen() {
                 .filter((card) => card !== undefined)}
               shape='poster'
             />
-          ),
-        )}
+          </Reveal>
+        ))}
 
         {data.otherLibraries.length > 0 ? (
-          <View>
+          <Entrance when={firstViews}>
             <SectionHeader title={t("adafin.watch.more_libraries")} />
             <View style={styles.list}>
               {data.otherLibraries.map((library, index) => (
@@ -252,7 +259,7 @@ export function WatchScreen() {
                 </View>
               ))}
             </View>
-          </View>
+          </Entrance>
         ) : null}
 
         {empty ? (

@@ -12,12 +12,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import { Entrance, useFirstLoad } from "@/design/components/Entrance";
 import { FEATURED_HERO_TEXT_REACH } from "@/design/components/FeaturedHero";
 import { PosterCard } from "@/design/components/PosterCard";
 import { SearchField } from "@/design/components/SearchField";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import { entrance } from "@/design/motion";
 import { layout, radii } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { cardsFor, type HeroModel, heroModel } from "@/features/home/cards";
@@ -100,6 +102,7 @@ export function ReadScreen() {
     [offline, records],
   );
   const all = offline ? offlineLibrary : (feed.series ?? []);
+  const firstLoad = useFirstLoad(offline || Boolean(library.data));
   const visible = useMemo(
     () => sortSeries(filterByTitle(all, query), sort),
     [all, query, sort],
@@ -212,13 +215,15 @@ export function ReadScreen() {
 
   const renderItem = useCallback<ListRenderItem<LibrarySeries>>(
     ({ item }) => (
-      <PosterCard
-        card={fromManhwaSeries(item, manhwaOptions(item))}
-        width={grid.cellWidth}
-        onPress={() => openSeries(item)}
-      />
+      <Entrance when={firstLoad} step={entrance.cardStep}>
+        <PosterCard
+          card={fromManhwaSeries(item, manhwaOptions(item))}
+          width={grid.cellWidth}
+          onPress={() => openSeries(item)}
+        />
+      </Entrance>
     ),
-    [manhwaOptions, grid.cellWidth, openSeries],
+    [manhwaOptions, grid.cellWidth, openSeries, firstLoad],
   );
 
   const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
@@ -289,26 +294,33 @@ export function ReadScreen() {
         </>
       ) : (
         <>
-          <HomeRow
-            title={t("adafin.read.continue_reading")}
-            cards={continueCards}
-            shape='poster'
-            width={CONTINUE_POSTER_WIDTH}
-            first={hero.length === 0}
-            onPress={(card) => {
-              if (card.route) actions.open(card.route);
-            }}
-            onLongPress={openContinueMenu}
-          />
-          {offline ? null : (
-            <NewChaptersSection
-              groups={feed.newChapters}
-              cover={cover}
-              onOpen={openSeries}
-            />
+          {continueCards.length > 0 ? (
+            <Entrance when={firstLoad}>
+              <HomeRow
+                title={t("adafin.read.continue_reading")}
+                cards={continueCards}
+                shape='poster'
+                width={CONTINUE_POSTER_WIDTH}
+                first={hero.length === 0}
+                onPress={(card) => {
+                  if (card.route) actions.open(card.route);
+                }}
+                onLongPress={openContinueMenu}
+              />
+            </Entrance>
+          ) : null}
+          {offline ||
+          !feed.newChapters.some((group) => group.entries.length > 0) ? null : (
+            <Entrance when={firstLoad}>
+              <NewChaptersSection
+                groups={feed.newChapters}
+                cover={cover}
+                onOpen={openSeries}
+              />
+            </Entrance>
           )}
           {all.length > 0 ? (
-            <>
+            <Entrance when={firstLoad}>
               <SectionHeader
                 title={t("adafin.read.all_series")}
                 count={String(all.length)}
@@ -321,7 +333,7 @@ export function ReadScreen() {
                 placeholder={t("adafin.manhwa.search_placeholder")}
                 style={styles.search}
               />
-            </>
+            </Entrance>
           ) : null}
         </>
       )}

@@ -19,7 +19,7 @@ export function BadgeOverlay({ card }: { card: CardModel }) {
   if (card.badges.newCount <= 0 || !card.badges.newLabel) return null;
   return (
     <View style={styles.badge}>
-      <NewBadge label={card.badges.newLabel} />
+      <NewBadge id={card.id} label={card.badges.newLabel} />
     </View>
   );
 }
