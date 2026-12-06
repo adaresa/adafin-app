@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import type { Href } from "expo-router";
+import { type Href, useIsFocused } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +9,12 @@ import { itemRouter } from "@/components/common/TouchableItemRouter";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import {
+  Entrance,
+  EntranceScreen,
+  Reveal,
+  useFirstLoad,
+} from "@/design/components/Entrance";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
@@ -129,146 +135,162 @@ export function WatchScreen() {
   const loadingViews =
     data.views.isPending && data.views.fetchStatus !== "idle";
   const empty = !loadingViews && data.libraries.length === 0;
+  const focused = useIsFocused();
+  const firstViews = useFirstLoad(!loadingViews && focused);
+  const firstUpNext = useFirstLoad(!data.upNextLoading && focused);
 
   return (
-    <View style={styles.screen}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={styles.screen}
-        contentInsetAdjustmentBehavior='never'
-        contentContainerStyle={[
-          { paddingBottom: bottomInset },
-          empty && styles.grow,
-        ]}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void refresh()}
-            tintColor={tide.text}
-            colors={[tide.text]}
-            progressViewOffset={insets.top}
-          />
-        }
-      >
-        <TabRootHeader title={t("adafin.shell.watch")} />
-        {chipList.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {chipList.map((chip) => (
-              <Chip
-                key={chip.key}
-                icon={chip.icon}
-                label={chip.label}
-                onPress={() => actions.open(chip.href)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-
-        {data.upNextLoading ? (
-          <HomeRowSkeleton shape='continue' />
-        ) : (
-          <HomeRow
-            title={t("adafin.watch.up_next")}
-            cards={upNextCards}
-            shape='continue'
-            width={sizes.upNextWidth}
-            onPress={playUpNext}
-            onLongPress={openShow}
-          />
-        )}
-
-        {loadingViews ? <HomeRowSkeleton shape='poster' /> : null}
-        {data.shelves.map((shelf) =>
-          shelf.loading ? (
-            <HomeRowSkeleton key={shelf.library.Id} shape='poster' />
-          ) : (
-            <HomeRow
-              key={shelf.library.Id}
-              title={shelf.library.Name ?? ""}
-              count={
-                shelf.total !== undefined
-                  ? shelf.total.toLocaleString()
-                  : undefined
-              }
-              compact
-              onSeeAll={() =>
-                actions.open(watchLibraryHref(shelf.library.Id ?? ""))
-              }
-              cards={shelf.items
-                .map((item) =>
-                  fromJellyfin(item, {
-                    api: context.api,
-                    t,
-                    downloaded: context.downloadedItems.has(item.Id ?? ""),
-                  }),
-                )
-                .filter((card) => card !== undefined)}
-              shape='poster'
+    <EntranceScreen focused={focused}>
+      <View style={styles.screen}>
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={styles.screen}
+          contentInsetAdjustmentBehavior='never'
+          contentContainerStyle={[
+            { paddingBottom: bottomInset },
+            empty && styles.grow,
+          ]}
+          refreshControl={
+            <PullRefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void refresh()}
+              tintColor={tide.text}
+              colors={[tide.text]}
+              progressViewOffset={insets.top}
             />
-          ),
-        )}
+          }
+        >
+          <TabRootHeader title={t("adafin.shell.watch")} />
+          {chipList.length > 0 ? (
+            <Entrance when={firstViews}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chips}
+              >
+                {chipList.map((chip) => (
+                  <Chip
+                    key={chip.key}
+                    icon={chip.icon}
+                    label={chip.label}
+                    onPress={() => actions.open(chip.href)}
+                  />
+                ))}
+              </ScrollView>
+            </Entrance>
+          ) : null}
 
-        {data.otherLibraries.length > 0 ? (
-          <View>
-            <SectionHeader title={t("adafin.watch.more_libraries")} />
-            <View style={styles.list}>
-              {data.otherLibraries.map((library, index) => (
-                <View key={library.Id}>
-                  {index > 0 ? <View style={styles.hairline} /> : null}
-                  <Pressable
-                    onPress={() => actions.open(libraryHref(library))}
-                    style={({ pressed }) => [
-                      styles.libraryRow,
-                      pressed && styles.pressed,
-                    ]}
-                    accessibilityRole='button'
-                    accessibilityLabel={library.Name ?? ""}
-                  >
-                    <TideIcon
-                      name={
-                        LIBRARY_ICON[library.CollectionType ?? ""] ?? "folder"
-                      }
-                      size={20}
-                      color={tide.text2}
-                    />
-                    <TideText
-                      variant='body'
-                      numberOfLines={2}
-                      style={styles.flex}
+          {data.upNextLoading ? (
+            <HomeRowSkeleton shape='continue' />
+          ) : upNextCards.length > 0 ? (
+            <Entrance when={firstUpNext}>
+              <HomeRow
+                title={t("adafin.watch.up_next")}
+                cards={upNextCards}
+                shape='continue'
+                width={sizes.upNextWidth}
+                onPress={playUpNext}
+                onLongPress={openShow}
+              />
+            </Entrance>
+          ) : null}
+
+          {loadingViews ? <HomeRowSkeleton shape='poster' /> : null}
+          {/* Each shelf arrives when its own items do. */}
+          {data.shelves.map((shelf) => {
+            const cards = shelf.items
+              .map((item) =>
+                fromJellyfin(item, {
+                  api: context.api,
+                  t,
+                  downloaded: context.downloadedItems.has(item.Id ?? ""),
+                }),
+              )
+              .filter((card) => card !== undefined);
+            // A loaded shelf with nothing in it draws nothing, and takes no turn.
+            if (!shelf.loading && cards.length === 0) return null;
+            return (
+              <Reveal
+                key={shelf.library.Id}
+                ready={!shelf.loading}
+                placeholder={<HomeRowSkeleton shape='poster' />}
+              >
+                <HomeRow
+                  title={shelf.library.Name ?? ""}
+                  count={
+                    shelf.total !== undefined
+                      ? shelf.total.toLocaleString()
+                      : undefined
+                  }
+                  compact
+                  onSeeAll={() =>
+                    actions.open(watchLibraryHref(shelf.library.Id ?? ""))
+                  }
+                  cards={cards}
+                  shape='poster'
+                />
+              </Reveal>
+            );
+          })}
+
+          {data.otherLibraries.length > 0 ? (
+            <Entrance when={firstViews}>
+              <SectionHeader title={t("adafin.watch.more_libraries")} />
+              <View style={styles.list}>
+                {data.otherLibraries.map((library, index) => (
+                  <View key={library.Id}>
+                    {index > 0 ? <View style={styles.hairline} /> : null}
+                    <Pressable
+                      onPress={() => actions.open(libraryHref(library))}
+                      style={({ pressed }) => [
+                        styles.libraryRow,
+                        pressed && styles.pressed,
+                      ]}
+                      accessibilityRole='button'
+                      accessibilityLabel={library.Name ?? ""}
                     >
-                      {library.Name}
-                    </TideText>
-                    <TideIcon
-                      name='chevronRight'
-                      size={14}
-                      color={tide.text3}
-                    />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
+                      <TideIcon
+                        name={
+                          LIBRARY_ICON[library.CollectionType ?? ""] ?? "folder"
+                        }
+                        size={20}
+                        color={tide.text2}
+                      />
+                      <TideText
+                        variant='body'
+                        numberOfLines={2}
+                        style={styles.flex}
+                      >
+                        {library.Name}
+                      </TideText>
+                      <TideIcon
+                        name='chevronRight'
+                        size={14}
+                        color={tide.text3}
+                      />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            </Entrance>
+          ) : null}
 
-        {empty ? (
-          <EmptyState
-            title={t("library.no_libraries_found")}
-            action={{
-              label: t("home.retry"),
-              onPress: () => void refresh(),
-            }}
-          />
-        ) : loadingViews ? null : (
-          <FeedEnd endGap={endGap} />
-        )}
-      </Animated.ScrollView>
-      <StatusBackdrop scrollY={scrollY} />
-    </View>
+          {empty ? (
+            <EmptyState
+              title={t("library.no_libraries_found")}
+              action={{
+                label: t("home.retry"),
+                onPress: () => void refresh(),
+              }}
+            />
+          ) : loadingViews ? null : (
+            <FeedEnd endGap={endGap} />
+          )}
+        </Animated.ScrollView>
+        <StatusBackdrop scrollY={scrollY} />
+      </View>
+    </EntranceScreen>
   );
 }
 

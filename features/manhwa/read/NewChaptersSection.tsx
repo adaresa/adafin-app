@@ -117,7 +117,7 @@ export function NewChaptersSection({
                       {when ? ` · ${when}` : null}
                     </TideText>
                   </View>
-                  {badge ? <NewBadge label={badge} /> : null}
+                  {badge ? <NewBadge id={series.id} label={badge} /> : null}
                 </PressableScale>
               </View>
             );

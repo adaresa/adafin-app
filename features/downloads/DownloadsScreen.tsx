@@ -13,6 +13,7 @@ import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
 import { EmptyState } from "@/design/components/EmptyState";
+import { EntranceScreen } from "@/design/components/Entrance";
 import { GlassScene } from "@/design/components/GlassScene";
 import { PosterCard } from "@/design/components/PosterCard";
 import { RollingText } from "@/design/components/RollingText";
@@ -458,14 +459,16 @@ export function DownloadsScreen() {
           }}
         >
           <TopBar onMore={openMore} />
-          <StorageSummary
-            used={storageLines.used}
-            lines={storageLines.lines}
-            fraction={hub.storage.fraction}
-            accessibilityLabel={storageLines.accessibilityLabel}
-          >
-            <CellularSwitch hub={hub} />
-          </StorageSummary>
+          <EntranceScreen focused={focused}>
+            <StorageSummary
+              used={storageLines.used}
+              lines={storageLines.lines}
+              fraction={hub.storage.fraction}
+              accessibilityLabel={storageLines.accessibilityLabel}
+            >
+              <CellularSwitch hub={hub} />
+            </StorageSummary>
+          </EntranceScreen>
 
           {rows.length > 0 ? (
             <>

@@ -11,6 +11,7 @@ import {
   useMemo,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { forgetShownBadges } from "@/design/shownBadges";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import {
   authorizationHeaders,
@@ -61,6 +62,12 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   const [api, setApi] = useAtom(apiAtom);
   const [user, setUser] = useAtom(userAtom);
+  // Sign-out, an expired session and a user switch all change the user: the
+  // next account's "New" badges pop for it too.
+  const userId = user?.Id;
+  useEffect(() => {
+    if (userId !== undefined) forgetShownBadges();
+  }, [userId]);
   const {
     settings,
     setPluginSettings,

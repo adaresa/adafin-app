@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,6 +13,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import { tide, withAlpha } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import {
+  Entrance,
+  EntranceScreen,
+  useFirstLoad,
+} from "@/design/components/Entrance";
 import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
@@ -63,6 +69,8 @@ export function HomeScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const { feed } = home;
+  const focused = useIsFocused();
+  const firstLoad = useFirstLoad(!home.loading && focused);
   useEffect(() => {
     if (PERF_TRACE_ENABLED && !home.loading && !offline) {
       requestAnimationFrame(perfHomeShown);
@@ -155,95 +163,111 @@ export function HomeScreen() {
     recentCards.length === 0;
 
   return (
-    <View style={styles.screen}>
-      <Animated.ScrollView
-        ref={scrollRef as never}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={styles.screen}
-        // The hero draws under the status bar itself.
-        contentInsetAdjustmentBehavior='never'
-        contentContainerStyle={[
-          { paddingBottom: bottomInset },
-          empty && styles.grow,
-        ]}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void refresh()}
-            tintColor={tide.text}
-            colors={[tide.text]}
-            progressViewOffset={insets.top}
-          />
-        }
-      >
-        {home.loading ? (
-          <HeroSkeleton />
-        ) : hero.length > 0 ? (
-          <HomeHero
-            pages={hero}
-            favoriteSeriesIds={home.favoriteSeriesIds}
-            onAction={actions.run}
-          />
-        ) : (
-          <HomeHeader />
-        )}
-
-        {home.loading ? (
-          <>
-            <HomeRowSkeleton shape='continue' />
-            <HomeRowSkeleton shape='poster' />
-          </>
-        ) : (
-          <>
-            <HomeRow
-              title={t("adafin.home.continue")}
-              cards={continueCards}
-              shape='continue'
-              first={hero.length === 0}
-              onPress={resume}
-              onLongPress={openMenu}
+    <EntranceScreen focused={focused}>
+      <View style={styles.screen}>
+        <Animated.ScrollView
+          ref={scrollRef as never}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={styles.screen}
+          // The hero draws under the status bar itself.
+          contentInsetAdjustmentBehavior='never'
+          contentContainerStyle={[
+            { paddingBottom: bottomInset },
+            empty && styles.grow,
+          ]}
+          refreshControl={
+            <PullRefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void refresh()}
+              tintColor={tide.text}
+              colors={[tide.text]}
+              progressViewOffset={insets.top}
             />
-            <HomeRow
-              title={t("adafin.home.new_for_you")}
-              cards={newCards}
-              shape='poster'
+          }
+        >
+          {home.loading ? (
+            <HeroSkeleton />
+          ) : hero.length > 0 ? (
+            <HomeHero
+              pages={hero}
+              favoriteSeriesIds={home.favoriteSeriesIds}
+              onAction={actions.run}
             />
-            <HomeRow
-              title={t("adafin.home.recently_added")}
-              cards={recentCards}
-              shape='poster'
+          ) : (
+            <HomeHeader />
+          )}
+
+          {home.loading ? (
+            <>
+              <HomeRowSkeleton shape='continue' />
+              <HomeRowSkeleton shape='poster' />
+            </>
+          ) : (
+            <>
+              {/* An empty row takes no place in the stagger; a row that fills
+                  later just appears. */}
+              {continueCards.length > 0 ? (
+                <Entrance when={firstLoad}>
+                  <HomeRow
+                    title={t("adafin.home.continue")}
+                    cards={continueCards}
+                    shape='continue'
+                    first={hero.length === 0}
+                    onPress={resume}
+                    onLongPress={openMenu}
+                  />
+                </Entrance>
+              ) : null}
+              {newCards.length > 0 ? (
+                <Entrance when={firstLoad}>
+                  <HomeRow
+                    title={t("adafin.home.new_for_you")}
+                    cards={newCards}
+                    shape='poster'
+                  />
+                </Entrance>
+              ) : null}
+              {recentCards.length > 0 ? (
+                <Entrance when={firstLoad}>
+                  <HomeRow
+                    title={t("adafin.home.recently_added")}
+                    cards={recentCards}
+                    shape='poster'
+                  />
+                </Entrance>
+              ) : null}
+            </>
+          )}
+
+          {empty && home.error ? (
+            <EmptyState
+              title={t("home.oops")}
+              message={t("home.error_message")}
+              action={{
+                label: t("home.retry"),
+                onPress: () => void refresh(),
+              }}
             />
-          </>
-        )}
+          ) : empty ? (
+            <EmptyState
+              title={t("adafin.home.empty_title")}
+              message={t("adafin.home.empty_message")}
+              action={{
+                label: t("adafin.home.empty_action"),
+                onPress: () => actions.open(WATCH_HREF),
+              }}
+            />
+          ) : null}
 
-        {empty && home.error ? (
-          <EmptyState
-            title={t("home.oops")}
-            message={t("home.error_message")}
-            action={{
-              label: t("home.retry"),
-              onPress: () => void refresh(),
-            }}
-          />
-        ) : empty ? (
-          <EmptyState
-            title={t("adafin.home.empty_title")}
-            message={t("adafin.home.empty_message")}
-            action={{
-              label: t("adafin.home.empty_action"),
-              onPress: () => actions.open(WATCH_HREF),
-            }}
-          />
-        ) : null}
-
-        {home.loading || empty ? null : <FeedEnd endGap={endGap} />}
-      </Animated.ScrollView>
-      <StatusBackdrop
-        scrollY={scrollY}
-        from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
-      />
-    </View>
+          {home.loading || empty ? null : <FeedEnd endGap={endGap} />}
+        </Animated.ScrollView>
+        <StatusBackdrop
+          scrollY={scrollY}
+          from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
+        />
+      </View>
+    </EntranceScreen>
   );
 }
 

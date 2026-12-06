@@ -44,3 +44,18 @@ export const popFrom = {
   /** A label or pill: enough to see it arrive, not to jump. */
   label: 0.92,
 } as const;
+
+/** A screen's first load (`Entrance`): each part fades in and rises a little, one after another. */
+export const entrance = {
+  /** How far a part rises into place, in points. */
+  rise: 10,
+  /** Between the sections of a screen (a row, a list). */
+  rowStep: 50,
+  /** Between the cells of a grid. */
+  cardStep: STAGGER_MS,
+  /** The last part to arrive waits no longer than this, however many there are. */
+  maxDelay: 300,
+} as const;
+
+/** A "New" badge arriving: small enough to pop rather than grow. */
+export const BADGE_POP_FROM = 0.6;

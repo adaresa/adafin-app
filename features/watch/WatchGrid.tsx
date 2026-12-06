@@ -16,8 +16,10 @@ import { WATCH_GRID_PAGE_SIZE } from "@/constants/Watch";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
+import { Entrance, useFirstLoad } from "@/design/components/Entrance";
 import { PosterCard } from "@/design/components/PosterCard";
 import { TideText } from "@/design/components/TideText";
+import { entrance } from "@/design/motion";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { buildLibraryItemsQuery } from "@/features/watch/library/libraryItemsQuery";
@@ -168,6 +170,8 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
     [items.data, api, t, downloaded, grid.cellWidth],
   );
   const total = items.data?.pages[0]?.total;
+  // Only the grid's first page arrives; a filter, a sort or the next page appears.
+  const firstLoad = useFirstLoad(!items.isPending);
 
   const openSheet = <T,>(
     title: string,
@@ -304,8 +308,12 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   const renderItem = useCallback<
     ListRenderItem<NonNullable<(typeof cards)[number]>>
   >(
-    ({ item }) => <PosterCard card={item} width={grid.cellWidth} />,
-    [grid.cellWidth],
+    ({ item }) => (
+      <Entrance when={firstLoad} step={entrance.cardStep}>
+        <PosterCard card={item} width={grid.cellWidth} />
+      </Entrance>
+    ),
+    [grid.cellWidth, firstLoad],
   );
 
   return (

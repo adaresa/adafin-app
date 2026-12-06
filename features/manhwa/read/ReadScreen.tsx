@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,12 +13,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
+import {
+  Entrance,
+  EntranceScreen,
+  useFirstLoad,
+} from "@/design/components/Entrance";
 import { FEATURED_HERO_TEXT_REACH } from "@/design/components/FeaturedHero";
 import { PosterCard } from "@/design/components/PosterCard";
 import { SearchField } from "@/design/components/SearchField";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
+import { entrance } from "@/design/motion";
 import { layout, radii } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { cardsFor, type HeroModel, heroModel } from "@/features/home/cards";
@@ -100,6 +107,16 @@ export function ReadScreen() {
     [offline, records],
   );
   const all = offline ? offlineLibrary : (feed.series ?? []);
+  // A library already in memory shows while the session reconnects.
+  const blocked = offline
+    ? offlineLibrary.length === 0
+    : !library.data && (access.state !== "ready" || library.isError);
+  const focused = useIsFocused();
+  // The state views (offline with nothing downloaded, no access) aren't the
+  // first load: the library is, once it shows.
+  const firstLoad = useFirstLoad(
+    !blocked && (offline || Boolean(library.data)) && focused,
+  );
   const visible = useMemo(
     () => sortSeries(filterByTitle(all, query), sort),
     [all, query, sort],
@@ -212,21 +229,19 @@ export function ReadScreen() {
 
   const renderItem = useCallback<ListRenderItem<LibrarySeries>>(
     ({ item }) => (
-      <PosterCard
-        card={fromManhwaSeries(item, manhwaOptions(item))}
-        width={grid.cellWidth}
-        onPress={() => openSeries(item)}
-      />
+      <Entrance when={firstLoad} step={entrance.cardStep}>
+        <PosterCard
+          card={fromManhwaSeries(item, manhwaOptions(item))}
+          width={grid.cellWidth}
+          onPress={() => openSeries(item)}
+        />
+      </Entrance>
     ),
-    [manhwaOptions, grid.cellWidth, openSeries],
+    [manhwaOptions, grid.cellWidth, openSeries, firstLoad],
   );
 
   const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
 
-  // A library already in memory shows while the session reconnects.
-  const blocked = offline
-    ? offlineLibrary.length === 0
-    : !library.data && (access.state !== "ready" || library.isError);
   if (blocked) {
     return (
       <ScrollView
@@ -261,6 +276,9 @@ export function ReadScreen() {
   }
 
   const loading = !offline && !library.data;
+  const hasNewChapters = feed.newChapters.some(
+    (group) => group.entries.length > 0,
+  );
 
   const header = (
     <View>
@@ -289,26 +307,34 @@ export function ReadScreen() {
         </>
       ) : (
         <>
-          <HomeRow
-            title={t("adafin.read.continue_reading")}
-            cards={continueCards}
-            shape='poster'
-            width={CONTINUE_POSTER_WIDTH}
-            first={hero.length === 0}
-            onPress={(card) => {
-              if (card.route) actions.open(card.route);
-            }}
-            onLongPress={openContinueMenu}
-          />
+          {continueCards.length > 0 ? (
+            <Entrance when={firstLoad}>
+              <HomeRow
+                title={t("adafin.read.continue_reading")}
+                cards={continueCards}
+                shape='poster'
+                width={CONTINUE_POSTER_WIDTH}
+                first={hero.length === 0}
+                onPress={(card) => {
+                  if (card.route) actions.open(card.route);
+                }}
+                onLongPress={openContinueMenu}
+              />
+            </Entrance>
+          ) : null}
           {offline ? null : (
-            <NewChaptersSection
-              groups={feed.newChapters}
-              cover={cover}
-              onOpen={openSeries}
-            />
+            // Always mounted, so an open See all stays open; an empty section
+            // draws nothing and takes no turn.
+            <Entrance when={hasNewChapters ? firstLoad : false}>
+              <NewChaptersSection
+                groups={feed.newChapters}
+                cover={cover}
+                onOpen={openSeries}
+              />
+            </Entrance>
           )}
           {all.length > 0 ? (
-            <>
+            <Entrance when={firstLoad}>
               <SectionHeader
                 title={t("adafin.read.all_series")}
                 count={String(all.length)}
@@ -321,7 +347,7 @@ export function ReadScreen() {
                 placeholder={t("adafin.manhwa.search_placeholder")}
                 style={styles.search}
               />
-            </>
+            </Entrance>
           ) : null}
         </>
       )}
@@ -329,57 +355,62 @@ export function ReadScreen() {
   );
 
   return (
-    <View style={styles.screen}>
-      <Animated.FlatList
-        data={loading ? [] : visible}
-        key={grid.columns}
-        numColumns={grid.columns}
-        keyExtractor={(series: LibrarySeries) => series.id}
-        renderItem={renderItem}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={styles.screen}
-        // The hero draws under the status bar itself.
-        contentInsetAdjustmentBehavior='never'
-        keyboardDismissMode='on-drag'
-        keyboardShouldPersistTaps='handled'
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          loading ? undefined : (
-            <EmptyState
-              title={
-                all.length === 0
-                  ? t("adafin.manhwa.library_empty")
-                  : t("adafin.manhwa.no_search_results")
-              }
+    <EntranceScreen focused={focused}>
+      <View style={styles.screen}>
+        <Animated.FlatList
+          data={loading ? [] : visible}
+          key={grid.columns}
+          numColumns={grid.columns}
+          keyExtractor={(series: LibrarySeries) => series.id}
+          renderItem={renderItem}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={styles.screen}
+          // The hero draws under the status bar itself.
+          contentInsetAdjustmentBehavior='never'
+          keyboardDismissMode='on-drag'
+          keyboardShouldPersistTaps='handled'
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            loading ? undefined : (
+              <EmptyState
+                title={
+                  all.length === 0
+                    ? t("adafin.manhwa.library_empty")
+                    : t("adafin.manhwa.no_search_results")
+                }
+              />
+            )
+          }
+          ListFooterComponent={
+            !loading && visible.length > 0 ? (
+              // Last, after the cards: a short library shows it on screen.
+              <Entrance when={firstLoad}>
+                <FeedEnd endGap={endGap} />
+              </Entrance>
+            ) : undefined
+          }
+          columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
+          ItemSeparatorComponent={RowGap}
+          contentContainerStyle={{ paddingBottom: bottomInset }}
+          initialNumToRender={grid.columns * 4}
+          windowSize={7}
+          refreshControl={
+            <PullRefreshControl
+              refreshing={library.isRefetching && !library.isLoading}
+              onRefresh={refresh}
+              tintColor={tide.text}
+              colors={[tide.text]}
+              progressViewOffset={insets.top}
             />
-          )
-        }
-        ListFooterComponent={
-          !loading && visible.length > 0 ? (
-            <FeedEnd endGap={endGap} />
-          ) : undefined
-        }
-        columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
-        ItemSeparatorComponent={RowGap}
-        contentContainerStyle={{ paddingBottom: bottomInset }}
-        initialNumToRender={grid.columns * 4}
-        windowSize={7}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={library.isRefetching && !library.isLoading}
-            onRefresh={refresh}
-            tintColor={tide.text}
-            colors={[tide.text]}
-            progressViewOffset={insets.top}
-          />
-        }
-      />
-      <StatusBackdrop
-        scrollY={scrollY}
-        from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
-      />
-    </View>
+          }
+        />
+        <StatusBackdrop
+          scrollY={scrollY}
+          from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
+        />
+      </View>
+    </EntranceScreen>
   );
 }
 

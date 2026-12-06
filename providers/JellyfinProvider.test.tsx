@@ -7,9 +7,10 @@ import { Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { SIGN_OUT_SESSION_END_TIMEOUT_MS } from "@/constants/Jellyfin";
 import { PUSH_DEVICE_PATH } from "@/constants/Notifications";
+import * as shownBadges from "@/design/shownBadges";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { clearSecureStore } from "@/test-utils/secureStore";
-import { apiAtom } from "@/utils/atoms/api";
+import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
 import * as endSession from "@/utils/jellyfin/endSession";
 import { sessionEndsSettled } from "@/utils/jellyfin/endSession";
@@ -722,5 +723,19 @@ describe("JellyfinProvider launch", () => {
         primaryImageTag: "new-picture",
       }),
     ]);
+  });
+});
+
+describe("JellyfinProvider and New badges", () => {
+  // A badge pops the first time it is seen; the next account sees its own.
+  it("forgets the badges shown when another user signs in", async () => {
+    const forget = jest.spyOn(shownBadges, "forgetShownBadges");
+    await renderProvider();
+    forget.mockClear();
+
+    await act(async () => store.set(userAtom, { Id: "another-user" }));
+
+    expect(forget).toHaveBeenCalledTimes(1);
+    forget.mockRestore();
   });
 });
