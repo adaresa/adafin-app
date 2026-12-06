@@ -1647,7 +1647,7 @@
         "latest": "Recently updated",
         "new": "New series"
       },
-      "your_requests": "Your manhwa requests",
+      "requested_on": "Requested {{date}}",
       "status": {
         "requested": "Requested",
         "adding": "Adding",
@@ -2040,9 +2040,13 @@
         "blocked": "Your server keeps this title out"
       },
       "requests_caption": "Newest first. Films and shows appear in your library when they're ready.",
+      "requests_caption_manhwa": "Newest first. Manhwa appear in Read when they're ready.",
+      "requests_caption_all": "Newest first. Films, shows and manhwa appear in your library when they're ready.",
       "requests_failed": "Couldn't load your requests.",
       "requests_empty_title": "No requests yet",
       "requests_empty_message": "Search for a film or show your library doesn't have, and request it.",
+      "requests_empty_message_manhwa": "Search for a manhwa your library doesn't have, and request it.",
+      "requests_empty_message_all": "Search for a film, show or manhwa your library doesn't have, and request it.",
       "requests_unavailable_title": "Requests aren't set up",
       "requests_unavailable_message": "Your server has no request service, or you're not signed in to it.",
       "find_something": "Search",
