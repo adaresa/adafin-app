@@ -10,6 +10,7 @@ const mockBack = jest.fn();
 const mockLogout = jest.fn();
 let mockSettings: Record<string, unknown> = {};
 let mockSeerrApi: unknown;
+let mockManhwaRequestsBase: string | undefined;
 let mockUpdateReady = false;
 const mockRestart = jest.fn();
 
@@ -34,6 +35,9 @@ jest.mock("@/utils/atoms/settings", () => ({
 jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: mockSeerrApi }),
 }));
+jest.mock("@/features/manhwa/requests/queries", () => ({
+  useManhwaRequests: () => ({ offered: Boolean(mockManhwaRequestsBase) }),
+}));
 jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => [
     { address: "https://media.example.com", name: "Home server" },
@@ -57,6 +61,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSettings = {};
   mockSeerrApi = undefined;
+  mockManhwaRequestsBase = undefined;
   mockUpdateReady = false;
   store.set(apiAtom, { basePath: "https://media.example.com" } as never);
   store.set(userAtom, { Id: "user-1", Name: "Mira" } as never);
@@ -112,7 +117,8 @@ describe("The account sheet", () => {
     );
   });
 
-  // Your requests live in Search (M13), and only with Seerr signed in.
+  // Your requests live in Search (M13), with Seerr signed in or the
+  // server's manhwa requests offered.
   test("opens Your requests in the Search tab when Seerr is there", async () => {
     await render(<AccountScreen />);
     expect(screen.queryByText("adafin.search.your_requests")).toBeNull();
@@ -128,6 +134,16 @@ describe("The account sheet", () => {
       "/(auth)/(tabs)/(search)/requests",
       { withAnchor: true },
     );
+  });
+
+  test("offers Your requests with the server's manhwa requests alone", async () => {
+    mockManhwaRequestsBase = "https://media.example.com/manhwa-requests/v1";
+    await render(<AccountScreen />);
+    expect(
+      screen.getByLabelText(
+        "adafin.search.your_requests, adafin.shell.in_search",
+      ),
+    ).toBeTruthy();
   });
 
   test("keeps More's conditions: Watchlists, links, Sessions", async () => {

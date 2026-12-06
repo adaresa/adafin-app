@@ -1,5 +1,5 @@
-// Search's manhwa request sections: Add manhwa under Read's results, the
-// browse shelves and the user's own requests on the start page.
+// Search's manhwa request sections: Add manhwa under Read's results and the
+// browse shelves on the start page.
 import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import { MANHWA_REQUESTS_MIN_QUERY } from "@/constants/Manhwa";
-import { MY_REQUESTS_PREVIEW } from "@/constants/Search";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { SectionHeader } from "@/design/components/SectionHeader";
@@ -23,29 +22,17 @@ import { ResultRow, ResultSeparator } from "@/features/search/ResultRow";
 import { RequestSlot, StatusPill } from "@/features/search/StatusPill";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel, spoken } from "@/utils/media/format";
-import type {
-  BrowseMode,
-  Listing,
-  ManhwaRequest,
-  RequestableTitle,
-  SourceState,
-} from "./api";
+import type { BrowseMode, Listing, RequestableTitle, SourceState } from "./api";
 import type { ManhwaRequestTarget } from "./ManhwaRequestSheet";
 import {
   searchable,
   useCover,
   useManhwaBrowse,
-  useManhwaCatalog,
   useManhwaRequests,
   useManhwaSearch,
   useStanding,
 } from "./queries";
-import {
-  myRequests,
-  PILL_TONE,
-  requestProblem,
-  type TitleStanding,
-} from "./state";
+import { PILL_TONE, requestProblem, type TitleStanding } from "./state";
 
 const BROWSE_MODES: BrowseMode[] = ["popular", "latest", "new"];
 
@@ -295,90 +282,30 @@ function BrowseShelf({
 }
 
 /**
- * Search's start page: the user's own manhwa requests, then (with `shelves`)
- * the server's popular, recently updated and new series to request from.
- * Nothing until the session is ready.
+ * Search's start page: the server's popular, recently updated and new series
+ * to request from. Nothing until the session is ready. The user's own
+ * requests are in Your requests, beside Seerr's.
  */
 export function ManhwaStartSections({
   first,
-  shelves,
   onOpen,
 }: {
   first: boolean;
-  shelves: boolean;
   onOpen: (target: ManhwaRequestTarget) => void;
 }) {
   const { on } = useManhwaRequests();
-  const catalog = useManhwaCatalog();
   if (!on) return null;
-  const mine = myRequests(catalog.data).slice(0, MY_REQUESTS_PREVIEW);
   return (
     <>
-      <ManhwaRequestsSection mine={mine} first={first} onOpen={onOpen} />
-      {shelves
-        ? BROWSE_MODES.map((mode, index) => (
-            <BrowseShelf
-              key={mode}
-              mode={mode}
-              first={first && mine.length === 0 && index === 0}
-              onOpen={onOpen}
-            />
-          ))
-        : null}
+      {BROWSE_MODES.map((mode, index) => (
+        <BrowseShelf
+          key={mode}
+          mode={mode}
+          first={first && index === 0}
+          onOpen={onOpen}
+        />
+      ))}
     </>
-  );
-}
-
-/** The user's own manhwa requests, newest first. */
-function ManhwaRequestsSection({
-  mine,
-  first,
-  onOpen,
-}: {
-  mine: ManhwaRequest[];
-  first: boolean;
-  onOpen: (target: ManhwaRequestTarget) => void;
-}) {
-  const { t } = useTranslation();
-  const standingOf = useStanding();
-  const cover = useCover();
-  if (mine.length === 0) return null;
-  return (
-    <View>
-      <SectionHeader
-        title={t("adafin.manhwa_requests.your_requests")}
-        first={first}
-      />
-      {mine.map((request, index) => {
-        const standing = standingOf({ ...request, tracked: false });
-        const status = statusLabel(t, standing);
-        return (
-          <View key={request.id}>
-            {index > 0 ? <ResultSeparator /> : null}
-            <ResultRow
-              title={request.title}
-              detail={mediaLabel(t, "manhwa")}
-              icon='manhwa'
-              image={{
-                ...cover(request.id),
-                aspect: aspect.poster,
-                fit: "fill",
-              }}
-              onPress={() => onOpen(request)}
-              trailing={
-                standing.state === "none" ? undefined : (
-                  <StatusPill
-                    state={PILL_TONE[standing.state]}
-                    label={status}
-                  />
-                )
-              }
-              accessibilityLabel={spoken(request.title, status)}
-            />
-          </View>
-        );
-      })}
-    </View>
   );
 }
 

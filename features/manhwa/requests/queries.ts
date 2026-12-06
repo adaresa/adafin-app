@@ -42,6 +42,9 @@ import {
 import { admitRequestCover } from "./covers";
 import { nextPoll, readableSeries, settling, titleStanding } from "./state";
 
+// Definite answers: this profile has no manhwa (or no link to it) here.
+const SHUT_ACCESS: readonly string[] = ["not_enabled", "unlinked", "denied"];
+
 /**
  * The routes' base and the session. `base` decides whether the feature is
  * offered at all (the server's flag, this build, its own origin); `on` adds a
@@ -58,6 +61,12 @@ export const useManhwaRequests = () => {
     ...context,
     base,
     on: Boolean(base) && context.ready,
+    /**
+     * The feature is there for this user: the server offers it and the
+     * session hasn't answered that this profile has no manhwa. Unavailable or
+     * still connecting counts: it may come back.
+     */
+    offered: Boolean(base) && !SHUT_ACCESS.includes(context.access.state),
     /** The session is still being set up: worth waiting for. */
     connecting: context.access.state === "connecting",
     key: (...parts: (string | number)[]) =>
