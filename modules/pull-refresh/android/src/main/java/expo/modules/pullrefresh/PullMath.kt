@@ -83,6 +83,22 @@ internal object PullMath {
     return velocity.coerceIn(-cap, cap)
   }
 
+  /**
+   * A finger's throw [velocity] on letting go [x0] past an edge, made safe for
+   * the spring. Thrown further out, it carries at most about [maxReach] further.
+   * Thrown back where the content can't scroll on ([scrollsOn] false), it comes
+   * to rest as fast as it can without passing it: past rest is the other edge,
+   * where it would open the spinner.
+   */
+  fun releaseVelocity(x0: Float, velocity: Float, maxReach: Float, scrollsOn: Boolean): Float = when {
+    x0 == 0f -> velocity
+    (velocity < 0f) == (x0 < 0f) -> bounceVelocity(velocity, maxReach)
+    scrollsOn -> velocity
+    // c2 = v + ω·x0 = 0: the quickest return that never crosses rest.
+    x0 < 0f -> velocity.coerceAtMost(-SPRING_OMEGA * x0)
+    else -> velocity.coerceAtLeast(-SPRING_OMEGA * x0)
+  }
+
   private const val MAX_SPRING_SECONDS = 3f
   private const val SPRING_STEP = 1f / 240f
 

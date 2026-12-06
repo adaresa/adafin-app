@@ -1,17 +1,21 @@
 import { symbolWeight } from "./symbolFill";
+import { symbolWeight as androidWeight } from "./symbolFill.android";
 
 describe("symbolWeight", () => {
   it("gives an iOS .fill symbol the filled font on Android", () => {
-    expect(symbolWeight("heart.fill", "android")?.android.name).toBe(
-      "MaterialSymbols_400Regular_Filled",
-    );
-    expect(symbolWeight("checkmark.circle.fill", "android")).toBeDefined();
+    expect(androidWeight("heart.fill")).toMatchObject({
+      android: { name: "MaterialSymbols_400Regular_Filled" },
+    });
+    expect(androidWeight("checkmark.circle.fill")).toBeDefined();
   });
 
-  it("leaves outlined symbols and iOS as they are", () => {
-    expect(symbolWeight("heart", "android")).toBeUndefined();
-    expect(symbolWeight("checkmark.circle", "android")).toBeUndefined();
-    expect(symbolWeight(undefined, "android")).toBeUndefined();
-    expect(symbolWeight("heart.fill", "ios")).toBeUndefined();
+  it("leaves outlined symbols as they are", () => {
+    expect(androidWeight("heart")).toBeUndefined();
+    expect(androidWeight("checkmark.circle")).toBeUndefined();
+    expect(androidWeight(undefined)).toBeUndefined();
+  });
+
+  it("asks nothing of other platforms", () => {
+    expect(symbolWeight("heart.fill")).toBeUndefined();
   });
 });

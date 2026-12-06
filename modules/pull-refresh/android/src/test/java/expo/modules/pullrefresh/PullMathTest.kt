@@ -72,6 +72,34 @@ class PullMathTest {
     assertEquals(null, PullMath.springCrossing(-40f, 300f))
   }
 
+  @Test fun aHardThrowBackOnAShortPageStopsAtRest() {
+    // 60 past the end of a page that can't scroll, thrown back down at 8000 a
+    // second: it returns without passing rest into the top's spinner.
+    val v = PullMath.releaseVelocity(-60f, 8000f, 262f, scrollsOn = false)
+    assertEquals(null, PullMath.springCrossing(-60f, v))
+    var t = 0f
+    while (t < 1f) {
+      assertTrue(PullMath.springPosition(-60f, v, t) <= 0.001f)
+      t += 0.005f
+    }
+    // A long page scrolls on instead: the throw is kept for the fling.
+    assertEquals(8000f, PullMath.releaseVelocity(-60f, 8000f, 262f, scrollsOn = true))
+  }
+
+  @Test fun aThrowFurtherPastTheEndIsCapped() {
+    val v = PullMath.releaseVelocity(-60f, -50_000f, 262f, scrollsOn = true)
+    var furthest = 0f
+    var t = 0f
+    while (t < 1f) {
+      furthest = minOf(furthest, PullMath.springPosition(-60f, v, t))
+      t += 0.005f
+    }
+    // At most about the cap further out than where it was let go.
+    assertTrue(furthest > -60f - 262f - 1f)
+    // A soft throw is the finger's own.
+    assertEquals(-300f, PullMath.releaseVelocity(-60f, -300f, 262f, scrollsOn = true))
+  }
+
   @Test fun nothingMovesWithoutAPullOrAView() {
     assertEquals(0f, PullMath.rubberBand(0f, extent))
     assertEquals(0f, PullMath.rubberBand(-5f, extent))

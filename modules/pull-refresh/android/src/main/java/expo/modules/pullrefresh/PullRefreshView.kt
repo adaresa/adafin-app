@@ -139,6 +139,18 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     child.translationY = offset
   }
 
+  override fun onViewRemoved(child: View) {
+    super.onViewRemoved(child)
+    animator?.cancel()
+    stopFlingWatch()
+    // The scroll view may be mounted elsewhere: it leaves as it came.
+    child.translationY = 0f
+    child.overScrollMode = OVER_SCROLL_IF_CONTENT_SCROLLS
+    offset = 0f
+    pull = 0f
+    reportedPastEnd = false
+  }
+
   // region Own drag, for content shorter than the screen. ScrollView won't take a
   // gesture it can't scroll (and React Native's views take the touch first), so
   // nothing reaches the nested-scroll path below: this view takes it instead,
@@ -245,6 +257,13 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   override fun onNestedPreScroll(target: View, dx: Int, dy: Int, consumed: IntArray) {
+    // The content grew under a pull past its end (a page loaded at the end):
+    // the shift becomes scroll, so the finger scrolls on from where it is.
+    if (pull < 0f && target.canScrollVertically(1)) {
+      target.scrollBy(0, ceil(-offset).toInt())
+      pull = 0f
+      moveTo(0f)
+    }
     // The finger going back closes the gap before the list scrolls.
     if (dy > 0 && pull > 0f) {
       val used = min(dy, ceil(pull).toInt())
@@ -360,11 +379,13 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
 
   private fun bounceOffEdge(velocity: Float) {
     if (dragging || abs(velocity) < minFlingVelocity) return
-    val reach = min(MAX_BOUNCE_DP * density, extent * MAX_BOUNCE_SHARE)
     // The edge was reached a frame ago: the bounce starts that far in.
     val frame = 1f / (display?.refreshRate?.takeIf { it > 0f } ?: 60f)
-    springTo(0f, PullMath.bounceVelocity(velocity, reach), frame)
+    springTo(0f, PullMath.bounceVelocity(velocity, bounceReach), headStart = frame)
   }
+
+  /** How far past an edge a throw may carry the content. */
+  private val bounceReach get() = min(MAX_BOUNCE_DP * density, extent * MAX_BOUNCE_SHARE)
 
   // endregion
 
@@ -402,7 +423,7 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
 
   private fun settle() {
     when {
-      offset < 0f -> springTo(0f, releaseVelocity)
+      offset < 0f -> springTo(0f, releaseVelocity, capped = true)
       refreshing && offset > restOffset -> animateTo(restOffset)
       refreshing -> Unit // Left partly closed by the finger, as iOS leaves it.
       offset > 0f -> animateTo(0f)
@@ -422,17 +443,18 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   /**
-   * Back to [rest] on UIScrollView's spring, starting at [velocity] px/s down
-   * the screen. A throw back towards rest hard enough to pass it goes on as the
-   * scroll view's own fling. [headStart] seconds of it have already passed.
+   * Back to [rest] on UIScrollView's spring, starting at [throwVelocity] px/s
+   * down the screen ([capped] as a finger's throw is). A throw back towards rest
+   * hard enough to pass it goes on as the scroll view's own fling. [headStart]
+   * seconds of it have already passed.
    */
-  private fun springTo(rest: Float, velocity: Float, headStart: Float = 0f) {
+  private fun springTo(rest: Float, throwVelocity: Float, capped: Boolean = false, headStart: Float = 0f) {
     animator?.cancel()
     val x0 = offset - rest
-    if (x0 == 0f && velocity == 0f) return
-    // Content that can scroll that way scrolls on; content that can't passes
-    // rest and comes back from the other edge.
-    val scrollsOn = target?.canScrollVertically(if (velocity > 0f) -1 else 1) == true
+    if (x0 == 0f && throwVelocity == 0f) return
+    // Content that can scroll that way scrolls on as the scroll view's fling.
+    val scrollsOn = target?.canScrollVertically(if (throwVelocity > 0f) -1 else 1) == true
+    val velocity = if (capped) PullMath.releaseVelocity(x0, throwVelocity, bounceReach, scrollsOn) else throwVelocity
     val crossing = if (scrollsOn) PullMath.springCrossing(x0, velocity) else null
     val seconds = crossing ?: PullMath.springDuration(x0, velocity, SETTLE_PX)
     if (seconds <= 0f) {
@@ -518,6 +540,12 @@ class PullRefreshView(context: Context, appContext: AppContext) : ExpoView(conte
     stopFlingWatch()
     velocityTracker?.recycle()
     velocityTracker = null
+    // Leaving mid-bounce or mid-drag (a tab switch, a push): back at rest at
+    // once, and JS hears it land, or the page comes back shifted.
+    ownDrag = false
+    dragging = false
+    val rest = if (refreshing && offset > 0f) restOffset else 0f
+    if (offset != rest) moveTo(rest)
     super.onDetachedFromWindow()
   }
 
