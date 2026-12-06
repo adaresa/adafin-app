@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
 import { EmptyState } from "@/design/components/EmptyState";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
@@ -107,9 +108,29 @@ export function RequestsScreen() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           rows.length > 0 ? (
-            <TideText variant='caption' color='text3' style={styles.caption}>
-              {t(CAPTION[kinds])}
-            </TideText>
+            <View>
+              {requests.seerrFailed ? (
+                // Seerr's part is missing while manhwa's shows: say so here,
+                // since the empty state that would otherwise tell is hidden.
+                <View style={styles.notice} accessibilityLiveRegion='polite'>
+                  <TideText
+                    variant='secondary'
+                    color='text2'
+                    style={styles.noticeText}
+                  >
+                    {t("adafin.search.requests_seerr_failed")}
+                  </TideText>
+                  <Button
+                    variant='secondary'
+                    label={t("adafin.search.retry")}
+                    onPress={() => requests.refetch()}
+                  />
+                </View>
+              ) : null}
+              <TideText variant='caption' color='text3' style={styles.caption}>
+                {t(CAPTION[kinds])}
+              </TideText>
+            </View>
           ) : undefined
         }
         ListEmptyComponent={
@@ -159,5 +180,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenMargin,
     paddingBottom: 8,
   },
+  notice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: 12,
+  },
+  noticeText: { flex: 1 },
   spinner: { marginVertical: 24 },
 });

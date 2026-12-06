@@ -71,6 +71,7 @@ import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
 import { searchSections } from "./gating";
 import { type SearchScope, type SeerrTitle, scopeShows } from "./model";
+import { requestsInScope } from "./myRequests";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
 import {
@@ -337,8 +338,9 @@ export function SearchScreen() {
   const addManhwa = sections.addManhwa && show.read;
   const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
 
+  // The scope chips apply here too: Watch's films and shows, Read's manhwa.
   const requestRows = sections.yourRequests
-    ? requests.entries.slice(0, MY_REQUESTS_PREVIEW)
+    ? requestsInScope(requests.entries, show).slice(0, MY_REQUESTS_PREVIEW)
     : [];
   const startEmpty =
     recent.length === 0 &&

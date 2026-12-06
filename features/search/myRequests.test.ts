@@ -1,6 +1,11 @@
 import type { ManhwaRequest } from "@/features/manhwa/requests/api";
 import type { MediaRequest } from "@/features/seerr/types";
-import { mergeRequests, requestDate, requestKinds } from "./myRequests";
+import {
+  mergeRequests,
+  requestDate,
+  requestKinds,
+  requestsInScope,
+} from "./myRequests";
 
 const film = (id: number, createdAt?: string) =>
   ({ id, createdAt }) as MediaRequest;
@@ -91,5 +96,26 @@ describe("requestDate", () => {
 
   test("no date when the server sent none", () => {
     expect(requestDate(0, now, "en-US")).toBeUndefined();
+  });
+});
+
+describe("requestsInScope", () => {
+  const merged = mergeRequests(
+    [film(1, "2026-12-05T10:00:00Z")],
+    [series(7, "2026-12-06T10:00:00Z")],
+    true,
+  );
+
+  test("Watch keeps films and shows, Read keeps manhwa, All keeps both", () => {
+    expect(keys(requestsInScope(merged, { watch: true, read: false }))).toEqual(
+      ["seerr:1"],
+    );
+    expect(keys(requestsInScope(merged, { watch: false, read: true }))).toEqual(
+      ["manhwa:7"],
+    );
+    expect(keys(requestsInScope(merged, { watch: true, read: true }))).toEqual([
+      "manhwa:7",
+      "seerr:1",
+    ]);
   });
 });

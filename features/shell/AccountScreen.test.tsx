@@ -36,7 +36,7 @@ jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: mockSeerrApi }),
 }));
 jest.mock("@/features/manhwa/requests/queries", () => ({
-  useManhwaRequests: () => ({ base: mockManhwaRequestsBase }),
+  useManhwaRequests: () => ({ offered: Boolean(mockManhwaRequestsBase) }),
 }));
 jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => [

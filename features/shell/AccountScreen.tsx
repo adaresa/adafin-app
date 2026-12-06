@@ -65,7 +65,7 @@ export function AccountScreen() {
   const { logout } = useJellyfin();
   const { seerrApi } = useSeerr();
   // Your requests lists Seerr's and the server's manhwa requests: either is enough.
-  const manhwaRequests = Boolean(useManhwaRequests().base);
+  const manhwaRequests = useManhwaRequests().offered;
   const updateReady = useUpdateReady();
 
   const savedName = getPreviousServers().find(

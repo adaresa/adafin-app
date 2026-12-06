@@ -45,6 +45,13 @@ export const mergeRequests = (
   return [...films, ...series].sort((a, b) => b.at - a.at);
 };
 
+/** Search's scope: films and shows under Watch, manhwa under Read, both under All. */
+export const requestsInScope = (
+  entries: readonly RequestEntry[],
+  show: { watch: boolean; read: boolean },
+): RequestEntry[] =>
+  entries.filter((entry) => (entry.kind === "seerr" ? show.watch : show.read));
+
 export const requestKinds = (offered: {
   seerr: boolean;
   manhwa: boolean;

@@ -2043,6 +2043,7 @@
       "requests_caption_manhwa": "Newest first. Manhwa appear in Read when they're ready.",
       "requests_caption_all": "Newest first. Films, shows and manhwa appear in your library when they're ready.",
       "requests_failed": "Couldn't load your requests.",
+      "requests_seerr_failed": "Couldn't load your film and show requests.",
       "requests_empty_title": "No requests yet",
       "requests_empty_message": "Search for a film or show your library doesn't have, and request it.",
       "requests_empty_message_manhwa": "Search for a manhwa your library doesn't have, and request it.",

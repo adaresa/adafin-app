@@ -13,6 +13,7 @@ import { useMyRequests } from "./useSearchData";
  * The signed-in user's Seerr and manhwa requests, merged. A server whose
  * manhwa requests are missing or failing (no feature, a 404) leaves Seerr's
  * alone, as before; with no Seerr, a manhwa failure is the list's failure.
+ * A profile the server keeps out of manhwa has no manhwa side at all.
  */
 export const useYourRequests = (enabled: boolean) => {
   const { seerrApi } = useSeerr();
@@ -21,9 +22,13 @@ export const useYourRequests = (enabled: boolean) => {
   const catalog = useManhwaCatalog(enabled);
 
   const seerrOffered = Boolean(seerrApi);
-  const manhwaOffered = Boolean(manhwa.base);
+  const manhwaOffered = manhwa.offered;
+  // Only a catalog that never loaded fails the side: a failed poll keeps the
+  // rows it already has.
   const manhwaFailed =
-    manhwaOffered && (catalog.isError || (!manhwa.on && !manhwa.connecting));
+    manhwaOffered &&
+    ((catalog.isError && catalog.data === undefined) ||
+      manhwa.access.state === "unavailable");
   const manhwaLive = manhwaOffered && !manhwaFailed;
 
   const seerrRows = useMemo(
@@ -45,25 +50,40 @@ export const useYourRequests = (enabled: boolean) => {
     [seerrOffered, seerrRows, manhwaLive, catalog.data, seerrComplete],
   );
 
-  // First loads only: a refetch or a next page keeps what is on screen.
-  const pending =
-    (seerrOffered && seerr.isPending) || (manhwaLive && catalog.isPending);
+  const seerrLoading = seerrOffered && seerr.isPending;
+  // Retries and a session still connecting included: with nothing else on
+  // screen, the list waits for them rather than calling itself empty.
+  const manhwaLoading =
+    manhwaLive && catalog.data === undefined && !catalog.isError;
+  // Seerr's rows wait only for the catalog's first answer, never for its
+  // retries or a slow session, so a struggling manhwa service never holds
+  // them back for long.
+  const manhwaFirstTry =
+    manhwaLive && manhwa.on && catalog.isPending && catalog.failureCount === 0;
 
   return {
-    entries: pending ? [] : entries,
+    entries: seerrLoading || manhwaFirstTry ? [] : entries,
     /** Which services the list stands for; undefined: none is set up. */
     // A failing manhwa side drops out beside Seerr; alone, it is still the list.
     kinds: requestKinds({
       seerr: seerrOffered,
       manhwa: manhwaLive || (manhwaOffered && !seerrOffered),
     }),
-    /** A first load: both lists wait for it, so neither jumps when the other lands. */
-    pending,
+    /** A first load still under way: the list isn't empty yet. */
+    pending: seerrLoading || manhwaLoading,
     failed: seerrOffered ? seerr.isError : manhwaFailed,
+    /** Seerr failed; manhwa's rows still show, so the list says so itself. */
+    seerrFailed: seerrOffered && seerr.isError,
     refetch: () =>
       Promise.all([
         seerrOffered ? seerr.refetch() : undefined,
-        manhwaOffered && manhwa.on ? catalog.refetch() : undefined,
+        // An unavailable session is asked again, as Read's retry does; the
+        // catalog follows once it's ready.
+        manhwaOffered && manhwa.access.state === "unavailable"
+          ? manhwa.session?.exchange()
+          : manhwaOffered && manhwa.on
+            ? catalog.refetch()
+            : undefined,
       ]),
     hasNextPage: seerrOffered && Boolean(seerr.hasNextPage),
     isFetchingNextPage: seerr.isFetchingNextPage,

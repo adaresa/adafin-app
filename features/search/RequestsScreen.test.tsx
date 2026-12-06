@@ -3,6 +3,7 @@ import { RequestsScreen } from "./RequestsScreen";
 
 const mockPush = jest.fn();
 const mockOpenManhwa = jest.fn();
+const mockExchange = jest.fn();
 let mockSeerrApi: unknown;
 let mockSeerr: Record<string, unknown>;
 let mockManhwa: Record<string, unknown>;
@@ -65,8 +66,27 @@ const catalogWith = (
   },
   isPending: false,
   isError: false,
+  failureCount: 0,
   refetch: jest.fn(),
 });
+
+/** The server offers manhwa requests and the session is ready. */
+const manhwaReady = () => ({
+  base: "https://media.example.com/manhwa-requests/v1",
+  offered: true,
+  on: true,
+  connecting: false,
+  access: { state: "ready" },
+  session: { exchange: mockExchange },
+});
+const NO_MANHWA = {
+  base: undefined,
+  offered: false,
+  on: false,
+  connecting: false,
+  access: { state: "connecting" },
+  session: null,
+};
 
 const FILM = { id: 1, createdAt: "2026-12-04T10:00:00Z" };
 const SERIES = {
@@ -86,11 +106,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSeerrApi = {};
   mockSeerr = seerrWith([FILM]);
-  mockManhwa = {
-    base: "https://media.example.com/manhwa-requests/v1",
-    on: true,
-    connecting: false,
-  };
+  mockManhwa = manhwaReady();
   mockCatalog = catalogWith([SERIES, SOMEONE_ELSES]);
   mockStanding = { state: "requested" };
 });
@@ -106,7 +122,7 @@ describe("RequestsScreen", () => {
   });
 
   test("a server without manhwa requests lists Seerr's alone, as before", async () => {
-    mockManhwa = { base: undefined, on: false, connecting: false };
+    mockManhwa = NO_MANHWA;
     mockCatalog = { ...catalogWith([]), data: undefined, isPending: true };
     await render(<RequestsScreen />);
     expect(shown()).toEqual(["film 1"]);
@@ -141,7 +157,7 @@ describe("RequestsScreen", () => {
 
   test("without either service it says requests aren't set up", async () => {
     mockSeerrApi = undefined;
-    mockManhwa = { base: undefined, on: false, connecting: false };
+    mockManhwa = NO_MANHWA;
     await render(<RequestsScreen />);
     expect(
       screen.getByText("adafin.search.requests_unavailable_title"),
@@ -158,10 +174,82 @@ describe("RequestsScreen", () => {
     ).toBeTruthy();
   });
 
-  test("waits for both lists before drawing either", async () => {
+  test("waits for the catalog's first answer before drawing Seerr's rows", async () => {
     mockCatalog = { ...catalogWith([]), data: undefined, isPending: true };
     await render(<RequestsScreen />);
     expect(shown()).toEqual([]);
+  });
+
+  test("a struggling catalog never holds Seerr's rows back past its first try", async () => {
+    mockCatalog = {
+      ...catalogWith([]),
+      data: undefined,
+      isPending: true,
+      failureCount: 1,
+    };
+    await render(<RequestsScreen />);
+    expect(shown()).toEqual(["film 1"]);
+  });
+
+  test("nor does a session still connecting", async () => {
+    mockManhwa = { ...manhwaReady(), on: false, connecting: true };
+    mockCatalog = { ...catalogWith([]), data: undefined, isPending: true };
+    await render(<RequestsScreen />);
+    expect(shown()).toEqual(["film 1"]);
+  });
+
+  test("a failed poll keeps the manhwa rows it already has", async () => {
+    mockCatalog = { ...catalogWith([SERIES]), isError: true };
+    await render(<RequestsScreen />);
+    expect(shown()).toEqual(["A Series", "film 1"]);
+  });
+
+  test("a Seerr failure beside manhwa rows says so, with a retry", async () => {
+    mockSeerr = {
+      ...seerrWith([]),
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+    };
+    await render(<RequestsScreen />);
+    expect(shown()).toEqual(["A Series"]);
+    expect(
+      screen.getByText("adafin.search.requests_seerr_failed"),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText("adafin.search.retry"));
+    expect(mockSeerr.refetch).toHaveBeenCalled();
+  });
+
+  test.each(["not_enabled", "unlinked", "denied"])(
+    "a profile the server keeps out of manhwa (%s) has no manhwa side",
+    async (state) => {
+      mockSeerrApi = undefined;
+      mockManhwa = {
+        ...manhwaReady(),
+        offered: false,
+        on: false,
+        access: { state },
+      };
+      mockCatalog = { ...catalogWith([]), data: undefined, isPending: true };
+      await render(<RequestsScreen />);
+      expect(
+        screen.getByText("adafin.search.requests_unavailable_title"),
+      ).toBeTruthy();
+    },
+  );
+
+  test("an unavailable session's retry asks the session again", async () => {
+    mockSeerrApi = undefined;
+    mockManhwa = {
+      ...manhwaReady(),
+      on: false,
+      access: { state: "unavailable" },
+    };
+    mockCatalog = { ...catalogWith([]), data: undefined, isPending: true };
+    await render(<RequestsScreen />);
+    fireEvent.press(screen.getByText("adafin.search.retry"));
+    expect(mockExchange).toHaveBeenCalled();
+    expect(mockCatalog.refetch).not.toHaveBeenCalled();
   });
 
   test("a series already in Read opens there", async () => {
