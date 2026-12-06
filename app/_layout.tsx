@@ -23,6 +23,7 @@ import { TIDE_NAVIGATION_THEME } from "@/design/navigationTheme";
 import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
 import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/features/syncplay/SyncPlayPlaybackBridge";
+import { useUpdateChecks } from "@/features/updates/useUpdateChecks";
 import { ActionSheetInsets } from "@/hooks/useActionSheet";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
@@ -271,6 +272,7 @@ function Layout() {
   useNotificationActions(queryClient);
   useNotificationSettingsLink();
   useNativePlayerLogBridge();
+  useUpdateChecks();
 
   const expoPushToken = useNotificationRegistration();
 

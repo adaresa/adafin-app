@@ -48,6 +48,7 @@ const ICONS = {
   requests: { ios: "tray", android: "inbox" },
   chevronLeft: { ios: "chevron.left", android: "chevron_left" },
   chapters: { ios: "list.bullet.rectangle", android: "view_list" },
+  restart: { ios: "arrow.clockwise", android: "refresh" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;

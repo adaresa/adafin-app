@@ -27,6 +27,26 @@ JavaScript to it:
 3. `bunx eas-cli build --profile development --platform ios`, install the build, then
    `bun run start` and open the project from it.
 
+### Over-the-air updates
+
+EAS builds of the `preview` and `production` profiles take JavaScript and asset updates from
+their EAS Update channel. They check when the app starts and when it comes back to the
+foreground, download in the background and run the update from the next cold start (the account
+sheet offers a restart once one is ready). Settings → About shows the running update. Development
+builds, TV profiles and local builds have no channel and never check.
+
+```bash
+bun run update:preview --message "What changed"      # both platforms, to the preview channel
+bun run update:production --message "What changed"
+```
+
+The scripts set the same `EXPO_PUBLIC_*` values as the build profile, which Metro inlines into
+the bundle. An update reaches only builds whose native fingerprint (`runtimeVersion` policy
+`fingerprint`) matches the tree it was published from. Anything that changes the fingerprint
+needs a new build: a native dependency added, removed or upgraded, a local module in `modules/`,
+a config plugin or `plugins/`, `app.json` or `app.config.ts`, `eas.json`, `patches/`, `targets/`,
+`.eas/build` or the Expo SDK. `bunx eas-cli fingerprint:compare` shows what differs from a build.
+
 Before a pull request, run `bun run test`: typecheck, unit tests, the end-to-end bench's tests
 (they need Python 3.11 or later), lint, format, the i18n check, the guards (`bun run guards`) and
 Expo Doctor. See [CONTRIBUTING.md](CONTRIBUTING.md).

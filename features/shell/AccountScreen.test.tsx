@@ -10,6 +10,8 @@ const mockBack = jest.fn();
 const mockLogout = jest.fn();
 let mockSettings: Record<string, unknown> = {};
 let mockSeerrApi: unknown;
+let mockUpdateReady = false;
+const mockRestart = jest.fn();
 
 jest.mock(
   "react-native-reanimated",
@@ -37,6 +39,12 @@ jest.mock("@/utils/secureCredentials", () => ({
     { address: "https://media.example.com", name: "Home server" },
   ],
 }));
+jest.mock("@/features/updates/useUpdateChecks", () => ({
+  useUpdateReady: () => mockUpdateReady,
+}));
+jest.mock("@/features/updates/otaUpdates", () => ({
+  restartIntoUpdate: () => mockRestart(),
+}));
 // The links have their own spec, utils/customLinks.test.tsx.
 jest.mock("@/components/more/CustomLinksGroup", () => {
   const { Text } = jest.requireActual("react-native");
@@ -49,6 +57,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSettings = {};
   mockSeerrApi = undefined;
+  mockUpdateReady = false;
   store.set(apiAtom, { basePath: "https://media.example.com" } as never);
   store.set(userAtom, { Id: "user-1", Name: "Mira" } as never);
 });
@@ -148,6 +157,20 @@ describe("The account sheet", () => {
     const buttons = alert.mock.calls[0][2] ?? [];
     buttons.find((button) => button.style === "destructive")?.onPress?.();
     expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  test("offers a restart only once an update has downloaded", async () => {
+    const { rerender } = await render(<AccountScreen />);
+    expect(screen.queryByLabelText(/adafin.shell.update_ready/)).toBeNull();
+
+    mockUpdateReady = true;
+    await rerender(<AccountScreen />);
+    await fireEvent.press(
+      screen.getByLabelText(
+        "adafin.shell.update_ready, adafin.shell.update_restart",
+      ),
+    );
+    expect(mockRestart).toHaveBeenCalledTimes(1);
   });
 
   test("closes", async () => {
