@@ -52,7 +52,11 @@ export const useYourRequests = (enabled: boolean) => {
   return {
     entries: pending ? [] : entries,
     /** Which services the list stands for; undefined: none is set up. */
-    kinds: requestKinds({ seerr: seerrOffered, manhwa: manhwaLive }),
+    // A failing manhwa side drops out beside Seerr; alone, it is still the list.
+    kinds: requestKinds({
+      seerr: seerrOffered,
+      manhwa: manhwaLive || (manhwaOffered && !seerrOffered),
+    }),
     /** A first load: both lists wait for it, so neither jumps when the other lands. */
     pending,
     failed: seerrOffered ? seerr.isError : manhwaFailed,

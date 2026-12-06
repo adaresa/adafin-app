@@ -130,6 +130,15 @@ describe("RequestsScreen", () => {
     ).toBeTruthy();
   });
 
+  test("without Seerr, a failing manhwa catalog offers a retry", async () => {
+    mockSeerrApi = undefined;
+    mockSeerr = { ...seerrWith([]), data: undefined, isPending: true };
+    mockCatalog = { ...catalogWith([]), data: undefined, isError: true };
+    await render(<RequestsScreen />);
+    expect(screen.getByText("adafin.search.requests_failed")).toBeTruthy();
+    expect(screen.getByText("adafin.search.retry")).toBeTruthy();
+  });
+
   test("without either service it says requests aren't set up", async () => {
     mockSeerrApi = undefined;
     mockManhwa = { base: undefined, on: false, connecting: false };
