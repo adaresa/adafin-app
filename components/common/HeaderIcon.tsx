@@ -62,12 +62,12 @@ export const HeaderIcon: React.FC<Props> = ({
   size = HEADER_ICON_SIZE,
 }) => {
   const fallbackGlyph = FALLBACK_GLYPHS[name];
-  const icon: { ios?: string } = HEADER_ICONS[name];
+  const icon = HEADER_ICONS[name];
 
   return (
     <SymbolView
-      name={HEADER_ICONS[name]}
-      weight={symbolWeight(icon.ios)}
+      name={icon}
+      weight={symbolWeight("ios" in icon ? icon.ios : undefined)}
       size={size}
       tintColor={tintColor}
       resizeMode='scaleAspectFit'
