@@ -2,9 +2,11 @@
 
 import { Feather } from "@expo/vector-icons";
 import { SymbolView } from "expo-symbols";
+import { symbolWeight } from "@/design/symbolFill";
 import { HEADER_ICON_SIZE } from "./HeaderButton";
 
 // Names in a past tense (`favorited`, `watchlisted`, `played`) are a toggle's "on" state.
+// A `.fill` symbol draws filled on Android too (`symbolWeight`), so a pair can share its Android name.
 const HEADER_ICONS = {
   // No `ios` entry: Cast is a Google mark with no SF Symbol, so iOS uses the Feather fallback.
   cast: { android: "cast" },
@@ -60,10 +62,12 @@ export const HeaderIcon: React.FC<Props> = ({
   size = HEADER_ICON_SIZE,
 }) => {
   const fallbackGlyph = FALLBACK_GLYPHS[name];
+  const icon = HEADER_ICONS[name];
 
   return (
     <SymbolView
-      name={HEADER_ICONS[name]}
+      name={icon}
+      weight={symbolWeight("ios" in icon ? icon.ios : undefined)}
       size={size}
       tintColor={tintColor}
       resizeMode='scaleAspectFit'
