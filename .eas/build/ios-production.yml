@@ -33,6 +33,11 @@ build:
         working_directory: ./ios
         command: pod install
 
+    # Writes the profile's EAS Update channel and runtime version into the
+    # native project (a custom build skips this unless asked). production_tv
+    # has no channel, so it gets none and never checks for updates.
+    - eas/configure_eas_update
+
     - eas/configure_ios_credentials
     - eas/configure_ios_version
 

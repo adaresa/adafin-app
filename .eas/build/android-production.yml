@@ -23,6 +23,10 @@ build:
         name: Prebuild (Android, bun)
         command: bun x expo prebuild --platform android --no-install
 
+    # Writes the profile's EAS Update channel and runtime version into the
+    # native project (a custom build skips this unless asked).
+    - eas/configure_eas_update
+
     # Applies the EAS-resolved remote versionCode/versionName (autoIncrement
     # in eas.json) into the freshly prebuilt android/ project.
     - eas/configure_android_version

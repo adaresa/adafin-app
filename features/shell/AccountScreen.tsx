@@ -13,6 +13,8 @@ import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { hairline, layout, radii, sizes } from "@/design/space";
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useSeerr } from "@/features/seerr/useSeerr";
+import { restartIntoUpdate } from "@/features/updates/otaUpdates";
+import { useUpdateReady } from "@/features/updates/useUpdateChecks";
 import useRouter from "@/hooks/useAppRouter";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -61,6 +63,7 @@ export function AccountScreen() {
   const { settings } = useSettings();
   const { logout } = useJellyfin();
   const { seerrApi } = useSeerr();
+  const updateReady = useUpdateReady();
 
   const savedName = getPreviousServers().find(
     (server) => server.address === api?.basePath,
@@ -126,6 +129,19 @@ export function AccountScreen() {
       </View>
 
       <ProfilesRow />
+
+      {updateReady ? (
+        <Group>
+          <Row
+            icon='restart'
+            label={t("adafin.shell.update_ready")}
+            detail={t("adafin.shell.update_restart")}
+            onPress={() => {
+              restartIntoUpdate();
+            }}
+          />
+        </Group>
+      ) : null}
 
       <Group>
         <Row

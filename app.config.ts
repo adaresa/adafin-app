@@ -69,8 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     }
   }
 
-  // TODO(eas init): app.json has no `owner`, `extra.eas.projectId`,
-  // `ios.appleTeamId` or `updates` yet; put what `eas init` prints there.
+  // TODO: app.json has no `ios.appleTeamId` yet.
 
   const androidConfig: { googleServicesFile?: string } = {};
   if (process.env.GOOGLE_SERVICES_JSON) {

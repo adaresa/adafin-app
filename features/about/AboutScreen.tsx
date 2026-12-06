@@ -12,6 +12,7 @@ import {
   UPSTREAM_PROJECT,
 } from "@/constants/Identity";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
+import { runningUpdate } from "@/features/updates/otaUpdates";
 import useRouter from "@/hooks/useAppRouter";
 import { getVersionInfo } from "@/utils/version";
 import { aboutHrefs, licenseHref } from "./licenseData";
@@ -26,6 +27,17 @@ export function AboutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { display: version } = getVersionInfo();
+  const update = runningUpdate();
+  const updateValue =
+    update.kind === "update"
+      ? [update.id, update.createdAt?.toLocaleDateString()]
+          .filter(Boolean)
+          .join(" · ")
+      : t(
+          update.kind === "embedded"
+            ? "adafin.about.update_embedded"
+            : "adafin.about.update_off",
+        );
 
   return (
     <ScrollView
@@ -43,6 +55,18 @@ export function AboutScreen() {
       >
         <ListGroup title='Adafin' style={styles.group}>
           <ListItem title={t("adafin.about.version")} value={version} />
+          <ListItem
+            title={t("adafin.about.update")}
+            subtitle={
+              update.channel && update.runtime
+                ? t("adafin.about.update_details", {
+                    channel: update.channel,
+                    runtime: update.runtime,
+                  })
+                : undefined
+            }
+            value={updateValue}
+          />
           <ListItem
             title={t("adafin.about.source_code")}
             subtitle={ADAFIN_SOURCE_URL.replace(/^https:\/\//, "")}

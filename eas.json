@@ -39,6 +39,7 @@
       }
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_WRITE_DEBUG": "1",
@@ -54,6 +55,7 @@
     },
     "production": {
       "bun": "1.4.4",
+      "channel": "production",
       "environment": "production",
       "autoIncrement": true,
       "android": {
