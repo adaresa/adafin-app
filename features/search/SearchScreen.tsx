@@ -38,6 +38,7 @@ import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
 import { HomeRowSkeleton } from "@/features/home/HomeRow";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
+import { ManhwaRequestRow } from "@/features/manhwa/requests/ManhwaRequestRow";
 import {
   type ManhwaRequestTarget,
   useManhwaRequestSheet,
@@ -51,7 +52,6 @@ import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
-import type { MediaRequest } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
@@ -108,10 +108,10 @@ import {
   useAddSearch,
   useDiscover,
   useMoreSearch,
-  useMyRequests,
   useReadSearch,
   useWatchSearch,
 } from "./useSearchData";
+import { useYourRequests } from "./useYourRequests";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE =
@@ -262,7 +262,7 @@ export function SearchScreen() {
   );
   const add = useAddSearch(query, sections.addTitles && show.watch, libraryIds);
   const discover = useDiscover(sections.discover && query === "");
-  const requests = useMyRequests(sections.yourRequests);
+  const requests = useYourRequests(sections.yourRequests);
   const { open: openSheet, sheet } = useRequestSheet();
   const manhwaSheet = useManhwaRequestSheet();
 
@@ -337,13 +337,14 @@ export function SearchScreen() {
   const addManhwa = sections.addManhwa && show.read;
   const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
 
-  const requestRows = (requests.data?.pages[0]?.results ??
-    []) as MediaRequest[];
+  const requestRows = sections.yourRequests
+    ? requests.entries.slice(0, MY_REQUESTS_PREVIEW)
+    : [];
   const startEmpty =
     recent.length === 0 &&
     !sections.discover &&
     !addManhwa &&
-    (!sections.yourRequests || requestRows.length === 0);
+    requestRows.length === 0;
 
   return (
     <View style={styles.screen}>
@@ -438,29 +439,40 @@ export function SearchScreen() {
                   </View>
                 ) : null}
 
-                {sections.yourRequests && requestRows.length > 0 ? (
+                {requestRows.length > 0 ? (
                   <View>
                     <SectionHeader
                       title={t("adafin.search.your_requests")}
                       first={recent.length === 0}
                       onSeeAll={() => router.push(SEARCH_REQUESTS_HREF)}
                     />
-                    {requestRows
-                      .slice(0, MY_REQUESTS_PREVIEW)
-                      .map((request, index) => (
-                        <View key={request.id}>
-                          {index > 0 ? <ResultSeparator /> : null}
-                          <RequestRow request={request} onOpen={openSheet} />
-                        </View>
-                      ))}
+                    {requestRows.map((entry, index) => (
+                      <View key={entry.key}>
+                        {index > 0 ? <ResultSeparator /> : null}
+                        {entry.kind === "seerr" ? (
+                          <RequestRow
+                            request={entry.request}
+                            onOpen={openSheet}
+                          />
+                        ) : (
+                          <ManhwaRequestRow
+                            request={entry.request}
+                            onOpen={openManhwa}
+                            onOpenSeries={(seriesId) =>
+                              open(searchManhwaSeriesHref(seriesId))
+                            }
+                          />
+                        )}
+                      </View>
+                    ))}
                   </View>
                 ) : null}
 
-                {addManhwa ? (
+                {/* On the Read scope its shelves come before Discover. */}
+                {addManhwa &&
+                (effectiveScope === "read" || !sections.discover) ? (
                   <ManhwaStartSections
                     first={recent.length === 0 && requestRows.length === 0}
-                    // On the Read scope its shelves come before Discover.
-                    shelves={effectiveScope === "read" || !sections.discover}
                     onOpen={openManhwa}
                   />
                 ) : null}

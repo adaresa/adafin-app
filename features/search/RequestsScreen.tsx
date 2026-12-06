@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,33 +11,40 @@ import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
-import type { MediaRequest } from "@/features/seerr/types";
-import { useSeerr } from "@/features/seerr/useSeerr";
+import { ManhwaRequestRow } from "@/features/manhwa/requests/ManhwaRequestRow";
+import { useManhwaRequestSheet } from "@/features/manhwa/requests/ManhwaRequestSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { PullRefreshControl } from "@/modules/pull-refresh";
+import type { RequestKinds } from "./myRequests";
 import { RequestRow } from "./RequestRow";
 import { ResultSeparator } from "./ResultRow";
+import { searchManhwaSeriesHref } from "./routes";
 import { useRequestSheet } from "./useRequestSheet";
-import { useMyRequests } from "./useSearchData";
+import { useYourRequests } from "./useYourRequests";
 
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 
+// The caption and empty text name what the list holds.
+const CAPTION: Record<RequestKinds, string> = {
+  seerr: "adafin.search.requests_caption",
+  manhwa: "adafin.search.requests_caption_manhwa",
+  both: "adafin.search.requests_caption_all",
+};
+const EMPTY_MESSAGE: Record<RequestKinds, string> = {
+  seerr: "adafin.search.requests_empty_message",
+  manhwa: "adafin.search.requests_empty_message_manhwa",
+  both: "adafin.search.requests_empty_message_all",
+};
+
 export function RequestsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { seerrApi } = useSeerr();
   const { open: openSheet, sheet } = useRequestSheet();
-  const requests = useMyRequests(true);
+  const manhwaSheet = useManhwaRequestSheet();
+  const requests = useYourRequests(true);
   const [refreshing, setRefreshing] = useState(false);
-
-  const rows = useMemo(
-    () =>
-      (requests.data?.pages ?? []).flatMap(
-        (page) => page?.results ?? [],
-      ) as MediaRequest[],
-    [requests.data],
-  );
+  const rows = requests.entries;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -48,7 +55,7 @@ export function RequestsScreen() {
     }
   };
 
-  if (!seerrApi) {
+  if (!requests.kinds) {
     return (
       <View style={styles.center}>
         <EmptyState
@@ -58,16 +65,27 @@ export function RequestsScreen() {
       </View>
     );
   }
+  const kinds = requests.kinds;
 
   return (
     <>
       <FlatList
         style={styles.screen}
         data={rows}
-        keyExtractor={(request) => String(request.id)}
-        renderItem={({ item }) => (
-          <RequestRow request={item} onOpen={openSheet} />
-        )}
+        keyExtractor={(entry) => entry.key}
+        renderItem={({ item }) =>
+          item.kind === "seerr" ? (
+            <RequestRow request={item.request} onOpen={openSheet} />
+          ) : (
+            <ManhwaRequestRow
+              request={item.request}
+              onOpen={manhwaSheet.open}
+              onOpenSeries={(seriesId) =>
+                router.push(searchManhwaSeriesHref(seriesId))
+              }
+            />
+          )
+        }
         ItemSeparatorComponent={ResultSeparator}
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={[
@@ -90,14 +108,14 @@ export function RequestsScreen() {
         ListHeaderComponent={
           rows.length > 0 ? (
             <TideText variant='caption' color='text3' style={styles.caption}>
-              {t("adafin.search.requests_caption")}
+              {t(CAPTION[kinds])}
             </TideText>
           ) : undefined
         }
         ListEmptyComponent={
-          requests.isPending ? (
+          requests.pending ? (
             <ActivityIndicator style={styles.spinner} color={tide.text2} />
-          ) : requests.isError ? (
+          ) : requests.failed ? (
             <EmptyState
               title={t("adafin.search.requests_failed")}
               action={{
@@ -108,7 +126,7 @@ export function RequestsScreen() {
           ) : (
             <EmptyState
               title={t("adafin.search.requests_empty_title")}
-              message={t("adafin.search.requests_empty_message")}
+              message={t(EMPTY_MESSAGE[kinds])}
               action={{
                 label: t("adafin.search.find_something"),
                 onPress: () => router.back(),
@@ -123,6 +141,7 @@ export function RequestsScreen() {
         }
       />
       {sheet}
+      {manhwaSheet.sheet}
     </>
   );
 }

@@ -11,6 +11,7 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { hairline, layout, radii, sizes } from "@/design/space";
+import { useManhwaRequests } from "@/features/manhwa/requests/queries";
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { restartIntoUpdate } from "@/features/updates/otaUpdates";
@@ -63,6 +64,8 @@ export function AccountScreen() {
   const { settings } = useSettings();
   const { logout } = useJellyfin();
   const { seerrApi } = useSeerr();
+  // Your requests lists Seerr's and the server's manhwa requests: either is enough.
+  const manhwaRequests = Boolean(useManhwaRequests().base);
   const updateReady = useUpdateReady();
 
   const savedName = getPreviousServers().find(
@@ -166,7 +169,7 @@ export function AccountScreen() {
             onPress={() => openInWatch(WATCH_WATCHLISTS_HREF)}
           />
         ) : null}
-        {seerrApi ? (
+        {seerrApi || manhwaRequests ? (
           <Row
             icon='requests'
             label={t("adafin.search.your_requests")}
