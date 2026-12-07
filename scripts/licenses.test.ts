@@ -1,8 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   buildLicenseDocument,
+  generateLicenses,
   licenseOf,
   parsePodAcknowledgements,
   serialize,
@@ -149,6 +156,33 @@ describe("buildLicenseDocument", () => {
 
     expect(second).toBe(first);
     expect(first).not.toContain("\r");
+  });
+});
+
+describe("generateLicenses", () => {
+  const output = () =>
+    path.join(root, "features/about/licenses.generated.json");
+
+  // The store build's step: a list without the pods must fail the build.
+  it("with requirePods, fails and writes nothing when there are no pods", () => {
+    const result = generateLicenses({ rootDir: root, requirePods: true });
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/No pods/);
+    expect(existsSync(output())).toBe(false);
+  });
+
+  it("with requirePods, writes the list once pod install has run", () => {
+    write(
+      "ios/Pods/Target Support Files/Pods-App/Pods-App-acknowledgements.plist",
+      PODS_PLIST,
+    );
+
+    const result = generateLicenses({ rootDir: root, requirePods: true });
+
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/\(2 pods\)/);
+    expect(existsSync(output())).toBe(true);
   });
 });
 

@@ -35,10 +35,11 @@ build:
 
     # The About screen's licence list gets its "iOS libraries" section from the
     # pods' acknowledgements. EAS runs the eas-build-post-install hook only in
-    # its default install step, which this config replaces, so run it here.
+    # its default install step, which this config replaces, so run it here,
+    # failing the build if it finds no pods.
     - run:
         name: Add the pods to the licence list
-        command: bun run licenses
+        command: bun run licenses --require-pods
 
     # Writes the profile's EAS Update channel and runtime version into the
     # native project (a custom build skips this unless asked). production_tv

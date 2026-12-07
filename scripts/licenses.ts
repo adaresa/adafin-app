@@ -3,11 +3,12 @@
  * from what is installed. Sources: the closure of package.json `dependencies`
  * (dev and optional ones left out: optional ones are per-machine tool builds
  * that would break `--check`), `features/about/nativeComponents.json`,
- * `features/about/fonts.json`, and a CocoaPods acknowledgements plist when given. The output is deterministic so
- * `--check` can compare it with the committed copy.
+ * `features/about/fonts.json`, and a CocoaPods acknowledgements plist when
+ * given. The output is deterministic so `--check` can compare it with the
+ * committed copy.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 type LicenseSource = "npm" | "native" | "font" | "cocoapods";
@@ -332,3 +333,65 @@ export const buildLicenseDocument = ({
 
 export const serialize = (document: LicenseDocument) =>
   `${JSON.stringify(document, null, 1)}\n`;
+
+// Every target's acknowledgements, merged: the extension's pods ship too.
+const readPodAcknowledgements = (rootDir: string): string | null => {
+  const supportFiles = path.join(rootDir, "ios/Pods/Target Support Files");
+  if (!existsSync(supportFiles)) return null;
+  const plists = readdirSync(supportFiles)
+    .filter((dir) => dir.startsWith("Pods-"))
+    .map((dir) => path.join(supportFiles, dir, `${dir}-acknowledgements.plist`))
+    .filter((file) => existsSync(file));
+  return plists.length > 0
+    ? plists.map((file) => readFileSync(file, "utf8")).join("\n")
+    : null;
+};
+
+/**
+ * What `bun run licenses` does. `check` compares with the committed file
+ * (ignoring pods, which exist only on a Mac); otherwise it writes the file,
+ * and with `requirePods` fails rather than write a list without the pods.
+ */
+export const generateLicenses = ({
+  rootDir,
+  check = false,
+  requirePods = false,
+}: {
+  rootDir: string;
+  check?: boolean;
+  requirePods?: boolean;
+}): { ok: boolean; message: string } => {
+  const output = path.join(rootDir, "features/about/licenses.generated.json");
+  const relative = path.relative(rootDir, output);
+  const document = buildLicenseDocument({
+    rootDir,
+    podsPlist: check ? null : readPodAcknowledgements(rootDir),
+  });
+  const serialized = serialize(document);
+
+  if (check) {
+    const current = existsSync(output) ? readFileSync(output, "utf8") : "";
+    return current.replace(/\r\n/g, "\n") === serialized
+      ? { ok: true, message: `${relative} is up to date.` }
+      : {
+          ok: false,
+          message: `${relative} is out of date: run \`bun scripts/generate-licenses.ts\` and commit it.`,
+        };
+  }
+
+  const pods = document.components.filter(
+    (c) => c.source === "cocoapods",
+  ).length;
+  if (requirePods && pods === 0) {
+    return {
+      ok: false,
+      message:
+        "No pods found in ios/Pods: run this after `pod install`. The licence list was not written.",
+    };
+  }
+  writeFileSync(output, serialized);
+  return {
+    ok: true,
+    message: `Wrote ${relative}: ${document.components.length} components (${pods} pods), ${Object.keys(document.texts).length} distinct licence texts, ${(serialized.length / 1024).toFixed(0)} KiB.`,
+  };
+};
