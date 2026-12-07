@@ -38,14 +38,14 @@ describe("requestsBaseUrl", () => {
 });
 
 describe("parsing", () => {
-  test("a listing keeps titles with an id and a title, and never the sources", () => {
+  test("a listing keeps titles with an id and a title, and only their states", () => {
     const listing = parseListing({
       items: [
         {
           id: 4,
           title: "A Series",
-          source: "Somewhere",
-          sources: ["Somewhere"],
+          source: "extra-a",
+          sources: ["extra-a"],
           sourceId: "123",
           genres: ["Romance", 3],
           author: "A Writer",
@@ -58,11 +58,11 @@ describe("parsing", () => {
       ],
       more: true,
       loading: true,
-      pending: ["Somewhere"],
+      pending: ["extra-a"],
       sources: [
-        { name: "Elsewhere", state: "done", count: 1 },
-        { name: "Somewhere", state: "loading", count: 0 },
-        { name: "Odd", state: "paused" },
+        { name: "extra-b", state: "done", count: 1 },
+        { name: "extra-a", state: "loading", count: 0 },
+        { name: "extra-c", state: "paused" },
       ],
     });
     expect(listing).toEqual({
@@ -83,14 +83,14 @@ describe("parsing", () => {
       unavailable: false,
       sources: ["done", "loading"],
     });
-    expect(JSON.stringify(listing)).not.toContain("Somewhere");
-    expect(JSON.stringify(listing)).not.toContain("Elsewhere");
+    expect(JSON.stringify(listing)).not.toContain("extra-a");
+    expect(JSON.stringify(listing)).not.toContain("extra-b");
   });
 
   test("a catalog keeps known request states and group editions", () => {
     expect(
       parseCatalog({
-        sources: { "1": "Somewhere" },
+        sources: { "1": "extra-a" },
         library: [{ id: 9, title: "Group", editionIds: [9, 10, "x"] }],
         requests: [
           { id: 9, title: "Group", status: "tracking", mine: true },

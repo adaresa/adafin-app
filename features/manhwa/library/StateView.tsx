@@ -113,7 +113,7 @@ const UnavailableView: React.FC<{
   );
 };
 
-/** No text names the reading service's software, a source or a scan group. */
+/** A request failure, explained in plain words with a retry. */
 export const RequestErrorView: React.FC<{
   error: unknown;
   onRetry: () => void;
