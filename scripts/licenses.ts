@@ -2,15 +2,16 @@
  * Builds the About screen's licence list (`features/about/licenses.generated.json`)
  * from what is installed. Sources: the closure of package.json `dependencies`
  * (dev and optional ones left out: optional ones are per-machine tool builds
- * that would break `--check`), `features/about/nativeComponents.json`, and a
- * CocoaPods acknowledgements plist when given. The output is deterministic so
- * `--check` can compare it with the committed copy.
+ * that would break `--check`), `features/about/nativeComponents.json`,
+ * `features/about/fonts.json`, and a CocoaPods acknowledgements plist when
+ * given. The output is deterministic so `--check` can compare it with the
+ * committed copy.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-type LicenseSource = "npm" | "native" | "cocoapods";
+type LicenseSource = "npm" | "native" | "font" | "cocoapods";
 
 export interface LicensedComponent {
   name: string;
@@ -46,6 +47,8 @@ interface NativeComponent {
   version?: string;
   license: string;
   url?: string;
+  /** Copyright lines shown above the licence text (fonts carry their own). */
+  notice?: string;
   textFiles: string[];
 }
 
@@ -271,26 +274,31 @@ export const buildLicenseDocument = ({
     ]),
   );
 
-  const nativeList = JSON.parse(
-    readFileSync(
-      path.join(rootDir, "features/about/nativeComponents.json"),
-      "utf8",
-    ),
-  ) as NativeComponent[];
-  const native: LicensedComponent[] = nativeList.map((component) => ({
-    name: component.name,
-    version: component.version ?? null,
-    license: component.license,
-    source: "native",
-    url: component.url ?? null,
-    textId: keep(
-      normalizeText(
-        component.textFiles
-          .map((file) => readFileSync(path.join(rootDir, file), "utf8").trim())
-          .join("\n\n"),
+  // A hand-kept list: the player's libraries, then the bundled fonts.
+  const listed = (file: string, source: LicenseSource): LicensedComponent[] =>
+    (
+      JSON.parse(
+        readFileSync(path.join(rootDir, file), "utf8"),
+      ) as NativeComponent[]
+    ).map((component) => ({
+      name: component.name,
+      version: component.version ?? null,
+      license: component.license,
+      source,
+      url: component.url ?? null,
+      textId: keep(
+        normalizeText(
+          [
+            ...(component.notice ? [component.notice] : []),
+            ...component.textFiles.map((file) =>
+              readFileSync(path.join(rootDir, file), "utf8").trim(),
+            ),
+          ].join("\n\n"),
+        ),
       ),
-    ),
-  }));
+    }));
+  const native = listed("features/about/nativeComponents.json", "native");
+  const fonts = listed("features/about/fonts.json", "font");
 
   const pods: LicensedComponent[] = podsPlist
     ? parsePodAcknowledgements(podsPlist).map((pod) => ({
@@ -311,8 +319,9 @@ export const buildLicenseDocument = ({
     schema: 1,
     appTextId,
     components: [
-      // The native list keeps its authored order: the player first.
+      // The hand-kept lists keep their authored order: the player first.
       ...native,
+      ...fonts,
       ...[...unique.values()].sort(byName),
       ...pods.sort(byName),
     ],
@@ -324,3 +333,65 @@ export const buildLicenseDocument = ({
 
 export const serialize = (document: LicenseDocument) =>
   `${JSON.stringify(document, null, 1)}\n`;
+
+// Every target's acknowledgements, merged: the extension's pods ship too.
+const readPodAcknowledgements = (rootDir: string): string | null => {
+  const supportFiles = path.join(rootDir, "ios/Pods/Target Support Files");
+  if (!existsSync(supportFiles)) return null;
+  const plists = readdirSync(supportFiles)
+    .filter((dir) => dir.startsWith("Pods-"))
+    .map((dir) => path.join(supportFiles, dir, `${dir}-acknowledgements.plist`))
+    .filter((file) => existsSync(file));
+  return plists.length > 0
+    ? plists.map((file) => readFileSync(file, "utf8")).join("\n")
+    : null;
+};
+
+/**
+ * What `bun run licenses` does. `check` compares with the committed file
+ * (ignoring pods, which exist only on a Mac); otherwise it writes the file,
+ * and with `requirePods` fails rather than write a list without the pods.
+ */
+export const generateLicenses = ({
+  rootDir,
+  check = false,
+  requirePods = false,
+}: {
+  rootDir: string;
+  check?: boolean;
+  requirePods?: boolean;
+}): { ok: boolean; message: string } => {
+  const output = path.join(rootDir, "features/about/licenses.generated.json");
+  const relative = path.relative(rootDir, output);
+  const document = buildLicenseDocument({
+    rootDir,
+    podsPlist: check ? null : readPodAcknowledgements(rootDir),
+  });
+  const serialized = serialize(document);
+
+  if (check) {
+    const current = existsSync(output) ? readFileSync(output, "utf8") : "";
+    return current.replace(/\r\n/g, "\n") === serialized
+      ? { ok: true, message: `${relative} is up to date.` }
+      : {
+          ok: false,
+          message: `${relative} is out of date: run \`bun scripts/generate-licenses.ts\` and commit it.`,
+        };
+  }
+
+  const pods = document.components.filter(
+    (c) => c.source === "cocoapods",
+  ).length;
+  if (requirePods && pods === 0) {
+    return {
+      ok: false,
+      message:
+        "No pods found in ios/Pods: run this after `pod install`. The licence list was not written.",
+    };
+  }
+  writeFileSync(output, serialized);
+  return {
+    ok: true,
+    message: `Wrote ${relative}: ${document.components.length} components (${pods} pods), ${Object.keys(document.texts).length} distinct licence texts, ${(serialized.length / 1024).toFixed(0)} KiB.`,
+  };
+};

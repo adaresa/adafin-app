@@ -1,0 +1,50 @@
+[
+  {
+    "name": "OpenDyslexic",
+    "version": "0.990 (italics 0.950)",
+    "license": "OFL-1.1",
+    "url": "https://github.com/antijingoist/opendyslexic",
+    "notice": "Copyright (c) 2019-07-29, Abbie Gonzalez (https://abbiecod.es|support@abbiecod.es), with Reserved Font Name OpenDyslexic.\nCopyright (c) 12/2012 - 2019",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  },
+  {
+    "name": "Source Serif 4",
+    "version": "4.005",
+    "license": "OFL-1.1",
+    "url": "https://github.com/adobe-fonts/source-serif",
+    "notice": "Copyright 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  },
+  {
+    "name": "Noto Sans",
+    "version": "2.015",
+    "license": "OFL-1.1",
+    "url": "https://github.com/notofonts/latin-greek-cyrillic",
+    "notice": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  },
+  {
+    "name": "Noto Sans Arabic",
+    "version": "2.013",
+    "license": "OFL-1.1",
+    "url": "https://github.com/notofonts/arabic",
+    "notice": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  },
+  {
+    "name": "Noto Sans Hebrew",
+    "version": "3.001",
+    "license": "OFL-1.1",
+    "url": "https://github.com/notofonts/hebrew",
+    "notice": "Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  },
+  {
+    "name": "Noto Sans CJK SC",
+    "version": "2.004",
+    "license": "OFL-1.1",
+    "url": "https://github.com/notofonts/noto-cjk",
+    "notice": "Copyright © 2014-2021 Adobe (http://www.adobe.com/).",
+    "textFiles": ["features/about/texts/OFL-1.1.txt"]
+  }
+]

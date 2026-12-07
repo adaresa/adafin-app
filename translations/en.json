@@ -1584,6 +1584,7 @@
       "player_warranty": "Adafin comes with absolutely no warranty, to the extent permitted by law. The licence texts below give the details.",
       "player_components": "Components",
       "section_player": "Video player",
+      "section_fonts": "Fonts",
       "section_ios": "iOS libraries",
       "section_npm": "JavaScript packages",
       "no_license_file": "This package ships no licence file. It is published under the {{license}} licence; its source has the full text.",

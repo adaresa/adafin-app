@@ -3,7 +3,7 @@
     "name": "Adafin",
     "slug": "adafin",
     "owner": "adaresa",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "adafin",
@@ -51,7 +51,7 @@
           }
         ]
       },
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.kvaus.adafin",
       "icon": "./assets/images/icon-ios.icon"
     },
@@ -198,6 +198,7 @@
       ["./plugins/withAndroidAlertColors.ts"],
       ["./plugins/withAndroidPictureInPicture.ts"],
       ["./plugins/withTrustLocalCerts.ts"],
+      ["./plugins/withoutBackgroundFetch.ts"],
       ["./plugins/withGradleProperties.ts"],
       ["./plugins/withTVOSAppIcon.ts"],
       ["./plugins/withTVOSTopShelf.ts"],

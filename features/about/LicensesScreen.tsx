@@ -14,6 +14,7 @@ type Row = { component: LicensedComponent; index: number };
 
 const SECTION_ORDER: LicensedComponent["source"][] = [
   "native",
+  "font",
   "cocoapods",
   "npm",
 ];
@@ -26,6 +27,7 @@ export function LicensesScreen() {
   const sections = useMemo(() => {
     const titles: Record<LicensedComponent["source"], string> = {
       native: t("adafin.about.section_player"),
+      font: t("adafin.about.section_fonts"),
       cocoapods: t("adafin.about.section_ios"),
       npm: t("adafin.about.section_npm"),
     };

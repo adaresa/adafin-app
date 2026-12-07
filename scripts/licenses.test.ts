@@ -1,8 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   buildLicenseDocument,
+  generateLicenses,
   licenseOf,
   parsePodAcknowledgements,
   serialize,
@@ -37,6 +44,19 @@ beforeEach(() => {
         version: "1.0",
         license: "GPL-3.0",
         textFiles: ["features/about/texts/GPL.txt"],
+      },
+    ]),
+  );
+  write("features/about/texts/OFL.txt", "OFL text");
+  write(
+    "features/about/fonts.json",
+    JSON.stringify([
+      {
+        name: "Face",
+        version: "2.0",
+        license: "OFL-1.1",
+        notice: "Copyright Face Authors",
+        textFiles: ["features/about/texts/OFL.txt"],
       },
     ]),
   );
@@ -78,6 +98,7 @@ describe("buildLicenseDocument", () => {
     expect(components.map((c) => `${c.source}:${c.name}@${c.version}`)).toEqual(
       [
         "native:Player@1.0",
+        "font:Face@2.0",
         "npm:a@1.0.0",
         "npm:b@1.0.0",
         "npm:b@2.0.0",
@@ -99,7 +120,11 @@ describe("buildLicenseDocument", () => {
     // b@1 ships no licence file: it is listed with its licence name only.
     expect(byKey["b@1.0.0"].textId).toBeNull();
     expect(texts[byKey["Player@1.0"].textId!]).toBe("GPL text\n");
-    expect(Object.keys(texts)).toHaveLength(4);
+    // A font's own copyright notice comes before the licence it is under.
+    expect(texts[byKey["Face@2.0"].textId!]).toBe(
+      "Copyright Face Authors\n\nOFL text\n",
+    );
+    expect(Object.keys(texts)).toHaveLength(5);
   });
 
   it("carries the app's own licence from LICENSE.txt", () => {
@@ -131,6 +156,33 @@ describe("buildLicenseDocument", () => {
 
     expect(second).toBe(first);
     expect(first).not.toContain("\r");
+  });
+});
+
+describe("generateLicenses", () => {
+  const output = () =>
+    path.join(root, "features/about/licenses.generated.json");
+
+  // The store build's step: a list without the pods must fail the build.
+  it("with requirePods, fails and writes nothing when there are no pods", () => {
+    const result = generateLicenses({ rootDir: root, requirePods: true });
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/No pods/);
+    expect(existsSync(output())).toBe(false);
+  });
+
+  it("with requirePods, writes the list once pod install has run", () => {
+    write(
+      "ios/Pods/Target Support Files/Pods-App/Pods-App-acknowledgements.plist",
+      PODS_PLIST,
+    );
+
+    const result = generateLicenses({ rootDir: root, requirePods: true });
+
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/\(2 pods\)/);
+    expect(existsSync(output())).toBe(true);
   });
 });
 
