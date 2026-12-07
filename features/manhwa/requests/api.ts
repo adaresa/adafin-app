@@ -1,7 +1,6 @@
 // Manhwa requests (the server's `manhwaRequests` feature, api 1): find a series
-// the server can add, and ask for it. Read defensively, like api 2: an entry
-// without an id or title is skipped. The server's sources are never kept, so
-// nothing on screen names them.
+// in the server's catalogue and ask the server to add it. Read defensively,
+// like api 2: an entry without an id or title is skipped.
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaRequestsFeature } from "@/utils/capabilities/parse";
 
@@ -13,7 +12,7 @@ export interface RequestableTitle {
   description: string;
   genres: string[];
   author: string;
-  /** The source's own word (ONGOING, COMPLETED, …); empty when unknown. */
+  /** The catalogue's own word (ONGOING, COMPLETED, …); empty when unknown. */
   status: string;
   chapters: number;
   /** The server already tracks it. */
@@ -30,8 +29,9 @@ export interface Listing {
   /** Nothing answered and there is nothing saved to show. */
   unavailable: boolean;
   /**
-   * A search's sources, each one's state in the order they answered; empty
-   * for a listing or a server that doesn't say. Never their names.
+   * A search's progress through the server's catalogue: one state per part,
+   * in the order they answered; empty for a listing or a server that doesn't
+   * say.
    */
   sources: SourceState[];
 }
