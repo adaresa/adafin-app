@@ -40,6 +40,19 @@ beforeEach(() => {
       },
     ]),
   );
+  write("features/about/texts/OFL.txt", "OFL text");
+  write(
+    "features/about/fonts.json",
+    JSON.stringify([
+      {
+        name: "Face",
+        version: "2.0",
+        license: "OFL-1.1",
+        notice: "Copyright Face Authors",
+        textFiles: ["features/about/texts/OFL.txt"],
+      },
+    ]),
+  );
   pkg("node_modules/a", {
     name: "a",
     version: "1.0.0",
@@ -78,6 +91,7 @@ describe("buildLicenseDocument", () => {
     expect(components.map((c) => `${c.source}:${c.name}@${c.version}`)).toEqual(
       [
         "native:Player@1.0",
+        "font:Face@2.0",
         "npm:a@1.0.0",
         "npm:b@1.0.0",
         "npm:b@2.0.0",
@@ -99,7 +113,11 @@ describe("buildLicenseDocument", () => {
     // b@1 ships no licence file: it is listed with its licence name only.
     expect(byKey["b@1.0.0"].textId).toBeNull();
     expect(texts[byKey["Player@1.0"].textId!]).toBe("GPL text\n");
-    expect(Object.keys(texts)).toHaveLength(4);
+    // A font's own copyright notice comes before the licence it is under.
+    expect(texts[byKey["Face@2.0"].textId!]).toBe(
+      "Copyright Face Authors\n\nOFL text\n",
+    );
+    expect(Object.keys(texts)).toHaveLength(5);
   });
 
   it("carries the app's own licence from LICENSE.txt", () => {
