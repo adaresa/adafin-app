@@ -71,7 +71,7 @@ export const requestCard = (
   };
 };
 
-/** Source results for the search text, each with Request or its standing. */
+/** Catalogue results for the search text, each with Request or its standing. */
 export function ManhwaAddSection({
   query,
   first,
@@ -93,8 +93,8 @@ export function ManhwaAddSection({
     listing?.loading ||
     search.isPlaceholderData ||
     (search.isPending && search.isFetching);
-  // Each poll appends what the sources that answered since found; the rest
-  // show as still searching below them.
+  // Each poll appends what the catalogue found since; while some of it is
+  // still searching, that shows below the results.
   const sources =
     listing?.loading && !search.isPlaceholderData && !search.stalled
       ? listing.sources
@@ -181,25 +181,27 @@ export function ManhwaAddSection({
 const DOT_ORDER: SourceState[] = ["done", "loading", "failed"];
 
 /**
- * One mark per source, answered first, then still searching, then failed, so
+ * The search's progress, read out as it changes. With more than one part to
+ * search, one mark each, answered first, then still searching, then failed, so
  * a mark changes only from one kind to the next: a filled dot, a ring, a dash.
- * Never their names. Read out as it changes.
  */
 function SourceProgress({ states }: { states: SourceState[] }) {
   const { t } = useTranslation();
   const count = (kind: SourceState) =>
     states.filter((state) => state === kind).length;
   const failed = count("failed");
-  const text = t("adafin.manhwa_requests.still_searching", {
-    count: count("loading"),
-  });
+  const text = t("adafin.manhwa_requests.still_searching");
   const label = failed
-    ? `${text} ${t("adafin.manhwa_requests.sources_failed", { count: failed })}`
+    ? `${text} ${t("adafin.manhwa_requests.some_failed")}`
     : text;
   useAnnounced(label);
-  const marks = DOT_ORDER.flatMap((kind) =>
-    Array.from({ length: count(kind) }, () => kind),
-  );
+  // One part alone needs no marks: the text says it all.
+  const marks =
+    states.length > 1
+      ? DOT_ORDER.flatMap((kind) =>
+          Array.from({ length: count(kind) }, () => kind),
+        )
+      : [];
   return (
     <View
       style={styles.progress}
@@ -227,7 +229,7 @@ function SourceProgress({ states }: { states: SourceState[] }) {
 
 /**
  * iOS has no live regions: VoiceOver hears a changed label, at most every few
- * seconds while sources keep answering.
+ * seconds while the search goes on.
  */
 const useAnnounced = (label: string) => {
   const last = useRef(0);

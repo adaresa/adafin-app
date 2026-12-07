@@ -88,7 +88,7 @@ describe("ManhwaAddSection", () => {
     ).toBeTruthy();
   });
 
-  test("results so far show while the other sources still search", async () => {
+  test("results so far show while the rest of the search goes on", async () => {
     mockSearch = partial(["loading", "failed", "done", "loading"]);
     await renderSection("series");
     expect(screen.getByText("A Series")).toBeTruthy();
@@ -96,7 +96,7 @@ describe("ManhwaAddSection", () => {
     // shape as well as colour.
     expect(
       screen.getByLabelText(
-        "adafin.manhwa_requests.still_searching adafin.manhwa_requests.sources_failed",
+        "adafin.manhwa_requests.still_searching adafin.manhwa_requests.some_failed",
       ),
     ).toBeTruthy();
     // Answered first, then searching, then failed, whatever order the server
@@ -108,6 +108,15 @@ describe("ManhwaAddSection", () => {
       "source-failed",
     ]);
     expect(screen.queryByText("adafin.manhwa_requests.searching")).toBeNull();
+  });
+
+  test("a search of one part shows its progress without marks", async () => {
+    mockSearch = partial(["loading"]);
+    await renderSection("series");
+    expect(
+      screen.getByLabelText("adafin.manhwa_requests.still_searching"),
+    ).toBeTruthy();
+    expect(marks()).toEqual([]);
   });
 
   test("a search that stopped polling shows no progress, whatever it last said", async () => {
@@ -126,8 +135,8 @@ describe("ManhwaAddSection", () => {
     expect(screen.getByText("adafin.manhwa_requests.searching")).toBeTruthy();
   });
 
-  test("no source left searching shows no count of places", async () => {
-    // Every source answered; the server hasn't marked the search done yet.
+  test("nothing left searching shows no progress", async () => {
+    // Every part answered; the server hasn't marked the search done yet.
     mockSearch = partial(["done", "failed"]);
     await renderSection("series");
     expect(marks()).toEqual([]);
