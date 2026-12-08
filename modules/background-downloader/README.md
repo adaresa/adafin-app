@@ -10,7 +10,10 @@ Native module that downloads large files in the background, used by the video do
   original-file download becomes a session task the moment it is queued, from the foreground, and
   the session runs them side by side. Server transcodes (`metadata.transcoded`) each cost the
   server an ffmpeg process: two run at once, the rest wait in a small persisted native queue and
-  begin as slots free up, possibly deferred by iOS when that happens in the background. With
+  begin as slots free up. A task begun while the app was in the background that has received
+  nothing is created again when the app comes to the foreground, so a deferred one can't hold a
+  slot for hours. A cancellation by the system (a force quit, Background App Refresh off, low
+  resources) reaches JS as an `onDownloadError` with `interrupted`, and JS queues it again. With
   metadata, one Live Activity sums every download ("3 downloading · 1.2 of 4.8 GB"); music
   downloads have none and stay out of it.
 - **Android**: `OkHttpDownloadManager` runs the transfers inside `DownloadService`, a foreground
@@ -40,8 +43,8 @@ Import it as `import { BackgroundDownloader } from "@/modules"`. The types are i
   the queue).
 - `getActiveDownloads(): Promise<ActiveDownload[]>`: running and queued entries (`taskId` is `-1`
   for a queued one). On iOS a running one carries the cellular rule it was created with
-  (`allowsCellular`), and a task the system cancelled (a force quit cancels them all) is left
-  out, so JS queues that download again.
+  (`allowsCellular`), and an entry whose completion or cancellation is still to be delivered
+  (after a relaunch) is `settling`: JS waits a little for it before queueing it again.
 - `setAllowsCellularAccess(allowed): boolean` (iOS): applies the "Download on cellular" rule to
   downloads begun from then on; a task keeps its rule, so JS restarts the ones that no longer
   match. Returns `false` where native cannot hold the rule, and the caller enforces it instead.

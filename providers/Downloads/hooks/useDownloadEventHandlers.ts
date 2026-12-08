@@ -13,6 +13,7 @@ import type {
   DownloadStartedEvent,
 } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
+import { getHeadersForUrl } from "@/utils/customHeaders";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import {
   classifyDownloadError,
@@ -34,6 +35,7 @@ import {
 } from "../pendingDownloads";
 import type { JobStatus } from "../types";
 import { filePathToUri, getDownloadToastId } from "../utils";
+import { reEnqueue } from "./useDownloadReconciliation";
 import {
   addSpeedDataPoint,
   calculateSpeed,
@@ -259,6 +261,28 @@ export function useDownloadEventHandlers({
 
         const record = getPendingDownload(itemId);
         if (!record) return;
+
+        if (event.interrupted) {
+          // Only while the record still names that task: a reconcile may have
+          // queued it again already.
+          if (record.taskId !== event.taskId) return;
+          writeToLog(
+            "INFO",
+            "Download interrupted by the system; queued again",
+          );
+          clearSpeedData(itemId);
+          updateProcess(itemId, {
+            status: "queued",
+            progress: 0,
+            bytesDownloaded: 0,
+          });
+          if (
+            !(await reEnqueue(record, getHeadersForUrl(record.inputUrl, {})))
+          ) {
+            updateProcess(itemId, { status: "error" });
+          }
+          return;
+        }
 
         // User-environment failures stay in the local log; the rest is reported once per
         // distinct error per session.

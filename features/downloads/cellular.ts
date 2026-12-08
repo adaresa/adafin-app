@@ -55,6 +55,7 @@ export const planNetwork = ({
   active,
   parked,
   cellularChanged,
+  becameMetered = false,
   wifiSettled = true,
 }: {
   rule: VideoRule;
@@ -62,6 +63,8 @@ export const planNetwork = ({
   active: readonly string[];
   parked: readonly { itemId: string; reason: ParkReason }[];
   cellularChanged: boolean;
+  /** The network just turned metered: a task held for Wi-Fi may now need the new rule. */
+  becameMetered?: boolean;
   /** Until the metered spell lasts, the plan neither parks nor puts back. */
   wifiSettled?: boolean;
 }): NetworkPlan => {
@@ -83,23 +86,30 @@ export const planNetwork = ({
       .map((entry) => entry.itemId),
     // Every one, even with bytes: on Wi-Fi now, a task that keeps the old rule
     // would still move to cellular when Wi-Fi goes.
-    restartMismatched: nativeRule && cellularChanged,
+    restartMismatched: nativeRule && (cellularChanged || becameMetered),
   };
 };
 
-/** The items whose native task was created with another cellular rule. */
+/**
+ * The items whose native task was created with another cellular rule. Allowing
+ * cellular while on Wi-Fi restarts nothing: a task held to Wi-Fi runs there,
+ * and is restarted only once the network turns metered.
+ */
 export const mismatchedRule = (
   tasks: readonly ActiveDownload[],
   allowCellular: boolean,
+  metered: boolean,
 ): string[] =>
-  tasks.flatMap((task) =>
-    task.itemId &&
-    task.taskId !== -1 &&
-    task.allowsCellular !== undefined &&
-    task.allowsCellular !== allowCellular
-      ? [task.itemId]
-      : [],
-  );
+  allowCellular && !metered
+    ? []
+    : tasks.flatMap((task) =>
+        task.itemId &&
+        task.taskId !== -1 &&
+        task.allowsCellular !== undefined &&
+        task.allowsCellular !== allowCellular
+          ? [task.itemId]
+          : [],
+      );
 
 /**
  * NetInfo can report Wi-Fi as metered for a moment, and parking restarts a

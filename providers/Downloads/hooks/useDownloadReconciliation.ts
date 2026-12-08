@@ -54,7 +54,7 @@ function jobFromRecord(
 }
 
 /** Re-enqueues a record with its headers. Returns whether it survived: a failure drops it. */
-async function reEnqueue(
+export async function reEnqueue(
   record: PendingDownload,
   headers?: Record<string, string>,
 ): Promise<boolean> {
@@ -105,20 +105,47 @@ export function useDownloadReconciliation({
 }
 
 /** The hook's work, once per runtime; exported for its tests. */
+/**
+ * iOS delivers the events of tasks that ended while the app was gone just after launch: a
+ * completion moves the file, a cancellation frees the record. Waited for a few times, so neither
+ * is mistaken for a lost download (queued twice) before it lands. One that never settles (an
+ * entry whose event was lost) is then treated as gone.
+ */
+const SETTLE_CHECKS = 5;
+const SETTLE_WAIT_MS = 2_000;
+
+const queryNative = async (): Promise<ActiveDownload[] | undefined> => {
+  try {
+    return await BackgroundDownloader.getActiveDownloads();
+  } catch (error) {
+    writeErrorLog("Querying native downloads failed", error);
+    return undefined;
+  }
+};
+
 export async function reconcilePendingDownloads({
   setProcesses,
   onDataChange,
-}: UseDownloadReconciliationProps): Promise<void> {
-  const pending = getPendingDownloads();
-  if (pending.length === 0) return;
+  settleWaitMs = SETTLE_WAIT_MS,
+}: UseDownloadReconciliationProps & { settleWaitMs?: number }): Promise<void> {
+  if (getPendingDownloads().length === 0) return;
 
-  let active: ActiveDownload[] = [];
-  try {
-    active = await BackgroundDownloader.getActiveDownloads();
-  } catch (error) {
-    // An empty list would misclassify every in-flight download as lost or completed.
-    writeErrorLog("Querying native downloads failed", error);
+  let queried = await queryNative();
+  for (
+    let check = 0;
+    check < SETTLE_CHECKS &&
+    queried?.some((download) => download.state === "settling");
+    check++
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, settleWaitMs));
+    queried = await queryNative();
   }
+  // Without the native list every in-flight download would look lost: nothing is
+  // queued again or dropped then.
+  const queryFailed = queried === undefined;
+  const active = queried ?? [];
+  // Read after the wait: a completion may have finalized a record meanwhile.
+  const pending = getPendingDownloads();
   const nativeByItemId = new Map(
     active
       .filter((download) => download.itemId)
@@ -150,7 +177,9 @@ export async function reconcilePendingDownloads({
       continue;
     }
 
-    if (nativeTask) {
+    // Still settling after the wait: its event is not coming (or not soon), so
+    // it is treated as gone; native forgets the entry when it is queued again.
+    if (nativeTask && nativeTask.state !== "settling") {
       console.log(`[RECONCILE] Still downloading: ${record.item.Name}`);
       updatePendingDownload(record.itemId, {
         status: "downloading",
@@ -170,6 +199,11 @@ export async function reconcilePendingDownloads({
       );
       finalizePendingDownload(record, file.size ?? 0);
       onDataChange?.();
+      continue;
+    }
+
+    if (queryFailed) {
+      restored.push(jobFromRecord(record, record.status));
       continue;
     }
 

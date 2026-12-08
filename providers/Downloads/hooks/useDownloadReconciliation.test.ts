@@ -38,7 +38,7 @@ const record = (
 
 const reconcile = async () => {
   const setProcesses = jest.fn();
-  await reconcilePendingDownloads({ setProcesses });
+  await reconcilePendingDownloads({ setProcesses, settleWaitMs: 0 });
   return setProcesses;
 };
 
@@ -89,6 +89,49 @@ describe("reconciling downloads a previous run left", () => {
     await reconcile();
     expect(getPendingDownload("E3")).toBeUndefined();
     expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
+  });
+
+  test("a failed native query queues nothing again and drops nothing", async () => {
+    Platform.OS = "ios";
+    mockDownloader.getActiveDownloads.mockRejectedValue(new Error("no"));
+    savePendingDownload(record("E5"));
+    await reconcile();
+    expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
+    expect(getPendingDownload("E5")).toMatchObject({ taskId: 4 });
+  });
+
+  // A completion delivered just after launch would otherwise race the re-queue.
+  test("waits for a task native is still settling, then acts on what is left", async () => {
+    Platform.OS = "ios";
+    const settling = {
+      taskId: 4,
+      url: record("E6").inputUrl,
+      itemId: "E6",
+      state: "settling" as const,
+    };
+    mockDownloader.getActiveDownloads
+      .mockResolvedValueOnce([settling])
+      .mockResolvedValueOnce([]);
+    savePendingDownload(record("E6"));
+    await reconcile();
+    expect(mockDownloader.getActiveDownloads).toHaveBeenCalledTimes(2);
+    expect(mockDownloader.enqueueDownload).toHaveBeenCalledTimes(1);
+  });
+
+  test("one still settling after the wait is treated as gone", async () => {
+    Platform.OS = "ios";
+    mockDownloader.getActiveDownloads.mockResolvedValue([
+      {
+        taskId: 4,
+        url: record("E7").inputUrl,
+        itemId: "E7",
+        state: "settling",
+      },
+    ]);
+    savePendingDownload(record("E7"));
+    await reconcile();
+    expect(mockDownloader.getActiveDownloads).toHaveBeenCalledTimes(6);
+    expect(mockDownloader.enqueueDownload).toHaveBeenCalledTimes(1);
   });
 
   test("one native still runs keeps its task", async () => {

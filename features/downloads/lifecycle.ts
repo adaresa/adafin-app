@@ -72,6 +72,7 @@ export const useDownloadsHubLifecycle = () => {
   const retry = useRef(retryEntry);
   retry.current = retryEntry;
   const lastCellular = useRef<boolean | undefined>(undefined);
+  const lastMetered = useRef<boolean | undefined>(undefined);
   const hold = useRef<"wifi" | "network" | undefined>(undefined);
   const [settleCheck, setSettleCheck] = useState(0);
   const tv = Platform.isTV;
@@ -124,6 +125,8 @@ export const useDownloadsHubLifecycle = () => {
       lastCellular.current !== undefined &&
       lastCellular.current !== settings.allowCellular;
     lastCellular.current = settings.allowCellular;
+    const becameMetered = lastMetered.current === false && metered;
+    lastMetered.current = metered;
     // An unknown network would release everything.
     if (network.type === "unknown" && !settings.paused) return;
     latestRule = rule;
@@ -147,6 +150,7 @@ export const useDownloadsHubLifecycle = () => {
         .map((job) => job.id),
       parked: parkedStore.list(),
       cellularChanged,
+      becameMetered,
       wifiSettled: settled,
     });
     if (plan.park) {
@@ -180,7 +184,11 @@ export const useDownloadsHubLifecycle = () => {
       } catch (error) {
         writeErrorLog("Querying native downloads failed", error);
       }
-      for (const itemId of mismatchedRule(tasks, settings.allowCellular)) {
+      for (const itemId of mismatchedRule(
+        tasks,
+        settings.allowCellular,
+        metered,
+      )) {
         if (parkVideo(itemId, "wifi")) await resumeVideo(itemId);
       }
     })();

@@ -21,12 +21,17 @@ struct DownloadTaskInfo: Codable {
   /// The "Download on cellular" rule the task was created with: a task keeps it for life, so JS restarts
   /// the ones that no longer match the setting. Nil for tasks persisted before it was kept.
   var allowsCellular: Bool?
+  /// Created while the app was in the background, so discretionary: iOS may hold it for hours. The module
+  /// creates such a task again when the app comes to the foreground, if it has not started.
+  var beganInBackground: Bool?
+  /// Whether it was created with headers, which a relaunch loses (see `headers`).
+  var hadHeaders: Bool?
   /// Proxy auth headers, left out of `CodingKeys`: credentials don't go in the unencrypted App Group, and
   /// the background transfer already carries them.
   var headers: [String: String]?
 
   private enum CodingKeys: String, CodingKey {
-    case url, destinationPath, metadata, createdAt, allowsCellular
+    case url, destinationPath, metadata, createdAt, allowsCellular, beganInBackground, hadHeaders
   }
 }
 

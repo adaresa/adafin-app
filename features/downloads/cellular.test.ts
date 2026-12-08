@@ -143,8 +143,22 @@ describe("the network plan", () => {
       { taskId: 3, url: "d", allowsCellular: true },
       { taskId: 4, url: "e", itemId: "E" },
     ];
-    expect(mismatchedRule(tasks, false)).toEqual(["A"]);
-    expect(mismatchedRule(tasks, true)).toEqual(["B"]);
+    expect(mismatchedRule(tasks, false, false)).toEqual(["A"]);
+    expect(mismatchedRule(tasks, true, true)).toEqual(["B"]);
+    // Allowing cellular on Wi-Fi: B runs there as it is, its bytes kept.
+    expect(mismatchedRule(tasks, true, false)).toEqual([]);
+  });
+
+  test("a network turning metered restarts tasks held to Wi-Fi under the native rule", () => {
+    expect(
+      planNetwork({
+        ...base,
+        nativeRule: true,
+        rule: { pausedAll: false, wifiHold: false },
+        cellularChanged: false,
+        becameMetered: true,
+      }).restartMismatched,
+    ).toBe(true);
   });
 });
 

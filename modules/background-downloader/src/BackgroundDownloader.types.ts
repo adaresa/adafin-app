@@ -20,6 +20,12 @@ export interface DownloadErrorEvent {
   taskId: number;
   error: string;
   itemId?: string;
+  /**
+   * iOS: not a failure. The system cancelled the task (a force quit, Background
+   * App Refresh off, low resources), or it has to be created again with headers
+   * native no longer has; JS queues the download again.
+   */
+  interrupted?: boolean;
 }
 
 export interface DownloadStartedEvent {
@@ -34,7 +40,11 @@ export interface ActiveDownload {
   url: string;
   itemId?: string;
   destinationPath?: string;
-  state?: "running" | "queued";
+  /**
+   * `settling` (iOS): restored at launch, its completion or cancellation still
+   * to be delivered; JS waits for it rather than queueing it again.
+   */
+  state?: "running" | "queued" | "settling";
   /** iOS, a running task: the cellular rule it was created with, which it keeps. */
   allowsCellular?: boolean;
 }

@@ -17,9 +17,11 @@ const mockListeners: {
   error?: (event: DownloadErrorEvent) => Promise<void>;
 } = {};
 const mockCancelDownload = jest.fn();
+const mockEnqueueDownload = jest.fn(async (..._args: unknown[]) => 12);
 jest.mock("@/modules", () => ({
   BackgroundDownloader: {
     cancelDownload: (taskId: number) => mockCancelDownload(taskId),
+    enqueueDownload: (...args: unknown[]) => mockEnqueueDownload(...args),
     addStartedListener: (listener: typeof mockListeners.started) => {
       mockListeners.started = listener;
       return { remove: () => {} };
@@ -257,6 +259,31 @@ describe("a download that fails", () => {
     taskId: 7,
     itemId: "item-1",
     error,
+  });
+
+  // iOS cancelled the task itself (Background App Refresh off, low resources,
+  // a force quit while JS listens): not a failure.
+  it("queues an interrupted download again instead of failing it", async () => {
+    savePendingDownload(record);
+    mockEnqueueDownload.mockClear();
+    const error = await listenerFor("error");
+
+    await error({ ...failed("interrupted"), interrupted: true });
+
+    expect(mockEnqueueDownload).toHaveBeenCalledTimes(1);
+    expect(getPendingDownload("item-1")).toMatchObject({ taskId: 12 });
+    expect(mockGetNotificationContent).not.toHaveBeenCalled();
+  });
+
+  it("leaves an interrupted download a reconcile already queued again", async () => {
+    savePendingDownload({ ...record, taskId: 9 });
+    mockEnqueueDownload.mockClear();
+    const error = await listenerFor("error");
+
+    await error({ ...failed("interrupted"), interrupted: true });
+
+    expect(mockEnqueueDownload).not.toHaveBeenCalled();
+    expect(getPendingDownload("item-1")).toMatchObject({ taskId: 9 });
   });
 
   it("removes the failed download card after its delay", async () => {
