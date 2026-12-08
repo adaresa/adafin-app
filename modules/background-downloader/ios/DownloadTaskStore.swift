@@ -8,6 +8,9 @@ struct DownloadActivityMetadata: Codable {
   var posterFileName: String?
   var estimatedTotalBytes: Int64
   var labels: [String: String]
+  /// A server transcode (one ffmpeg job each), which the module runs only a few at a time. Optional so
+  /// tasks persisted before it decode.
+  var transcoded: Bool?
 }
 
 struct DownloadTaskInfo: Codable {
@@ -15,27 +18,36 @@ struct DownloadTaskInfo: Codable {
   let destinationPath: String?
   var metadata: DownloadActivityMetadata?
   var createdAt: Date = Date()
+  /// The "Download on cellular" rule the task was created with: a task keeps it for life, so JS restarts
+  /// the ones that no longer match the setting. Nil for tasks persisted before it was kept.
+  var allowsCellular: Bool?
+  /// Created while the app was in the background, so discretionary: iOS may hold it for hours. The module
+  /// creates such a task again when the app comes to the foreground, if it has not started.
+  var beganInBackground: Bool?
+  /// Whether it was created with headers, which a relaunch loses (see `headers`).
+  var hadHeaders: Bool?
   /// Proxy auth headers, left out of `CodingKeys`: credentials don't go in the unencrypted App Group, and
   /// the background transfer already carries them.
   var headers: [String: String]?
 
   private enum CodingKeys: String, CodingKey {
-    case url, destinationPath, metadata, createdAt
+    case url, destinationPath, metadata, createdAt, allowsCellular, beganInBackground, hadHeaders
   }
 }
 
-/// A download waiting behind the active one, persisted so a queue lost to a process death resumes natively.
+/// A transcode waiting for one of the module's transcode slots; no session task exists for it yet.
 struct QueuedDownloadInfo: Codable {
   let url: String
   let destinationPath: String?
   var metadata: DownloadActivityMetadata?
   var createdAt: Date = Date()
-  /// Not persisted (see `DownloadTaskInfo.headers`): restored after a process death, a gated server
-  /// rejects it and the item must be queued again.
+  /// Not persisted (see `DownloadTaskInfo.headers`). One that had them is not restored after a process
+  /// death: a gated server would reject it, so JS queues it again with them.
   var headers: [String: String]?
+  var hadHeaders: Bool = false
 
   private enum CodingKeys: String, CodingKey {
-    case url, destinationPath, metadata, createdAt
+    case url, destinationPath, metadata, createdAt, hadHeaders
   }
 }
 
@@ -45,7 +57,11 @@ struct QueuedDownloadInfo: Codable {
 /// Not synchronized: the module confines every call to its state queue.
 final class DownloadTaskStore {
   private static let storageKey = "com.fredrikburmester.streamyfin.backgrounddownloader.tasks"
-  private static let queueStorageKey = "com.fredrikburmester.streamyfin.backgrounddownloader.queue"
+  /// Where builds that queued every download natively kept that queue. Cleared at launch: JS re-enqueues
+  /// those records itself, with their headers.
+  private static let legacyQueueStorageKey =
+    "com.fredrikburmester.streamyfin.backgrounddownloader.queue"
+  private static let pendingStorageKey = "adafin.backgrounddownloader.pendingTranscodes"
 
   private let defaults: UserDefaults
 
@@ -89,8 +105,12 @@ final class DownloadTaskStore {
     defaults.set(data, forKey: Self.storageKey)
   }
 
-  func loadQueue() -> [QueuedDownloadInfo] {
-    guard let data = defaults.data(forKey: Self.queueStorageKey),
+  func clearLegacyQueue() {
+    defaults.removeObject(forKey: Self.legacyQueueStorageKey)
+  }
+
+  func loadPending() -> [QueuedDownloadInfo] {
+    guard let data = defaults.data(forKey: Self.pendingStorageKey),
       let decoded = try? JSONDecoder().decode([QueuedDownloadInfo].self, from: data)
     else {
       return []
@@ -99,8 +119,8 @@ final class DownloadTaskStore {
     return decoded.filter { $0.createdAt > cutoff }
   }
 
-  func saveQueue(_ queue: [QueuedDownloadInfo]) {
+  func savePending(_ queue: [QueuedDownloadInfo]) {
     guard let data = try? JSONEncoder().encode(queue) else { return }
-    defaults.set(data, forKey: Self.queueStorageKey)
+    defaults.set(data, forKey: Self.pendingStorageKey)
   }
 }

@@ -11,13 +11,21 @@ import {
   WIFI_GUARD_SETTLE_MS,
 } from "@/constants/DownloadsHub";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
-import { BackgroundDownloader } from "@/modules";
+import { type ActiveDownload, BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { getAllDownloadedItems } from "@/providers/Downloads/database";
 import { getPendingDownload } from "@/providers/Downloads/pendingDownloads";
+import { writeErrorLog } from "@/utils/log";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
-import { planNetwork, videoRule, wifiSettled } from "./cellular";
+import {
+  type MeteredSpell,
+  meteredRestart,
+  mismatchedRule,
+  planNetwork,
+  videoRule,
+  wifiSettled,
+} from "./cellular";
 import { failedVideos } from "./failedVideos";
 import type { ParkReason, VideoRule } from "./model";
 import {
@@ -39,6 +47,8 @@ const isActive = (status: string) =>
 let latestRule: VideoRule = { pausedAll: false, wifiHold: false };
 /** Since when the network has been metered with cellular off. */
 let meteredSince: number | null = null;
+/** Per runtime, like the rule: a relaunch on cellular gets its own restart. */
+let meteredSpell: MeteredSpell = { since: null, restarted: false };
 
 /**
  * For native events, where no hook can read. No NetInfo request here: asked on
@@ -125,11 +135,25 @@ export const useDownloadsHubLifecycle = () => {
     if (!rule.wifiHold) meteredSince = null;
     else meteredSince ??= now;
     const settled = wifiSettled(meteredSince, now, WIFI_GUARD_SETTLE_MS);
+    const spell = meteredRestart(
+      meteredSpell,
+      metered,
+      now,
+      WIFI_GUARD_SETTLE_MS,
+    );
+    meteredSpell = spell.spell;
+    const becameMetered = spell.due;
+    const waits = [
+      rule.wifiHold && !settled && meteredSince !== null
+        ? meteredSince + WIFI_GUARD_SETTLE_MS - now
+        : undefined,
+      spell.waitMs,
+    ].filter((wait): wait is number => wait !== undefined);
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
-    if (rule.wifiHold && !settled && meteredSince !== null) {
+    if (waits.length > 0) {
       settleTimer = setTimeout(
         () => setSettleCheck((value) => value + 1),
-        meteredSince + WIFI_GUARD_SETTLE_MS - now + 50,
+        Math.min(...waits) + 50,
       );
     }
     const plan = planNetwork({
@@ -141,7 +165,7 @@ export const useDownloadsHubLifecycle = () => {
         .map((job) => job.id),
       parked: parkedStore.list(),
       cellularChanged,
-      metered,
+      becameMetered,
       wifiSettled: settled,
     });
     if (plan.park) {
@@ -167,8 +191,19 @@ export const useDownloadsHubLifecycle = () => {
     }
     void (async () => {
       for (const itemId of plan.resume) await resumeVideo(itemId);
+      if (!plan.restartMismatched) return;
       // Restarted so the task takes the changed rule.
-      for (const itemId of plan.restart) {
+      let tasks: ActiveDownload[] = [];
+      try {
+        tasks = await BackgroundDownloader.getActiveDownloads();
+      } catch (error) {
+        writeErrorLog("Querying native downloads failed", error);
+      }
+      for (const itemId of mismatchedRule(
+        tasks,
+        settings.allowCellular,
+        metered,
+      )) {
         if (parkVideo(itemId, "wifi")) await resumeVideo(itemId);
       }
     })();

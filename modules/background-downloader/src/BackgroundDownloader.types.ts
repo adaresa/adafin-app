@@ -20,6 +20,18 @@ export interface DownloadErrorEvent {
   taskId: number;
   error: string;
   itemId?: string;
+  /**
+   * iOS: not a failure. The system cancelled the task (a force quit, Background
+   * App Refresh off, low resources), or it has to be created again with headers
+   * native no longer has; JS queues the download again.
+   */
+  interrupted?: boolean;
+  /**
+   * iOS: why the system cancelled it ("forceQuit", "backgroundUpdatesDisabled",
+   * "insufficientResources", "other") or "recreate". Background App Refresh off
+   * comes as a real error, not an interruption: queuing it again would loop.
+   */
+  reason?: string;
 }
 
 export interface DownloadStartedEvent {
@@ -34,7 +46,13 @@ export interface ActiveDownload {
   url: string;
   itemId?: string;
   destinationPath?: string;
-  state?: "running" | "queued";
+  /**
+   * `settling` (iOS): restored at launch, its completion or cancellation still
+   * to be delivered; JS waits for it rather than queueing it again.
+   */
+  state?: "running" | "queued" | "settling";
+  /** iOS, a running task: the cellular rule it was created with, which it keeps. */
+  allowsCellular?: boolean;
 }
 
 /**
@@ -47,10 +65,18 @@ export interface DownloadActivityMetadata {
   subtitle: string;
   /** In `getLiveActivityDirectory()`. */
   posterFileName?: string;
-  /** For a transcode, which sends no Content-Length. */
+  /** The expected size: a transcode sends no Content-Length, and a waiting download none yet. */
   estimatedTotalBytes?: number;
-  /** Keyed by state: `downloading` | `completed` | `failed` | `queued`. */
+  /**
+   * Keyed by state: `downloading` | `completed` | `failed` | `queued`; and
+   * `downloading_count` | `queued_count`, with a `{count}` for native to fill.
+   */
   labels: Record<string, string>;
+  /**
+   * A server transcode: iOS runs only a couple at once and returns `-1` from
+   * `enqueueDownload` for the rest, which start later (`onDownloadStarted`).
+   */
+  transcoded?: boolean;
 }
 
 export interface BackgroundDownloaderModuleType {

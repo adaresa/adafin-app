@@ -134,8 +134,10 @@ export const backgroundDownloaderModule = {
   enqueueDownload: enqueue,
   cancelDownload: (taskId: number) =>
     cancel(transfers.find((job) => job.taskId === taskId)),
-  cancelQueuedDownload: (url: string) =>
-    cancel(transfers.find((job) => job.url === url && job.state === "queued")),
+  // As on iOS: the download of this URL wherever it is, waiting or running.
+  cancelQueuedDownload: (url: string) => {
+    for (const job of transfers) if (job.url === url) cancel(job);
+  },
   cancelAllDownloads: () => {
     for (const job of transfers) cancel(job);
   },

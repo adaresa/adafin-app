@@ -13,6 +13,7 @@ import type {
   DownloadStartedEvent,
 } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
+import { getHeadersForUrl } from "@/utils/customHeaders";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import {
   classifyDownloadError,
@@ -34,6 +35,7 @@ import {
 } from "../pendingDownloads";
 import type { JobStatus } from "../types";
 import { filePathToUri, getDownloadToastId } from "../utils";
+import { reEnqueue } from "./useDownloadReconciliation";
 import {
   addSpeedDataPoint,
   calculateSpeed,
@@ -56,6 +58,13 @@ interface UseDownloadEventHandlersProps {
  * enqueue metadata; events without one are not ours (AudioStorage's) and are ignored. Completion
  * is finalized from the persisted pending record, so it works across app sessions.
  */
+/**
+ * System interruptions per item in this runtime. Past the cap the download fails
+ * normally: a cause that cancels every new task would otherwise loop for ever.
+ */
+const MAX_INTERRUPTIONS = 3;
+const interruptions = new Map<string, number>();
+
 export function useDownloadEventHandlers({
   processes,
   updateProcess,
@@ -259,6 +268,30 @@ export function useDownloadEventHandlers({
 
         const record = getPendingDownload(itemId);
         if (!record) return;
+
+        // Only while the record still names that task: a reconcile may have
+        // queued it again already.
+        if (event.interrupted && record.taskId !== event.taskId) return;
+        const interrupted = (interruptions.get(itemId) ?? 0) + 1;
+        if (event.interrupted) interruptions.set(itemId, interrupted);
+        if (event.interrupted && interrupted <= MAX_INTERRUPTIONS) {
+          writeToLog(
+            "INFO",
+            `Download interrupted by the system (${event.reason ?? "unknown"}); queued again`,
+          );
+          clearSpeedData(itemId);
+          updateProcess(itemId, {
+            status: "queued",
+            progress: 0,
+            bytesDownloaded: 0,
+          });
+          if (
+            !(await reEnqueue(record, getHeadersForUrl(record.inputUrl, {})))
+          ) {
+            updateProcess(itemId, { status: "error" });
+          }
+          return;
+        }
 
         // User-environment failures stay in the local log; the rest is reported once per
         // distinct error per session.

@@ -13,11 +13,11 @@ public enum DownloadActivityState: String, Codable, Hashable {
 
   /// Shared by the app and the widget extension (added by path in `withDownloadLiveActivity.ts`): ActivityKit
   /// matches the unqualified type name, so both must stay identical. Per-download fields live in
-  /// `ContentState`, as the one activity is rebound to each download (`Activity.request` is foreground-only).
+  /// `ContentState`, as one activity covers every download (`Activity.request` is foreground-only).
   @available(iOS 16.1, *)
   public struct DownloadActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
-      /// The bound download's item id; how a relaunched process re-adopts its activity.
+      /// The item whose poster is shown.
       public var itemId: String
       public var title: String
       public var subtitle: String
@@ -29,6 +29,7 @@ public enum DownloadActivityState: String, Codable, Hashable {
       /// `0` when the server sent no `Content-Length` (transcoding) and no estimate exists either.
       public var totalBytes: Int64
       public var speedBytesPerSec: Double
+      /// Downloads that have not started to receive bytes; the subtitle already shows the counts.
       public var queuedCount: Int
       public var state: DownloadActivityState
       /// Start of the self-advancing bar, anchored so push time equals `progress`; timer views animate while suspended.

@@ -186,11 +186,15 @@ export function useDownloadOperations({
             item,
             api,
             t,
-            estimatedTotalBytes: estimateDownloadActivitySize(
-              mediaSource,
-              maxBitrate.value,
-              item.RunTimeTicks,
-            ),
+            // A waiting download counts in the Live Activity's total by this.
+            estimatedTotalBytes:
+              estimateDownloadActivitySize(
+                mediaSource,
+                maxBitrate.value,
+                item.RunTimeTicks,
+              ) ??
+              mediaSource.Size ??
+              undefined,
           });
         } catch (error) {
           console.warn("[DOWNLOAD] Live Activity metadata failed:", error);
@@ -200,6 +204,11 @@ export function useDownloadOperations({
           title: item.Name ?? "",
           subtitle: "",
           labels: {},
+        };
+        // iOS runs only a couple of server transcodes at once.
+        activityMetadata = {
+          ...activityMetadata,
+          transcoded: Boolean(mediaSource.TranscodingUrl),
         };
 
         // cancelDownload has cleaned up and told the user. Nothing more here: the item may have
