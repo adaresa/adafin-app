@@ -1,15 +1,34 @@
+import Foundation
+
 #if os(iOS)
   import ActivityKit
-  import Foundation
   import os
+#endif
 
+/// Every download with metadata, as the Live Activity and the continued-processing pill show them: one
+/// card for the batch, not one per download. Outside the `os(iOS)` guard: the module builds it on tvOS too.
+struct DownloadBatchSnapshot {
+  /// The download whose poster and item the card carries: the oldest sending, else the oldest.
+  var metadata: DownloadActivityMetadata
+  var title: String
+  /// That download's subtitle when it is the only one, else the counts ("3 downloading · 2 queued").
+  var subtitle: String
+  /// Over the whole batch: finished downloads count in full, waiting ones by their estimate.
+  var bytesDone: Int64
+  var bytesTotal: Int64
+  /// Downloads receiving bytes, and those that have not started to.
+  var downloading: Int
+  var queued: Int
+}
+
+#if os(iOS)
   private let liveActivityLog = Logger(
     subsystem: "com.kvaus.adafin",
     category: "LiveActivity"
   )
 
   /// Owns the download Live Activity from the URLSession delegate: the RN runtime is usually gone when iOS
-  /// wakes the app. One activity is rebound across the queue with `activity.update`, as `Activity.request`
+  /// wakes the app. One activity covers every download, updated with `activity.update`, as `Activity.request`
   /// is foreground-only. Nothing runs while suspended, so every update carries a `staleDate`.
   @available(iOS 16.2, *)
   final class DownloadLiveActivityController {
@@ -27,15 +46,17 @@
     private static let projectionSpeedFactor = 0.85
     /// Grace past the projected completion before stale, for the completion wake to flip the state.
     private static let projectionStaleGrace: TimeInterval = 60
+    /// A refused request (usually from the background) is not retried on every progress callback.
+    private static let requestRetryInterval: TimeInterval = 30
 
     private struct Tracker {
       var activityId: String
-      var taskId: Int
-      var metadata: DownloadActivityMetadata
       var lastPushedAt: Date
       var lastSampleAt: Date
+      /// Batch bytes at the last speed sample.
       var lastBytes: Int64
       var emaSpeed: Double
+      var lastState: DownloadActivityAttributes.ContentState?
     }
 
     private let queue = DispatchQueue(
@@ -43,9 +64,7 @@
     )
     private var tracker: Tracker?
     private var isEnabled = true
-    /// Downloads behind the one shown, pushed by the module on every change, so progress callbacks never read
-    /// its collections. While there are any, a finished download's activity is kept for the next to rebind.
-    private var queuedCount = 0
+    private var lastRequestAttempt = Date.distantPast
 
     private var activitiesAvailable: Bool {
       ActivityAuthorizationInfo().areActivitiesEnabled
@@ -63,125 +82,48 @@
       }
     }
 
-    func setQueuedCount(_ count: Int) {
-      queue.async {
-        self.queuedCount = count
-      }
-    }
-
     // MARK: - Lifecycle
 
-    func start(taskId: Int, metadata: DownloadActivityMetadata) {
+    /// Shows the batch, starting the activity if there is none: requested in the foreground (a download is
+    /// queued from there), else an activity of ours left live is adopted. `force` skips the rate limit.
+    func show(_ snapshot: DownloadBatchSnapshot, force: Bool) {
       queue.async {
         guard self.isEnabled else { return }
-        guard self.tracker?.taskId != taskId else { return }
-
         let now = Date()
-        let state = self.contentState(
-          for: metadata,
-          progress: 0,
-          bytesDownloaded: 0,
-          totalBytes: 0,
-          speed: 0,
-          state: .downloading
-        )
+        guard var tracker = self.tracker ?? self.attachLocked(snapshot, now: now) else { return }
 
-        // Rebind a live activity, ours or an orphan of our type: the only path that works from the background.
-        let candidateId = self.tracker?.activityId
-          ?? Activity<DownloadActivityAttributes>.activities.first?.id
-        if let activityId = candidateId,
-          Activity<DownloadActivityAttributes>.activities.contains(where: { $0.id == activityId })
-        {
-          self.tracker = Tracker(
-            activityId: activityId,
-            taskId: taskId,
-            metadata: metadata,
-            lastPushedAt: now,
-            lastSampleAt: now,
-            lastBytes: 0,
-            emaSpeed: 0
-          )
-          self.push(
-            activityId: activityId,
-            state: state,
-            staleDate: now.addingTimeInterval(Self.staleInterval)
-          )
-          liveActivityLog.notice("Rebound existing activity to task \(taskId)")
-          return
-        }
-
-        guard self.activitiesAvailable else {
-          liveActivityLog.notice("Activities unavailable; not starting one for task \(taskId)")
-          return
-        }
-
-        do {
-          let activity = try Activity.request(
-            attributes: DownloadActivityAttributes(labels: metadata.labels),
-            content: ActivityContent(
-              state: state,
-              staleDate: now.addingTimeInterval(Self.staleInterval)
-            ),
-            pushType: nil
-          )
-          self.tracker = Tracker(
-            activityId: activity.id,
-            taskId: taskId,
-            metadata: metadata,
-            lastPushedAt: now,
-            lastSampleAt: now,
-            lastBytes: 0,
-            emaSpeed: 0
-          )
-          liveActivityLog.notice("Requested new activity for task \(taskId)")
-        } catch {
-          // Usually ActivityKit refusing a background request with no activity to rebind.
-          self.tracker = nil
-          liveActivityLog.error(
-            "Failed to start activity for task \(taskId): \(error.localizedDescription, privacy: .public)"
-          )
-        }
-      }
-    }
-
-    func update(taskId: Int, bytesWritten: Int64, totalBytes: Int64) {
-      queue.async {
-        guard self.isEnabled, var tracker = self.tracker, tracker.taskId == taskId else { return }
-
-        let now = Date()
         let sampleInterval = now.timeIntervalSince(tracker.lastSampleAt)
-
-        // Computed here, not by the JS speed calculator, which runs only while the JS runtime is alive.
-        if sampleInterval >= Self.minSpeedSampleInterval, bytesWritten >= tracker.lastBytes {
-          let instantaneous = Double(bytesWritten - tracker.lastBytes) / sampleInterval
+        if snapshot.bytesDone < tracker.lastBytes {
+          // A download left the batch: measure from here.
+          tracker.lastBytes = snapshot.bytesDone
+          tracker.lastSampleAt = now
+        } else if sampleInterval >= Self.minSpeedSampleInterval {
+          // Computed here, not by the JS speed calculator, which runs only while the JS runtime is alive.
+          let instantaneous = Double(snapshot.bytesDone - tracker.lastBytes) / sampleInterval
           tracker.emaSpeed =
             tracker.emaSpeed == 0
             ? instantaneous
             : Self.speedSmoothingAlpha * instantaneous
               + (1 - Self.speedSmoothingAlpha) * tracker.emaSpeed
-          tracker.lastBytes = bytesWritten
+          tracker.lastBytes = snapshot.bytesDone
           tracker.lastSampleAt = now
         }
 
-        let effectiveTotal =
-          totalBytes > 0 ? totalBytes : tracker.metadata.estimatedTotalBytes
-        let progress =
-          effectiveTotal > 0
-          ? min(max(Double(bytesWritten) / Double(effectiveTotal), 0), 1)
-          : 0
-
-        self.tracker = tracker
-
-        guard now.timeIntervalSince(tracker.lastPushedAt) >= Self.minUpdateInterval else { return }
+        guard force || now.timeIntervalSince(tracker.lastPushedAt) >= Self.minUpdateInterval else {
+          self.tracker = tracker
+          return
+        }
         tracker.lastPushedAt = now
-        self.tracker = tracker
+
+        let total = snapshot.bytesTotal
+        let progress = total > 0 ? min(max(Double(snapshot.bytesDone) / Double(total), 0), 1) : 0
 
         // Project the completion so the bar and countdown advance while suspended (timer views are all iOS
         // animates then); anchored so now equals measured progress, re-anchored by each update.
         var progressBarStartDate: Date?
         var projectedEndDate: Date?
-        let remainingBytes = effectiveTotal - bytesWritten
-        if tracker.emaSpeed > 0, effectiveTotal > 0, remainingBytes > 0, progress < 1 {
+        let remainingBytes = total - snapshot.bytesDone
+        if snapshot.downloading > 0, tracker.emaSpeed > 0, total > 0, remainingBytes > 0, progress < 1 {
           let remainingSeconds =
             Double(remainingBytes) / (tracker.emaSpeed * Self.projectionSpeedFactor)
           if remainingSeconds.isFinite, remainingSeconds > 0 {
@@ -193,16 +135,22 @@
           }
         }
 
-        let state = self.contentState(
-          for: tracker.metadata,
+        let state = DownloadActivityAttributes.ContentState(
+          itemId: snapshot.metadata.itemId,
+          title: snapshot.title,
+          subtitle: snapshot.subtitle,
+          posterFileName: snapshot.metadata.posterFileName,
           progress: progress,
-          bytesDownloaded: bytesWritten,
-          totalBytes: effectiveTotal,
-          speed: tracker.emaSpeed,
-          state: .downloading,
+          bytesDownloaded: snapshot.bytesDone,
+          totalBytes: total,
+          speedBytesPerSec: snapshot.downloading > 0 ? tracker.emaSpeed : 0,
+          queuedCount: snapshot.queued,
+          state: snapshot.downloading == 0 && snapshot.bytesDone == 0 ? .queued : .downloading,
           progressBarStartDate: progressBarStartDate,
           projectedEndDate: projectedEndDate
         )
+        tracker.lastState = state
+        self.tracker = tracker
 
         // With a projection the content stays current until it expires plus grace, then looks stale; else the fixed window.
         let staleDate =
@@ -213,59 +161,35 @@
             )
           } ?? now.addingTimeInterval(Self.staleInterval)
 
-        self.push(
-          activityId: tracker.activityId,
-          state: state,
-          staleDate: staleDate
-        )
+        self.push(activityId: tracker.activityId, state: state, staleDate: staleDate)
       }
     }
 
-    func finish(taskId: Int, state finalState: DownloadActivityState) {
+    /// The batch has drained. `nil` (all cancelled) dismisses at once; otherwise the result stays on the
+    /// Lock Screen briefly.
+    func finish(state finalState: DownloadActivityState?) {
       queue.async {
-        guard let tracker = self.tracker, tracker.taskId == taskId else { return }
-
-        let content = self.contentState(
-          for: tracker.metadata,
-          progress: finalState == .completed ? 1 : 0,
-          bytesDownloaded: tracker.lastBytes,
-          totalBytes: tracker.metadata.estimatedTotalBytes,
-          speed: 0,
-          state: finalState
-        )
-
-        if self.queuedCount > 0 {
-          // More are queued and a backgrounded app can't request a new activity: keep this one until start() rebinds it.
-          liveActivityLog.notice(
-            "Task \(taskId) finished (\(finalState.rawValue, privacy: .public)); keeping activity for \(self.queuedCount) queued download(s)"
-          )
-          self.push(
-            activityId: tracker.activityId,
-            state: content,
-            staleDate: Date().addingTimeInterval(Self.staleInterval)
-          )
-        } else {
-          liveActivityLog.notice(
-            "Task \(taskId) finished (\(finalState.rawValue, privacy: .public)); ending activity"
-          )
-          self.tracker = nil
-          // Leave the result on the Lock Screen briefly before dismissing.
-          self.end(
-            activityId: tracker.activityId,
-            state: content,
-            dismissalPolicy: .after(Date().addingTimeInterval(finalState == .failed ? 30 : 15))
-          )
-        }
-      }
-    }
-
-    func cancel(taskId: Int) {
-      queue.async {
-        guard let tracker = self.tracker, tracker.taskId == taskId else { return }
-        // With downloads still queued the activity is kept for rebinding, same as finish().
-        guard self.queuedCount == 0 else { return }
+        guard let tracker = self.tracker else { return }
         self.tracker = nil
-        self.end(activityId: tracker.activityId, state: nil, dismissalPolicy: .immediate)
+        guard let finalState, var content = tracker.lastState else {
+          self.end(activityId: tracker.activityId, state: nil, dismissalPolicy: .immediate)
+          return
+        }
+        liveActivityLog.notice("Downloads finished (\(finalState.rawValue, privacy: .public)); ending activity")
+        content.state = finalState
+        content.speedBytesPerSec = 0
+        content.queuedCount = 0
+        content.progressBarStartDate = nil
+        content.projectedEndDate = nil
+        if finalState == .completed {
+          content.progress = 1
+          content.bytesDownloaded = max(content.bytesDownloaded, content.totalBytes)
+        }
+        self.end(
+          activityId: tracker.activityId,
+          state: content,
+          dismissalPolicy: .after(Date().addingTimeInterval(finalState == .failed ? 30 : 15))
+        )
       }
     }
 
@@ -275,30 +199,14 @@
       }
     }
 
-    /// Re-adopts an activity that survived a restart, matched by its itemId, and ends the rest: a relaunched app
-    /// could not request new ones. `getAllTasks` is ignored: a task that finished while the app was dead is gone
-    /// there, yet its `didFinishDownloadingTo` comes moments later and needs the tracker.
-    func reconcile(persistedTasks: [Int: DownloadActivityMetadata]) {
+    /// At launch: keeps one activity a previous process left while downloads remain (a relaunched app
+    /// could not request a new one), and ends the rest.
+    func reconcile(hasDownloads: Bool) {
       queue.async {
         for activity in Activity<DownloadActivityAttributes>.activities {
-          if self.tracker == nil,
-            self.isEnabled,
-            let match = persistedTasks.first(where: {
-              $0.value.itemId == activity.content.state.itemId
-            })
-          {
-            self.tracker = Tracker(
-              activityId: activity.id,
-              taskId: match.key,
-              metadata: match.value,
-              // Backdated so the first progress tick after relaunch pushes at once.
-              lastPushedAt: .distantPast,
-              lastSampleAt: Date(),
-              // From the last rendered state, so the first speed sample measures only since relaunch.
-              lastBytes: activity.content.state.bytesDownloaded,
-              emaSpeed: 0
-            )
-            liveActivityLog.notice("Adopted surviving activity for restored task")
+          if self.tracker == nil, self.isEnabled, hasDownloads {
+            self.tracker = Self.adopted(activity)
+            liveActivityLog.notice("Adopted surviving activity for restored downloads")
           } else if self.tracker?.activityId != activity.id {
             liveActivityLog.notice("Ending orphaned activity from a previous process")
             Task { await activity.end(nil, dismissalPolicy: .immediate) }
@@ -309,30 +217,69 @@
 
     // MARK: - ActivityKit plumbing
 
-    private func contentState(
-      for metadata: DownloadActivityMetadata,
-      progress: Double,
-      bytesDownloaded: Int64,
-      totalBytes: Int64,
-      speed: Double,
-      state: DownloadActivityState,
-      progressBarStartDate: Date? = nil,
-      projectedEndDate: Date? = nil
-    ) -> DownloadActivityAttributes.ContentState {
-      DownloadActivityAttributes.ContentState(
-        itemId: metadata.itemId,
-        title: metadata.title,
-        subtitle: metadata.subtitle,
-        posterFileName: metadata.posterFileName,
-        progress: progress,
-        bytesDownloaded: bytesDownloaded,
-        totalBytes: totalBytes,
-        speedBytesPerSec: speed,
-        queuedCount: queuedCount,
-        state: state,
-        progressBarStartDate: progressBarStartDate,
-        projectedEndDate: projectedEndDate
+    private static func adopted(_ activity: Activity<DownloadActivityAttributes>) -> Tracker {
+      Tracker(
+        activityId: activity.id,
+        // Backdated so the first update pushes at once.
+        lastPushedAt: .distantPast,
+        lastSampleAt: Date(),
+        // From the last rendered state, so the first speed sample measures only since then.
+        lastBytes: activity.content.state.bytesDownloaded,
+        emaSpeed: 0,
+        lastState: activity.content.state
       )
+    }
+
+    /// An activity for a batch that has none: one of ours still live, else a new request.
+    private func attachLocked(_ snapshot: DownloadBatchSnapshot, now: Date) -> Tracker? {
+      if let live = Activity<DownloadActivityAttributes>.activities.first {
+        tracker = Self.adopted(live)
+        liveActivityLog.notice("Rebound existing activity")
+        return tracker
+      }
+      guard activitiesAvailable,
+        now.timeIntervalSince(lastRequestAttempt) >= Self.requestRetryInterval
+      else { return nil }
+      lastRequestAttempt = now
+
+      let state = DownloadActivityAttributes.ContentState(
+        itemId: snapshot.metadata.itemId,
+        title: snapshot.title,
+        subtitle: snapshot.subtitle,
+        posterFileName: snapshot.metadata.posterFileName,
+        progress: 0,
+        bytesDownloaded: snapshot.bytesDone,
+        totalBytes: snapshot.bytesTotal,
+        speedBytesPerSec: 0,
+        queuedCount: snapshot.queued,
+        state: snapshot.downloading == 0 && snapshot.bytesDone == 0 ? .queued : .downloading
+      )
+      do {
+        let activity = try Activity.request(
+          attributes: DownloadActivityAttributes(labels: snapshot.metadata.labels),
+          content: ActivityContent(
+            state: state,
+            staleDate: now.addingTimeInterval(Self.staleInterval)
+          ),
+          pushType: nil
+        )
+        liveActivityLog.notice("Requested new activity")
+        tracker = Tracker(
+          activityId: activity.id,
+          lastPushedAt: now,
+          lastSampleAt: now,
+          lastBytes: snapshot.bytesDone,
+          emaSpeed: 0,
+          lastState: state
+        )
+        return tracker
+      } catch {
+        // Usually ActivityKit refusing a background request with no activity to rebind.
+        liveActivityLog.error(
+          "Failed to start activity: \(error.localizedDescription, privacy: .public)"
+        )
+        return nil
+      }
     }
 
     private func endAllLocked(dismissImmediately: Bool) {

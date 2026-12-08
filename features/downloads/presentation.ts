@@ -10,7 +10,13 @@ import {
   spoken,
   timeLeft,
 } from "@/utils/media/format";
-import type { HubJob, QueueRow, StorageUse, StoredTitle } from "./model";
+import {
+  type HubJob,
+  type QueueRow,
+  type StorageUse,
+  type StoredTitle,
+  sumBytes,
+} from "./model";
 
 export interface QueueRowText {
   /** Which unit: "S2 · E4 · The Undertow", "Chapters 54–57". */
@@ -93,18 +99,52 @@ const episodesDetail = (t: TFunction, row: QueueRow): string => {
     : t("adafin.media.episodes_count", { count: row.jobs.length });
 };
 
-/** One download of a grouped row, for its list: "S2 · E7 · eps2.5_h4ndshake.sme", "Chapter 55". */
-export const jobLabel = (t: TFunction, job: HubJob): string =>
-  unitDetail(t, { key: job.key, jobs: [job] });
+/**
+ * One download of a grouped row, for its list: "S2 · E7 · eps2.5_h4ndshake.sme",
+ * "Chapter 55"; a running one with its percent.
+ */
+export const jobLabel = (t: TFunction, job: HubJob): string => {
+  const label = unitDetail(t, { key: job.key, jobs: [job] });
+  return job.state === "downloading" && job.progress > 0
+    ? `${label} · ${Math.round(job.progress * 100)}%`
+    : label;
+};
 
-const bytesLine = (t: TFunction, job: HubJob): string | undefined => {
-  if (!job.bytes || job.bytes.done <= 0) return undefined;
-  return job.bytes.total
+const bytesText = (
+  t: TFunction,
+  bytes: { done: number; total?: number } | undefined,
+): string | undefined => {
+  if (!bytes || bytes.done <= 0) return undefined;
+  return bytes.total
     ? t("adafin.hub.bytes_progress", {
-        done: formatBytes(job.bytes.done),
-        total: formatBytes(job.bytes.total),
+        done: formatBytes(bytes.done),
+        total: formatBytes(bytes.total),
       })
-    : formatBytes(job.bytes.done);
+    : formatBytes(bytes.done);
+};
+
+const bytesLine = (t: TFunction, job: HubJob): string | undefined =>
+  bytesText(t, job.bytes);
+
+/**
+ * The Downloading header's caption: the speed, and with several downloads
+ * running their bytes together, "1.2 of 4.8 GB · 3.1 MB/s".
+ */
+export const downloadingCaption = (
+  t: TFunction,
+  jobs: readonly HubJob[],
+  speed: number | undefined,
+): string | undefined => {
+  const running = jobs.filter(
+    (job) => job.state === "downloading" && job.engine === "video",
+  );
+  const bytes =
+    running.length > 1 ? bytesText(t, sumBytes(running)) : undefined;
+  return (
+    [bytes, speed !== undefined ? speedText(t, speed) : undefined]
+      .filter(Boolean)
+      .join(" · ") || undefined
+  );
 };
 
 const waitLine = (t: TFunction, job: HubJob): string => {
@@ -126,7 +166,25 @@ export const queueRowText = (t: TFunction, row: QueueRow): QueueRowText => {
   const detail = unitDetail(t, row);
   const base = { detail, status, progress: lead.progress };
   switch (lead.state) {
-    case "downloading":
+    case "downloading": {
+      if (row.jobs.length > 1) {
+        const bytes = sumBytes(row.jobs);
+        return {
+          ...base,
+          progress: bytes.total
+            ? Math.min(1, bytes.done / bytes.total)
+            : row.jobs.reduce((sum, job) => sum + job.progress, 0) /
+              row.jobs.length,
+          meta: [
+            t("adafin.hub.downloading_count", { count: row.jobs.length }),
+            bytesText(t, bytes),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          metaTone: "normal",
+          hint: t("adafin.hub.hint_pause"),
+        };
+      }
       return {
         ...base,
         meta:
@@ -136,6 +194,7 @@ export const queueRowText = (t: TFunction, row: QueueRow): QueueRowText => {
         metaTone: "normal",
         hint: t("adafin.hub.hint_pause"),
       };
+    }
     case "queued":
       return {
         ...base,

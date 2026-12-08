@@ -131,6 +131,14 @@ export async function buildDownloadActivityMetadata({
       completed: t("home.downloads.live_activity.completed"),
       failed: t("home.downloads.live_activity.failed"),
       queued: t("home.downloads.live_activity.queued"),
+      // With several downloads native writes the counts into `{count}`; English
+      // reads the same for any count, a language that doesn't would need more.
+      downloading_count: t("home.downloads.live_activity.downloading_count", {
+        n: "{count}",
+      }),
+      queued_count: t("home.downloads.live_activity.queued_count", {
+        n: "{count}",
+      }),
     },
   };
 }

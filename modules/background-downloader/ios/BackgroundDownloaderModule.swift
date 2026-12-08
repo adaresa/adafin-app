@@ -22,6 +22,7 @@ struct DownloadMetadataRecord: Record {
   @Field var posterFileName: String?
   @Field var estimatedTotalBytes: Double = 0
   @Field var labels: [String: String] = [:]
+  @Field var transcoded: Bool = false
 
   func toMetadata() -> DownloadActivityMetadata {
     DownloadActivityMetadata(
@@ -30,13 +31,25 @@ struct DownloadMetadataRecord: Record {
       subtitle: subtitle,
       posterFileName: posterFileName,
       estimatedTotalBytes: Int64(max(estimatedTotalBytes, 0)),
-      labels: labels
+      labels: labels,
+      transcoded: transcoded
     )
   }
 }
 
+/// How a session task ended, for the Live Activity's final state.
+private enum TaskOutcome {
+  case completed
+  case failed
+  case cancelled
+}
+
 public class BackgroundDownloaderModule: Module {
   static var backgroundCompletionHandler: (() -> Void)?
+
+  /// Server transcodes running at once. Each is an ffmpeg process on the server, which may be small and
+  /// shared; an original file costs it next to nothing, so those are never held back.
+  private static let maxConcurrentTranscodes = 2
 
   /// Confines all mutable download state below: Expo function bodies, the URLSession delegate queue and
   /// `getAllTasks` completions all enter the module. `...Locked` methods run on this queue only.
@@ -45,19 +58,26 @@ public class BackgroundDownloaderModule: Module {
   )
   private var session: URLSession?
   private var sessionDelegate: DownloadSessionDelegate?
-  /// Every download the session holds. There is no queue of our own: a task begun while the app is in the
-  /// background is discretionary and rate-limited, so on cellular the next one would wait until the app is
-  /// opened. Each download is handed to the session when it is queued, from the foreground, and the session's
-  /// one connection per host keeps them in turn (where HTTP/2 or 3 multiplexes, several may run at once).
+  /// Every download the session holds. A task begun while the app is in the background is discretionary
+  /// and rate-limited (on cellular it can wait until the app is next opened), so each original-file
+  /// download becomes a task the moment JS queues it, from the foreground, and they run side by side.
   private var downloadTasks: [Int: DownloadTaskInfo] = [:]
+  /// Transcodes waiting for a slot (`maxConcurrentTranscodes`). The next one begins when a running
+  /// transcode ends, which is often in the background: iOS may then defer it until the app is opened.
+  /// That is the price of not running every transcode on the server at once.
+  private var pendingTranscodes: [QueuedDownloadInfo] = []
   private var lastProgressTime: [Int: Date] = [:]
-  /// Bytes per task for the continued-processing pill, kept for finished tasks until the session drains, so
-  /// its bar spans every download instead of restarting with each one.
-  private var keeperProgress: [Int: (written: Int64, total: Int64)] = [:]
+  /// Downloads with metadata that have received bytes.
+  private var sendingTasks: Set<Int> = []
+  /// Bytes per download with metadata since the batch began, for the Live Activity and the pill. A finished
+  /// one stays at its full size until the batch drains, so the totals only move forward.
+  private var batchProgress: [Int: (written: Int64, total: Int64)] = [:]
+  private var batchCompleted = 0
+  private var batchFailed = 0
   /// Mirrors JS `showDownloadLiveActivity`; gates the activity and the continued-processing keeper's UI.
   private var downloadActivityUIEnabled = true
   /// The "Download on cellular" rule, set per request so it binds every task begun from here on; kept in
-  /// UserDefaults as OnCreate may begin downloads before JS runs. Unset, cellular is allowed.
+  /// UserDefaults as a pending transcode may begin before JS runs. Unset, cellular is allowed.
   private var allowsCellularAccess =
     UserDefaults.standard.object(forKey: AdaFinIdentifiers.allowsCellularDefaultsKey) as? Bool
     ?? true
@@ -68,6 +88,10 @@ public class BackgroundDownloaderModule: Module {
   /// Mirrors `downloadTasks` into the App Group so a transfer finishing after termination resolves on relaunch.
   private func persistTasksLocked() {
     taskStore.save(downloadTasks)
+  }
+
+  private func persistPendingLocked() {
+    taskStore.savePending(pendingTranscodes)
   }
 
   public func definition() -> ModuleDefinition {
@@ -84,31 +108,18 @@ public class BackgroundDownloaderModule: Module {
       self.stateQueue.sync {
         // Restore the previous process's tasks before reconnecting, so a download completed meanwhile is moved.
         self.downloadTasks = self.taskStore.load()
-        let legacyQueue = self.taskStore.loadQueue()
+        // One that needed headers is left to JS, which queues it again with them.
+        self.pendingTranscodes = self.taskStore.loadPending().filter { !$0.hadHeaders }
+        self.persistPendingLocked()
+        self.taskStore.clearLegacyQueue()
         backgroundDownloaderLog.notice(
-          "Module created: restored \(self.downloadTasks.count) task(s), \(legacyQueue.count) left queued by an older build"
+          "Module created: restored \(self.downloadTasks.count) task(s), \(self.pendingTranscodes.count) waiting transcode(s)"
         )
         self.initializeSessionLocked()
         self.reconcileLiveActivitiesLocked()
-        self.activityCountDidChangeLocked()
-        // Builds before this one kept a queue here. Hand what is left of it to the session, once.
-        if !legacyQueue.isEmpty {
-          self.taskStore.saveQueue([])
-          for queued in legacyQueue {
-            do {
-              _ = try self.beginDownloadLocked(
-                urlString: queued.url,
-                destinationPath: queued.destinationPath,
-                metadata: queued.metadata,
-                headers: queued.headers
-              )
-            } catch {
-              backgroundDownloaderLog.error(
-                "Could not begin a download left queued: \(error.localizedDescription, privacy: .public)"
-              )
-            }
-          }
-        }
+        // Tasks the system cancelled while the app was gone (a force quit) are still listed here until
+        // their errors arrive; each of those frees its slot then.
+        self.startPendingTranscodesLocked()
       }
     }
 
@@ -129,7 +140,8 @@ public class BackgroundDownloaderModule: Module {
       #endif
     }
 
-    /// Whether downloads begun from now on may use cellular, expensive or constrained networks.
+    /// Whether downloads begun from now on may use cellular, expensive or constrained networks. A running
+    /// task keeps its rule: JS restarts those whose `allowsCellular` no longer matches.
     Function("setAllowsCellularAccess") { (allowed: Bool) in
       self.stateQueue.sync {
         self.allowsCellularAccess = allowed
@@ -164,70 +176,111 @@ public class BackgroundDownloaderModule: Module {
       }
     }
 
+    /// The task id, or `-1` for a transcode left waiting for a slot (`onDownloadStarted` follows).
     AsyncFunction("enqueueDownload") {
       (urlString: String, destinationPath: String?, metadata: DownloadMetadataRecord?,
         headers: [String: String]?) -> Int in
-      // Begun now, while JS (and so the app) is in the foreground: see `downloadTasks`.
-      try self.stateQueue.sync {
-        try self.beginDownloadLocked(
+      try self.stateQueue.sync { () throws -> Int in
+        let metadata = metadata?.toMetadata()
+        if metadata?.transcoded == true,
+          self.runningTranscodeCountLocked() >= Self.maxConcurrentTranscodes
+        {
+          guard URL(string: urlString) != nil else { throw DownloadError.invalidURL }
+          self.pendingTranscodes.append(
+            QueuedDownloadInfo(
+              url: urlString,
+              destinationPath: destinationPath,
+              metadata: metadata,
+              headers: headers,
+              hadHeaders: !(headers?.isEmpty ?? true)
+            )
+          )
+          self.persistPendingLocked()
+          self.publishBatchLocked(force: true)
+          return -1
+        }
+        // Begun now, while JS (and so the app) is in the foreground: see `downloadTasks`.
+        return try self.beginDownloadLocked(
           urlString: urlString,
           destinationPath: destinationPath,
-          metadata: metadata?.toMetadata(),
+          metadata: metadata,
           headers: headers
         )
       }
     }
 
     Function("cancelDownload") { (taskId: Int) in
-      self.cancelLiveActivity(taskId: taskId)
-      let session = self.stateQueue.sync { self.session }
-      session?.getAllTasks { tasks in
-        for task in tasks where task.taskIdentifier == taskId {
-          task.cancel()
-          self.stateQueue.async {
-            self.downloadTasks.removeValue(forKey: taskId)
-            self.persistTasksLocked()
-          }
-        }
-      }
+      self.cancelTasks { id, _ in id == taskId }
     }
 
-    /// Nothing waits here on iOS (every download is a session task); kept for the shared module interface.
-    Function("cancelQueuedDownload") { (_: String) in }
+    /// Cancels the download of this URL wherever it is: waiting for a transcode slot, or a session task
+    /// (JS may cancel by URL before it has heard the task id).
+    Function("cancelQueuedDownload") { (url: String) in
+      self.stateQueue.sync {
+        let before = self.pendingTranscodes.count
+        self.pendingTranscodes.removeAll { $0.url == url }
+        if self.pendingTranscodes.count != before {
+          self.persistPendingLocked()
+          self.publishBatchLocked(force: true)
+        }
+      }
+      self.cancelTasks { _, info in info?.url == url }
+    }
 
     Function("cancelAllDownloads") {
       self.cancelAllLiveActivities()
-      // Forget the tasks first, so their cancellation callbacks find nothing to rebind the activity to.
       let session = self.stateQueue.sync { () -> URLSession? in
-        self.downloadTasks.removeAll()
-        self.persistTasksLocked()
-        self.activityCountDidChangeLocked()
+        self.pendingTranscodes.removeAll()
+        self.persistPendingLocked()
         return self.session
       }
+      // Cancelled, then forgotten, so the bookkeeping never drops a task that is still running. A
+      // cancellation reports nothing to JS either way.
       session?.getAllTasks { tasks in
         for task in tasks {
           task.cancel()
         }
         self.stateQueue.async {
-          self.finishContinuedProcessingIfIdleLocked()
+          self.downloadTasks.removeAll()
+          self.persistTasksLocked()
+          self.sendingTasks.removeAll()
+          self.lastProgressTime.removeAll()
+          self.batchProgress.removeAll()
+          self.batchCompleted = 0
+          self.batchFailed = 0
+          self.publishBatchLocked(force: true)
         }
       }
     }
 
     AsyncFunction("getActiveDownloads") { () -> [[String: Any]] in
       return try await withCheckedThrowingContinuation { continuation in
-        let (session, tasksSnapshot) = self.stateQueue.sync {
-          (self.session, self.downloadTasks)
+        let (session, tasksSnapshot, pending) = self.stateQueue.sync {
+          (self.session, self.downloadTasks, self.pendingTranscodes)
+        }
+
+        let waiting = pending.map { queued -> [String: Any] in
+          var entry: [String: Any] = ["taskId": -1, "url": queued.url, "state": "queued"]
+          if let itemId = queued.metadata?.itemId {
+            entry["itemId"] = itemId
+          }
+          if let destinationPath = queued.destinationPath {
+            entry["destinationPath"] = destinationPath
+          }
+          return entry
         }
 
         guard let session else {
-          continuation.resume(returning: [])
+          continuation.resume(returning: waiting)
           return
         }
 
         session.getAllTasks { tasks in
-          let activeDownloads = tasks.compactMap { task -> [String: Any]? in
+          let running = tasks.compactMap { task -> [String: Any]? in
+            // A task the system cancelled (a force quit) can still be listed until its error is delivered:
+            // it is not running, and JS should queue its download again.
             guard task is URLSessionDownloadTask,
+                  task.state == .running || task.state == .suspended,
                   let info = tasksSnapshot[task.taskIdentifier] else {
               return nil
             }
@@ -243,9 +296,29 @@ public class BackgroundDownloaderModule: Module {
             if let destinationPath = info.destinationPath {
               entry["destinationPath"] = destinationPath
             }
+            if let allowsCellular = info.allowsCellular {
+              entry["allowsCellular"] = allowsCellular
+            }
             return entry
           }
-          continuation.resume(returning: activeDownloads)
+          continuation.resume(returning: running + waiting)
+        }
+      }
+    }
+  }
+
+  /// Cancels the session tasks `matches` picks and forgets them at once, so Downloads and the activity
+  /// count them out before the cancellation callbacks arrive.
+  private func cancelTasks(_ matches: @escaping (Int, DownloadTaskInfo?) -> Bool) {
+    let (session, snapshot) = stateQueue.sync { (self.session, self.downloadTasks) }
+    session?.getAllTasks { tasks in
+      for task in tasks where matches(task.taskIdentifier, snapshot[task.taskIdentifier]) {
+        task.cancel()
+        self.stateQueue.async {
+          guard let info = self.downloadTasks.removeValue(forKey: task.taskIdentifier) else { return }
+          self.persistTasksLocked()
+          self.taskDidEndLocked(
+            taskId: task.taskIdentifier, outcome: .cancelled, tracked: info.metadata != nil)
         }
       }
     }
@@ -258,10 +331,10 @@ public class BackgroundDownloaderModule: Module {
     config.allowsCellularAccess = true
     config.sessionSendsLaunchEvents = true
     config.isDiscretionary = false
-    // Downloads are handed over together; one connection runs them one at a time, the oldest first, as
-    // the Live Activity and Downloads show them. HTTP/2 and 3 multiplex on that one connection, so there
-    // iOS may run several at once, which everything here also handles.
-    config.httpMaximumConnectionsPerHost = 1
+    // Stated, though it is the default: in a background session the request timeout below does not fail
+    // a task, the system retries it later; only this bound does. So a task that waits to start (for a
+    // connection, for the network, for a deferred launch) fails no sooner than a week.
+    config.timeoutIntervalForResource = 7 * 24 * 60 * 60
 
     self.sessionDelegate = DownloadSessionDelegate(module: self)
     self.session = URLSession(
@@ -294,6 +367,8 @@ public class BackgroundDownloaderModule: Module {
 
     var request = URLRequest(url: url)
     request.httpMethod = "GET"
+    // Idle time between bytes before the system retries the request (see `timeoutIntervalForResource`);
+    // generous, as a transcode can take a while to send its first bytes.
     request.timeoutInterval = 300
     // The cellular rule. A request can only narrow what the session allows.
     request.allowsCellularAccess = allowsCellularAccess
@@ -310,6 +385,7 @@ public class BackgroundDownloaderModule: Module {
       url: urlString,
       destinationPath: destinationPath,
       metadata: metadata,
+      allowsCellular: allowsCellularAccess,
       headers: headers
     )
     persistTasksLocked()
@@ -320,9 +396,7 @@ public class BackgroundDownloaderModule: Module {
       "Started download task \(taskId), \(self.downloadTasks.count - 1) other(s) in the session"
     )
 
-    activityCountDidChangeLocked()
-    // The activity and the pill follow the oldest download; a later one only adds to the count.
-    followOldestTaskLocked()
+    publishBatchLocked(force: true)
 
     var payload: [String: Any] = [
       "taskId": taskId,
@@ -334,6 +408,41 @@ public class BackgroundDownloaderModule: Module {
     sendEvent("onDownloadStarted", payload)
 
     return taskId
+  }
+
+  private func runningTranscodeCountLocked() -> Int {
+    downloadTasks.values.filter { $0.metadata?.transcoded == true }.count
+  }
+
+  /// Fills the free transcode slots, oldest first. From the background the new task is discretionary.
+  private func startPendingTranscodesLocked() {
+    var started = false
+    while !pendingTranscodes.isEmpty,
+      runningTranscodeCountLocked() < Self.maxConcurrentTranscodes
+    {
+      let next = pendingTranscodes.removeFirst()
+      started = true
+      do {
+        _ = try beginDownloadLocked(
+          urlString: next.url,
+          destinationPath: next.destinationPath,
+          metadata: next.metadata,
+          headers: next.headers
+        )
+      } catch {
+        backgroundDownloaderLog.error(
+          "Could not begin a waiting transcode: \(error.localizedDescription, privacy: .public)"
+        )
+        var payload: [String: Any] = ["taskId": -1, "error": error.localizedDescription]
+        if let itemId = next.metadata?.itemId {
+          payload["itemId"] = itemId
+        }
+        sendEvent("onDownloadError", payload)
+      }
+    }
+    if started {
+      persistPendingLocked()
+    }
   }
 
   // Delegate entry points, on the URLSession delegate queue: each hops onto stateQueue before touching state.
@@ -363,19 +472,14 @@ public class BackgroundDownloaderModule: Module {
       ? Double(bytesWritten) / Double(totalBytes)
       : 0.0
 
-    // A download's first bytes: it may now be the one the activity should show.
-    if lastProgressTime[taskId] == nil, downloadTasks[taskId] != nil {
-      lastProgressTime[taskId] = Date.distantPast
-      followOldestTaskLocked()
+    if let metadata = downloadTasks[taskId]?.metadata {
+      batchProgress[taskId] = (
+        bytesWritten, totalBytes > 0 ? totalBytes : metadata.estimatedTotalBytes
+      )
+      // A download's first bytes change the counts the activity shows.
+      let firstBytes = sendingTasks.insert(taskId).inserted
+      publishBatchLocked(force: firstBytes)
     }
-
-    // Every callback: the controller rate-limits itself and wants fine samples for its speed average.
-    updateLiveActivity(taskId: taskId, bytesWritten: bytesWritten, totalBytes: totalBytes)
-    updateContinuedProcessingLocked(
-      taskId: taskId,
-      bytesWritten: bytesWritten,
-      totalBytes: totalBytes
-    )
 
     let lastTime = lastProgressTime[taskId] ?? Date.distantPast
     let now = Date()
@@ -411,14 +515,12 @@ public class BackgroundDownloaderModule: Module {
   ) {
     guard let taskInfo = downloadTasks[taskId] else {
       backgroundDownloaderLog.error("Completion for task \(taskId) but no task info was found")
-      finishLiveActivity(taskId: taskId, state: .failed)
       self.sendEvent("onDownloadError", [
         "taskId": taskId,
         "error": "Download task info not found"
       ])
       // Usually a cancel that removed the info first; no cancellation error follows, so settle here.
-      lastProgressTime.removeValue(forKey: taskId)
-      taskDidEndLocked(taskId: taskId, completed: false)
+      taskDidEndLocked(taskId: taskId, outcome: .cancelled, tracked: false)
       return
     }
 
@@ -457,8 +559,6 @@ public class BackgroundDownloaderModule: Module {
 
       backgroundDownloaderLog.notice("Task \(taskId) completed; file moved into place")
 
-      finishLiveActivity(taskId: taskId, state: .completed)
-
       var payload: [String: Any] = [
         "taskId": taskId,
         "filePath": destinationURL.path,
@@ -470,15 +570,13 @@ public class BackgroundDownloaderModule: Module {
       sendEvent("onDownloadComplete", payload)
 
       downloadTasks.removeValue(forKey: taskId)
-      lastProgressTime.removeValue(forKey: taskId)
       persistTasksLocked()
 
-      taskDidEndLocked(taskId: taskId, completed: true)
+      taskDidEndLocked(taskId: taskId, outcome: .completed, tracked: taskInfo.metadata != nil)
     } catch {
       backgroundDownloaderLog.error(
         "Task \(taskId) file operation failed: \(error.localizedDescription, privacy: .public)"
       )
-      finishLiveActivity(taskId: taskId, state: .failed)
 
       var payload: [String: Any] = [
         "taskId": taskId,
@@ -490,24 +588,27 @@ public class BackgroundDownloaderModule: Module {
       sendEvent("onDownloadError", payload)
 
       downloadTasks.removeValue(forKey: taskId)
-      lastProgressTime.removeValue(forKey: taskId)
       persistTasksLocked()
 
-      taskDidEndLocked(taskId: taskId, completed: false)
+      taskDidEndLocked(taskId: taskId, outcome: .failed, tracked: taskInfo.metadata != nil)
     }
   }
 
   private func handleErrorLocked(taskId: Int, error: Error) {
-    let isCancelled = (error as NSError).code == NSURLErrorCancelled
+    let nsError = error as NSError
+    let isCancelled = nsError.code == NSURLErrorCancelled
     let itemId = downloadTasks[taskId]?.metadata?.itemId
 
     if isCancelled {
-      backgroundDownloaderLog.notice("Task \(taskId) cancelled")
-      // JS usually dismissed the activity already; this covers cancels from elsewhere.
-      cancelLiveActivity(taskId: taskId)
+      // A force quit cancels every task; this arrives at the next launch. JS finds the record without a
+      // task or a file and queues it again (`useDownloadReconciliation`), with fresh headers.
+      let forceQuit =
+        (nsError.userInfo[NSURLErrorBackgroundTaskCancelledReasonKey] as? Int)
+        == NSURLErrorCancelledReasonUserForceQuitApplication
+      backgroundDownloaderLog.notice(
+        "Task \(taskId) cancelled\(forceQuit ? " by a force quit" : "", privacy: .public)"
+      )
     } else {
-      finishLiveActivity(taskId: taskId, state: .failed)
-
       var payload: [String: Any] = [
         "taskId": taskId,
         "error": error.localizedDescription
@@ -518,37 +619,134 @@ public class BackgroundDownloaderModule: Module {
       sendEvent("onDownloadError", payload)
     }
 
-    downloadTasks.removeValue(forKey: taskId)
-    lastProgressTime.removeValue(forKey: taskId)
+    let info = downloadTasks.removeValue(forKey: taskId)
     persistTasksLocked()
 
-    taskDidEndLocked(taskId: taskId, completed: false)
-  }
-
-  /// After every completion, failure or cancel: the activity moves on to the next download, and the
-  /// keeper ends once the session has drained.
-  private func taskDidEndLocked(taskId: Int, completed: Bool) {
-    if completed, let entry = keeperProgress[taskId] {
-      keeperProgress[taskId] = (entry.total, entry.total)
-    } else {
-      keeperProgress.removeValue(forKey: taskId)
+    // A task cancelled from here was settled when it was cancelled.
+    if info != nil || !isCancelled {
+      taskDidEndLocked(
+        taskId: taskId,
+        outcome: isCancelled ? .cancelled : .failed,
+        tracked: info?.metadata != nil
+      )
     }
-    activityCountDidChangeLocked()
-    followOldestTaskLocked()
-    finishContinuedProcessingIfIdleLocked()
   }
 
-  /// The download the activity and the pill show: the oldest that has sent bytes, else the oldest. With
-  /// one connection per host that is the one transferring, whatever order the session takes them in.
-  private func followOldestTaskLocked() {
-    let transferring = downloadTasks.filter { lastProgressTime[$0.key] != nil }
-    let candidates = transferring.isEmpty ? downloadTasks : transferring
-    guard let oldest = candidates.min(by: { $0.value.createdAt < $1.value.createdAt }) else {
+  /// After every completion, failure or cancel: a transcode slot may be free, and the activity and the
+  /// pill recount, ending once the batch has drained.
+  private func taskDidEndLocked(taskId: Int, outcome: TaskOutcome, tracked: Bool) {
+    lastProgressTime.removeValue(forKey: taskId)
+    sendingTasks.remove(taskId)
+    if outcome == .completed, let entry = batchProgress[taskId] {
+      let size = max(entry.total, entry.written)
+      batchProgress[taskId] = (size, size)
+    } else {
+      batchProgress.removeValue(forKey: taskId)
+    }
+    if tracked {
+      switch outcome {
+      case .completed: batchCompleted += 1
+      case .failed: batchFailed += 1
+      case .cancelled: break
+      }
+    }
+    startPendingTranscodesLocked()
+    publishBatchLocked(force: true)
+  }
+
+  /// The downloads the activity and the pill cover: those with metadata (music downloads have none), in the
+  /// session or waiting for a transcode slot. Nil once there are none.
+  private func batchSnapshotLocked() -> DownloadBatchSnapshot? {
+    let tracked = downloadTasks.compactMap { id, info in
+      info.metadata.map { (id: id, metadata: $0, createdAt: info.createdAt) }
+    }
+    let waitingMetadata = pendingTranscodes.compactMap(\.metadata)
+    guard !tracked.isEmpty || !waitingMetadata.isEmpty else { return nil }
+
+    var done: Int64 = 0
+    var total: Int64 = 0
+    for entry in batchProgress.values {
+      done += entry.written
+      total += max(entry.total, entry.written)
+    }
+    for task in tracked where batchProgress[task.id] == nil {
+      total += task.metadata.estimatedTotalBytes
+    }
+    for metadata in waitingMetadata {
+      total += metadata.estimatedTotalBytes
+    }
+
+    let sending = tracked.filter { sendingTasks.contains($0.id) }
+    let downloading = sending.count
+    let queued = tracked.count - downloading + waitingMetadata.count
+    // Shown: the oldest sending download, else the oldest in the session, else the first waiting.
+    let shown =
+      (sending.isEmpty ? tracked : sending).min(by: { $0.createdAt < $1.createdAt })?.metadata
+      ?? waitingMetadata[0]
+    return DownloadBatchSnapshot(
+      metadata: shown,
+      title: shown.title,
+      subtitle: batchSubtitle(shown: shown, downloading: downloading, queued: queued),
+      bytesDone: done,
+      bytesTotal: total,
+      downloading: downloading,
+      queued: queued
+    )
+  }
+
+  /// One download: its own subtitle. Several: the counts, as "3 downloading · 2 queued".
+  private func batchSubtitle(
+    shown: DownloadActivityMetadata,
+    downloading: Int,
+    queued: Int
+  ) -> String {
+    guard downloading + queued > 1 else { return shown.subtitle }
+    // JS resolves these with a `{count}` placeholder (the plural form for several).
+    func counted(_ key: String, _ count: Int, _ fallback: String) -> String {
+      (shown.labels[key] ?? fallback).replacingOccurrences(of: "{count}", with: String(count))
+    }
+    var parts: [String] = []
+    if downloading > 0 {
+      parts.append(counted("downloading_count", downloading, "{count} downloading"))
+    }
+    if queued > 0 {
+      parts.append(counted("queued_count", queued, "{count} queued"))
+    }
+    return parts.joined(separator: " · ")
+  }
+
+  /// Pushes the batch to the Live Activity and the continued-processing pill, or ends both once it has
+  /// drained. `force` for a change in what they show; progress alone is rate-limited downstream.
+  private func publishBatchLocked(force: Bool) {
+    guard let snapshot = batchSnapshotLocked() else {
+      let finalState: DownloadActivityState? =
+        batchCompleted > 0 ? .completed : batchFailed > 0 ? .failed : nil
+      batchProgress.removeAll()
+      batchCompleted = 0
+      batchFailed = 0
+      finishBatchLiveActivity(state: finalState)
+      #if os(iOS) && compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+          DownloadContinuedProcessingKeeper.shared.finish()
+        }
+      #endif
       return
     }
-    // Rebinds only when it changed; the controller ignores a start for the task it shows.
-    startLiveActivity(taskId: oldest.key, metadata: oldest.value.metadata)
-    startContinuedProcessingLocked(metadata: oldest.value.metadata)
+    showBatchLiveActivity(snapshot, force: force)
+    #if os(iOS) && compiler(>=6.2)
+      guard #available(iOS 26.0, *), downloadActivityUIEnabled else { return }
+      if force {
+        // Titled as a status, not the card's title: the pill reads as the task control, the card as the content.
+        DownloadContinuedProcessingKeeper.shared.ensureRunning(
+          title: snapshot.metadata.labels["downloading"] ?? "Downloading",
+          subtitle: snapshot.downloading + snapshot.queued > 1 ? snapshot.subtitle : snapshot.title
+        )
+      }
+      DownloadContinuedProcessingKeeper.shared.updateProgress(
+        completedBytes: snapshot.bytesDone,
+        totalBytes: snapshot.bytesTotal
+      )
+    #endif
   }
 
   static func setBackgroundCompletionHandler(_ handler: @escaping () -> Void) {
@@ -557,45 +755,18 @@ public class BackgroundDownloaderModule: Module {
 
   // Wrapped so the module needs no availability checks; compiled away on tvOS. The controller never blocks.
 
-  /// Pushes how many downloads wait behind the one shown, so delegate callbacks never read the tasks.
-  private func activityCountDidChangeLocked() {
+  private func showBatchLiveActivity(_ snapshot: DownloadBatchSnapshot, force: Bool) {
     #if os(iOS)
       guard #available(iOS 16.2, *) else { return }
-      DownloadLiveActivityController.shared.setQueuedCount(max(downloadTasks.count - 1, 0))
+      DownloadLiveActivityController.shared.show(snapshot, force: force)
     #endif
   }
 
-  /// The activity is the main download UI everywhere; on iOS 26+ the mandatory continued-processing pill
-  /// shows beside it, and when the keeper expires the card stays, falling back to the timer projection.
-  private func startLiveActivity(taskId: Int, metadata: DownloadActivityMetadata?) {
-    #if os(iOS)
-      guard #available(iOS 16.2, *), let metadata else { return }
-      DownloadLiveActivityController.shared.start(taskId: taskId, metadata: metadata)
-    #endif
-  }
-
-  private func updateLiveActivity(taskId: Int, bytesWritten: Int64, totalBytes: Int64) {
+  /// `nil`: every download was cancelled, so the activity goes at once.
+  private func finishBatchLiveActivity(state: DownloadActivityState?) {
     #if os(iOS)
       guard #available(iOS 16.2, *) else { return }
-      DownloadLiveActivityController.shared.update(
-        taskId: taskId,
-        bytesWritten: bytesWritten,
-        totalBytes: totalBytes
-      )
-    #endif
-  }
-
-  private func finishLiveActivity(taskId: Int, state: DownloadActivityState) {
-    #if os(iOS)
-      guard #available(iOS 16.2, *) else { return }
-      DownloadLiveActivityController.shared.finish(taskId: taskId, state: state)
-    #endif
-  }
-
-  private func cancelLiveActivity(taskId: Int) {
-    #if os(iOS)
-      guard #available(iOS 16.2, *) else { return }
-      DownloadLiveActivityController.shared.cancel(taskId: taskId)
+      DownloadLiveActivityController.shared.finish(state: state)
     #endif
   }
 
@@ -606,61 +777,13 @@ public class BackgroundDownloaderModule: Module {
     #endif
   }
 
-  // Keeps the process running during downloads so the activity shows measured percent (iOS 26 toolchains).
-
-  private func startContinuedProcessingLocked(metadata: DownloadActivityMetadata?) {
-    #if os(iOS) && compiler(>=6.2)
-      guard #available(iOS 26.0, *), downloadActivityUIEnabled else { return }
-      // Titled as a status, not the card's title: the pill reads as the task control, the card as the content.
-      DownloadContinuedProcessingKeeper.shared.ensureRunning(
-        title: metadata?.labels["downloading"] ?? "Downloading",
-        subtitle: metadata?.title ?? ""
-      )
-    #endif
-  }
-
-  private func updateContinuedProcessingLocked(
-    taskId: Int,
-    bytesWritten: Int64,
-    totalBytes: Int64
-  ) {
-    #if os(iOS) && compiler(>=6.2)
-      guard #available(iOS 26.0, *) else { return }
-      let estimate = { (id: Int) in self.downloadTasks[id]?.metadata?.estimatedTotalBytes ?? 0 }
-      keeperProgress[taskId] = (bytesWritten, totalBytes > 0 ? totalBytes : estimate(taskId))
-      // One bar over every download: finished ones count in full, waiting ones by their estimate.
-      var completed: Int64 = 0
-      var total: Int64 = 0
-      for entry in keeperProgress.values {
-        completed += entry.written
-        total += entry.total
-      }
-      for id in downloadTasks.keys where keeperProgress[id] == nil {
-        total += estimate(id)
-      }
-      DownloadContinuedProcessingKeeper.shared.updateProgress(
-        completedBytes: completed,
-        totalBytes: total
-      )
-    #endif
-  }
-
-  private func finishContinuedProcessingIfIdleLocked() {
-    guard downloadTasks.isEmpty else { return }
-    keeperProgress.removeAll()
-    #if os(iOS) && compiler(>=6.2)
-      guard #available(iOS 26.0, *) else { return }
-      DownloadContinuedProcessingKeeper.shared.finish()
-    #endif
-  }
-
-  /// Reconnects a previous process's activities to restored tasks and clears the rest. Keyed on the persisted
-  /// store, not `getAllTasks`, so a transfer that finished while the app was dead keeps its activity.
+  /// Keeps an activity a previous process left for restored downloads and ends the rest.
   private func reconcileLiveActivitiesLocked() {
     #if os(iOS)
       guard #available(iOS 16.2, *) else { return }
       DownloadLiveActivityController.shared.reconcile(
-        persistedTasks: downloadTasks.compactMapValues(\.metadata)
+        hasDownloads: downloadTasks.values.contains { $0.metadata != nil }
+          || pendingTranscodes.contains { $0.metadata != nil }
       )
     #endif
   }

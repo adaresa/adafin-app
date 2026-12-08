@@ -70,6 +70,7 @@ const BackgroundDownloader = {
     BackgroundDownloaderModule.cancelDownload(taskId);
   },
 
+  /** Cancels the download of this URL, waiting or (iOS) already a task. */
   cancelQueuedDownload(url: string): void {
     BackgroundDownloaderModule.cancelQueuedDownload(url);
   },

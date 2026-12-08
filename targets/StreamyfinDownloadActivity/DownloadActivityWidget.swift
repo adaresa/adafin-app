@@ -4,7 +4,7 @@ import WidgetKit
 
 private let brandTint = Color(red: 0.576, green: 0.200, blue: 0.918)  // #9333EA
 
-/// Live Activity for the active download. Text needs no translation: byte counts are formatted for the
+/// Live Activity for the downloads: one card for all of them, with the bytes summed. Text needs no translation: byte counts are formatted for the
 /// locale and the state label comes from JS. No time remaining: an ETA from a spiky speed average jumped
 /// around, while a measured percentage only moves forward.
 struct DownloadActivityWidget: Widget {
@@ -149,12 +149,6 @@ private struct TrailingStatus: View {
         .monospacedDigit()
         .contentTransition(.numericText())
         .foregroundStyle(isProgressStale(context) ? .secondary : .primary)
-      if context.state.queuedCount > 0 {
-        Text("+\(context.state.queuedCount)")
-          .font(.caption2)
-          .contentTransition(.numericText())
-          .foregroundStyle(.secondary)
-      }
     }
   }
 }
@@ -245,11 +239,9 @@ private func percentText(for context: ActivityViewContext<DownloadActivityAttrib
   "\(Int((displayProgress(for: context) * 100).rounded()))%"
 }
 
+/// With several downloads the module already wrote the counts here ("3 downloading · 2 queued").
 private func subtitleText(for context: ActivityViewContext<DownloadActivityAttributes>) -> String {
-  let subtitle = context.state.subtitle
-  guard context.state.queuedCount > 0, context.state.state == .downloading else { return subtitle }
-  let queued = "+\(context.state.queuedCount)"
-  return subtitle.isEmpty ? queued : "\(subtitle) · \(queued)"
+  context.state.subtitle
 }
 
 private func transferredText(for context: ActivityViewContext<DownloadActivityAttributes>) -> String

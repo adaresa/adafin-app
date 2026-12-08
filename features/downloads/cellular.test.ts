@@ -1,5 +1,11 @@
 import type { NetInfoState } from "@react-native-community/netinfo";
-import { parkReason, planNetwork, videoRule, wifiSettled } from "./cellular";
+import {
+  mismatchedRule,
+  parkReason,
+  planNetwork,
+  videoRule,
+  wifiSettled,
+} from "./cellular";
 
 const wifi = { type: "wifi", isConnected: true, details: {} } as NetInfoState;
 const cellular = {
@@ -55,14 +61,12 @@ describe("the network plan", () => {
     active: ["A", "B"],
     parked: [] as { itemId: string; reason: "user" | "all" | "wifi" }[],
     cellularChanged: false,
-    metered: false,
   };
 
   test("on cellular without the native rule, every active download comes off for Wi-Fi", () => {
     const plan = planNetwork({
       ...base,
       rule: { pausedAll: false, wifiHold: true },
-      metered: true,
     });
     expect(plan.park).toEqual({ itemIds: ["A", "B"], reason: "wifi" });
     expect(plan.resume).toEqual([]);
@@ -73,9 +77,12 @@ describe("the network plan", () => {
       ...base,
       nativeRule: true,
       rule: { pausedAll: false, wifiHold: true },
-      metered: true,
     });
-    expect(plan).toEqual({ park: undefined, resume: [], restart: [] });
+    expect(plan).toEqual({
+      park: undefined,
+      resume: [],
+      restartMismatched: false,
+    });
   });
 
   test("back on Wi-Fi, what the rule or Pause all parked comes back; a user's pause stays", () => {
@@ -105,36 +112,39 @@ describe("the network plan", () => {
 
   // A task keeps the rule it began with: turning cellular on while one waits
   // on cellular has to begin it again, or it waits for Wi-Fi regardless.
-  test("with the native rule, a changed setting on a metered network restarts the running tasks", () => {
-    const plan = planNetwork({
-      ...base,
-      nativeRule: true,
-      rule: { pausedAll: false, wifiHold: false },
-      cellularChanged: true,
-      metered: true,
-    });
-    expect(plan.restart).toEqual(["A", "B"]);
-    // On Wi-Fi the old rule changes nothing for the one transferring, but the
-    // ones still waiting in the session would carry it off Wi-Fi.
+  test("with the native rule, a changed setting restarts the tasks whose rule no longer matches", () => {
     expect(
       planNetwork({
         ...base,
         nativeRule: true,
         rule: { pausedAll: false, wifiHold: false },
         cellularChanged: true,
-        metered: false,
-        waiting: ["B"],
-      }).restart,
-    ).toEqual(["B"]);
+      }).restartMismatched,
+    ).toBe(true);
     // Nothing to restart for the JS guard: it parks and resumes instead.
     expect(
       planNetwork({
         ...base,
         rule: { pausedAll: false, wifiHold: false },
         cellularChanged: true,
-        metered: true,
-      }).restart,
-    ).toEqual([]);
+      }).restartMismatched,
+    ).toBe(false);
+  });
+
+  // On Wi-Fi a task with bytes still carries its old rule onto cellular when
+  // Wi-Fi goes, so bytes received don't spare it.
+  test("the tasks to restart are those created with the other rule, bytes or not", () => {
+    const tasks = [
+      { taskId: 1, url: "a", itemId: "A", allowsCellular: true },
+      { taskId: 2, url: "b", itemId: "B", allowsCellular: false },
+      // Waiting for a transcode slot: it takes the rule when it begins.
+      { taskId: -1, url: "c", itemId: "C", state: "queued" as const },
+      // Music, and a task from a build that kept no rule.
+      { taskId: 3, url: "d", allowsCellular: true },
+      { taskId: 4, url: "e", itemId: "E" },
+    ];
+    expect(mismatchedRule(tasks, false)).toEqual(["A"]);
+    expect(mismatchedRule(tasks, true)).toEqual(["B"]);
   });
 });
 
@@ -154,10 +164,13 @@ describe("a metered flicker", () => {
       active: ["A"],
       parked: [{ itemId: "W", reason: "wifi" }],
       cellularChanged: false,
-      metered: true,
       wifiSettled: false,
     });
-    expect(plan).toEqual({ park: undefined, resume: [], restart: [] });
+    expect(plan).toEqual({
+      park: undefined,
+      resume: [],
+      restartMismatched: false,
+    });
   });
 
   test("Pause all is not delayed", () => {
@@ -167,7 +180,6 @@ describe("a metered flicker", () => {
       active: ["A"],
       parked: [],
       cellularChanged: false,
-      metered: true,
       wifiSettled: false,
     });
     expect(plan.park).toEqual({ itemIds: ["A"], reason: "all" });

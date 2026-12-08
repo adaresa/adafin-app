@@ -1,12 +1,13 @@
 /**
  * The "Download on cellular" rule for video (chapters keep it in
  * `downloadBlocker`). iOS sets it on each URLSession task, which keeps the rule
- * it began with, so a setting change restarts tasks. Elsewhere a JS
- * guard parks video on a metered network. Pure decisions;
+ * it began with, so a setting change restarts the tasks whose rule no longer
+ * matches. Elsewhere a JS guard parks video on a metered network. Pure decisions;
  * `useDownloadsHubLifecycle` applies them.
  */
 import type { NetInfoState } from "@react-native-community/netinfo";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
+import type { ActiveDownload } from "@/modules";
 import type { ParkReason, VideoRule } from "./model";
 
 export interface RuleInputs {
@@ -37,8 +38,11 @@ export const parkReason = (
 export interface NetworkPlan {
   park: { itemIds: string[]; reason: ParkReason } | undefined;
   resume: string[];
-  /** Running downloads to begin again so they take a changed rule (native). */
-  restart: string[];
+  /**
+   * Begin again the native tasks whose rule no longer matches the setting
+   * (`mismatchedRule`): a task keeps the rule it was created with.
+   */
+  restartMismatched: boolean;
 }
 
 /**
@@ -49,32 +53,27 @@ export const planNetwork = ({
   rule,
   nativeRule,
   active,
-  waiting = [],
   parked,
   cellularChanged,
-  metered,
   wifiSettled = true,
 }: {
   rule: VideoRule;
   nativeRule: boolean;
   active: readonly string[];
-  /** The active ones that have not sent a byte, so restart for free. */
-  waiting?: readonly string[];
   parked: readonly { itemId: string; reason: ParkReason }[];
   cellularChanged: boolean;
-  metered: boolean;
   /** Until the metered spell lasts, the plan neither parks nor puts back. */
   wifiSettled?: boolean;
 }): NetworkPlan => {
   const reason = parkReason(rule, nativeRule);
   if (reason === "wifi" && !wifiSettled) {
-    return { park: undefined, resume: [], restart: [] };
+    return { park: undefined, resume: [], restartMismatched: false };
   }
   if (reason) {
     return {
       park: active.length > 0 ? { itemIds: [...active], reason } : undefined,
       resume: [],
-      restart: [],
+      restartMismatched: false,
     };
   }
   return {
@@ -82,13 +81,25 @@ export const planNetwork = ({
     resume: parked
       .filter((entry) => entry.reason !== "user")
       .map((entry) => entry.itemId),
-    // On Wi-Fi the old rule makes no difference to a running task, but iOS
-    // holds every queued download as a task too, and those would leave Wi-Fi
-    // with it: they cost nothing to begin again.
-    restart:
-      nativeRule && cellularChanged ? [...(metered ? active : waiting)] : [],
+    // Every one, even with bytes: on Wi-Fi now, a task that keeps the old rule
+    // would still move to cellular when Wi-Fi goes.
+    restartMismatched: nativeRule && cellularChanged,
   };
 };
+
+/** The items whose native task was created with another cellular rule. */
+export const mismatchedRule = (
+  tasks: readonly ActiveDownload[],
+  allowCellular: boolean,
+): string[] =>
+  tasks.flatMap((task) =>
+    task.itemId &&
+    task.taskId !== -1 &&
+    task.allowsCellular !== undefined &&
+    task.allowsCellular !== allowCellular
+      ? [task.itemId]
+      : [],
+  );
 
 /**
  * NetInfo can report Wi-Fi as metered for a moment, and parking restarts a

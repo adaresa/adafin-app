@@ -55,10 +55,10 @@ import {
 } from "./model";
 import {
   cellularLabel,
+  downloadingCaption,
   jobLabel,
   queueRowText,
   rateText,
-  speedText,
   storageText,
   titleCard,
 } from "./presentation";
@@ -210,9 +210,27 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   );
 }
 
-/** Survives a grouped row's key changing as its downloads finish. */
+/**
+ * Survives a grouped row's key changing as its downloads finish; per state,
+ * so a series' running, queued and paused rows open on their own.
+ */
 const groupKey = (row: QueueRow) =>
-  `${row.jobs[0].engine}:${row.jobs[0].titleId}`;
+  `${row.jobs[0].engine}:${row.jobs[0].titleId}:${row.jobs[0].state}`;
+
+/** A grouped row's speed is its downloads' together. */
+const rowRate = (
+  row: QueueRow,
+  rates: ReadonlyMap<string, JobRate>,
+): JobRate | undefined => {
+  if (row.jobs.length === 1) return rates.get(row.jobs[0].key);
+  const speeds = row.jobs.flatMap((job) => {
+    const rate = rates.get(job.key);
+    return rate ? [rate.speed] : [];
+  });
+  return speeds.length > 0
+    ? { speed: speeds.reduce((sum, speed) => sum + speed, 0) }
+    : undefined;
+};
 
 function QueueRowView({
   row,
@@ -263,8 +281,8 @@ function QueueRowView({
           ? {
               expanded,
               onToggle,
-              showHint: t("adafin.hub.hint_show_queued"),
-              hideHint: t("adafin.hub.hint_hide_queued"),
+              showHint: t("adafin.hub.hint_show_group"),
+              hideHint: t("adafin.hub.hint_hide_group"),
               items: row.jobs.map((job) => ({
                 key: job.key,
                 label: jobLabel(t, job),
@@ -510,11 +528,7 @@ export function DownloadsScreen() {
               <SectionHeader
                 title={t("adafin.hub.downloading")}
                 count={String(hub.jobs.length)}
-                caption={
-                  rates.total !== undefined
-                    ? speedText(t, rates.total)
-                    : undefined
-                }
+                caption={downloadingCaption(t, hub.jobs, rates.total)}
                 actionLabel={
                   allPaused
                     ? t("adafin.downloads.resume_all")
@@ -532,7 +546,7 @@ export function DownloadsScreen() {
                   row={row}
                   hub={hub}
                   images={images}
-                  rate={rates.rates.get(row.jobs[0].key)}
+                  rate={rowRate(row, rates.rates)}
                   onMenu={openRowMenu}
                   expanded={expandedGroups.has(groupKey(row))}
                   onToggle={() => toggleGroup(groupKey(row))}

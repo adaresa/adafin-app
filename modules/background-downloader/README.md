@@ -5,11 +5,14 @@ Native module that downloads large files in the background, used by the video do
 
 - **iOS**: a background `URLSession` with the identifier `<bundleId>.backgrounddownloader`, so a
   transfer continues after the app is suspended or the JS runtime is gone. The task list is
-  persisted and restored when the module loads. There is no queue of its own: a task begun while
-  the app is in the background is discretionary and rate-limited by iOS, so on cellular the next
-  download would wait until the app is opened. Every download becomes a session task when it is
-  queued, and one connection per host runs them in turn (HTTP/2 or 3 may run several at once).
-  With metadata, a Live Activity shows progress, following the oldest download that is sending.
+  persisted and restored when the module loads. A task begun while the app is in the background is
+  discretionary and rate-limited by iOS (on cellular it can wait until the app is opened), so an
+  original-file download becomes a session task the moment it is queued, from the foreground, and
+  the session runs them side by side. Server transcodes (`metadata.transcoded`) each cost the
+  server an ffmpeg process: two run at once, the rest wait in a small persisted native queue and
+  begin as slots free up, possibly deferred by iOS when that happens in the background. With
+  metadata, one Live Activity sums every download ("3 downloading · 1.2 of 4.8 GB"); music
+  downloads have none and stay out of it.
 - **Android**: `OkHttpDownloadManager` runs the transfers inside `DownloadService`, a foreground
   service with a progress notification and a wake lock. Queued downloads wait in a native queue
   and run one at a time; the service keeps the process, and so the queue, running.
@@ -25,20 +28,23 @@ Import it as `import { BackgroundDownloader } from "@/modules"`. The types are i
 - `startDownload(url, destinationPath?, metadata?, headers?): Promise<number>` starts a transfer
   now and resolves to its task id.
 - `enqueueDownload(url, destinationPath?, metadata?, headers?): Promise<number>` adds it to the
-  queue; resolves to the task id if it started at once, `-1` if it is waiting (Android only: on
-  iOS it is always a task).
+  queue; resolves to the task id if it started at once, `-1` if it is waiting (Android's queue,
+  or an iOS transcode waiting for a slot); `onDownloadStarted` follows when it begins.
   - `metadata` (`DownloadActivityMetadata`): `itemId` is echoed on every event so JS can match
     them; the rest (title, subtitle, poster, estimated size, translated labels) feeds the iOS
     Live Activity.
   - `headers`: extra request headers, such as a proxy's. They are not persisted natively, so a
     queued download that outlives the process has to be restarted from the app.
-- `cancelDownload(taskId)`, `cancelQueuedDownload(url)` (Android; nothing waits natively on iOS),
-  `cancelAllDownloads()` (also clears the queue).
+- `cancelDownload(taskId)`; `cancelQueuedDownload(url)`, which on iOS also cancels a running task
+  of that URL (JS may cancel before it knows the task id); `cancelAllDownloads()` (also clears
+  the queue).
 - `getActiveDownloads(): Promise<ActiveDownload[]>`: running and queued entries (`taskId` is `-1`
-  for a queued one, which only Android has).
+  for a queued one). On iOS a running one carries the cellular rule it was created with
+  (`allowsCellular`), and a task the system cancelled (a force quit cancels them all) is left
+  out, so JS queues that download again.
 - `setAllowsCellularAccess(allowed): boolean` (iOS): applies the "Download on cellular" rule to
-  downloads begun from then on. Returns `false` where native cannot hold the rule, and the caller
-  enforces it instead.
+  downloads begun from then on; a task keeps its rule, so JS restarts the ones that no longer
+  match. Returns `false` where native cannot hold the rule, and the caller enforces it instead.
 - `setLiveActivityEnabled(enabled)` and `getLiveActivityDirectory()` (iOS): toggle the Live
   Activity, and the App Group directory its posters go in.
 - `addStartedListener`, `addProgressListener`, `addCompleteListener`, `addErrorListener`: each

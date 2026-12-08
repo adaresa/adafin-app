@@ -139,6 +139,18 @@ describe("parking a video download", () => {
     expect(mockDownloader.cancelDownload).toHaveBeenCalledWith(12);
   });
 
+  // No task id yet (a transcode waiting for a slot, or one native began
+  // before JS heard): native cancels it by URL, so no orphan task is left to
+  // download beside the resumed one.
+  test("cancels by URL a download whose task id it does not know", () => {
+    savePendingDownload(record({ status: "queued", taskId: undefined }));
+    parkVideo("item-1", "user");
+    expect(mockDownloader.cancelDownload).not.toHaveBeenCalled();
+    expect(mockDownloader.cancelQueuedDownload).toHaveBeenCalledWith(
+      record().inputUrl,
+    );
+  });
+
   test("a start still writing its assets has nothing to park", () => {
     savePendingDownload(record({ itemId: "other" }));
     expect(parkVideo("missing", "user")).toBe(false);

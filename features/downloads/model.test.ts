@@ -9,6 +9,7 @@ import {
   queueRows,
   storageUse,
   storedTitles,
+  sumBytes,
   type VideoRule,
   videoJob,
   videoJobs,
@@ -349,31 +350,55 @@ describe("the queue", () => {
     ]);
   });
 
-  // iOS hands every download to its session when it is queued, so each has a
-  // task and says "downloading", while the session runs them one at a time.
-  test("an iOS download the session has not started yet waits as queued", () => {
+  // iOS hands downloads to its session as they are queued and runs several at
+  // once; each has a task and says "downloading" before it receives bytes.
+  test("iOS downloads receiving bytes show as downloading together; the rest wait", () => {
     const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 9, 0, n));
-    const started = (bytes: number | undefined) =>
-      [6, 7, 8].map((n) =>
+    const started = (bytes: Record<number, number>) =>
+      [6, 7, 8, 9].map((n) =>
         job(episode(`E${n}`, { IndexNumber: n }), "downloading", {
           timestamp: at(n),
-          bytesDownloaded: n === 7 ? bytes : undefined,
+          bytesDownloaded: bytes[n],
         }),
       );
     const states = (processes: JobStatus[]) =>
       videoJobs(processes, [], [], OPEN).map((j) => `${j.unitId}:${j.state}`);
-    // Bytes show which one is transferring, whatever order the session took.
-    expect(states(started(900))).toEqual([
-      "E6:queued",
-      "E7:downloading",
-      "E8:queued",
-    ]);
-    // Before any bytes, the oldest is the one starting.
-    expect(states(started(undefined))).toEqual([
+    expect(states(started({ 6: 100, 8: 900 }))).toEqual([
       "E6:downloading",
       "E7:queued",
-      "E8:queued",
+      "E8:downloading",
+      "E9:queued",
     ]);
+    // Before any bytes arrive, all of them are starting.
+    expect(states(started({}))).toEqual([
+      "E6:downloading",
+      "E7:downloading",
+      "E8:downloading",
+      "E9:downloading",
+    ]);
+  });
+
+  test("a series' running episodes share one row, its queued ones another", () => {
+    const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 9, 0, n));
+    const jobs = videoJobs(
+      [1, 2, 3, 4, 5].map((n) =>
+        job(episode(`E${n}`, { IndexNumber: n }), "downloading", {
+          timestamp: at(n),
+          bytesDownloaded: n <= 3 ? n * 100 : undefined,
+        }),
+      ),
+      [],
+      [],
+      OPEN,
+    );
+    const rows = queueRows(jobs);
+    expect(
+      rows.map((r) => r.jobs.map((j) => `${j.unitId}:${j.state}`)),
+    ).toEqual([
+      ["E1:downloading", "E2:downloading", "E3:downloading"],
+      ["E4:queued", "E5:queued"],
+    ]);
+    expect(sumBytes(rows[0].jobs)).toEqual({ done: 600 });
   });
 
   test("done jobs are not pending", () => {

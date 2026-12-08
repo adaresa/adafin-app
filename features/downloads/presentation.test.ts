@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { HubJob, QueueRow, StoredTitle } from "./model";
 import {
+  downloadingCaption,
   jobLabel,
   queueRowText,
   rateText,
@@ -174,6 +175,40 @@ describe("a series' queued episodes in one row", () => {
     expect(jobLabel(t, episode(7))).toBe(
       'adafin.media.episode_position {"season":2,"episode":7} · Part 7',
     );
+  });
+  const GB = 1024 ** 3;
+  const running = (n: number, done: number): HubJob => ({
+    ...episode(n),
+    state: "downloading",
+    progress: done / (2 * GB),
+    bytes: { done, total: 2 * GB },
+  });
+
+  test("running episodes share a row: their count, bytes and progress together", () => {
+    const text = queueRowText(t, row(running(1, GB), running(2, GB / 2)));
+    expect(text.detail).toBe(
+      'adafin.media.episodes_range {"season":2,"first":1,"last":2}',
+    );
+    expect(text.meta).toBe(
+      'adafin.hub.downloading_count {"count":2} · adafin.hub.bytes_progress {"done":"1.5 GB","total":"4.0 GB"}',
+    );
+    expect(text.progress).toBeCloseTo(0.375);
+    // Its list gives each one's percent.
+    expect(jobLabel(t, running(1, GB))).toBe(
+      'adafin.media.episode_position {"season":2,"episode":1} · Part 1 · 50%',
+    );
+  });
+
+  test("the Downloading header sums the running downloads' bytes with the speed", () => {
+    const jobs = [running(1, GB), running(2, GB / 2), episode(3)];
+    expect(downloadingCaption(t, jobs, 3 * 1024 ** 2)).toBe(
+      'adafin.hub.bytes_progress {"done":"1.5 GB","total":"4.0 GB"} · adafin.hub.speed {"size":"3.0 MB"}',
+    );
+    // One download: the speed alone, as its row has the bytes.
+    expect(downloadingCaption(t, [running(1, GB)], 1024)).toBe(
+      'adafin.hub.speed {"size":"1 KB"}',
+    );
+    expect(downloadingCaption(t, [episode(3)], undefined)).toBeUndefined();
   });
 });
 

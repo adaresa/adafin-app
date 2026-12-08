@@ -11,13 +11,19 @@ import {
   WIFI_GUARD_SETTLE_MS,
 } from "@/constants/DownloadsHub";
 import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
-import { BackgroundDownloader } from "@/modules";
+import { type ActiveDownload, BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { getAllDownloadedItems } from "@/providers/Downloads/database";
 import { getPendingDownload } from "@/providers/Downloads/pendingDownloads";
+import { writeErrorLog } from "@/utils/log";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
-import { planNetwork, videoRule, wifiSettled } from "./cellular";
+import {
+  mismatchedRule,
+  planNetwork,
+  videoRule,
+  wifiSettled,
+} from "./cellular";
 import { failedVideos } from "./failedVideos";
 import type { ParkReason, VideoRule } from "./model";
 import {
@@ -132,19 +138,15 @@ export const useDownloadsHubLifecycle = () => {
         meteredSince + WIFI_GUARD_SETTLE_MS - now + 50,
       );
     }
-    const activeJobs = store
-      .get(processesAtom)
-      .filter((job) => isActive(job.status));
     const plan = planNetwork({
       rule,
       nativeRule,
-      active: activeJobs.map((job) => job.id),
-      waiting: activeJobs
-        .filter((job) => (job.bytesDownloaded ?? 0) === 0)
+      active: store
+        .get(processesAtom)
+        .filter((job) => isActive(job.status))
         .map((job) => job.id),
       parked: parkedStore.list(),
       cellularChanged,
-      metered,
       wifiSettled: settled,
     });
     if (plan.park) {
@@ -170,8 +172,15 @@ export const useDownloadsHubLifecycle = () => {
     }
     void (async () => {
       for (const itemId of plan.resume) await resumeVideo(itemId);
+      if (!plan.restartMismatched) return;
       // Restarted so the task takes the changed rule.
-      for (const itemId of plan.restart) {
+      let tasks: ActiveDownload[] = [];
+      try {
+        tasks = await BackgroundDownloader.getActiveDownloads();
+      } catch (error) {
+        writeErrorLog("Querying native downloads failed", error);
+      }
+      for (const itemId of mismatchedRule(tasks, settings.allowCellular)) {
         if (parkVideo(itemId, "wifi")) await resumeVideo(itemId);
       }
     })();

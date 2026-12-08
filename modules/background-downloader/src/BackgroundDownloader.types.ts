@@ -35,6 +35,8 @@ export interface ActiveDownload {
   itemId?: string;
   destinationPath?: string;
   state?: "running" | "queued";
+  /** iOS, a running task: the cellular rule it was created with, which it keeps. */
+  allowsCellular?: boolean;
 }
 
 /**
@@ -47,10 +49,18 @@ export interface DownloadActivityMetadata {
   subtitle: string;
   /** In `getLiveActivityDirectory()`. */
   posterFileName?: string;
-  /** For a transcode, which sends no Content-Length. */
+  /** The expected size: a transcode sends no Content-Length, and a waiting download none yet. */
   estimatedTotalBytes?: number;
-  /** Keyed by state: `downloading` | `completed` | `failed` | `queued`. */
+  /**
+   * Keyed by state: `downloading` | `completed` | `failed` | `queued`; and
+   * `downloading_count` | `queued_count`, with a `{count}` for native to fill.
+   */
   labels: Record<string, string>;
+  /**
+   * A server transcode: iOS runs only a couple at once and returns `-1` from
+   * `enqueueDownload` for the rest, which start later (`onDownloadStarted`).
+   */
+  transcoded?: boolean;
 }
 
 export interface BackgroundDownloaderModuleType {

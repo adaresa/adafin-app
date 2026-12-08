@@ -183,25 +183,36 @@ export const videoJobs = (
 };
 
 /**
- * iOS hands every download to its session at once and runs them in turn, so
- * a started one may not have sent a byte yet: it waits like a queued one. The
- * oldest still shows as downloading until bytes arrive anywhere.
+ * iOS hands downloads to its session as they are queued and the session runs
+ * several at once, so a started one may not have sent a byte yet: while others
+ * are receiving, it waits like a queued one.
  */
 const waitingInSession = (jobs: HubJob[]): HubJob[] => {
-  const running = jobs.filter((job) => job.state === "downloading");
-  if (running.length < 2) return jobs;
-  const sending = running.filter((job) => (job.bytes?.done ?? 0) > 0);
-  const shown = new Set(
-    (sending.length > 0
-      ? sending
-      : [running.reduce((a, b) => (b.queuedAt < a.queuedAt ? b : a))]
-    ).map((job) => job.key),
+  const sending = jobs.some(
+    (job) => job.state === "downloading" && (job.bytes?.done ?? 0) > 0,
   );
+  if (!sending) return jobs;
   return jobs.map((job) =>
-    job.state === "downloading" && !shown.has(job.key)
+    job.state === "downloading" && (job.bytes?.done ?? 0) === 0
       ? { ...job, state: "queued" }
       : job,
   );
+};
+
+/** Bytes over several downloads; the total only when every one has one. */
+export const sumBytes = (
+  jobs: readonly HubJob[],
+): { done: number; total?: number } => {
+  let done = 0;
+  let total: number | undefined = 0;
+  for (const job of jobs) {
+    done += job.bytes?.done ?? 0;
+    total =
+      total !== undefined && job.bytes?.total
+        ? total + job.bytes.total
+        : undefined;
+  }
+  return total ? { done, total } : { done };
 };
 
 const WAITS: Partial<Record<Blocker, HubWait>> = {
@@ -285,17 +296,19 @@ export interface QueueRow {
 }
 
 /**
- * Adjacent waiting chapters, or episodes, of one series in the same state
- * share a row; the rest get their own.
+ * Adjacent waiting chapters, or episodes (running ones too), of one series in
+ * the same state share a row; the rest get their own.
  */
 export const queueRows = (jobs: readonly HubJob[]): QueueRow[] => {
   const rows: QueueRow[] = [];
   for (const job of sortQueue(jobs)) {
     const last = rows[rows.length - 1];
     const lead = last?.jobs[0];
+    // Episodes download side by side, so running ones share a row too;
+    // chapters download one at a time.
     const groupable =
       (job.engine === "chapter" || job.kind === "episode") &&
-      job.state !== "downloading" &&
+      (job.state !== "downloading" || job.engine === "video") &&
       job.state !== "failed" &&
       job.state !== "done";
     if (
