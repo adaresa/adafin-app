@@ -26,3 +26,4 @@
 *.keystore binary
 *.jks binary
 *.p12 binary
+*.tgz binary
