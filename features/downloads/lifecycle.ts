@@ -19,6 +19,8 @@ import { writeErrorLog } from "@/utils/log";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
 import {
+  type MeteredSpell,
+  meteredRestart,
   mismatchedRule,
   planNetwork,
   videoRule,
@@ -45,6 +47,8 @@ const isActive = (status: string) =>
 let latestRule: VideoRule = { pausedAll: false, wifiHold: false };
 /** Since when the network has been metered with cellular off. */
 let meteredSince: number | null = null;
+/** Per runtime, like the rule: a relaunch on cellular gets its own restart. */
+let meteredSpell: MeteredSpell = { since: null, restarted: false };
 
 /**
  * For native events, where no hook can read. No NetInfo request here: asked on
@@ -72,7 +76,6 @@ export const useDownloadsHubLifecycle = () => {
   const retry = useRef(retryEntry);
   retry.current = retryEntry;
   const lastCellular = useRef<boolean | undefined>(undefined);
-  const lastMetered = useRef<boolean | undefined>(undefined);
   const hold = useRef<"wifi" | "network" | undefined>(undefined);
   const [settleCheck, setSettleCheck] = useState(0);
   const tv = Platform.isTV;
@@ -125,8 +128,6 @@ export const useDownloadsHubLifecycle = () => {
       lastCellular.current !== undefined &&
       lastCellular.current !== settings.allowCellular;
     lastCellular.current = settings.allowCellular;
-    const becameMetered = lastMetered.current === false && metered;
-    lastMetered.current = metered;
     // An unknown network would release everything.
     if (network.type === "unknown" && !settings.paused) return;
     latestRule = rule;
@@ -134,11 +135,25 @@ export const useDownloadsHubLifecycle = () => {
     if (!rule.wifiHold) meteredSince = null;
     else meteredSince ??= now;
     const settled = wifiSettled(meteredSince, now, WIFI_GUARD_SETTLE_MS);
+    const spell = meteredRestart(
+      meteredSpell,
+      metered,
+      now,
+      WIFI_GUARD_SETTLE_MS,
+    );
+    meteredSpell = spell.spell;
+    const becameMetered = spell.due;
+    const waits = [
+      rule.wifiHold && !settled && meteredSince !== null
+        ? meteredSince + WIFI_GUARD_SETTLE_MS - now
+        : undefined,
+      spell.waitMs,
+    ].filter((wait): wait is number => wait !== undefined);
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
-    if (rule.wifiHold && !settled && meteredSince !== null) {
+    if (waits.length > 0) {
       settleTimer = setTimeout(
         () => setSettleCheck((value) => value + 1),
-        meteredSince + WIFI_GUARD_SETTLE_MS - now + 50,
+        Math.min(...waits) + 50,
       );
     }
     const plan = planNetwork({

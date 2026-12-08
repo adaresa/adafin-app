@@ -1,5 +1,6 @@
 import type { NetInfoState } from "@react-native-community/netinfo";
 import {
+  meteredRestart,
   mismatchedRule,
   parkReason,
   planNetwork,
@@ -197,5 +198,32 @@ describe("a metered flicker", () => {
       wifiSettled: false,
     });
     expect(plan.park).toEqual({ itemIds: ["A"], reason: "all" });
+  });
+});
+
+// Tasks held to Wi-Fi restart once per metered spell, after it has lasted: a
+// moment's false report on Wi-Fi must not restart them from 0.
+describe("the restart when the network turns metered", () => {
+  const idle = { since: null, restarted: false };
+
+  test("waits out the settle period, then is due once", () => {
+    const first = meteredRestart(idle, true, 10_000, 3_000);
+    expect(first).toMatchObject({ due: false, waitMs: 3_000 });
+    const settled = meteredRestart(first.spell, true, 13_000, 3_000);
+    expect(settled.due).toBe(true);
+    expect(meteredRestart(settled.spell, true, 20_000, 3_000).due).toBe(false);
+  });
+
+  test("a brief metered report restarts nothing, and a new spell starts over", () => {
+    const blip = meteredRestart(idle, true, 10_000, 3_000).spell;
+    const wifi = meteredRestart(blip, false, 11_000, 3_000);
+    expect(wifi.due).toBe(false);
+    expect(meteredRestart(wifi.spell, true, 12_000, 3_000).due).toBe(false);
+  });
+
+  // A relaunch on cellular: tasks a previous run made on Wi-Fi keep its rule.
+  test("a runtime that starts metered counts as turning metered", () => {
+    const start = meteredRestart(idle, true, 0, 3_000);
+    expect(meteredRestart(start.spell, true, 3_000, 3_000).due).toBe(true);
   });
 });

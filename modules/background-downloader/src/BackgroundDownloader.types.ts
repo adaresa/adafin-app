@@ -26,6 +26,12 @@ export interface DownloadErrorEvent {
    * native no longer has; JS queues the download again.
    */
   interrupted?: boolean;
+  /**
+   * iOS: why the system cancelled it ("forceQuit", "backgroundUpdatesDisabled",
+   * "insufficientResources", "other") or "recreate". Background App Refresh off
+   * comes as a real error, not an interruption: queuing it again would loop.
+   */
+  reason?: string;
 }
 
 export interface DownloadStartedEvent {

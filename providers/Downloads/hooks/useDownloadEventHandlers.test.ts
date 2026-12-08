@@ -286,6 +286,31 @@ describe("a download that fails", () => {
     expect(getPendingDownload("item-1")).toMatchObject({ taskId: 9 });
   });
 
+  // A cause that cancels every new task would otherwise queue it for ever.
+  it("fails a download the system keeps interrupting", async () => {
+    savePendingDownload({ ...record, itemId: "item-3" });
+    mockEnqueueDownload.mockClear();
+    const error = await listenerFor("error");
+    const interrupt = (taskId: number) =>
+      error({
+        taskId,
+        itemId: "item-3",
+        error: "interrupted",
+        interrupted: true,
+      });
+
+    await interrupt(7);
+    await interrupt(12);
+    await interrupt(12);
+    expect(mockEnqueueDownload).toHaveBeenCalledTimes(3);
+    expect(getPendingDownload("item-3")).toBeDefined();
+
+    await interrupt(12);
+    expect(mockEnqueueDownload).toHaveBeenCalledTimes(3);
+    expect(getPendingDownload("item-3")).toBeUndefined();
+    expect(mockGetNotificationContent).toHaveBeenCalled();
+  });
+
   it("removes the failed download card after its delay", async () => {
     savePendingDownload(record);
     const removeProcess = jest.fn();

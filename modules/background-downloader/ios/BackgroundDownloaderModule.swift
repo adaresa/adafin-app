@@ -75,7 +75,9 @@ public class BackgroundDownloaderModule: Module {
   /// Live Activity; JS waits for them to settle (`getActiveDownloads` reports them as `settling`).
   private var settlingTasks: Set<Int> = []
   /// Mirrors the app's state from UIKit's notifications: a task begun in the background is discretionary.
-  private var appInBackground = false
+  /// Starts true: until the launch has read UIKit's state, a task is taken as begun in the background. That
+  /// costs nothing, as only tasks that have received no bytes are ever created again.
+  private var appInBackground = true
   private var lifecycleObservers: [NSObjectProtocol] = []
   /// Bytes per download with metadata since the batch began, for the Live Activity and the pill. A finished
   /// one stays at its full size until the batch drains, so the totals only move forward.
@@ -142,6 +144,11 @@ public class BackgroundDownloaderModule: Module {
               .filter { self.downloadTasks[$0] != nil }
             self.startPendingTranscodesLocked()
             self.publishBatchLocked(force: true)
+          }
+          // A cold launch posts no willEnterForeground: a task the last process began in the background
+          // (and that survived its termination) is created again here.
+          if !background {
+            self.recreateBackgroundBegunTasks()
           }
         }
       }
@@ -213,6 +220,13 @@ public class BackgroundDownloaderModule: Module {
       try self.stateQueue.sync { () throws -> Int in
         let metadata = metadata?.toMetadata()
         self.forgetSettlingLocked(url: urlString)
+        // Already here (JS queued it again while waiting for entries to settle): the same download.
+        if let existing = self.downloadTasks.first(where: { $0.value.url == urlString }) {
+          return existing.key
+        }
+        if self.pendingTranscodes.contains(where: { $0.url == urlString }) {
+          return -1
+        }
         if metadata?.transcoded == true,
           self.runningTranscodeCountLocked() >= Self.maxConcurrentTranscodes
         {
@@ -350,23 +364,28 @@ public class BackgroundDownloaderModule: Module {
     }
   }
 
-  /// Cancels the session tasks `matches` picks. Each is forgotten first, so its cancellation reads as ours
-  /// and is not reported (see `handleErrorLocked`).
+  /// Cancels the session tasks `matches` picks. Each is forgotten at once, before the session lists its
+  /// tasks: its cancellation then reads as ours and is not reported (see `handleErrorLocked`), and a download
+  /// JS queues again straight after (a park and resume) is not taken for it by `enqueueDownload`.
   private func cancelTasks(_ matches: @escaping (Int, DownloadTaskInfo?) -> Bool) {
-    let session = stateQueue.sync { self.session }
-    session?.getAllTasks { tasks in
-      let picked = self.stateQueue.sync { () -> [URLSessionTask] in
-        tasks.filter { task in
-          let id = task.taskIdentifier
-          guard matches(id, self.downloadTasks[id]) else { return false }
-          if let info = self.downloadTasks.removeValue(forKey: id) {
-            self.persistTasksLocked()
-            self.taskDidEndLocked(taskId: id, outcome: .cancelled, tracked: info.metadata != nil)
-          }
-          return true
+    let (session, forgotten) = stateQueue.sync { () -> (URLSession?, Set<Int>) in
+      let ids = Set(downloadTasks.filter { matches($0.key, $0.value) }.keys)
+      for id in ids {
+        guard let info = downloadTasks.removeValue(forKey: id) else { continue }
+        // A settling entry has no task and holds no slot; JS cancels one it has no record for.
+        if settlingTasks.remove(id) == nil {
+          taskDidEndLocked(taskId: id, outcome: .cancelled, tracked: info.metadata != nil)
         }
       }
-      for task in picked {
+      if !ids.isEmpty {
+        persistTasksLocked()
+      }
+      return (session, ids)
+    }
+    session?.getAllTasks { tasks in
+      // Untracked tasks are matched without info: a newer task of the same URL is not one of them.
+      for task in tasks
+      where forgotten.contains(task.taskIdentifier) || matches(task.taskIdentifier, nil) {
         task.cancel()
       }
     }
@@ -395,66 +414,71 @@ public class BackgroundDownloaderModule: Module {
   /// hours (discretionary), so it is created again now, when iOS runs it at once. One whose headers a
   /// relaunch lost goes back to JS, which has them.
   private func recreateBackgroundBegunTasks() {
-    let session = stateQueue.sync { self.session }
-    session?.getAllTasks { tasks in
-      let idle = tasks.filter {
-        $0.countOfBytesReceived == 0 && ($0.state == .running || $0.state == .suspended)
-      }
-      // Forgotten before they are cancelled, so the cancellations report nothing.
-      let held = self.stateQueue.sync { () -> [(task: URLSessionTask, info: DownloadTaskInfo)] in
-        let held = idle.compactMap { task -> (task: URLSessionTask, info: DownloadTaskInfo)? in
-          guard let info = self.downloadTasks[task.taskIdentifier], info.beganInBackground == true
-          else { return nil }
-          return (task, info)
+    // Never waits on the state queue: this runs on the main thread.
+    stateQueue.async {
+      self.session?.getAllTasks { tasks in
+        let idle = tasks.filter {
+          $0.countOfBytesReceived == 0 && ($0.state == .running || $0.state == .suspended)
         }
-        .sorted { $0.info.createdAt < $1.info.createdAt }
-        for entry in held {
-          let id = entry.task.taskIdentifier
-          self.downloadTasks.removeValue(forKey: id)
-          self.lastProgressTime.removeValue(forKey: id)
-          self.batchProgress.removeValue(forKey: id)
+        self.stateQueue.async {
+          self.recreateLocked(idle)
         }
-        if !held.isEmpty {
-          self.persistTasksLocked()
-        }
-        return held
-      }
-      guard !held.isEmpty else { return }
-      backgroundDownloaderLog.notice("Creating \(held.count) task(s) begun in the background again")
-      for entry in held {
-        entry.task.cancel()
-      }
-      self.stateQueue.async {
-        for (task, info) in held {
-          if info.hadHeaders == true, info.headers == nil {
-            self.sendInterruptedLocked(taskId: task.taskIdentifier, itemId: info.metadata?.itemId)
-            continue
-          }
-          do {
-            _ = try self.beginDownloadLocked(
-              urlString: info.url,
-              destinationPath: info.destinationPath,
-              metadata: info.metadata,
-              headers: info.headers
-            )
-          } catch {
-            self.sendInterruptedLocked(taskId: task.taskIdentifier, itemId: info.metadata?.itemId)
-          }
-        }
-        self.publishBatchLocked(force: true)
       }
     }
   }
 
+  private func recreateLocked(_ idle: [URLSessionTask]) {
+    let held = idle.compactMap { task -> (task: URLSessionTask, info: DownloadTaskInfo)? in
+      guard let info = downloadTasks[task.taskIdentifier], info.beganInBackground == true else {
+        return nil
+      }
+      return (task, info)
+    }
+    .sorted { $0.info.createdAt < $1.info.createdAt }
+    guard !held.isEmpty else { return }
+    backgroundDownloaderLog.notice("Creating \(held.count) task(s) begun in the background again")
+    // Forgotten before they are cancelled, so the cancellations report nothing.
+    for (task, _) in held {
+      let id = task.taskIdentifier
+      downloadTasks.removeValue(forKey: id)
+      lastProgressTime.removeValue(forKey: id)
+      batchProgress.removeValue(forKey: id)
+    }
+    persistTasksLocked()
+    for (task, _) in held {
+      task.cancel()
+    }
+    for (task, info) in held {
+      if info.hadHeaders == true, info.headers == nil {
+        sendInterruptedLocked(taskId: task.taskIdentifier, itemId: info.metadata?.itemId)
+        continue
+      }
+      do {
+        _ = try beginDownloadLocked(
+          urlString: info.url,
+          destinationPath: info.destinationPath,
+          metadata: info.metadata,
+          headers: info.headers
+        )
+      } catch {
+        sendInterruptedLocked(taskId: task.taskIdentifier, itemId: info.metadata?.itemId)
+      }
+    }
+    // A transcode handed to JS or not begun again has freed its slot.
+    startPendingTranscodesLocked()
+    publishBatchLocked(force: true)
+  }
+
   /// Tells JS a download stopped without failing (the system cancelled it, or it must be created again
   /// with headers native no longer has): JS queues it again.
-  private func sendInterruptedLocked(taskId: Int, itemId: String?) {
+  private func sendInterruptedLocked(taskId: Int, itemId: String?, reason: String = "recreate") {
     guard let itemId else { return }
     sendEvent("onDownloadError", [
       "taskId": taskId,
       "itemId": itemId,
       "error": "interrupted",
-      "interrupted": true
+      "interrupted": true,
+      "reason": reason
     ])
   }
 
@@ -753,16 +777,32 @@ public class BackgroundDownloaderModule: Module {
     if isCancelled {
       // A force quit cancels every task; this arrives at the next launch, often before JS listens. Then JS
       // finds the record settled without a task or a file and queues it again (`useDownloadReconciliation`).
-      let forceQuit =
-        (nsError.userInfo[NSURLErrorBackgroundTaskCancelledReasonKey] as? Int)
-        == NSURLErrorCancelledReasonUserForceQuitApplication
-      backgroundDownloaderLog.notice(
-        "Task \(taskId) cancelled\(forceQuit ? " by a force quit" : "", privacy: .public)"
-      )
-      // Still known, so not our cancel (`cancelTasks` forgets first): the system's, as for a force quit,
-      // Background App Refresh turned off or low resources. JS queues the download again.
+      let reasonCode = nsError.userInfo[NSURLErrorBackgroundTaskCancelledReasonKey] as? Int
+      let reason: String
+      switch reasonCode ?? -1 {
+      case NSURLErrorCancelledReasonUserForceQuitApplication: reason = "forceQuit"
+      case NSURLErrorCancelledReasonBackgroundUpdatesDisabled: reason = "backgroundUpdatesDisabled"
+      case NSURLErrorCancelledReasonInsufficientSystemResources: reason = "insufficientResources"
+      default: reason = "other"
+      }
+      backgroundDownloaderLog.notice("Task \(taskId) cancelled (\(reason, privacy: .public))")
+      // Still known, so not our cancel (`cancelTasks` forgets first): the system's. Background App Refresh
+      // turned off would cancel a new task too, so that one is a failure the user sees; otherwise (a force
+      // quit, low resources) JS queues the download again, a few times at most.
       if downloadTasks[taskId] != nil {
-        sendInterruptedLocked(taskId: taskId, itemId: itemId)
+        if reasonCode == NSURLErrorCancelledReasonBackgroundUpdatesDisabled {
+          var payload: [String: Any] = [
+            "taskId": taskId,
+            "error": "Background App Refresh is off",
+            "reason": reason
+          ]
+          if let itemId {
+            payload["itemId"] = itemId
+          }
+          sendEvent("onDownloadError", payload)
+        } else {
+          sendInterruptedLocked(taskId: taskId, itemId: itemId, reason: reason)
+        }
       }
     } else {
       var payload: [String: Any] = [

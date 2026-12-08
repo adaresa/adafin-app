@@ -5,6 +5,7 @@ const mockDownloader = {
   getActiveDownloads: jest.fn(),
   enqueueDownload: jest.fn(),
   cancelQueuedDownload: jest.fn(),
+  cancelDownload: jest.fn(),
 };
 jest.mock("@/modules", () => ({
   get BackgroundDownloader() {
@@ -131,6 +132,23 @@ describe("reconciling downloads a previous run left", () => {
     savePendingDownload(record("E7"));
     await reconcile();
     expect(mockDownloader.getActiveDownloads).toHaveBeenCalledTimes(6);
+    expect(mockDownloader.enqueueDownload).toHaveBeenCalledTimes(1);
+  });
+
+  test("a settling entry no record claims is not waited for, and native forgets it", async () => {
+    Platform.OS = "ios";
+    mockDownloader.getActiveDownloads.mockResolvedValue([
+      {
+        taskId: 5,
+        url: "https://jf.example.com/x",
+        itemId: "gone",
+        state: "settling",
+      },
+    ]);
+    savePendingDownload(record("E8"));
+    await reconcile();
+    expect(mockDownloader.getActiveDownloads).toHaveBeenCalledTimes(1);
+    expect(mockDownloader.cancelDownload).toHaveBeenCalledWith(5);
     expect(mockDownloader.enqueueDownload).toHaveBeenCalledTimes(1);
   });
 

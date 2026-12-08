@@ -120,3 +120,36 @@ export const wifiSettled = (
   now: number,
   settleMs: number,
 ): boolean => meteredSince !== null && now - meteredSince >= settleMs;
+
+/** The current metered spell: when it began, and whether its restart ran. */
+export interface MeteredSpell {
+  since: number | null;
+  restarted: boolean;
+}
+
+/**
+ * Whether tasks held to Wi-Fi are due their restart: once per metered spell,
+ * after it has lasted `settleMs`, as a moment's false metered report on Wi-Fi
+ * would restart them from 0. A runtime that starts metered counts as one that
+ * turned metered: tasks a previous run created on Wi-Fi may hold its rule.
+ * `waitMs` is how long until it is due.
+ */
+export const meteredRestart = (
+  spell: MeteredSpell,
+  metered: boolean,
+  now: number,
+  settleMs: number,
+): { spell: MeteredSpell; due: boolean; waitMs?: number } => {
+  if (!metered) return { spell: { since: null, restarted: false }, due: false };
+  const since = spell.since ?? now;
+  if (spell.restarted) return { spell: { since, restarted: true }, due: false };
+  const waited = now - since;
+  if (waited < settleMs) {
+    return {
+      spell: { since, restarted: false },
+      due: false,
+      waitMs: settleMs - waited,
+    };
+  }
+  return { spell: { since, restarted: true }, due: true };
+};

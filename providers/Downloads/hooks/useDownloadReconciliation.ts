@@ -104,7 +104,6 @@ export function useDownloadReconciliation({
   }, [setProcesses, onDataChange]);
 }
 
-/** The hook's work, once per runtime; exported for its tests. */
 /**
  * iOS delivers the events of tasks that ended while the app was gone just after launch: a
  * completion moves the file, a cancellation frees the record. Waited for a few times, so neither
@@ -123,6 +122,7 @@ const queryNative = async (): Promise<ActiveDownload[] | undefined> => {
   }
 };
 
+/** The hook's work, once per runtime; exported for its tests. */
 export async function reconcilePendingDownloads({
   setProcesses,
   onDataChange,
@@ -131,12 +131,27 @@ export async function reconcilePendingDownloads({
   if (getPendingDownloads().length === 0) return;
 
   let queried = await queryNative();
-  for (
-    let check = 0;
-    check < SETTLE_CHECKS &&
-    queried?.some((download) => download.state === "settling");
-    check++
-  ) {
+  const recorded = new Set(
+    getPendingDownloads().map((record) => record.itemId),
+  );
+  // A settling entry no record claims (its record already finalized or dropped)
+  // would wait for ever: native forgets it now.
+  for (const download of queried ?? []) {
+    if (
+      download.state === "settling" &&
+      !(download.itemId && recorded.has(download.itemId))
+    ) {
+      BackgroundDownloader.cancelDownload(download.taskId);
+    }
+  }
+  const awaited = (downloads: ActiveDownload[] | undefined) =>
+    downloads?.some(
+      (download) =>
+        download.state === "settling" &&
+        download.itemId !== undefined &&
+        recorded.has(download.itemId),
+    );
+  for (let check = 0; check < SETTLE_CHECKS && awaited(queried); check++) {
     await new Promise((resolve) => setTimeout(resolve, settleWaitMs));
     queried = await queryNative();
   }
