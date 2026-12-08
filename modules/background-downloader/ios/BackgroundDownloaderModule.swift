@@ -45,13 +45,19 @@ public class BackgroundDownloaderModule: Module {
   )
   private var session: URLSession?
   private var sessionDelegate: DownloadSessionDelegate?
+  /// Every download the session holds. There is no queue of our own: a task begun while the app is in the
+  /// background is discretionary and rate-limited, so on cellular the next one would wait until the app is
+  /// opened. Each download is handed to the session when it is queued, from the foreground, and the session's
+  /// one connection per host keeps them in turn (where HTTP/2 or 3 multiplexes, several may run at once).
   private var downloadTasks: [Int: DownloadTaskInfo] = [:]
-  private var downloadQueue: [QueuedDownloadInfo] = []
   private var lastProgressTime: [Int: Date] = [:]
+  /// Bytes per task for the continued-processing pill, kept for finished tasks until the session drains, so
+  /// its bar spans every download instead of restarting with each one.
+  private var keeperProgress: [Int: (written: Int64, total: Int64)] = [:]
   /// Mirrors JS `showDownloadLiveActivity`; gates the activity and the continued-processing keeper's UI.
   private var downloadActivityUIEnabled = true
   /// The "Download on cellular" rule, set per request so it binds every task begun from here on; kept in
-  /// UserDefaults as OnCreate re-arms the queue before JS runs. Unset, cellular is allowed.
+  /// UserDefaults as OnCreate may begin downloads before JS runs. Unset, cellular is allowed.
   private var allowsCellularAccess =
     UserDefaults.standard.object(forKey: AdaFinIdentifiers.allowsCellularDefaultsKey) as? Bool
     ?? true
@@ -78,16 +84,31 @@ public class BackgroundDownloaderModule: Module {
       self.stateQueue.sync {
         // Restore the previous process's tasks before reconnecting, so a download completed meanwhile is moved.
         self.downloadTasks = self.taskStore.load()
-        self.downloadQueue = self.taskStore.loadQueue()
+        let legacyQueue = self.taskStore.loadQueue()
         backgroundDownloaderLog.notice(
-          "Module created: restored \(self.downloadTasks.count) task(s), \(self.downloadQueue.count) queued"
+          "Module created: restored \(self.downloadTasks.count) task(s), \(legacyQueue.count) left queued by an older build"
         )
         self.initializeSessionLocked()
         self.reconcileLiveActivitiesLocked()
-        self.queueDidChangeLocked()
-        // Re-arm a queue that outlived its process. A no-op while a restored task is in flight; a gone one
-        // (force-quit cancels) gets its cancellation error after reconnecting, and handleError advances.
-        self.processNextInQueueSafelyLocked()
+        self.activityCountDidChangeLocked()
+        // Builds before this one kept a queue here. Hand what is left of it to the session, once.
+        if !legacyQueue.isEmpty {
+          self.taskStore.saveQueue([])
+          for queued in legacyQueue {
+            do {
+              _ = try self.beginDownloadLocked(
+                urlString: queued.url,
+                destinationPath: queued.destinationPath,
+                metadata: queued.metadata,
+                headers: queued.headers
+              )
+            } catch {
+              backgroundDownloaderLog.error(
+                "Could not begin a download left queued: \(error.localizedDescription, privacy: .public)"
+              )
+            }
+          }
+        }
       }
     }
 
@@ -146,24 +167,14 @@ public class BackgroundDownloaderModule: Module {
     AsyncFunction("enqueueDownload") {
       (urlString: String, destinationPath: String?, metadata: DownloadMetadataRecord?,
         headers: [String: String]?) -> Int in
-      try self.stateQueue.sync { () throws -> Int in
-        let wasEmpty = self.downloadQueue.isEmpty
-        self.downloadQueue.append(
-          QueuedDownloadInfo(
-            url: urlString,
-            destinationPath: destinationPath,
-            metadata: metadata?.toMetadata(),
-            headers: headers
-          )
+      // Begun now, while JS (and so the app) is in the foreground: see `downloadTasks`.
+      try self.stateQueue.sync {
+        try self.beginDownloadLocked(
+          urlString: urlString,
+          destinationPath: destinationPath,
+          metadata: metadata?.toMetadata(),
+          headers: headers
         )
-        self.queueDidChangeLocked()
-
-        if wasEmpty {
-          return try self.processNextInQueueLocked()
-        }
-
-        // -1: queued, no task yet.
-        return -1
       }
     }
 
@@ -181,21 +192,16 @@ public class BackgroundDownloaderModule: Module {
       }
     }
 
-    Function("cancelQueuedDownload") { (url: String) in
-      self.stateQueue.sync {
-        self.downloadQueue.removeAll { queuedItem in
-          queuedItem.url == url
-        }
-        self.queueDidChangeLocked()
-      }
-    }
+    /// Nothing waits here on iOS (every download is a session task); kept for the shared module interface.
+    Function("cancelQueuedDownload") { (_: String) in }
 
     Function("cancelAllDownloads") {
       self.cancelAllLiveActivities()
-      // Clear the queue too, or the cancellation callbacks would start the next queued item.
+      // Forget the tasks first, so their cancellation callbacks find nothing to rebind the activity to.
       let session = self.stateQueue.sync { () -> URLSession? in
-        self.downloadQueue.removeAll()
-        self.queueDidChangeLocked()
+        self.downloadTasks.removeAll()
+        self.persistTasksLocked()
+        self.activityCountDidChangeLocked()
         return self.session
       }
       session?.getAllTasks { tasks in
@@ -203,8 +209,6 @@ public class BackgroundDownloaderModule: Module {
           task.cancel()
         }
         self.stateQueue.async {
-          self.downloadTasks.removeAll()
-          self.persistTasksLocked()
           self.finishContinuedProcessingIfIdleLocked()
         }
       }
@@ -212,28 +216,12 @@ public class BackgroundDownloaderModule: Module {
 
     AsyncFunction("getActiveDownloads") { () -> [[String: Any]] in
       return try await withCheckedThrowingContinuation { continuation in
-        // One snapshot of running and queued, so an item mid-transition is never missing from both.
-        let (session, tasksSnapshot, queueSnapshot) = self.stateQueue.sync {
-          (self.session, self.downloadTasks, self.downloadQueue)
-        }
-
-        let queuedDownloads = queueSnapshot.map { queued -> [String: Any] in
-          var entry: [String: Any] = [
-            "taskId": -1,
-            "url": queued.url,
-            "state": "queued"
-          ]
-          if let itemId = queued.metadata?.itemId {
-            entry["itemId"] = itemId
-          }
-          if let destinationPath = queued.destinationPath {
-            entry["destinationPath"] = destinationPath
-          }
-          return entry
+        let (session, tasksSnapshot) = self.stateQueue.sync {
+          (self.session, self.downloadTasks)
         }
 
         guard let session else {
-          continuation.resume(returning: queuedDownloads)
+          continuation.resume(returning: [])
           return
         }
 
@@ -257,7 +245,7 @@ public class BackgroundDownloaderModule: Module {
             }
             return entry
           }
-          continuation.resume(returning: activeDownloads + queuedDownloads)
+          continuation.resume(returning: activeDownloads)
         }
       }
     }
@@ -270,6 +258,10 @@ public class BackgroundDownloaderModule: Module {
     config.allowsCellularAccess = true
     config.sessionSendsLaunchEvents = true
     config.isDiscretionary = false
+    // Downloads are handed over together; one connection runs them one at a time, the oldest first, as
+    // the Live Activity and Downloads show them. HTTP/2 and 3 multiplex on that one connection, so there
+    // iOS may run several at once, which everything here also handles.
+    config.httpMaximumConnectionsPerHost = 1
 
     self.sessionDelegate = DownloadSessionDelegate(module: self)
     self.session = URLSession(
@@ -281,7 +273,7 @@ public class BackgroundDownloaderModule: Module {
     backgroundDownloaderLog.notice("Background URLSession initialized")
   }
 
-  /// The URLSession task and its bookkeeping, shared by `startDownload` and the queue processor.
+  /// The URLSession task and its bookkeeping, shared by `startDownload` and `enqueueDownload`.
   private func beginDownloadLocked(
     urlString: String,
     destinationPath: String?,
@@ -325,11 +317,12 @@ public class BackgroundDownloaderModule: Module {
     task.resume()
 
     backgroundDownloaderLog.notice(
-      "Started download task \(taskId), \(self.downloadQueue.count) queued behind it"
+      "Started download task \(taskId), \(self.downloadTasks.count - 1) other(s) in the session"
     )
 
-    startLiveActivity(taskId: taskId, metadata: metadata)
-    startContinuedProcessingLocked(metadata: metadata)
+    activityCountDidChangeLocked()
+    // The activity and the pill follow the oldest download; a later one only adds to the count.
+    followOldestTaskLocked()
 
     var payload: [String: Any] = [
       "taskId": taskId,
@@ -359,7 +352,7 @@ public class BackgroundDownloaderModule: Module {
   }
 
   func handleError(taskId: Int, error: Error) {
-    // Synchronous too: a background failure must start the next download before the system suspends us.
+    // Synchronous too: the bookkeeping must be settled before the system suspends us again.
     stateQueue.sync {
       self.handleErrorLocked(taskId: taskId, error: error)
     }
@@ -369,6 +362,12 @@ public class BackgroundDownloaderModule: Module {
     let progress = totalBytes > 0
       ? Double(bytesWritten) / Double(totalBytes)
       : 0.0
+
+    // A download's first bytes: it may now be the one the activity should show.
+    if lastProgressTime[taskId] == nil, downloadTasks[taskId] != nil {
+      lastProgressTime[taskId] = Date.distantPast
+      followOldestTaskLocked()
+    }
 
     // Every callback: the controller rate-limits itself and wants fine samples for its speed average.
     updateLiveActivity(taskId: taskId, bytesWritten: bytesWritten, totalBytes: totalBytes)
@@ -417,9 +416,9 @@ public class BackgroundDownloaderModule: Module {
         "taskId": taskId,
         "error": "Download task info not found"
       ])
-      // Usually a cancel that removed the info first; no cancellation error follows, so advance the queue here.
+      // Usually a cancel that removed the info first; no cancellation error follows, so settle here.
       lastProgressTime.removeValue(forKey: taskId)
-      processNextInQueueSafelyLocked()
+      taskDidEndLocked(taskId: taskId, completed: false)
       return
     }
 
@@ -474,7 +473,7 @@ public class BackgroundDownloaderModule: Module {
       lastProgressTime.removeValue(forKey: taskId)
       persistTasksLocked()
 
-      processNextInQueueSafelyLocked()
+      taskDidEndLocked(taskId: taskId, completed: true)
     } catch {
       backgroundDownloaderLog.error(
         "Task \(taskId) file operation failed: \(error.localizedDescription, privacy: .public)"
@@ -494,7 +493,7 @@ public class BackgroundDownloaderModule: Module {
       lastProgressTime.removeValue(forKey: taskId)
       persistTasksLocked()
 
-      processNextInQueueSafelyLocked()
+      taskDidEndLocked(taskId: taskId, completed: false)
     }
   }
 
@@ -523,45 +522,33 @@ public class BackgroundDownloaderModule: Module {
     lastProgressTime.removeValue(forKey: taskId)
     persistTasksLocked()
 
-    processNextInQueueSafelyLocked()
+    taskDidEndLocked(taskId: taskId, completed: false)
   }
 
-  private func processNextInQueueLocked() throws -> Int {
-    guard !downloadQueue.isEmpty else {
-      return -1
+  /// After every completion, failure or cancel: the activity moves on to the next download, and the
+  /// keeper ends once the session has drained.
+  private func taskDidEndLocked(taskId: Int, completed: Bool) {
+    if completed, let entry = keeperProgress[taskId] {
+      keeperProgress[taskId] = (entry.total, entry.total)
+    } else {
+      keeperProgress.removeValue(forKey: taskId)
     }
-
-    // One download at a time
-    guard downloadTasks.isEmpty else {
-      return -1
-    }
-
-    let next = downloadQueue.removeFirst()
-    queueDidChangeLocked()
-
-    guard URL(string: next.url) != nil else {
-      backgroundDownloaderLog.error("Invalid URL in queue; skipping to next")
-      return try processNextInQueueLocked()
-    }
-
-    return try beginDownloadLocked(
-      urlString: next.url,
-      destinationPath: next.destinationPath,
-      metadata: next.metadata,
-      headers: next.headers
-    )
-  }
-
-  private func processNextInQueueSafelyLocked() {
-    do {
-      _ = try processNextInQueueLocked()
-    } catch {
-      backgroundDownloaderLog.error(
-        "Failed to start next queued download: \(error.localizedDescription, privacy: .public)"
-      )
-    }
-    // Reached after every completion/error/cancel; ends the keeper when the session drained.
+    activityCountDidChangeLocked()
+    followOldestTaskLocked()
     finishContinuedProcessingIfIdleLocked()
+  }
+
+  /// The download the activity and the pill show: the oldest that has sent bytes, else the oldest. With
+  /// one connection per host that is the one transferring, whatever order the session takes them in.
+  private func followOldestTaskLocked() {
+    let transferring = downloadTasks.filter { lastProgressTime[$0.key] != nil }
+    let candidates = transferring.isEmpty ? downloadTasks : transferring
+    guard let oldest = candidates.min(by: { $0.value.createdAt < $1.value.createdAt }) else {
+      return
+    }
+    // Rebinds only when it changed; the controller ignores a start for the task it shows.
+    startLiveActivity(taskId: oldest.key, metadata: oldest.value.metadata)
+    startContinuedProcessingLocked(metadata: oldest.value.metadata)
   }
 
   static func setBackgroundCompletionHandler(_ handler: @escaping () -> Void) {
@@ -570,12 +557,11 @@ public class BackgroundDownloaderModule: Module {
 
   // Wrapped so the module needs no availability checks; compiled away on tvOS. The controller never blocks.
 
-  /// Persists the queue and pushes its count to the controller, so delegate callbacks never read the queue.
-  private func queueDidChangeLocked() {
-    taskStore.saveQueue(downloadQueue)
+  /// Pushes how many downloads wait behind the one shown, so delegate callbacks never read the tasks.
+  private func activityCountDidChangeLocked() {
     #if os(iOS)
       guard #available(iOS 16.2, *) else { return }
-      DownloadLiveActivityController.shared.setQueuedCount(downloadQueue.count)
+      DownloadLiveActivityController.shared.setQueuedCount(max(downloadTasks.count - 1, 0))
     #endif
   }
 
@@ -640,21 +626,30 @@ public class BackgroundDownloaderModule: Module {
   ) {
     #if os(iOS) && compiler(>=6.2)
       guard #available(iOS 26.0, *) else { return }
-      let effectiveTotal =
-        totalBytes > 0
-        ? totalBytes
-        : downloadTasks[taskId]?.metadata?.estimatedTotalBytes ?? 0
+      let estimate = { (id: Int) in self.downloadTasks[id]?.metadata?.estimatedTotalBytes ?? 0 }
+      keeperProgress[taskId] = (bytesWritten, totalBytes > 0 ? totalBytes : estimate(taskId))
+      // One bar over every download: finished ones count in full, waiting ones by their estimate.
+      var completed: Int64 = 0
+      var total: Int64 = 0
+      for entry in keeperProgress.values {
+        completed += entry.written
+        total += entry.total
+      }
+      for id in downloadTasks.keys where keeperProgress[id] == nil {
+        total += estimate(id)
+      }
       DownloadContinuedProcessingKeeper.shared.updateProgress(
-        completedBytes: bytesWritten,
-        totalBytes: effectiveTotal
+        completedBytes: completed,
+        totalBytes: total
       )
     #endif
   }
 
   private func finishContinuedProcessingIfIdleLocked() {
+    guard downloadTasks.isEmpty else { return }
+    keeperProgress.removeAll()
     #if os(iOS) && compiler(>=6.2)
       guard #available(iOS 26.0, *) else { return }
-      guard downloadTasks.isEmpty, downloadQueue.isEmpty else { return }
       DownloadContinuedProcessingKeeper.shared.finish()
     #endif
   }

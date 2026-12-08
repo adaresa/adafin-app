@@ -114,7 +114,8 @@ describe("the network plan", () => {
       metered: true,
     });
     expect(plan.restart).toEqual(["A", "B"]);
-    // On Wi-Fi the old rule changes nothing.
+    // On Wi-Fi the old rule changes nothing for the one transferring, but the
+    // ones still waiting in the session would carry it off Wi-Fi.
     expect(
       planNetwork({
         ...base,
@@ -122,8 +123,9 @@ describe("the network plan", () => {
         rule: { pausedAll: false, wifiHold: false },
         cellularChanged: true,
         metered: false,
+        waiting: ["B"],
       }).restart,
-    ).toEqual([]);
+    ).toEqual(["B"]);
     // Nothing to restart for the JS guard: it parks and resumes instead.
     expect(
       planNetwork({

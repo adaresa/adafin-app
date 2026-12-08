@@ -55,6 +55,7 @@ import {
 } from "./model";
 import {
   cellularLabel,
+  jobLabel,
   queueRowText,
   rateText,
   speedText,
@@ -209,18 +210,26 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   );
 }
 
+/** Survives a grouped row's key changing as its downloads finish. */
+const groupKey = (row: QueueRow) =>
+  `${row.jobs[0].engine}:${row.jobs[0].titleId}`;
+
 function QueueRowView({
   row,
   hub,
   images,
   rate,
   onMenu,
+  expanded,
+  onToggle,
 }: {
   row: QueueRow;
   hub: DownloadsHub;
   images: Images;
   rate?: JobRate;
   onMenu: (row: QueueRow) => void;
+  expanded: boolean;
+  onToggle: () => void;
 }) {
   const { t } = useTranslation();
   const text = queueRowText(t, row);
@@ -249,6 +258,22 @@ function QueueRowView({
         onLongPress: () => onMenu(row),
         hint: text.hint,
       }}
+      group={
+        row.jobs.length > 1
+          ? {
+              expanded,
+              onToggle,
+              showHint: t("adafin.hub.hint_show_queued"),
+              hideHint: t("adafin.hub.hint_hide_queued"),
+              items: row.jobs.map((job) => ({
+                key: job.key,
+                label: jobLabel(t, job),
+                cancelLabel: t("adafin.downloads.cancel_download"),
+                onCancel: () => void hub.cancel(job),
+              })),
+            }
+          : undefined
+      }
     />
   );
 }
@@ -280,6 +305,16 @@ export function DownloadsScreen() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(() => queueRows(hub.jobs), [hub.jobs]);
+  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const toggleGroup = (key: string) =>
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const rates = useDownloadRates(hub.jobs);
   const storageLines = storageText(t, hub.storage, manhwa);
   const allPaused =
@@ -499,6 +534,8 @@ export function DownloadsScreen() {
                   images={images}
                   rate={rates.rates.get(row.jobs[0].key)}
                   onMenu={openRowMenu}
+                  expanded={expandedGroups.has(groupKey(row))}
+                  onToggle={() => toggleGroup(groupKey(row))}
                 />
               ))}
             </>

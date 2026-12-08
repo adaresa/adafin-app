@@ -1,7 +1,7 @@
 /**
  * The "Download on cellular" rule for video (chapters keep it in
  * `downloadBlocker`). iOS sets it on each URLSession task, which keeps the rule
- * it began with, so a setting change restarts running tasks. Elsewhere a JS
+ * it began with, so a setting change restarts tasks. Elsewhere a JS
  * guard parks video on a metered network. Pure decisions;
  * `useDownloadsHubLifecycle` applies them.
  */
@@ -49,6 +49,7 @@ export const planNetwork = ({
   rule,
   nativeRule,
   active,
+  waiting = [],
   parked,
   cellularChanged,
   metered,
@@ -57,6 +58,8 @@ export const planNetwork = ({
   rule: VideoRule;
   nativeRule: boolean;
   active: readonly string[];
+  /** The active ones that have not sent a byte, so restart for free. */
+  waiting?: readonly string[];
   parked: readonly { itemId: string; reason: ParkReason }[];
   cellularChanged: boolean;
   metered: boolean;
@@ -79,8 +82,11 @@ export const planNetwork = ({
     resume: parked
       .filter((entry) => entry.reason !== "user")
       .map((entry) => entry.itemId),
-    // On Wi-Fi the old rule makes no difference to a running task.
-    restart: nativeRule && cellularChanged && metered ? [...active] : [],
+    // On Wi-Fi the old rule makes no difference to a running task, but iOS
+    // holds every queued download as a task too, and those would leave Wi-Fi
+    // with it: they cost nothing to begin again.
+    restart:
+      nativeRule && cellularChanged ? [...(metered ? active : waiting)] : [],
   };
 };
 

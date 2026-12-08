@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
+import { tide } from "../colors";
 import { glass } from "../glass";
-import { layout } from "../space";
+import { hairline, layout } from "../space";
 import { CardImage } from "./CardImage";
 import { DownloadControl, type DownloadControlProps } from "./DownloadControl";
 import { GlassPanel } from "./GlassPanel";
 import { KindMarker } from "./KindMarker";
+import { TideIcon } from "./TideIcon";
 import { TideText } from "./TideText";
 
 const QUEUE_THUMB_WIDTH = 104;
@@ -18,6 +20,22 @@ export interface DownloadQueueRowProps {
   metaTone?: "normal" | "waiting" | "danger";
   rate?: string;
   download: DownloadControlProps;
+  /** A row standing for several downloads: a tap on it lists them, each with its own cancel. */
+  group?: DownloadQueueGroup;
+}
+
+export interface DownloadQueueGroup {
+  expanded: boolean;
+  onToggle: () => void;
+  /** Spoken hints for the tap: what it will do now. */
+  showHint: string;
+  hideHint: string;
+  items: readonly {
+    key: string;
+    label: string;
+    cancelLabel: string;
+    onCancel: () => void;
+  }[];
 }
 
 /**
@@ -31,15 +49,26 @@ export function DownloadQueueRow({
   metaTone = "normal",
   rate,
   download,
+  group,
 }: DownloadQueueRowProps) {
   return (
     <GlassPanel style={styles.card}>
       <View style={styles.row}>
         <Pressable
           style={styles.main}
+          onPress={group?.onToggle}
           onLongPress={download.onLongPress}
           testID='download-queue-row'
           accessible
+          accessibilityRole={group ? "button" : undefined}
+          accessibilityState={group ? { expanded: group.expanded } : undefined}
+          accessibilityHint={
+            group
+              ? group.expanded
+                ? group.hideHint
+                : group.showHint
+              : undefined
+          }
           accessibilityLabel={[card.title, detail, meta, rate]
             .filter(Boolean)
             .join(", ")}
@@ -58,21 +87,28 @@ export function DownloadQueueRow({
                 variant='secondary'
               />
             </View>
-            <TideText
-              variant='caption'
-              color={
-                metaTone === "waiting"
-                  ? "waiting"
-                  : metaTone === "danger"
-                    ? "danger"
-                    : "text3"
-              }
-              tabular
-              numberOfLines={1}
-              style={styles.meta}
-            >
-              {meta}
-            </TideText>
+            <View style={styles.metaLine}>
+              <TideText
+                variant='caption'
+                color={
+                  metaTone === "waiting"
+                    ? "waiting"
+                    : metaTone === "danger"
+                      ? "danger"
+                      : "text3"
+                }
+                tabular
+                numberOfLines={1}
+                style={styles.metaText}
+              >
+                {meta}
+              </TideText>
+              {group ? (
+                <View style={group.expanded ? styles.chevronOpen : undefined}>
+                  <TideIcon name='chevronDown' size={14} color={tide.text3} />
+                </View>
+              ) : null}
+            </View>
             {rate ? (
               <TideText
                 variant='caption'
@@ -87,6 +123,32 @@ export function DownloadQueueRow({
         </Pressable>
         <DownloadControl {...download} />
       </View>
+      {group?.expanded ? (
+        <View style={styles.list}>
+          {group.items.map((item) => (
+            <View key={item.key} style={styles.item}>
+              <TideText
+                variant='secondary'
+                color='text2'
+                numberOfLines={1}
+                style={styles.itemLabel}
+              >
+                {item.label}
+              </TideText>
+              <Pressable
+                onPress={item.onCancel}
+                hitSlop={10}
+                style={styles.itemCancel}
+                accessibilityRole='button'
+                accessibilityLabel={`${item.cancelLabel}, ${item.label}`}
+                testID='download-queue-item-cancel'
+              >
+                <TideIcon name='close' size={16} color={tide.text3} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </GlassPanel>
   );
 }
@@ -107,5 +169,31 @@ const styles = StyleSheet.create({
   thumb: { width: QUEUE_THUMB_WIDTH },
   text: { flex: 1, minWidth: 0 },
   detail: { marginTop: 2 },
-  meta: { marginTop: 3 },
+  metaLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 3,
+  },
+  metaText: { flexShrink: 1 },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
+  list: {
+    borderTopWidth: hairline.width,
+    borderTopColor: hairline.color,
+    marginHorizontal: 10,
+    paddingVertical: 4,
+  },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 40,
+    gap: 8,
+  },
+  itemLabel: { flex: 1, minWidth: 0 },
+  itemCancel: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

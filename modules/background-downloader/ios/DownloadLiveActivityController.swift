@@ -43,7 +43,8 @@
     )
     private var tracker: Tracker?
     private var isEnabled = true
-    /// Pushed by the module on every queue change, so progress callbacks never read its collections.
+    /// Downloads behind the one shown, pushed by the module on every change, so progress callbacks never read
+    /// its collections. While there are any, a finished download's activity is kept for the next to rebind.
     private var queuedCount = 0
 
     private var activitiesAvailable: Bool {

@@ -179,7 +179,29 @@ export const videoJobs = (
     if (process.status === "error" && noted.has(process.id)) continue;
     jobs.set(process.id, videoJob(process, rule));
   }
-  return [...jobs.values()];
+  return waitingInSession([...jobs.values()]);
+};
+
+/**
+ * iOS hands every download to its session at once and runs them in turn, so
+ * a started one may not have sent a byte yet: it waits like a queued one. The
+ * oldest still shows as downloading until bytes arrive anywhere.
+ */
+const waitingInSession = (jobs: HubJob[]): HubJob[] => {
+  const running = jobs.filter((job) => job.state === "downloading");
+  if (running.length < 2) return jobs;
+  const sending = running.filter((job) => (job.bytes?.done ?? 0) > 0);
+  const shown = new Set(
+    (sending.length > 0
+      ? sending
+      : [running.reduce((a, b) => (b.queuedAt < a.queuedAt ? b : a))]
+    ).map((job) => job.key),
+  );
+  return jobs.map((job) =>
+    job.state === "downloading" && !shown.has(job.key)
+      ? { ...job, state: "queued" }
+      : job,
+  );
 };
 
 const WAITS: Partial<Record<Blocker, HubWait>> = {
@@ -263,8 +285,8 @@ export interface QueueRow {
 }
 
 /**
- * Adjacent waiting chapters of one series in the same state share a row; the
- * rest get their own.
+ * Adjacent waiting chapters, or episodes, of one series in the same state
+ * share a row; the rest get their own.
  */
 export const queueRows = (jobs: readonly HubJob[]): QueueRow[] => {
   const rows: QueueRow[] = [];
@@ -272,14 +294,15 @@ export const queueRows = (jobs: readonly HubJob[]): QueueRow[] => {
     const last = rows[rows.length - 1];
     const lead = last?.jobs[0];
     const groupable =
-      job.engine === "chapter" &&
+      (job.engine === "chapter" || job.kind === "episode") &&
       job.state !== "downloading" &&
       job.state !== "failed" &&
       job.state !== "done";
     if (
       groupable &&
       lead &&
-      lead.engine === "chapter" &&
+      lead.engine === job.engine &&
+      lead.kind === job.kind &&
       lead.titleId === job.titleId &&
       lead.state === job.state &&
       lead.wait === job.wait

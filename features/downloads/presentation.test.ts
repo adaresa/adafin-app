@@ -1,6 +1,12 @@
 import type { TFunction } from "i18next";
 import type { HubJob, QueueRow, StoredTitle } from "./model";
-import { queueRowText, rateText, storageText, titleCard } from "./presentation";
+import {
+  jobLabel,
+  queueRowText,
+  rateText,
+  storageText,
+  titleCard,
+} from "./presentation";
 
 // The key and its values, so the test reads what each line is made of.
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -126,6 +132,47 @@ describe("queue rows", () => {
   test("a queued chapter waiting on the network says so", () => {
     expect(queueRowText(t, row(job({ wait: "offline" }))).meta).toBe(
       "adafin.downloads.blocker.offline",
+    );
+  });
+});
+
+describe("a series' queued episodes in one row", () => {
+  const episode = (n: number, season = 2): HubJob =>
+    job({
+      key: `video:E${n}`,
+      engine: "video",
+      unitId: `E${n}`,
+      kind: "episode",
+      title: "Night Shift",
+      chapterNumber: undefined,
+      item: {
+        Id: `E${n}`,
+        Name: `Part ${n}`,
+        ParentIndexNumber: season,
+        IndexNumber: n,
+      },
+    });
+
+  test("a season's run reads as a range, with the count", () => {
+    const text = queueRowText(t, row(episode(7), episode(8), episode(9)));
+    expect(text.detail).toBe(
+      'adafin.media.episodes_range {"season":2,"first":7,"last":9}',
+    );
+    expect(text.meta).toBe('adafin.hub.queued_count {"count":3}');
+  });
+
+  test("a gap or another season reads as a count", () => {
+    expect(queueRowText(t, row(episode(7), episode(9))).detail).toBe(
+      'adafin.media.episodes_count {"count":2}',
+    );
+    expect(queueRowText(t, row(episode(10), episode(1, 3))).detail).toBe(
+      'adafin.media.episodes_count {"count":2}',
+    );
+  });
+
+  test("each one in the list is named on its own", () => {
+    expect(jobLabel(t, episode(7))).toBe(
+      'adafin.media.episode_position {"season":2,"episode":7} · Part 7',
     );
   });
 });

@@ -24,7 +24,7 @@ struct DownloadTaskInfo: Codable {
   }
 }
 
-/// A download waiting behind the active one, persisted so a queue lost to a process death resumes natively.
+/// A download an older build kept waiting in its own queue; read once at launch and handed to the session.
 struct QueuedDownloadInfo: Codable {
   let url: String
   let destinationPath: String?

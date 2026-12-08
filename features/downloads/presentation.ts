@@ -57,6 +57,8 @@ const unitDetail = (t: TFunction, row: QueueRow): string => {
       : t("adafin.media.chapters_list", { numbers: numbers.join(", ") });
   }
   const item = lead.item;
+  if (lead.kind === "episode" && row.jobs.length > 1)
+    return episodesDetail(t, row);
   if (lead.kind === "episode" && item) {
     return [
       episodePosition(t, item.ParentIndexNumber, item.IndexNumber),
@@ -68,6 +70,32 @@ const unitDetail = (t: TFunction, row: QueueRow): string => {
   if (lead.kind === "movie") return mediaLabel(t, "movie");
   return item?.Name ?? "";
 };
+
+/** "S2 · E7–E12" for a season's run, else "6 episodes". */
+const episodesDetail = (t: TFunction, row: QueueRow): string => {
+  const items = row.jobs.map((job) => job.item);
+  const season = items[0]?.ParentIndexNumber;
+  const numbers = items.map((item) => item?.IndexNumber);
+  const run =
+    season != null &&
+    items.every((item) => item?.ParentIndexNumber === season) &&
+    numbers.every(
+      (value, index) =>
+        value != null &&
+        (index === 0 || value === (numbers[index - 1] ?? Number.NaN) + 1),
+    );
+  return run
+    ? t("adafin.media.episodes_range", {
+        season,
+        first: numbers[0],
+        last: numbers[numbers.length - 1],
+      })
+    : t("adafin.media.episodes_count", { count: row.jobs.length });
+};
+
+/** One download of a grouped row, for its list: "S2 · E7 · eps2.5_h4ndshake.sme", "Chapter 55". */
+export const jobLabel = (t: TFunction, job: HubJob): string =>
+  unitDetail(t, { key: job.key, jobs: [job] });
 
 const bytesLine = (t: TFunction, job: HubJob): string | undefined => {
   if (!job.bytes || job.bytes.done <= 0) return undefined;

@@ -325,6 +325,57 @@ describe("the queue", () => {
     expect(rows).toHaveLength(3);
   });
 
+  test("a series' queued episodes share a row behind the one downloading", () => {
+    const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 9, 0, n));
+    const jobs = videoJobs(
+      [6, 7, 8, 9].map((n) =>
+        job(
+          episode(`E${n}`, { IndexNumber: n }),
+          n === 6 ? "downloading" : "queued",
+          {
+            timestamp: at(n),
+            bytesDownloaded: n === 6 ? 500 : undefined,
+          },
+        ),
+      ),
+      [],
+      [],
+      OPEN,
+    );
+    const rows = queueRows(jobs);
+    expect(rows.map((r) => r.jobs.map((j) => j.unitId))).toEqual([
+      ["E6"],
+      ["E7", "E8", "E9"],
+    ]);
+  });
+
+  // iOS hands every download to its session when it is queued, so each has a
+  // task and says "downloading", while the session runs them one at a time.
+  test("an iOS download the session has not started yet waits as queued", () => {
+    const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 9, 0, n));
+    const started = (bytes: number | undefined) =>
+      [6, 7, 8].map((n) =>
+        job(episode(`E${n}`, { IndexNumber: n }), "downloading", {
+          timestamp: at(n),
+          bytesDownloaded: n === 7 ? bytes : undefined,
+        }),
+      );
+    const states = (processes: JobStatus[]) =>
+      videoJobs(processes, [], [], OPEN).map((j) => `${j.unitId}:${j.state}`);
+    // Bytes show which one is transferring, whatever order the session took.
+    expect(states(started(900))).toEqual([
+      "E6:queued",
+      "E7:downloading",
+      "E8:queued",
+    ]);
+    // Before any bytes, the oldest is the one starting.
+    expect(states(started(undefined))).toEqual([
+      "E6:downloading",
+      "E7:queued",
+      "E8:queued",
+    ]);
+  });
+
   test("done jobs are not pending", () => {
     const done = videoJob(job(movie("M1"), "completed"), OPEN);
     expect(pendingJobs([done])).toEqual([]);

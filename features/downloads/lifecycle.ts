@@ -132,12 +132,15 @@ export const useDownloadsHubLifecycle = () => {
         meteredSince + WIFI_GUARD_SETTLE_MS - now + 50,
       );
     }
+    const activeJobs = store
+      .get(processesAtom)
+      .filter((job) => isActive(job.status));
     const plan = planNetwork({
       rule,
       nativeRule,
-      active: store
-        .get(processesAtom)
-        .filter((job) => isActive(job.status))
+      active: activeJobs.map((job) => job.id),
+      waiting: activeJobs
+        .filter((job) => (job.bytesDownloaded ?? 0) === 0)
         .map((job) => job.id),
       parked: parkedStore.list(),
       cellularChanged,
