@@ -1,4 +1,11 @@
-import { inRegistrationOrder, pushRegistrationKey } from "./pushRegistration";
+import { storage } from "@/utils/mmkv";
+import {
+  hasNoPushRoute,
+  inRegistrationOrder,
+  markNoPushRoute,
+  pushRegistrationKey,
+  WITHOUT_PUSH_ROUTE_KEY,
+} from "./pushRegistration";
 
 describe("pushRegistrationKey", () => {
   test("is null while any of the three parts is missing", () => {
@@ -108,5 +115,36 @@ describe("the writes of this device's registration", () => {
 
     await expect(failed).rejects.toThrow("refused");
     await expect(next).resolves.toBe("deleted");
+  });
+});
+
+describe("hasNoPushRoute", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  beforeEach(() => storage.remove(WITHOUT_PUSH_ROUTE_KEY));
+
+  test("holds a server for a day after its 404, then lets it be asked again", () => {
+    markNoPushRoute("https://a.example.com", 1_000);
+
+    expect(hasNoPushRoute("https://a.example.com", 1_000 + DAY - 1)).toBe(true);
+    expect(hasNoPushRoute("https://a.example.com", 1_000 + DAY)).toBe(false);
+  });
+
+  test("keeps each server apart and drops entries past their time", () => {
+    markNoPushRoute("https://a.example.com", 1_000);
+    markNoPushRoute("https://b.example.com", 1_000 + DAY + 1);
+
+    expect(hasNoPushRoute("https://b.example.com", 1_000 + DAY + 1)).toBe(true);
+    expect(
+      JSON.parse(storage.getString(WITHOUT_PUSH_ROUTE_KEY) ?? "{}"),
+    ).toEqual({
+      "https://b.example.com": 1_000 + 2 * DAY + 1,
+    });
+  });
+
+  test("reads a damaged entry as no entry", () => {
+    storage.set(WITHOUT_PUSH_ROUTE_KEY, "not json");
+
+    expect(hasNoPushRoute("https://a.example.com")).toBe(false);
   });
 });

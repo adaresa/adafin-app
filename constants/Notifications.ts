@@ -86,6 +86,9 @@ export const ANDROID_NOTIFICATION_SETTINGS = {
 /** Writes run one after another, so one never answered would hold the rest. */
 export const PUSH_REGISTRATION_TIMEOUT_MS = 15_000;
 
+/** A server whose plugin has no device route is asked again after a day. */
+export const PUSH_ROUTE_RETRY_MS = 24 * 60 * 60 * 1000;
+
 /** Online, and not for a missing route. */
 export const PLUGIN_READ_RETRIES = 2;
 

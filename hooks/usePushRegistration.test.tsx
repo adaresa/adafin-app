@@ -9,8 +9,12 @@ import {
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { setJellyfinHeaders } from "@/test-utils/customHeaders";
 import { customHeadersVersionAtom } from "@/utils/customHeaders";
-import { writeErrorLog } from "@/utils/log";
-import { inRegistrationOrder } from "@/utils/pushRegistration";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
+import { storage } from "@/utils/mmkv";
+import {
+  inRegistrationOrder,
+  WITHOUT_PUSH_ROUTE_KEY,
+} from "@/utils/pushRegistration";
 import { usePushRegistration } from "./usePushRegistration";
 
 jest.mock("@/utils/customHeaders", () =>
@@ -38,7 +42,8 @@ interface Request {
   body: Record<string, unknown>;
   config?: unknown;
   answered: boolean;
-  answer: (ok?: boolean) => void;
+  /** `false` fails with no answer, a number fails with that status. */
+  answer: (ok?: boolean | number) => void;
 }
 
 let requests: Request[] = [];
@@ -62,6 +67,12 @@ const apiAt = (basePath: string) =>
           answered: false,
           answer: (ok = true) => {
             request.answered = true;
+            if (typeof ok === "number")
+              return reject(
+                Object.assign(new Error("refused"), {
+                  response: { status: ok },
+                }),
+              );
             if (!ok) return reject(new Error("refused"));
             held = body;
             resolve({ status: 200 });
@@ -123,6 +134,8 @@ describe("usePushRegistration", () => {
     store = createStore();
     signIn();
     jest.mocked(writeErrorLog).mockClear();
+    jest.mocked(writeInfoLog).mockClear();
+    storage.remove(WITHOUT_PUSH_ROUTE_KEY);
   });
 
   // The writes share one queue for the whole app, so a post a test leaves
@@ -295,6 +308,68 @@ describe("usePushRegistration", () => {
     await act(async () => store.set(userAtom, { Id: "user-1" }));
 
     expect(requests).toHaveLength(2);
+  });
+
+  test("names the status of a failed post", async () => {
+    await renderRegistration();
+    requests[0].answer(500);
+    await settle();
+
+    expect(writeErrorLog).toHaveBeenCalledWith(
+      "Failed to push expo push token to plugin (500)",
+    );
+  });
+
+  // A server without Streamyfin's plugin has no device route: every launch
+  // logged an error for it.
+  test("takes a 404 as a server without push, logs no error and posts nothing more", async () => {
+    await renderRegistration();
+    requests[0].answer(404);
+    await settle();
+
+    expect(writeErrorLog).not.toHaveBeenCalled();
+    expect(writeInfoLog).toHaveBeenCalledTimes(1);
+
+    await act(async () => store.set(userAtom, { Id: "user-1" }));
+
+    expect(requests).toHaveLength(1);
+  });
+
+  test("posts nothing to a server known to have no device route, after a relaunch too", async () => {
+    const first = await renderRegistration();
+    requests[0].answer(404);
+    await settle();
+    await first.unmount();
+
+    await renderRegistration();
+
+    expect(requests).toHaveLength(1);
+    expect(writeErrorLog).not.toHaveBeenCalled();
+  });
+
+  test("asks a server without a device route again once its retry time has passed", async () => {
+    storage.set(
+      WITHOUT_PUSH_ROUTE_KEY,
+      JSON.stringify({ [REMOTE_URL]: Date.now() - 1 }),
+    );
+
+    await renderRegistration();
+
+    expect(requests).toHaveLength(1);
+  });
+
+  test("still posts to another server after one had no device route", async () => {
+    await renderRegistration();
+    requests[0].answer(404);
+    await settle();
+
+    await act(async () => {
+      mockPrimaryUrl = "https://other.example.com";
+      signIn(apiAt("https://other.example.com"));
+    });
+
+    expect(requests).toHaveLength(2);
+    expect(requests[1].body.serverUrl).toBe("https://other.example.com");
   });
 
   // Two registrations in flight could land the wrong way round: the plugin kept

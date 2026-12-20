@@ -17,10 +17,13 @@ import {
   hasHeaders,
 } from "@/utils/customHeaders";
 import { getOrSetDeviceId } from "@/utils/device";
-import { writeErrorLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import {
+  hasNoPushRoute,
   inRegistrationOrder,
+  markNoPushRoute,
   pushRegistrationKey,
+  statusOf,
 } from "@/utils/pushRegistration";
 
 /** Registers this device's push token with the signed-in server's plugin. */
@@ -80,15 +83,28 @@ export const usePushRegistration = (
     // In order: two posts in flight could land the wrong way round.
     void inRegistrationOrder(async () => {
       if (latest.current !== key || sent.current === key) return;
+      // Held as sent, so the next run posts nothing either.
       sent.current = key;
+      if (hasNoPushRoute(serverUrl)) return;
       try {
         await api.pluginPost(PUSH_DEVICE_PATH, registration, {
           timeout: PUSH_REGISTRATION_TIMEOUT_MS,
         });
-      } catch {
+      } catch (error) {
+        const status = statusOf(error);
+        if (status === 404) {
+          // No plugin on this server takes push devices: not an error.
+          markNoPushRoute(serverUrl);
+          writeInfoLog(
+            "This server takes no push devices; asking again tomorrow",
+          );
+          return;
+        }
         // Forgotten, so the next run posts again.
         sent.current = null;
-        writeErrorLog("Failed to push expo push token to plugin");
+        writeErrorLog(
+          `Failed to push expo push token to plugin (${status ?? "no answer"})`,
+        );
       }
     });
   }, [api, token, user, language, headersVersion]);

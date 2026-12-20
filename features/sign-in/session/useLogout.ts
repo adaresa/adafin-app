@@ -5,7 +5,7 @@ import {
 } from "@/constants/Notifications";
 import { endSessionOnServerAfter } from "@/utils/jellyfin/endSession";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
-import { inRegistrationOrder } from "@/utils/pushRegistration";
+import { inRegistrationOrder, statusOf } from "@/utils/pushRegistration";
 import type { SessionEnv } from "./types";
 
 /** Sign-out: the push row and the server's session end in the background, the local state at once. */
@@ -24,8 +24,13 @@ export function useLogout(
           }),
         )
           .then((_r) => writeInfoLog("Deleted expo push token for device"))
-          .catch((_e) =>
-            writeErrorLog("Failed to delete expo push token for device"),
+          .catch((error) =>
+            // A server with no device route never held the token.
+            statusOf(error) === 404
+              ? undefined
+              : writeErrorLog(
+                  `Failed to delete expo push token for device (${statusOf(error) ?? "no answer"})`,
+                ),
           );
 
         // After the push row, whose delete is sent with the token this ends.

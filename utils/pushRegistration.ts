@@ -1,3 +1,6 @@
+import { PUSH_ROUTE_RETRY_MS } from "@/constants/Notifications";
+import { storage } from "@/utils/mmkv";
+
 /**
  * The registration posts once per key: sign in changes the api and user twice within a
  * second, and the plugin answers a duplicate post with a 500. Language, poster address
@@ -26,4 +29,43 @@ export const inRegistrationOrder = <T>(write: () => Promise<T>): Promise<T> => {
   const next = pending.then(write, write);
   pending = next.catch(() => undefined);
   return next;
+};
+
+export const WITHOUT_PUSH_ROUTE_KEY = "push.withoutDeviceRoute";
+
+/** The HTTP status of a failed plugin call, when the server answered. */
+export const statusOf = (error: unknown): number | undefined =>
+  (error as { response?: { status?: number } } | undefined)?.response?.status;
+
+const readWithoutPushRoute = (): Record<string, number> => {
+  try {
+    const parsed: unknown = JSON.parse(
+      storage.getString(WITHOUT_PUSH_ROUTE_KEY) ?? "{}",
+    );
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, number>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * True while a server is known to answer 404 for the device route: no plugin
+ * there takes push devices, so nothing is posted until the retry time.
+ * Kept across launches, by server address.
+ */
+export const hasNoPushRoute = (serverUrl: string, now = Date.now()): boolean =>
+  (readWithoutPushRoute()[serverUrl] ?? 0) > now;
+
+export const markNoPushRoute = (serverUrl: string, now = Date.now()): void => {
+  const kept = Object.fromEntries(
+    Object.entries(readWithoutPushRoute()).filter(
+      ([, at]) => typeof at === "number" && at > now,
+    ),
+  );
+  storage.set(
+    WITHOUT_PUSH_ROUTE_KEY,
+    JSON.stringify({ ...kept, [serverUrl]: now + PUSH_ROUTE_RETRY_MS }),
+  );
 };
