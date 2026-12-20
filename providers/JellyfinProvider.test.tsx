@@ -310,6 +310,34 @@ describe("JellyfinProvider sign-out", () => {
     );
   });
 
+  // A server with no plugin that takes push devices never held the token.
+  it("takes a 404 for the push row as nothing to delete", async () => {
+    signedInAtLaunch();
+    server.onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`)).reply(404);
+    const { logout } = await renderProvider();
+
+    await signOut(logout);
+
+    await waitFor(() => expect(sessionEnds()).toHaveLength(1));
+    expect(jest.mocked(writeErrorLog)).not.toHaveBeenCalledWith(
+      expect.stringContaining("push token"),
+    );
+  });
+
+  it("names the status when the push row's delete fails", async () => {
+    signedInAtLaunch();
+    server.onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`)).reply(500);
+    const { logout } = await renderProvider();
+
+    await signOut(logout);
+
+    await waitFor(() =>
+      expect(jest.mocked(writeErrorLog)).toHaveBeenCalledWith(
+        "Failed to delete expo push token for device (500)",
+      ),
+    );
+  });
+
   // An admin who removed the device, or the server itself on a new sign-in of
   // the same user, already ended it: nothing failed.
   it("takes a token the server already revoked as a session already ended", async () => {
