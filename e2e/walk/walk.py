@@ -38,6 +38,11 @@ def shot(name):
             f"- takeScreenshot: {q(f'{area_name}-{shot_number:02d}-{name}')}"]
 
 
+def shot_now(name):
+    """Without waiting for the picture to settle: a playing video never does, and its controls hide."""
+    return shot(name)[1:]
+
+
 def tap(text, **more):
     lines = [f"    text: {q(text)}", "    optional: true"] + [f"    {k}: {q(v)}" for k, v in more.items()]
     return ["- tapOn:\n" + "\n".join(lines)]
@@ -134,9 +139,9 @@ def area_home():
 
 def area_watch():
     return [*start(), *WATCH, *pause(3), *shot("top"), *down(), *shot("rows"), *down(3), *shot("end"), *up(6),
-            *tap("Movies"), *pause(3), *shot("movies"), *down(2), *shot("movies-scrolled"), *up(3),
+            *tap("(?s)Movies, .*"), *pause(3), *shot("movies"), *down(2), *shot("movies-scrolled"), *up(3),
             *tap("(?i).*sort.*|.*filter.*", index=0), *pause(1), *shot("sort"), *dismiss(),
-            *start(), *WATCH, *tap("Shows"), *pause(3), *shot("shows")]
+            *start(), *WATCH, *tap("(?s)Shows, .*"), *pause(3), *shot("shows")]
 
 
 def area_detail():
@@ -154,11 +159,11 @@ def area_detail():
 
 def area_player():
     return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
-            *tap("(?s)(Resume|Play).*", index=0), *pause(9), *shot("playing"), *point(50, 50), *shot("controls"),
-            *pause(5), *point(50, 50), *tap("(?i).*subtitle.*|.*audio.*", index=0), *pause(1), *shot("tracks"), *dismiss(),
-            *point(50, 50), *tap("(?i).*settings.*|.*more.*|.*options.*", index=0), *pause(1), *shot("menu"), *dismiss(), *leave(),
+            *tap("(?s)(Resume|Play).*", index=0), *pause(9), *shot_now("playing"), *point(50, 50), *shot_now("controls"),
+            *pause(5), *point(50, 50), *tap("(?i).*subtitle.*|.*audio.*", index=0), *pause(1), *shot_now("tracks"), *dismiss(), *pause(5),
+            *point(50, 50), *tap("(?i).*settings.*|.*more.*|.*options.*", index=0), *pause(1), *shot_now("menu"), *dismiss(), *pause(5), *point(50, 50), *shot_now("controls-again"), *tap("(?i)close.*|.*back.*", index=0),
             *pause(3), *shot("after"),
-            *start(), *HOME, *down(), *tap("(?s).*Beverly Hillbillies.*left.*", index=0), *pause(8), *point(50, 50), *shot("episode")]
+            *start(), *HOME, *down(), *tap("(?s).*Beverly Hillbillies.*left.*", index=0), *pause(8), *point(50, 50), *shot_now("episode")]
 
 
 def area_read():
@@ -190,8 +195,8 @@ def area_search():
 
 def area_requests():
     return [*start(), *SEARCH, *pause(4), *search_for("severance"), *pause(5),
-            *close_keyboard(), *shot("add"), *tap("(?s).*Severance.*", index=0), *pause(4), *shot("title"),
-            *down(), *shot("title-lower"), *up(2), *tap("(?s)Request.*", index=0), *pause(2), *shot("sheet"),
+            *close_keyboard(), *shot("add"), *point(30, 34), *pause(4), *shot("title"),
+            *down(), *shot("title-lower"), *up(2), *tap("(?s).*Request.*", index=0), *pause(2), *shot("sheet"),
             *tap("(?s)Request.*", index=0), *pause(3), *shot("sent"),
             *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
             *leave(), *hold("(?s).*Severance.*", index=0), *pause(1), *shot("pending-menu"), *tap("(?i)cancel request.*"), *pause(1), *shot("cancel-confirm"),
