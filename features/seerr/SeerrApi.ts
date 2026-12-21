@@ -387,6 +387,13 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
+  /** A user may delete their own request while it is pending; a manager any. */
+  async deleteRequest(requestId: number): Promise<void> {
+    await this.axios.delete(
+      `${Endpoints.API_V1 + Endpoints.REQUEST}/${requestId}`,
+    );
+  }
+
   async requests(
     // Seerr's recent requests row: the ones added last.
     params = {
