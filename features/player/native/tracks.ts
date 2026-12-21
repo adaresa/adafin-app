@@ -39,6 +39,7 @@ import {
   mapSearchResults,
   type NativePlayerCore,
   type NativeSession,
+  noticeFailure,
 } from "./session";
 
 const engineSubtitles: SubtitleSelectablePlayer = {
@@ -241,10 +242,13 @@ export const handleAudioSelection = async (
 ) => {
   const target = resolveAudioSwitch(session.stream.mediaSource, jellyfinIndex);
   if (target.reload) {
-    await core.replaceStream(session, {
+    const replaced = await core.replaceStream(session, {
       audioIndex: jellyfinIndex,
       positionTicks: msToTicks(positionSec * 1000),
     });
+    if (!replaced) {
+      noticeFailure(core, session, "adafin.player.change_failed");
+    }
     return;
   }
   session.currentAudioIndex = jellyfinIndex;
@@ -258,11 +262,23 @@ export const handleSubtitleSelection = async (
   jellyfinIndex: number,
   positionSec: number,
 ) => {
-  const renegotiate = () =>
-    core.replaceStream(session, {
+  const before = {
+    index: session.currentSubtitleIndex,
+    local: session.localSubtitle?.active === true,
+  };
+  const renegotiate = async () => {
+    const replaced = await core.replaceStream(session, {
       subtitleIndex: jellyfinIndex,
       positionTicks: msToTicks(positionSec * 1000),
     });
+    if (replaced || core.sessionRef.current !== session) return;
+    // The old stream still shows the old subtitle: the menu and the reports
+    // must not name the one that never came.
+    session.currentSubtitleIndex = before.index;
+    if (session.localSubtitle) session.localSubtitle.active = before.local;
+    pushTrackMenus(core, session);
+    noticeFailure(core, session, "adafin.player.change_failed");
+  };
   if (isLocalSubtitleIndex(jellyfinIndex)) {
     if (session.localSubtitle) {
       session.localSubtitle.active = true;

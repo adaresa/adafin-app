@@ -29,6 +29,7 @@ import {
   type NativePlayerDismissReason,
   type NativePlayerSubtitleSearchResult,
   nativePlayerGetSubtitleTracks,
+  nativePlayerShowNotice,
 } from "@/modules/mpv-player";
 import type { useDownload } from "@/providers/DownloadProvider";
 import type { useSyncPlay } from "@/providers/SyncPlayProvider";
@@ -258,6 +259,16 @@ export const mapSearchResults = (
     hearingImpaired: r.hearingImpaired,
     aiTranslated: r.aiTranslated,
   }));
+
+/** A change the user asked for failed and `session` plays on. */
+export const noticeFailure = (
+  core: NativePlayerCore,
+  session: NativeSession,
+  key: "adafin.player.episode_failed" | "adafin.player.change_failed",
+) => {
+  if (core.sessionRef.current !== session) return;
+  nativePlayerShowNotice(core.env.current.t(key)).catch(() => {});
+};
 
 // Newest first: a re-download with the same name adds a second track.
 export const findSidecarTrack = async (path: string) => {

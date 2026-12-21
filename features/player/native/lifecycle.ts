@@ -42,6 +42,7 @@ import {
   createNativeSession,
   type NativePlayerCore,
   type NativeSession,
+  noticeFailure,
   type SwapOverrides,
   waitForClosingNativePlayer,
 } from "./session";
@@ -330,7 +331,7 @@ export const playAdjacentItem = async (
       offline: session.offline,
     },
   );
-  await beginSession(
+  const played = await beginSession(
     core,
     {
       itemId: target.Id,
@@ -354,6 +355,7 @@ export const playAdjacentItem = async (
       over: session,
     },
   );
+  if (!played) noticeFailure(core, session, "adafin.player.episode_failed");
 };
 
 export const teardownSession = async (
