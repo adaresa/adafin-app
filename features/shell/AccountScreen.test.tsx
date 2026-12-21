@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Alert } from "react-native";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { AccountScreen, serverLine } from "./AccountScreen";
+import { AccountScreen, accountTopPadding, serverLine } from "./AccountScreen";
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
@@ -209,5 +209,15 @@ describe("serverLine", () => {
     expect(serverLine("https://media.example.com", "media.example.com")).toBe(
       "media.example.com",
     );
+  });
+});
+
+describe("accountTopPadding", () => {
+  test("adds no status bar inset on iOS, where the page sheet starts below it", () => {
+    expect(accountTopPadding("ios", 59)).toBe(16);
+  });
+
+  test("clears the status bar on Android, where the modal is full screen", () => {
+    expect(accountTopPadding("android", 24)).toBe(32);
   });
 });
