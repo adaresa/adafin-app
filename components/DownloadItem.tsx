@@ -343,14 +343,19 @@ export const DownloadItems: React.FC<DownloadProps> = ({
             ? getDefaultPlaySettings(item, settings!).subtitleIndex
             : selectedOptions?.subtitleIndex;
 
-        await startBackgroundDownload(
-          url,
-          item,
-          mediaSource,
-          selectedOptions?.bitrate || defaultBitrate,
-          downloadAudioIndex,
-          downloadSubtitleIndex,
-        );
+        try {
+          await startBackgroundDownload(
+            url,
+            item,
+            mediaSource,
+            selectedOptions?.bitrate || defaultBitrate,
+            downloadAudioIndex,
+            downloadSubtitleIndex,
+          );
+        } catch {
+          // The engine told the user and logged it; the rest of a season still
+          // downloads.
+        }
       }
     },
     [
