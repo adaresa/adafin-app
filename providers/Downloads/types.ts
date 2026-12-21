@@ -3,6 +3,7 @@ import type {
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { Bitrate } from "@/components/BitrateSelector";
+import type { DownloadFailureReason } from "./downloadErrors";
 
 export interface TrickPlayData {
   path: string;
@@ -69,6 +70,8 @@ export type JobStatus = {
     | "pending" // The job is waiting to start
     | "completed" // The job has finished downloading
     | "queued"; // The job is queued to start
+  /** Why, on an "error" the downloader named a cause for. */
+  failure?: DownloadFailureReason["kind"];
   timestamp: Date;
   mediaSource: MediaSourceInfo;
   maxBitrate: Bitrate;

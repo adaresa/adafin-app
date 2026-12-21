@@ -75,7 +75,21 @@ describe("failed video downloads", () => {
       failedVideos.get("A")!,
       jest.fn().mockResolvedValue("no_space"),
     );
+    expect(failedVideos.get("A")?.failure).toBe("no_space");
+  });
+
+  test("keep why they failed until a retry fails another way", async () => {
+    failedVideos.add({ ...job("A"), failure: "conversion" });
+    failedVideos.reload();
+    expect(failedVideos.get("A")?.failure).toBe("conversion");
+
+    await retryFailedVideo(
+      failedVideos.get("A")!,
+      jest.fn().mockResolvedValue("no_url"),
+    );
+
     expect(failedVideos.get("A")).toBeDefined();
+    expect(failedVideos.get("A")?.failure).toBeUndefined();
   });
 
   test("a retry that cannot start shows as failed again, not waiting", async () => {

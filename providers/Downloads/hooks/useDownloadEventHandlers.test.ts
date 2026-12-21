@@ -104,11 +104,12 @@ const started: DownloadStartedEvent = {
 const listenerFor = async <K extends keyof typeof mockListeners>(
   name: K,
   removeProcess = jest.fn(),
+  updateProcess = jest.fn(),
 ) => {
   await renderHook(() =>
     useDownloadEventHandlers({
       processes: [],
-      updateProcess: jest.fn(),
+      updateProcess,
       removeProcess,
     }),
   );
@@ -330,7 +331,8 @@ describe("a download that fails", () => {
       ...record,
       mediaSource: { TranscodingUrl: "/videos/item-1/master.m3u8" },
     });
-    const error = await listenerFor("error");
+    const updateProcess = jest.fn();
+    const error = await listenerFor("error", undefined, updateProcess);
 
     await error(failed("HTTP error: 500 Internal Server Error"));
 
@@ -339,6 +341,11 @@ describe("a download that fails", () => {
       expect.any(Function),
       { kind: "conversion" },
     );
+    // The Downloads row says it too, after the notification is gone.
+    expect(updateProcess).toHaveBeenCalledWith("item-1", {
+      status: "error",
+      failure: "conversion",
+    });
   });
 
   it("tells the user the server refused an original file, with the status", async () => {

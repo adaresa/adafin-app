@@ -78,6 +78,10 @@ describe("video jobs", () => {
     expect(videoJob(job(item, "queued"), OPEN).state).toBe("queued");
     expect(videoJob(job(item, "pending"), OPEN).state).toBe("queued");
     expect(videoJob(job(item, "error"), OPEN).state).toBe("failed");
+    expect(
+      videoJob({ ...job(item, "error"), failure: "refused" }, OPEN)
+        .videoFailure,
+    ).toBe("refused");
     expect(videoJob(job(item, "completed"), OPEN)).toMatchObject({
       state: "done",
       progress: 1,
@@ -186,6 +190,10 @@ describe("video failures from the network going away", () => {
       videoJobs([], [], [{ ...failed, waitsFor: "network" }], OPEN)[0],
     ).toMatchObject({ state: "queued", wait: "offline" });
     expect(videoJobs([], [], [failed], OPEN)[0].state).toBe("failed");
+    expect(
+      videoJobs([], [], [{ ...failed, failure: "connection" }], OPEN)[0]
+        .videoFailure,
+    ).toBe("connection");
   });
 
   test("upstream's lingering failed card does not hide the wait", () => {

@@ -225,7 +225,9 @@ export const queueRowText = (t: TFunction, row: QueueRow): QueueRowText => {
         meta:
           lead.engine === "chapter"
             ? t(`adafin.downloads.failure.${lead.failure ?? "failed"}`)
-            : t("adafin.downloads.status.failed"),
+            : lead.videoFailure && lead.videoFailure !== "other"
+              ? t(`adafin.hub.video_failure.${lead.videoFailure}`)
+              : t("adafin.downloads.status.failed"),
         metaTone: "danger",
         hint: t("adafin.hub.hint_retry"),
       };

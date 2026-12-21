@@ -40,8 +40,9 @@ export interface HubJob {
   title: string;
   state: HubState;
   wait?: HubWait;
-  /** Only chapters have a reason the hub can name. */
+  /** A chapter's; a video's is `videoFailure`. */
   failure?: FailReason;
+  videoFailure?: JobStatus["failure"];
   /** 0–1. */
   progress: number;
   bytes?: { done: number; total?: number };
@@ -72,6 +73,8 @@ export interface FailedVideo {
   itemId: string;
   failedAt: string;
   item: BaseItemDto;
+  /** Missing on failures kept before it existed. */
+  failure?: JobStatus["failure"];
   /**
    * It broke on leaving Wi-Fi or the network, and is retried by itself when
    * that comes back.
@@ -120,7 +123,7 @@ export const videoJob = (process: JobStatus, rule: VideoRule): HubJob => {
     case "completed":
       return { ...base, state: "done", progress: 1 };
     case "error":
-      return { ...base, state: "failed" };
+      return { ...base, state: "failed", videoFailure: process.failure };
     default:
       // On iOS native holds a task that may not use the current network.
       if (rule.pausedAll) return { ...base, state: "paused" };
@@ -154,7 +157,7 @@ const failedVideoJob = (failed: FailedVideo): HubJob => ({
     ? { state: "waitingForWifi" as const }
     : failed.waitsFor === "network"
       ? { state: "queued" as const, wait: "offline" as const }
-      : { state: "failed" as const }),
+      : { state: "failed" as const, videoFailure: failed.failure }),
   progress: 0,
   queuedAt: time(failed.failedAt),
 });
