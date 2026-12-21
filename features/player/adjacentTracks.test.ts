@@ -8,6 +8,7 @@ import { defaultValues, type Settings } from "@/utils/atoms/settings";
 import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
 import { adjacentTracks } from "./adjacentTracks";
 import {
+  followsOffline,
   type NativePlayerCore,
   type NativeSession,
   tracksForNext,
@@ -137,5 +138,14 @@ describe("the native player's next episode", () => {
       mediaSource: { Id: "ep2-remux" },
       subtitleIndex: 4,
     });
+  });
+
+  test("streams past the last download, and stays online once it does", () => {
+    const next = episode("ep2");
+    const download = { mediaSource: source("ep2-source") };
+    const offline = session({ offline: true });
+    expect(followsOffline(core({}, download), offline, next)).toBe(true);
+    expect(followsOffline(core({}), offline, next)).toBe(false);
+    expect(followsOffline(core({}, download), session({}), next)).toBe(false);
   });
 });
