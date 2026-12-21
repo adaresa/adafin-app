@@ -1,0 +1,141 @@
+import type {
+  BaseItemDto,
+  MediaSourceInfo,
+} from "@jellyfin/sdk/lib/generated-client/models";
+import { SubtitlePlaybackMode } from "@jellyfin/sdk/lib/generated-client/models";
+import { clearMmkv } from "@/test-utils/mmkv";
+import { defaultValues, type Settings } from "@/utils/atoms/settings";
+import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
+import { adjacentTracks } from "./adjacentTracks";
+import {
+  type NativePlayerCore,
+  type NativeSession,
+  tracksForNext,
+} from "./native/session";
+
+jest.mock("@/modules/mpv-player", () => ({}));
+
+const source = (Id: string, ...languages: string[]): MediaSourceInfo => ({
+  Id,
+  Name: "1080p",
+  DefaultAudioStreamIndex: 1,
+  DefaultSubtitleStreamIndex: -1,
+  MediaStreams: [
+    { Type: "Video", Index: 0, Codec: "h264" },
+    { Type: "Audio", Index: 1, Language: "jpn", Codec: "aac" },
+    ...languages.map((Language, position) => ({
+      Type: "Subtitle" as const,
+      Index: position + 2,
+      Language,
+      Codec: "subrip",
+      DisplayTitle: `${Language} - SUBRIP`,
+    })),
+  ],
+});
+const episode = (Id: string, ...languages: string[]): BaseItemDto => ({
+  Id,
+  Type: "Episode",
+  SeriesId: "series-1",
+  MediaSources: [source(`${Id}-source`, ...languages)],
+});
+const english: Partial<Settings> = {
+  defaultSubtitleLanguage: { ThreeLetterISOLanguageName: "eng" },
+};
+
+const nextSubtitle = (
+  playing: MediaSourceInfo,
+  settings: Partial<Settings> = english,
+) =>
+  adjacentTracks({
+    item: episode("ep2", "fre", "eng"),
+    settings: { ...defaultValues, ...settings },
+    previous: { audioIndex: 1, subtitleIndex: -1 },
+    playing,
+    offline: false,
+  }).subtitleIndex;
+
+beforeEach(() => clearMmkv());
+
+describe("subtitles off on the episode before", () => {
+  // One episode without English subtitles used to turn them off for the rest
+  // of the show.
+  test("come back when that file had none in the viewer's language", () => {
+    expect(nextSubtitle(source("ep1"))).toBe(3);
+    expect(nextSubtitle(source("ep1", "fre"))).toBe(3);
+  });
+
+  test("come back in the language the show was watched with", () => {
+    rememberSeriesTrack("series-1", { subtitleLang: "fre" });
+    expect(nextSubtitle(source("ep1", "eng"))).toBe(2);
+  });
+
+  test("stay off when the viewer could have had them", () => {
+    expect(nextSubtitle(source("ep1", "eng"))).toBe(-1);
+  });
+
+  test("stay off when the viewer turned them off for the show", () => {
+    rememberSeriesTrack("series-1", { subtitleLang: "off" });
+    expect(nextSubtitle(source("ep1", "fre"))).toBe(-1);
+  });
+
+  test("stay off with subtitles off in Settings, or no language named", () => {
+    expect(
+      nextSubtitle(source("ep1"), {
+        ...english,
+        subtitleMode: SubtitlePlaybackMode.None,
+      }),
+    ).toBe(-1);
+    expect(nextSubtitle(source("ep1"), {})).toBe(-1);
+  });
+});
+
+describe("the native player's next episode", () => {
+  const session = (over: Partial<NativeSession>) =>
+    ({
+      item: episode("ep1"),
+      offline: false,
+      stream: { mediaSource: source("ep1-source", "eng") },
+      currentAudioIndex: 1,
+      currentSubtitleIndex: -1,
+      localSubtitle: null,
+      ...over,
+    }) as NativeSession;
+  const core = (settings: Partial<Settings>, download?: object) =>
+    ({
+      settingsRef: { current: { ...defaultValues, ...settings } },
+      env: {
+        current: { downloads: { getDownloadedItemById: () => download } },
+      },
+    }) as unknown as NativePlayerCore;
+
+  test("does not take a subtitle downloaded for this file as subtitles off", () => {
+    const next = tracksForNext(
+      core(english),
+      session({ localSubtitle: { path: "a.srt", label: "a", active: true } }),
+      episode("ep2", "fre", "eng"),
+    );
+    expect(next.subtitleIndex).toBe(3);
+  });
+
+  test("offline, plays the tracks its own download recorded", () => {
+    const next = tracksForNext(
+      core(
+        { rememberSubtitleSelections: false, rememberAudioSelections: false },
+        {
+          mediaSource: source("ep2-remux", "eng", "ger", "fre"),
+          userData: {
+            audioStreamIndex: 1,
+            subtitleStreamIndex: 4,
+            isTranscoded: false,
+          },
+        },
+      ),
+      session({ offline: true }),
+      episode("ep2", "fre", "eng"),
+    );
+    expect(next).toMatchObject({
+      mediaSource: { Id: "ep2-remux" },
+      subtitleIndex: 4,
+    });
+  });
+});

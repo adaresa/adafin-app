@@ -11,6 +11,7 @@ import {
   NATIVE_PLAYER_CLOSE_POLL_MS,
   NATIVE_PLAYER_CLOSE_WAIT_MS,
 } from "@/constants/Playback";
+import { adjacentTracks } from "@/features/player/adjacentTracks";
 import type { NativePlayerSessionSeed } from "@/features/player/buildNativePlayerConfig";
 import type { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
 import { isLocalSubtitleIndex } from "@/features/player/subtitleIndex";
@@ -259,6 +260,30 @@ export const mapSearchResults = (
     hearingImpaired: r.hearingImpaired,
     aiTranslated: r.aiTranslated,
   }));
+
+/** The tracks `next` plays with after `session`, for the swap and its warm-up alike. */
+export const tracksForNext = (
+  core: NativePlayerCore,
+  session: NativeSession,
+  next: BaseItemDto,
+) =>
+  adjacentTracks({
+    item: next,
+    settings: core.settingsRef.current,
+    previous: {
+      // One downloaded for this file says nothing about the next one's.
+      subtitleIndex: session.localSubtitle?.active
+        ? undefined
+        : session.currentSubtitleIndex,
+      audioIndex: session.currentAudioIndex,
+    },
+    playing: session.stream.mediaSource,
+    offline: session.offline,
+    nextDownload:
+      session.offline && next.Id
+        ? core.env.current.downloads.getDownloadedItemById(next.Id)
+        : undefined,
+  });
 
 /** A change the user asked for failed and `session` plays on. */
 export const noticeFailure = (

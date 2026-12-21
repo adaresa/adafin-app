@@ -16,7 +16,6 @@ import {
   getActivePlayerType,
   type SegmentSkipMode,
 } from "@/utils/atoms/settings";
-import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { generateDeviceProfile } from "@/utils/profiles/native";
@@ -30,7 +29,11 @@ import {
   isStillWatchingDueAtEnd,
 } from "@/utils/stillWatching";
 import { ticksToMs } from "@/utils/time";
-import type { NativePlayerCore, NativeSession } from "./session";
+import {
+  type NativePlayerCore,
+  type NativeSession,
+  tracksForNext,
+} from "./session";
 
 const posterUrl = (core: NativePlayerCore, item: BaseItemDto) =>
   getItemImageUrl(core.apiRef.current, item, "primary", {
@@ -105,14 +108,7 @@ const warmNextSubtitles = (
   }
   const nextId = next.Id;
   core.warmedSubtitleItemIds.add(nextId);
-  const nextSettings = getDefaultPlaySettings(next, settings, {
-    indexes: {
-      subtitleIndex: session.currentSubtitleIndex,
-      audioIndex: session.currentAudioIndex,
-    },
-    source: session.stream.mediaSource,
-    offline: session.offline,
-  });
+  const nextSettings = tracksForNext(core, session, next);
   void warmUpcomingSubtitles({
     api,
     item: next,
