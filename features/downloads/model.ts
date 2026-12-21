@@ -345,6 +345,8 @@ export interface StoredTitle {
   /** Downloaded episodes or chapters; 1 for a movie. */
   units: number;
   unitIds: string[];
+  /** The watched or read ones among them. */
+  finishedIds: string[];
   bytes: number;
   /** Downloaded units not started yet. */
   newCount: number;
@@ -381,6 +383,7 @@ export const videoTitles = (
       title: (isEpisode ? item.SeriesName : item.Name) ?? "",
       units: 0,
       unitIds: [],
+      finishedIds: [],
       bytes: 0,
       newCount: 0,
       finished: true,
@@ -390,7 +393,8 @@ export const videoTitles = (
     current.unitIds.push(item.Id);
     current.bytes += itemBytes(entry);
     if (isEpisode && isUnstarted(item)) current.newCount += 1;
-    if (!item.UserData?.Played) current.finished = false;
+    if (item.UserData?.Played) current.finishedIds.push(item.Id);
+    else current.finished = false;
     titles.set(key, current);
   }
   return [...titles.values()];
@@ -417,6 +421,7 @@ export const chapterTitles = (
       title: record.seriesTitle,
       units: 0,
       unitIds: [],
+      finishedIds: [],
       bytes: 0,
       newCount: 0,
       finished: true,
@@ -426,12 +431,22 @@ export const chapterTitles = (
     current.unitIds.push(record.bookId);
     current.bytes += record.copy.sizeBytes;
     if (!read && !isStarted(record)) current.newCount += 1;
-    if (!read) current.finished = false;
+    if (read) current.finishedIds.push(record.bookId);
+    else current.finished = false;
     if (!current.title) current.title = record.seriesTitle;
     titles.set(key, current);
   }
   return [...titles.values()];
 };
+
+/** Finished videos, split by whether their progress still waits to be sent. */
+export const splitUnsynced = (
+  finishedIds: readonly string[],
+  unsent: Readonly<Record<string, unknown>>,
+): { remove: string[]; keep: string[] } => ({
+  remove: finishedIds.filter((id) => !(id in unsent)),
+  keep: finishedIds.filter((id) => id in unsent),
+});
 
 /** A to Z, as the Read tab sorts. */
 export const storedTitles = (

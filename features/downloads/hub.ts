@@ -21,7 +21,10 @@ import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { processesAtom, useDownload } from "@/providers/DownloadProvider";
 import { removeDownloadedItem } from "@/providers/Downloads/database";
 import { deleteAllAssociatedFiles } from "@/providers/Downloads/fileOperations";
+import { userAtom } from "@/utils/atoms/api";
 import { writeToLog } from "@/utils/log";
+import { getOfflineProgress } from "@/utils/offlineProgressQueue";
+import { store } from "@/utils/store";
 import { cancelJob } from "./cancel";
 import { videoRule } from "./cellular";
 import { failedVideos } from "./failedVideos";
@@ -32,6 +35,7 @@ import {
   pendingJobs,
   type StorageUse,
   type StoredTitle,
+  splitUnsynced,
   storageUse,
   storedTitles,
   type VideoRule,
@@ -111,6 +115,11 @@ export interface DownloadsHub {
   cancel(job: HubJob): Promise<void>;
   retry(job: HubJob): Promise<void>;
   remove(title: StoredTitle): Promise<void>;
+  /**
+   * Every watched or read download, also of a title not finished yet. Resolves
+   * to how many stayed for the server to hear of first.
+   */
+  removeFinished(): Promise<number>;
   pauseAll(): void;
   resumeAll(): Promise<void>;
   retryAll(): Promise<void>;
@@ -214,14 +223,10 @@ export const useDownloadsHub = (): DownloadsHub => {
     [retryVideo],
   );
 
-  const remove = useCallback(
-    async (title: StoredTitle) => {
-      if (title.engine === "chapter") {
-        await removeDownloads((record) => record.seriesId === title.titleId);
-        return;
-      }
+  const removeVideos = useCallback(
+    (ids: readonly string[]) => {
       // The engine's deleteFile without its toast per episode.
-      for (const id of title.unitIds) {
+      for (const id of ids) {
         const removed = removeDownloadedItem(id);
         if (!removed) continue;
         try {
@@ -234,6 +239,37 @@ export const useDownloadsHub = (): DownloadsHub => {
     },
     [triggerRefresh],
   );
+
+  const remove = useCallback(
+    async (title: StoredTitle) => {
+      if (title.engine === "chapter") {
+        await removeDownloads((record) => record.seriesId === title.titleId);
+        return;
+      }
+      removeVideos(title.unitIds);
+    },
+    [removeVideos],
+  );
+
+  const removeFinished = useCallback(async () => {
+    const finished = (engine: StoredTitle["engine"]) =>
+      titles
+        .filter((title) => title.engine === engine)
+        .flatMap((title) => title.finishedIds);
+    const chapters = new Set(finished("chapter"));
+    if (chapters.size > 0) {
+      await removeDownloads((record) => chapters.has(record.bookId));
+    }
+    // The offline sync reads a watched video from its download: removed before
+    // it has run, the server would never learn it was watched.
+    const userId = store.get(userAtom)?.Id;
+    const { remove: videos, keep } = splitUnsynced(
+      finished("video"),
+      userId ? getOfflineProgress(userId) : {},
+    );
+    if (videos.length > 0) removeVideos(videos);
+    return keep.length;
+  }, [titles, removeVideos]);
 
   const pauseAll = useCallback(() => {
     setHubSettings({ paused: true });
@@ -264,6 +300,7 @@ export const useDownloadsHub = (): DownloadsHub => {
     cancel,
     retry,
     remove,
+    removeFinished,
     pauseAll,
     resumeAll,
     retryAll,

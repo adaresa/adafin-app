@@ -7,6 +7,7 @@ import {
   type HubJob,
   pendingJobs,
   queueRows,
+  splitUnsynced,
   storageUse,
   storedTitles,
   sumBytes,
@@ -451,6 +452,8 @@ describe("ready offline", () => {
       newCount: 1,
       finished: false,
       unitIds: ["E1", "E2", "E3"],
+      // Removable on its own while the show is not finished.
+      finishedIds: ["E1"],
     });
     expect(titles.find((title) => title.kind === "movie")).toMatchObject({
       titleId: "M1",
@@ -484,8 +487,16 @@ describe("ready offline", () => {
         bytes: 600,
         newCount: 1,
         finished: false,
+        finishedIds: ["C1"],
       }),
     ]);
+  });
+
+  test("a watched video whose progress is not sent yet is kept", () => {
+    expect(splitUnsynced(["E1", "E2"], { E2: "stamp", E9: "stamp" })).toEqual({
+      remove: ["E1"],
+      keep: ["E2"],
+    });
   });
 
   test("both engines' titles sort together by title", () => {
