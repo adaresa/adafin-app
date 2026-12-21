@@ -1,8 +1,10 @@
 import { renderHook } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
+import { DOWNLOAD_STATE_PULL_CHUNK } from "@/constants/Downloads";
 import { useTwoWaySync } from "./useTwoWaySync";
 
 const mockGetItem = jest.fn();
+const mockGetItems = jest.fn();
 const mockUpdateUserData = jest.fn(async () => ({}));
 type Record = { item: { Id: string; UserData: { LastPlayedDate?: string } } };
 // The download record as the downloads database holds it now.
@@ -12,7 +14,7 @@ const mockUpdateDownloaded = jest.fn((_id: string, next: Record) => {
 });
 
 jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
-  getLibraryApi: () => ({ getItem: mockGetItem }),
+  getLibraryApi: () => ({ getItem: mockGetItem, getItems: mockGetItems }),
   getUserDataApi: () => ({ updateItemUserData: mockUpdateUserData }),
 }));
 jest.mock("@/providers/DownloadProvider", () => ({
@@ -54,6 +56,7 @@ const withLastPlayed = (stamp: string): Record => ({
 beforeEach(() => {
   mockRecord = { item: { Id: "episode-1", UserData: {} } };
   mockGetItem.mockReset();
+  mockGetItems.mockReset();
   mockUpdateUserData.mockClear();
   mockUpdateDownloaded.mockClear();
 });
@@ -142,5 +145,69 @@ describe("useTwoWaySync", () => {
     });
 
     expect(await sync({ stamp: T1 })).toBe("pulled");
+  });
+});
+
+describe("useTwoWaySync pulling many downloads", () => {
+  const pull = async (ids: string[]) => {
+    const { result } = await renderHook(() => useTwoWaySync());
+    return result.current.pullPlaybackStates(ids);
+  };
+  const answer = (...items: { Id: string; at: string }[]) => ({
+    data: {
+      Items: items.map(({ Id, at }) => ({
+        Id,
+        UserData: { LastPlayedDate: at },
+      })),
+    },
+  });
+
+  test("asks for them all in one request and takes the newer state", async () => {
+    mockRecord = withLastPlayed(T1);
+    mockGetItems.mockResolvedValueOnce(
+      answer({ Id: "episode-1", at: T2 }, { Id: "episode-2", at: T1 }),
+    );
+
+    // The one record stands for both downloads, so the second then agrees.
+    expect(await pull(["episode-1", "episode-2"])).toEqual([
+      "pulled",
+      "unchanged",
+    ]);
+    expect(mockGetItems).toHaveBeenCalledTimes(1);
+    expect(mockGetItem).not.toHaveBeenCalled();
+    expect(mockRecord.item.UserData.LastPlayedDate).toBe(T2);
+  });
+
+  test("never sends a newer local state", async () => {
+    mockRecord = withLastPlayed(T3);
+    mockGetItems.mockResolvedValueOnce(answer({ Id: "episode-1", at: T1 }));
+
+    expect(await pull(["episode-1"])).toEqual(["unchanged"]);
+    expect(mockUpdateUserData).not.toHaveBeenCalled();
+  });
+
+  test("leaves a download the server no longer has alone", async () => {
+    mockGetItems.mockResolvedValueOnce(answer());
+
+    expect(await pull(["episode-1"])).toEqual(["missing"]);
+    expect(mockUpdateDownloaded).not.toHaveBeenCalled();
+  });
+
+  test("splits a long list, and one failed part does not lose the rest", async () => {
+    const ids = Array.from(
+      { length: DOWNLOAD_STATE_PULL_CHUNK + 1 },
+      (_, i) => `episode-${i}`,
+    );
+    mockGetItems.mockRejectedValueOnce(failWith(500));
+    mockGetItems.mockResolvedValueOnce(
+      answer({ Id: ids[DOWNLOAD_STATE_PULL_CHUNK], at: T2 }),
+    );
+
+    const results = await pull(ids);
+
+    expect(mockGetItems).toHaveBeenCalledTimes(2);
+    expect(results).toHaveLength(ids.length);
+    expect(results[0]).toBe("failed");
+    expect(results.at(-1)).toBe("pulled");
   });
 });
