@@ -15,7 +15,7 @@ describe("searchSections", () => {
     expect(searchSections(offer())).toEqual({
       watch: true,
       read: false,
-      scopes: false,
+      scopes: ["all", "movies", "shows"],
       discover: false,
       addTitles: false,
       addManhwa: false,
@@ -24,10 +24,10 @@ describe("searchSections", () => {
     });
   });
 
-  test("manhwa adds Read and the scope chips", () => {
+  test("manhwa adds Read and the Manhwa chip", () => {
     const sections = searchSections(offer({ manhwa: true }));
     expect(sections.read).toBe(true);
-    expect(sections.scopes).toBe(true);
+    expect(sections.scopes).toEqual(["all", "movies", "shows", "manhwa"]);
     expect(sections.addManhwa).toBe(false);
     expect(sections.yourRequests).toBe(false);
   });
@@ -61,7 +61,7 @@ describe("searchSections", () => {
     expect(sections).toEqual({
       watch: false,
       read: false,
-      scopes: false,
+      scopes: [],
       discover: false,
       addTitles: false,
       addManhwa: false,

@@ -17,6 +17,7 @@ import { useMemo } from "react";
 import {
   DISCOVER_ROW_LIMIT,
   DISCOVER_STALE_MS,
+  GENRES_STALE_MS,
   MY_REQUESTS_PAGE_SIZE,
   SEARCH_ADD_LIMIT,
   SEARCH_MORE_LIMIT,
@@ -25,7 +26,9 @@ import {
 } from "@/constants/Search";
 import { useManhwaLibrary } from "@/features/manhwa/library/queries";
 import { seerrQueryString } from "@/features/seerr/search";
+import { genresOf } from "@/features/seerr/sliders";
 import {
+  type GenreSliderItem,
   MediaType,
   type MovieDetails,
   type RequestResultsResponse,
@@ -36,6 +39,7 @@ import { Endpoints, type SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { searchPeople } from "@/utils/jellyfin/search";
+import type { GenreMedia } from "./genres";
 import {
   isSeerrTitle,
   mergeWatch,
@@ -233,19 +237,27 @@ const today = () => new Date().toISOString().split("T")[0];
 
 const DISCOVER_ROWS: {
   key: DiscoverRowKey;
+  /** What the row holds, for the scope chips; trending mixes both. */
+  media?: MediaType;
   endpoint: string;
   params?: () => Record<string, string>;
 }[] = [
   { key: "trending", endpoint: Endpoints.DISCOVER_TRENDING },
-  { key: "popular_movies", endpoint: Endpoints.DISCOVER_MOVIES },
-  { key: "popular_tv", endpoint: Endpoints.DISCOVER_TV },
+  {
+    key: "popular_movies",
+    media: MediaType.MOVIE,
+    endpoint: Endpoints.DISCOVER_MOVIES,
+  },
+  { key: "popular_tv", media: MediaType.TV, endpoint: Endpoints.DISCOVER_TV },
   {
     key: "upcoming_movies",
+    media: MediaType.MOVIE,
     endpoint: Endpoints.DISCOVER_MOVIES,
     params: () => ({ primaryReleaseDateGte: today() }),
   },
   {
     key: "upcoming_tv",
+    media: MediaType.TV,
     endpoint: Endpoints.DISCOVER_TV,
     params: () => ({ firstAirDateGte: today() }),
   },
@@ -253,6 +265,7 @@ const DISCOVER_ROWS: {
 
 export interface DiscoverRow {
   key: DiscoverRowKey;
+  media?: MediaType;
   titles: SeerrTitle[];
   loading: boolean;
 }
@@ -286,7 +299,47 @@ export const useDiscover = (enabled: boolean): DiscoverRow[] => {
   });
   return DISCOVER_ROWS.map((row, index) => ({
     key: row.key,
+    media: row.media,
     titles: answers[index]?.data ?? [],
+    loading: on && Boolean(answers[index]?.isPending),
+  }));
+};
+
+export interface GenreRow {
+  media: GenreMedia;
+  genres: GenreSliderItem[];
+  loading: boolean;
+}
+
+/** Seerr's movie genres and show genres, each with a backdrop for its tile. */
+export const useGenres = (enabled: boolean): GenreRow[] => {
+  const { seerrApi } = useSeerr();
+  const on = enabled && Boolean(seerrApi);
+  const media = [MediaType.MOVIE, MediaType.TV] as const;
+  const answers = useQueries({
+    queries: media.map((kind) => ({
+      // Not "discover" second: a request changes no genre.
+      queryKey: [
+        "seerr",
+        "genreslider",
+        "adafin",
+        kind,
+        seerrApi?.axios.defaults.baseURL,
+      ],
+      queryFn: async () =>
+        seerrApi!.getGenreSliders(
+          kind === MediaType.MOVIE ? Endpoints.MOVIE : Endpoints.TV,
+        ),
+      // genresOf again: the persisted answer may predate the client's check.
+      select: genresOf,
+      enabled: on,
+      staleTime: GENRES_STALE_MS,
+      retry: 1,
+    })),
+  });
+  return media.map((kind, index) => ({
+    media: kind,
+    genres: answers[index]?.data ?? [],
     loading: on && Boolean(answers[index]?.isPending),
   }));
 };

@@ -1983,6 +1983,18 @@
       "placeholder": "Search your library",
       "placeholder_all": "Films, shows and manhwa",
       "scope_all": "All",
+      "scope_movies": "Movies",
+      "scope_shows": "Shows",
+      "scope_manhwa": "Manhwa",
+      "movie_genres": "Movie genres",
+      "show_genres": "Show genres",
+      "genre_sort": {
+        "popular": "Popular",
+        "top_rated": "Top rated",
+        "newest": "Newest"
+      },
+      "genre_empty": "Nothing here yet",
+      "genre_failed": "Couldn't load this genre.",
       "recent": "Recent",
       "clear": "Clear",
       "recent_hint": "Searches for this again",

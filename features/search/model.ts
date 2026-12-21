@@ -8,7 +8,8 @@ import {
   type TvResult,
 } from "@/features/seerr/types";
 
-export type SearchScope = "all" | "watch" | "read";
+/** Search's chips: every medium, films, shows or manhwa. */
+export type SearchScope = "all" | "movies" | "shows" | "manhwa";
 
 // "Amélie!" and "amelie" are the same word to someone typing.
 export const normalizeTitle = (text: string): string =>
@@ -163,9 +164,43 @@ export const notInLibrary = (
   return out;
 };
 
-export const scopeShows = (
-  scope: SearchScope,
-): { watch: boolean; read: boolean } => ({
-  watch: scope !== "read",
-  read: scope !== "watch",
-});
+/** What a scope lets through. `watch` is films or shows, `read` manhwa. */
+export interface ScopeShows {
+  movies: boolean;
+  shows: boolean;
+  watch: boolean;
+  read: boolean;
+}
+
+export const scopeShows = (scope: SearchScope): ScopeShows => {
+  const movies = scope === "all" || scope === "movies";
+  const shows = scope === "all" || scope === "shows";
+  return {
+    movies,
+    shows,
+    watch: movies || shows,
+    read: scope === "all" || scope === "manhwa",
+  };
+};
+
+/** A Jellyfin film, show or episode the scope keeps; anything else only under All. */
+export const itemInScope = (
+  item: Pick<BaseItemDto, "Type">,
+  show: ScopeShows,
+): boolean =>
+  item.Type === "Movie"
+    ? show.movies
+    : item.Type === "Series" || item.Type === "Episode"
+      ? show.shows
+      : show.movies && show.shows;
+
+/** A Seerr title (or a request's type) the scope keeps. */
+export const seerrInScope = (
+  mediaType: string | undefined,
+  show: ScopeShows,
+): boolean =>
+  mediaType === MediaType.MOVIE
+    ? show.movies
+    : mediaType === MediaType.TV
+      ? show.shows
+      : false;

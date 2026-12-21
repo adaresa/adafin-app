@@ -46,5 +46,10 @@ export const SEARCH_RECENT_STORAGE_KEY = "adafin.search.recent.v1";
 /** Seerr's first page holds 20. */
 export const DISCOVER_ROW_LIMIT = 20;
 export const DISCOVER_STALE_MS = 10 * 60_000;
+/** Genres hardly change; their backdrops are Seerr's pick of the moment. */
+export const GENRES_STALE_MS = 24 * 60 * 60_000;
+/** A genre tile: wide, so two and a bit fit on a phone. */
+export const GENRE_TILE_WIDTH = 168;
+export const GENRE_TILE_HEIGHT = 92;
 export const MY_REQUESTS_PAGE_SIZE = 20;
 export const MY_REQUESTS_PREVIEW = 3;
