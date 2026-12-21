@@ -14,7 +14,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Loader } from "@/components/Loader";
 import { DETAIL_CHAPTER_ORDER_STORAGE_KEY } from "@/constants/Detail";
-import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
+import {
+  MANHWA_DOWNLOAD_NEXT_COUNT,
+  MANHWA_LIST_WITHOUT_SEARCH,
+} from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { DownloadControl } from "@/design/components/DownloadControl";
 import { TideIcon } from "@/design/components/TideIcon";
@@ -70,6 +73,7 @@ import { usePrefetchChapterStart } from "@/features/manhwa/reader/prefetch";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import {
   fromManhwaSeries,
@@ -215,6 +219,12 @@ export const SeriesDetailScreen: React.FC = () => {
 
   const marksOf = useChapterMarks(seriesId, loadedChapters);
   const { chapterItems, showChapterMenu } = actions;
+  const { refreshing, onRefresh } = usePullToRefresh(() =>
+    serviceOffline && session
+      ? session.exchange()
+      : Promise.all([library.refetch(), chapters.refetch()]),
+  );
+
   const longPressMenu = useCallback(
     (ref: SeriesRef, chapter: Chapter) =>
       showChapterMenu(chapter, [
@@ -444,7 +454,7 @@ export const SeriesDetailScreen: React.FC = () => {
           </TideText>
         </View>
       ) : null}
-      {chapterList && chapterList.length > 0 ? (
+      {(chapterList?.length ?? 0) > MANHWA_LIST_WITHOUT_SEARCH || query ? (
         <View style={styles.search}>
           <TideIcon name='search' size={16} color={tide.text3} />
           <TextInput
@@ -512,14 +522,8 @@ export const SeriesDetailScreen: React.FC = () => {
       }}
       refreshControl={
         <PullRefreshControl
-          refreshing={
-            (chapters.isRefetching || library.isRefetching) &&
-            !chapters.isLoading
-          }
-          onRefresh={() => {
-            void library.refetch();
-            void chapters.refetch();
-          }}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
           tintColor={tide.text}
           progressViewOffset={insets.top}
         />

@@ -1603,7 +1603,7 @@
       "resume_chapter": "Resume · Chapter {{number}}",
       "start_reading": "Start reading",
       "release_single": "New · Chapter {{number}}",
-      "release_multiple": "{{count}} new · Chapters {{numbers}}",
+      "release_multiple": "{{count}} new · {{chapters}}",
       "chapters": "Chapters",
       "chapter": "Chapter",
       "chapter_number": "Chapter {{number}}",
