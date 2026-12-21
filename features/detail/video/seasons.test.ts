@@ -58,7 +58,11 @@ describe("sortSeasons", () => {
 describe("showPlayTarget", () => {
   const ep = (
     id: string,
-    data: { Played?: boolean; PlaybackPositionTicks?: number } = {},
+    data: {
+      Played?: boolean;
+      PlaybackPositionTicks?: number;
+      LastPlayedDate?: string;
+    } = {},
   ): BaseItemDto => ({
     Id: id,
     Type: "Episode",
@@ -69,6 +73,33 @@ describe("showPlayTarget", () => {
   test("resumes an episode in progress before anything else", () => {
     const list = [ep("a"), ep("b", { PlaybackPositionTicks: 5 }), ep("c")];
     expect(showPlayTarget(list, "c", first)?.Id).toBe("b");
+  });
+  test("resumes the episode in progress that was watched last", () => {
+    const list = [
+      ep("s1e2", {
+        PlaybackPositionTicks: 5,
+        LastPlayedDate: "2026-01-05T20:00:00Z",
+      }),
+      ep("s3e4", {
+        PlaybackPositionTicks: 5,
+        LastPlayedDate: "2026-12-01T20:00:00Z",
+      }),
+    ];
+    expect(showPlayTarget(list, undefined, first)?.Id).toBe("s3e4");
+  });
+  test("plays Next Up over an episode left before the last one finished", () => {
+    // Home's Continue shows the same episode.
+    const list = [
+      ep("s1e2", {
+        PlaybackPositionTicks: 5,
+        LastPlayedDate: "2026-01-05T20:00:00Z",
+      }),
+      ep("s3e4", { Played: true, LastPlayedDate: "2026-12-01T20:00:00Z" }),
+      ep("s3e5"),
+    ];
+    expect(showPlayTarget(list, "s3e5", first)?.Id).toBe("s3e5");
+    // With no Next Up in the list, the one in progress is still the best answer.
+    expect(showPlayTarget(list, undefined, () => list[2])?.Id).toBe("s1e2");
   });
   test("plays Next Up, not the first unwatched", () => {
     // Season 3 watched, season 1 never: Next Up is after the last watched.
