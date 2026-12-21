@@ -236,6 +236,36 @@ export const resumePage = ({
   return Math.min(pagesCount, Math.max(1, Math.floor(page)));
 };
 
+/**
+ * Strip position a chapter opens at: the very tile it was left at on this
+ * device, unless it was read later elsewhere, else its page's first tile.
+ */
+export const openingPosition = ({
+  pages,
+  strip,
+  local,
+  server,
+}: {
+  pages: readonly ReaderPage[];
+  strip?: LocalProgress;
+  local?: LocalProgress;
+  server?: ServerProgress;
+}): number => {
+  if (
+    strip &&
+    time(strip.modified) >= time(local?.modified) &&
+    time(strip.modified) >= time(server?.readDate)
+  ) {
+    return strip.position;
+  }
+  const page = resumePage({
+    local,
+    server,
+    pagesCount: sourcePageCount(pages),
+  });
+  return Math.max(1, positionOfPage(pages, page));
+};
+
 const STATUS_FIRST_MAX = 240;
 const STATUS_BLOCK = 120;
 

@@ -20,6 +20,7 @@ import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { type SeriesRef } from "@/features/manhwa/downloads/downloads";
 import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
 import { lastPlaceIn } from "@/features/manhwa/progress/places";
+import { stripPlaceIn } from "@/features/manhwa/progress/stripPlaces";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaSource } from "@/features/manhwa/source/types";
@@ -32,13 +33,13 @@ import { PageView } from "./PageView";
 import { PageLoader } from "./pageLoader";
 import {
   nearChapterEnd,
+  openingPosition,
   pageAtPosition,
   pageHeight,
   pageWindow,
   positionOfPage,
   type ReaderPage,
   readingPosition,
-  resumePage,
   sourcePageCount,
 } from "./pages";
 import { pageToDiskCache } from "./prefetch";
@@ -141,18 +142,18 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const pageCount = sourcePageCount(pages);
   const retryEpoch = useRetryEpoch(generation);
 
-  const [openedAt] = useState(() => {
-    const page = resumePage({
+  const [openedAt] = useState(() =>
+    openingPosition({
+      pages,
+      strip: stripPlaceIn(scope, bookId, pages),
       // The server keeps no page for a finished chapter read again.
       local: lastPlaceIn(scope, bookId),
       // The route's page has no date, so any local read beats it.
       server:
         chapter?.progress ??
         (routePage ? { page: routePage, completed: false } : undefined),
-      pagesCount: pageCount,
-    });
-    return Math.max(1, positionOfPage(pages, page));
-  });
+    }),
+  );
   const [position, setPosition] = useState(openedAt);
   const positionRef = useRef(openedAt);
   const [chromeVisible, setChromeVisible] = useState(true);
