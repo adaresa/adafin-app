@@ -1,0 +1,98 @@
+import {
+  type BaseItemDto,
+  type MediaSourceInfo,
+  SubtitlePlaybackMode,
+} from "@jellyfin/sdk/lib/generated-client/models";
+import {
+  type DownloadedTrackIndexes,
+  recordedTracks,
+} from "@/features/downloads/recordedTracks";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import type { Settings } from "@/utils/atoms/settings";
+import {
+  getDefaultPlaySettings,
+  type PreviousIndexes,
+} from "@/utils/jellyfin/getDefaultPlaySettings";
+import { closestLanguageMatches } from "@/utils/jellyfin/languageMatch";
+import { getSeriesTrackMemory } from "@/utils/seriesTrackMemory";
+
+/**
+ * Whether subtitles are off only because the file playing has none in the
+ * language this viewer watches the show with. Carried on as a choice, that
+ * would leave them off for every episode after it.
+ */
+const offForWantOfTrack = (
+  item: BaseItemDto,
+  settings: Settings,
+  playing: MediaSourceInfo | null | undefined,
+): boolean => {
+  const remembered =
+    settings.rememberSubtitleSelections && item.SeriesId
+      ? getSeriesTrackMemory(item.SeriesId)?.subtitleLang
+      : undefined;
+  if (remembered === "off") return false;
+  if (!remembered && settings.subtitleMode === SubtitlePlaybackMode.None) {
+    return false;
+  }
+  const wanted =
+    remembered ?? settings.defaultSubtitleLanguage?.ThreeLetterISOLanguageName;
+  if (!wanted || !playing) return false;
+  const subtitles = (playing.MediaStreams ?? []).filter(
+    (stream) => stream.Type === "Subtitle",
+  );
+  return (
+    closestLanguageMatches(subtitles, wanted, (s) => s.Language).length === 0
+  );
+};
+
+/** The version and tracks `item` plays with when it follows another. */
+export const adjacentTracks = ({
+  item,
+  settings,
+  previous,
+  playing,
+  offline,
+  nextDownload,
+}: {
+  item: BaseItemDto;
+  settings: Settings;
+  /** A subtitle downloaded for the file playing alone is `undefined`. */
+  previous: PreviousIndexes;
+  playing: MediaSourceInfo | null | undefined;
+  offline: boolean;
+  nextDownload?: {
+    mediaSource?: MediaSourceInfo | null;
+    userData?: DownloadedTrackIndexes | null;
+  };
+}) => {
+  const subtitleIndex =
+    previous.subtitleIndex === SUBTITLES_OFF &&
+    offForWantOfTrack(item, settings, playing)
+      ? undefined
+      : previous.subtitleIndex;
+  // Offline the next episode's file can be another version than the server's first.
+  const resolved = getDefaultPlaySettings(
+    nextDownload?.mediaSource
+      ? { ...item, MediaSources: [nextDownload.mediaSource] }
+      : item,
+    settings,
+    {
+      indexes: { ...previous, subtitleIndex },
+      source: playing ?? undefined,
+      offline,
+    },
+  );
+  // What does not carry over is what the download recorded.
+  const recorded = recordedTracks(nextDownload?.userData);
+  return {
+    mediaSource: resolved.mediaSource,
+    audioIndex:
+      recorded && !resolved.carried?.audio
+        ? recorded.audioStreamIndex
+        : resolved.audioIndex,
+    subtitleIndex:
+      recorded && !resolved.carried?.subtitle
+        ? recorded.subtitleStreamIndex
+        : resolved.subtitleIndex,
+  };
+};

@@ -17,10 +17,7 @@ import {
 } from "@/modules/mpv-player";
 import type { AdaptiveAuto } from "@/utils/adaptiveAuto";
 import { bitrateLabel } from "@/utils/bitrate";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
+import { getAdjacentStartTicks } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { perfStep } from "@/utils/perf/trace";
 import { msToTicks } from "@/utils/time";
@@ -44,6 +41,7 @@ import {
   type NativeSession,
   noticeFailure,
   type SwapOverrides,
+  tracksForNext,
   waitForClosingNativePlayer,
 } from "./session";
 import { deliverPendingSubtitles } from "./tracks";
@@ -319,17 +317,10 @@ export const playAdjacentItem = async (
 ) => {
   const settings = core.settingsRef.current;
   if (!settings || !target.Id) return;
-  const { mediaSource, audioIndex, subtitleIndex } = getDefaultPlaySettings(
+  const { mediaSource, audioIndex, subtitleIndex } = tracksForNext(
+    core,
+    session,
     target,
-    settings,
-    {
-      indexes: {
-        subtitleIndex: session.currentSubtitleIndex,
-        audioIndex: session.currentAudioIndex,
-      },
-      source: session.stream.mediaSource,
-      offline: session.offline,
-    },
   );
   const played = await beginSession(
     core,
