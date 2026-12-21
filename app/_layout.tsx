@@ -19,6 +19,10 @@ import { Platform } from "react-native";
 import { GlobalModal } from "@/components/GlobalModal";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
+import {
+  IMAGE_DISK_CACHE_BYTES,
+  TV_IMAGE_DISK_CACHE_BYTES,
+} from "@/constants/Images";
 import { TIDE_NAVIGATION_THEME } from "@/design/navigationTheme";
 import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
 import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
@@ -126,7 +130,9 @@ try {
     maxMemoryCost: Platform.isTV
       ? 8 * 1024 * 1024 // ~8 MB on TV
       : 128 * 1024 * 1024, // ~128 MB on mobile
-    maxDiskSize: 200 * 1024 * 1024, // 200 MB disk cache on all platforms
+    maxDiskSize: Platform.isTV
+      ? TV_IMAGE_DISK_CACHE_BYTES
+      : IMAGE_DISK_CACHE_BYTES,
   });
 } catch {
   // configureCache is a no-op on some platforms/versions; safe to ignore.
