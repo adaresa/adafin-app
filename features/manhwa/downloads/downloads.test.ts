@@ -10,6 +10,7 @@ import {
   downloadIndex,
   downloadSettingsAtom,
   isMeteredNetwork,
+  keepWhileReading,
   onReadSettled,
   ownerOf,
   purgeOtherAccounts,
@@ -191,5 +192,31 @@ describe("onReadSettled", () => {
     onReadSettled(read(10), "conflict");
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(downloadIndex.get(JESS, "BOOK1")).toBeUndefined();
+  });
+
+  test("a finished chapter still open in the reader is deleted when the reader leaves it", async () => {
+    put(JESS, "BOOK1");
+    store.set(downloadSettingsAtom, {
+      ...store.get(downloadSettingsAtom),
+      deleteAfterReading: true,
+    });
+    const leave = keepWhileReading("BOOK1");
+    onReadSettled(read(10), "saved");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
+
+    leave();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(downloadIndex.get(JESS, "BOOK1")).toBeUndefined();
+  });
+
+  test("reading a finished chapter again keeps it read", () => {
+    put(JESS, "BOOK1");
+    onReadSettled(read(10), "saved");
+    onReadSettled(read(3), "saved");
+    expect(downloadIndex.get(JESS, "BOOK1")?.serverProgress).toMatchObject({
+      page: 3,
+      completed: true,
+    });
   });
 });

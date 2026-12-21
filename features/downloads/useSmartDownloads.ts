@@ -18,7 +18,7 @@ import {
   currentOwner,
   downloadIndex,
   enqueueChapters,
-  removeDownload,
+  removeReadDownload,
 } from "@/features/manhwa/downloads/downloads";
 import { onProgressSettled } from "@/features/manhwa/progress/progressSync";
 import {
@@ -73,7 +73,7 @@ const runChapters = async (seriesId: string) => {
       }),
       SMART_DOWNLOAD_KEEP_CHAPTERS,
     );
-    for (const bookId of plan.remove) await removeDownload(bookId);
+    for (const bookId of plan.remove) await removeReadDownload(bookId);
     const sample = records[0];
     const picked = plan.download
       .map((bookId) => chapters.find((chapter) => chapter.id === bookId))

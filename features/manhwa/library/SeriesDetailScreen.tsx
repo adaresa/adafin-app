@@ -56,6 +56,7 @@ import {
   useDownloadRecords,
   useManhwaOffline,
 } from "@/features/manhwa/downloads/useDownloads";
+import { isRead } from "@/features/manhwa/progress/chapterRead";
 import { offlineResume } from "@/features/manhwa/progress/offlineResume";
 import {
   useKnownPlaces,
@@ -80,14 +81,6 @@ import {
 } from "./queries";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
 import { manhwaStyles } from "./styles";
-
-/** The queued read wins over the server's answer. */
-const isRead = (chapter: Chapter) => {
-  const queued = queuedProgress(chapter.id);
-  return queued
-    ? queued.position >= queued.pagesCount
-    : chapter.progress?.completed === true;
-};
 
 const withOfflineResume = (
   series: LibrarySeries | undefined,

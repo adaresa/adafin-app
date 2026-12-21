@@ -309,6 +309,32 @@ const removeChapter = async (owner: string, bookId: string) => {
   }
 };
 
+const beingRead = new Set<string>();
+/** Read chapters to delete once the reader leaves them, with their owner. */
+const deleteOnLeave = new Map<string, string>();
+
+/**
+ * While the reader shows a chapter its files stay: deleting them on the read
+ * would reload it from the server at its first page, under the reader.
+ */
+export const keepWhileReading = (bookId: string) => {
+  beingRead.add(bookId);
+  return () => {
+    beingRead.delete(bookId);
+    const owner = deleteOnLeave.get(bookId);
+    deleteOnLeave.delete(bookId);
+    if (owner) void removeChapter(owner, bookId);
+  };
+};
+
+/** Delete after reading, and smart downloads. */
+export const removeReadDownload = async (bookId: string) => {
+  await withOwner(async (owner) => {
+    if (beingRead.has(bookId)) deleteOnLeave.set(bookId, owner);
+    else await removeChapter(owner, bookId);
+  });
+};
+
 export const removeDownload = async (bookId: string) => {
   await withOwner((owner) => removeChapter(owner, bookId));
 };
@@ -328,9 +354,8 @@ export const isChapterRead = (
   record: DownloadRecord,
   queued: Pick<ProgressEntry, "position" | "pagesCount"> | undefined,
 ): boolean =>
-  queued
-    ? queued.position >= queued.pagesCount
-    : record.serverProgress?.completed === true;
+  record.serverProgress?.completed === true ||
+  (queued !== undefined && queued.position >= queued.pagesCount);
 
 /** A changed edition downloads again on Wi-Fi; the old copy stays readable. */
 export const reconcileSeries = (
@@ -384,7 +409,7 @@ export const onReadSettled = (
             ...current,
             serverProgress: {
               page: entry.position,
-              completed: finished,
+              completed: finished || current.serverProgress?.completed === true,
               readDate: entry.modified,
             },
           }
@@ -392,7 +417,7 @@ export const onReadSettled = (
     );
   }
   if (finished && store.get(downloadSettingsAtom).deleteAfterReading) {
-    void removeChapter(owner, entry.bookId);
+    void removeReadDownload(entry.bookId);
   }
 };
 
