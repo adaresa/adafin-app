@@ -16,8 +16,8 @@ import {
 } from "@/utils/media/fromManhwa";
 import { chapterControl } from "./presentation";
 
-// The cover stands in for the thumbnail. A tap opens the chapter, a long press or the
-// control its download menu; `currentLabel` replaces the status of the `current` one.
+// The cover stands in for the thumbnail. A tap opens the chapter, the control its
+// download menu, a long press `onLongPress` or else that menu too; `currentLabel` replaces the status of the `current` one.
 export const ChapterRow = memo(function ChapterRow({
   chapter,
   series,
@@ -25,6 +25,7 @@ export const ChapterRow = memo(function ChapterRow({
   cardOptions,
   onOpen,
   onMenu,
+  onLongPress = onMenu,
   current,
   currentLabel,
 }: {
@@ -34,6 +35,7 @@ export const ChapterRow = memo(function ChapterRow({
   cardOptions: ManhwaCardOptions;
   onOpen: (bookId: string) => void;
   onMenu: (series: SeriesRef, chapter: Chapter) => void;
+  onLongPress?: (series: SeriesRef, chapter: Chapter) => void;
   current?: boolean;
   currentLabel?: string;
 }) {
@@ -80,7 +82,7 @@ export const ChapterRow = memo(function ChapterRow({
       unit={unit}
       current={current}
       onPress={() => onOpen(chapter.id)}
-      onLongPress={() => onMenu(seriesRef, chapter)}
+      onLongPress={() => onLongPress(seriesRef, chapter)}
       trailing={
         <ChapterDownloadControl
           bookId={chapter.id}

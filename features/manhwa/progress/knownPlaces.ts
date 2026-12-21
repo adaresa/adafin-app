@@ -28,6 +28,8 @@ export interface NextChapter {
   bookId: string;
   number: string;
   pages: number;
+  /** Where it was left, when it is started. */
+  page?: number;
 }
 
 const time = (iso: string | undefined): number | undefined => {
@@ -135,7 +137,7 @@ export const withNewestPlace = (
       resume: {
         bookId: next.bookId,
         number: next.number,
-        page: 1,
+        page: next.page ?? 1,
         pages: next.pages,
       },
     };
@@ -230,10 +232,25 @@ export class KnownPlaces {
     const next = [...others, place]
       .sort((a, b) => b.at - a.at)
       .slice(0, this.#limit);
-    this.#cache = next;
-    this.#storage.set(this.#key, JSON.stringify(next));
+    this.#save(next);
+  }
+
+  #save(places: KnownPlace[]) {
+    this.#cache = places;
+    this.#storage.set(this.#key, JSON.stringify(places));
     this.version += 1;
     for (const listener of this.#listeners) listener();
+  }
+
+  /** Only while the series' newest place is in this chapter. */
+  forget(scope: ProgressScope, bookId: string): void {
+    const next = this.all().filter(
+      (place) =>
+        place.serverKey !== scope.serverKey ||
+        place.userId !== scope.userId ||
+        place.bookId !== bookId,
+    );
+    if (next.length < this.all().length) this.#save(next);
   }
 
   subscribe = (listener: () => void) => {

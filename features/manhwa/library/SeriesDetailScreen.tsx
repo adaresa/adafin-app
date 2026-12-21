@@ -81,6 +81,7 @@ import {
 } from "./queries";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
 import { manhwaStyles } from "./styles";
+import { useChapterMarks } from "./useChapterMarks";
 
 const withOfflineResume = (
   series: LibrarySeries | undefined,
@@ -208,6 +209,17 @@ export const SeriesDetailScreen: React.FC = () => {
     [series?.id, series?.title, series?.coverUrl],
   );
   const loadedChapters = !offline ? chapters.data : undefined;
+
+  const marksOf = useChapterMarks(seriesId, loadedChapters);
+  const { chapterItems, showChapterMenu } = actions;
+  const longPressMenu = useCallback(
+    (ref: SeriesRef, chapter: Chapter) =>
+      showChapterMenu(chapter, [
+        ...marksOf(chapter),
+        ...chapterItems(ref, chapter),
+      ]),
+    [marksOf, chapterItems, showChapterMenu],
+  );
 
   const toggleOrder = useCallback(() => {
     setOrder((current) => {
@@ -514,6 +526,7 @@ export const SeriesDetailScreen: React.FC = () => {
           cardOptions={cardOptions}
           onOpen={open}
           onMenu={actions.chapterMenu}
+          onLongPress={longPressMenu}
         />
       )}
     />

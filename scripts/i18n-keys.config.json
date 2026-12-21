@@ -66,6 +66,7 @@
     "seerr.request_card_seasons_one",
     "seerr.request_card_seasons_other",
     "adafin.manhwa.chapters_read_one",
+    "adafin.manhwa.mark_earlier_message_one",
     "adafin.downloads.confirm_message_one",
     "adafin.media.pages_left_one",
     "adafin.media.pages_count_one",

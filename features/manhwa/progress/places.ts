@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { MANHWA_KNOWN_PLACES_STORAGE_KEY } from "@/constants/Manhwa";
-import type { Chapter } from "@/features/manhwa/api/chapters";
+import { type Chapter, nextToRead } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { storage } from "@/utils/mmkv";
@@ -79,12 +79,15 @@ export const useNewestPlace = ({ server, userId }: PlacesScope) => {
       const chapters = queryClient.getQueryData<Chapter[]>(
         manhwaQueryKeys.chapters(server, userId, seriesId),
       );
-      if (!chapters) return undefined;
-      const at = chapters.findIndex((chapter) => chapter.id === bookId);
-      const next = at >= 0 ? chapters[at + 1] : undefined;
-      return next
-        ? { bookId: next.id, number: next.number, pages: next.pagesCount }
-        : undefined;
+      const next = chapters && nextToRead(chapters, bookId);
+      if (!next) return undefined;
+      const started = next.progress && !next.progress.completed;
+      return {
+        bookId: next.id,
+        number: next.number,
+        pages: next.pagesCount,
+        ...(started ? { page: next.progress?.page } : {}),
+      };
     },
     [queryClient, server, userId],
   );

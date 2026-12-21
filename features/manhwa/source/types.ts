@@ -50,4 +50,6 @@ export interface ManhwaSource {
     session: ManhwaTransport,
     entry: ProgressEntry,
   ): Promise<ProgressSendResult>;
+  /** As if never read; rejects when the server did not do it. */
+  markUnread(session: ManhwaTransport, chapterId: string): Promise<void>;
 }
