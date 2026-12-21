@@ -166,6 +166,14 @@ export class ProgressQueue {
     return this.#store.load().find((entry) => keyOf(entry) === key);
   }
 
+  /** Drops a read not sent yet. */
+  drop(scope: ProgressScope, bookId: string): void {
+    const key = keyOf({ ...scope, bookId });
+    const entries = this.#store.load();
+    const kept = entries.filter((entry) => keyOf(entry) !== key);
+    if (kept.length < entries.length) this.#store.save(kept);
+  }
+
   /** Oldest first. */
   pending(): ProgressEntry[] {
     return this.#store

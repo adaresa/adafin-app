@@ -1610,6 +1610,13 @@
       "chapter_search_placeholder": "Find a chapter",
       "no_chapters": "This title has no chapters yet.",
       "no_chapter_results": "No chapter matches that number.",
+      "mark_read": "Mark as read",
+      "mark_unread": "Mark as unread",
+      "mark_unread_failed_title": "Couldn't mark it as unread",
+      "mark_earlier_read": "Mark earlier chapters as read",
+      "mark_earlier_title": "Mark earlier chapters as read?",
+      "mark_earlier_message": "This marks the {{count}} unread chapters before Chapter {{number}} as read.",
+      "mark_earlier_message_one": "This marks the 1 unread chapter before Chapter {{number}} as read.",
       "status": {
         "ongoing": "Ongoing",
         "ended": "Completed",

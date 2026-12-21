@@ -18,6 +18,12 @@ import {
 } from "./downloads";
 import { formatBytes, notYetDownloaded } from "./selection";
 
+export interface ChapterMenuItem {
+  label: string;
+  run: () => void;
+  destructive?: boolean;
+}
+
 /**
  * A bulk download shows its size first and is refused without room plus the
  * margin; one that will wait for Wi-Fi says so and offers to allow cellular.
@@ -92,32 +98,25 @@ export const useDownloadActions = () => {
     [t, explainWait],
   );
 
-  const chapterMenu = useCallback(
-    (series: SeriesRef, chapter: Chapter) => {
+  /** What the chapter's download can do now. */
+  const chapterItems = useCallback(
+    (series: SeriesRef, chapter: Chapter): ChapterMenuItem[] => {
       const owner = currentOwner();
       const record = owner ? downloadIndex.get(owner, chapter.id) : undefined;
       const status = downloadStatus(record);
-      if (status === "none") {
-        downloadOne(series, chapter);
-        return;
-      }
-      const actions: {
-        label: string;
-        run: () => void;
-        destructive?: boolean;
-      }[] = [];
+      const download = {
+        label: t("adafin.downloads.download_chapter"),
+        run: () => downloadOne(series, chapter),
+      };
+      if (status === "none") return [download];
+      const actions: ChapterMenuItem[] = [];
       if (status === "failed" || (status === "stale" && record?.job)) {
         actions.push({
           label: t("adafin.downloads.retry_download"),
           run: () => retryDownload(chapter.id),
         });
       }
-      if (status === "stale" && !record?.job) {
-        actions.push({
-          label: t("adafin.downloads.download_chapter"),
-          run: () => downloadOne(series, chapter),
-        });
-      }
+      if (status === "stale" && !record?.job) actions.push(download);
       actions.push({
         label:
           status === "queued" || status === "downloading"
@@ -126,6 +125,13 @@ export const useDownloadActions = () => {
         run: () => void removeDownload(chapter.id),
         destructive: true,
       });
+      return actions;
+    },
+    [t, downloadOne],
+  );
+
+  const showChapterMenu = useCallback(
+    (chapter: Chapter, actions: readonly ChapterMenuItem[]) => {
       const options = [
         ...actions.map((action) => action.label),
         t("adafin.downloads.cancel"),
@@ -148,8 +154,25 @@ export const useDownloadActions = () => {
         },
       );
     },
-    [t, downloadOne, showActionSheetWithOptions],
+    [t, showActionSheetWithOptions],
   );
 
-  return { downloadOne, downloadMany, chapterMenu, estimating };
+  /** Downloads a chapter with nothing on the device at once, without asking. */
+  const chapterMenu = useCallback(
+    (series: SeriesRef, chapter: Chapter) => {
+      const items = chapterItems(series, chapter);
+      if (items.length === 1 && !items[0].destructive) items[0].run();
+      else showChapterMenu(chapter, items);
+    },
+    [chapterItems, showChapterMenu],
+  );
+
+  return {
+    downloadOne,
+    downloadMany,
+    chapterItems,
+    showChapterMenu,
+    chapterMenu,
+    estimating,
+  };
 };

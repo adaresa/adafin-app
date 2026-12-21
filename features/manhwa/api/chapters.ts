@@ -27,6 +27,25 @@ export const chapterStatus = (
   return "unread";
 };
 
+/**
+ * What to read after a chapter, as the server's resume has it: the next unread
+ * one, else the first unread, else simply the one after.
+ */
+export const nextToRead = (
+  chapters: readonly Chapter[],
+  bookId: string,
+): Chapter | undefined => {
+  const at = chapters.findIndex((chapter) => chapter.id === bookId);
+  if (at < 0) return undefined;
+  const unread = (chapter: Chapter) =>
+    chapter.id !== bookId && !chapter.progress?.completed;
+  return (
+    chapters.slice(at + 1).find(unread) ??
+    chapters.find(unread) ??
+    chapters[at + 1]
+  );
+};
+
 /** Matches "Chapter N" or just "N". */
 export const filterChapters = (
   chapters: Chapter[],

@@ -11,6 +11,7 @@ import { userDataProgressSender } from "@/features/manhwa/progress/progressSende
 import type { ReaderPage } from "@/features/manhwa/reader/pages";
 import { probePage } from "@/features/manhwa/reader/probe";
 import { JellyfinManhwaSession } from "@/features/manhwa/session/JellyfinManhwaSession";
+import { ManhwaHttpError } from "@/features/manhwa/session/transport";
 import type { ManhwaFeature } from "@/utils/capabilities/parse";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import type { ManhwaSource } from "./types";
@@ -229,5 +230,12 @@ export const api2Source = (feature: ManhwaFeature, api: Api): ManhwaSource => {
         (url, init) => session.request(url, init),
         jellyfinUrl,
       )(entry),
+    markUnread: async (session, chapterId) => {
+      const response = await session.request(
+        `${jellyfinUrl}/UserPlayedItems/${path(chapterId)}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) throw new ManhwaHttpError(response.status);
+    },
   };
 };
