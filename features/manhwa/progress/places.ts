@@ -13,12 +13,33 @@ import {
   placeFromEntry,
   withNewestPlace,
 } from "./knownPlaces";
+import type { ProgressScope } from "./progressQueue";
 import { progressQueue } from "./progressSync";
 
 export const knownPlaces = new KnownPlaces(
   storage,
   MANHWA_KNOWN_PLACES_STORAGE_KEY,
 );
+
+/** The device's own last read of a chapter: still queued, or sent and kept. */
+export const lastPlaceIn = (
+  scope: ProgressScope,
+  bookId: string,
+): { position: number; modified: string } | undefined => {
+  const queued = progressQueue.latest(scope, bookId);
+  if (queued) return { position: queued.position, modified: queued.modified };
+  const kept = knownPlaces
+    .all()
+    .find(
+      (place) =>
+        place.serverKey === scope.serverKey &&
+        place.userId === scope.userId &&
+        place.bookId === bookId,
+    );
+  return kept
+    ? { position: kept.page, modified: new Date(kept.at).toISOString() }
+    : undefined;
+};
 
 export interface PlacesScope {
   /** `serverKey()` of the server. */

@@ -48,6 +48,22 @@ export const pageAtPosition = (
   return sourcePage(images[index]);
 };
 
+/**
+ * The page to record at a strip position. The last page counts only at the
+ * strip's end, since recording it marks the chapter read and one page can run
+ * to dozens of screens; until then the place is the page before, or 0 (nothing
+ * to record) in a chapter of one page.
+ */
+export const recordedPage = (
+  images: readonly ReaderPage[],
+  position: number,
+): number => {
+  const page = pageAtPosition(images, position);
+  return position >= images.length
+    ? page
+    : Math.min(page, sourcePageCount(images) - 1);
+};
+
 /** Its size when known, else an estimate from its pixels, else 0. */
 export const expectedBytes = (image: ReaderPage): number =>
   image.sizeBytes ??
