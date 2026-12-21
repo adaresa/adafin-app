@@ -254,9 +254,12 @@ function QueueRowView({
   const lead = row.jobs[0];
   // A tap holds or lets go; nothing is lost by it. Cancel is in the menu.
   const onPress = () => {
+    if (lead.state === "paused") {
+      void hub.resume(row.jobs);
+      return;
+    }
     for (const job of row.jobs) {
       if (job.state === "failed") void hub.retry(job);
-      else if (job.state === "paused") void hub.resume(job);
       else void hub.pause(job);
     }
   };
@@ -386,7 +389,7 @@ export function DownloadsScreen() {
     } else if (lead.state === "paused") {
       options.push({
         label: t("adafin.hub.resume"),
-        run: () => row.jobs.forEach((job) => void hub.resume(job)),
+        run: () => void hub.resume(row.jobs),
       });
     } else {
       options.push({
