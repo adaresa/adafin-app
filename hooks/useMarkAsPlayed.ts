@@ -6,7 +6,12 @@ import { useHaptic } from "./useHaptic";
 import { usePlaybackManager } from "./usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgressCache";
 
-/** Marks the items it is handed, for a caller that learns them at the tap. */
+const MARK_BATCH = 8;
+
+/**
+ * Marks the items it is handed, for a caller that learns them at the tap.
+ * Resolves false when the server did not take them all.
+ */
 export const useMarkItemsPlayed = () => {
   const queryClient = useQueryClient();
   const lightHapticFeedback = useHaptic("light");
@@ -14,7 +19,10 @@ export const useMarkItemsPlayed = () => {
   const invalidatePlaybackProgressCache = useInvalidatePlaybackProgressCache();
 
   return useCallback(
-    async (items: readonly BaseItemDto[], played: boolean) => {
+    async (
+      items: readonly BaseItemDto[],
+      played: boolean,
+    ): Promise<boolean> => {
       lightHapticFeedback();
 
       const itemIds = items.map((item) => item.Id).filter(Boolean) as string[];
@@ -46,12 +54,18 @@ export const useMarkItemsPlayed = () => {
       }
 
       try {
-        await Promise.all(
-          items.map((item) => {
-            if (!item.Id) return Promise.resolve();
-            return played ? markItemPlayed(item.Id) : markItemUnplayed(item.Id);
-          }),
-        );
+        // A few at a time: a long show at once would leave its last requests
+        // waiting past their timeout.
+        for (let at = 0; at < itemIds.length; at += MARK_BATCH) {
+          await Promise.all(
+            itemIds
+              .slice(at, at + MARK_BATCH)
+              .map((id) =>
+                played ? markItemPlayed(id) : markItemUnplayed(id),
+              ),
+          );
+        }
+        return true;
       } catch (error) {
         // The update is rolled back: without a report it fails without a trace.
         writeErrorLog("Marking item played/unplayed failed", error);
@@ -60,6 +74,7 @@ export const useMarkItemsPlayed = () => {
             queryClient.setQueryData(queryKey, data);
           }
         }
+        return false;
       } finally {
         await invalidatePlaybackProgressCache();
         for (const itemId of itemIds) {

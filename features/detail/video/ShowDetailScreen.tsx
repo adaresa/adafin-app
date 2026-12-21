@@ -400,6 +400,7 @@ function ShowDetail({
               {index > 0 ? <UnitSeparator /> : null}
               <EpisodeRow
                 episode={episode}
+                allEpisodes={allEpisodes}
                 unavailable={availabilityLabel(episode)}
                 offline={offline}
               />
