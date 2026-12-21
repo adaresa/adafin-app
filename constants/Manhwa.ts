@@ -77,6 +77,8 @@ export const MANHWA_STRIP_PLACES_LIMIT = 60;
 export const READ_NEW_CHAPTERS_DATED = 12;
 export const READ_NEW_CHAPTERS_STALE_MS = 5 * 60_000;
 export const READ_NEW_CHAPTERS_SHOWN = 6;
+/** Up to this many series or chapters are found by looking: no search field. */
+export const MANHWA_LIST_WITHOUT_SEARCH = 12;
 export const READ_SORT_STORAGE_KEY = "adafin.read.sort.v1";
 
 /** A document offering a newer major hides the request entry. */

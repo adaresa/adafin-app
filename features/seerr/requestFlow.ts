@@ -6,7 +6,7 @@ export type RequestOutcome =
   | { kind: "failed" }
   | { kind: "refused"; message: string | undefined };
 
-const refusalMessage = (error: unknown): string | undefined => {
+export const refusalMessage = (error: unknown): string | undefined => {
   const data = (error as { response?: { data?: { message?: unknown } } })
     ?.response?.data;
   return typeof data?.message === "string" ? data.message : undefined;

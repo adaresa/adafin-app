@@ -61,9 +61,10 @@ export function EndOfChapter({
                 {t("adafin.media.pages_count", {
                   count: end.chapter.pagesCount,
                 })}
-                {" ·"}
+                {end.downloaded ? " ·" : null}
               </TideText>
             ) : null}
+            {/* Not on the device is the usual case, and reads just the same. */}
             {end.downloaded ? (
               <>
                 <TideIcon name='check' size={12} color={tide.accentText} />
@@ -71,11 +72,7 @@ export function EndOfChapter({
                   {t("adafin.media.downloaded")}
                 </TideText>
               </>
-            ) : (
-              <TideText variant='secondary' color='text2'>
-                {t("adafin.reader.not_downloaded")}
-              </TideText>
-            )}
+            ) : null}
           </View>
           <Button
             label={t("adafin.reader.read_chapter", {

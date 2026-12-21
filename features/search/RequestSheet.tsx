@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -31,8 +31,9 @@ import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
 import { mediaLabel } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
+import { CancelRequest } from "./CancelRequest";
 import {
-  cancellable,
+  cancellableRequests,
   type RequestState,
   sheetAction,
   titleRequestState,
@@ -57,6 +58,8 @@ export interface RequestTarget {
   overview?: string;
   // The page the sheet was opened from: not offered "Open in library" again.
   libraryId?: string;
+  /** The request the sheet was opened on, in Your requests. */
+  requestId?: number;
 }
 
 export interface RequestSheetProps {
@@ -102,10 +105,10 @@ export function RequestSheet({
     sentAgainst !== undefined && details.dataUpdatedAt === sentAgainst;
 
   const media = details.data?.mediaInfo;
-  const pending = justSent ? [] : cancellable(media, seerrUser?.id);
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelFailed, setCancelFailed] = useState(false);
   const state = titleRequestState(media);
+  const cancellable = justSent
+    ? []
+    : cancellableRequests(media, seerrUser?.id, target.requestId);
   const jellyfinId =
     media?.jellyfinMediaId && media.jellyfinMediaId !== target.libraryId
       ? media.jellyfinMediaId
@@ -172,38 +175,6 @@ export function RequestSheet({
     startHaptic,
     doneHaptic,
   ]);
-
-  const cancel = async () => {
-    if (!seerrApi) return;
-    setCancelling(true);
-    setCancelFailed(false);
-    setOutcome(undefined);
-    try {
-      for (const request of pending) await seerrApi.deleteRequest(request.id);
-      doneHaptic();
-    } catch {
-      setCancelFailed(true);
-    }
-    // Even after a failure: some may be gone, or approved meanwhile.
-    await refreshAfterRequest({
-      mediaType: target.mediaType,
-      mediaId: target.id,
-    }).catch(() => {});
-    setCancelling(false);
-  };
-  const confirmCancel = () =>
-    Alert.alert(
-      t("adafin.search.cancel_request_title"),
-      t("adafin.search.cancel_request_message", { title: target.title }),
-      [
-        { text: t("adafin.search.cancel_request_keep"), style: "cancel" },
-        {
-          text: t("adafin.search.cancel_request"),
-          style: "destructive",
-          onPress: () => void cancel(),
-        },
-      ],
-    );
 
   // A library show's "Request more" has no TMDB poster until Seerr answers.
   const posterPath = target.posterPath ?? details.data?.posterPath;
@@ -496,34 +467,16 @@ export function RequestSheet({
           </TideText>
         ) : null}
 
-        {cancelFailed ? (
-          <TideText
-            variant='secondary'
-            color='danger'
-            style={styles.center}
-            accessibilityLiveRegion='polite'
-          >
-            {t("adafin.search.cancel_request_failed")}
-          </TideText>
+        {cancellable.length > 0 ? (
+          <CancelRequest
+            title={target.title}
+            mediaType={target.mediaType}
+            tmdbId={target.id}
+            requests={cancellable}
+          />
         ) : null}
 
         <View style={styles.links}>
-          {pending.length > 0 ? (
-            <PressableScale
-              onPress={confirmCancel}
-              disabled={cancelling}
-              hitSlop={8}
-              scale={PRESS_SCALE_SMALL}
-              accessibilityRole='button'
-            >
-              <TideText
-                variant='secondary'
-                color={cancelling ? "text3" : "danger"}
-              >
-                {t("adafin.search.cancel_request")}
-              </TideText>
-            </PressableScale>
-          ) : null}
           {jellyfinId && action !== "open" ? (
             <PressableScale
               onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
