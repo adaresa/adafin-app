@@ -54,6 +54,7 @@ import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import { networks, studios } from "@/features/seerr/data";
 import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
@@ -72,9 +73,14 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
-import { GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
+import { companyTiles, GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
 import { searchSections } from "./gating";
-import { type GenreMedia, genreTileImageSize, searchGenreHref } from "./genres";
+import {
+  type GenreMedia,
+  genreTileImageSize,
+  searchCompanyHref,
+  searchGenreHref,
+} from "./genres";
 import {
   itemInScope,
   type SearchScope,
@@ -293,6 +299,22 @@ export function SearchScreen() {
   const discover = useDiscover(sections.discover && query === "");
   const genreRows = useGenres(sections.discover && query === "");
   const requests = useYourRequests(sections.yourRequests);
+  const studioTiles = useMemo(
+    () => companyTiles(studios, seerrApi),
+    [seerrApi],
+  );
+  const networkTiles = useMemo(
+    () => companyTiles(networks, seerrApi),
+    [seerrApi],
+  );
+  const openStudio = (key: string) => {
+    const studio = studios.find(({ id }) => String(id) === key);
+    if (studio) router.push(searchCompanyHref(MediaType.MOVIE, studio));
+  };
+  const openNetwork = (key: string) => {
+    const network = networks.find(({ id }) => String(id) === key);
+    if (network) router.push(searchCompanyHref(MediaType.TV, network));
+  };
   const { open: openSheet, sheet } = useRequestSheet();
   const manhwaSheet = useManhwaRequestSheet();
 
@@ -533,6 +555,7 @@ export function SearchScreen() {
                           <DiscoverShelf
                             title={DISCOVER_TITLES[row.key](t)}
                             titles={row.titles}
+                            mixed={!row.media && !onlyMedia}
                             first={
                               index === 0 &&
                               recent.length === 0 &&
@@ -579,6 +602,21 @@ export function SearchScreen() {
                             )
                           : null}
                         {index === 0 && addManhwa ? <ManhwaGenreShelf /> : null}
+                        {/* Studios under popular films, networks under popular shows. */}
+                        {row.key === "popular_movies" ? (
+                          <GenreShelf
+                            title={t("adafin.search.studios")}
+                            tiles={studioTiles}
+                            onOpen={openStudio}
+                          />
+                        ) : null}
+                        {row.key === "popular_tv" ? (
+                          <GenreShelf
+                            title={t("adafin.search.networks")}
+                            tiles={networkTiles}
+                            onOpen={openNetwork}
+                          />
+                        ) : null}
                       </Fragment>
                     ))
                   : null}

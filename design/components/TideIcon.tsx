@@ -38,6 +38,7 @@ const ICONS = {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",
   },
+  filters: { ios: "line.3.horizontal.decrease", android: "filter_list" },
   search: { ios: "magnifyingglass", android: "search" },
   liveTv: { ios: "antenna.radiowaves.left.and.right", android: "live_tv" },
   collections: { ios: "rectangle.stack", android: "collections_bookmark" },

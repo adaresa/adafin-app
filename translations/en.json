@@ -2020,6 +2020,34 @@
       "movie_genres": "Movie genres",
       "show_genres": "Show genres",
       "manhwa_genres": "Manhwa genres",
+      "studios": "Studios",
+      "networks": "Networks",
+      "filter": {
+        "title": "Filters",
+        "period_title": "Released",
+        "period": {
+          "any": "Any time",
+          "2020": "2020s",
+          "2010": "2010s",
+          "2000": "2000s",
+          "1990": "1990s",
+          "older": "Before 1990"
+        },
+        "language_title": "Language",
+        "language": {
+          "any": "Any language",
+          "en": "English",
+          "ko": "Korean",
+          "ja": "Japanese",
+          "zh": "Chinese",
+          "es": "Spanish",
+          "fr": "French",
+          "de": "German",
+          "et": "Estonian"
+        },
+        "empty": "Nothing matches these filters",
+        "clear": "Clear filters"
+      },
       "genre_sort": {
         "popular": "Popular",
         "top_rated": "Top rated",
@@ -2027,7 +2055,6 @@
         "updated": "Updated"
       },
       "genre_empty": "Nothing here yet",
-      "genre_failed": "Couldn't load this genre.",
       "titles_failed": "Couldn't load these titles.",
       "recent": "Recent",
       "clear": "Clear",
