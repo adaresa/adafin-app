@@ -5,7 +5,6 @@ import { Linking, Platform } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import DisabledSetting from "@/features/settings/DisabledSetting";
 import useRouter from "@/hooks/useAppRouter";
-import { isHeroCarouselAvailable } from "@/modules";
 import { useSettings } from "@/utils/atoms/settings";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
@@ -45,37 +44,8 @@ export const AppearanceSettings: React.FC = () => {
             }
           />
         </ListItem>
-        {/* Offered wherever the carousel can render: it is the only way back once
-            the carousel's own menu turns it off. */}
-        {isHeroCarouselAvailable() && (
-          <ListItem
-            title={t("home.settings.appearance.show_hero_carousel")}
-            subtitle={t("home.settings.appearance.show_hero_carousel_hint")}
-            disabled={pluginSettings?.showHeroCarousel?.locked}
-          >
-            <SettingSwitch
-              value={settings.showHeroCarousel}
-              disabled={pluginSettings?.showHeroCarousel?.locked}
-              onValueChange={(value) =>
-                updateSettings({ showHeroCarousel: value })
-              }
-            />
-          </ListItem>
-        )}
-        <ListItem
-          title={t("home.settings.appearance.merge_next_up_continue_watching")}
-          subtitle={t(
-            "home.settings.appearance.merge_next_up_continue_watching_hint",
-          )}
-        >
-          <SettingSwitch
-            value={settings.mergeNextUpAndContinueWatching}
-            onValueChange={(value) =>
-              updateSettings({ mergeNextUpAndContinueWatching: value })
-            }
-          />
-        </ListItem>
-        {/* No "Show upcoming on Home" on the phone: its Home has no Upcoming row. */}
+        {/* Only what the phone's Home draws: no carousel, no merged Continue and
+            Next up, no Upcoming. Those are the TV's (TVAppearanceSettings). */}
         <ListItem
           title={t("home.settings.appearance.use_episode_images_next_up")}
           subtitle={t(
