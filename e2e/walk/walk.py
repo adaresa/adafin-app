@@ -174,22 +174,30 @@ def area_search():
 def area_requests():
     return [*start(), *SEARCH, *pause(4), *tap("(?i)films, shows.*|search.*", index=0), *type_("severance"), *pause(5),
             "- hideKeyboard:\n    optional: true", *shot("add"), *tap("(?s).*Severance.*", index=0), *pause(4), *shot("title"),
-            *down(), *shot("title-lower"), *up(2), *tap("(?s)Request.*", index=0), *pause(2), *shot("sheet")]
+            *down(), *shot("title-lower"), *up(2), *tap("(?s)Request.*", index=0), *pause(2), *shot("sheet"),
+            *tap("(?s)Request.*", index=0), *pause(3), *shot("sent"),
+            *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
+            *leave(), *hold("(?s).*Severance.*", index=0), *pause(1), *shot("pending-menu"), *tap("(?i)cancel request.*"), *pause(1), *shot("cancel-confirm"),
+            *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
 
 
-SETTINGS = ["playback-controls", "audio-subtitles", "segment-skip", "music", "appearance", "plugins", "network", "logs",
-            "notifications", "intro", "about"]
+SETTINGS = ["playback-controls", "audio-subtitles", "appearance/hide-libraries", "advanced", "advanced/player",
+            "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
+            "segment-skip", "intro", "about"]
 
 
 def area_settings():
-    steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower"), *down(2), *shot("root-end")]
+    steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower")]
     for name in SETTINGS:
-        steps += [*start(), *link(f"settings/{name}/page"), *shot(name), *down(), *shot(f"{name}-lower"), *down(2), *shot(f"{name}-end")]
+        label = name.replace("/", "-")
+        steps += [*start(), *link(f"settings/{name}/page"), *shot(label), *down(), *shot(f"{label}-lower"), *down(2), *shot(f"{label}-end")]
     return steps + [*start(), *link("settings/plugins/seerr/page"), *shot("seerr"), *start(), *link("switch-account"), *shot("switch-account"),
                     *start(), *link("sessions"), *shot("sessions"), *start(), *link("favorites"), *shot("favorites")]
 
 
-AREAS = ["signin", "home", "watch", "detail", "player", "read", "downloads", "search", "requests", "settings"]
+AREAS = [
+    "signin", "home", "watch", "detail", "player", "read", "downloads", "search", "requests", "settings",
+]
 
 
 def main():

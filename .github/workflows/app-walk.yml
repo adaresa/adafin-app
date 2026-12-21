@@ -19,7 +19,17 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-26.04
-    timeout-minutes: 100
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: a
+            areas: signin home watch detail
+          - part: b
+            areas: signin settings downloads
+          - part: c
+            areas: signin search requests read player
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -27,6 +37,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
       - name: Get the plugin, the app and Maestro
         run: |
           git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
@@ -48,82 +61,41 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd walk -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -cores 3 > emulator.log 2>&1 &
       - name: Seed the server
-        run: python3 e2e/walk/seed.py
+        run: nohup python3 e2e/walk/seed.py > seed.log 2>&1 &
+      - name: Put this commit's JavaScript into the app
+        env:
+          NODE_ENV: production
+          EXPO_TV: "0"
+          EXPO_PUBLIC_WRITE_DEBUG: "1"
+        run: |
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new/assets
+          bunx expo export:embed --platform android --dev false --entry-file index.ts \
+            --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode
+          (cd new && zip -0 ../app/app-release.apk assets/index.android.bundle)
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -f -p 4 app/app-release.apk app/aligned.apk
+          keytool -genkeypair -keystore walk.jks -storepass android -alias walk -keyalg RSA -dname CN=walk 2> /dev/null
+          "$tools/apksigner" sign --ks walk.jks --ks-pass pass:android app/aligned.apk
+      - name: Wait for the server
+        run: |
+          for _ in $(seq 120); do grep -q "\[flows\] ready" seed.log && break; grep -q Traceback seed.log && break; sleep 5; done
+          grep -v "] scan" seed.log | tail -40; grep -q "\[flows\] ready" seed.log
       - name: Walk
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           "$adb" shell settings put secure show_ime_with_hard_keyboard 0
-          "$adb" install -r app/app-release.apk
+          "$adb" install -r app/aligned.apk
           "$adb" logcat -c
-          python3 e2e/walk/walk.py android walk-out
+          python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
           "$adb" logcat -d "*:W" ReactNativeJS:V > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 > walk-out/jellyfin.txt 2>&1
           rm -f walk-out/maestro/*/*.mp4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: walk-android
+          name: walk-android-${{ matrix.part }}
           path: walk-out
           retention-days: 5
 
-  ios:
-    runs-on: macos-26
-    timeout-minutes: 120
-    env:
-      GH_TOKEN: ${{ github.token }}
-      MAESTRO_CLI_NO_ANALYTICS: "1"
-      # No containers on this runner: Jellyfin runs beside the simulator, without Seerr.
-      WALK_DOCKER: "0"
-      WALK_HOST: 127.0.0.1
-      FLOWS_PORT: "8096"
-      FLOWS_JELLYFIN_PORT: "8096"
-      JELLYFIN_VERSION: "12.4"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Get the app, Maestro and Jellyfin
-        run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id')
-          gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-ios -D app
-          tar xzf app/app-ios.tgz -C app
-          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
-          mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
-          command -v ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
-          base="https://repo.jellyfin.org/files/server/macos/stable/v$JELLYFIN_VERSION/arm64"
-          file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>]*\.tar\.(xz|gz)" | head -1)
-          echo "$base/$file"
-          curl -fsSL -o jellyfin.tar "$base/$file" && mkdir server && tar xf jellyfin.tar -C server
-          git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
-          dotnet publish "$RUNNER_TEMP/plugin/Jellyfin.Plugin.Adafin/Jellyfin.Plugin.Adafin.csproj" -c Release -o "$RUNNER_TEMP/data/plugins/Adafin" --nologo -v quiet
-      - name: Boot the simulator
-        run: |
-          xcrun simctl list devices available | grep iPhone
-          name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
-          device=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          echo "DEVICE=$device" >> "$GITHUB_ENV"
-          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device"
-          xcrun simctl ui "$device" appearance dark
-          xcrun simctl install "$device" app/*.app
-      - name: Seed the server
-        run: |
-          binary=$(find server -name jellyfin -type f -perm +111 | head -1)
-          nohup "$binary" --datadir "$RUNNER_TEMP/data" --cachedir "$RUNNER_TEMP/cache" --ffmpeg "$(command -v ffmpeg)" > jellyfin.log 2>&1 &
-          python3 e2e/walk/seed.py
-      - name: Walk
-        run: |
-          python3 e2e/walk/walk.py ios walk-out
-          xcrun simctl spawn "$DEVICE" log show --last 60m --predicate 'process == "Adafin"' --style compact 2>/dev/null | grep -iE "javascript|error" | tail -2000 > walk-out/log.txt || true
-          cp jellyfin.log walk-out/jellyfin.txt
-          rm -f walk-out/maestro/*/*.mp4
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: walk-ios
-          path: walk-out
-          retention-days: 5
