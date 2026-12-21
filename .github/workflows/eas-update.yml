@@ -60,9 +60,14 @@ jobs:
           fingerprint=$(bunx expo-updates fingerprint:generate --platform ios | jq -r .hash)
           build=$(bunx eas-cli build:list --platform ios --profile production --status finished \
             --limit 1 --json --non-interactive)
-          runtime=$(echo "$build" | jq -r '.[0].runtimeVersion')
+          # The build's runtime sits under `runtime.version` in eas-cli's JSON.
+          runtime=$(echo "$build" | jq -r '.[0].runtime.version // .[0].runtimeVersion // empty')
           echo "Commit $(git rev-parse --short HEAD): iOS fingerprint $fingerprint"
-          echo "Newest production iOS build $(echo "$build" | jq -r '.[0].id'): runtime $runtime"
+          echo "Newest production iOS build $(echo "$build" | jq -r '.[0].id') from $(echo "$build" | jq -r '.[0].gitCommitHash[0:8]'): runtime ${runtime:-unknown}"
+          if [ -z "$runtime" ]; then
+            echo "::error::Could not read the newest production build's runtime version."
+            exit 1
+          fi
           if [ "$fingerprint" != "$runtime" ]; then
             echo "::error::This commit's native layer differs from the newest production build, so the update would reach no phone. It needs a new build."
             exit 1
