@@ -1560,6 +1560,10 @@
     "close": "Close"
   },
   "adafin": {
+    "player": {
+      "episode_failed": "Couldn't start that episode. Try again.",
+      "change_failed": "Couldn't make that change. Playback continues as before."
+    },
     "about": {
       "title": "About",
       "version": "Version",
