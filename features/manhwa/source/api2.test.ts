@@ -75,6 +75,7 @@ describe("parseLibrary2", () => {
       read: 41,
       newChapters: ["120"],
       lastReadAt: "2026-12-03T21:14:05Z",
+      addedAt: "2026-12-01T09:00:00Z",
       newAt: "2026-12-01T09:00:00Z",
       resume: { bookId: "77d2", number: "42", page: 4, pages: 12 },
       progressUnavailable: false,

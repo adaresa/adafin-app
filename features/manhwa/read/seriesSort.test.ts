@@ -32,6 +32,21 @@ test("last read puts the newest read first and the unread after, A to Z", () => 
   ]);
 });
 
+test("newest chapter puts the latest arrival first, read or not", () => {
+  const added = [
+    { ...library[0], addedAt: "2026-12-02T10:00:00Z" },
+    { ...library[1], addedAt: "2026-12-01T10:00:00Z" },
+    library[2],
+    { ...library[3], addedAt: "2026-12-03T10:00:00Z" },
+  ];
+  expect(sortSeries(added, "newest").map((s) => s.title)).toEqual([
+    "Anchor",
+    "Bloom",
+    "Atlas",
+    "Ledger",
+  ]);
+});
+
 test("title is A to Z", () => {
   expect(sortSeries(library, "title").map((s) => s.title)).toEqual([
     "Anchor",
@@ -43,6 +58,7 @@ test("title is A to Z", () => {
 
 test("the saved order is read back, last read by default", () => {
   expect(readSort({ getString: () => "title" })).toBe("title");
+  expect(readSort({ getString: () => "newest" })).toBe("newest");
   expect(readSort({ getString: () => undefined })).toBe("lastRead");
   expect(readSort({ getString: () => "nonsense" })).toBe("lastRead");
 });

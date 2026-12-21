@@ -18,6 +18,8 @@ export interface LibrarySeries {
   /** Chapter numbers released since this profile last caught up. */
   newChapters: string[];
   lastReadAt?: string;
+  /** When the newest chapter was added, read or not. */
+  addedAt?: string;
   /** When the newest of `newChapters` came; else the chapters' dates. */
   newAt?: string;
   resume: ResumeTarget | null;

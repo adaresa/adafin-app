@@ -49,7 +49,10 @@ import {
   removeDownloads,
   type SeriesRef,
 } from "@/features/manhwa/downloads/downloads";
-import { unreadChapters } from "@/features/manhwa/downloads/selection";
+import {
+  nextUnread,
+  unreadChapters,
+} from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
 import {
   useDownloadEngineState,
@@ -343,12 +346,15 @@ export const SeriesDetailScreen: React.FC = () => {
 
   const detailActions: DetailAction[] = [];
   if (loadedChapters && loadedChapters.length > 0) {
-    const nextUnread = () =>
+    const downloadNext = () =>
       void actions.downloadMany(
         seriesRef,
-        unreadChapters(loadedChapters, isRead, {
-          limit: MANHWA_DOWNLOAD_NEXT_COUNT,
-        }),
+        nextUnread(
+          loadedChapters,
+          isRead,
+          openTarget?.bookId,
+          MANHWA_DOWNLOAD_NEXT_COUNT,
+        ),
       );
     detailActions.push(
       {
@@ -362,7 +368,7 @@ export const SeriesDetailScreen: React.FC = () => {
           <SeriesDownloadControl
             seriesId={series.id}
             chapterCount={loadedChapters.length}
-            onPress={nextUnread}
+            onPress={downloadNext}
           />
         ),
       },
