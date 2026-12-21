@@ -37,11 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Get the app, Maestro and Jellyfin
+      - name: Get Maestro and Jellyfin
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id')
-          gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-ios -D app
-          tar xzf app/app-ios.tgz -C app
           curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
           mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
           command -v ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
@@ -59,12 +56,22 @@ jobs:
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device"
           xcrun simctl ui "$device" appearance dark
-          xcrun simctl install "$device" app/*.app
       - name: Seed the server
         run: |
           binary=$(find server -name jellyfin -type f -perm +111 | head -1)
           nohup "$binary" --datadir "$RUNNER_TEMP/data" --cachedir "$RUNNER_TEMP/cache" --ffmpeg "$(command -v ffmpeg)" > jellyfin.log 2>&1 &
           python3 e2e/walk/seed.py
+      - name: Get the app, once a build of it is there
+        run: |
+          run=""
+          for _ in $(seq 100); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+            [ -n "$run" ] && break
+            sleep 30
+          done
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-ios -D app
+          tar xzf app/app-ios.tgz -C app
+          xcrun simctl install "$DEVICE" app/*.app
       - name: Walk
         run: |
           python3 e2e/walk/walk.py ios walk-out
