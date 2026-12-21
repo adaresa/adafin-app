@@ -89,6 +89,9 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   ["nextUp"],
   ["episodes"],
   ["seasons"],
+  // A show's page: its Watched state, progress and what Play starts.
+  ["series"],
+  ["AllEpisodes"],
   ["home"],
   ["downloadedItems"],
   // Shows watched state and never goes stale by itself.

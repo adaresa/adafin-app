@@ -45,6 +45,7 @@ const LIBRARY_CHANGE_QUERY_KEYS = [
   ["resumeItems"],
   ["seasons"],
   ["episodes"],
+  ["AllEpisodes"],
 ] as const;
 
 // Refreshed on `UserDataChanged`: only the progression-based sections, so finishing an episode
