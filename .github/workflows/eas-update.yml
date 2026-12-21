@@ -56,28 +56,54 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: 🧬 Match the installed builds' runtime
+        id: runtime
         run: |
           fingerprint=$(bunx expo-updates fingerprint:generate --platform ios | jq -r .hash)
           build=$(bunx eas-cli build:list --platform ios --profile production --status finished \
             --limit 1 --json --non-interactive)
-          # The build's runtime sits under `runtime.version` in eas-cli's JSON.
-          runtime=$(echo "$build" | jq -r '.[0].runtime.version // .[0].runtimeVersion // empty')
+          id=$(echo "$build" | jq -r '.[0].id')
+          # The runtime EAS recorded, from the same fingerprint as this commit's: equal means
+          # the native layer is unchanged since the build.
+          recorded=$(echo "$build" | jq -r '.[0].runtime.version // .[0].runtimeVersion // empty')
           echo "Commit $(git rev-parse --short HEAD): iOS fingerprint $fingerprint"
-          echo "Newest production iOS build $(echo "$build" | jq -r '.[0].id') from $(echo "$build" | jq -r '.[0].gitCommitHash[0:8]'): runtime ${runtime:-unknown}"
-          if [ -z "$runtime" ]; then
+          echo "Newest production iOS build $id from $(echo "$build" | jq -r '.[0].gitCommitHash[0:8]'): recorded runtime ${recorded:-unknown}"
+          if [ -z "$recorded" ]; then
             echo "::error::Could not read the newest production build's runtime version."
             exit 1
           fi
-          if [ "$fingerprint" != "$runtime" ]; then
+          if [ "$fingerprint" != "$recorded" ]; then
             echo "::error::This commit's native layer differs from the newest production build, so the update would reach no phone. It needs a new build."
             exit 1
           fi
+
+          # The runtime the app itself reports, from the build's own archive. Builds before
+          # the workflow override in eas.json fingerprinted the prebuilt native project on the
+          # build machine, so it differs from the recorded one; the update is published to it.
+          mkdir -p "$RUNNER_TEMP/ipa"
+          curl -fsSL -o "$RUNNER_TEMP/ipa/app.ipa" "$(echo "$build" | jq -r '.[0].artifacts.buildUrl')"
+          (cd "$RUNNER_TEMP/ipa" && unzip -q app.ipa)
+          plist=$(find "$RUNNER_TEMP/ipa/Payload" -maxdepth 2 -name Expo.plist | head -1)
+          embedded=$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb")).get("EXUpdatesRuntimeVersion",""))' "$plist")
+          if [ "$embedded" = "file:fingerprint" ]; then
+            embedded=$(cat "$(find "$RUNNER_TEMP/ipa/Payload" -path '*EXUpdates.bundle*' -name fingerprint | head -1)")
+          fi
+          echo "Runtime inside the build: ${embedded:-unknown}"
+          if [ -z "$embedded" ]; then
+            echo "::error::Could not read the runtime inside the build's archive."
+            exit 1
+          fi
+          echo "embedded=$embedded" >> "$GITHUB_OUTPUT"
           {
             echo "### Update of $(git rev-parse --short HEAD)"
-            echo "iOS runtime $runtime matches build $(echo "$build" | jq -r '.[0].id')."
+            echo "Native layer matches build $id (runtime $recorded); the build reports runtime $embedded."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 📲 Publish
         env:
           MESSAGE: ${{ inputs.message }}
-        run: bun run update:production --message "$MESSAGE" --non-interactive
+          EMBEDDED: ${{ steps.runtime.outputs.embedded }}
+        run: |
+          # Pins iOS to the runtime the installed build reports, in this checkout only.
+          jq --arg runtime "$EMBEDDED" '.expo.ios.runtimeVersion = $runtime' app.json > app.json.tmp
+          mv app.json.tmp app.json
+          bun run update:production --message "$MESSAGE" --non-interactive
