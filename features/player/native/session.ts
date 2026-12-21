@@ -261,6 +261,16 @@ export const mapSearchResults = (
     aiTranslated: r.aiTranslated,
   }));
 
+/** A download is followed by a download, or streams on past the last one. */
+export const followsOffline = (
+  core: NativePlayerCore,
+  session: NativeSession,
+  next: BaseItemDto,
+): boolean =>
+  session.offline &&
+  !!next.Id &&
+  !!core.env.current.downloads.getDownloadedItemById(next.Id);
+
 /** The tracks `next` plays with after `session`, for the swap and its warm-up alike. */
 export const tracksForNext = (
   core: NativePlayerCore,
@@ -278,7 +288,7 @@ export const tracksForNext = (
       audioIndex: session.currentAudioIndex,
     },
     playing: session.stream.mediaSource,
-    offline: session.offline,
+    offline: followsOffline(core, session, next),
     nextDownload:
       session.offline && next.Id
         ? core.env.current.downloads.getDownloadedItemById(next.Id)
