@@ -1,7 +1,10 @@
 --------- beginning of main
-12-21 22:19:08.909 12188 12218 I ReactNativeJS: Running "main"
-12-21 22:19:09.745 12188 12218 I ReactNativeJS: Successfully unregistered background fetch sessions task
-12-21 22:19:28.105 12470 12503 I ReactNativeJS: Running "main"
-12-21 22:19:28.805 12470 12503 I ReactNativeJS: Successfully unregistered background fetch sessions task
-12-21 22:19:51.899 12745 12780 I ReactNativeJS: Running "main"
-12-21 22:19:52.567 12745 12780 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-21 22:43:05.382 12814 12847 I ReactNativeJS: Running "main"
+12-21 22:43:05.721 12814 12847 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-21 22:43:07.564 12814 12847 I ReactNativeJS: Background fetch sessions task already registered
+12-21 22:44:59.127 13144 13177 I ReactNativeJS: Running "main"
+12-21 22:44:59.481 13144 13177 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-21 22:45:00.243 13144 13177 I ReactNativeJS: Background fetch sessions task already registered
+12-21 22:45:39.153 13461 13494 I ReactNativeJS: Running "main"
+12-21 22:45:39.496 13461 13494 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-21 22:45:40.574 13461 13494 I ReactNativeJS: Background fetch sessions task already registered
