@@ -17,11 +17,21 @@ export type SeerrTitlesSource =
       /** The whole query (genre, order, limits); else the genre alone. */
       params?: Record<string, string | number>;
     }
-  | { kind: "company"; type: DiscoverSliderType; id: string };
+  | { kind: "company"; type: DiscoverSliderType; id: string }
+  | {
+      /** One of Discover's rows, `id` its key. */
+      kind: "discover";
+      type?: undefined;
+      id: string;
+      endpoint: string;
+      params: Record<string, string | number>;
+    };
 
 const endpointOf = (
   source: SeerrTitlesSource,
 ): { endpoint: string; params: Record<string, unknown> } => {
+  if (source.kind === "discover")
+    return { endpoint: source.endpoint, params: source.params };
   // The type arrives as a string when it came through a route's params.
   const type = Number(source.type);
   if (source.kind === "genre")

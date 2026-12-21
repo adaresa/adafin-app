@@ -46,6 +46,7 @@ import {
 } from "@/features/manhwa/requests/ManhwaRequestSheet";
 import {
   ManhwaAddSection,
+  ManhwaGenreShelf,
   ManhwaStartSections,
 } from "@/features/manhwa/requests/ManhwaSearchSections";
 import { useManhwaRequests } from "@/features/manhwa/requests/queries";
@@ -53,7 +54,7 @@ import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
-import { type GenreSliderItem, MediaType } from "@/features/seerr/types";
+import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
@@ -73,7 +74,7 @@ import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
 import { GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
 import { searchSections } from "./gating";
-import { type GenreMedia, searchGenreHref } from "./genres";
+import { type GenreMedia, genreTileImageSize, searchGenreHref } from "./genres";
 import {
   itemInScope,
   type SearchScope,
@@ -103,7 +104,11 @@ import {
   targetOf,
   watchDetail,
 } from "./resultRows";
-import { SEARCH_REQUESTS_HREF, searchManhwaSeriesHref } from "./routes";
+import {
+  SEARCH_REQUESTS_HREF,
+  searchDiscoverHref,
+  searchManhwaSeriesHref,
+} from "./routes";
 import {
   DiscoverShelf,
   RecentRow,
@@ -367,8 +372,13 @@ export function SearchScreen() {
       titles: row.titles.filter((title) => seerrInScope(title.mediaType, show)),
     }));
   const genreShelves = genreRows.filter((row) => seerrInScope(row.media, show));
-  const openGenre = (media: GenreMedia, genre: GenreSliderItem) =>
-    router.push(searchGenreHref(media, genre));
+  // Trending mixes films and shows: its page keeps the chip's.
+  const onlyMedia =
+    effectiveScope === "movies"
+      ? MediaType.MOVIE
+      : effectiveScope === "shows"
+        ? MediaType.TV
+        : undefined;
 
   const libraryCount =
     watchRows.length + episodeRows.length + readRows.length + moreRows.length;
@@ -529,6 +539,11 @@ export function SearchScreen() {
                               requestRows.length === 0
                             }
                             onOpen={openSeerr}
+                            onSeeAll={() =>
+                              router.push(
+                                searchDiscoverHref(row.key, onlyMedia),
+                              )
+                            }
                           />
                         )}
                         {/* Genres right under the first row, as Seerr's own Discover. */}
@@ -540,14 +555,30 @@ export function SearchScreen() {
                                 <GenreShelf
                                   key={genres.media}
                                   title={t(GENRE_SHELF_TITLE[genres.media])}
-                                  genres={genres.genres}
-                                  onOpen={(genre) =>
-                                    openGenre(genres.media, genre)
-                                  }
+                                  tiles={genres.genres.map((genre) => ({
+                                    key: String(genre.id),
+                                    name: genre.name,
+                                    image: {
+                                      uri: seerrApi?.imageProxy(
+                                        genre.backdrops?.[0],
+                                        genreTileImageSize(genre.id),
+                                      ),
+                                    },
+                                  }))}
+                                  onOpen={(key) => {
+                                    const genre = genres.genres.find(
+                                      ({ id }) => String(id) === key,
+                                    );
+                                    if (genre)
+                                      router.push(
+                                        searchGenreHref(genres.media, genre),
+                                      );
+                                  }}
                                 />
                               ),
                             )
                           : null}
+                        {index === 0 && addManhwa ? <ManhwaGenreShelf /> : null}
                       </Fragment>
                     ))
                   : null}
