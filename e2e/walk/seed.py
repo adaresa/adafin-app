@@ -112,12 +112,15 @@ def videos():
 def fetch(url, target):
     if target.exists():
         return
-    if os.environ.get("WALK_OFFLINE"):
+    if not os.environ.get("WALK_OFFLINE"):
+        request = urllib.request.Request(url, headers={"User-Agent": "AppWalkSeed/1.0"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                target.write_bytes(response.read())
+        except OSError as error:
+            flows.log(f"{url}: {error}, a test page instead")
+    if not target.exists():
         flows.ffmpeg("-f", "lavfi", "-i", "testsrc=size=900x1300:rate=1:duration=1", "-frames:v", "1", str(target))
-        return
-    request = urllib.request.Request(url, headers={"User-Agent": "AppWalkSeed/1.0"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        target.write_bytes(response.read())
 
 
 def cbz(target, series, number, title, genres, author, summary, pages, age_days):

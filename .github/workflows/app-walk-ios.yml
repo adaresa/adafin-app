@@ -64,7 +64,7 @@ jobs:
       - name: Get the app, once a build of it is there
         run: |
           run=""
-          for _ in $(seq 100); do
+          for _ in $(seq 90); do
             run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
             [ -n "$run" ] && break
             sleep 30
@@ -84,3 +84,4 @@ jobs:
           name: walk-ios
           path: walk-out
           retention-days: 5
+# seeded again
