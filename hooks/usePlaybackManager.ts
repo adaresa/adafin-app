@@ -20,6 +20,8 @@ import { useNetworkStatus } from "./useNetworkStatus";
 interface PlaybackManagerProps {
   item?: BaseItemDto | null;
   isOffline?: boolean;
+  /** Whether the last downloaded episode may lead on to one that streams. */
+  streamsAfterDownloads?: boolean;
 }
 
 const getOfflineAdjacentItems = (
@@ -69,6 +71,7 @@ const ownSavedStamps = new Map<string, string>();
 export const usePlaybackManager = ({
   item,
   isOffline = false,
+  streamsAfterDownloads = false,
 }: PlaybackManagerProps = {}) => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -78,14 +81,14 @@ export const usePlaybackManager = ({
   const { getDownloadedItemById, updateDownloadedItem, getDownloadedItems } =
     useDownload();
 
-  const { data: adjacentItems } = useQuery({
-    queryKey: ["adjacentItems", item?.Id, item?.SeriesId, isOffline],
+  const neighboursQuery = (offline: boolean) => ({
+    queryKey: ["adjacentItems", item?.Id, item?.SeriesId, offline],
     queryFn: async (): Promise<BaseItemDto[] | null> => {
       if (!item?.SeriesId) {
         return null;
       }
 
-      if (isOffline) {
+      if (offline) {
         return getOfflineAdjacentItems(item, getDownloadedItems() || []);
       }
 
@@ -103,12 +106,26 @@ export const usePlaybackManager = ({
       return res.data.Items || null;
     },
     enabled:
-      (isOffline || !!api) &&
+      (offline || !!api) &&
       !!item?.Id &&
       !!item?.SeriesId &&
       (item?.Type === "Episode" || item?.Type === "Audio"),
     // The player page and its controls both ask for the neighbours.
     staleTime: 60 * 1000,
+  });
+  const { data: adjacentItems } = useQuery(neighboursQuery(isOffline));
+
+  const continuesOnServer =
+    isOffline &&
+    streamsAfterDownloads &&
+    isOnline &&
+    serverConnected === true &&
+    !!adjacentItems &&
+    adjacentItems[adjacentItems.length - 1]?.Id === item?.Id;
+  const serverQuery = neighboursQuery(false);
+  const { data: serverNeighbours } = useQuery({
+    ...serverQuery,
+    enabled: continuesOnServer && serverQuery.enabled,
   });
 
   // A queue holding the current item gives prev/next; otherwise the adjacent
@@ -162,7 +179,11 @@ export const usePlaybackManager = ({
       return isNavigable(candidate) ? candidate : null;
     }
     if (!adjacentItems || currentIndex < 0) return null;
-    const candidate = adjacentItems[currentIndex + 1];
+    // Kept answers outlive the connection: only one that still holds counts.
+    const onServer = continuesOnServer ? serverNeighbours : undefined;
+    const candidate =
+      adjacentItems[currentIndex + 1] ??
+      onServer?.[onServer.findIndex((e) => e.Id === item?.Id) + 1];
     return isNavigable(candidate) ? candidate : null;
   }, [
     shuffleActive,
@@ -170,6 +191,8 @@ export const usePlaybackManager = ({
     shuffleIndex,
     adjacentItems,
     currentIndex,
+    continuesOnServer,
+    serverNeighbours,
     item,
   ]);
 

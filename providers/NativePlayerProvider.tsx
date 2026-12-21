@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import { useNetInfo } from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import type React from "react";
@@ -168,6 +169,7 @@ const NativePlayerProviderInner: React.FC<{
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { isConnected } = useNetworkStatus();
+  const network = useNetInfo();
   const { lockOrientation, unlockOrientation } = useOrientation();
   const downloads = useDownload();
   const revalidateProgressCache = useInvalidatePlaybackProgressCache();
@@ -209,6 +211,13 @@ const NativePlayerProviderInner: React.FC<{
   const playbackManager = usePlaybackManager({
     item: activeItem,
     isOffline: core.sessionRef.current?.offline ?? false,
+    // Never on cellular: a download is what was chosen to play there.
+    streamsAfterDownloads:
+      network.isConnected === true &&
+      network.type !== "cellular" &&
+      network.type !== "unknown" &&
+      !(network.details as { isConnectionExpensive?: boolean } | null)
+        ?.isConnectionExpensive,
   });
 
   useEffect(() => {

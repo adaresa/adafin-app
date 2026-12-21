@@ -37,6 +37,7 @@ import {
   adaptiveAutoFor,
   carryOverSession,
   createNativeSession,
+  followsOffline,
   type NativePlayerCore,
   type NativeSession,
   noticeFailure,
@@ -317,6 +318,7 @@ export const playAdjacentItem = async (
 ) => {
   const settings = core.settingsRef.current;
   if (!settings || !target.Id) return;
+  const offline = followsOffline(core, session, target);
   const { mediaSource, audioIndex, subtitleIndex } = tracksForNext(
     core,
     session,
@@ -330,18 +332,18 @@ export const playAdjacentItem = async (
       subtitleIndex,
       mediaSourceId: mediaSource?.Id ?? undefined,
       bitrateValue: session.bitrateValue,
-      offline: session.offline,
+      offline,
       playbackPositionTicks:
         getAdjacentStartTicks(
           target,
           mediaSource,
-          session.offline,
+          offline,
           core.serverVersionRef.current,
         ) ?? undefined,
     },
     {
       // The adjacent-items query has no MediaSources: online refetches.
-      item: session.offline ? target : undefined,
+      item: offline ? target : undefined,
       replace: true,
       over: session,
     },
