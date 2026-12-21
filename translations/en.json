@@ -1989,6 +1989,12 @@
       "removed_finished": "Removed what you've finished",
       "removed_one": "Removed from this device",
       "removed": "{{count}} titles removed from this device",
+      "video_failure": {
+        "conversion": "Your server couldn't convert this video",
+        "refused": "Your server refused the download",
+        "no_space": "Not enough space on this device",
+        "connection": "The connection to your server dropped"
+      },
       "video_waits_for_wifi": "Downloading on cellular is off, so this starts when you're on Wi-Fi.",
       "downloaded_banner": "Showing your downloaded chapters.",
       "speed": "{{size}}/s"

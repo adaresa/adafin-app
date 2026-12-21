@@ -108,6 +108,25 @@ describe("queue rows", () => {
         row(job({ engine: "video", kind: "movie", state: "failed" })),
       ).meta,
     ).toBe("adafin.downloads.status.failed");
+    expect(
+      queueRowText(
+        t,
+        row(
+          job({
+            engine: "video",
+            kind: "movie",
+            state: "failed",
+            videoFailure: "conversion",
+          }),
+        ),
+      ).meta,
+    ).toBe("adafin.hub.video_failure.conversion");
+    expect(
+      queueRowText(
+        t,
+        row(job({ engine: "video", state: "failed", videoFailure: "other" })),
+      ).meta,
+    ).toBe("adafin.downloads.status.failed");
     expect(queueRowText(t, row(job({ state: "paused" })))).toMatchObject({
       meta: "adafin.hub.paused",
       status: "paused",

@@ -49,9 +49,13 @@ export const retryFailedVideo = async (
   startAgain: (entry: FailedVideoEntry) => Promise<string>,
 ): Promise<void> => {
   failedVideos.remove(entry.itemId);
-  const { waitsFor: _, ...failed } = entry;
+  // The old reason is not why the retry failed.
+  const { waitsFor: _, failure: __, ...failed } = entry;
   try {
-    if ((await startAgain(entry)) !== "started") failedVideos.put(failed);
+    const result = await startAgain(entry);
+    if (result === "no_space") {
+      failedVideos.put({ ...failed, failure: "no_space" });
+    } else if (result !== "started") failedVideos.put(failed);
   } catch {
     // The engine told the user and logged it.
     failedVideos.put(failed);
@@ -79,6 +83,7 @@ export const failedVideos = {
       itemId: process.id,
       failedAt: new Date().toISOString(),
       item: process.item as BaseItemDto,
+      failure: process.failure,
       inputUrl: process.inputUrl,
       mediaSource: process.mediaSource,
       maxBitrate: process.maxBitrate,

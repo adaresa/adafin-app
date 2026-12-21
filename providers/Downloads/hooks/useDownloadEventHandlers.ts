@@ -304,17 +304,18 @@ export function useDownloadEventHandlers({
 
         removePendingDownload(itemId);
         deletePendingDownloadFiles(record);
-        updateProcess(itemId, { status: "error" });
+        const failure = downloadFailureReason(
+          String(event.error),
+          !!record.mediaSource.TranscodingUrl,
+        );
+        updateProcess(itemId, { status: "error", failure: failure.kind });
 
         clearSpeedData(itemId);
 
         const notificationContent = getNotificationContent(
           record.item,
           t,
-          downloadFailureReason(
-            String(event.error),
-            !!record.mediaSource.TranscodingUrl,
-          ),
+          failure,
         );
         const notified = await sendDownloadNotification(
           notificationContent.title,
