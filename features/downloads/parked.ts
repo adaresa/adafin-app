@@ -3,7 +3,6 @@
  * record here (MMKV) first, then cancels the transfer, so the engine's handlers
  * leave the files the start wrote. Resuming re-enqueues it from byte 0.
  */
-import { PARKED_VIDEO_DOWNLOADS_STORAGE_KEY } from "@/constants/DownloadsHub";
 import { BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { deletePendingDownloadFiles } from "@/providers/Downloads/fileOperations";
@@ -24,79 +23,16 @@ import {
   getJellyfinHeadersForUrl,
 } from "@/utils/customHeaders";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
-import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
-import type { ParkedVideo, ParkReason } from "./model";
+import type { ParkReason } from "./model";
+import { parkedEntries, parkedStore, writeParked } from "./parkedStore";
 
-interface ParkedEntry {
-  record: PendingDownload;
-  reason: ParkReason;
-  parkedAt: string;
-  bytesDone?: number;
-}
-
-type Entries = Record<string, ParkedEntry>;
-
-const read = (): Entries => {
-  try {
-    const raw = storage.getString(PARKED_VIDEO_DOWNLOADS_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return typeof parsed === "object" && parsed !== null
-      ? (parsed as Entries)
-      : {};
-  } catch {
-    return {};
-  }
-};
-
-let entries: Entries = read();
-let version = 0;
-const listeners = new Set<() => void>();
-
-const write = (next: Entries) => {
-  entries = next;
-  version += 1;
-  if (Object.keys(next).length === 0) {
-    storage.remove(PARKED_VIDEO_DOWNLOADS_STORAGE_KEY);
-  } else {
-    storage.set(PARKED_VIDEO_DOWNLOADS_STORAGE_KEY, JSON.stringify(next));
-  }
-  for (const listener of listeners) listener();
-};
-
-export const parkedStore = {
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
-  get version() {
-    return version;
-  },
-  list(): ParkedVideo[] {
-    return Object.values(entries).map((entry) => ({
-      itemId: entry.record.itemId,
-      reason: entry.reason,
-      parkedAt: entry.parkedAt,
-      item: entry.record.item,
-      bytesDone: entry.bytesDone,
-    }));
-  },
-  has(itemId: string) {
-    return itemId in entries;
-  },
-  /** For tests: the store as it would load after a relaunch. */
-  reload() {
-    entries = read();
-    version += 1;
-  },
-};
+export { parkedStore };
 
 const setReason = (itemId: string, reason: ParkReason) => {
-  const entry = entries[itemId];
+  const entry = parkedEntries()[itemId];
   if (!entry || entry.reason === reason) return;
-  write({ ...entries, [itemId]: { ...entry, reason } });
+  writeParked({ ...parkedEntries(), [itemId]: { ...entry, reason } });
 };
 
 const dropProcess = (itemId: string) => {
@@ -116,9 +52,9 @@ export const parkVideo = (
   reason: ParkReason,
   taskId?: number,
 ): boolean => {
-  if (entries[itemId]) {
+  if (parkedEntries()[itemId]) {
     // A user's pause outranks the others.
-    if (reason === "user" || entries[itemId].reason !== "user") {
+    if (reason === "user" || parkedEntries()[itemId].reason !== "user") {
       setReason(itemId, reason);
     }
     return true;
@@ -127,8 +63,8 @@ export const parkVideo = (
   if (!record) return false;
   const process = store.get(processesAtom).find((job) => job.id === itemId);
   const { taskId: recordTask, ...rest } = record;
-  write({
-    ...entries,
+  writeParked({
+    ...parkedEntries(),
     [itemId]: {
       record: { ...rest, status: "queued" },
       reason,
@@ -183,10 +119,10 @@ const headersFor = (url: string) =>
  * parked copy is only forgotten.
  */
 export const resumeVideo = async (itemId: string): Promise<boolean> => {
-  const entry = entries[itemId];
+  const entry = parkedEntries()[itemId];
   if (!entry) return false;
-  const { [itemId]: _, ...rest } = entries;
-  write(rest);
+  const { [itemId]: _, ...rest } = parkedEntries();
+  writeParked(rest);
   if (getPendingDownload(itemId)) return false;
 
   const record: PendingDownload = {
@@ -224,16 +160,16 @@ export const resumeVideo = async (itemId: string): Promise<boolean> => {
     writeErrorLog("Resuming a parked download failed", error);
     removePendingDownload(itemId);
     dropProcess(itemId);
-    write({ ...entries, [itemId]: { ...entry, reason: "user" } });
+    writeParked({ ...parkedEntries(), [itemId]: { ...entry, reason: "user" } });
     return false;
   }
 };
 
 export const cancelParkedVideo = (itemId: string) => {
-  const entry = entries[itemId];
+  const entry = parkedEntries()[itemId];
   if (!entry) return;
-  const { [itemId]: _, ...rest } = entries;
-  write(rest);
+  const { [itemId]: _, ...rest } = parkedEntries();
+  writeParked(rest);
   // Started again since: the files are the new start's.
   if (getPendingDownload(itemId)) return;
   deletePendingDownloadFiles(entry.record);
@@ -241,11 +177,11 @@ export const cancelParkedVideo = (itemId: string) => {
 
 /** A download started again while parked: its new record wins. */
 export const forgetParkedIfRestarted = () => {
-  const restarted = Object.keys(entries).filter((itemId) =>
+  const restarted = Object.keys(parkedEntries()).filter((itemId) =>
     getPendingDownload(itemId),
   );
   if (restarted.length === 0) return;
-  const next = { ...entries };
+  const next = { ...parkedEntries() };
   for (const itemId of restarted) delete next[itemId];
-  write(next);
+  writeParked(next);
 };

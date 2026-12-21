@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { t } from "i18next";
 import {
   SeasonDownloadedIcon,
   SeasonDownloadIcon,
@@ -8,24 +9,27 @@ import {
   type DownloadItemsTrigger,
   DownloadSingleItem,
 } from "@/components/DownloadItem";
-import {
-  DownloadControl,
-  type DownloadStatus,
-} from "@/design/components/DownloadControl";
+import { DownloadControl } from "@/design/components/DownloadControl";
 
-const STATUS: Record<DownloadItemsTrigger["status"], DownloadStatus> = {
-  none: "none",
-  queued: "queued",
-  downloading: "downloading",
-  done: "done",
-};
+/** States whose tap opens Downloads, not the action their glyph names. */
+const OPENS_DOWNLOADS: ReadonlySet<DownloadItemsTrigger["status"]> = new Set([
+  "queued",
+  "downloading",
+  "paused",
+  "waitingForWifi",
+]);
 
 /** A download trigger's state, drawn as Tide's one download control. */
 const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
   <DownloadControl
-    status={STATUS[trigger.status]}
+    status={trigger.status}
     progress={trigger.progress}
     onPress={trigger.onPress}
+    hint={
+      OPENS_DOWNLOADS.has(trigger.status)
+        ? t("adafin.design.open_downloads")
+        : undefined
+    }
   />
 );
 

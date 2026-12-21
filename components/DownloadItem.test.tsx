@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { toast } from "sonner-native";
+import type { HeldStatus } from "@/features/downloads/heldVideo";
 import { clearMmkv } from "@/test-utils/mmkv";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
@@ -11,6 +12,8 @@ import type { OptionGroup } from "./PlatformDropdown";
 
 const mockStartBackgroundDownload = jest.fn();
 let mockDownloadedItems: { item: BaseItemDto }[] = [];
+let mockHeld: HeldStatus | undefined;
+const mockNavigate = jest.fn();
 let mockSettings: Partial<Settings> | null = null;
 let mockProcesses: { item: BaseItemDto; progress: number }[] = [];
 let mockIconMounts: Record<string, number> = {};
@@ -23,6 +26,13 @@ jest.mock("@/providers/DownloadProvider", () => ({
     downloadedItems: mockDownloadedItems,
     startBackgroundDownload: mockStartBackgroundDownload,
   }),
+}));
+jest.mock("@/features/downloads/heldVideo", () => ({
+  useHeldVideo: (id?: string) => (id ? mockHeld : undefined),
+}));
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ navigate: mockNavigate, push: jest.fn() }),
 }));
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
@@ -152,6 +162,7 @@ beforeEach(() => {
   // Resetting every mock instead would also wipe the ones jest-expo sets up.
   jest.mocked(getDownloadStreamUrl).mockReset();
   mockDownloadedItems = [];
+  mockHeld = undefined;
   mockSettings = null;
   mockProcesses = [];
   mockIconMounts = {};
@@ -1019,5 +1030,34 @@ describe("DownloadItems drawn by the caller", () => {
     await renderDrawn([MOVIE]);
 
     expect(last()).toMatchObject({ status: "done" });
+  });
+
+  test.each(["paused", "waitingForWifi", "queued"] as const)(
+    "is given a %s download, whose tap opens the Downloads tab",
+    async (status) => {
+      mockHeld = status;
+      await renderDrawn([MOVIE]);
+
+      expect(last()).toMatchObject({ status });
+      await act(async () => last().onPress());
+      expect(mockNavigate).toHaveBeenCalledWith("/(auth)/(tabs)/(saved)");
+    },
+  );
+
+  test("is given a failed download, whose tap offers the sheet again", async () => {
+    mockHeld = "failed";
+    await renderDrawn([MOVIE]);
+
+    expect(last()).toMatchObject({ status: "failed" });
+    await act(async () => last().onPress());
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  test("shows the engine's own download over what the hub keeps of it", async () => {
+    mockHeld = "failed";
+    mockProcesses = [{ item: MOVIE, progress: 40 }];
+    await renderDrawn([MOVIE]);
+
+    expect(last()).toMatchObject({ status: "downloading" });
   });
 });

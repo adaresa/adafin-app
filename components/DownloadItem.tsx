@@ -19,7 +19,9 @@ import { toast } from "sonner-native";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Colors } from "@/constants/Colors";
+import { type HeldStatus, useHeldVideo } from "@/features/downloads/heldVideo";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import { DOWNLOADS_TAB_HREF } from "@/features/shell/routes";
 import useRouter from "@/hooks/useAppRouter";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -99,7 +101,7 @@ interface DownloadProps extends ViewProps {
 }
 
 export interface DownloadItemsTrigger {
-  status: "none" | "queued" | "downloading" | "done";
+  status: "none" | "queued" | "downloading" | "done" | HeldStatus;
   /** 0–1 while downloading. */
   progress: number;
   onPress: () => void;
@@ -226,22 +228,29 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     return inProgress + inQueue;
   }, [itemsProcesses, queue, itemIds]);
 
-  const navigateToDownloads = () => router.push("/downloads");
+  // One the Downloads screen paused, or keeps for Wi-Fi or a retry: the engine
+  // no longer lists it. A finished one is done whatever is left of it there.
+  const held = useHeldVideo(itemIds.length === 1 ? itemIds[0] : undefined);
+  const heldNow =
+    itemsProcesses.length === 0 && !allItemsDownloaded ? held : undefined;
+
+  // The tab, not upstream's own page: only the tab pauses, resumes and retries.
+  const navigateToDownloads = () => router.navigate(DOWNLOADS_TAB_HREF);
 
   const onDownloadedPress = () => {
     const firstItem = items?.[0];
-    router.push(
-      firstItem.Type !== "Episode"
-        ? "/downloads"
-        : ({
-            pathname: "/series/[id]",
-            params: {
-              id: firstItem.SeriesId!,
-              seasonIndex: firstItem.ParentIndexNumber?.toString(),
-              offline: "true",
-            },
-          } as Href),
-    );
+    if (firstItem.Type !== "Episode") {
+      navigateToDownloads();
+      return;
+    }
+    router.push({
+      pathname: "/series/[id]",
+      params: {
+        id: firstItem.SeriesId!,
+        seasonIndex: firstItem.ParentIndexNumber?.toString(),
+        offline: "true",
+      },
+    } as Href);
   };
 
   const initiateDownload = useCallback(
@@ -420,7 +429,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
       );
     }
 
-    if (itemsQueued) {
+    if (itemsQueued || (heldNow && heldNow !== "failed")) {
       return <HeaderIcon name='queued' />;
     }
 
@@ -434,7 +443,8 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   const onButtonPress = () => {
     if (processes && itemsProcesses.length > 0) {
       navigateToDownloads();
-    } else if (itemsQueued) {
+    } else if (itemsQueued || (heldNow && heldNow !== "failed")) {
+      // A failed one opens the sheet instead: another quality may work.
       navigateToDownloads();
     } else if (allItemsDownloaded) {
       onDownloadedPress();
@@ -452,7 +462,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     if (processes.length > 0 && shouldShowProgress) return "downloading";
     if (itemsQueued) return "queued";
     if (allItemsDownloaded) return "done";
-    return "none";
+    return heldNow ?? "none";
   };
 
   return (
