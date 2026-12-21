@@ -1887,7 +1887,8 @@
       "all_series": "All series",
       "sort_by": "Sort series by",
       "sort_title": "Title",
-      "sort_lastRead": "Last read"
+      "sort_lastRead": "Last read",
+      "sort_newest": "Newest chapter"
     },
     "watch": {
       "up_next": "Up next",

@@ -6,7 +6,12 @@ import {
   manifestPages,
   pageFileName,
 } from "./manifest";
-import { formatBytes, notYetDownloaded, unreadChapters } from "./selection";
+import {
+  formatBytes,
+  nextUnread,
+  notYetDownloaded,
+  unreadChapters,
+} from "./selection";
 
 const chapters: Chapter[] = [1, 2, 3, 4, 5, 6].map((n) => ({
   id: `B${n}`,
@@ -30,6 +35,15 @@ describe("unreadChapters", () => {
         (c) => c.id,
       ),
     ).toEqual(["B5", "B6"]);
+  });
+
+  test("Next N starts at the chapter Read opens, not at the first one skipped", () => {
+    const from = (bookId: string | undefined, read = isRead) =>
+      nextUnread(chapters, read, bookId, 2).map((c) => c.id);
+    expect(from("B5")).toEqual(["B5", "B6"]);
+    expect(from(undefined)).toEqual(["B3", "B4"]);
+    // Caught up at the end: what was skipped.
+    expect(from("B6", (c) => isRead(c) || c.id === "B6")).toEqual(["B3", "B4"]);
   });
 
   test("all unread", () => {

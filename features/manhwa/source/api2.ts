@@ -90,6 +90,7 @@ const parseSeries = (value: unknown, api: Api): LibrarySeries | undefined => {
   if (!id || !title) return;
   const lastReadAt = isoTime(value.lastReadAt);
   const newAt = isoTime(value.newAt);
+  const addedAt = isoTime(value.addedAt);
   return {
     id,
     title,
@@ -105,6 +106,7 @@ const parseSeries = (value: unknown, api: Api): LibrarySeries | undefined => {
       : [],
     ...(lastReadAt ? { lastReadAt } : {}),
     ...(newAt ? { newAt } : {}),
+    ...(addedAt ? { addedAt } : {}),
     resume: parseResume(value.resume),
     progressUnavailable: false,
   };

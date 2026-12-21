@@ -16,6 +16,24 @@ export const unreadChapters = (
   return limit === undefined ? unread : unread.slice(0, limit);
 };
 
+/**
+ * The next `limit` unread from the chapter Read opens, itself included: someone
+ * who started at chapter 40 wants 40 on, not chapter 1. With none left there,
+ * the first unread ones.
+ */
+export const nextUnread = (
+  chapters: readonly Chapter[],
+  isRead: (chapter: Chapter) => boolean,
+  fromBookId: string | undefined,
+  limit: number,
+): Chapter[] => {
+  const from = chapters.findIndex((chapter) => chapter.id === fromBookId);
+  const ahead = unreadChapters(chapters.slice(Math.max(0, from)), isRead, {
+    limit,
+  });
+  return ahead.length > 0 ? ahead : unreadChapters(chapters, isRead, { limit });
+};
+
 /** A failed or stale chapter counts as not yet downloaded. */
 export const notYetDownloaded = (
   chapters: readonly Chapter[],
