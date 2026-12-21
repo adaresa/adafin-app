@@ -35,10 +35,6 @@ jest.mock("@/features/settings/AppLanguageSelector", () => ({
 jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
-jest.mock("@/features/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
-jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 jest.mock("@/features/settings/CustomHeadersSettings", () => ({
   CustomHeadersSettings: () => null,
 }));
@@ -50,9 +46,6 @@ jest.mock("@/features/settings/LocalNetworkSettings", () => ({
 }));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),
-}));
-jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ available: false }),
 }));
 
 describe("features Adafin turns off", () => {

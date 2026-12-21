@@ -105,7 +105,7 @@ jest.mock("@/modules/mpv-player", () => {
     nativePlayerSetAudioTrack: done,
     nativePlayerSetSpeed: done,
     nativePlayerSetSubtitleTrack: done,
-    nativePlayerShowNotice: done,
+    nativePlayerShowNotice: jest.fn(async () => undefined),
     nativePlayerToggleMute: done,
     updateNativePlayerEpisodeList: done,
     updateNativePlayerNextEpisode: done,
@@ -413,6 +413,7 @@ const nativePlayerMock = jest.requireMock("@/modules/mpv-player") as {
   nativePlayerAddExternalSubtitle: jest.Mock;
   nativePlayerDisableSubtitles: jest.Mock;
   nativePlayerGetSubtitleTracks: jest.Mock;
+  nativePlayerShowNotice: jest.Mock;
   updateNativePlayerTrackMenus: jest.Mock;
 };
 
@@ -565,6 +566,7 @@ beforeEach(() => {
   nativePlayerMock.nativePlayerGetSubtitleTracks.mockReset();
   nativePlayerMock.nativePlayerGetSubtitleTracks.mockResolvedValue([]);
   nativePlayerMock.updateNativePlayerTrackMenus.mockClear();
+  nativePlayerMock.nativePlayerShowNotice.mockClear();
   api.mock.reset();
   api.mock.onAny().reply(200, {});
   log.writeErrorLog.mockClear();
@@ -2385,5 +2387,89 @@ describe("background sidecar delivery", () => {
     expect(fakeFiles.downloads()).toEqual([]);
     // The re-negotiation loaded the new stream into the player.
     expect(mockNative.loaded).toHaveLength(1);
+  });
+});
+
+describe("a change that fails", () => {
+  const notices = () =>
+    nativePlayerMock.nativePlayerShowNotice.mock.calls.map(([text]) => text);
+
+  test("says so when the next episode has no stream", async () => {
+    await mount();
+    await open("item-1");
+    mockNegotiation.failing.add("item-2");
+    await act(async () =>
+      mockNative.emit("onNextEpisodeRequested", {
+        reason: "userTap",
+        positionSec: 60,
+      }),
+    );
+    await settle();
+    expect(notices()).toEqual(["adafin.player.episode_failed"]);
+  });
+
+  test("says so when an episode picked from the list can't be fetched", async () => {
+    await mount();
+    await open("item-1");
+    api.mock.reset();
+    api.mock.onAny().reply(500);
+    await act(async () =>
+      mockNative.emit("onEpisodeSelected", {
+        itemId: "item-2",
+        positionSec: 60,
+      }),
+    );
+    await settle();
+    expect(notices()).toEqual(["adafin.player.episode_failed"]);
+  });
+
+  test("says so when a quality has no stream", async () => {
+    await mount();
+    await open("item-1");
+    mockNegotiation.failing.add("item-1");
+    await act(async () =>
+      mockNative.emit("onQualitySelected", {
+        bitrateValue: 4_000_000,
+        positionSec: 60,
+      }),
+    );
+    await settle();
+    expect(notices()).toEqual(["adafin.player.change_failed"]);
+  });
+
+  test("ticks the subtitle still showing again", async () => {
+    mockSeed.subtitleIndex = 5;
+    mockSeed.extraSubtitleIndices = [6];
+    await mount();
+    await open("item-1");
+    mockNegotiation.failing.add("item-1");
+    await act(async () =>
+      mockNative.emit("onTrackSelectionRequested", {
+        kind: "subtitle",
+        jellyfinIndex: 6,
+        positionSec: 60,
+      }),
+    );
+    await settle();
+    expect(notices()).toEqual(["adafin.player.change_failed"]);
+    expect(
+      nativePlayerMock.updateNativePlayerTrackMenus,
+    ).toHaveBeenLastCalledWith(expect.objectContaining({ subtitleIndex: 5 }));
+  });
+
+  test("stays quiet when the player closed meanwhile", async () => {
+    await mount();
+    await open("item-1");
+    mockNegotiation.failing.add("item-2");
+    holdNegotiations();
+    await act(async () =>
+      mockNative.emit("onNextEpisodeRequested", {
+        reason: "userTap",
+        positionSec: 60,
+      }),
+    );
+    await startClosing();
+    await releaseNegotiations();
+    expect(notices()).toEqual([]);
   });
 });

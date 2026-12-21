@@ -22,6 +22,9 @@ export const OFFLINE_PROGRESS_PENDING_KEY = "offlineProgressPending";
 // A request that never settles would keep the sync off until the app restarts.
 export const OFFLINE_PROGRESS_SYNC_TIMEOUT_MS = 60_000;
 
+// Ids travel in the query string: 100 stay under 4 KB, which every proxy takes.
+export const DOWNLOAD_STATE_PULL_CHUNK = 100;
+
 // Progress comes in bursts: a much shorter window reads a lull as a collapse, a
 // longer one is slow to show a real change.
 export const DOWNLOAD_SPEED_WINDOW_MS = 15_000;

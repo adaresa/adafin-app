@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Alert, type AlertButton, View } from "react-native";
 
 const mockLogout = jest.fn();
+const mockPush = jest.fn();
 let mockShowHeader: (options: { headerRight: () => ReactNode }) => void;
 const mockNavigation = {
   setOptions: (options: { headerRight: () => ReactNode }) =>
@@ -17,16 +18,10 @@ jest.mock("@/providers/JellyfinProvider", () => ({
 }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
-  default: () => ({ push: jest.fn() }),
-}));
-jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ available: false }),
+  default: () => ({ push: mockPush }),
 }));
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),
-}));
-jest.mock("@/utils/atoms/settings", () => ({
-  useSettings: () => ({ settings: {}, updateSettings: jest.fn() }),
 }));
 jest.mock("@/components/common/HeaderButton", () => {
   const { Pressable } = jest.requireActual("react-native");
@@ -38,10 +33,6 @@ jest.mock("@/features/settings/AppLanguageSelector", () => ({
 jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
-jest.mock("@/features/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
-jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 
 /** The page under the header it sets. */
 function WithHeader({ children }: { children: ReactNode }) {
@@ -71,4 +62,28 @@ test("Settings asks before logging out", async () => {
   const buttons = alert.mock.calls[0][2] as AlertButton[];
   buttons.find((button) => button.style === "destructive")?.onPress?.();
   expect(mockLogout).toHaveBeenCalledTimes(1);
+});
+
+// Short on purpose: a power-user option goes on the Advanced page instead.
+test("Settings lists only the everyday pages, then Advanced and About", async () => {
+  const Settings = require("@/app/(auth)/(account)/settings").default;
+  await render(<Settings />);
+
+  expect(
+    screen
+      .getAllByText(
+        /^(home\.settings|adafin)\..*\.(title|download_settings|hide_libraries)$/,
+      )
+      .map((row) => row.props.children),
+  ).toEqual([
+    "home.settings.playback_controls.title",
+    "home.settings.audio_subtitles.title",
+    "adafin.shell.download_settings",
+    "home.settings.other.hide_libraries",
+    "home.settings.advanced.title",
+    "adafin.about.title",
+  ]);
+
+  await fireEvent.press(screen.getByText("home.settings.advanced.title"));
+  expect(mockPush).toHaveBeenCalledWith("/settings/advanced/page");
 });
