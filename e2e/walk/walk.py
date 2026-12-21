@@ -35,7 +35,7 @@ def shot(name):
     global shot_number
     shot_number += 1
     return ["- waitForAnimationToEnd:\n    timeout: 2500",
-            f"- takeScreenshot: {q(str(out / platform / f'{area_name}-{shot_number:02d}-{name}'))}"]
+            f"- takeScreenshot: {q(f'{area_name}-{shot_number:02d}-{name}')}"]
 
 
 def tap(text, **more):
@@ -204,7 +204,6 @@ def main():
     global area_name, shot_number
     flows = out / "flows"
     flows.mkdir(parents=True, exist_ok=True)
-    (out / platform).mkdir(parents=True, exist_ok=True)
     maestro = os.environ.get("MAESTRO", str(Path.home() / ".maestro/bin/maestro"))
     for area in only or AREAS:
         area_name, shot_number = area, 0
@@ -212,7 +211,7 @@ def main():
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
         try:
-            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500)
+            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
             print(f"{area}: exit {done.returncode}")
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")

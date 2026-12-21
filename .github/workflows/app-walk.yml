@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -91,13 +91,8 @@ jobs:
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
-          "$adb" logcat -d "*:W" ReactNativeJS:V > walk-out/logcat.txt
-          docker logs adafin-flows-jellyfin-1 > walk-out/jellyfin.txt 2>&1
-          rm -f walk-out/maestro/*/*.mp4
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
+          docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
+      - name: Keep the screenshots on this branch
         if: always()
-        with:
-          name: walk-android-${{ matrix.part }}
-          path: walk-out
-          retention-days: 5
-
+        run: bash e2e/walk/keep.sh walk-out "android-${{ matrix.part }}"
