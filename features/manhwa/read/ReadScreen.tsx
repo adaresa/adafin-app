@@ -10,7 +10,10 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { READ_SORT_STORAGE_KEY } from "@/constants/Manhwa";
+import {
+  MANHWA_LIST_WITHOUT_SEARCH,
+  READ_SORT_STORAGE_KEY,
+} from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import {
@@ -58,10 +61,12 @@ import {
 } from "@/features/shell/TabRootHeader";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromManhwaResume, fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { storage } from "@/utils/mmkv";
+import { useDeviceOnline } from "@/utils/network/useDeviceOnline";
 import { NewChaptersSection } from "./NewChaptersSection";
 import {
   readSort,
@@ -88,6 +93,7 @@ export function ReadScreen() {
   const actions = useHomeActions();
   const records = useDownloadRecords();
   const offline = useManhwaOffline(access);
+  const online = useDeviceOnline();
   const grid = useGridLayout();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SeriesSort>(() => readSort(storage));
@@ -222,10 +228,9 @@ export function ReadScreen() {
     }
   }, [session]);
 
-  const refresh = useCallback(() => {
-    if (offline) void retryAccess();
-    else void library.refetch();
-  }, [offline, retryAccess, library]);
+  const { refreshing, onRefresh } = usePullToRefresh(() =>
+    offline ? retryAccess() : library.refetch(),
+  );
 
   const renderItem = useCallback<ListRenderItem<LibrarySeries>>(
     ({ item }) => (
@@ -296,7 +301,9 @@ export function ReadScreen() {
         <View style={styles.offlineNote}>
           <TideIcon name='offline' size={16} color={tide.text2} />
           <TideText variant='secondary' color='text2' style={styles.flex}>
-            {t("adafin.downloads.offline_banner")}
+            {online
+              ? t("adafin.downloads.unavailable_banner")
+              : t("adafin.downloads.offline_banner")}
           </TideText>
         </View>
       ) : null}
@@ -341,12 +348,14 @@ export function ReadScreen() {
                 onSeeAll={chooseSort}
                 actionLabel={t(`adafin.read.sort_${sort}`)}
               />
-              <SearchField
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t("adafin.manhwa.search_placeholder")}
-                style={styles.search}
-              />
+              {all.length > MANHWA_LIST_WITHOUT_SEARCH || query ? (
+                <SearchField
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t("adafin.manhwa.search_placeholder")}
+                  style={styles.search}
+                />
+              ) : null}
             </Entrance>
           ) : null}
         </>
@@ -397,8 +406,8 @@ export function ReadScreen() {
           windowSize={7}
           refreshControl={
             <PullRefreshControl
-              refreshing={library.isRefetching && !library.isLoading}
-              onRefresh={refresh}
+              refreshing={refreshing}
+              onRefresh={onRefresh}
               tintColor={tide.text}
               colors={[tide.text]}
               progressViewOffset={insets.top}
