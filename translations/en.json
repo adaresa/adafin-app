@@ -148,11 +148,15 @@
         "switch_user": "Switch user on this server",
         "current": "current"
       },
-      "categories": {
-        "title": "Categories"
+      "advanced": {
+        "title": "Advanced",
+        "player": "Player & gestures",
+        "streaming": "Streaming & buffering",
+        "app": "App"
       },
       "playback_controls": {
-        "title": "Playback & controls"
+        "title": "Playback",
+        "watching": "Watching"
       },
       "audio_subtitles": {
         "title": "Audio & subtitles"
@@ -166,7 +170,7 @@
         "use_episode_images_next_up": "Use episode images for Next Up & Continue Watching",
         "use_episode_images_next_up_hint": "Show each episode's own thumbnail in the Next Up and Continue Watching rows instead of the series image.",
         "hide_remote_session_button": "Hide remote session button",
-        "hide_remote_session_button_hint": "Hide the remote-sessions button from the home header.",
+        "hide_remote_session_button_hint": "Hide \"Play on another device\" from the menu of a movie, show or episode.",
         "show_home_backdrop": "Dynamic home backdrop",
         "show_hero_carousel": "Hero carousel",
         "show_series_poster_on_episode": "Show series poster on episodes",
@@ -308,7 +312,7 @@
       "subtitles": {
         "subtitle_title": "Subtitles",
         "language_behavior_title": "Language and behavior",
-        "language_behavior_hint": "Choose preferred audio and subtitle tracks and how selections are remembered.",
+        "language_behavior_hint": "The audio and subtitles a video starts with.",
         "subtitle_appearance_title": "Subtitle appearance",
         "subtitle_appearance_hint": "Customize subtitle font, color, size, position, and background.",
         "subtitle_language": "Subtitle language",
@@ -404,8 +408,8 @@
           "long": "Long",
           "veryLong": "Very long"
         },
-        "segment_skip_settings": "Segment skip settings",
-        "segment_skip_settings_description": "Configure skip behavior for intros, outros, and other segments",
+        "segment_skip_settings": "Skip intros & credits",
+        "segment_skip_settings_description": "Skip intros, credits and recaps by themselves, ask first, or never.",
         "skip_intro": "Skip intro",
         "skip_intro_description": "Action when intro segment is detected",
         "skip_outro": "Skip outro",
@@ -556,7 +560,9 @@
       },
       "quality": {
         "title": "Quality",
-        "description": "Auto measures the connection to the server before a stream and asks for one that fits in it. During playback it steps down when the stream stalls, and back up once the connection allows. The rows under the default quality set how it measures.",
+        "default_hint": "Auto picks the best quality your connection can play.",
+        "auto_title": "Auto quality",
+        "auto_hint": "Auto measures the connection to the server before a stream and asks for one that fits in it. During playback it steps down when the stream stalls, and back up once the connection allows.",
         "share": "Share of the measured speed",
         "remeasure_after": "Measure again after",
         "in_network_min": "Minimum in the server's network",
