@@ -87,20 +87,23 @@ describe("native-tests.yml", () => {
   });
 });
 
-describe.each(["native-tests.yml"])("%s checkouts", (name) => {
-  // Every job installs and builds the pull request's own code after its
-  // checkout, which would otherwise leave a usable token in .git/config.
-  const checkouts = withoutComments(readWorkflow(name))
-    .split(/\n(?=[ \t]*- (?:name|uses): )/)
-    .filter((step) => /uses: actions\/checkout@/.test(step));
+describe.each(["native-tests.yml", "eas-update.yml"])(
+  "%s checkouts",
+  (name) => {
+    // Every job installs and builds the pull request's own code after its
+    // checkout, which would otherwise leave a usable token in .git/config.
+    const checkouts = withoutComments(readWorkflow(name))
+      .split(/\n(?=[ \t]*- (?:name|uses): )/)
+      .filter((step) => /uses: actions\/checkout@/.test(step));
 
-  test("none keeps the token after the checkout", () => {
-    expect(checkouts).not.toEqual([]);
-    expect(
-      checkouts.filter((step) => !/persist-credentials: false\b/.test(step)),
-    ).toEqual([]);
-  });
-});
+    test("none keeps the token after the checkout", () => {
+      expect(checkouts).not.toEqual([]);
+      expect(
+        checkouts.filter((step) => !/persist-credentials: false\b/.test(step)),
+      ).toEqual([]);
+    });
+  },
+);
 
 describe("linting.yml", () => {
   // CONTRIBUTING.md asks for `bun run test` before a pull request, and CI runs
