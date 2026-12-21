@@ -28,17 +28,23 @@ describe("buildTrackMenus", () => {
   test("hands the native chrome an audio label with the original track marked", () => {
     // The native menus render the label as is, so the tag has to be in it.
     const { audio } = menus([
-      { Type: "Audio", Index: 1, DisplayTitle: "English - AAC" },
+      {
+        Type: "Audio",
+        Index: 1,
+        Codec: "aac",
+        DisplayTitle: "English - AAC",
+      },
       {
         Type: "Audio",
         Index: 2,
+        Codec: "aac",
         DisplayTitle: "Japanese - AAC",
         IsOriginal: true,
       },
     ]);
     expect(audio.map((a) => a.label)).toEqual([
-      "English - AAC",
-      "Japanese - AAC - Original",
+      "English",
+      "Japanese - Original",
     ]);
   });
 
@@ -47,12 +53,14 @@ describe("buildTrackMenus", () => {
       {
         Type: "Audio",
         Index: 1,
+        Codec: "aac",
+        ChannelLayout: "stereo",
         DisplayTitle: "Japanese - AAC - Stereo - Original",
         LocalizedOriginal: "Original",
         IsOriginal: true,
       },
     ]);
-    expect(audio[0].label).toBe("Japanese - AAC - Stereo - Original");
+    expect(audio[0].label).toBe("Japanese - Original");
   });
 
   test("falls back to the resolved language name when DisplayTitle is empty", () => {
