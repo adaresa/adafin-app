@@ -202,7 +202,9 @@ export const pushEpisodeList = async (
         title: ep.Name ?? "",
         indexNumber: ep.IndexNumber ?? undefined,
         imageUrl: posterUrl(core, ep),
-        progressPercent: ep.UserData?.PlayedPercentage ?? 0,
+        // Jellyfin clears the percentage of a finished one: a full bar, not none.
+        progressPercent:
+          ep.UserData?.PlayedPercentage || (ep.UserData?.Played ? 100 : 0),
         isCurrent: ep.Id === item.Id,
       }));
     await updateNativePlayerEpisodeList(mapped);
