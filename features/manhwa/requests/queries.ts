@@ -32,8 +32,10 @@ import {
   type Catalog,
   fetchCatalog,
   fetchDetails,
+  fetchGenres,
   fetchListing,
   type Listing,
+  type ManhwaGenres,
   type RequestableTitle,
   requestsBaseUrl,
   requestUrls,
@@ -157,14 +159,37 @@ export const useManhwaSearch = (text: string, enabled: boolean) => {
   );
 };
 
-export const useManhwaBrowse = (mode: BrowseMode, enabled: boolean) => {
+/** A browse row's titles; with a genre, only that genre's. */
+export const useManhwaBrowse = (
+  mode: BrowseMode,
+  enabled: boolean,
+  genre?: string,
+) => {
   const { session, base, on, key } = useManhwaRequests();
   return usePolledQuery<Listing>(
     {
-      queryKey: key("browse", mode),
+      queryKey: genre ? key("browse", mode, genre) : key("browse", mode),
       queryFn: ({ signal }) =>
-        fetchListing(session!, requestUrls(base!).browse(mode), signal),
+        fetchListing(session!, requestUrls(base!).browse(mode, genre), signal),
       enabled: enabled && on,
+      retry: retryManhwaQuery,
+      retryDelay: manhwaRetryDelay,
+      staleTime: MANHWA_REQUESTS_STALE_MS,
+    },
+    loading,
+    MANHWA_REQUESTS_POLL_MS,
+    MANHWA_REQUESTS_POLL_MAX_MS,
+  );
+};
+
+/** The catalogue's genres. A server without them refuses: no genres, then. */
+export const useManhwaGenres = () => {
+  const { session, base, on, key } = useManhwaRequests();
+  return usePolledQuery<ManhwaGenres>(
+    {
+      queryKey: key("genres"),
+      queryFn: ({ signal }) => fetchGenres(session!, base!, signal),
+      enabled: on,
       retry: retryManhwaQuery,
       retryDelay: manhwaRetryDelay,
       staleTime: MANHWA_REQUESTS_STALE_MS,

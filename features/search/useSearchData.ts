@@ -39,6 +39,7 @@ import { Endpoints, type SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { searchPeople } from "@/utils/jellyfin/search";
+import { DISCOVER_ROWS, type DiscoverRowKey, today } from "./discoverRows";
 import type { GenreMedia } from "./genres";
 import {
   isSeerrTitle,
@@ -226,43 +227,6 @@ export const useAddSearch = (
   };
 };
 
-export type DiscoverRowKey =
-  | "trending"
-  | "popular_movies"
-  | "popular_tv"
-  | "upcoming_movies"
-  | "upcoming_tv";
-
-const today = () => new Date().toISOString().split("T")[0];
-
-const DISCOVER_ROWS: {
-  key: DiscoverRowKey;
-  /** What the row holds, for the scope chips; trending mixes both. */
-  media?: MediaType;
-  endpoint: string;
-  params?: () => Record<string, string>;
-}[] = [
-  { key: "trending", endpoint: Endpoints.DISCOVER_TRENDING },
-  {
-    key: "popular_movies",
-    media: MediaType.MOVIE,
-    endpoint: Endpoints.DISCOVER_MOVIES,
-  },
-  { key: "popular_tv", media: MediaType.TV, endpoint: Endpoints.DISCOVER_TV },
-  {
-    key: "upcoming_movies",
-    media: MediaType.MOVIE,
-    endpoint: Endpoints.DISCOVER_MOVIES,
-    params: () => ({ primaryReleaseDateGte: today() }),
-  },
-  {
-    key: "upcoming_tv",
-    media: MediaType.TV,
-    endpoint: Endpoints.DISCOVER_TV,
-    params: () => ({ firstAirDateGte: today() }),
-  },
-];
-
 export interface DiscoverRow {
   key: DiscoverRowKey;
   media?: MediaType;
@@ -286,7 +250,7 @@ export const useDiscover = (enabled: boolean): DiscoverRow[] => {
       queryFn: async () => {
         const page = await seerrApi!.discover(row.endpoint, {
           page: 1,
-          ...row.params?.(),
+          ...row.params?.(today()),
         });
         return (page?.results ?? [])
           .filter(isSeerrTitle)

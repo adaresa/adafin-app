@@ -18,10 +18,9 @@ import { HomeRow } from "@/features/home/HomeRow";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import type { CardModel } from "@/utils/media/cardModel";
-import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
 import { type SeerrTitle } from "./model";
 import { RESULT_ROW_IMAGE_WIDTH, ResultSeparator } from "./ResultRow";
-import { titleRequestState } from "./requestStatus";
+import { seerrShelfCards } from "./resultRows";
 
 const SKELETON_ROWS = 4;
 
@@ -87,34 +86,27 @@ export function DiscoverShelf({
   titles,
   first,
   onOpen,
+  onSeeAll,
 }: {
   title: string;
   titles: SeerrTitle[];
   first: boolean;
   onOpen: (title: SeerrTitle) => void;
+  onSeeAll: () => void;
 }) {
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
-  const { cards, byKey } = useMemo(() => {
-    const map = new Map<string, SeerrTitle>();
-    const list = titles.map((entry) => {
-      map.set(seerrKey(entry), entry);
-      const state = titleRequestState(entry.mediaInfo);
-      return fromSeerr(entry, {
-        t,
-        api: seerrApi,
-        subtitle:
-          state === "none" ? undefined : t(`adafin.search.status.${state}`),
-      });
-    });
-    return { cards: list, byKey: map };
-  }, [titles, t, seerrApi]);
+  const { cards, byKey } = useMemo(
+    () => seerrShelfCards(titles, t, seerrApi),
+    [titles, t, seerrApi],
+  );
   return (
     <HomeRow
       title={title}
       cards={cards}
       shape='poster'
       first={first}
+      onSeeAll={onSeeAll}
       onPress={(card) => {
         const entry = byKey.get(card.id);
         if (entry) onOpen(entry);

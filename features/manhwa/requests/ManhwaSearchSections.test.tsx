@@ -1,18 +1,29 @@
-import { render, screen } from "@testing-library/react-native";
-import { ManhwaAddSection } from "./ManhwaSearchSections";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ManhwaAddSection, ManhwaGenreShelf } from "./ManhwaSearchSections";
 
 jest.mock("react-native-reanimated", () => ({
   ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
   useReducedMotion: () => true,
 }));
-jest.mock("@/design/components/CardImage", () => ({ CardImage: () => null }));
+jest.mock("@/design/components/CardImage", () => ({
+  CardImage: () => null,
+  useAdmittedSource: () => ({ source: undefined }),
+}));
 
+const mockPush = jest.fn();
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
+
+let mockGenres: Record<string, unknown> = {};
 let mockRequests = { on: true, connecting: false };
 let mockSearch: Record<string, unknown> = {};
 jest.mock("./queries", () => ({
   searchable: (text: string) => text.trim().length >= 2,
   useManhwaRequests: () => mockRequests,
   useManhwaSearch: () => mockSearch,
+  useManhwaGenres: () => mockGenres,
   useStanding: () => () => ({ state: "none" }),
   useCover: () => () => ({ uri: undefined, headers: undefined }),
 }));
@@ -150,5 +161,37 @@ describe("ManhwaAddSection", () => {
     await renderSection("series");
     expect(screen.getByText("adafin.manhwa_requests.no_results")).toBeTruthy();
     expect(screen.queryAllByTestId(/^source-/)).toHaveLength(0);
+  });
+});
+
+describe("ManhwaGenreShelf", () => {
+  const answered = {
+    isError: false,
+    isPending: false,
+    isFetching: false,
+    stalled: false,
+  };
+  beforeEach(() => {
+    mockRequests = { on: true, connecting: false };
+  });
+
+  test("a genre opens its manhwa", async () => {
+    mockGenres = {
+      ...answered,
+      data: { genres: [{ name: "Romance", count: 9, cover: 4 }] },
+    };
+    await render(<ManhwaGenreShelf />);
+    await fireEvent.press(screen.getByLabelText("Romance"));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: { mode: "popular", genre: "Romance" },
+      }),
+    );
+  });
+
+  test("a server without genres shows nothing", async () => {
+    mockGenres = { ...answered, isError: true };
+    await render(<ManhwaGenreShelf />);
+    expect(screen.toJSON()).toBeNull();
   });
 });

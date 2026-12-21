@@ -2,6 +2,7 @@ import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import {
   fetchCatalog,
   parseCatalog,
+  parseGenres,
   parseListing,
   requestsBaseUrl,
   requestUrls,
@@ -87,6 +88,27 @@ describe("parsing", () => {
     expect(JSON.stringify(listing)).not.toContain("extra-b");
   });
 
+  test("genres keep the named ones, with a cover when it is a title's id", () => {
+    expect(
+      parseGenres({
+        genres: [
+          { name: "Romance", count: 80, cover: 4 },
+          { name: "Drama", count: 60, cover: "5" },
+          { count: 3 },
+          "Action",
+        ],
+        loading: true,
+      }),
+    ).toEqual({
+      genres: [
+        { name: "Romance", count: 80, cover: 4 },
+        { name: "Drama", count: 60, cover: undefined },
+      ],
+      loading: true,
+    });
+    expect(parseGenres("nonsense")).toEqual({ genres: [], loading: false });
+  });
+
   test("a catalog keeps known request states and group editions", () => {
     expect(
       parseCatalog({
@@ -122,6 +144,15 @@ describe("calls", () => {
     };
   };
   const base = "https://media.example.com/manhwa-requests/v1";
+
+  test("a browse row asks for one genre only when given it, encoded", () => {
+    expect(requestUrls(base).browse("latest")).toBe(
+      `${base}/browse?mode=latest&page=1`,
+    );
+    expect(requestUrls(base).browse("popular", "Slice & Life")).toBe(
+      `${base}/browse?mode=popular&page=1&genre=Slice%20%26%20Life`,
+    );
+  });
 
   test("search asks every source, encoded", () => {
     expect(requestUrls(base).search("a & b")).toBe(

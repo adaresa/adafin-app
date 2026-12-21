@@ -3,55 +3,58 @@ import { FlatList, type ListRenderItem, StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { GENRE_TILE_HEIGHT, GENRE_TILE_WIDTH } from "@/constants/Search";
 import { tide, withAlpha } from "@/design/colors";
+import { useAdmittedSource } from "@/design/components/CardImage";
 import { PressableScale } from "@/design/components/PressableScale";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout, radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
-import type { GenreSliderItem } from "@/features/seerr/types";
-import { useSeerr } from "@/features/seerr/useSeerr";
-import { genreTileImageSize } from "./genres";
+import type { CardImage } from "@/utils/media/cardModel";
 
 const GAP = layout.landscapeGap;
-const keyOf = (genre: GenreSliderItem) => String(genre.id);
+const keyOf = (tile: GenreTileModel) => tile.key;
 const Separator = () => <View style={{ width: GAP }} />;
 const SKELETON_TILES = 3;
+const COVER_POSITION = { top: "25%", left: "50%" } as const;
+const NO_IMAGE = {
+  aspect: GENRE_TILE_WIDTH / GENRE_TILE_HEIGHT,
+  fit: "fill",
+} as const;
+
+export interface GenreTileModel {
+  /** What `onOpen` gets. */
+  key: string;
+  name: string;
+  image?: Pick<CardImage, "uri" | "headers" | "admit">;
+  /** A portrait cover in its own colours, not a backdrop in a duotone. */
+  cover?: boolean;
+}
 
 export interface GenreShelfProps {
   title: string;
-  genres: GenreSliderItem[];
+  tiles: GenreTileModel[];
   first?: boolean;
-  onOpen: (genre: GenreSliderItem) => void;
+  onOpen: (key: string) => void;
 }
 
-/** A row of genre tiles: a backdrop in the genre's duotone, its name over it. */
+/** A row of genre tiles: a genre's artwork with its name over it. */
 export const GenreShelf = memo(function GenreShelf({
   title,
-  genres,
+  tiles,
   first,
   onOpen,
 }: GenreShelfProps) {
-  const { seerrApi } = useSeerr();
-  const renderItem = useCallback<ListRenderItem<GenreSliderItem>>(
-    ({ item }) => (
-      <GenreTile
-        name={item.name}
-        uri={seerrApi?.imageProxy(
-          item.backdrops?.[0],
-          genreTileImageSize(item.id),
-        )}
-        onPress={() => onOpen(item)}
-      />
-    ),
-    [seerrApi, onOpen],
+  const renderItem = useCallback<ListRenderItem<GenreTileModel>>(
+    ({ item }) => <GenreTile tile={item} onPress={() => onOpen(item.key)} />,
+    [onOpen],
   );
-  if (genres.length === 0) return null;
+  if (tiles.length === 0) return null;
   return (
     <View>
       <SectionHeader title={title} first={first} />
       <FlatList
         horizontal
-        data={genres}
+        data={tiles}
         keyExtractor={keyOf}
         renderItem={renderItem}
         showsHorizontalScrollIndicator={false}
@@ -73,14 +76,14 @@ export const GenreShelf = memo(function GenreShelf({
 });
 
 function GenreTile({
-  name,
-  uri,
+  tile,
   onPress,
 }: {
-  name: string;
-  uri?: string;
+  tile: GenreTileModel;
   onPress: () => void;
 }) {
+  const { name, image, cover } = tile;
+  const { source } = useAdmittedSource({ ...NO_IMAGE, ...image });
   return (
     <PressableScale
       onPress={onPress}
@@ -88,16 +91,19 @@ function GenreTile({
       accessibilityRole='button'
       accessibilityLabel={name}
     >
-      {uri ? (
+      {source ? (
         <Image
-          source={{ uri }}
+          source={source}
           style={StyleSheet.absoluteFill}
           contentFit='cover'
+          // A cover's faces are in its upper half, its title at the bottom.
+          contentPosition={cover ? COVER_POSITION : "center"}
+          cachePolicy='memory-disk'
           transition={150}
           accessible={false}
         />
       ) : null}
-      <View style={styles.scrim} />
+      <View style={[styles.scrim, cover && styles.coverScrim]} />
       <TideText
         variant='barTitle'
         style={styles.name}
@@ -145,6 +151,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: withAlpha(tide.reader, 0.28),
   },
+  coverScrim: { backgroundColor: withAlpha(tide.reader, 0.45) },
   name: {
     color: tide.text,
     textAlign: "center",

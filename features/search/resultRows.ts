@@ -5,10 +5,11 @@ import type { TideIconName } from "@/design/components/TideIcon";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel } from "@/utils/media/format";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
-import { seerrYear } from "@/utils/media/fromSeerr";
+import { fromSeerr, seerrKey, seerrYear } from "@/utils/media/fromSeerr";
+import type { DiscoverRowKey } from "./discoverRows";
 import { type SeerrTitle, seerrTitleName } from "./model";
 import type { RequestTarget } from "./RequestSheet";
-import type { DiscoverRowKey } from "./useSearchData";
+import { titleRequestState } from "./requestStatus";
 
 export const targetOf = (title: SeerrTitle): RequestTarget => ({
   mediaType: title.mediaType!,
@@ -97,3 +98,23 @@ export const DISCOVER_TITLES: Record<DiscoverRowKey, (t: TFunction) => string> =
     upcoming_movies: (t) => t("search.upcoming_movies"),
     upcoming_tv: (t) => t("search.upcoming_tv"),
   };
+
+/** Seerr's titles as poster cards, each with its request status in place of the year. */
+export const seerrShelfCards = (
+  titles: SeerrTitle[],
+  t: TFunction,
+  api: Parameters<typeof fromSeerr>[1]["api"],
+) => {
+  const byKey = new Map<string, SeerrTitle>();
+  const cards = titles.map((entry) => {
+    byKey.set(seerrKey(entry), entry);
+    const state = titleRequestState(entry.mediaInfo);
+    return fromSeerr(entry, {
+      t,
+      api,
+      subtitle:
+        state === "none" ? undefined : t(`adafin.search.status.${state}`),
+    });
+  });
+  return { cards, byKey };
+};

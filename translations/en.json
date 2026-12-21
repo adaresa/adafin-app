@@ -1648,6 +1648,8 @@
         "latest": "Recently updated",
         "new": "New series"
       },
+      "browse_all": "Manhwa to add",
+      "browse_failed": "Couldn't load these series.",
       "requested_on": "Requested {{date}}",
       "status": {
         "requested": "Requested",
@@ -1988,13 +1990,16 @@
       "scope_manhwa": "Manhwa",
       "movie_genres": "Movie genres",
       "show_genres": "Show genres",
+      "manhwa_genres": "Manhwa genres",
       "genre_sort": {
         "popular": "Popular",
         "top_rated": "Top rated",
-        "newest": "Newest"
+        "newest": "Newest",
+        "updated": "Updated"
       },
       "genre_empty": "Nothing here yet",
       "genre_failed": "Couldn't load this genre.",
+      "titles_failed": "Couldn't load these titles.",
       "recent": "Recent",
       "clear": "Clear",
       "recent_hint": "Searches for this again",

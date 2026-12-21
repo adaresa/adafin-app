@@ -4,7 +4,21 @@
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaRequestsFeature } from "@/utils/capabilities/parse";
 
-export type BrowseMode = "popular" | "latest" | "new";
+export const BROWSE_MODES = ["popular", "latest", "new"] as const;
+export type BrowseMode = (typeof BROWSE_MODES)[number];
+
+/** A genre of the server's catalogue, `cover` a title that shows it. */
+export interface ManhwaGenre {
+  name: string;
+  count: number;
+  cover?: number;
+}
+
+export interface ManhwaGenres {
+  genres: ManhwaGenre[];
+  /** The server is still fetching its catalogue: ask again shortly. */
+  loading: boolean;
+}
 
 export interface RequestableTitle {
   id: number;
@@ -140,6 +154,21 @@ export const parseListing = (body: unknown): Listing => {
   };
 };
 
+export const parseGenres = (body: unknown): ManhwaGenres => {
+  const record = isRecord(body) ? body : {};
+  return {
+    genres: (Array.isArray(record.genres) ? record.genres : [])
+      .filter(isRecord)
+      .map((genre) => ({
+        name: text(genre.name),
+        count: count(genre.count),
+        cover: id(genre.cover),
+      }))
+      .filter((genre) => genre.name !== ""),
+    loading: record.loading === true,
+  };
+};
+
 export const parseRequest = (value: unknown): ManhwaRequest | undefined => {
   if (!isRecord(value)) return;
   const requestId = id(value.id);
@@ -188,8 +217,9 @@ export const requestUrls = (base: string) => ({
   catalog: `${base}/catalog`,
   search: (text: string, page = 1) =>
     `${base}/search?${query({ source: "all", q: text, page })}`,
-  browse: (mode: BrowseMode, page = 1) =>
-    `${base}/browse?${query({ mode, page })}`,
+  browse: (mode: BrowseMode, genre?: string, page = 1) =>
+    `${base}/browse?${query(genre ? { mode, page, genre } : { mode, page })}`,
+  genres: `${base}/browse?mode=genres`,
   details: (titleId: number) => `${base}/details?${query({ id: titleId })}`,
   cover: (titleId: number) => `${base}/cover?${query({ id: titleId })}`,
   request: `${base}/request`,
@@ -209,6 +239,13 @@ export const fetchListing = async (
   url: string,
   signal?: AbortSignal,
 ): Promise<Listing> => parseListing(await session.requestJson(url, { signal }));
+
+export const fetchGenres = async (
+  session: ManhwaTransport,
+  base: string,
+  signal?: AbortSignal,
+): Promise<ManhwaGenres> =>
+  parseGenres(await session.requestJson(requestUrls(base).genres, { signal }));
 
 export const fetchDetails = async (
   session: ManhwaTransport,

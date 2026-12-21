@@ -71,6 +71,9 @@ export default function SearchLayout() {
           headerTitleStyle: tabRootHeaderOptions.headerTitleStyle,
         }}
       />
+      {/* All of a Discover row, and the manhwa to request, by genre too. */}
+      <Stack.Screen name='discover/[row]' options={commonScreenOptions} />
+      <Stack.Screen name='manhwa/browse/[mode]' options={commonScreenOptions} />
       <Stack.Screen
         name='manhwa/series/[seriesId]'
         options={commonScreenOptions}

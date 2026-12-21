@@ -1,7 +1,7 @@
 // Search's manhwa request sections: Add manhwa under Read's results and the
 // browse shelves on the start page.
 import type { TFunction } from "i18next";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
@@ -18,23 +18,31 @@ import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { aspect, layout } from "@/design/space";
 import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
+import { GenreShelf, GenreShelfSkeleton } from "@/features/search/GenreShelf";
 import { ResultRow, ResultSeparator } from "@/features/search/ResultRow";
+import { searchManhwaBrowseHref } from "@/features/search/routes";
 import { RequestSlot, StatusPill } from "@/features/search/StatusPill";
+import useRouter from "@/hooks/useAppRouter";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel, spoken } from "@/utils/media/format";
-import type { BrowseMode, Listing, RequestableTitle, SourceState } from "./api";
+import {
+  BROWSE_MODES,
+  type BrowseMode,
+  type Listing,
+  type RequestableTitle,
+  type SourceState,
+} from "./api";
 import type { ManhwaRequestTarget } from "./ManhwaRequestSheet";
 import {
   searchable,
   useCover,
   useManhwaBrowse,
+  useManhwaGenres,
   useManhwaRequests,
   useManhwaSearch,
   useStanding,
 } from "./queries";
 import { PILL_TONE, requestProblem, type TitleStanding } from "./state";
-
-const BROWSE_MODES: BrowseMode[] = ["popular", "latest", "new"];
 
 type Cover = ReturnType<ReturnType<typeof useCover>>;
 
@@ -252,6 +260,7 @@ function BrowseShelf({
   onOpen: (target: ManhwaRequestTarget) => void;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const browse = useManhwaBrowse(mode, true);
   const standingOf = useStanding();
   const cover = useCover();
@@ -275,10 +284,44 @@ function BrowseShelf({
       )}
       shape='poster'
       first={first}
+      onSeeAll={() => router.push(searchManhwaBrowseHref(mode))}
       onPress={(card) => {
         const title = byId.get(card.id);
         if (title) onOpen(title);
       }}
+    />
+  );
+}
+
+/**
+ * The catalogue's genres as tiles, each opening its manhwa. Nothing from a
+ * server that has none to give.
+ */
+export function ManhwaGenreShelf() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { on } = useManhwaRequests();
+  const answer = useManhwaGenres();
+  const cover = useCover();
+  const genres = answer.data?.genres ?? [];
+  if (!on) return null;
+  if (genres.length === 0) {
+    const loading =
+      !answer.isError &&
+      !answer.stalled &&
+      ((answer.isPending && answer.isFetching) || answer.data?.loading);
+    return loading ? <GenreShelfSkeleton /> : null;
+  }
+  return (
+    <GenreShelf
+      title={t("adafin.search.manhwa_genres")}
+      tiles={genres.map((genre) => ({
+        key: genre.name,
+        name: genre.name,
+        image: genre.cover ? cover(genre.cover) : undefined,
+        cover: true,
+      }))}
+      onOpen={(name) => router.push(searchManhwaBrowseHref("popular", name))}
     />
   );
 }
@@ -300,12 +343,15 @@ export function ManhwaStartSections({
   return (
     <>
       {BROWSE_MODES.map((mode, index) => (
-        <BrowseShelf
-          key={mode}
-          mode={mode}
-          first={first && index === 0}
-          onOpen={onOpen}
-        />
+        <Fragment key={mode}>
+          <BrowseShelf
+            mode={mode}
+            first={first && index === 0}
+            onOpen={onOpen}
+          />
+          {/* Genres right under the first row, as Discover has them. */}
+          {index === 0 ? <ManhwaGenreShelf /> : null}
+        </Fragment>
       ))}
     </>
   );
