@@ -675,6 +675,14 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 			self.delegate?.engineDidReachEnd(self)
 		}
 	}
+
+	func renderer(_: MPVLayerRenderer, didFailWithError message: String, loadGeneration: UInt) {
+		DispatchQueue.main.async { [weak self] in
+			// A replaced or closed file's failure is not the current one's.
+			guard let self, loadGeneration == self.loadGeneration else { return }
+			self.delegate?.engine(self, didFailWithError: message)
+		}
+	}
 }
 
 extension MPVPlayerEngine: PiPControllerDelegate {
