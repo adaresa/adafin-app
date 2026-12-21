@@ -1,6 +1,5 @@
 import { useNavigation } from "expo-router";
 import { t } from "i18next";
-import { useAtom } from "jotai";
 import { useEffect } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,9 +14,9 @@ import { AppLanguageSelector } from "@/features/settings/AppLanguageSelector";
 import { QuickConnect } from "@/features/settings/QuickConnect";
 import { StorageSettings } from "@/features/settings/StorageSettings";
 import { UserInfo } from "@/features/settings/UserInfo";
+import { useConfirmLogOut } from "@/features/shell/useConfirmLogOut";
 import useRouter from "@/hooks/useAppRouter";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
-import { useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
 
@@ -30,26 +29,20 @@ function SettingsMobile() {
   const insets = useSafeAreaInsets();
   const { supported: notificationsSupported, mine: notifications } =
     useMyNotifications();
-  const [_user] = useAtom(userAtom);
-  const { logout } = useJellyfin();
+  const confirmLogOut = useConfirmLogOut();
 
   const navigation = useNavigation();
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <HeaderButton
-          variant='text'
-          onPress={() => {
-            logout();
-          }}
-        >
+        <HeaderButton variant='text' onPress={confirmLogOut}>
           <Text className='text-red-600'>
             {t("home.settings.log_out_button")}
           </Text>
         </HeaderButton>
       ),
     });
-  }, []);
+  }, [navigation, confirmLogOut]);
 
   return (
     <ScrollView
@@ -57,6 +50,8 @@ function SettingsMobile() {
       contentContainerStyle={{
         paddingLeft: insets.left,
         paddingRight: insets.right,
+        // About, the last row, clears the home indicator.
+        paddingBottom: insets.bottom + 24,
       }}
     >
       <View

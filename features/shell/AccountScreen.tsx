@@ -1,7 +1,7 @@
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import { tide } from "@/design/colors";
@@ -17,7 +17,6 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import { restartIntoUpdate } from "@/features/updates/otaUpdates";
 import { useUpdateReady } from "@/features/updates/useUpdateChecks";
 import useRouter from "@/hooks/useAppRouter";
-import { useJellyfin } from "@/providers/JellyfinProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { getPreviousServers } from "@/utils/secureCredentials";
@@ -33,6 +32,7 @@ import {
   WATCH_FAVORITES_HREF,
   WATCH_WATCHLISTS_HREF,
 } from "./routes";
+import { useConfirmLogOut } from "./useConfirmLogOut";
 
 const AVATAR_SIZE = 76;
 const CLOSE_SIZE = 30;
@@ -62,7 +62,7 @@ export function AccountScreen() {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
-  const { logout } = useJellyfin();
+  const confirmLogOut = useConfirmLogOut();
   const { seerrApi } = useSeerr();
   // Your requests lists Seerr's and the server's manhwa requests: either is enough.
   const manhwaRequests = useManhwaRequests().offered;
@@ -78,22 +78,6 @@ export function AccountScreen() {
   ) => router.navigate(href, { withAnchor: true });
   const openRequests = () =>
     router.navigate(SEARCH_REQUESTS_HREF, { withAnchor: true });
-
-  const confirmLogOut = () =>
-    Alert.alert(
-      t("adafin.shell.log_out_title"),
-      t("adafin.shell.log_out_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("home.settings.log_out_button"),
-          style: "destructive",
-          onPress: () => {
-            logout();
-          },
-        },
-      ],
-    );
 
   return (
     <ScrollView
