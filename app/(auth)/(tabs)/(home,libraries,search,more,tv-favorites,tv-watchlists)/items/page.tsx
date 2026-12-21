@@ -33,11 +33,17 @@ const Page: React.FC = () => {
     isFetching,
     isLoading,
     refetch,
-  } = useItemQuery(id, isOffline, undefined, [
-    ItemFields.MediaSources,
-    ItemFields.MediaSourceCount,
-    ItemFields.MediaStreams,
-  ]);
+  } = useItemQuery(
+    id,
+    isOffline,
+    undefined,
+    [
+      ItemFields.MediaSources,
+      ItemFields.MediaSourceCount,
+      ItemFields.MediaStreams,
+    ],
+    { startFromLists: true },
+  );
 
   // Preload the item with full media sources in the background, never cached.
   const { data: itemWithSources } = useItemQuery(id, isOffline, undefined, [], {
