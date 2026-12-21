@@ -387,6 +387,13 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
+  /** Seerr lets a user take back their own request only while it's pending. */
+  async deleteRequest(requestId: number): Promise<void> {
+    await this.axios.delete(
+      `${Endpoints.API_V1 + Endpoints.REQUEST}/${requestId}`,
+    );
+  }
+
   async requests(
     // Seerr's recent requests row: the ones added last.
     params = {

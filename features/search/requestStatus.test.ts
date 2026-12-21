@@ -5,6 +5,7 @@ import {
   MediaStatus,
 } from "@/features/seerr/types";
 import {
+  cancellable,
   requestRowState,
   requestTone,
   sheetAction,
@@ -168,5 +169,26 @@ describe("sheetAction", () => {
     );
     expect(sheetAction({ ...base, state: "available" })).toBe("none");
     expect(sheetAction({ ...base, state: "requested" })).toBe("none");
+  });
+});
+
+describe("cancellable", () => {
+  const asked = (id: number, status: MediaRequestStatus, by: number) =>
+    ({ id, status, requestedBy: { id: by } }) as MediaRequest;
+  const info = {
+    requests: [
+      asked(1, MediaRequestStatus.PENDING, 7),
+      asked(2, MediaRequestStatus.APPROVED, 7),
+      asked(3, MediaRequestStatus.PENDING, 8),
+    ],
+  } as MediaInfo;
+
+  test("only the user's own requests still waiting for approval", () => {
+    expect(cancellable(info, 7).map((r) => r.id)).toEqual([1]);
+  });
+
+  test("nothing without a signed-in user or requests", () => {
+    expect(cancellable(info, undefined)).toEqual([]);
+    expect(cancellable(undefined, 7)).toEqual([]);
   });
 });

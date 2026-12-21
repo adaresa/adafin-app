@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -32,6 +32,7 @@ import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
 import { mediaLabel } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import {
+  cancellable,
   type RequestState,
   sheetAction,
   titleRequestState,
@@ -101,6 +102,9 @@ export function RequestSheet({
     sentAgainst !== undefined && details.dataUpdatedAt === sentAgainst;
 
   const media = details.data?.mediaInfo;
+  const pending = justSent ? [] : cancellable(media, seerrUser?.id);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelFailed, setCancelFailed] = useState(false);
   const state = titleRequestState(media);
   const jellyfinId =
     media?.jellyfinMediaId && media.jellyfinMediaId !== target.libraryId
@@ -168,6 +172,38 @@ export function RequestSheet({
     startHaptic,
     doneHaptic,
   ]);
+
+  const cancel = async () => {
+    if (!seerrApi) return;
+    setCancelling(true);
+    setCancelFailed(false);
+    setOutcome(undefined);
+    try {
+      for (const request of pending) await seerrApi.deleteRequest(request.id);
+      doneHaptic();
+    } catch {
+      setCancelFailed(true);
+    }
+    // Even after a failure: some may be gone, or approved meanwhile.
+    await refreshAfterRequest({
+      mediaType: target.mediaType,
+      mediaId: target.id,
+    }).catch(() => {});
+    setCancelling(false);
+  };
+  const confirmCancel = () =>
+    Alert.alert(
+      t("adafin.search.cancel_request_title"),
+      t("adafin.search.cancel_request_message", { title: target.title }),
+      [
+        { text: t("adafin.search.cancel_request_keep"), style: "cancel" },
+        {
+          text: t("adafin.search.cancel_request"),
+          style: "destructive",
+          onPress: () => void cancel(),
+        },
+      ],
+    );
 
   // A library show's "Request more" has no TMDB poster until Seerr answers.
   const posterPath = target.posterPath ?? details.data?.posterPath;
@@ -460,7 +496,34 @@ export function RequestSheet({
           </TideText>
         ) : null}
 
+        {cancelFailed ? (
+          <TideText
+            variant='secondary'
+            color='danger'
+            style={styles.center}
+            accessibilityLiveRegion='polite'
+          >
+            {t("adafin.search.cancel_request_failed")}
+          </TideText>
+        ) : null}
+
         <View style={styles.links}>
+          {pending.length > 0 ? (
+            <PressableScale
+              onPress={confirmCancel}
+              disabled={cancelling}
+              hitSlop={8}
+              scale={PRESS_SCALE_SMALL}
+              accessibilityRole='button'
+            >
+              <TideText
+                variant='secondary'
+                color={cancelling ? "text3" : "danger"}
+              >
+                {t("adafin.search.cancel_request")}
+              </TideText>
+            </PressableScale>
+          ) : null}
           {jellyfinId && action !== "open" ? (
             <PressableScale
               onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}

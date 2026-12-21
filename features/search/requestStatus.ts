@@ -97,6 +97,19 @@ export const requestRowState = (request: MediaRequest): RequestState => {
   }
 };
 
+/** The user's own requests for the title still waiting for approval. */
+export const cancellable = (
+  media: MediaInfo | undefined,
+  userId: number | undefined,
+): MediaRequest[] =>
+  userId === undefined
+    ? []
+    : (media?.requests ?? []).filter(
+        (request) =>
+          request.status === MediaRequestStatus.PENDING &&
+          request.requestedBy?.id === userId,
+      );
+
 export type SheetAction = "request" | "requestMore" | "open" | "none";
 
 export const sheetAction = ({
