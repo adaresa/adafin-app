@@ -358,7 +358,9 @@ export function SearchScreen() {
   const addRows = add.titles.filter((title) =>
     seerrInScope(title.mediaType, show),
   );
-  const discoverRows = discover
+  // Seerr's films and shows only: none at all on the Manhwa chip, where a
+  // trending row still loading drew a skeleton that never filled.
+  const discoverRows = (show.watch ? discover : [])
     .filter((row) => !row.media || seerrInScope(row.media, show))
     .map((row) => ({
       ...row,
