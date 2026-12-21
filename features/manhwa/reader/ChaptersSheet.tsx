@@ -5,21 +5,8 @@ import { UnitsSheet } from "@/features/detail/UnitsSheet";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import type { SeriesRef } from "@/features/manhwa/downloads/downloads";
-import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import { withQueuedRead } from "@/features/manhwa/progress/chapterRead";
 import type { ManhwaCardOptions } from "@/utils/media/fromManhwa";
-
-const withQueuedRead = (chapter: Chapter): Chapter => {
-  const queued = queuedProgress(chapter.id);
-  if (!queued) return chapter;
-  return {
-    ...chapter,
-    progress: {
-      page: queued.position,
-      completed: queued.position >= queued.pagesCount,
-      readDate: queued.modified,
-    },
-  };
-};
 
 export interface ChaptersSheetProps {
   open: boolean;

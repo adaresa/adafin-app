@@ -44,6 +44,7 @@ import {
   parkVideo,
   resumeVideo,
 } from "./parked";
+import { resumeJobs } from "./resume";
 import { hubSettingsAtom, setHubSettings } from "./settings";
 import { useVideoRetry } from "./useVideoRetry";
 import {
@@ -105,7 +106,8 @@ export interface DownloadsHub {
   rule: VideoRule;
   settings: { allowCellular: boolean; paused: boolean; smart: boolean };
   pause(job: HubJob): Promise<void>;
-  resume(job: HubJob): Promise<void>;
+  /** A row's jobs in one call, as Pause all is lifted once for them all. */
+  resume(jobs: readonly HubJob[]): Promise<void>;
   cancel(job: HubJob): Promise<void>;
   retry(job: HubJob): Promise<void>;
   remove(title: StoredTitle): Promise<void>;
@@ -165,20 +167,18 @@ export const useDownloadsHub = (): DownloadsHub => {
   }, []);
 
   const resume = useCallback(
-    async (job: HubJob) => {
-      // Under Pause all, "this one now": lift it and pause each other job.
-      if (settings.paused) {
-        for (const other of jobs) {
-          if (other.key === job.key || other.state === "failed") continue;
-          if (other.engine === "chapter") await pauseDownload(other.unitId);
-          else parkVideo(other.unitId, "user");
-        }
-        setHubSettings({ paused: false });
-      }
-      if (job.engine === "chapter") return resumeDownload(job.unitId);
-      await resumeVideo(job.unitId);
-    },
-    [settings.paused, jobs],
+    (picked: readonly HubJob[]) =>
+      resumeJobs(
+        picked,
+        { pausedAll: settings.paused, all: jobs },
+        {
+          pause,
+          liftPauseAll: () => setHubSettings({ paused: false }),
+          resumeChapter: resumeDownload,
+          resumeVideo,
+        },
+      ),
+    [settings.paused, jobs, pause],
   );
 
   const cancel = useCallback(

@@ -19,7 +19,7 @@ import type { Chapter } from "@/features/manhwa/api/chapters";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { type SeriesRef } from "@/features/manhwa/downloads/downloads";
 import type { NextChapter } from "@/features/manhwa/progress/knownPlaces";
-import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import { lastPlaceIn } from "@/features/manhwa/progress/places";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import type { ManhwaSource } from "@/features/manhwa/source/types";
@@ -142,11 +142,9 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const retryEpoch = useRetryEpoch(generation);
 
   const [openedAt] = useState(() => {
-    const local = queuedProgress(bookId);
     const page = resumePage({
-      local: local
-        ? { position: local.position, modified: local.modified }
-        : undefined,
+      // The server keeps no page for a finished chapter read again.
+      local: lastPlaceIn(scope, bookId),
       // The route's page has no date, so any local read beats it.
       server:
         chapter?.progress ??

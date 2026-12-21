@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { lastPlayedAt, resumableEpisode } from "@/utils/seriesPlaybackTarget";
 
 // With none remembered: the one asked for (a season link, Play's episode) if the show
 // has it, else season 1, else the specials, else the first. SeasonDropdown's rule.
@@ -32,19 +33,25 @@ export const sortSeasons = (seasons: readonly BaseItemDto[]): BaseItemDto[] =>
       (b.IndexNumber ?? Number.MAX_SAFE_INTEGER),
   );
 
-// In progress first, then Next Up, then getSeriesPlaybackTarget. The episode comes
-// from the show's list, which carries the media sources Play needs.
+// In progress first, then Next Up, then getSeriesPlaybackTarget. An episode left
+// halfway before the last one finished gives way to Next Up, as in Home's Continue.
+// The episode comes from the show's list, which carries the media sources Play needs.
 export const showPlayTarget = (
   episodes: readonly BaseItemDto[],
   nextUpId: string | null | undefined,
   fallback: (episodes: readonly BaseItemDto[]) => BaseItemDto | undefined,
-): BaseItemDto | undefined =>
-  episodes.find(
-    (episode) =>
-      !episode.UserData?.Played &&
-      (episode.UserData?.PlaybackPositionTicks ?? 0) > 0,
-  ) ??
-  (nextUpId
+): BaseItemDto | undefined => {
+  const resumable = resumableEpisode(episodes);
+  const nextUp = nextUpId
     ? episodes.find((episode) => episode.Id === nextUpId)
-    : undefined) ??
-  fallback(episodes);
+    : undefined;
+  if (resumable && nextUp) {
+    const resumedAt = lastPlayedAt(resumable);
+    const movedOn = episodes.some(
+      (episode) =>
+        episode.UserData?.Played && lastPlayedAt(episode) > resumedAt,
+    );
+    return movedOn ? nextUp : resumable;
+  }
+  return resumable ?? nextUp ?? fallback(episodes);
+};

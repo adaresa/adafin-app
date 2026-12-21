@@ -6,6 +6,7 @@ const episode = (
   season: number,
   played: boolean,
   playbackPositionTicks = 0,
+  lastPlayedDate?: string,
 ): BaseItemDto => ({
   Id: id,
   ParentIndexNumber: season,
@@ -13,6 +14,7 @@ const episode = (
     Key: id,
     Played: played,
     PlaybackPositionTicks: playbackPositionTicks,
+    LastPlayedDate: lastPlayedDate,
   },
 });
 
@@ -25,6 +27,28 @@ describe("getSeriesPlaybackTarget", () => {
 
     expect(target?.Id).toBe("in-progress");
     expect(target?.ParentIndexNumber).toBe(3);
+  });
+
+  test("prefers the episode watched last when several are in progress", () => {
+    const list = [
+      episode("abandoned", 1, false, 10_000, "2026-01-05T20:00:00Z"),
+      episode("current", 3, false, 10_000, "2026-12-01T20:00:00Z"),
+      episode("undated", 4, false, 10_000),
+    ];
+
+    expect(getSeriesPlaybackTarget(list)?.Id).toBe("current");
+  });
+
+  test("never offers an episode without a file", () => {
+    const unaired: BaseItemDto = {
+      ...episode("unaired", 2, false),
+      LocationType: "Virtual",
+    };
+
+    expect(
+      getSeriesPlaybackTarget([episode("watched", 1, true), unaired])?.Id,
+    ).toBe("watched");
+    expect(getSeriesPlaybackTarget([unaired])).toBeUndefined();
   });
 
   test("falls back through the first unplayed and first episode", () => {

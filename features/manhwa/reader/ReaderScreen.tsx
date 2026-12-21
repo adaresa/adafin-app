@@ -12,6 +12,7 @@ import { expoChapterFiles } from "@/features/manhwa/downloads/chapterFiles";
 import { offlineChapters } from "@/features/manhwa/downloads/downloadIndex";
 import {
   downloadOwnerAtom,
+  keepWhileReading,
   offlineSeries,
 } from "@/features/manhwa/downloads/downloads";
 import {
@@ -35,7 +36,7 @@ import {
   RequestErrorView,
   StateView,
 } from "@/features/manhwa/library/StateView";
-import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import { isRead } from "@/features/manhwa/progress/chapterRead";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { ManhwaHttpError } from "@/features/manhwa/session/transport";
 import { useActionSheet } from "@/hooks/useActionSheet";
@@ -118,6 +119,7 @@ export const ReaderScreen: React.FC = () => {
   const owner = useAtomValue(downloadOwnerAtom);
   const record = useDownloadRecord(bookId);
   const records = useDownloadRecords();
+  useEffect(() => keepWhileReading(bookId), [bookId]);
   const copyVersion = record?.copy?.downloadedAt;
   const manifest = useMemo(
     () =>
@@ -230,12 +232,6 @@ export const ReaderScreen: React.FC = () => {
   const onDownload =
     seriesRef && loaded && chapter
       ? () => {
-          const isRead = (entry: Chapter) => {
-            const queued = queuedProgress(entry.id);
-            return queued
-              ? queued.position >= queued.pagesCount
-              : entry.progress?.completed === true;
-          };
           const items = [
             {
               label: record

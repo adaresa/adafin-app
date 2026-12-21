@@ -119,6 +119,16 @@ describe("useReaderProgress", () => {
     });
   });
 
+  test("scrolling back after the end leaves the chapter finished", async () => {
+    const { result, unmount } = await setup(1);
+    result.current.onUserScroll();
+    result.current.onPosition(10);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    result.current.onPosition(8);
+    await unmount();
+    expect(positions()).toEqual([10]);
+  });
+
   test("does not write the same page twice", async () => {
     const { result, unmount } = await setup(1);
     result.current.onUserScroll();
@@ -241,7 +251,7 @@ describe("withReadProgress", () => {
     expect(read.progress).toEqual({ page: 10, completed: true, readDate });
   });
 
-  test("reading a finished chapter again puts it back in progress, as the server does", () => {
+  test("reading a finished chapter again leaves it finished, as the server does", () => {
     const finished = chapter("BOOK1", { page: 10, completed: true });
     const [read] =
       withReadProgress([finished], {
@@ -250,7 +260,7 @@ describe("withReadProgress", () => {
         pagesCount: 10,
         readDate,
       }) ?? [];
-    expect(read.progress).toEqual({ page: 3, completed: false, readDate });
+    expect(read.progress).toEqual({ page: 3, completed: true, readDate });
   });
 
   test("a list without the chapter, or no list, is left as it is", () => {
@@ -293,6 +303,33 @@ describe("useReaderProgress over tiles", () => {
     result.current.onPosition(4);
     jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
     expect(positions()).toEqual([2]);
+  });
+
+  // The last page can run to dozens of screens: finished at its top, it was
+  // read, and deleted after reading, before the reader saw it.
+  test("reaching the last page does not finish the chapter before its end", async () => {
+    const tiles = [...TILES, { ...TILES[4], number: 6 }];
+    const { result } = await setup(1, undefined, undefined, tiles);
+    result.current.onUserScroll();
+    result.current.onPosition(5);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(positions()).toEqual([2]);
+    result.current.onPosition(6);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(positions()).toEqual([2, 3]);
+  });
+
+  test("a chapter of one tall page is finished at its end, and only there", async () => {
+    const tiles = [1, 2, 3].map((number) => ({ ...TILES[0], number }));
+    const { result } = await setup(1, undefined, undefined, tiles);
+    result.current.onUserScroll();
+    result.current.onPosition(2);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(positions()).toEqual([]);
+    result.current.onPosition(3);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(positions()).toEqual([1]);
+    expect(mockRecordProgress.mock.calls[0][0].pagesCount).toBe(1);
   });
 
   test("the last tile finishes the chapter", async () => {
