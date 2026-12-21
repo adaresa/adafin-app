@@ -104,6 +104,21 @@ describe("useSeriesQueries online", () => {
   });
 });
 
+describe("useSeriesQueries when the server fails", () => {
+  test("says the show failed, and loads it on a retry", async () => {
+    mockGetEpisodes.mockResolvedValue({ data: { Items: [] } });
+    mockGetUserItemData.mockRejectedValueOnce(new Error("offline"));
+    const { result } = await renderSeriesQueries(false);
+    await waitFor(() => expect(result.current.failed).toBe(true));
+
+    mockGetUserItemData.mockResolvedValue({ Id: SERIES_ID, Name: "Show" });
+    result.current.retry();
+
+    await waitFor(() => expect(result.current.item?.Id).toBe(SERIES_ID));
+    expect(result.current.failed).toBe(false);
+  });
+});
+
 describe("useSeriesQueries offline", () => {
   // Offline the keys follow every download refresh, and closing the player is
   // one. Without the previous answer held, the series read as nothing for a

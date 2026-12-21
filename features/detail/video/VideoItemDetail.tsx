@@ -36,6 +36,7 @@ import { DetailOverview } from "../DetailOverview";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
+import { useDetailRefresh } from "../useDetailRefresh";
 import { heroImages } from "./images";
 import { playText, videoEyebrow, videoMeta } from "./presentation";
 import { usePlayOptions } from "./usePlayOptions";
@@ -115,6 +116,14 @@ function VideoItemBody({
   useDetailHeader(headerRight);
 
   const isEpisode = item.Type === "Episode";
+  const refreshControl = useDetailRefresh(
+    [
+      ["item", item.Id],
+      // The season's episodes below.
+      ...(isEpisode && item.SeasonId ? [["episodes", item.SeasonId]] : []),
+    ],
+    isOffline,
+  );
   const images = heroImages(api, item, false, windowWidth);
   const playable = isPlayableItem(item);
   const primary = playText(t, playItem ?? item);
@@ -164,6 +173,7 @@ function VideoItemBody({
     <View style={styles.page}>
       <ScrollView
         contentInsetAdjustmentBehavior='never'
+        refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
           paddingLeft: insets.left,
