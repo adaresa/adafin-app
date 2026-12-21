@@ -6,14 +6,15 @@ import { useHaptic } from "./useHaptic";
 import { usePlaybackManager } from "./usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgressCache";
 
-export const useMarkAsPlayed = (items: BaseItemDto[]) => {
+/** Marks the items it is handed, for a caller that learns them at the tap. */
+export const useMarkItemsPlayed = () => {
   const queryClient = useQueryClient();
   const lightHapticFeedback = useHaptic("light");
   const { markItemPlayed, markItemUnplayed } = usePlaybackManager();
   const invalidatePlaybackProgressCache = useInvalidatePlaybackProgressCache();
 
-  const toggle = useCallback(
-    async (played: boolean) => {
+  return useCallback(
+    async (items: readonly BaseItemDto[], played: boolean) => {
       lightHapticFeedback();
 
       const itemIds = items.map((item) => item.Id).filter(Boolean) as string[];
@@ -68,13 +69,15 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
     },
     [
       invalidatePlaybackProgressCache,
-      items,
       lightHapticFeedback,
       markItemPlayed,
       markItemUnplayed,
       queryClient,
     ],
   );
+};
 
-  return toggle;
+export const useMarkAsPlayed = (items: BaseItemDto[]) => {
+  const mark = useMarkItemsPlayed();
+  return useCallback((played: boolean) => mark(items, played), [mark, items]);
 };
