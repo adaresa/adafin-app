@@ -57,6 +57,26 @@ describe("useInvalidatePlaybackProgressCache", () => {
     expect(client.getQueryState(unrelatedKey)?.isInvalidated).toBe(false);
   });
 
+  // A show's page reads these two: without them its Watched button never lit
+  // after a tap, and Resume kept naming the episode just finished.
+  test("marks an open show and its episode list for a refetch", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+    });
+    // useSeriesQueries' keys.
+    const keys = [
+      ["series", "series-1", false, null],
+      ["AllEpisodes", "series-1", false, null],
+    ];
+    for (const key of keys) client.setQueryData(key, {});
+
+    await revalidateWith(client);
+
+    for (const key of keys) {
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+  });
+
   // The local progress is shared by every account on the device: a pull to
   // refresh or a Home mount right after another user signed in used to send
   // the previous user's offline progress into this one. Only the offline
