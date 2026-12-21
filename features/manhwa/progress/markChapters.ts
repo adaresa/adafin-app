@@ -10,6 +10,7 @@ import { store } from "@/utils/store";
 import { knownPlaces } from "./places";
 import type { ProgressScope } from "./progressQueue";
 import { flushProgress, progressQueue, recordProgress } from "./progressSync";
+import { forgetStripPlace } from "./stripPlaces";
 
 interface Target {
   queryClient: QueryClient;
@@ -69,6 +70,7 @@ export const markChaptersRead = async (
     at: now,
   });
   for (const chapter of chapters) {
+    forgetStripPlace(target.scope, chapter.id);
     recordProgress({
       ...target.scope,
       bookId: chapter.id,
@@ -95,6 +97,7 @@ export const markChapterUnread = async (
   await source.markUnread(session, bookId);
   progressQueue.drop(target.scope, bookId);
   knownPlaces.forget(target.scope, bookId);
+  forgetStripPlace(target.scope, bookId);
   updateList(target, (chapter) => {
     if (chapter.id !== bookId) return chapter;
     const { progress: _, ...unread } = chapter;

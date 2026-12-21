@@ -7,6 +7,7 @@ import {
   expectedBytes,
   type ItemLayout,
   nearChapterEnd,
+  openingPosition,
   pageAtPosition,
   pageHeight,
   pageIndexAt,
@@ -173,6 +174,56 @@ describe("pageRetryDelay", () => {
     expect(total).toBeGreaterThanOrEqual(110_000);
     expect(total).toBeLessThanOrEqual(130_000);
     expect(pageRetryDelay(7)).toBeUndefined();
+  });
+});
+
+describe("openingPosition", () => {
+  // Two pages of three tiles each.
+  const pages = [1, 1, 1, 2, 2, 2].map((page, index) => ({
+    number: index + 1,
+    page,
+    fileName: "",
+    mediaType: "image/jpeg",
+  }));
+  const at = (hour: number) => `2026-12-01T${hour}:00:00.000Z`;
+
+  test("is the tile it was left at, not the top of its page", () => {
+    const strip = { position: 5, modified: at(10) };
+    expect(openingPosition({ pages, strip })).toBe(5);
+    // The same read, as the queue and the server hold it.
+    expect(
+      openingPosition({
+        pages,
+        strip,
+        local: { position: 1, modified: at(10) },
+        server: { page: 1, completed: false, readDate: at(10) },
+      }),
+    ).toBe(5);
+  });
+
+  test("a later read elsewhere wins", () => {
+    const strip = { position: 2, modified: at(10) };
+    expect(
+      openingPosition({
+        pages,
+        strip,
+        server: { page: 2, completed: false, readDate: at(11) },
+      }),
+    ).toBe(4);
+    expect(
+      openingPosition({
+        pages,
+        strip,
+        server: { page: 1, completed: true, readDate: at(11) },
+      }),
+    ).toBe(1);
+  });
+
+  test("without a tile kept, the page's first tile", () => {
+    expect(
+      openingPosition({ pages, server: { page: 2, completed: false } }),
+    ).toBe(4);
+    expect(openingPosition({ pages })).toBe(1);
   });
 });
 
