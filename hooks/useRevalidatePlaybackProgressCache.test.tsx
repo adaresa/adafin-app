@@ -5,9 +5,8 @@ import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgr
 
 let mockDownloads: { item: { Id: string } }[] = [];
 const mockTriggerRefresh = jest.fn();
-const mockSync = jest.fn(
-  async (_id: string, _options?: { stamp?: string }) => "unchanged",
-);
+const mockPull = jest.fn(async (ids: string[]) => ids.map(() => "unchanged"));
+const mockPush = jest.fn();
 jest.mock("@/providers/DownloadProvider", () => ({
   useDownload: () => ({
     getDownloadedItems: () => mockDownloads,
@@ -15,14 +14,17 @@ jest.mock("@/providers/DownloadProvider", () => ({
   }),
 }));
 jest.mock("./useTwoWaySync", () => ({
-  useTwoWaySync: () => ({ syncPlaybackStateDetailed: mockSync }),
+  useTwoWaySync: () => ({
+    pullPlaybackStates: mockPull,
+    syncPlaybackStateDetailed: mockPush,
+  }),
 }));
 
 beforeEach(() => {
   mockDownloads = [];
   mockTriggerRefresh.mockClear();
-  mockSync.mockReset();
-  mockSync.mockImplementation(async () => "unchanged");
+  mockPull.mockReset();
+  mockPull.mockImplementation(async (ids) => ids.map(() => "unchanged"));
 });
 
 const revalidateWith = async (client: QueryClient) => {
@@ -89,7 +91,8 @@ describe("useInvalidatePlaybackProgressCache", () => {
 
     await revalidateWith(new QueryClient());
 
-    expect(mockSync.mock.calls).toEqual([["episode-1"], ["episode-2"]]);
+    expect(mockPull.mock.calls).toEqual([[["episode-1", "episode-2"]]]);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   test("refreshes the downloads views once a download took the server's state", async () => {
@@ -97,15 +100,15 @@ describe("useInvalidatePlaybackProgressCache", () => {
       { item: { Id: "episode-1" } },
       { item: { Id: "episode-2" } },
     ];
-    mockSync.mockImplementation(async (id: string) =>
-      id === "episode-2" ? "pulled" : "unchanged",
+    mockPull.mockImplementation(async (ids) =>
+      ids.map((id) => (id === "episode-2" ? "pulled" : "unchanged")),
     );
 
     await revalidateWith(new QueryClient());
     expect(mockTriggerRefresh).toHaveBeenCalledTimes(1);
 
     mockTriggerRefresh.mockClear();
-    mockSync.mockImplementation(async () => "unchanged");
+    mockPull.mockImplementation(async (ids) => ids.map(() => "unchanged"));
     await revalidateWith(new QueryClient());
     expect(mockTriggerRefresh).not.toHaveBeenCalled();
   });
