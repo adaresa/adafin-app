@@ -5,6 +5,7 @@ import {
   MediaStatus,
 } from "@/features/seerr/types";
 import {
+  cancellableRequests,
   requestRowState,
   requestTone,
   sheetAction,
@@ -168,5 +169,40 @@ describe("sheetAction", () => {
     );
     expect(sheetAction({ ...base, state: "available" })).toBe("none");
     expect(sheetAction({ ...base, state: "requested" })).toBe("none");
+  });
+});
+
+describe("cancellableRequests", () => {
+  const by = (
+    id: number,
+    userId: number,
+    status = MediaRequestStatus.PENDING,
+  ): MediaRequest =>
+    ({ id, status, requestedBy: { id: userId } }) as MediaRequest;
+  const asked = (...requests: MediaRequest[]) => ({ requests }) as MediaInfo;
+
+  test("only the user's own requests that still wait", () => {
+    const mine = by(1, 7);
+    const requests = cancellableRequests(
+      asked(
+        mine,
+        by(2, 8),
+        by(3, 7, MediaRequestStatus.APPROVED),
+        by(4, 7, MediaRequestStatus.DECLINED),
+      ),
+      7,
+    );
+    expect(requests).toEqual([mine]);
+  });
+
+  test("opened from one request, only that one", () => {
+    expect(
+      cancellableRequests(asked(by(1, 7), by(2, 7)), 7, 2).map((r) => r.id),
+    ).toEqual([2]);
+  });
+
+  test("nothing without a signed-in Seerr user or a known title", () => {
+    expect(cancellableRequests(asked(by(1, 7)), undefined)).toEqual([]);
+    expect(cancellableRequests(undefined, 7)).toEqual([]);
   });
 });
