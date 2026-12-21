@@ -1,5 +1,6 @@
 import { MANHWA_REQUESTS_BUILT } from "@/constants/Manhwa";
 import type { Capabilities } from "@/utils/capabilities/parse";
+import type { SearchScope } from "./model";
 
 export interface SearchOffer {
   seerr: boolean;
@@ -11,8 +12,8 @@ export interface SearchOffer {
 export interface SearchSections {
   watch: boolean;
   read: boolean;
-  /** The All · Watch · Read chips: only when there are two to choose. */
-  scopes: boolean;
+  /** The chips: All · Movies · Shows, and Manhwa when it is offered. */
+  scopes: SearchScope[];
   discover: boolean;
   addTitles: boolean;
   addManhwa: boolean;
@@ -27,7 +28,9 @@ export const searchSections = (offer: SearchOffer): SearchSections => {
   return {
     watch: online,
     read,
-    scopes: read,
+    scopes: online
+      ? ["all", "movies", "shows", ...(read ? (["manhwa"] as const) : [])]
+      : [],
     discover: online && offer.seerr,
     addTitles: online && offer.seerr,
     addManhwa: online && offer.manhwa && offer.manhwaRequests,

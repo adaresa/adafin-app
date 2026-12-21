@@ -10,7 +10,13 @@ import {
 import { Endpoints, useSeerr } from "@/features/seerr/useSeerr";
 
 export type SeerrTitlesSource =
-  | { kind: "genre"; type: DiscoverSliderType; id: string }
+  | {
+      kind: "genre";
+      type: DiscoverSliderType;
+      id: string;
+      /** The whole query (genre, order, limits); else the genre alone. */
+      params?: Record<string, string | number>;
+    }
   | { kind: "company"; type: DiscoverSliderType; id: string };
 
 const endpointOf = (
@@ -24,7 +30,7 @@ const endpointOf = (
         type === DiscoverSliderType.MOVIE_GENRES
           ? Endpoints.DISCOVER_MOVIES
           : Endpoints.DISCOVER_TV,
-      params: { genre: source.id },
+      params: source.params ?? { genre: source.id },
     };
   return {
     endpoint: `${
@@ -40,20 +46,34 @@ export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
   const { seerrApi, isSeerrMovieOrTvResult } = useSeerr();
   const { endpoint, params } = endpointOf(source);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useInfiniteQuery({
-      queryKey: ["seerr", source.kind, source.type, source.id],
-      queryFn: async ({ pageParam }) =>
-        seerrApi?.discover(endpoint, {
-          ...params,
-          page: Number(pageParam),
-        }),
-      enabled: !!seerrApi && !!source.id,
-      initialPageParam: 1,
-      // None past the last page: an endless list asked for empty ones.
-      getNextPageParam: (lastPage) => nextResultsPage(lastPage),
-      staleTime: 0,
-    });
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useInfiniteQuery({
+    queryKey: [
+      "seerr",
+      source.kind,
+      source.type,
+      source.id,
+      JSON.stringify(params),
+    ],
+    queryFn: async ({ pageParam }) =>
+      seerrApi?.discover(endpoint, {
+        ...params,
+        page: Number(pageParam),
+      }),
+    enabled: !!seerrApi && !!source.id,
+    initialPageParam: 1,
+    // None past the last page: an endless list asked for empty ones.
+    getNextPageParam: (lastPage) => nextResultsPage(lastPage),
+    staleTime: 0,
+  });
 
   const titles = useMemo(
     () =>
@@ -75,5 +95,9 @@ export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
       if (hasNextPage && !isFetchingNextPage) fetchNextPage();
     },
     isLoading,
+    loadingMore: isFetchingNextPage,
+    failed: isError && titles.length === 0,
+    refetch,
+    refreshing: isRefetching && !isFetchingNextPage,
   };
 };

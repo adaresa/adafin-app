@@ -8,6 +8,7 @@ import {
   type TvResult,
 } from "@/features/seerr/types";
 import {
+  itemInScope,
   MatchRank,
   matchRank,
   mergeWatch,
@@ -15,6 +16,7 @@ import {
   notInLibrary,
   scopeShows,
   searchSeries,
+  seerrInScope,
 } from "./model";
 
 const item = (
@@ -193,8 +195,57 @@ describe("notInLibrary", () => {
   });
 });
 
-test("scopes choose the sections", () => {
-  expect(scopeShows("all")).toEqual({ watch: true, read: true });
-  expect(scopeShows("watch")).toEqual({ watch: true, read: false });
-  expect(scopeShows("read")).toEqual({ watch: false, read: true });
+test("scopes choose the media", () => {
+  expect(scopeShows("all")).toEqual({
+    movies: true,
+    shows: true,
+    watch: true,
+    read: true,
+  });
+  expect(scopeShows("movies")).toEqual({
+    movies: true,
+    shows: false,
+    watch: true,
+    read: false,
+  });
+  expect(scopeShows("shows")).toEqual({
+    movies: false,
+    shows: true,
+    watch: true,
+    read: false,
+  });
+  expect(scopeShows("manhwa")).toEqual({
+    movies: false,
+    shows: false,
+    watch: false,
+    read: true,
+  });
+});
+
+describe("itemInScope", () => {
+  test("films under Movies, shows and episodes under Shows", () => {
+    const movies = scopeShows("movies");
+    const shows = scopeShows("shows");
+    expect(itemInScope({ Type: "Movie" }, movies)).toBe(true);
+    expect(itemInScope({ Type: "Movie" }, shows)).toBe(false);
+    expect(itemInScope({ Type: "Series" }, shows)).toBe(true);
+    expect(itemInScope({ Type: "Episode" }, shows)).toBe(true);
+    expect(itemInScope({ Type: "Episode" }, movies)).toBe(false);
+  });
+
+  test("people, collections and music only under All", () => {
+    expect(itemInScope({ Type: "Person" }, scopeShows("all"))).toBe(true);
+    expect(itemInScope({ Type: "BoxSet" }, scopeShows("movies"))).toBe(false);
+    expect(itemInScope({ Type: "MusicAlbum" }, scopeShows("shows"))).toBe(
+      false,
+    );
+  });
+});
+
+test("seerrInScope keeps a title by its media type", () => {
+  expect(seerrInScope("movie", scopeShows("movies"))).toBe(true);
+  expect(seerrInScope("tv", scopeShows("movies"))).toBe(false);
+  expect(seerrInScope("tv", scopeShows("shows"))).toBe(true);
+  expect(seerrInScope("movie", scopeShows("manhwa"))).toBe(false);
+  expect(seerrInScope("person", scopeShows("all"))).toBe(false);
 });

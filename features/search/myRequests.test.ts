@@ -1,5 +1,6 @@
 import type { ManhwaRequest } from "@/features/manhwa/requests/api";
 import type { MediaRequest } from "@/features/seerr/types";
+import { scopeShows } from "./model";
 import {
   mergeRequests,
   requestDate,
@@ -7,8 +8,8 @@ import {
   requestsInScope,
 } from "./myRequests";
 
-const film = (id: number, createdAt?: string) =>
-  ({ id, createdAt }) as MediaRequest;
+const film = (id: number, createdAt?: string, type = "movie") =>
+  ({ id, createdAt, type }) as MediaRequest;
 const series = (id: number, isoDate: string): ManhwaRequest => ({
   id,
   title: `Series ${id}`,
@@ -106,14 +107,26 @@ describe("requestsInScope", () => {
     true,
   );
 
-  test("Watch keeps films and shows, Read keeps manhwa, All keeps both", () => {
-    expect(keys(requestsInScope(merged, { watch: true, read: false }))).toEqual(
-      ["seerr:1"],
-    );
-    expect(keys(requestsInScope(merged, { watch: false, read: true }))).toEqual(
-      ["manhwa:7"],
-    );
-    expect(keys(requestsInScope(merged, { watch: true, read: true }))).toEqual([
+  const withShow = mergeRequests(
+    [film(1, "2026-12-05T10:00:00Z"), film(2, "2026-12-04T10:00:00Z", "tv")],
+    [series(7, "2026-12-06T10:00:00Z")],
+    true,
+  );
+
+  test("Movies keeps films, Shows keeps shows, Manhwa keeps manhwa", () => {
+    expect(keys(requestsInScope(withShow, scopeShows("movies")))).toEqual([
+      "seerr:1",
+    ]);
+    expect(keys(requestsInScope(withShow, scopeShows("shows")))).toEqual([
+      "seerr:2",
+    ]);
+    expect(keys(requestsInScope(withShow, scopeShows("manhwa")))).toEqual([
+      "manhwa:7",
+    ]);
+  });
+
+  test("All keeps every request", () => {
+    expect(keys(requestsInScope(merged, scopeShows("all")))).toEqual([
       "manhwa:7",
       "seerr:1",
     ]);

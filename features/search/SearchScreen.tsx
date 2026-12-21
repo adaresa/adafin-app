@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -52,6 +53,7 @@ import {
   manhwaLimiter,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import { type GenreSliderItem, MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
@@ -69,8 +71,16 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
+import { GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
 import { searchSections } from "./gating";
-import { type SearchScope, type SeerrTitle, scopeShows } from "./model";
+import { type GenreMedia, searchGenreHref } from "./genres";
+import {
+  itemInScope,
+  type SearchScope,
+  type SeerrTitle,
+  scopeShows,
+  seerrInScope,
+} from "./model";
 import { requestsInScope } from "./myRequests";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
@@ -108,6 +118,7 @@ import { useRequestSheet } from "./useRequestSheet";
 import {
   useAddSearch,
   useDiscover,
+  useGenres,
   useMoreSearch,
   useReadSearch,
   useWatchSearch,
@@ -118,6 +129,18 @@ import { useYourRequests } from "./useYourRequests";
 const BOTTOM_CLEARANCE =
   Platform.OS === "ios" ? 110 : FLOATING_BAR_CLEARANCE + 8;
 const ROW_IMAGE_REQUEST = RESULT_ROW_IMAGE_WIDTH * 2;
+
+const SCOPE_LABEL: Record<SearchScope, string> = {
+  all: "adafin.search.scope_all",
+  movies: "adafin.search.scope_movies",
+  shows: "adafin.search.scope_shows",
+  manhwa: "adafin.search.scope_manhwa",
+};
+
+const GENRE_SHELF_TITLE: Record<GenreMedia, string> = {
+  [MediaType.MOVIE]: "adafin.search.movie_genres",
+  [MediaType.TV]: "adafin.search.show_genres",
+};
 
 /** The system search field's handle (iOS 26's Search, and TV's search page). */
 export type HeaderSearchBar = {
@@ -160,7 +183,7 @@ export function SearchScreen() {
   const debounced = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   // Clearing the field shows the start page at once, not after the pause.
   const query = text.trim() === "" ? "" : debounced;
-  const effectiveScope = sections.scopes ? scope : "all";
+  const effectiveScope = sections.scopes.includes(scope) ? scope : "all";
   const show = scopeShows(effectiveScope);
 
   const owner = `${api?.basePath ? serverKey(api.basePath) : ""}|${user?.Id ?? ""}`;
@@ -263,6 +286,7 @@ export function SearchScreen() {
   );
   const add = useAddSearch(query, sections.addTitles && show.watch, libraryIds);
   const discover = useDiscover(sections.discover && query === "");
+  const genreRows = useGenres(sections.discover && query === "");
   const requests = useYourRequests(sections.yourRequests);
   const { open: openSheet, sheet } = useRequestSheet();
   const manhwaSheet = useManhwaRequestSheet();
@@ -316,8 +340,11 @@ export function SearchScreen() {
   const offline = sections.downloadsOnly;
 
   const cardOptions = { api, t, posterWidth: ROW_IMAGE_REQUEST };
-  const watchRows = show.watch ? jellyfinRows(watch.titles, cardOptions) : [];
-  const episodeRows = show.watch
+  const watchRows = jellyfinRows(
+    watch.titles.filter((item) => itemInScope(item, show)),
+    cardOptions,
+  );
+  const episodeRows = show.shows
     ? jellyfinRows(watch.episodes, cardOptions)
     : [];
   const readRows = show.read
@@ -326,8 +353,22 @@ export function SearchScreen() {
         card: fromManhwaSeries(series, manhwaOptions),
       }))
     : [];
-  const moreRows = show.watch ? more.items : [];
-  const addRows = show.watch ? add.titles : [];
+  // People, collections and music belong to no one medium: All only.
+  const moreRows = effectiveScope === "all" ? more.items : [];
+  const addRows = add.titles.filter((title) =>
+    seerrInScope(title.mediaType, show),
+  );
+  // Seerr's films and shows only: none at all on the Manhwa chip, where a
+  // trending row still loading drew a skeleton that never filled.
+  const discoverRows = (show.watch ? discover : [])
+    .filter((row) => !row.media || seerrInScope(row.media, show))
+    .map((row) => ({
+      ...row,
+      titles: row.titles.filter((title) => seerrInScope(title.mediaType, show)),
+    }));
+  const genreShelves = genreRows.filter((row) => seerrInScope(row.media, show));
+  const openGenre = (media: GenreMedia, genre: GenreSliderItem) =>
+    router.push(searchGenreHref(media, genre));
 
   const libraryCount =
     watchRows.length + episodeRows.length + readRows.length + moreRows.length;
@@ -344,7 +385,7 @@ export function SearchScreen() {
     : [];
   const startEmpty =
     recent.length === 0 &&
-    !sections.discover &&
+    !(sections.discover && show.watch) &&
     !addManhwa &&
     requestRows.length === 0;
 
@@ -383,7 +424,7 @@ export function SearchScreen() {
           />
         ) : (
           <>
-            {sections.scopes ? (
+            {sections.scopes.length > 0 ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -392,16 +433,10 @@ export function SearchScreen() {
                 contentContainerStyle={styles.chips}
                 keyboardShouldPersistTaps='handled'
               >
-                {(["all", "watch", "read"] as const).map((value) => (
+                {sections.scopes.map((value) => (
                   <Chip
                     key={value}
-                    label={
-                      value === "all"
-                        ? t("adafin.search.scope_all")
-                        : value === "watch"
-                          ? t("adafin.shell.watch")
-                          : t("adafin.shell.read")
-                    }
+                    label={t(SCOPE_LABEL[value])}
                     selected={effectiveScope === value}
                     onPress={() => {
                       if (value !== scope) selectHaptic();
@@ -470,9 +505,9 @@ export function SearchScreen() {
                   </View>
                 ) : null}
 
-                {/* On the Read scope its shelves come before Discover. */}
+                {/* On the Manhwa scope its shelves stand alone. */}
                 {addManhwa &&
-                (effectiveScope === "read" || !sections.discover) ? (
+                (effectiveScope === "manhwa" || !sections.discover) ? (
                   <ManhwaStartSections
                     first={recent.length === 0 && requestRows.length === 0}
                     onOpen={openManhwa}
@@ -480,23 +515,41 @@ export function SearchScreen() {
                 ) : null}
 
                 {sections.discover
-                  ? discover.map((row, index) =>
-                      row.loading ? (
-                        <HomeRowSkeleton key={row.key} shape='poster' />
-                      ) : (
-                        <DiscoverShelf
-                          key={row.key}
-                          title={DISCOVER_TITLES[row.key](t)}
-                          titles={row.titles}
-                          first={
-                            index === 0 &&
-                            recent.length === 0 &&
-                            requestRows.length === 0
-                          }
-                          onOpen={openSeerr}
-                        />
-                      ),
-                    )
+                  ? discoverRows.map((row, index) => (
+                      <Fragment key={row.key}>
+                        {row.loading ? (
+                          <HomeRowSkeleton shape='poster' />
+                        ) : (
+                          <DiscoverShelf
+                            title={DISCOVER_TITLES[row.key](t)}
+                            titles={row.titles}
+                            first={
+                              index === 0 &&
+                              recent.length === 0 &&
+                              requestRows.length === 0
+                            }
+                            onOpen={openSeerr}
+                          />
+                        )}
+                        {/* Genres right under the first row, as Seerr's own Discover. */}
+                        {index === 0
+                          ? genreShelves.map((genres) =>
+                              genres.loading ? (
+                                <GenreShelfSkeleton key={genres.media} />
+                              ) : (
+                                <GenreShelf
+                                  key={genres.media}
+                                  title={t(GENRE_SHELF_TITLE[genres.media])}
+                                  genres={genres.genres}
+                                  onOpen={(genre) =>
+                                    openGenre(genres.media, genre)
+                                  }
+                                />
+                              ),
+                            )
+                          : null}
+                      </Fragment>
+                    ))
                   : null}
 
                 {startEmpty ? (

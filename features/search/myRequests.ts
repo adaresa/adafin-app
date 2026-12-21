@@ -2,6 +2,7 @@
 // one list, newest first.
 import type { ManhwaRequest } from "@/features/manhwa/requests/api";
 import type { MediaRequest } from "@/features/seerr/types";
+import { type ScopeShows, seerrInScope } from "./model";
 
 export type RequestEntry =
   | { kind: "seerr"; key: string; at: number; request: MediaRequest }
@@ -45,12 +46,16 @@ export const mergeRequests = (
   return [...films, ...series].sort((a, b) => b.at - a.at);
 };
 
-/** Search's scope: films and shows under Watch, manhwa under Read, both under All. */
+/** Search's scope: films under Movies, shows under Shows, manhwa under Manhwa. */
 export const requestsInScope = (
   entries: readonly RequestEntry[],
-  show: { watch: boolean; read: boolean },
+  show: ScopeShows,
 ): RequestEntry[] =>
-  entries.filter((entry) => (entry.kind === "seerr" ? show.watch : show.read));
+  entries.filter((entry) =>
+    entry.kind === "seerr"
+      ? seerrInScope(entry.request.type ?? entry.request.media?.mediaType, show)
+      : show.read,
+  );
 
 export const requestKinds = (offered: {
   seerr: boolean;
