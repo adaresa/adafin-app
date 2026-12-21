@@ -221,6 +221,7 @@ describe("ready offline cards", () => {
     title: "Tidebound",
     units: 23,
     unitIds: [],
+    finishedIds: [],
     bytes: 412 * 1024 ** 2,
     newCount: 2,
     finished: false,

@@ -377,6 +377,12 @@ export function DownloadsScreen() {
     toast.success(t("adafin.hub.removed", { count: titles.length }));
   };
 
+  const removeFinished = async () => {
+    const kept = await hub.removeFinished();
+    if (kept > 0) toast.info(t("adafin.hub.finished_kept", { count: kept }));
+    else toast.success(t("adafin.hub.removed_finished"));
+  };
+
   const openRowMenu = (row: QueueRow) => {
     const lead = row.jobs[0];
     const options: { label: string; run: () => void; destructive?: boolean }[] =
@@ -418,7 +424,9 @@ export function DownloadsScreen() {
   };
 
   const openMore = () => {
-    const finished = hub.titles.filter((title) => title.finished);
+    const anyFinished = hub.titles.some(
+      (title) => title.finishedIds.length > 0,
+    );
     const options: { label: string; run: () => void; destructive?: boolean }[] =
       [
         {
@@ -432,14 +440,14 @@ export function DownloadsScreen() {
         run: () => void hub.retryAll(),
       });
     }
-    if (finished.length > 0) {
+    if (anyFinished) {
       options.push({
         label: t("adafin.hub.remove_finished"),
         destructive: true,
         run: () =>
           confirm(
             t("adafin.hub.remove_finished_confirm"),
-            () => void removeTitles(finished),
+            () => void removeFinished(),
           ),
       });
     }
