@@ -960,6 +960,29 @@ describe("DownloadItems, sending one episode of a season", () => {
   });
 });
 
+describe("DownloadItems, one of a season failing to start", () => {
+  test("still downloads the episodes after it", async () => {
+    jest.mocked(getDownloadStreamUrl).mockImplementation(async ({ item }) => ({
+      url: `http://server/${item?.Id}`,
+      sessionId: null,
+      mediaSource: item?.MediaSources?.[0],
+    }));
+    mockStartBackgroundDownload.mockRejectedValueOnce(new Error("No space"));
+    mockSettings = {};
+    await renderSeasonDownload([episode(1), episode(2), episode(3)]);
+
+    await confirmDownload();
+
+    expect(mockStartBackgroundDownload.mock.calls.map(([url]) => url)).toEqual([
+      "http://server/episode-1",
+      "http://server/episode-2",
+      "http://server/episode-3",
+    ]);
+    // Or the refusal would keep coming for the specs after this one.
+    mockStartBackgroundDownload.mockReset();
+  });
+});
+
 // The detail template draws its own control from the same state and press.
 describe("DownloadItems drawn by the caller", () => {
   const drawn = jest.fn();
