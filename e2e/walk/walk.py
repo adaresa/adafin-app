@@ -215,6 +215,9 @@ def main():
             print(f"{area}: exit {done.returncode}")
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")
+        if os.environ.get("WALK_KEEP"):
+            # Each area is there to look at as soon as it is walked.
+            subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
         print("::endgroup::", flush=True)
 
 

@@ -94,6 +94,7 @@ jobs:
           "$adb" shell settings put secure show_ime_with_hard_keyboard 0
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
+          export WALK_KEEP="android-${{ matrix.part }}"
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
