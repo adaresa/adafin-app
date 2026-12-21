@@ -176,6 +176,7 @@ export function useOfflineProgressSync() {
     syncRef.current();
   }, [serverConnected, userId, basePath]);
 
-  // Nothing re-probes the server on its own after the app returns to front.
+  // Progress can be queued while the server counts as reachable (a failed
+  // report), and then its state never changes to trigger the effect above.
   useEffect(() => onAppForeground(() => syncRef.current(true)), []);
 }
