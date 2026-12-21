@@ -9,6 +9,8 @@ import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout, radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
+import { COMPANY_LOGO_IMAGE_FILTER } from "@/features/seerr/data";
+import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { CardImage } from "@/utils/media/cardModel";
 
 const GAP = layout.landscapeGap;
@@ -28,7 +30,21 @@ export interface GenreTileModel {
   image?: Pick<CardImage, "uri" | "headers" | "admit">;
   /** A portrait cover in its own colours, not a backdrop in a duotone. */
   cover?: boolean;
+  /** A studio's or network's logo, whole; its name shows only without one. */
+  logo?: boolean;
 }
+
+/** Studios or networks as tiles, their logos in white as Seerr draws them. */
+export const companyTiles = (
+  companies: { id: number; name: string; image: string }[],
+  api: Pick<SeerrApi, "imageProxy"> | undefined,
+): GenreTileModel[] =>
+  companies.map(({ id, name, image }) => ({
+    key: String(id),
+    name,
+    image: { uri: api?.imageProxy(image, COMPANY_LOGO_IMAGE_FILTER) },
+    logo: true,
+  }));
 
 export interface GenreShelfProps {
   title: string;
@@ -82,8 +98,11 @@ function GenreTile({
   tile: GenreTileModel;
   onPress: () => void;
 }) {
-  const { name, image, cover } = tile;
-  const { source } = useAdmittedSource({ ...NO_IMAGE, ...image });
+  const { name, image, cover, logo } = tile;
+  const { source, failed, setFailed } = useAdmittedSource({
+    ...NO_IMAGE,
+    ...image,
+  });
   return (
     <PressableScale
       onPress={onPress}
@@ -94,8 +113,9 @@ function GenreTile({
       {source ? (
         <Image
           source={source}
-          style={StyleSheet.absoluteFill}
-          contentFit='cover'
+          style={logo ? styles.logo : StyleSheet.absoluteFill}
+          contentFit={logo ? "contain" : "cover"}
+          onError={() => setFailed(true)}
           // A cover's faces are in its upper half, its title at the bottom.
           contentPosition={cover ? COVER_POSITION : "center"}
           cachePolicy='memory-disk'
@@ -103,15 +123,19 @@ function GenreTile({
           accessible={false}
         />
       ) : null}
-      <View style={[styles.scrim, cover && styles.coverScrim]} />
-      <TideText
-        variant='barTitle'
-        style={styles.name}
-        numberOfLines={2}
-        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-      >
-        {name}
-      </TideText>
+      {logo ? null : (
+        <View style={[styles.scrim, cover && styles.coverScrim]} />
+      )}
+      {logo && source && !failed ? null : (
+        <TideText
+          variant='barTitle'
+          style={styles.name}
+          numberOfLines={2}
+          maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+        >
+          {name}
+        </TideText>
+      )}
     </PressableScale>
   );
 }
@@ -151,6 +175,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: withAlpha(tide.reader, 0.28),
   },
+  logo: { width: "74%", height: "52%" },
   coverScrim: { backgroundColor: withAlpha(tide.reader, 0.45) },
   name: {
     color: tide.text,

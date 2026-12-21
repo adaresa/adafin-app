@@ -10,16 +10,10 @@ import {
 import { Endpoints, useSeerr } from "@/features/seerr/useSeerr";
 
 export type SeerrTitlesSource =
-  | {
-      kind: "genre";
-      type: DiscoverSliderType;
-      id: string;
-      /** The whole query (genre, order, limits); else the genre alone. */
-      params?: Record<string, string | number>;
-    }
+  | { kind: "genre"; type: DiscoverSliderType; id: string }
   | { kind: "company"; type: DiscoverSliderType; id: string }
   | {
-      /** One of Discover's rows, `id` its key. */
+      /** Any discover query, `id` naming what it is. */
       kind: "discover";
       type?: undefined;
       id: string;
@@ -40,7 +34,7 @@ const endpointOf = (
         type === DiscoverSliderType.MOVIE_GENRES
           ? Endpoints.DISCOVER_MOVIES
           : Endpoints.DISCOVER_TV,
-      params: source.params ?? { genre: source.id },
+      params: { genre: source.id },
     };
   return {
     endpoint: `${

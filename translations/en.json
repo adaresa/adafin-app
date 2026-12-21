@@ -148,11 +148,15 @@
         "switch_user": "Switch user on this server",
         "current": "current"
       },
-      "categories": {
-        "title": "Categories"
+      "advanced": {
+        "title": "Advanced",
+        "player": "Player & gestures",
+        "streaming": "Streaming & buffering",
+        "app": "App"
       },
       "playback_controls": {
-        "title": "Playback & controls"
+        "title": "Playback",
+        "watching": "Watching"
       },
       "audio_subtitles": {
         "title": "Audio & subtitles"
@@ -162,15 +166,13 @@
         "download_live_activity": "Live Activity",
         "download_live_activity_hint": "Show download progress on the Lock Screen and in the Dynamic Island.",
         "merge_next_up_continue_watching": "Merge Continue watching & Next up",
-        "merge_next_up_continue_watching_hint": "Combine Continue Watching and Next Up into a single home row.",
         "show_upcoming_on_home": "Upcoming episodes on home",
         "use_episode_images_next_up": "Use episode images for Next Up & Continue Watching",
         "use_episode_images_next_up_hint": "Show each episode's own thumbnail in the Next Up and Continue Watching rows instead of the series image.",
         "hide_remote_session_button": "Hide remote session button",
-        "hide_remote_session_button_hint": "Hide the remote-sessions button from the home header.",
+        "hide_remote_session_button_hint": "Hide \"Play on another device\" from the menu of a movie, show or episode.",
         "show_home_backdrop": "Dynamic home backdrop",
         "show_hero_carousel": "Hero carousel",
-        "show_hero_carousel_hint": "Show the large swipeable carousel at the top of the home screen.",
         "show_series_poster_on_episode": "Show series poster on episodes",
         "theme_music": "Theme music",
         "display_size": "Display size",
@@ -217,7 +219,6 @@
         "user_info_title": "User info",
         "user": "User",
         "server": "Server",
-        "token": "Token",
         "app_version": "App version"
       },
       "quick_connect": {
@@ -311,7 +312,7 @@
       "subtitles": {
         "subtitle_title": "Subtitles",
         "language_behavior_title": "Language and behavior",
-        "language_behavior_hint": "Choose preferred audio and subtitle tracks and how selections are remembered.",
+        "language_behavior_hint": "The audio and subtitles a video starts with.",
         "subtitle_appearance_title": "Subtitle appearance",
         "subtitle_appearance_hint": "Customize subtitle font, color, size, position, and background.",
         "subtitle_language": "Subtitle language",
@@ -407,8 +408,8 @@
           "long": "Long",
           "veryLong": "Very long"
         },
-        "segment_skip_settings": "Segment skip settings",
-        "segment_skip_settings_description": "Configure skip behavior for intros, outros, and other segments",
+        "segment_skip_settings": "Skip intros & credits",
+        "segment_skip_settings_description": "Skip intros, credits and recaps by themselves, ask first, or never.",
         "skip_intro": "Skip intro",
         "skip_intro_description": "Action when intro segment is detected",
         "skip_outro": "Skip outro",
@@ -559,7 +560,9 @@
       },
       "quality": {
         "title": "Quality",
-        "description": "Auto measures the connection to the server before a stream and asks for one that fits in it. During playback it steps down when the stream stalls, and back up once the connection allows. The rows under the default quality set how it measures.",
+        "default_hint": "Auto picks the best quality your connection can play.",
+        "auto_title": "Auto quality",
+        "auto_hint": "Auto measures the connection to the server before a stream and asks for one that fits in it. During playback it steps down when the stream stalls, and back up once the connection allows.",
         "share": "Share of the measured speed",
         "remeasure_after": "Measure again after",
         "in_network_min": "Minimum in the server's network",
@@ -742,8 +745,6 @@
     "audio": "Audio",
     "subtitle": "Subtitle",
     "play": "Play",
-    "mark_as_played": "Mark as played",
-    "mark_as_not_played": "Mark as not played",
     "none": "None",
     "track": "Track",
     "original_audio": "Original",
@@ -1563,6 +1564,10 @@
     "close": "Close"
   },
   "adafin": {
+    "player": {
+      "episode_failed": "Couldn't start that episode. Try again.",
+      "change_failed": "Couldn't make that change. Playback continues as before."
+    },
     "about": {
       "title": "About",
       "version": "Version",
@@ -1603,7 +1608,7 @@
       "resume_chapter": "Resume · Chapter {{number}}",
       "start_reading": "Start reading",
       "release_single": "New · Chapter {{number}}",
-      "release_multiple": "{{count}} new · Chapters {{numbers}}",
+      "release_multiple": "{{count}} new · {{chapters}}",
       "chapters": "Chapters",
       "chapter": "Chapter",
       "chapter_number": "Chapter {{number}}",
@@ -1928,6 +1933,12 @@
       "episodes_watched": "{{watched}} of {{count}} episodes watched",
       "page_of": "page {{page}} of {{pages}}",
       "season_picker": "{{season}}, choose a season",
+      "mark_earlier": "Mark earlier episodes as watched",
+      "mark_earlier_title": "Mark earlier episodes as watched?",
+      "mark_earlier_message": "This marks the {{count}} unwatched episodes before {{episode}} as watched.",
+      "mark_earlier_message_one": "This marks the 1 unwatched episode before {{episode}} as watched.",
+      "mark_earlier_failed_title": "Some episodes were not marked",
+      "mark_earlier_failed_message": "The server did not answer. Check the connection and try again.",
       "open_series": "Open {{series}}",
       "newest_first": "Newest first",
       "from_first": "From Ch. 1",
@@ -2009,6 +2020,34 @@
       "movie_genres": "Movie genres",
       "show_genres": "Show genres",
       "manhwa_genres": "Manhwa genres",
+      "studios": "Studios",
+      "networks": "Networks",
+      "filter": {
+        "title": "Filters",
+        "period_title": "Released",
+        "period": {
+          "any": "Any time",
+          "2020": "2020s",
+          "2010": "2010s",
+          "2000": "2000s",
+          "1990": "1990s",
+          "older": "Before 1990"
+        },
+        "language_title": "Language",
+        "language": {
+          "any": "Any language",
+          "en": "English",
+          "ko": "Korean",
+          "ja": "Japanese",
+          "zh": "Chinese",
+          "es": "Spanish",
+          "fr": "French",
+          "de": "German",
+          "et": "Estonian"
+        },
+        "empty": "Nothing matches these filters",
+        "clear": "Clear filters"
+      },
       "genre_sort": {
         "popular": "Popular",
         "top_rated": "Top rated",
@@ -2016,7 +2055,6 @@
         "updated": "Updated"
       },
       "genre_empty": "Nothing here yet",
-      "genre_failed": "Couldn't load this genre.",
       "titles_failed": "Couldn't load these titles.",
       "recent": "Recent",
       "clear": "Clear",
@@ -2051,6 +2089,13 @@
       "request_hint": "Films and shows arrive in your library when they're ready to watch.",
       "request_refused": "Your server refused the request: {{reason}}",
       "request_failed": "The request didn't go through. Try again.",
+      "cancel_request": "Cancel request",
+      "cancelling_request": "Cancelling…",
+      "cancel_request_title": "Cancel your request?",
+      "cancel_request_message": "Your request for {{title}} is taken back. You can ask for it again later.",
+      "cancel_request_keep": "Keep request",
+      "cancel_refused": "Your server kept the request: {{reason}}",
+      "cancel_failed": "Couldn't cancel the request. Try again.",
       "cannot_request": "Your account can't request this title.",
       "open_in_library": "Open in library",
       "more_details": "More details",

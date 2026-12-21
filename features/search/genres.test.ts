@@ -1,43 +1,11 @@
 import { DiscoverSliderType, MediaType } from "@/features/seerr/types";
 import {
+  companyMediaOf,
   genreMediaOf,
-  genreQuery,
   genreTileImageSize,
+  searchCompanyHref,
   searchGenreHref,
-  TOP_RATED_MIN_VOTES,
 } from "./genres";
-
-const now = new Date("2026-12-21T19:00:00Z");
-
-describe("genreQuery", () => {
-  test("Popular asks by popularity", () => {
-    expect(genreQuery(MediaType.MOVIE, "27", "popular", now)).toEqual({
-      genre: "27",
-      sortBy: "popularity.desc",
-    });
-  });
-
-  test("Top rated leaves out titles with too few votes", () => {
-    expect(genreQuery(MediaType.TV, "18", "top_rated", now)).toEqual({
-      genre: "18",
-      sortBy: "vote_average.desc",
-      voteCountGte: TOP_RATED_MIN_VOTES,
-    });
-  });
-
-  test("Newest stops at today, by release for films and first air for shows", () => {
-    expect(genreQuery(MediaType.MOVIE, "27", "newest", now)).toEqual({
-      genre: "27",
-      sortBy: "primary_release_date.desc",
-      primaryReleaseDateLte: "2026-12-21",
-    });
-    expect(genreQuery(MediaType.TV, "16", "newest", now)).toEqual({
-      genre: "16",
-      sortBy: "first_air_date.desc",
-      firstAirDateLte: "2026-12-21",
-    });
-  });
-});
 
 describe("the genre route", () => {
   test("carries the medium as upstream's slider type, and reads it back", () => {
@@ -60,4 +28,18 @@ describe("the genre route", () => {
 test("a tile's artwork is the genre's duotone, black for one Seerr has no colour for", () => {
   expect(genreTileImageSize(27)).toMatch(/^w780_filter\(duotone,\w+,\w+\)$/);
   expect(genreTileImageSize(123456)).toBe(genreTileImageSize(0));
+});
+
+test("a company route tells studios' films from networks' shows", () => {
+  const company = { id: 213, name: "Netflix", image: "/logo.png" };
+  const network = searchCompanyHref(MediaType.TV, company);
+  expect(network.params).toEqual({
+    companyId: "213",
+    name: "Netflix",
+    image: "/logo.png",
+    type: String(DiscoverSliderType.NETWORKS),
+  });
+  expect(companyMediaOf(network.params.type)).toBe(MediaType.TV);
+  const studio = searchCompanyHref(MediaType.MOVIE, company);
+  expect(companyMediaOf(studio.params.type)).toBe(MediaType.MOVIE);
 });

@@ -25,6 +25,14 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
   "settings/segment-skip/page": {
     key: "home.settings.other.segment_skip_settings",
   },
+  "settings/advanced/page": { key: "home.settings.advanced.title" },
+  "settings/advanced/player/page": { key: "home.settings.advanced.player" },
+  "settings/advanced/streaming/page": {
+    key: "home.settings.advanced.streaming",
+  },
+  "settings/advanced/audio-subtitles/page": {
+    key: "home.settings.audio_subtitles.title",
+  },
   "settings/appearance/page": { key: "home.settings.appearance.title" },
   "settings/appearance/hide-libraries/page": {
     key: "home.settings.other.hide_libraries",

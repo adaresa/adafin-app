@@ -178,6 +178,7 @@ function ShowDetail({
   const { seasons, season, select, episodes, state, refetch } =
     useSeasonEpisodes(item, {
       isOffline: offline,
+      allEpisodes,
       wantedSeason: requestedSeason ?? target?.ParentIndexNumber ?? undefined,
       // Waits for Next Up too, so the page opens on the season Play is in.
       ready:
@@ -400,6 +401,7 @@ function ShowDetail({
               {index > 0 ? <UnitSeparator /> : null}
               <EpisodeRow
                 episode={episode}
+                allEpisodes={allEpisodes}
                 unavailable={availabilityLabel(episode)}
                 offline={offline}
               />

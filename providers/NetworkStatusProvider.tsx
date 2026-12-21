@@ -10,11 +10,18 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  SERVER_CHECK_CONFIRM_MS,
+  SERVER_RECHECK_MAX_MS,
+  SERVER_RECHECK_MIN_MS,
+} from "@/constants/Network";
+import { useAppActive } from "@/hooks/useAppActive";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import {
   customHeadersVersionAtom,
   getJellyfinHeaders,
 } from "@/utils/customHeaders";
+import { onAppForeground } from "@/utils/onAppForeground";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
 
 interface NetworkStatusContextType {
@@ -55,13 +62,37 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const wasServerConnected = useRef<boolean | null>(null);
 
+  const appActive = useAppActive();
+  const serverConnectedRef = useRef(serverConnected);
+  serverConnectedRef.current = serverConnected;
+  // Moves on when the device goes offline or the server changes: a check still
+  // out then says nothing about now.
+  const epochRef = useRef(0);
+  const lastCheckRef = useRef(0);
+
+  const basePath = api?.basePath;
   const validateConnection = useCallback(async () => {
-    if (!api?.basePath) return false;
-    const reachable = await checkApiReachable(api.basePath);
-    setServerConnected(reachable);
+    if (!basePath) return false;
+    const epoch = epochRef.current;
+    const check = ++lastCheckRef.current;
+    // Any answer proves the server is there; only the newest check may say it is not.
+    const outdated = () =>
+      epoch !== epochRef.current || check !== lastCheckRef.current;
+
+    let reachable = await checkApiReachable(basePath);
+    if (!reachable && serverConnectedRef.current && !outdated()) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, SERVER_CHECK_CONFIRM_MS),
+      );
+      if (outdated()) return false;
+      reachable = await checkApiReachable(basePath);
+    }
+    if (reachable ? epoch === epochRef.current : !outdated()) {
+      setServerConnected(reachable);
+    }
     return reachable;
     // customHeadersVersion: re-probe with the headers the user just saved.
-  }, [api?.basePath, customHeadersVersion]);
+  }, [basePath, customHeadersVersion]);
 
   const retryCheck = useCallback(async () => {
     setLoading(true);
@@ -75,12 +106,47 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
       if (state.isConnected) {
         await validateConnection();
       } else {
+        epochRef.current++;
         setServerConnected(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      epochRef.current++;
+      unsubscribe();
+    };
   }, [validateConnection]);
+
+  // NetInfo reports only the device's own connection, so a server that comes
+  // back, or a check lost on a weak one, would leave the app offline until a retry.
+  const recheck = isConnected && serverConnected === false && appActive;
+  useEffect(() => {
+    if (!recheck) return;
+    let stopped = false;
+    let wait = SERVER_RECHECK_MIN_MS;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        await validateConnection();
+        if (stopped) return;
+        wait = Math.min(wait * 2, SERVER_RECHECK_MAX_MS);
+        schedule();
+      }, wait);
+    };
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [recheck, validateConnection]);
+
+  useEffect(
+    () =>
+      onAppForeground(() => {
+        if (serverConnectedRef.current === false) void validateConnection();
+      }),
+    [validateConnection],
+  );
 
   useEffect(() => {
     if (serverConnected && wasServerConnected.current === false) {

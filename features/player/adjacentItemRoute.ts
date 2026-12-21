@@ -2,16 +2,11 @@ import type {
   BaseItemDto,
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import {
-  type DownloadedTrackIndexes,
-  recordedTracks,
-} from "@/features/downloads/recordedTracks";
+import type { DownloadedTrackIndexes } from "@/features/downloads/recordedTracks";
+import { adjacentTracks } from "@/features/player/adjacentTracks";
 import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
 import type { Settings } from "@/utils/atoms/settings";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
+import { getAdjacentStartTicks } from "@/utils/jellyfin/getDefaultPlaySettings";
 
 interface AdjacentItemInput {
   item: BaseItemDto;
@@ -51,31 +46,14 @@ export const adjacentItemRoute = ({
     downloaded: playing.downloaded,
   });
 
-  // Offline the next episode's file can be another version than the server's first.
-  const {
-    mediaSource,
-    audioIndex: defaultAudioIndex,
-    subtitleIndex: defaultSubtitleIndex,
-    carried,
-  } = getDefaultPlaySettings(
-    nextDownload?.mediaSource
-      ? { ...item, MediaSources: [nextDownload.mediaSource] }
-      : item,
+  const { mediaSource, audioIndex, subtitleIndex } = adjacentTracks({
+    item,
     settings,
-    {
-      indexes: previousIndexes,
-      source: playing.mediaSource ?? undefined,
-      offline,
-    },
-  );
-  // What does not carry over is what the download recorded.
-  const recorded = recordedTracks(nextDownload?.userData);
-  const audioIndex =
-    recorded && !carried?.audio ? recorded.audioStreamIndex : defaultAudioIndex;
-  const subtitleIndex =
-    recorded && !carried?.subtitle
-      ? recorded.subtitleStreamIndex
-      : defaultSubtitleIndex;
+    previous: previousIndexes,
+    playing: playing.mediaSource,
+    offline,
+    nextDownload,
+  });
 
   return {
     ...(offline && { offline: "true" }),

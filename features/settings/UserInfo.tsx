@@ -27,10 +27,6 @@ export const UserInfo: React.FC<Props> = ({ ...props }) => {
           value={api?.basePath}
         />
         <ListItem
-          title={t("home.settings.user_info.token")}
-          value={api?.accessToken}
-        />
-        <ListItem
           title={t("home.settings.user_info.app_version")}
           value={version}
         />

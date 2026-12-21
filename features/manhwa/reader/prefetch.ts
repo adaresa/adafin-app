@@ -3,12 +3,13 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { Image as ExpoImage } from "expo-image";
 import { useEffect } from "react";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
+import { stripPlaceIn } from "@/features/manhwa/progress/stripPlaces";
 import type { Limiter } from "@/features/manhwa/session/limiter";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
 import type { ManhwaTransport } from "@/features/manhwa/session/transport";
 import { perfRequest } from "@/utils/perf/trace";
 import type { FetchToCache } from "./pageLoader";
-import { positionOfPage } from "./pages";
+import { positionOfPage, type ReaderPage } from "./pages";
 import { type ChapterPagesContext, chapterPagesQuery } from "./queries";
 
 /** Disk only: a prefetched page is not decoded until it is drawn. */
@@ -41,6 +42,7 @@ export const prefetchChapterStart = async ({
   context,
   bookId,
   page = 1,
+  leftAt,
   fetchToCache,
   limiter = manhwaLimiter,
   signal,
@@ -49,6 +51,8 @@ export const prefetchChapterStart = async ({
   context: ChapterPagesContext;
   bookId: string;
   page?: number;
+  /** The tile the reader will open at, when this device knows it. */
+  leftAt?: (pages: readonly ReaderPage[]) => number | undefined;
   fetchToCache: FetchToCache;
   limiter?: Limiter;
   signal?: AbortSignal;
@@ -59,7 +63,8 @@ export const prefetchChapterStart = async ({
   if (signal?.aborted || !pages || pages.length === 0 || !context.source) {
     return;
   }
-  const entry = pages[positionOfPage(pages, Math.max(page, 1)) - 1];
+  const position = leftAt?.(pages) ?? positionOfPage(pages, Math.max(page, 1));
+  const entry = pages[position - 1];
   const { source } = context;
   await limiter
     .run(() => fetchToCache(source.pageUrl(bookId, entry)), {
@@ -89,6 +94,8 @@ export const usePrefetchChapterStart = (
         context: { session, source, server, userId },
         bookId,
         page,
+        leftAt: (pages) =>
+          stripPlaceIn({ serverKey: server, userId }, bookId, pages)?.position,
         fetchToCache: pageToDiskCache(session),
         signal: controller.signal,
       });

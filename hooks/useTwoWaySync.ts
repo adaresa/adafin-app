@@ -2,6 +2,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { getLibraryApi, getUserDataApi } from "@jellyfin/sdk/lib/utils/api";
 import { AxiosError } from "axios";
 import { useAtomValue } from "jotai";
+import chunk from "lodash/chunk";
+import { DOWNLOAD_STATE_PULL_CHUNK } from "@/constants/Downloads";
 import { useDownload } from "@/providers/DownloadProvider";
 import { writeErrorLog } from "@/utils/log";
 import { isQueuedSave } from "@/utils/offlineProgressQueue";
@@ -61,7 +63,15 @@ export const useTwoWaySync = () => {
     const fetched = await fetchRemoteItem();
     if (fetched === "missing") return "missing";
     if (!fetched) return "failed";
-    const remoteItem = fetched;
+    return reconcile(itemId, fetched, stamp);
+  };
+
+  const reconcile = async (
+    itemId: string,
+    remoteItem: BaseItemDto,
+    stamp?: string,
+  ): Promise<PlaybackSyncResult> => {
+    if (!api || !user) return "failed";
     // A save can land while the fetch is out: use the record as it is now.
     const currentItem = getDownloadedItemById(itemId);
     if (!currentItem) return "unchanged";
@@ -125,5 +135,44 @@ export const useTwoWaySync = () => {
     return "unchanged";
   };
 
-  return { syncPlaybackStateDetailed };
+  /**
+   * Takes the server's newer state for these downloads and sends none. One
+   * request for many: one each, a launch with fifty downloads sent fifty.
+   */
+  const pullPlaybackStates = async (
+    itemIds: readonly string[],
+  ): Promise<PlaybackSyncResult[]> => {
+    if (!api || !user || !isConnected) return itemIds.map(() => "failed");
+
+    const results = await Promise.all(
+      chunk(itemIds, DOWNLOAD_STATE_PULL_CHUNK).map(
+        async (ids): Promise<PlaybackSyncResult[]> => {
+          try {
+            const { data } = await getLibraryApi(api).getItems({
+              ids,
+              userId: user.Id,
+              enableUserData: true,
+              enableImages: false,
+              enableTotalRecordCount: false,
+            });
+            const remote = new Map(
+              (data.Items ?? []).map((item) => [item.Id, item]),
+            );
+            return await Promise.all(
+              ids.map((id) => {
+                const item = remote.get(id);
+                return item ? reconcile(id, item) : ("missing" as const);
+              }),
+            );
+          } catch (error) {
+            writeErrorLog("Fetching downloads' playback state failed", error);
+            return ids.map(() => "failed" as const);
+          }
+        },
+      ),
+    );
+    return results.flat();
+  };
+
+  return { syncPlaybackStateDetailed, pullPlaybackStates };
 };

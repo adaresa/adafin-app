@@ -39,6 +39,7 @@ import { buildProgressInfo, reportProgress } from "./reports";
 import {
   type NativePlayerCore,
   type NativeSession,
+  noticeFailure,
   rememberSeriesSelection,
 } from "./session";
 import {
@@ -195,7 +196,10 @@ const onEpisodeSelected = async (
       .catch(() => null);
     target = res?.data;
   }
-  if (!target) return;
+  if (!target) {
+    noticeFailure(core, session, "adafin.player.episode_failed");
+    return;
+  }
   resetStillWatchingSession();
   await playAdjacentItem(core, session, target);
 };
@@ -430,6 +434,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
           if (replaced || sessionRef.current !== session) return;
           session.adaptive = adaptive;
           adaptive?.swapFailed(Date.now());
+          noticeFailure(core, session, "adafin.player.change_failed");
         });
     }),
 

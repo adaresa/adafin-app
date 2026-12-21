@@ -1,5 +1,6 @@
 import { MediaType } from "@/features/seerr/types";
 import { Endpoints } from "@/features/seerr/useSeerr";
+import type { GenreMedia } from "./genres";
 
 export type DiscoverRowKey =
   | "trending"
@@ -15,7 +16,7 @@ export const today = () => new Date().toISOString().split("T")[0];
 export const DISCOVER_ROWS: {
   key: DiscoverRowKey;
   /** What the row holds, for the scope chips; trending mixes both. */
-  media?: MediaType;
+  media?: GenreMedia;
   endpoint: string;
   params?: (day: string) => Record<string, string>;
 }[] = [

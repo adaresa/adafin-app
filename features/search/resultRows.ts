@@ -2,6 +2,7 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
 import type { TideIconName } from "@/design/components/TideIcon";
+import { MediaType } from "@/features/seerr/types";
 import type { CardModel } from "@/utils/media/cardModel";
 import { mediaLabel } from "@/utils/media/format";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
@@ -99,11 +100,19 @@ export const DISCOVER_TITLES: Record<DiscoverRowKey, (t: TFunction) => string> =
     upcoming_tv: (t) => t("search.upcoming_tv"),
   };
 
-/** Seerr's titles as poster cards, each with its request status in place of the year. */
+/** Out of ten; a title nobody has rated has none. */
+const ratingOf = (title: SeerrTitle): string | undefined =>
+  title.voteAverage ? `★ ${title.voteAverage.toFixed(1)}` : undefined;
+
+/**
+ * Seerr's titles as poster cards: under each its request status, or the year
+ * and rating (the kind and rating where films and shows are `mixed`).
+ */
 export const seerrShelfCards = (
   titles: SeerrTitle[],
   t: TFunction,
   api: Parameters<typeof fromSeerr>[1]["api"],
+  mixed = false,
 ) => {
   const byKey = new Map<string, SeerrTitle>();
   const cards = titles.map((entry) => {
@@ -113,7 +122,19 @@ export const seerrShelfCards = (
       t,
       api,
       subtitle:
-        state === "none" ? undefined : t(`adafin.search.status.${state}`),
+        state === "none"
+          ? [
+              mixed
+                ? mediaLabel(
+                    t,
+                    entry.mediaType === MediaType.MOVIE ? "movie" : "show",
+                  )
+                : seerrYear(entry),
+              ratingOf(entry),
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          : t(`adafin.search.status.${state}`),
     });
   });
   return { cards, byKey };

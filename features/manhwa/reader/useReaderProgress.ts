@@ -11,6 +11,10 @@ import {
   flushProgress,
   recordProgress,
 } from "@/features/manhwa/progress/progressSync";
+import {
+  forgetStripPlace,
+  rememberStripPlace,
+} from "@/features/manhwa/progress/stripPlaces";
 import { type ReaderPage, recordedPage, sourcePageCount } from "./pages";
 
 interface Options {
@@ -93,12 +97,14 @@ export const useReaderProgress = ({
     const pagesCount = sourcePageCount(pages);
     const before = s.recorded;
     s.recorded = s.current;
+    const now = Date.now();
+    const modified = new Date(now).toISOString();
+    if (s.current >= pages.length) forgetStripPlace(scope, bookId);
+    else rememberStripPlace(scope, bookId, pages, s.current, modified);
     // Another tile of the page last recorded: the place has not moved.
     if (read < 1 || recordedPage(pages, before) === read) return;
     s.wrote = true;
     s.finished = read >= pagesCount;
-    const now = Date.now();
-    const modified = new Date(now).toISOString();
     // Kept after the queue sends it: the library can lag behind.
     if (seriesId) {
       knownPlaces.remember({

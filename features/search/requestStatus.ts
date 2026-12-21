@@ -70,6 +70,25 @@ export const titleRequestState = (
   return "none";
 };
 
+/**
+ * The user's own requests for a title that can still be taken back: Seerr lets
+ * its requester delete one only while it waits for approval. `only` narrows
+ * them to the request the sheet was opened on.
+ */
+export const cancellableRequests = (
+  media: MediaInfo | undefined,
+  userId: number | undefined,
+  only?: number,
+): MediaRequest[] =>
+  userId === undefined
+    ? []
+    : (media?.requests ?? []).filter(
+        (request) =>
+          request.status === MediaRequestStatus.PENDING &&
+          request.requestedBy?.id === userId &&
+          (only === undefined || request.id === only),
+      );
+
 // A declined or failed request says so whatever the library holds.
 export const requestRowState = (request: MediaRequest): RequestState => {
   if (request.status === MediaRequestStatus.DECLINED) return "declined";

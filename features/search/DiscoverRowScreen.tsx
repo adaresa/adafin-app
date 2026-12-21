@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DISCOVER_ROWS, today } from "./discoverRows";
 import type { SeerrTitle } from "./model";
 import { DISCOVER_TITLES } from "./resultRows";
+import { SeerrBrowse } from "./SeerrBrowse";
 import { SeerrTitleGrid } from "./SeerrTitleGrid";
 
 /** All of one Discover row: Trending, or popular and upcoming films or shows. */
@@ -19,9 +20,13 @@ export function DiscoverRowScreen() {
     (title: SeerrTitle) => !media || title.mediaType === media,
     [media],
   );
+  const name = DISCOVER_TITLES[row.key](t);
+  // Popular is every film or show: it takes the orders and filters.
+  if (row.media && !row.params)
+    return <SeerrBrowse name={name} media={row.media} scope={{}} />;
   return (
     <SeerrTitleGrid
-      name={DISCOVER_TITLES[row.key](t)}
+      name={name}
       source={{
         kind: "discover",
         id: row.key,
@@ -29,6 +34,7 @@ export function DiscoverRowScreen() {
         params: row.params?.(day) ?? {},
       }}
       keep={keep}
+      keepOne={Boolean(media)}
       failedText={t("adafin.search.titles_failed")}
     />
   );

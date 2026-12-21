@@ -13,12 +13,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
-import { EmptyState } from "@/design/components/EmptyState";
+import {
+  EmptyState,
+  type EmptyStateProps,
+} from "@/design/components/EmptyState";
 import { Entrance, useFirstLoad } from "@/design/components/Entrance";
 import { PosterCard } from "@/design/components/PosterCard";
 import { useTideHaptic } from "@/design/haptics";
 import { entrance } from "@/design/motion";
-import { layout, radii } from "@/design/space";
+import { hairline, layout, radii } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
@@ -39,6 +42,8 @@ export interface TitleGridProps {
   failedText?: string;
   refreshing: boolean;
   onRefresh: () => void;
+  /** Instead of "Nothing here yet". */
+  empty?: Pick<EmptyStateProps, "title" | "action">;
   loadingMore?: boolean;
   onEndReached?: () => void;
   /** The page's request sheet. */
@@ -55,6 +60,7 @@ export function TitleGrid({
   failedText,
   refreshing,
   onRefresh,
+  empty,
   loadingMore,
   onEndReached,
   children,
@@ -100,7 +106,9 @@ export function TitleGrid({
               action={{ label: t("adafin.search.retry"), onPress: onRefresh }}
             />
           ) : (
-            <EmptyState title={t("adafin.search.genre_empty")} />
+            <EmptyState
+              {...(empty ?? { title: t("adafin.search.genre_empty") })}
+            />
           )
         }
         ListFooterComponent={
@@ -139,11 +147,14 @@ export function SortChips<T extends string>({
   selected,
   label,
   onSelect,
+  children,
 }: {
   sorts: readonly T[];
   selected: T;
   label: (sort: T) => string;
   onSelect: (sort: T) => void;
+  /** More chips after the orders. */
+  children?: ReactNode;
 }) {
   const selectHaptic = useTideHaptic("select");
   return (
@@ -163,6 +174,8 @@ export function SortChips<T extends string>({
           }}
         />
       ))}
+      {children ? <View style={styles.divider} /> : null}
+      {children}
     </ScrollView>
   );
 }
@@ -197,6 +210,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenMargin,
     paddingTop: 8,
     paddingBottom: 16,
+  },
+  divider: {
+    width: hairline.width,
+    marginVertical: 6,
+    marginHorizontal: 2,
+    backgroundColor: hairline.color,
   },
   row: { gap: layout.cardGap, paddingHorizontal: layout.screenMargin },
   rowGap: { height: 18 },

@@ -24,17 +24,10 @@ jest.mock("@/features/settings/AppLanguageSelector", () => ({
 jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
-jest.mock("@/features/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
-jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 // The Notifications row asks the server's plugin first: here no plugin
 // answers, as on a server whose plugin does not serve the routes.
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),
-}));
-jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ available: false }),
 }));
 
 describe("Settings, Log in on TV", () => {

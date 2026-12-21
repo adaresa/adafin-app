@@ -3,6 +3,7 @@
 export const ACCOUNT_HREF = "/account" as const;
 export const SETTINGS_HREF = "/settings" as const;
 export const SESSIONS_HREF = "/sessions" as const;
+export const ADVANCED_SETTINGS_HREF = "/settings/advanced/page" as const;
 export const ABOUT_HREF = "/settings/about/page" as const;
 export const DOWNLOAD_SETTINGS_HREF = "/download-settings" as const;
 export const SWITCH_ACCOUNT_HREF = "/switch-account" as const;
