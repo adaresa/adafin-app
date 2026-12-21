@@ -26,7 +26,11 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
     isOffline,
     downloadsKeyPart(isOffline, refreshKey),
   ];
-  const { data: item } = useQuery({
+  const {
+    data: item,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: seriesKey,
     queryFn: async () => {
       if (isOffline) {
@@ -81,5 +85,12 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
     enabled: isOffline || (!!api && !!user?.Id),
   });
 
-  return { item, allEpisodes, isLoading };
+  return {
+    item,
+    allEpisodes,
+    isLoading,
+    /** The show itself could not be loaded, and nothing is cached to show. */
+    failed: isError && !item,
+    retry: () => void refetch(),
+  };
 }

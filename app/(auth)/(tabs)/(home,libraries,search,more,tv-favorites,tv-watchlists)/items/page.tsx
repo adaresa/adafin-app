@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
+import { DetailLoadFailed } from "@/features/detail/DetailLoadFailed";
 import { DetailItemContent } from "@/features/detail/video/DetailItemContent";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
@@ -29,7 +30,9 @@ const Page: React.FC = () => {
   const {
     data: item,
     isError,
+    isFetching,
     isLoading,
+    refetch,
   } = useItemQuery(id, isOffline, undefined, [
     ItemFields.MediaSources,
     ItemFields.MediaSourceCount,
@@ -56,12 +59,19 @@ const Page: React.FC = () => {
     }
   }, [item, opacity]);
 
-  if (isError)
+  // An answer without the item: it was deleted, or this user may not see it.
+  const gone = !isOffline && item === null && !isFetching;
+  // A failed refetch keeps the page it already drew.
+  if (!item && (isError || gone)) {
+    if (!Platform.isTV) {
+      return <DetailLoadFailed onRetry={() => void refetch()} />;
+    }
     return (
       <View className='flex flex-col items-center justify-center h-screen w-screen'>
         <Text>{t("item_card.could_not_load_item")}</Text>
       </View>
     );
+  }
 
   return (
     <OfflineModeProvider isOffline={isOffline}>

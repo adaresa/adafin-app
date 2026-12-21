@@ -19,6 +19,7 @@ import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { usePlayButtonPress } from "@/components/PlayButton";
 import { Ratings } from "@/components/Ratings";
 import { SimilarItems } from "@/components/SimilarItems";
+import { Button } from "@/design/components/Button";
 import { TideText } from "@/design/components/TideText";
 import { UnitSeparator } from "@/design/components/UnitRow";
 import { aspect, layout, sizes } from "@/design/space";
@@ -39,10 +40,12 @@ import { seasonLabel } from "@/utils/seasonLabel";
 import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
+import { DetailLoadFailed } from "../DetailLoadFailed";
 import { DetailOverview } from "../DetailOverview";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
+import { useDetailRefresh } from "../useDetailRefresh";
 import { EpisodeRow } from "./EpisodeRow";
 import { heroImages } from "./images";
 import {
@@ -72,7 +75,10 @@ export function ShowDetailScreen() {
     offline?: string;
   }>();
   const isOffline = offlineParam === "true";
-  const { item, allEpisodes } = useSeriesQueries(seriesId, isOffline);
+  const { item, allEpisodes, failed, retry } = useSeriesQueries(
+    seriesId,
+    isOffline,
+  );
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
@@ -93,6 +99,8 @@ export function ShowDetailScreen() {
           requestedSeason={requested}
           offline={isOffline}
         />
+      ) : failed ? (
+        <DetailLoadFailed onRetry={retry} />
       ) : (
         <View style={styles.loading}>
           <Loader />
@@ -167,14 +175,15 @@ function ShowDetail({
     () => showPlayTarget(allEpisodes ?? [], nextUpId, getSeriesPlaybackTarget),
     [allEpisodes, nextUpId],
   );
-  const { seasons, season, select, episodes, state } = useSeasonEpisodes(item, {
-    isOffline: offline,
-    wantedSeason: requestedSeason ?? target?.ParentIndexNumber ?? undefined,
-    // Waits for Next Up too, so the page opens on the season Play is in.
-    ready:
-      requestedSeason !== undefined ||
-      (allEpisodes !== undefined && (offline || !nextUp.isPending)),
-  });
+  const { seasons, season, select, episodes, state, refetch } =
+    useSeasonEpisodes(item, {
+      isOffline: offline,
+      wantedSeason: requestedSeason ?? target?.ParentIndexNumber ?? undefined,
+      // Waits for Next Up too, so the page opens on the season Play is in.
+      ready:
+        requestedSeason !== undefined ||
+        (allEpisodes !== undefined && (offline || !nextUp.isPending)),
+    });
 
   // Same resume, downloaded-copy and Chromecast questions as the episode's page.
   const defaults = useDefaultPlaySettings(target ?? null, settings);
@@ -220,6 +229,14 @@ function ShowDetail({
     [offline, allEpisodes, item.Name],
   );
   useDetailHeader(headerRight);
+
+  const refreshControl = useDetailRefresh(
+    ["series", "AllEpisodes", "nextUp", "seasons", "episodes"].map((name) => [
+      name,
+      item.Id,
+    ]),
+    offline,
+  );
 
   const images = heroImages(api, item, offline, windowWidth);
   const primary = target ? playText(t, target, { forSeries: true }) : undefined;
@@ -288,6 +305,7 @@ function ShowDetail({
     <View style={styles.page}>
       <ScrollView
         contentInsetAdjustmentBehavior='never'
+        refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
           paddingLeft: insets.left,
@@ -361,11 +379,20 @@ function ShowDetail({
           <View style={styles.unitsLoading} testID='season-episodes-loading'>
             <Loader />
           </View>
+        ) : state === "failed" && episodeCount === 0 ? (
+          <View style={styles.failed}>
+            <TideText variant='secondary' color='text2'>
+              {t("item_card.episodes_load_failed")}
+            </TideText>
+            <Button
+              variant='secondary'
+              label={t("home.retry")}
+              onPress={refetch}
+            />
+          </View>
         ) : episodeCount === 0 ? (
           <TideText variant='secondary' color='text2' style={styles.empty}>
-            {state === "failed"
-              ? t("item_card.episodes_load_failed")
-              : t("item_card.no_episodes_for_this_season")}
+            {t("item_card.no_episodes_for_this_season")}
           </TideText>
         ) : (
           episodes?.map((episode, index) => (
@@ -403,5 +430,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   empty: { paddingHorizontal: layout.screenMargin, paddingVertical: 12 },
+  failed: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: layout.screenMargin,
+    paddingVertical: 12,
+  },
   extras: { paddingTop: layout.sectionGapAbove },
 });
