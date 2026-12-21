@@ -1,7 +1,9 @@
 import type { Href } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { episodeShort } from "@/features/detail/video/presentation";
 import { useActionSheet } from "@/hooks/useActionSheet";
+import { useMarkItemsPlayed } from "@/hooks/useMarkAsPlayed";
 import { titleHref } from "./cards";
 import type { HomeEntry } from "./feed";
 import { useContinueHides } from "./useContinueHides";
@@ -18,6 +20,11 @@ export const useContinueMenu = ({
   const { t } = useTranslation();
   const { showActionSheetWithOptions } = useActionSheet();
   const { hide } = useContinueHides();
+  // A new function each render: read at the tap, so the row's cards don't draw
+  // again with every render of the page.
+  const mark = useMarkItemsPlayed();
+  const markPlayed = useRef(mark);
+  markPlayed.current = mark;
 
   return useCallback(
     (entry: HomeEntry, title: string) => {
@@ -32,18 +39,32 @@ export const useContinueMenu = ({
         row === "continue"
           ? t("adafin.home.remove_from_continue")
           : t("adafin.home.remove_from_continue_reading");
-      const options = [...(href ? [goTo] : []), remove, t("common.cancel")];
-      const removeIndex = href ? 1 : 0;
+      // What the card plays. Names the episode: the sheet's title is the show.
+      const watch =
+        entry.source === "jellyfin" ? (entry.play ?? entry.item) : undefined;
+      const episode =
+        watch?.Type === "Episode" ? episodeShort(t, watch) : undefined;
+
+      const actions: { label: string; run: () => void }[] = [];
+      if (href) actions.push({ label: goTo, run: () => open(href) });
+      if (watch) {
+        actions.push({
+          label: episode
+            ? t("adafin.home.menu_mark_episode_watched", { episode })
+            : t("item_card.mark_played"),
+          run: () => void markPlayed.current([watch], true),
+        });
+      }
+      actions.push({ label: remove, run: () => hide(entry) });
       showActionSheetWithOptions(
         {
           title,
-          options,
-          destructiveButtonIndex: removeIndex,
-          cancelButtonIndex: options.length - 1,
+          options: [...actions.map(({ label }) => label), t("common.cancel")],
+          destructiveButtonIndex: actions.length - 1,
+          cancelButtonIndex: actions.length,
         },
         (index) => {
-          if (href && index === 0) open(href);
-          else if (index === removeIndex) hide(entry);
+          if (index !== undefined) actions[index]?.run();
         },
       );
     },

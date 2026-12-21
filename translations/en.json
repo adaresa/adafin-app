@@ -1873,6 +1873,7 @@
       "menu_go_to_show": "Go to show",
       "menu_go_to_movie": "Go to movie",
       "menu_go_to_series": "Go to series",
+      "menu_mark_episode_watched": "Mark {{episode}} as watched",
       "remove_from_continue": "Remove from Continue",
       "remove_from_continue_reading": "Remove from Continue reading"
     },
