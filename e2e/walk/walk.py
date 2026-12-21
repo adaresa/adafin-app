@@ -91,6 +91,21 @@ def dismiss():
     return point(50, 6) if ios else ["- back"]
 
 
+def close_keyboard():
+    """Maestro hides the iPhone's keyboard by dragging the page, which can press what lies under it."""
+    return ["- pressKey: Enter"] if ios else ["- hideKeyboard:\n    optional: true"]
+
+
+def search_for(text):
+    """The search field: the phone's own on an iPhone, the app's on Android."""
+    return (tap("(?i)films, shows.*", index=0) if ios else tap_id("search-field")) + type_(text)
+
+
+def tap_download():
+    """The glyph, not the word below it: only the glyph takes the tap."""
+    return tap("Download", index=0) if ios else point(14, 49)
+
+
 HOME, WATCH, READ, DOWNLOADS, SEARCH = (tap(name) for name in ("Home", "Watch", "Read", "Downloads", "Search"))
 start = lambda: ["- launchApp"] + pause(5)
 
@@ -102,10 +117,12 @@ def area_signin():
         "- eraseText", *type_(state["server"].removeprefix("http://")),
         *tap_id("login-connect"), *wait("Username", 25), *shot("login"),
         *tap("Username"), *type_(state["user"]), *tap("Password"), *type_("wrong"),
-        "- hideKeyboard:\n    optional: true", *tap("Log in"), *pause(3), *shot("wrong-password"),
+        *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
-        "- hideKeyboard:\n    optional: true", *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
-        *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
+        *close_keyboard(), *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
+        *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
+        # Signed in, or nothing after this is worth walking.
+        "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
     ]
 
 
@@ -156,7 +173,7 @@ def area_read():
 
 def area_downloads():
     return [*start(), *DOWNLOADS, *pause(2), *shot("empty"),
-            *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap("Download", index=0), *pause(3), *shot("film-tapped"),
+            *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(), *pause(3), *shot("film-tapped"),
             *start(), *link(f"manhwa/series/{manhwa('Office Moon')}"), *pause(3), *tap("Download", index=0), *pause(1), *shot("chapters-tapped"),
             *tap("(?i)next.*|download.*", index=0), *pause(2),
             *start(), *DOWNLOADS, *pause(3), *shot("active"), *pause(15), *shot("later"), *tap("Edit"), *pause(1), *shot("edit"), *tap("Done"),
@@ -165,15 +182,15 @@ def area_downloads():
 
 def area_search():
     return [*start(), *SEARCH, *pause(4), *shot("start"), *down(), *shot("start-rows"), *down(3), *shot("start-end"), *up(6),
-            *tap("(?i)films, shows.*|search.*", index=0), *type_("night"), *pause(4), *shot("results"),
-            "- hideKeyboard:\n    optional: true", *down(), *shot("results-lower"),
-            "- eraseText", *type_("zzqx"), *pause(4), *shot("none"),
+            *search_for("night"), *pause(4), *shot("results"),
+            *close_keyboard(), *down(), *shot("results-lower"),
+            *(tap("(?i)night") if ios else tap_id("search-field")), "- eraseText", *type_("zzqx"), *pause(4), *shot("none"),
             *start(), *SEARCH, *link("requests"), *pause(3), *shot("requests")]
 
 
 def area_requests():
-    return [*start(), *SEARCH, *pause(4), *tap("(?i)films, shows.*|search.*", index=0), *type_("severance"), *pause(5),
-            "- hideKeyboard:\n    optional: true", *shot("add"), *tap("(?s).*Severance.*", index=0), *pause(4), *shot("title"),
+    return [*start(), *SEARCH, *pause(4), *search_for("severance"), *pause(5),
+            *close_keyboard(), *shot("add"), *tap("(?s).*Severance.*", index=0), *pause(4), *shot("title"),
             *down(), *shot("title-lower"), *up(2), *tap("(?s)Request.*", index=0), *pause(2), *shot("sheet"),
             *tap("(?s)Request.*", index=0), *pause(3), *shot("sent"),
             *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
@@ -207,18 +224,23 @@ def main():
     maestro = os.environ.get("MAESTRO", str(Path.home() / ".maestro/bin/maestro"))
     for area in only or AREAS:
         area_name, shot_number = area, 0
+        failed = False
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
             print(f"{area}: exit {done.returncode}")
+            failed = done.returncode != 0
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")
+            failed = True
         if os.environ.get("WALK_KEEP"):
             # Each area is there to look at as soon as it is walked.
             subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
         print("::endgroup::", flush=True)
+        if area == "signin" and failed:
+            sys.exit("The walk could not sign in, so it stops here.")
 
 
 main()

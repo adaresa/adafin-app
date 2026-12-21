@@ -20,6 +20,16 @@ jobs:
   ios:
     runs-on: macos-26
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: a
+            areas: signin home watch detail
+          - part: b
+            areas: signin player read downloads search
+          - part: c
+            areas: signin settings
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -78,10 +88,10 @@ jobs:
           xcrun simctl install "$DEVICE" app/*.app
       - name: Walk
         run: |
-          export WALK_KEEP=ios
-          python3 e2e/walk/walk.py ios walk-out
+          export WALK_KEEP=ios-${{ matrix.part }}
+          python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
           xcrun simctl spawn "$DEVICE" log show --last 60m --predicate 'process == "Adafin"' --style compact 2>/dev/null | grep -iE "javascript|error" | tail -2000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch
         if: always()
-        run: bash e2e/walk/keep.sh walk-out "ios"
+        run: bash e2e/walk/keep.sh walk-out "ios-${{ matrix.part }}"

@@ -263,7 +263,7 @@ def seed():
     flows.wait_for("the manhwa library", lambda: len(plugin("/manhwa/library")["series"]) == len(STRIPS) + 1, attempts=60)
     manhwa = {}
     for series in plugin("/manhwa/library")["series"]:
-        chapters = sorted(plugin(f"/manhwa/series/{series['id']}")["chapters"], key=lambda chapter: chapter.get("number") or 0)
+        chapters = sorted(plugin(f"/manhwa/series/{series['id']}")["chapters"], key=lambda chapter: float(chapter.get("number") or 0))
         manhwa[series["title"]] = {"id": series["id"], "chapters": [chapter["id"] for chapter in chapters]}
     flows.log("manhwa: " + ", ".join(f"{title} {len(entry['chapters'])}" for title, entry in manhwa.items()))
     for title, read, page, when in (("Pepper&Carrot", 11, 4, {"hours": 8}), ("The Long Tower", 97, 3, {"days": 1}),
