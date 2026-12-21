@@ -1,7 +1,7 @@
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import { tide } from "@/design/colors";
@@ -33,6 +33,15 @@ import {
   WATCH_WATCHLISTS_HREF,
 } from "./routes";
 import { useConfirmLogOut } from "./useConfirmLogOut";
+
+/**
+ * Space above the sheet's top bar. On iOS the modal is a page sheet that
+ * already starts below the status bar, while the safe area still reports the
+ * screen's top inset: adding it left a gap as tall as the status bar.
+ * Android shows the modal full screen, under the status bar.
+ */
+export const accountTopPadding = (os: string, topInset: number): number =>
+  os === "ios" ? 16 : topInset + 8;
 
 const AVATAR_SIZE = 76;
 const CLOSE_SIZE = 30;
@@ -84,7 +93,12 @@ export function AccountScreen() {
       style={styles.screen}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
     >
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+      <View
+        style={[
+          styles.topBar,
+          { paddingTop: accountTopPadding(Platform.OS, insets.top) },
+        ]}
+      >
         <View style={styles.brand} accessible accessibilityRole='header'>
           <AdafinMark size={20} color={tide.text} />
           <TideText variant='eyebrow' color='text3'>
