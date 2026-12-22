@@ -4,3 +4,5 @@ start 3: light 248
 start 4: light 248
 start 5: light 248
 start 6: light 248
+start 7: light 248
+start 8: light 248
