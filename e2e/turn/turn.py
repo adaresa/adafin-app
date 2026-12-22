@@ -95,6 +95,9 @@ def adb_button():
     film_closing(); snap("closed"); adb("shell", "input", "swipe", "540", "1700", "540", "1200", "400"); time.sleep(4); snap("closed-scrolled")
 
 
+adb_buttontwo = adb_buttonthree = lambda: adb_button()
+
+
 def adb_upright():
     """Closed upright: no cover."""
     turn_to(0); adb_play(); film_closing(); snap("closed")

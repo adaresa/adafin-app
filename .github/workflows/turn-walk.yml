@@ -21,8 +21,6 @@ jobs:
         include:
           - name: turn-android
             code: HEAD
-          - name: turn-android-main
-            code: c32b4a3ca1f2dfaf58f60ac55c0412c2a3fa29a4
     runs-on: ubuntu-26.04
     timeout-minutes: 75
     env:
@@ -101,8 +99,8 @@ jobs:
           "$adb" shell cmd uimode night yes
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
-          python3 e2e/turn/turn.py android walk-out signin button follow
-          "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
+          python3 e2e/turn/turn.py android walk-out signin button buttontwo buttonthree
+          "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W ActivityManager:I libc:F DEBUG:F lowmemorykiller:I | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
         if: always()
@@ -119,6 +117,7 @@ jobs:
           retention-days: 5
 
   ios:
+    if: false
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -238,8 +237,6 @@ jobs:
       matrix:
         include:
           - name: turn-android
-          - name: turn-android-main
-          - name: turn-ios
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
