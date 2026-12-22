@@ -1362,7 +1362,7 @@
     "no_suggestions_message": "What you play shows up here.",
     "no_playlists_message": "Gather the songs you like in one place.",
     "playlist_empty": "No songs yet",
-    "playlist_empty_message": "Add songs from their options.",
+    "playlist_empty_message": "Open a song's menu and choose Add to playlist.",
     "artist_empty": "No music by this artist yet",
     "load_failed": "Couldn't load your music",
     "load_failed_message": "Check the connection and try again.",

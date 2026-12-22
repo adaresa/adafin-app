@@ -119,12 +119,17 @@ export default function PlaylistDetailScreen() {
             eyebrow={t("adafin.search.kind_playlist")}
             title={playlist.Name ?? ""}
             onTitleLayout={onTitleLayout}
-            meta={[
-              t("music.song_count", { count: tracks.length }),
-              totalRuntime(t, tracks),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            // An empty one says so below.
+            meta={
+              tracks.length > 0
+                ? [
+                    t("music.song_count", { count: tracks.length }),
+                    totalRuntime(t, tracks),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : ""
+            }
             uri={imageUrl}
             mosaic={mosaic}
             actions={

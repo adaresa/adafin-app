@@ -15,7 +15,7 @@ import {
 import { tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
-import { hairline, layout, radii, sizes } from "@/design/space";
+import { hairline, layout, radii } from "@/design/space";
 import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 1 },
   remove: {
-    width: sizes.minTarget,
+    width: 48,
     height: 48,
     alignItems: "center",
     justifyContent: "center",

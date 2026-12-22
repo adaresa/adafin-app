@@ -1,13 +1,7 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Extrapolation,
@@ -19,7 +13,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from "@/constants/Music";
+import {
+  MINI_PLAYER_GAP,
+  MINI_PLAYER_HEIGHT,
+  MINI_PLAYER_TAB_BAR_TOP,
+} from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { GlassPanel } from "@/design/components/GlassPanel";
 import {
@@ -33,11 +31,7 @@ import { duration, easing, PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import { useReduceMotion } from "@/design/useReduceMotion";
-import {
-  FLOATING_BAR_BOTTOM_GAP,
-  FLOATING_BAR_HEIGHT,
-  FLOATING_BAR_MARGIN,
-} from "@/features/shell/floatingTabBarLayout";
+import { FLOATING_BAR_MARGIN } from "@/features/shell/floatingTabBarLayout";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
@@ -45,11 +39,6 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { MusicArtwork } from "./MusicArtwork";
 import { artistLine } from "./trackList";
 
-/** The tab bar's top over the window's bottom inset: iOS's own, and the one Android draws. */
-const TAB_BAR_TOP =
-  Platform.OS === "android"
-    ? FLOATING_BAR_BOTTOM_GAP + FLOATING_BAR_HEIGHT
-    : 50;
 const ARTWORK_SIZE = 42;
 const PADDING = 8;
 /** Round the cover's own corner, an even step out. */
@@ -140,7 +129,7 @@ function Bar() {
         entering={reduceMotion ? undefined : FadeInDown.duration(duration.base)}
         style={[
           styles.place,
-          { bottom: insets.bottom + TAB_BAR_TOP + MINI_PLAYER_GAP },
+          { bottom: insets.bottom + MINI_PLAYER_TAB_BAR_TOP + MINI_PLAYER_GAP },
         ]}
       >
         <Animated.View style={pulled}>

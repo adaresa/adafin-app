@@ -23,14 +23,20 @@ export function MusicTabBar({
   const tick = useTideHaptic("select");
   const scroll = useRef<ScrollViewInstance>(null);
   const offsets = useRef(new Map<string, number>());
+  const viewport = useRef(0);
+  const content = useRef(0);
   const focused = state.routes[state.index]?.key;
 
-  // Swiped to, a chip off the edge comes into view.
+  // Chosen or swiped to, a chip off the edge comes into view.
   useEffect(() => {
     const x = offsets.current.get(focused ?? "");
-    if (x !== undefined) {
-      scroll.current?.scrollTo({ x: Math.max(0, x - PEEK), animated: true });
-    }
+    if (x === undefined) return;
+    // Android scrolls to what it is told, also past the end.
+    const end = Math.max(0, content.current - viewport.current);
+    scroll.current?.scrollTo({
+      x: Math.min(end, Math.max(0, x - PEEK)),
+      animated: true,
+    });
   }, [focused]);
 
   return (
@@ -39,6 +45,12 @@ export function MusicTabBar({
         ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.width;
+        }}
+        onContentSizeChange={(width) => {
+          content.current = width;
+        }}
         contentContainerStyle={styles.chips}
         accessibilityRole='tablist'
       >

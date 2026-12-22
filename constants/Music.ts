@@ -1,3 +1,9 @@
+import { Platform } from "react-native";
+import {
+  FLOATING_BAR_BOTTOM_GAP,
+  FLOATING_BAR_HEIGHT,
+} from "@/features/shell/floatingTabBarLayout";
+
 /** `album` falls back to `track` without an album gain; `track` to untouched. */
 export const MUSIC_NORMALIZATION_MODES = ["off", "track", "album"] as const;
 export type MusicNormalizationMode = (typeof MUSIC_NORMALIZATION_MODES)[number];
@@ -34,6 +40,11 @@ export const MUSIC_MOSAIC_TILES = 4;
 export const MINI_PLAYER_HEIGHT = 58;
 /** Between the mini player and the tab bar under it. */
 export const MINI_PLAYER_GAP = 8;
+/** The tab bar's top over the window's bottom inset: iOS's own, and the one Android draws. */
+export const MINI_PLAYER_TAB_BAR_TOP =
+  Platform.OS === "android"
+    ? FLOATING_BAR_BOTTOM_GAP + FLOATING_BAR_HEIGHT
+    : 50;
 
 /** Seconds a screen reader's swipe moves the song. */
 export const MUSIC_SEEK_STEP = 10;
