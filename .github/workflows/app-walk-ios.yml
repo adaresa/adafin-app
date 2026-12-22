@@ -25,9 +25,9 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin sorts account people
+            areas: signin account people
           - part: b
-            areas: signin scrolls13 account13
+            areas: signin account13 people13
           - part: small
             areas: signin account account13
             phone: iPhone-SE-3rd-generation

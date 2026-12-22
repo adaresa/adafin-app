@@ -283,13 +283,18 @@ def area_colour():
             *start(), *link("settings"), *pause(2), *tap("(?i).*quick connect.*", index=0), *pause(2), *shot("quick-connect")]
 
 
+def password_offer():
+    """The iPhone's own "Save Password?" lies over the app's sheet, with a Save of its own."""
+    return tap("Not Now") + pause(2) if ios else []
+
+
 def area_account():
     """Signing in with the account kept behind a PIN."""
     return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
             *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *tap_id("login-connect"), *wait("Username", 25),
             *shot("save-off"), *tap("(?i)save (this )?account.*"), *pause(1), *shot("save-on"),
             # Enter in the password logs in on an iPhone, so the switch comes first.
-            *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]), *close_keyboard(), *submit_login(), *pause(6), *shot("protection"),
+            *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]), *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *shot("protection"),
             *tap("(?s)PIN code.*"), *pause(1), *shot("pin-step"), *tap("Choose another way"), *pause(1), *shot("pin-other-way"),
             *tap("(?s)PIN code.*"), *pause(1), *shot("pin-empty"), *type_("12"), *shot("pin-half"), *type_("34"), *pause(1), *shot("pin-full"),
             *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch"),
@@ -312,7 +317,7 @@ def area_people():
              *tap_id("login-connect"), *wait("Username", 25)]
     for turn, user in enumerate(("alex", "sam", "robin")):
         steps += [*(tap("Add account") + wait("Username", 10) if turn else []), *shot(f"login-{user}"),
-                  *tap("(?i)save (this )?account.*"), *tap("Username"), *type_(user), *tap("Password"), *type_(state["password"]), *shot(f"keyboard-{user}"), *close_keyboard(), *submit_login(), *pause(6), *tap("Save"), *pause(4), *tap_id("intro-done"), *pause(3),
+                  *tap("(?i)save (this )?account.*"), *tap("Username"), *type_(user), *tap("Password"), *type_(state["password"]), *shot(f"keyboard-{user}"), *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *tap("Save"), *pause(4), *tap_id("intro-done"), *pause(3),
                   *start(), *link("settings"), *pause(2), *down(6), *shot(f"settings-end-{user}"),
                   *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4), *shot(f"people-{turn + 1}")]
     return steps
