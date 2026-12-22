@@ -64,7 +64,7 @@ def area_ending():
 
 
 def area_largeplayer():
-    return [*play(EPISODE, 6), *shown(), *shot_now("port"), *panel("Audio & subtitles", "tracks"), *panel("More", "more")]
+    return [*play(EPISODE, 12), *shown(), *shot_now("port"), *panel("Audio & subtitles", "tracks"), *panel("More", "more"), *panel("Episodes", "episodes"), *sideways(), *shot_now("land")]
 
 
 main()
