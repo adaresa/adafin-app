@@ -1,237 +1,263 @@
-import { Ionicons } from "@expo/vector-icons";
-import type {
-  BaseItemDto,
-  ChapterInfo,
-} from "@jellyfin/sdk/lib/generated-client";
-import { type FC, useMemo, useState } from "react";
+import type { ChapterInfo } from "@jellyfin/sdk/lib/generated-client";
+import { type FC, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import { Slider } from "react-native-awesome-slider";
-import { type SharedValue } from "react-native-reanimated";
-import { ChapterList } from "@/components/chapters/ChapterList";
-import { ChapterTicks } from "@/components/chapters/ChapterTicks";
-import { Text } from "@/components/common/Text";
+import { StyleSheet, View } from "react-native";
+import Animated, {
+  type AnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
+import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
+import { layout } from "@/design/space";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import {
   chapterMarkers,
   chapterNameAt,
-  hasChapterMarkers,
+  formatChapterTime,
 } from "@/utils/chapters";
-import { episodeSubtitle } from "@/utils/episodeLabel";
-import { TimeDisplay } from "./TimeDisplay";
-import { TrickplayBubble } from "./TrickplayBubble";
-
-// The slider track's height.
-const TICK_HEIGHT = 10;
+import { PLAYER_CHROME } from "./constants";
+import { type PlayerAction, PlayerActions } from "./PlayerActions";
+import { Scrubber } from "./Scrubber";
+import {
+  ScrubPreview,
+  type TrickplaySheet,
+  type TrickplayTile,
+} from "./ScrubPreview";
 
 interface BottomControlsProps {
-  item: BaseItemDto;
   chapters?: ChapterInfo[] | null;
   durationMs: number;
-  showControls: boolean;
   isSliding: boolean;
+  scrubMs: number;
   currentTime: number;
   remainingTime: number;
-  handleControlsInteraction: () => void;
+  /** False before the first tick, when the times mean nothing yet. */
+  clockStarted: boolean;
+  wide: boolean;
+  actions: PlayerAction[];
 
-  min: SharedValue<number>;
   max: SharedValue<number>;
-  effectiveProgress: SharedValue<number>;
+  progress: SharedValue<number>;
   cacheProgress: SharedValue<number>;
   handleSliderStart: () => void;
   handleSliderComplete: (value: number) => void;
+  handleSliderCancel: () => void;
   handleSliderChange: (value: number) => void;
-  handleTouchStart: () => void;
-  handleTouchEnd: () => void;
   seekTo: (value: number) => void;
 
-  trickPlayUrl: {
-    x: number;
-    y: number;
-    url: string;
-  } | null;
-  trickplayInfo: {
-    aspectRatio?: number;
-    data: {
-      TileWidth?: number;
-      TileHeight?: number;
-    };
-  } | null;
-  time: {
-    hours: number;
-    minutes: number;
-    seconds: number;
-  };
+  onOpenChapters: () => void;
+
+  trickPlayUrl: TrickplayTile | null;
+  trickplayInfo: TrickplaySheet | null;
+
+  /** Everything but the scrubber steps aside while scrubbing. */
+  asideStyle: AnimatedStyle<object>;
 }
 
+const finishTime = (remainingMs: number): string =>
+  new Date(Date.now() + remainingMs).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
 export const BottomControls: FC<BottomControlsProps> = ({
-  item,
   chapters,
   durationMs,
-  showControls,
   isSliding,
+  scrubMs,
   currentTime,
   remainingTime,
-  handleControlsInteraction,
-  min,
+  clockStarted,
+  wide,
+  actions,
   max,
-  effectiveProgress,
+  progress,
   cacheProgress,
   handleSliderStart,
   handleSliderComplete,
+  handleSliderCancel,
   handleSliderChange,
-  handleTouchStart,
-  handleTouchEnd,
   seekTo,
+  onOpenChapters,
   trickPlayUrl,
   trickplayInfo,
-  time,
+  asideStyle,
 }) => {
   const { t } = useTranslation();
   const insets = useControlsSafeAreaInsets();
-  const [chapterListVisible, setChapterListVisible] = useState(false);
+  const tick = useTideHaptic("select");
 
-  const chapterMarkerList = useMemo(
+  const markers = useMemo(
     () => chapterMarkers(chapters, durationMs),
     [chapters, durationMs],
   );
-  const hasChapters = useMemo(
-    () => hasChapterMarkers(chapters, durationMs),
-    [chapters, durationMs],
+  const hasChapters = markers.length > 1;
+  const shownMs = isSliding ? scrubMs : currentTime;
+  const chapterName = useMemo(
+    () => (hasChapters ? chapterNameAt(shownMs, chapters) : null),
+    [hasChapters, shownMs, chapters],
   );
+  const leftMs = isSliding ? durationMs - scrubMs : remainingTime;
 
-  const currentChapterName = useMemo(
-    () => (hasChapters ? chapterNameAt(currentTime, chapters) : null),
-    [hasChapters, currentTime, chapters],
+  // One identity: a new handler rebuilds the scrubber's gesture.
+  const startScrub = useCallback(() => {
+    tick();
+    handleSliderStart();
+  }, [tick, handleSliderStart]);
+
+  // Kept in the layout, so nothing moves when they appear.
+  const timeStyle = [styles.time, !clockStarted && styles.unknown];
+
+  const elapsed = (
+    <TideText
+      variant='secondary'
+      tabular
+      maxFontSizeMultiplier={1.3}
+      style={timeStyle}
+    >
+      {formatChapterTime(shownMs)}
+    </TideText>
   );
-
-  // At the scrubbed position: `time` is {h,m,s} from the dragged value.
-  const scrubChapterName = useMemo(() => {
-    if (!hasChapters) return null;
-    const scrubMs =
-      (time.hours * 3600 + time.minutes * 60 + time.seconds) * 1000;
-    return chapterNameAt(scrubMs, chapters);
-  }, [hasChapters, time.hours, time.minutes, time.seconds, chapters]);
+  // A stream of unknown length has nothing to scrub along.
+  const seekable = durationMs > 0;
+  const remaining = !seekable ? null : (
+    <TideText
+      variant='secondary'
+      tabular
+      maxFontSizeMultiplier={1.3}
+      style={timeStyle}
+    >
+      -{formatChapterTime(leftMs)}
+    </TideText>
+  );
+  const scrubber = !seekable ? null : (
+    <Scrubber
+      progress={progress}
+      cacheProgress={cacheProgress}
+      max={max}
+      markers={markers}
+      positionMs={currentTime}
+      durationMs={durationMs}
+      onStart={startScrub}
+      onChange={handleSliderChange}
+      onComplete={handleSliderComplete}
+      onCancel={handleSliderCancel}
+      onStep={seekTo}
+      preview={
+        isSliding ? (
+          <ScrubPreview
+            positionMs={scrubMs}
+            chapterName={chapterName}
+            tile={trickPlayUrl}
+            sheet={trickplayInfo}
+          />
+        ) : null
+      }
+    />
+  );
 
   return (
     <View
-      style={[
-        {
-          position: "absolute",
-          right: insets.right,
-          left: insets.left,
-          bottom: Math.max(insets.bottom - 17, 0),
-        },
-      ]}
-      className={"flex flex-col px-2"}
-      onTouchStart={handleControlsInteraction}
+      pointerEvents='box-none'
+      style={{
+        paddingLeft: insets.left + layout.screenMargin,
+        paddingRight: insets.right + layout.screenMargin,
+        paddingBottom: insets.bottom + 8,
+      }}
     >
-      <View
-        className='shrink flex flex-col justify-center'
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-        }}
+      <Animated.View
+        pointerEvents={isSliding ? "none" : "box-none"}
+        style={[styles.info, wide && styles.infoWide, asideStyle]}
       >
-        <View
-          className='flex flex-col items-start shrink'
-          pointerEvents={showControls ? "box-none" : "none"}
-        >
-          {item?.Type === "Episode" && (
-            <Text className='opacity-50'>{episodeSubtitle(t, item)}</Text>
-          )}
-          <Text className='font-bold text-xl'>{item?.Name}</Text>
-          {item?.Type === "Movie" && (
-            <Text className='text-xs opacity-50'>{item?.ProductionYear}</Text>
-          )}
-          {item?.Type === "Audio" && (
-            <Text className='text-xs opacity-50'>{item?.Album}</Text>
-          )}
-          {currentChapterName ? (
-            <Text className='text-xs opacity-70 mt-1' numberOfLines={1}>
-              {currentChapterName}
-            </Text>
-          ) : null}
-        </View>
-        <View className='flex flex-row items-end space-x-2 shrink-0 pr-2 pb-1'>
-          {hasChapters && (
-            <Pressable
-              onPress={() => setChapterListVisible(true)}
-              hitSlop={10}
-              // mb centers the bare 24px icon on the taller skip/next buttons
-              className='justify-center ml-4 mb-1'
-              accessibilityRole='button'
-              accessibilityLabel={t("chapters.open")}
-            >
-              <Ionicons name='bookmarks' size={24} color='white' />
-            </Pressable>
-          )}
-        </View>
-      </View>
-      <View
-        className={"flex flex-col-reverse rounded-lg items-center my-2"}
-        pointerEvents={showControls ? "box-none" : "none"}
-      >
-        <View className={"flex flex-col w-full shrink"}>
-          <View
-            style={{
-              height: 10,
-              justifyContent: "center",
-              alignItems: "stretch",
-              // Android clips by default; ticks may overhang the track.
-              overflow: "visible",
-            }}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
+        {hasChapters ? (
+          <PressableScale
+            onPress={onOpenChapters}
+            accessibilityRole='button'
+            accessibilityLabel={t("chapters.open")}
+            accessibilityValue={chapterName ? { text: chapterName } : undefined}
+            style={styles.chapter}
           >
-            <Slider
-              theme={{
-                maximumTrackTintColor: "rgba(255,255,255,0.2)",
-                minimumTrackTintColor: "#fff",
-                cacheTrackTintColor: "rgba(255,255,255,0.3)",
-                bubbleBackgroundColor: "#fff",
-                bubbleTextColor: "#666",
-                heartbeatColor: "#999",
-              }}
-              renderThumb={() => null}
-              cache={cacheProgress}
-              onSlidingStart={handleSliderStart}
-              onSlidingComplete={handleSliderComplete}
-              onValueChange={handleSliderChange}
-              containerStyle={{
-                borderRadius: 100,
-              }}
-              renderBubble={() =>
-                isSliding && (
-                  <TrickplayBubble
-                    trickPlayUrl={trickPlayUrl}
-                    trickplayInfo={trickplayInfo}
-                    time={time}
-                    chapterName={scrubChapterName}
-                  />
-                )
-              }
-              sliderHeight={10}
-              thumbWidth={0}
-              progress={effectiveProgress}
-              minimumValue={min}
-              maximumValue={max}
-            />
-            <ChapterTicks markers={chapterMarkerList} height={TICK_HEIGHT} />
-          </View>
-          <TimeDisplay
-            currentTime={currentTime}
-            remainingTime={remainingTime}
-          />
+            <TideText
+              variant='caption'
+              color='textBody'
+              numberOfLines={1}
+              style={styles.chapterName}
+            >
+              {chapterName ?? t("chapters.title")}
+            </TideText>
+            <TideIcon name='chevronRight' size={12} color={tide.textBody} />
+          </PressableScale>
+        ) : null}
+        <View style={styles.spacer} pointerEvents='none' />
+        {seekable && clockStarted ? (
+          <TideText
+            variant='caption'
+            color='textBody'
+            numberOfLines={1}
+            tabular
+          >
+            {t("player.ends_at", { time: finishTime(remainingTime) })}
+          </TideText>
+        ) : null}
+      </Animated.View>
+
+      {wide ? (
+        <View style={styles.inline}>
+          {elapsed}
+          <View style={styles.grow}>{scrubber}</View>
+          {remaining}
         </View>
-      </View>
-      <ChapterList
-        visible={chapterListVisible}
-        chapters={chapters}
-        currentPositionMs={currentTime}
-        onSeek={seekTo}
-        onClose={() => setChapterListVisible(false)}
-      />
+      ) : (
+        <>
+          {scrubber}
+          <View style={styles.times} pointerEvents='none'>
+            {elapsed}
+            {remaining}
+          </View>
+        </>
+      )}
+
+      <Animated.View
+        pointerEvents={isSliding ? "none" : "box-none"}
+        style={[wide ? styles.actionsWide : styles.actions, asideStyle]}
+      >
+        <PlayerActions actions={actions} wide={wide} />
+      </Animated.View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  info: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 24,
+  },
+  chapter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: PLAYER_CHROME.TARGET,
+    flexShrink: 1,
+    paddingRight: 8,
+  },
+  chapterName: { flexShrink: 1 },
+  spacer: { flexGrow: 1, minWidth: 12 },
+  inline: { flexDirection: "row", alignItems: "center", gap: 14 },
+  grow: { flex: 1 },
+  times: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: -8,
+  },
+  time: { fontWeight: "500" },
+  unknown: { opacity: 0 },
+  actions: { marginTop: 2 },
+  // Low screens: the targets keep their height and share the empty part of it.
+  infoWide: { marginBottom: -12 },
+  actionsWide: { marginTop: -6 },
+});

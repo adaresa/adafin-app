@@ -85,6 +85,8 @@ export const useDirectPlayerMedia = ({
   const [itemStatus, setItemStatus] = useState(LOADING);
   const [stream, setStream] = useState<DirectStream | null>(null);
   const [streamStatus, setStreamStatus] = useState(LOADING);
+  // What went wrong, in words for the viewer, where more is known than that.
+  const [failure, setFailure] = useState<string | null>(null);
   const refetchStreamRef = useRef<(() => Promise<DirectStream | null>) | null>(
     null,
   );
@@ -183,6 +185,12 @@ export const useDirectPlayerMedia = ({
     const fetchStream = async (): Promise<DirectStream | null> => {
       if (isPlaybackStoppedRef.current) return null;
       setStreamStatus(LOADING);
+      setFailure(null);
+      const tellFailure = (key: string) => {
+        // The TV has no error page to put it on.
+        if (Platform.isTV) Alert.alert(t("player.error"), t(key));
+        setFailure(t(key));
+      };
       const fail = (message: string | null) => {
         if (message) writeErrorLog(message, null);
         setStreamStatus(FAILED);
@@ -230,10 +238,7 @@ export const useDirectPlayerMedia = ({
           if (!res) return fail("getStreamUrl returned no stream");
           const { mediaSource, sessionId, url, requiredHttpHeaders } = res;
           if (!sessionId || !mediaSource || !url) {
-            Alert.alert(
-              t("player.error"),
-              t("player.failed_to_get_stream_url"),
-            );
+            tellFailure("player.error_no_stream");
             return fail("Stream response incomplete");
           }
           result = { mediaSource, sessionId, url, requiredHttpHeaders };
@@ -247,11 +252,10 @@ export const useDirectPlayerMedia = ({
         writeErrorLog("Failed to fetch stream", error);
         // A declined stream, or nothing to play (a deep link to a Book or a Season).
         if (isExpectedError(error)) {
-          Alert.alert(
-            t("player.error"),
+          tellFailure(
             item && !isPlayableItem(item)
-              ? t("player.unsupported_item_type")
-              : t("player.failed_to_get_stream_url"),
+              ? "player.unsupported_item_type"
+              : "player.error_no_stream",
           );
         }
         setStreamStatus(FAILED);
@@ -282,6 +286,7 @@ export const useDirectPlayerMedia = ({
     stream,
     setStream,
     streamStatus,
+    failure,
     refetchStreamRef,
     releaseStream,
     bitrateValue,

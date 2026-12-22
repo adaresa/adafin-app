@@ -14,16 +14,26 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  type LayoutChangeEvent,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
+import { tide } from "@/design/colors";
+import { duration } from "@/design/motion";
+import { layout } from "@/design/space";
+import { useReduceMotion } from "@/design/useReduceMotion";
 import { adjacentItemRoute } from "@/features/player/adjacentItemRoute";
 import ContinueWatchingOverlay from "@/features/player/controls/ContinueWatchingOverlay";
 import useRouter from "@/hooks/useAppRouter";
@@ -36,7 +46,6 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
-import { hasChapterMarkers } from "@/utils/chapters";
 import { SEGMENT_SKIP_KEY, useSegments } from "@/utils/segments";
 import {
   decideStillWatchingOnce,
@@ -48,29 +57,35 @@ import {
   releaseStillWatchingDecision,
   resetStillWatchingSession,
 } from "@/utils/stillWatching";
+import AudioSlider from "./AudioSlider";
 import { BottomControls } from "./BottomControls";
-import { CenterControls } from "./CenterControls";
-import { CONTROLS_CONSTANTS } from "./constants";
+import BrightnessSlider from "./BrightnessSlider";
+import { CenterControls, useSlowWait } from "./CenterControls";
+import { CONTROLS_CONSTANTS, PLAYER_CHROME } from "./constants";
 import { usePlayerContext } from "./contexts/PlayerContext";
-import { AndroidSubtitleScaleOverlay } from "./dropdown/DropdownView";
 import { EpisodeList } from "./EpisodeList";
 import { GestureOverlay } from "./GestureOverlay";
-import { HeaderControls } from "./HeaderControls";
-import { useChapterNavigation } from "./hooks/useChapterNavigation";
+import { useAutoHide } from "./hooks/useAutoHide";
 import {
   usePlayerTimeline,
   usePlayingRuntime,
 } from "./hooks/usePlayerTimeline";
+import { useRaisedSubtitles } from "./hooks/useRaisedSubtitles";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoNavigation } from "./hooks/useVideoNavigation";
 import { useVideoSlider } from "./hooks/useVideoSlider";
 import { useVideoTime } from "./hooks/useVideoTime";
+import type { PlayerAction } from "./PlayerActions";
+import { PlayerScrim } from "./PlayerScrim";
+import { PlayerTopBar } from "./PlayerTopBar";
+import { ChaptersPanel } from "./panels/ChaptersPanel";
+import { MorePanel, QualityPanel } from "./panels/MorePanel";
+import { PlayerPanel } from "./panels/PlayerPanel";
+import { TracksPanel } from "./panels/TracksPanel";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
 import { SkipSegmentOverlay } from "./SkipSegmentOverlay";
 import { TechnicalInfoOverlay } from "./TechnicalInfoOverlay";
-import { useControlsTimeout } from "./useControlsTimeout";
 import { PlaybackSpeedScope } from "./utils/playback-speed-settings";
-import { type AspectRatio } from "./VideoScalingModeSelector";
 
 interface Props {
   item: BaseItemDto;
@@ -80,23 +95,20 @@ interface Props {
   progress: SharedValue<number>;
   isBuffering: boolean;
   showControls: boolean;
-  enableTrickplay?: boolean;
   togglePlay: () => void;
-  setShowControls: (shown: boolean) => void;
+  /** `quiet`: nobody asked for it, so no haptic. */
+  setShowControls: (shown: boolean, options?: { quiet?: boolean }) => void;
   mediaSource?: MediaSourceInfo | null;
   seek: (ticks: number) => void;
   startPictureInPicture?: () => Promise<void>;
   play: () => void;
   pause: () => void;
-  aspectRatio?: AspectRatio;
   isZoomedToFill?: boolean;
   onZoomToggle?: () => void;
   api?: Api | null;
   downloadedFiles?: DownloadedItem[];
   playbackSpeed?: number;
   setPlaybackSpeed?: (speed: number, scope: PlaybackSpeedScope) => void;
-  subtitleDelay?: number;
-  onSubtitleDelayChange?: (seconds: number) => void;
   onHoldSpeedStart?: () => void;
   onHoldSpeedEnd?: () => void;
   showTechnicalInfo?: boolean;
@@ -106,12 +118,24 @@ interface Props {
   transcodeReasons?: string[];
 }
 
+type Panel = "episodes" | "tracks" | "chapters" | "more" | "quality";
+
+const PANEL_TITLE: Record<Panel, string> = {
+  episodes: "player.episodes",
+  tracks: "player.audio_and_subtitles",
+  chapters: "chapters.title",
+  more: "player.more",
+  quality: "player.menu.quality",
+};
+
+/** How far the bars move as they come and go. */
+const BAR_TRAVEL = 10;
+
 const CONTROLS_ANIMATION_CONFIG = {
-  duration: 300,
+  duration: PLAYER_CHROME.FADE_MS,
   easing: Easing.out(Easing.quad),
 };
 
-// GestureOverlay's scrim dims with the same duration.
 const HOLD_SPEED_DIM_CONFIG = {
   duration: CONTROLS_CONSTANTS.HOLD_SPEED_DIM_DURATION,
   easing: Easing.out(Easing.quad),
@@ -132,15 +156,12 @@ export const Controls: FC<Props> = ({
   showControls,
   setShowControls,
   mediaSource,
-  aspectRatio = "default",
   isZoomedToFill = false,
   onZoomToggle,
   api = null,
   downloadedFiles = undefined,
   playbackSpeed = 1.0,
   setPlaybackSpeed,
-  subtitleDelay = 0,
-  onSubtitleDelayChange,
   onHoldSpeedStart,
   onHoldSpeedEnd,
   showTechnicalInfo = false,
@@ -151,6 +172,7 @@ export const Controls: FC<Props> = ({
 }) => {
   const offline = useOfflineMode();
   const { downloadedItem } = usePlayerContext();
+  const reduceMotion = useReduceMotion();
   const { getDownloadedItemById } = useDownload();
   const { settings } = useSettings();
   // Where a matched alternate version starts; cached, servers never downgrade.
@@ -160,9 +182,8 @@ export const Controls: FC<Props> = ({
   const router = useRouter();
   const lightHapticFeedback = useHaptic("light");
 
-  const [episodeView, setEpisodeView] = useState(false);
-  const [showAudioSlider, setShowAudioSlider] = useState(false);
-  const [showSubtitleScale, setShowSubtitleScale] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [holdingSpeed, setHoldingSpeed] = useState(false);
   // The prompt waits for the end: it never covers a video still playing.
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
 
@@ -174,44 +195,59 @@ export const Controls: FC<Props> = ({
 
   const { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max } =
     usePlayingRuntime(item, mediaSource);
-  const min = useSharedValue(0);
 
-  const controlsOpacity = useSharedValue(showControls ? 1 : 0);
-  const headerTranslateY = useSharedValue(showControls ? 0 : -50);
-  const bottomTranslateY = useSharedValue(showControls ? 0 : 50);
+  const wide = windowWidth > windowHeight;
+  // A panel takes the controls' place.
+  const controlsShown = showControls && !panel && !stillWatchingVisible;
+  const [topHeight, setTopHeight] = useState(0);
+  const [bottomHeight, setBottomHeight] = useState(0);
+  const [skipCover, setSkipCover] = useState(0);
+  const measureTop = useCallback(
+    (event: LayoutChangeEvent) => setTopHeight(event.nativeEvent.layout.height),
+    [],
+  );
+  const measureBottom = useCallback(
+    (event: LayoutChangeEvent) =>
+      setBottomHeight(event.nativeEvent.layout.height),
+    [],
+  );
+
+  const controlsOpacity = useSharedValue(controlsShown ? 1 : 0);
+  /** How far the bars are from their place, 0 to 1. */
+  const barsAway = useSharedValue(controlsShown ? 0 : 1);
+  /** 0 while scrubbing: only the scrubber and its preview stay. */
+  const aside = useSharedValue(1);
 
   useEffect(() => {
     controlsOpacity.value = withTiming(
-      showControls ? 1 : 0,
+      controlsShown ? 1 : 0,
       CONTROLS_ANIMATION_CONFIG,
     );
-    headerTranslateY.value = withTiming(
-      showControls ? 0 : -10,
+    barsAway.value = withTiming(
+      controlsShown || reduceMotion ? 0 : 1,
       CONTROLS_ANIMATION_CONFIG,
     );
-    bottomTranslateY.value = withTiming(
-      showControls ? 0 : 10,
-      CONTROLS_ANIMATION_CONFIG,
-    );
-  }, [showControls, controlsOpacity, headerTranslateY, bottomTranslateY]);
+  }, [controlsShown, reduceMotion, controlsOpacity, barsAway]);
 
   // Dimmed while a speed boost is held, so the video stays readable.
   const handleHoldSpeedStart = useCallback(() => {
-    if (showControls) {
+    setHoldingSpeed(true);
+    if (controlsShown) {
       controlsOpacity.value = withTiming(
         CONTROLS_CONSTANTS.HOLD_SPEED_DIM_OPACITY,
         HOLD_SPEED_DIM_CONFIG,
       );
     }
     onHoldSpeedStart?.();
-  }, [showControls, controlsOpacity, onHoldSpeedStart]);
+  }, [controlsShown, controlsOpacity, onHoldSpeedStart]);
 
   const handleHoldSpeedEnd = useCallback(() => {
-    if (showControls) {
+    setHoldingSpeed(false);
+    if (controlsShown) {
       controlsOpacity.value = withTiming(1, HOLD_SPEED_DIM_CONFIG);
     }
     onHoldSpeedEnd?.();
-  }, [showControls, controlsOpacity, onHoldSpeedEnd]);
+  }, [controlsShown, controlsOpacity, onHoldSpeedEnd]);
 
   // Overlays sit inside the frame, not in the letterbox bars.
   const videoTopOffset = useMemo(() => {
@@ -226,35 +262,21 @@ export const Controls: FC<Props> = ({
     return (windowHeight - windowWidth / videoAspect) / 2;
   }, [isZoomedToFill, mediaSource, windowWidth, windowHeight]);
 
-  const headerAnimatedStyle = useAnimatedStyle(() => ({
+  const scrimStyle = useAnimatedStyle(() => ({
     opacity: controlsOpacity.value,
-    transform: [{ translateY: headerTranslateY.value }],
-    position: "absolute" as const,
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
   }));
-
-  const centerAnimatedStyle = useAnimatedStyle(() => ({
+  const topStyle = useAnimatedStyle(() => ({
+    opacity: controlsOpacity.value * aside.value,
+    transform: [{ translateY: -BAR_TRAVEL * barsAway.value }],
+  }));
+  const centerStyle = useAnimatedStyle(() => ({
+    opacity: controlsOpacity.value * aside.value,
+  }));
+  const bottomStyle = useAnimatedStyle(() => ({
     opacity: controlsOpacity.value,
-    position: "absolute" as const,
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 5,
+    transform: [{ translateY: BAR_TRAVEL * barsAway.value }],
   }));
-
-  const bottomAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: controlsOpacity.value,
-    transform: [{ translateY: bottomTranslateY.value }],
-    position: "absolute" as const,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-  }));
+  const asideStyle = useAnimatedStyle(() => ({ opacity: aside.value }));
 
   const { playbackPosition, bitrateValue, subtitleIndex, audioIndex } =
     useLocalSearchParams<{
@@ -276,7 +298,7 @@ export const Controls: FC<Props> = ({
     if (e?.eventType !== "press") return;
     markStillWatchingInput();
     // Nothing may resume playback under the prompt but its own answer.
-    if (episodeView || showAudioSlider || stillWatchingVisible) return;
+    if (panel || stillWatchingVisible) return;
     const key = e.key;
 
     if (key === " " || key === "Spacebar" || key === "Space") {
@@ -295,37 +317,18 @@ export const Controls: FC<Props> = ({
     isSeeking,
   });
 
-  const {
-    hasChapters,
-    hasPreviousChapter,
-    hasNextChapter,
-    goToPreviousChapter,
-    goToNextChapter,
-  } = useChapterNavigation({
-    chapters: item.Chapters,
-    progress,
-    maxMs,
-    seek,
-  });
-
   const toggleControls = useCallback(() => {
-    if (showControls) {
-      setShowAudioSlider(false);
-      setShowControls(false);
-    } else {
-      setShowControls(true);
-    }
+    setShowControls(!showControls);
   }, [showControls, setShowControls]);
 
   useRemoteControl({ showControls, togglePlay });
 
   const {
     isSliding,
-    time,
+    scrubMs,
     handleSliderStart,
-    handleTouchStart,
-    handleTouchEnd,
     handleSliderComplete,
+    handleSliderCancel,
     handleSliderChange,
     seekTo,
   } = useVideoSlider({
@@ -336,25 +339,11 @@ export const Controls: FC<Props> = ({
     play,
     pause,
     calculateTrickplayUrl,
-    showControls,
   });
 
-  const effectiveProgress = useSharedValue(0);
-
-  // Progress in steps of a second.
-  useAnimatedReaction(
-    () => progress.value,
-    (actual, previous) => {
-      if (
-        previous == null ||
-        Math.abs(actual - effectiveProgress.value) >=
-          CONTROLS_CONSTANTS.PROGRESS_UNIT_MS
-      ) {
-        effectiveProgress.value = actual;
-      }
-    },
-    [],
-  );
+  useEffect(() => {
+    aside.value = withTiming(isSliding ? 0 : 1, { duration: duration.fast });
+  }, [isSliding, aside]);
 
   const { data: segments } = useSegments(
     item.Id ?? "",
@@ -386,12 +375,6 @@ export const Controls: FC<Props> = ({
     SEGMENT_SKIP_KEY[activeSegment?.type ?? "Intro"],
   );
   const skipOutroButtonText = t(SEGMENT_SKIP_KEY.Outro);
-
-  // BottomControls' bookmark icon gate: the skip overlay shifts only for it.
-  const showsChapterIcon = useMemo(
-    () => hasChapterMarkers(item.Chapters, maxMs),
-    [item.Chapters, maxMs],
-  );
 
   const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
@@ -440,8 +423,11 @@ export const Controls: FC<Props> = ({
   const showNextEpisodeFromRemainingTime =
     willShowNextEpisode && inCountdownWindow;
 
+  // Whoever turned the next episode down watches this one out.
+  const [declinedNextFor, setDeclinedNextFor] = useState<string | null>(null);
   const showNextEpisode =
-    showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime;
+    (showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime) &&
+    declinedNextFor !== item.Id;
   const autoAdvanceNextEpisode = showNextEpisodeFromRemainingTime;
 
   useEffect(() => {
@@ -527,13 +513,6 @@ export const Controls: FC<Props> = ({
     [goToItemCommon],
   );
 
-  const goToPreviousItem = useCallback(() => {
-    if (!previousItem) {
-      return;
-    }
-    goToItemByUser(previousItem);
-  }, [previousItem, goToItemByUser]);
-
   const goToNextItem = useCallback(
     ({ isAutoPlay }: { isAutoPlay?: boolean }) => {
       if (!nextItem) {
@@ -567,173 +546,315 @@ export const Controls: FC<Props> = ({
     goToNextItem({ isAutoPlay: false });
   }, [goToNextItem]);
 
-  const hideControls = useCallback(() => {
-    setShowControls(false);
-    setShowAudioSlider(false);
-  }, [setShowControls]);
-  const openSubtitleScale = useCallback(() => setShowSubtitleScale(true), []);
-  const closeSubtitleScale = useCallback(() => setShowSubtitleScale(false), []);
-
-  const { handleControlsInteraction } = useControlsTimeout({
-    showControls,
-    isSliding,
-    episodeView,
-    onHideControls: hideControls,
+  const keepControls = useAutoHide({
+    active:
+      controlsShown && isPlaying && !isBuffering && !isSliding && !holdingSpeed,
     timeout: CONTROLS_CONSTANTS.TIMEOUT,
-    disabled: true,
+    onHide: () => setShowControls(false, { quiet: true }),
   });
 
-  const switchOnEpisodeMode = useCallback(() => {
-    setEpisodeView(true);
-    if (isPlaying) {
-      togglePlay();
+  // The chapter name's target is taller than its text: neither the shade nor
+  // the subtitles need to clear the empty part above it.
+  const chapterRow = maxMs > 0 && (item.Chapters?.length ?? 0) > 1;
+  const textHeight = Math.max(
+    0,
+    bottomHeight - (chapterRow ? PLAYER_CHROME.CHAPTER_INSET : 0),
+  );
+
+  // Sideways, in the middle of what the bars leave rather than of the frame.
+  const centerLift = wide
+    ? Math.min(
+        PLAYER_CHROME.CENTER_LIFT_MAX,
+        Math.max(0, (textHeight - topHeight) / 2),
+      )
+    : 0;
+
+  // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
+  const covered = Math.max(
+    controlsShown ? textHeight : 0,
+    wide ? 0 : skipCover,
+  );
+  const subtitleGap = wide
+    ? PLAYER_CHROME.SUBTITLE_GAP_WIDE
+    : PLAYER_CHROME.SUBTITLE_GAP;
+  const lifted = covered > 0 ? covered + subtitleGap : 0;
+  useRaisedSubtitles({
+    covered: lifted / windowHeight,
+    room:
+      wide && controlsShown
+        ? 0.5 +
+          (centerLift - PLAYER_CHROME.PLAY_TARGET / 2 - lifted) / windowHeight
+        : undefined,
+    hidden: isSliding,
+  });
+
+  // Held while the episodes are looked through, and only then let go again if
+  // it was this that stopped it.
+  const heldForEpisodesRef = useRef(false);
+  const openEpisodes = useCallback(() => {
+    heldForEpisodesRef.current = isPlaying;
+    if (isPlaying) pause();
+    setPanel("episodes");
+  }, [isPlaying, pause]);
+  const closePanel = useCallback(() => {
+    if (heldForEpisodesRef.current) play();
+    heldForEpisodesRef.current = false;
+    setPanel(null);
+  }, [play]);
+  const leavePanelFor = useCallback(
+    (target: BaseItemDto) => {
+      heldForEpisodesRef.current = false;
+      setPanel(null);
+      goToItemByUser(target);
+    },
+    [goToItemByUser],
+  );
+
+  const actions = useMemo<PlayerAction[]>(() => {
+    const list: PlayerAction[] = [];
+    if (item.Type === "Episode") {
+      list.push({
+        key: "episodes",
+        icon: "episodes",
+        label: t("player.episodes"),
+        onPress: openEpisodes,
+      });
     }
-  }, [isPlaying, togglePlay]);
+    list.push({
+      key: "tracks",
+      icon: "subtitles",
+      label: t("player.audio_and_subtitles"),
+      onPress: () => setPanel("tracks"),
+    });
+    if (nextItem) {
+      list.push({
+        key: "next",
+        icon: "nextItem",
+        label: t(
+          nextItem.Type === "Episode"
+            ? "player.next_episode"
+            : "player.next_item",
+        ),
+        onPress: handleNextEpisodeManual,
+      });
+    }
+    list.push({
+      key: "more",
+      icon: "more",
+      label: t("player.more"),
+      onPress: () => setPanel("more"),
+    });
+    return list;
+  }, [item.Type, nextItem, openEpisodes, handleNextEpisodeManual, t]);
+
+  // Until the first tick both times are 0, whatever the video resumes at.
+  const clockStarted = currentTime > 0 || remainingTime > 0;
+
+  const waiting = useSlowWait(isBuffering);
+  // Not reachable while away: a faded control is still there for a screen reader.
+  const hidden = !controlsShown;
+  const away = {
+    accessibilityElementsHidden: hidden,
+    importantForAccessibility: hidden
+      ? ("no-hide-descendants" as const)
+      : ("auto" as const),
+  };
+  // iOS hides what is behind a modal view by itself, TalkBack does not.
+  const behindPanel =
+    panel || stillWatchingVisible ? "no-hide-descendants" : "auto";
+  // A bar stands with the controls for a level that no swipe sets.
+  const brightnessBar =
+    !settings.hideBrightnessSlider && !settings.enableLeftSideBrightnessSwipe;
+  const volumeBar =
+    !settings.hideVolumeSlider && !settings.enableRightSideVolumeSwipe;
 
   return (
     <View
-      style={styles.controlsContainer}
+      style={StyleSheet.absoluteFill}
       pointerEvents='box-none'
       // Any touch counts as still watching; false leaves it to the child.
       onStartShouldSetResponderCapture={() => {
         markStillWatchingInput();
+        keepControls();
         return false;
       }}
     >
-      {episodeView ? (
-        <EpisodeList
-          item={item}
-          close={() => setEpisodeView(false)}
-          goToItem={goToItemByUser}
+      <Animated.View
+        pointerEvents='none'
+        style={[StyleSheet.absoluteFill, scrimStyle]}
+      >
+        <PlayerScrim topHeight={topHeight} bottomHeight={textHeight} />
+      </Animated.View>
+      <View
+        style={StyleSheet.absoluteFill}
+        pointerEvents='box-none'
+        importantForAccessibility={behindPanel}
+      >
+        <GestureOverlay
+          showControls={showControls}
+          onToggleControls={toggleControls}
+          onSkipForward={handleSkipForward}
+          onSkipBackward={handleSkipBackward}
+          onHoldSpeedStart={handleHoldSpeedStart}
+          onHoldSpeedEnd={handleHoldSpeedEnd}
+          isPlaying={isPlaying}
+          videoTopOffset={controlsShown ? topHeight : videoTopOffset}
+          coveredTop={controlsShown ? topHeight : 0}
+          coveredBottom={controlsShown ? bottomHeight : 0}
         />
-      ) : (
-        <>
-          <GestureOverlay
-            showControls={showControls}
-            onToggleControls={toggleControls}
-            onSkipForward={handleSkipForward}
-            onSkipBackward={handleSkipBackward}
-            onHoldSpeedStart={handleHoldSpeedStart}
-            onHoldSpeedEnd={handleHoldSpeedEnd}
-            isPlaying={isPlaying}
-            videoTopOffset={videoTopOffset}
-          />
-          {Platform.OS === "android" && (
-            <AndroidSubtitleScaleOverlay
-              visible={showSubtitleScale}
-              onClose={closeSubtitleScale}
-              onBackgroundPress={hideControls}
+      </View>
+      {/* Outside the animated views, so it stays visible. */}
+      {getTechnicalInfo && (
+        <TechnicalInfoOverlay
+          showControls={showControls}
+          visible={showTechnicalInfo}
+          getTechnicalInfo={getTechnicalInfo}
+          playMethod={playMethod}
+          transcodeReasons={transcodeReasons}
+          mediaSource={mediaSource}
+          item={item}
+          topOffset={controlsShown ? topHeight : 0}
+        />
+      )}
+      {waiting && hidden && !panel && !stillWatchingVisible ? (
+        <View style={styles.waiting} pointerEvents='none'>
+          <ActivityIndicator size='large' color={tide.text} />
+        </View>
+      ) : null}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, centerStyle]}
+        pointerEvents={hidden || isSliding ? "none" : "box-none"}
+        {...away}
+      >
+        <CenterControls
+          isPlaying={isPlaying}
+          isWaiting={waiting}
+          togglePlay={togglePlay}
+          handleSkipBackward={handleSkipBackward}
+          handleSkipForward={handleSkipForward}
+          lift={centerLift}
+        />
+        {brightnessBar ? (
+          <View style={[styles.level, styles.left]} pointerEvents='box-none'>
+            <BrightnessSlider />
+          </View>
+        ) : null}
+        {volumeBar ? (
+          <View style={[styles.level, styles.right]} pointerEvents='box-none'>
+            <AudioSlider />
+          </View>
+        ) : null}
+      </Animated.View>
+      <Animated.View
+        style={[styles.top, topStyle]}
+        pointerEvents={hidden || isSliding ? "none" : "box-none"}
+        onLayout={measureTop}
+        {...away}
+      >
+        <PlayerTopBar
+          item={item}
+          startPictureInPicture={startPictureInPicture}
+        />
+      </Animated.View>
+      <Animated.View
+        style={[styles.bottom, bottomStyle]}
+        pointerEvents={hidden ? "none" : "box-none"}
+        onLayout={measureBottom}
+        {...away}
+      >
+        <BottomControls
+          chapters={item.Chapters}
+          durationMs={maxMs}
+          isSliding={isSliding}
+          scrubMs={scrubMs}
+          currentTime={currentTime}
+          remainingTime={remainingTime}
+          clockStarted={clockStarted}
+          wide={wide}
+          actions={actions}
+          max={max}
+          progress={progress}
+          cacheProgress={cacheProgress}
+          handleSliderStart={handleSliderStart}
+          handleSliderComplete={handleSliderComplete}
+          handleSliderCancel={handleSliderCancel}
+          handleSliderChange={handleSliderChange}
+          seekTo={seekTo}
+          onOpenChapters={() => setPanel("chapters")}
+          trickPlayUrl={trickPlayUrl}
+          trickplayInfo={trickplayInfo}
+          asideStyle={asideStyle}
+        />
+      </Animated.View>
+      {/* Outside the controls: tappable without summoning them. */}
+      <SkipSegmentOverlay
+        showSkipButton={showSkipSegmentButton && clockStarted && !isSliding}
+        skipButtonText={skipSegmentButtonText}
+        showSkipCreditButton={showSkipOutroButton && !isSliding}
+        skipCreditButtonText={skipOutroButtonText}
+        hasContentAfterCredits={hasContentAfterCredits}
+        willShowNextEpisode={willShowNextEpisode}
+        showNextEpisode={showNextEpisode}
+        autoAdvanceNextEpisode={autoAdvanceNextEpisode}
+        remainingTime={remainingTime}
+        isPlaying={isPlaying}
+        itemId={item.Id}
+        nextItem={nextItem}
+        skipIntro={onSkipSegment}
+        skipCredit={onSkipOutro}
+        onNextEpisodeFinish={handleNextEpisodeAutoPlay}
+        onNextEpisodePress={handleNextEpisodeManual}
+        onNextEpisodeDecline={() => setDeclinedNextFor(item.Id ?? null)}
+        controlsHeight={controlsShown ? bottomHeight : 0}
+        onCoverChange={setSkipCover}
+        importantForAccessibility={behindPanel}
+      />
+      <SegmentSkippedNotice
+        segment={skippedNotice}
+        topOffset={controlsShown ? topHeight : 0}
+      />
+      {panel ? (
+        <PlayerPanel
+          // The quality page takes the place of the page it was opened from.
+          key={panel === "quality" ? "more" : panel}
+          title={t(PANEL_TITLE[panel])}
+          side={wide ? "right" : "bottom"}
+          roomy={panel === "tracks" || panel === "episodes"}
+          onClose={closePanel}
+          onBack={panel === "quality" ? () => setPanel("more") : undefined}
+        >
+          {panel === "episodes" ? (
+            <EpisodeList item={item} goToItem={leavePanelFor} />
+          ) : panel === "tracks" ? (
+            <TracksPanel columns={wide} />
+          ) : panel === "chapters" ? (
+            <ChaptersPanel
+              chapters={item.Chapters}
+              positionMs={currentTime}
+              onSeek={(positionMs) => {
+                seekTo(positionMs);
+                closePanel();
+              }}
             />
-          )}
-          {/* Outside the animated views, so it stays visible. */}
-          {getTechnicalInfo && (
-            <TechnicalInfoOverlay
-              showControls={showControls}
-              visible={showTechnicalInfo}
-              getTechnicalInfo={getTechnicalInfo}
-              playMethod={playMethod}
-              transcodeReasons={transcodeReasons}
-              mediaSource={mediaSource}
-              item={item}
-            />
-          )}
-          <Animated.View
-            style={headerAnimatedStyle}
-            pointerEvents={showControls ? "auto" : "none"}
-          >
-            <HeaderControls
-              item={item}
-              showControls={showControls}
-              startPictureInPicture={startPictureInPicture}
-              switchOnEpisodeMode={switchOnEpisodeMode}
-              goToPreviousItem={goToPreviousItem}
-              goToNextItem={goToNextItem}
-              previousItem={previousItem}
-              nextItem={nextItem}
-              aspectRatio={aspectRatio}
-              isZoomedToFill={isZoomedToFill}
-              onZoomToggle={onZoomToggle}
+          ) : panel === "quality" ? (
+            <QualityPanel />
+          ) : (
+            <MorePanel
               playbackSpeed={playbackSpeed}
               setPlaybackSpeed={setPlaybackSpeed}
-              subtitleDelay={subtitleDelay}
-              onSubtitleDelayChange={onSubtitleDelayChange}
+              isZoomedToFill={isZoomedToFill}
+              onZoomToggle={onZoomToggle}
+              onPreviousItem={
+                previousItem ? () => leavePanelFor(previousItem) : undefined
+              }
+              previousIsEpisode={previousItem?.Type === "Episode"}
               showTechnicalInfo={showTechnicalInfo}
               onToggleTechnicalInfo={onToggleTechnicalInfo}
-              onOpenSubtitleScale={openSubtitleScale}
+              onOpenQuality={() => setPanel("quality")}
             />
-          </Animated.View>
-          <Animated.View
-            style={centerAnimatedStyle}
-            pointerEvents={showControls ? "box-none" : "none"}
-          >
-            <CenterControls
-              showControls={showControls}
-              isPlaying={isPlaying}
-              isBuffering={isBuffering}
-              showAudioSlider={showAudioSlider}
-              setShowAudioSlider={setShowAudioSlider}
-              togglePlay={togglePlay}
-              handleSkipBackward={handleSkipBackward}
-              handleSkipForward={handleSkipForward}
-              hasChapters={hasChapters}
-              hasPreviousChapter={hasPreviousChapter}
-              hasNextChapter={hasNextChapter}
-              goToPreviousChapter={goToPreviousChapter}
-              goToNextChapter={goToNextChapter}
-            />
-          </Animated.View>
-          <Animated.View
-            style={bottomAnimatedStyle}
-            pointerEvents={showControls ? "auto" : "none"}
-          >
-            <BottomControls
-              item={item}
-              chapters={item.Chapters}
-              durationMs={maxMs}
-              showControls={showControls}
-              isSliding={isSliding}
-              currentTime={currentTime}
-              remainingTime={remainingTime}
-              handleControlsInteraction={handleControlsInteraction}
-              min={min}
-              max={max}
-              effectiveProgress={effectiveProgress}
-              cacheProgress={cacheProgress}
-              handleSliderStart={handleSliderStart}
-              handleSliderComplete={handleSliderComplete}
-              handleSliderChange={handleSliderChange}
-              handleTouchStart={handleTouchStart}
-              handleTouchEnd={handleTouchEnd}
-              seekTo={seekTo}
-              trickPlayUrl={trickPlayUrl}
-              trickplayInfo={trickplayInfo}
-              time={time}
-            />
-          </Animated.View>
-          {/* Outside the controls: tappable without summoning them. */}
-          <SkipSegmentOverlay
-            showSkipButton={showSkipSegmentButton}
-            skipButtonText={skipSegmentButtonText}
-            showSkipCreditButton={showSkipOutroButton}
-            skipCreditButtonText={skipOutroButtonText}
-            hasContentAfterCredits={hasContentAfterCredits}
-            willShowNextEpisode={willShowNextEpisode}
-            showNextEpisode={showNextEpisode}
-            autoAdvanceNextEpisode={autoAdvanceNextEpisode}
-            remainingTime={remainingTime}
-            isPlaying={isPlaying}
-            itemId={item.Id}
-            nextIsEpisode={nextItem?.Type === "Episode"}
-            skipIntro={onSkipSegment}
-            skipCredit={onSkipOutro}
-            onNextEpisodeFinish={handleNextEpisodeAutoPlay}
-            onNextEpisodePress={handleNextEpisodeManual}
-            controlsVisible={showControls}
-            hasChapters={showsChapterIcon}
-          />
-          <SegmentSkippedNotice segment={skippedNotice} />
-        </>
-      )}
+          )}
+        </PlayerPanel>
+      ) : null}
       {stillWatchingVisible && (
         <ContinueWatchingOverlay goToNextItem={goToNextItem} />
       )}
@@ -742,11 +863,19 @@ export const Controls: FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  controlsContainer: {
+  top: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
+  bottom: { position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 10 },
+  waiting: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  level: {
     position: "absolute",
     top: 0,
-    left: 0,
-    right: 0,
     bottom: 0,
+    justifyContent: "center",
   },
+  left: { left: layout.screenMargin },
+  right: { right: layout.screenMargin },
 });
