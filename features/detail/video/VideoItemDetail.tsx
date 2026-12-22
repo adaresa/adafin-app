@@ -13,7 +13,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemCollections } from "@/components/ItemCollections";
 import type { SelectedOptions } from "@/components/ItemContent";
-import { ItemTechnicalDetails } from "@/components/ItemTechnicalDetails";
 import { useMediaOptionGroups } from "@/components/MediaSourceButton";
 import { usePlayButtonPress } from "@/components/PlayButton";
 import { Ratings } from "@/components/Ratings";
@@ -37,6 +36,7 @@ import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
+import { qualityLabels } from "./fileDetails";
 import { heroImages } from "./images";
 import { playText, videoEyebrow, videoMeta } from "./presentation";
 import { usePlayOptions } from "./usePlayOptions";
@@ -52,7 +52,7 @@ interface Props {
   itemWithSources?: BaseItemDto | null;
 }
 
-/** A film's or an episode's page; a film has no units, its technical details stand in. */
+/** A film's or an episode's page; a film has no units. */
 export function VideoItemDetail({ item, itemWithSources }: Props) {
   const options = usePlayOptions(item, itemWithSources);
   if (!options.selectedOptions) return null;
@@ -99,6 +99,7 @@ function VideoItemBody({
   const more = useVideoMore({
     item,
     playbackGroups: isOffline || !itemWithSources ? undefined : playbackGroups,
+    source: selectedOptions.mediaSource,
   });
 
   const headerRight = useCallback(
@@ -167,10 +168,6 @@ function VideoItemBody({
   }
   if (more.action.onPress) actions.push(more.action);
 
-  const source = selectedOptions.mediaSource;
-  const showDetails =
-    !isOffline && (source?.MediaStreams?.length ?? 0) > 0 && source;
-
   return (
     <View style={styles.page}>
       <ScrollView
@@ -188,7 +185,10 @@ function VideoItemBody({
           kind={isEpisode ? "show" : "movie"}
           eyebrow={videoEyebrow(t, item)}
           title={item.Name ?? ""}
-          meta={videoMeta(t, item)}
+          meta={[
+            ...videoMeta(t, item),
+            ...qualityLabels(t, selectedOptions.mediaSource),
+          ]}
           onPosterPress={
             isEpisode && item.SeriesId
               ? () =>
@@ -219,7 +219,8 @@ function VideoItemBody({
         <DetailActions actions={actions} />
         <DetailOverview text={item.Overview} />
         <View style={styles.ratings}>
-          <Ratings item={item} />
+          {/* An episode's meta line names its show instead of the age rating. */}
+          <Ratings item={item} hideOfficialRating={!isEpisode} />
         </View>
 
         {isEpisode ? (
@@ -227,12 +228,6 @@ function VideoItemBody({
             <UnitsHeader title={t("item_card.more_from_this_season")} />
             <SeasonEpisodesCarousel item={item} />
           </>
-        ) : null}
-
-        {showDetails ? (
-          <View style={styles.block}>
-            <ItemTechnicalDetails source={showDetails} />
-          </View>
         ) : null}
 
         <View style={styles.credits}>
@@ -254,7 +249,6 @@ function VideoItemBody({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 4 },
-  block: { paddingTop: layout.sectionGapAbove - 8 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

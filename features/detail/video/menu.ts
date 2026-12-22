@@ -13,7 +13,9 @@ export type VideoMenuEntry =
   | "requestMore"
   | "watchlist"
   /** Sends Play to another session (admins only). */
-  | "remoteSession";
+  | "remoteSession"
+  /** The file's size, picture and tracks. */
+  | "fileDetails";
 
 export interface VideoMenuContext {
   item: Pick<BaseItemDto, "Type" | "RemoteTrailers" | "SeriesId">;
@@ -31,6 +33,8 @@ export interface VideoMenuContext {
   shuffleCount?: number;
   /** Series page: Seerr can be asked for this show (`useSeriesRequest`). */
   seerrRequest?: boolean;
+  /** Film or episode page: the server described the file. */
+  fileDetails?: boolean;
 }
 
 export const trailerUrl = (
@@ -65,5 +69,6 @@ export const videoMenuEntries = (
   ) {
     entries.push("remoteSession");
   }
+  if (!offline && context.fileDetails) entries.push("fileDetails");
   return entries;
 };

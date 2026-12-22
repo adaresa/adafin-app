@@ -1950,7 +1950,22 @@
         "season_unplayed": "Mark {{season}} as unwatched",
         "shuffle": "Shuffle",
         "watchlist": "Add to a watchlist",
-        "remote_session": "Play on another device"
+        "remote_session": "Play on another device",
+        "file_details": "File details"
+      },
+      "quality_4k": "4K",
+      "quality_hdr": "HDR",
+      "file": {
+        "size": "Size",
+        "resolution": "Resolution",
+        "picture": "Picture",
+        "dolby_vision": "Dolby Vision",
+        "codec": "Format",
+        "bitrate": "Bitrate",
+        "frame_rate": "Frame rate",
+        "fps": "{{rate}} fps",
+        "audio": "Audio",
+        "subtitles": "Subtitles"
       }
     },
     "hub": {
