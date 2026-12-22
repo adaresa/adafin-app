@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin holds
+            areas: signin toggles
             user: alex # administrator
             gpu: swiftshader_indirect
     env:

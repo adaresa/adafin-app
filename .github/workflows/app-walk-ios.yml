@@ -25,10 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin settings
-          - part: small
-            areas: signin people
-            phone: iPhone-SE-3rd-generation
+            areas: signin account people
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

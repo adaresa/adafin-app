@@ -142,7 +142,7 @@ def submit_login():
 
 def confirm_log_out():
     """The question's button, not the row behind it with the same words."""
-    return tap("(?i)log ?out", below="You can sign in again.*", **({} if ios else {"above": "Cancel"}))
+    return point(67, 57) if ios else tap("(?i)log ?out", below="You can sign in again.*", above="Cancel")
 
 
 def area_home():
@@ -355,7 +355,7 @@ def point_hold(x, y):
 def area_toggles():
     """A switch turned on, still on after a restart, and off again."""
     page = [*start(), *link("settings/advanced/player/page"), *pause(2)]
-    flip = [*point(90, 67.4), *pause(2)]
+    flip = [*point(90, 67), *pause(2)]
     return [*page, *shot("before"), *flip, *shot("on"), *page, *shot("after-restart"), *flip, *shot("off")]
 
 
