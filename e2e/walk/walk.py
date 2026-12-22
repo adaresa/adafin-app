@@ -414,10 +414,10 @@ def area_join():
 
 
 def area_pausedvideo():
-    """A paused video of a group through the background. The second tap in the middle is the pause button."""
+    """A paused video of a group through the background. On an iPhone the second tap in the middle is the pause button."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
     return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6), *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8),
-            *point(50, 50), *point(50, 50), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later")]
+            *(point(50, 50) * 2 if ios else ["- pressKey: Remote Media Play Pause"]), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later"), *pause(15), *shot_now("settled")]
 
 
 def area_headings():
@@ -435,8 +435,9 @@ def area_headingslarge():
     steps = []
     for tab, page, slides in ((READ, "read", 3), (HOME, "home", 4)):
         steps += [*start(), *tab, *pause(3)]
-        for number in range(1, slides + 1):
-            steps += [*shot_now(f"{page}-{number}"), *turn, *pause(1)]
+        # On the emulator a swipe turns nothing: the slides turn by themselves there.
+        for number in range(1, slides + (1 if ios else 5)):
+            steps += [*shot_now(f"{page}-{number}"), *(turn if ios else []), *pause(1 if ios else 5)]
     for name, path, words in (("film", f"items/page?id={movie('Night of the Living Dead')}", "A ragtag group"), ("show", f"series/{show('The Beverly Hillbillies')}", "Jed Clampett")):
         steps += [*start(), *link(path), *pause(3), *shot(f"{name}-top"), *lift, *shot(name), *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-open")]
     return steps
@@ -460,7 +461,8 @@ def groups_log(area, stop):
             try:
                 if not sam:
                     sam = call("/Users/AuthenticateByName", body={"Username": state["secondUser"], "Pw": state["password"]})["AccessToken"]
-                    call("/SyncPlay/Leave", sam, {})
+                    if any(state["secondUser"] in group["Participants"] for group in call("/SyncPlay/List", sam)):
+                        call("/SyncPlay/Leave", sam, {})  # refused for somebody who is in no group
                     if area == "join":
                         call("/SyncPlay/New", sam, {"GroupName": "Film night"})
                         call("/SyncPlay/Queue", sam, {"ItemIds": [movie(name) for name in ("Charade", "Metropolis", "The Kid")], "Mode": "Queue"})
