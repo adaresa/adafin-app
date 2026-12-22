@@ -208,6 +208,44 @@ def area_fresh():
             *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *tap_id("intro-done"), *pause(5), *shot("home")]
 
 
+def little():
+    return ['- swipe:\n    start: "50%,62%"\n    end: "50%,50%"\n    duration: 900'] + pause(1)
+
+
+def area_tabs():
+    """The four tabs, at the top and scrolled."""
+    steps = []
+    for name, tab in (("home", HOME), ("watch", WATCH), ("read", READ), ("downloads", DOWNLOADS)):
+        steps += [*start(), *tab, *pause(3), *shot(name), *little(), *shot(f"{name}-little"), *down(), *shot(f"{name}-scrolled")]
+    return steps
+
+
+def area_titles():
+    """A film and a show: the top, a little scrolled, their menus and the season picker."""
+    steps = []
+    for name, page in (("film", f"items/page?id={movie('Charade')}"), ("show", f"series/{show('The Beverly Hillbillies')}")):
+        steps += [*start(), *link(page), *pause(4), *shot(name), *little(), *shot(f"{name}-little"), *down(), *shot(f"{name}-scrolled"), *up(3),
+                  *tap("More options|More"), *pause(1), *shot(f"{name}-more")]
+    return [*steps, *start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(4), *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("seasons")]
+
+
+def area_sound():
+    """An album, a song's menu, the small player bar and Now playing."""
+    album = state["music"]["albums"]["Last Stop"]
+    page = [*start(), *link(f"music/album/{album}"), *pause(4)]
+    return [*page, *shot("album"), *little(), *shot("album-little"), *up(), *hold("(?s).*Afterglow.*", index=0), *pause(1), *shot("song-menu"),
+            *page, *tap("(?s).*Afterglow.*", index=0), *pause(6), *shot("bar"), *HOME, *pause(2), *shot("bar-home"), *link("now-playing"), *pause(2), *shot("now-playing"),
+            *tap("(?i).*queue.*", index=0), *pause(2), *shot("queue")]
+
+
+def area_prefs():
+    """Settings, two of its pages with a choice open, and the question before logging out."""
+    return [*start(), *link("settings"), *pause(2), *shot("root"), *little(), *shot("root-little"), *down(4), *shot("root-end"),
+            *tap("(?i)log ?out"), *pause(1), *shot("logout"),
+            *start(), *link("settings/audio-subtitles/page"), *pause(2), *shot("audio"), *tap("(?s)Subtitle language.*|System|None", index=0), *pause(1), *shot("audio-choice"),
+            *start(), *link("settings/playback-controls/page"), *pause(2), *shot("playback"), *tap("1(.0)?[x×]|(?s)Default playback speed.*", index=0), *pause(1), *shot("playback-choice")]
+
+
 def area_popups():
     """Android's menus: submenus, back out of them, and a delete question."""
     film = f"items/page?id={movie('Night of the Living Dead')}"

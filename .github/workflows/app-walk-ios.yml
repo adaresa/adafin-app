@@ -25,11 +25,11 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin alone remote
+            areas: signin tabs titles account
             user: alex # administrator
           - part: b
-            areas: fresh
-            user: sam
+            areas: signin sound prefs search
+            user: alex # administrator
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
