@@ -6,3 +6,5 @@ start 5: light 255
 start 6: light 255
 start 7: light 255
 start 8: light 255
+start 9: light 255
+start 10: light 255
