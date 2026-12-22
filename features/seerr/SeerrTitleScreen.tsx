@@ -301,7 +301,6 @@ export function SeerrTitleScreen() {
               onPress={pressRequest}
             />
           ) : null}
-          <DetailActions actions={actions} />
           {canManageRequests && pendingRequest ? (
             <PendingRequest
               request={pendingRequest}
@@ -321,6 +320,7 @@ export function SeerrTitleScreen() {
               />
             </View>
           ) : null}
+          <DetailActions actions={actions} />
           <DetailOverview text={details?.overview || result.overview} />
           {details ? (
             <SeerrScores details={details} mediaType={mediaType} />
