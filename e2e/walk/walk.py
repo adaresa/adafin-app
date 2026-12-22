@@ -254,7 +254,9 @@ def area_requestpages():
             *title("tv", 126308), *tap("Choose a season.*|Request.*", index=0), *pause(3), *shot("options"), *down(), *shot("options-lower"),
             *title("movie", 438631), *shot("approve"),
             *title("tv", 95396), *shot("own-request"), *title("movie", 666277), *shot("available"),
-            *title("tv", 136315), *shot("partial"), *tap("Report.*", index=0), *pause(2), *shot("report"),
+            *title("tv", 136315), *shot("partial"),
+            *title("movie", 1064213), *tap("Request", index=0), *pause(4), *shot("film-options"), *tap("Quality profile.*", index=0), *pause(2), *shot("film-options-menu"),
+            *title("movie", 19), *shot("in-library"), *tap("Report.*", index=0), *pause(2), *shot("report"),
             *start(), *link("seerr/person/1190668"), *pause(5), *shot("person"), *down(), *shot("person-lower"),
             *start(), *link("seerr/person/999999999"), *pause(5), *shot("person-failed")]
 

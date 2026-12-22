@@ -384,6 +384,18 @@ def seerr():
                 ask(f"/media/{made['media']['id']}/{media}", data={"is4k": False})
         except Exception as error:  # noqa: BLE001 - one title the test cannot ask for must not stop the walk
             flows.log(f"skipped a request, {kind} {tmdb} {answer}: {error!r}")
+    # After the answers: an approved film would be sent to it.
+    subprocess.Popen([sys.executable, str(ROOT / "radarr_fake.py"), "17979"], start_new_session=True)
+    try:
+        ask("/settings/radarr", data={
+            "name": "Radarr", "hostname": "172.17.0.1" if DOCKER else "127.0.0.1", "port": 17979, "apiKey": "walk", "useSsl": False,
+            "baseUrl": "", "activeProfileId": 1, "activeProfileName": "HD-1080p", "activeDirectory": "/movies", "is4k": False,
+            "minimumAvailability": "released", "tags": [], "isDefault": True, "syncEnabled": False, "preventSearch": True})
+        services = ask("/service/radarr", "GET")
+        flows.log(f"radarr: {ask('/service/radarr/' + str(services[0]['id']), 'GET')}")
+        ask("/settings/jobs/jellyfin-full-scan/run")
+    except Exception as error:  # noqa: BLE001
+        flows.log(f"skipped the advanced options or the library scan: {error!r}")
 
 
 def main():
