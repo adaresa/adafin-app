@@ -181,6 +181,8 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
             loadingServer={loadingServer}
             onPress={() => handleServerPress(s)}
             renderRightActions={renderRightActions}
+            onEditHeaders={() => handleEditHeaders(s.address)}
+            onRemove={() => handleRemoveServer(s.address)}
             subtitle={getServerSubtitle(s)}
             securityIcon={getSecurityIcon(s)}
           />
@@ -227,6 +229,9 @@ interface ServerItemProps {
     serverUrl: string,
     swipeableRef: React.RefObject<SwipeableMethods | null>,
   ) => React.ReactNode;
+  /** The swipe's two buttons, for a screen reader, which can't swipe the row. */
+  onEditHeaders: () => void;
+  onRemove: () => void;
   subtitle?: string;
   securityIcon: TideIconName | null;
 }
@@ -236,9 +241,12 @@ const ServerItem: React.FC<ServerItemProps> = ({
   loadingServer,
   onPress,
   renderRightActions,
+  onEditHeaders,
+  onRemove,
   subtitle,
   securityIcon,
 }) => {
+  const { t } = useTranslation();
   const swipeableRef = useRef<SwipeableMethods>(null);
   const hasAccounts = server.accounts?.length > 0;
 
@@ -258,6 +266,13 @@ const ServerItem: React.FC<ServerItemProps> = ({
           subtitle={subtitle}
           showArrow={loadingServer !== server.address}
           disabled={loadingServer === server.address}
+          accessibilityActions={[
+            { name: "headers", label: t("custom_headers.title") },
+            { name: "delete", label: t("server.remove_server") },
+          ]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            nativeEvent.actionName === "delete" ? onRemove() : onEditHeaders()
+          }
         >
           {loadingServer === server.address ? (
             <ActivityIndicator size='small' color={tide.text2} />

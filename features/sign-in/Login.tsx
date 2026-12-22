@@ -222,6 +222,11 @@ export const Login: React.FC = () => {
 
   const onLoginForm = Boolean(api?.basePath);
 
+  // The provider rebuilds `removeServer` on every render. Listening again then
+  // would put this handler over an open sheet's, and back would leave the page.
+  const removeServerRef = useRef(removeServer);
+  removeServerRef.current = removeServer;
+
   // Android's back goes to the step before, as the button on the page does.
   useEffect(() => {
     if (Platform.OS !== "android" || !(onLoginForm || canReturnToProfiles)) {
@@ -230,13 +235,13 @@ export const Login: React.FC = () => {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (onLoginForm) removeServer();
+        if (onLoginForm) removeServerRef.current();
         else setAddressAsked(false);
         return true;
       },
     );
     return () => subscription.remove();
-  }, [onLoginForm, canReturnToProfiles, removeServer]);
+  }, [onLoginForm, canReturnToProfiles]);
 
   const handleLogin = async () => {
     Keyboard.dismiss();

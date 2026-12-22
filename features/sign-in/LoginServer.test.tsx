@@ -13,7 +13,7 @@ import { Login } from "./Login";
 const mockJellyfin = {
   setServer: jest.fn(async () => {}),
   login: jest.fn(),
-  removeServer: jest.fn(),
+  removeServer: jest.fn() as jest.Mock,
   stopQuickConnectPolling: jest.fn(),
   quickConnectStatus: "idle",
   loginWithSavedCredential: jest.fn(async () => {}),
@@ -25,7 +25,11 @@ jest.mock("@/providers/JellyfinProvider", () => {
     apiAtom: atom(null),
     userAtom: atom(null),
     pendingAccountSaveAtom: atom(null),
-    useJellyfin: () => mockJellyfin,
+    // The provider makes its functions anew on every render.
+    useJellyfin: () => ({
+      ...mockJellyfin,
+      removeServer: () => mockJellyfin.removeServer(),
+    }),
   };
 });
 jest.mock("@/components/JellyfinServerDiscovery", () => ({
@@ -176,6 +180,26 @@ test("Android's back returns to the saved people instead of leaving the app", as
   });
 
   expect(screen.getByText(WHO)).toBeTruthy();
+  listen.mockRestore();
+  stubReactNative();
+});
+
+test("a provider that renders again does not put the page's back over an open sheet's", async () => {
+  stubReactNative({ OS: "android" });
+  const listen = jest
+    .spyOn(BackHandler, "addEventListener")
+    .mockReturnValue({ remove: () => {} });
+  saveAccounts("ada");
+  const view = await render(<Login />);
+  await fireEvent.press(screen.getByText("login.use_another_server"));
+  const pageBack = () =>
+    listen.mock.calls.filter(([event]) => event === "hardwareBackPress").length;
+  const before = pageBack();
+  expect(before).toBeGreaterThan(0);
+
+  await view.rerender(<Login />);
+
+  expect(pageBack()).toBe(before);
   listen.mockRestore();
   stubReactNative();
 });

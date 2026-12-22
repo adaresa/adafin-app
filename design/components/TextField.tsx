@@ -108,16 +108,14 @@ export function TextField({
           </Pressable>
         ) : null}
       </View>
-      {error ? (
-        <TideText
-          variant='secondary'
-          color='danger'
-          style={styles.error}
-          accessibilityLiveRegion='polite'
-        >
-          {error}
-        </TideText>
-      ) : null}
+      {/* Always there: Android reads out a change in a live region, not a new one. */}
+      <View accessibilityLiveRegion='polite'>
+        {error ? (
+          <TideText variant='secondary' color='danger' style={styles.error}>
+            {error}
+          </TideText>
+        ) : null}
+      </View>
     </View>
   );
 }

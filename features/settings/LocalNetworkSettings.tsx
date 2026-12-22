@@ -259,6 +259,7 @@ export function LocalNetworkSettings(): React.ReactElement | null {
                   onPress={() => handleRemoveNetwork(wifiSSID)}
                   scale={PRESS_SCALE_SMALL}
                   style={styles.remove}
+                  hitSlop={REMOVE_SLOP}
                   accessibilityRole='button'
                   accessibilityLabel={`${t("common.remove")} ${wifiSSID}`}
                 >
@@ -296,14 +297,20 @@ export function LocalNetworkSettings(): React.ReactElement | null {
   );
 }
 
+/** Low, so the row keeps its height; the slop makes up a full target. */
+const REMOVE_HEIGHT = 32;
+const REMOVE_SLOP = {
+  top: (sizes.minTarget - REMOVE_HEIGHT) / 2,
+  bottom: (sizes.minTarget - REMOVE_HEIGHT) / 2,
+};
+
 const styles = StyleSheet.create({
   groups: { gap: layout.sectionGapAbove },
   block: { gap: 8 },
   text: { marginHorizontal: 4 },
   remove: {
     width: sizes.minTarget,
-    // The row's own padding makes up the rest of the target's height.
-    height: 32,
+    height: REMOVE_HEIGHT,
     marginRight: -14,
     alignItems: "center",
     justifyContent: "center",

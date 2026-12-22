@@ -105,18 +105,16 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
             overshootRight={false}
           >
             {/* Opaque: the swipe's button waits behind the row. */}
-            <View
-              style={styles.row}
-              accessibilityActions={[
-                { name: "delete", label: t("server.remove_saved_login") },
-              ]}
-              onAccessibilityAction={() => handleDeleteAccount(account)}
-            >
+            <View style={styles.row}>
               <ListItem
                 icon='person'
                 title={account.username}
                 subtitle={t(SECURITY_LABELS[account.securityType])}
                 showArrow
+                accessibilityActions={[
+                  { name: "delete", label: t("server.remove_saved_login") },
+                ]}
+                onAccessibilityAction={() => handleDeleteAccount(account)}
                 onPress={() => {
                   setOpen(false);
                   onAccountSelect(account);

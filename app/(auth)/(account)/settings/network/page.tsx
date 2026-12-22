@@ -1,6 +1,5 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { ADAFIN_FEATURES } from "@/constants/Features";
@@ -31,15 +30,9 @@ export default function NetworkSettingsPage() {
         />
       </ListGroup>
 
-      {ADAFIN_FEATURES.homeWifiSwitching && (
-        <View className='mt-4'>
-          <LocalNetworkSettings />
-        </View>
-      )}
+      {ADAFIN_FEATURES.homeWifiSwitching && <LocalNetworkSettings />}
 
-      <View className='mt-4'>
-        <CustomHeadersSettings />
-      </View>
+      <CustomHeadersSettings />
     </SettingsPage>
   );
 }

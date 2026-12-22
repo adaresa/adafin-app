@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
 import { toast } from "sonner-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
@@ -165,51 +165,49 @@ export default function MusicSettingsPage() {
         </ListItem>
       </ListGroup>
 
-      <View className='mt-4'>
-        <ListGroup
-          title={t("home.settings.music.caching_title")}
-          description={t("home.settings.music.caching_description")}
+      <ListGroup
+        title={t("home.settings.music.caching_title")}
+        description={t("home.settings.music.caching_description")}
+      >
+        <ListItem
+          title={t("home.settings.music.lookahead_enabled")}
+          disabled={pluginSettings?.audioLookaheadEnabled?.locked}
         >
-          <ListItem
-            title={t("home.settings.music.lookahead_enabled")}
+          <SettingSwitch
+            value={settings.audioLookaheadEnabled}
             disabled={pluginSettings?.audioLookaheadEnabled?.locked}
-          >
-            <SettingSwitch
-              value={settings.audioLookaheadEnabled}
-              disabled={pluginSettings?.audioLookaheadEnabled?.locked}
-              onValueChange={(value) =>
-                updateSettings({ audioLookaheadEnabled: value })
-              }
-            />
-          </ListItem>
-          <ListItem
-            title={t("home.settings.music.lookahead_count")}
-            disabled={
-              pluginSettings?.audioLookaheadCount?.locked ||
-              !settings.audioLookaheadEnabled
+            onValueChange={(value) =>
+              updateSettings({ audioLookaheadEnabled: value })
             }
-          >
-            <PlatformDropdown
-              groups={lookaheadCountOptions}
-              trigger={<SettingValue label={currentLookaheadLabel} />}
-              title={t("home.settings.music.lookahead_count")}
-            />
-          </ListItem>
-          <ListItem
+          />
+        </ListItem>
+        <ListItem
+          title={t("home.settings.music.lookahead_count")}
+          disabled={
+            pluginSettings?.audioLookaheadCount?.locked ||
+            !settings.audioLookaheadEnabled
+          }
+        >
+          <PlatformDropdown
+            groups={lookaheadCountOptions}
+            trigger={<SettingValue label={currentLookaheadLabel} />}
+            title={t("home.settings.music.lookahead_count")}
+          />
+        </ListItem>
+        <ListItem
+          title={t("home.settings.music.max_cache_size")}
+          disabled={pluginSettings?.audioMaxCacheSizeMB?.locked}
+        >
+          <PlatformDropdown
+            groups={cacheSizeOptions}
+            trigger={<SettingValue label={currentCacheSizeLabel} />}
             title={t("home.settings.music.max_cache_size")}
-            disabled={pluginSettings?.audioMaxCacheSizeMB?.locked}
-          >
-            <PlatformDropdown
-              groups={cacheSizeOptions}
-              trigger={<SettingValue label={currentCacheSizeLabel} />}
-              title={t("home.settings.music.max_cache_size")}
-            />
-          </ListItem>
-        </ListGroup>
-      </View>
+          />
+        </ListItem>
+      </ListGroup>
 
       {!Platform.isTV && (
-        <View className='mt-4'>
+        <>
           <ListGroup
             title={t("home.settings.storage.music_cache_title")}
             description={t("home.settings.storage.music_cache_description")}
@@ -222,7 +220,7 @@ export default function MusicSettingsPage() {
               })}
             />
           </ListGroup>
-          <ListGroup className='mt-4'>
+          <ListGroup>
             <ListItem
               textColor='red'
               onPress={onDeleteDownloadedSongsClicked}
@@ -232,7 +230,7 @@ export default function MusicSettingsPage() {
               })}
             />
           </ListGroup>
-        </View>
+        </>
       )}
     </SettingsPage>
   );
