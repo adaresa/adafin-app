@@ -1,40 +1,41 @@
-import { Ionicons } from "@expo/vector-icons";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import {
-  MusicArtwork,
-  MusicScreenLoader,
-  MusicSection,
-  useMusicDetailHeader,
-  useTrackSheets,
-} from "@/components/music/MusicDetail";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
+import { EmptyState } from "@/design/components/EmptyState";
+import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
+import {
+  MusicArtistHero,
+  useArtistHeroHeight,
+} from "@/features/music/MusicArtistHero";
+import { MusicPlayActions } from "@/features/music/MusicPlayActions";
+import { MusicShelf, MusicTrackSection } from "@/features/music/MusicSections";
+import {
+  MusicArtistSkeleton,
+  MusicLoadFailed,
+} from "@/features/music/MusicStates";
+import { useMusicBottomPadding } from "@/features/music/useMusicBottomPadding";
+import { useMusicHeader } from "@/features/music/useMusicHeader";
+import { useTrackSheets } from "@/features/music/useTrackSheets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
-import { squareArtworkSide } from "@/utils/artworkSize";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+
+const TOP_TRACKS = 10;
 
 export default function ArtistDetailScreen() {
   const { artistId } = useLocalSearchParams<{ artistId: string }>();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { t } = useTranslation();
-  const { playQueue } = useMusicPlayer();
-  const windowSize = useWindowDimensions();
-  // The square follows the window's short side, see utils/artworkSize.ts.
-  const artworkSize = squareArtworkSide(windowSize, { ratio: 0.4 });
+  const heroHeight = useArtistHeroHeight();
+  const paddingBottom = useMusicBottomPadding();
   const { onTrackOptionsPress, renderSheets } = useTrackSheets();
 
-  const { data: artist, isLoading: loadingArtist } = useQuery({
+  const artistQuery = useQuery({
     queryKey: ["music-artist", artistId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItem({
@@ -46,7 +47,7 @@ export default function ArtistDetailScreen() {
     enabled: !!api && !!user?.Id && !!artistId,
   });
 
-  const { data: albums, isLoading: loadingAlbums } = useQuery({
+  const albumsQuery = useQuery({
     queryKey: ["music-artist-albums", artistId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItems({
@@ -62,113 +63,103 @@ export default function ArtistDetailScreen() {
     enabled: !!api && !!user?.Id && !!artistId,
   });
 
-  const { data: topTracks, isLoading: loadingTracks } = useQuery({
+  // The most played first, and songs nobody has played yet after them: an
+  // artist new to the listener still has something to play.
+  const tracksQuery = useQuery({
     queryKey: ["music-artist-top-tracks", artistId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItems({
         userId: user?.Id,
         artistIds: [artistId!],
         includeItemTypes: ["Audio"],
-        sortBy: ["PlayCount"],
-        sortOrder: ["Descending"],
-        limit: 10,
+        sortBy: ["PlayCount", "SortName"],
+        sortOrder: ["Descending", "Ascending"],
+        limit: TOP_TRACKS,
         recursive: true,
-        filters: ["IsPlayed"],
       });
       return response.data.Items || [];
     },
     enabled: !!api && !!user?.Id && !!artistId,
   });
 
-  useMusicDetailHeader(artist?.Name ?? "");
-
+  const artist = artistQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(artist?.Name);
+  const albums = albumsQuery.data ?? [];
+  const tracks = tracksQuery.data ?? [];
   const imageUrl = useMemo(
-    () => getItemImageUrl(api, artist, "primary", { width: artworkSize }),
-    [api, artist, artworkSize],
+    () => getItemImageUrl(api, artist, "primary", { width: heroHeight }),
+    [api, artist, heroHeight],
   );
 
-  const handlePlayAllTracks = useCallback(() => {
-    if (topTracks && topTracks.length > 0) {
-      playQueue(topTracks, 0);
-    }
-  }, [playQueue, topTracks]);
-
-  const isLoading = loadingArtist || loadingAlbums || loadingTracks;
-
-  // Only show loading if we have no cached data to display
-  if (isLoading && !artist) {
-    return <MusicScreenLoader />;
-  }
-
   if (!artist) {
+    if (artistQuery.isPending && !artistQuery.isError) {
+      return <MusicArtistSkeleton />;
+    }
     return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500'>{t("music.artist_not_found")}</Text>
-      </View>
+      <MusicLoadFailed
+        onRetry={() => {
+          void artistQuery.refetch();
+          void albumsQuery.refetch();
+          void tracksQuery.refetch();
+        }}
+      />
     );
   }
 
-  const sections = [];
-
-  if (topTracks && topTracks.length > 0) {
-    sections.push({
-      id: "top-tracks",
-      title: t("music.top_tracks"),
-      type: "tracks" as const,
-      data: topTracks,
-    });
-  }
-
-  if (albums && albums.length > 0) {
-    sections.push({
-      id: "albums",
-      title: t("music.tabs.albums"),
-      type: "albums" as const,
-      data: albums,
-    });
-  }
+  const played = tracks.some((track) => track.UserData?.PlayCount);
+  const settled = !albumsQuery.isPending && !tracksQuery.isPending;
+  const empty = settled && albums.length === 0 && tracks.length === 0;
 
   return (
-    <FlashList
-      data={sections}
-      contentContainerStyle={{
-        paddingBottom: insets.bottom + 100,
-      }}
-      ListHeaderComponent={
-        <View
-          className='items-center px-4 pb-6 bg-black'
-          style={{ paddingTop: insets.top + 50 }}
-        >
-          <MusicArtwork
-            size={artworkSize}
-            round
-            imageUrl={imageUrl}
-            icon='person'
+    <View style={styles.page}>
+      <ScrollView
+        // The picture runs under the bar.
+        contentInsetAdjustmentBehavior='never'
+        contentContainerStyle={{ paddingBottom }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        <MusicArtistHero
+          name={artist.Name ?? ""}
+          onTitleLayout={onTitleLayout}
+          meta={
+            albums.length > 0
+              ? t("music.album_count", { count: albums.length })
+              : ""
+          }
+          uri={imageUrl}
+          actions={empty ? null : <MusicPlayActions tracks={tracks} />}
+        />
+        {tracks.length > 0 ? (
+          <MusicTrackSection
+            title={played ? t("music.top_tracks") : t("music.tabs.tracks")}
+            tracks={tracks}
+            onOptionsPress={onTrackOptionsPress}
           />
-          <Text className='text-white text-2xl font-bold mt-4 text-center'>
-            {artist.Name}
-          </Text>
-          <Text className='text-neutral-500 text-sm mt-1'>
-            {albums?.length || 0} {t("music.tabs.albums").toLowerCase()}
-          </Text>
-          {topTracks && topTracks.length > 0 && (
-            <TouchableOpacity
-              onPress={handlePlayAllTracks}
-              className='flex flex-row items-center bg-purple-600 px-6 py-3 rounded-full mt-4'
-            >
-              <Ionicons name='play' size={20} color={tide.onAccent} />
-              <Text className='text-on-accent font-medium ml-2'>
-                {t("music.play_top_tracks")}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      }
-      renderItem={({ item: section }) => (
-        <MusicSection {...section} onTrackOptionsPress={onTrackOptionsPress} />
-      )}
-      keyExtractor={(item) => item.id}
-      ListFooterComponent={renderSheets()}
-    />
+        ) : null}
+        {albums.length > 0 ? (
+          <MusicShelf
+            title={t("music.tabs.albums")}
+            items={albums}
+            renderItem={(album) => (
+              <MusicAlbumCard
+                album={album}
+                detail={
+                  album.ProductionYear
+                    ? String(album.ProductionYear)
+                    : undefined
+                }
+              />
+            )}
+          />
+        ) : null}
+        {empty ? <EmptyState title={t("music.artist_empty")} /> : null}
+      </ScrollView>
+      {renderSheets()}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+});

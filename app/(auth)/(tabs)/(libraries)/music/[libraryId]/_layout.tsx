@@ -1,13 +1,12 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { MusicLibraryIdContext } from "@/features/music/MusicLibraryContext";
+import { MusicTabBar } from "@/features/music/MusicTabBar";
+import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
-const TAB_LABEL_FONT_SIZE = 13;
-const TAB_ITEM_HORIZONTAL_PADDING = 12;
-
-// Opens on Suggestions; without an anchor the tabs open on the first by name, Albums.
+// Opens on For you; without an anchor the tabs open on the first by name, Albums.
 export const unstable_settings = { anchor: "suggestions" };
 
 const Layout = () => {
@@ -19,32 +18,20 @@ const Layout = () => {
       <Stack.Screen
         options={{
           title: t("music.title"),
-          headerStyle: { backgroundColor: "black" },
+          headerStyle: { backgroundColor: tide.bg },
+          headerTitleStyle: tabRootHeaderOptions.headerTitleStyle,
           headerShadowVisible: false,
         }}
       />
       <MusicLibraryIdContext value={libraryId}>
         <TopTabs
           keyboardDismissMode='none'
+          tabBar={(props) => <MusicTabBar {...props} />}
           screenOptions={{
-            tabBarBounces: true,
-            tabBarActiveTintColor: "#FFFFFF",
-            tabBarInactiveTintColor: "#9CA3AF",
-            tabBarLabelStyle: {
-              fontSize: TAB_LABEL_FONT_SIZE,
-              fontWeight: "600",
-              flexWrap: "nowrap",
-            },
-            tabBarItemStyle: {
-              width: "auto",
-              paddingHorizontal: TAB_ITEM_HORIZONTAL_PADDING,
-            },
-            tabBarStyle: { backgroundColor: "black" },
             animationEnabled: true,
             lazy: true,
             swipeEnabled: true,
-            tabBarIndicatorStyle: { backgroundColor: Colors.primary },
-            tabBarScrollEnabled: true,
+            sceneStyle: { backgroundColor: tide.bg },
           }}
         >
           <TopTabs.Screen
