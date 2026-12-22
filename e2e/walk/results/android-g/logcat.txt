@@ -1,0 +1,33 @@
+--------- beginning of main
+12-22 05:40:18.852  6914  6944 I ReactNativeJS: Running "main"
+12-22 05:40:19.402  6914  6944 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:40:19.470  6914  6944 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:40:19.470  6914  6944 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:40:19.470  6914  6944 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:40:20.138  6914  6944 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:40:29.226  6914  6944 I ReactNativeJS: 'tabbar', undefined, 0, 0
+12-22 05:40:37.133  6914  6944 I ReactNativeJS: 'tabbar', undefined, 440.3809509277344, 411.4285583496094
+12-22 05:40:44.687  7258  7290 I ReactNativeJS: Running "main"
+12-22 05:40:45.321  7258  7290 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:40:45.446  7258  7290 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:40:45.446  7258  7290 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:40:45.446  7258  7290 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:40:46.818  7258  7290 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:41:14.390  7579  7612 I ReactNativeJS: Running "main"
+12-22 05:41:14.581  7579  7612 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:41:14.644  7579  7612 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:41:14.644  7579  7612 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:41:14.645  7579  7612 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:41:15.335  7579  7612 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:41:34.664  7806  7843 I ReactNativeJS: Running "main"
+12-22 05:41:34.834  7806  7843 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:41:34.900  7806  7843 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:41:34.900  7806  7843 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:41:34.900  7806  7843 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:41:35.639  7806  7843 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:41:55.596  7806  7843 I ReactNativeJS: [AudioStorage] Starting download: 880671936ea4bd1141358593268ea9d3 (permanent=false)
+12-22 05:41:55.639  7806  7843 I ReactNativeJS: [AudioStorage] Download started with taskId=1, tracking 1 downloads
+12-22 05:41:56.357  7806  7843 I ReactNativeJS: [AudioStorage] Complete event received: taskId=1, activeDownloads=[[1,{"itemId":"880671936ea4bd1141358593268ea9d3","permanent":false}]]
+12-22 05:41:56.408  7806  7843 I ReactNativeJS: [AudioStorage] Downloaded 880671936ea4bd1141358593268ea9d3 (2.6MB, permanent=false)
+12-22 05:41:56.408  7806  7843 I ReactNativeJS: [AudioCache] Track 880671936ea4bd1141358593268ea9d3 cached successfully
+12-22 05:41:56.893  7806  7843 I ReactNativeJS: [AudioCache] Updating queue track 1 to use cached file
