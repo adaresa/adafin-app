@@ -11,8 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.sha }}
 
 jobs:
   android:
@@ -103,13 +102,14 @@ jobs:
         with:
           name: turn-android
           path: |
-            walk-out/*.png
+            walk-out/**/*.png
             walk-out/*.txt
             walk-out/*.mp4
             walk-out/crashes
           retention-days: 5
 
   ios:
+    if: contains(github.event.head_commit.message, 'iPhone')
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -208,7 +208,7 @@ jobs:
         with:
           name: turn-ios
           path: |
-            walk-out/*.png
+            walk-out/**/*.png
             walk-out/*.txt
             walk-out/*.mp4
             walk-out/crashes

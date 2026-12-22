@@ -6,6 +6,10 @@ text = source.read_text().rsplit("\nmain()", 1)[0]
 __file__ = str(source)
 exec(compile(text, str(source), "exec"))
 
+# The page's title says "Log in" too, and Maestro would tap that one.
+plain_tap = tap
+tap = lambda text, **more: plain_tap(text, **({"index": 1} if text == "Log in" else {}), **more)
+
 FILM = f"items/page?id={movie('Big Buck Bunny')}"
 SIDE, UP = ["- setOrientation: LANDSCAPE_LEFT", *pause(3)], ["- setOrientation: PORTRAIT", *pause(3)]
 PLAY = [*tap("(?s)(Resume|Play)( .*)?", index=0), *pause(12), *tap("Got it")]
