@@ -25,7 +25,6 @@ jest.mock("./useDownloadRates", () => ({
 }));
 jest.mock("./settings", () => ({ setHubSettings: jest.fn() }));
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
-const mockPush = jest.fn();
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: mockPush }),
@@ -93,7 +92,7 @@ const READY = "adafin.hub.ready_offline";
 const MOBILE_DATA = "adafin.hub.cellular";
 
 describe("the Downloads page", () => {
-  beforeEach(() => mockPush.mockClear());
+  beforeEach(() => jest.clearAllMocks());
 
   test("says only that nothing is there until something is downloaded", async () => {
     mockHub = hub([]);

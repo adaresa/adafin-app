@@ -3,9 +3,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { tide } from "@/design/colors";
 import { SectionHeader } from "@/design/components/SectionHeader";
+import { DetailPage } from "@/features/detail/DetailPage";
 import {
   MusicDetailHero,
   useDetailCoverSize,
@@ -44,12 +43,12 @@ export function DownloadedAlbumScreen() {
   const { onScroll, onTitleLayout } = useMusicHeader(album?.title);
   useLeaveWhenGone(!album);
 
-  if (!album) return <View style={styles.page} />;
+  if (!album) return <DetailPage>{null}</DetailPage>;
 
   const uri = musicCover(api, album.item, coverSize);
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <FlashList
         data={rows}
         onScroll={onScroll}
@@ -98,10 +97,6 @@ export function DownloadedAlbumScreen() {
         keyExtractor={(row) => row.key}
       />
       {renderSheets()}
-    </View>
+    </DetailPage>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: tide.bg },
-});
