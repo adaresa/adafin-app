@@ -46,7 +46,11 @@ results)
     ffmpeg -nostdin -loglevel error -y -i "$shot" -vf scale=540:-2 -q:v 5 "${shot%.png}.jpg" && rm "$shot"
   done
   rm -rf "$2/private/maestro"
+  tar czf - -C "$2" . | age -R "$here/results.pub" 2> /dev/null | openssl base64 > "$RUNNER_TEMP/results.txt"
   echo "results begin"
-  tar czf - -C "$2" . | age -R "$here/results.pub" | openssl base64
-  echo "results end" ;;
+  # Slowly: a burst this size can lose its end.
+  split -l 1000 "$RUNNER_TEMP/results.txt" "$RUNNER_TEMP/results-part-"
+  for part in "$RUNNER_TEMP"/results-part-*; do cat "$part"; sleep 0.3; done
+  echo "results end"
+  sleep 10 ;;
 esac

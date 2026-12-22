@@ -4,6 +4,7 @@
 Read-only, with a device of its own. Nothing about the library is printed."""
 
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -13,11 +14,13 @@ import urllib.request
 
 login, picks_file, report_file = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
 report, token = [], ""
+# Signing in on a device again ends its earlier session, so each machine is a device of its own.
+DEVICE = os.environ.get("RUNNER_NAME", "x").replace(" ", "-")
 
 
 def call(path, body=None, quiet=False, **query):
     url = login["server"] + path + ("?" + urllib.parse.urlencode(query) if query else "")
-    auth = 'MediaBrowser Client="Adafin", Device="Walk", DeviceId="walk-pick", Version="1.0"' + (f', Token="{token}"' if token else "")
+    auth = f'MediaBrowser Client="Adafin", Device="Walk", DeviceId="walk-pick-{DEVICE}", Version="1.0"' + (f', Token="{token}"' if token else "")
     request = urllib.request.Request(url, None if body is None else json.dumps(body).encode(),
                                      headers={"Authorization": auth, "Content-Type": "application/json"})
     started = time.monotonic()

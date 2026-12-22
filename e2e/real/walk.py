@@ -98,7 +98,7 @@ def until_signed_in():
 
 
 def area_signin():
-    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
+    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *([] if ios else tap("Wait")),
             *fill("login-server-url", login["server"].removeprefix("https://")), *tap_id("login-connect"), *wait("Username"), *shot("login"),
             *tap("Username"), *type_(login["user"]), *tap("Password"), *type_(login["password"]), *close_keyboard(), *submit(),
             *pause(8), *shot("after-login"), *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *tap_id("intro-done"),

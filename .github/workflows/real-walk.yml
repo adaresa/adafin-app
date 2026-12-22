@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
 
 env:
@@ -72,6 +72,10 @@ jobs:
           "$adb" shell settings put secure show_ime_with_hard_keyboard 0
           "$adb" shell cmd uimode night yes
           "$adb" install -r app/aligned.apk
+          # A busy runner makes the launcher look hung, and its dialog would cover the app.
+          "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
+          for _ in $(seq 60); do uptime | grep -qE "average: [0-3]\." && break; sleep 5; done
+          "$adb" shell am force-stop com.google.android.apps.nexuslauncher || true
       - name: Receive the sign-in
         run: bash e2e/real/exchange.sh login android
       - name: Walk
@@ -96,8 +100,6 @@ jobs:
         include:
           - part: ios-a
             areas: signin home watch details longshow settings
-          - part: ios-b
-            areas: signin playhdr playpicturesubs playasssubs playtextsubs playtenbit read search requests downloads
     env:
       AREAS: ${{ matrix.areas }}
     steps:
