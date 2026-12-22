@@ -136,7 +136,8 @@ export function useMusicHeader(
       headerShadowVisible: false,
       headerStyle: { backgroundColor: "transparent" },
       headerBackground: () => <HeaderBackground {...scroll} />,
-      headerTitle: () => <HeaderTitle title={title ?? ""} {...scroll} />,
+      // iOS sizes the title once, as it is added: added empty, it stays empty.
+      headerTitle: title ? () => <HeaderTitle title={title} {...scroll} /> : "",
       // With no button, no group: iOS draws a pill around an empty one.
       headerRight:
         showCast || onOptionsPress
