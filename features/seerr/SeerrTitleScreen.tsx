@@ -399,5 +399,5 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     backgroundColor: tide.surface,
   },
-  cancel: { paddingHorizontal: layout.screenMargin, paddingTop: 18 },
+  cancel: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
 });
