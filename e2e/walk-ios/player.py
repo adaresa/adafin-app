@@ -63,6 +63,15 @@ def area_ending():
             *tap("Play"), *pause(4), *shot_now("white-next-controls"), *tap("Watch the credits"), *pause(2), *shot_now("white-next-closed")]
 
 
+def area_stand():
+    return [*play(EPISODE, 12), *shown(), "- setOrientation: PORTRAIT"]
+
+
+def area_motion():
+    # Recorded: the picture stands still, so every new frame is the panel's.
+    return [*tap("Episodes"), *pause(2), *tap("Close"), *pause(2), *tap("Hide controls"), *pause(2)]
+
+
 def area_largeplayer():
     return [*play(EPISODE, 12), *shown(), *shot_now("port"), *panel("Audio & subtitles", "tracks"), *panel("More", "more"), *panel("Episodes", "episodes"), *sideways(), *shot_now("land")]
 
