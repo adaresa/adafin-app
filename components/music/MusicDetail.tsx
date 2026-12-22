@@ -20,6 +20,7 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { HorizontalScroll } from "@/components/common/HorizontalScroll";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { useCastOffered } from "@/features/casting/useCastOffered";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
 import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
@@ -66,6 +67,7 @@ export function useMusicDetailHeader(
   setOptionsOpen?: (open: boolean) => void,
 ) {
   const navigation = useNavigation();
+  const castOffered = useCastOffered();
   useEffect(() => {
     navigation.setOptions({
       title,
@@ -73,10 +75,11 @@ export function useMusicDetailHeader(
       headerStyle: { backgroundColor: "transparent" },
       headerShadowVisible: false,
       headerRight:
-        Chromecast || setOptionsOpen
+        // With no button, no group: iOS draws a pill around an empty one.
+        castOffered || setOptionsOpen
           ? () => (
               <HeaderButtonGroup>
-                {Chromecast && <Chromecast.Chromecast />}
+                {Chromecast && castOffered && <Chromecast.Chromecast />}
                 {setOptionsOpen && (
                   <HeaderButton onPress={() => setOptionsOpen(true)}>
                     <HeaderIcon name='more' />
@@ -86,7 +89,7 @@ export function useMusicDetailHeader(
             )
           : undefined,
     });
-  }, [title, navigation, setOptionsOpen]);
+  }, [title, navigation, setOptionsOpen, castOffered]);
 }
 
 /** The track options, playlist picker and new playlist sheets a track row opens. */
