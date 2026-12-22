@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Alert } from "react-native";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { AccountScreen, accountTopPadding, serverLine } from "./AccountScreen";
+import { serverLine } from "@/utils/serverUrl/serverLine";
+import { AccountScreen, accountTopPadding } from "./AccountScreen";
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();

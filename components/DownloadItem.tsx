@@ -14,10 +14,11 @@ import { t } from "i18next";
 import { useAtom, useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Switch, View, type ViewProps } from "react-native";
+import { Alert, Platform, View, type ViewProps } from "react-native";
 import { toast } from "sonner-native";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { SheetModal } from "@/components/common/SheetModal";
 import { tide } from "@/design/colors";
 import { type HeldStatus, useHeldVideo } from "@/features/downloads/heldVideo";
@@ -563,7 +564,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
               {itemsNotDownloaded.length > 1 && (
                 <View className='flex flex-row items-center justify-between w-full py-2'>
                   <Text>{t("item_card.download.download_unwatched_only")}</Text>
-                  <Switch
+                  <SettingSwitch
                     onValueChange={setDownloadUnwatchedOnly}
                     value={downloadUnwatchedOnly}
                     trackColor={{ true: tide.accent, false: tide.switchOff }}

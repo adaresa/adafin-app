@@ -1,7 +1,9 @@
 import type { Href } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useSettings } from "@/utils/atoms/settings";
 import { ListGroup } from "../../components/list/ListGroup";
@@ -44,48 +46,53 @@ export const PluginSettings = () => {
   const inUse = services.filter(({ used }) => used);
 
   return (
-    <ListGroup
-      title={t("home.settings.plugins.plugins_title")}
-      className='mb-4'
-    >
-      {(showAll ? services : inUse).map(({ title, href }) => (
-        <ListItem
-          key={title}
-          onPress={() => router.push(href)}
-          title={title}
-          showArrow
-        />
-      ))}
-      {!showAll && inUse.length < services.length ? (
-        <ListItem
-          onPress={() => setShowAll(true)}
-          title={t("home.settings.plugins.more_services")}
-          subtitle={t("home.settings.plugins.more_services_hint")}
-        />
-      ) : null}
+    <View style={styles.groups}>
+      <ListGroup>
+        {(showAll ? services : inUse).map(({ title, href }) => (
+          <ListItem
+            key={title}
+            onPress={() => router.push(href)}
+            title={title}
+            showArrow
+          />
+        ))}
+        {!showAll && inUse.length < services.length ? (
+          <ListItem
+            onPress={() => setShowAll(true)}
+            title={t("home.settings.plugins.more_services")}
+            subtitle={t("home.settings.plugins.more_services_hint")}
+          />
+        ) : null}
+      </ListGroup>
       {/* Lookups the client makes directly, without going through Jellyfin. */}
-      <ListItem
-        title={t("home.settings.plugins.wikidata_awards")}
-        subtitle={t("home.settings.plugins.wikidata_awards_hint")}
-      >
-        <SettingSwitch
-          value={settings.wikidataAwardsEnabled}
-          onValueChange={(value) =>
-            updateSettings({ wikidataAwardsEnabled: value })
-          }
-        />
-      </ListItem>
-      <ListItem
-        title={t("home.settings.plugins.opensubtitles_enabled")}
-        subtitle={t("home.settings.plugins.opensubtitles_enabled_hint")}
-      >
-        <SettingSwitch
-          value={settings.openSubtitlesEnabled}
-          onValueChange={(value) =>
-            updateSettings({ openSubtitlesEnabled: value })
-          }
-        />
-      </ListItem>
-    </ListGroup>
+      <ListGroup title={t("home.settings.plugins.lookups")}>
+        <ListItem
+          title={t("home.settings.plugins.wikidata_awards")}
+          subtitle={t("home.settings.plugins.wikidata_awards_hint")}
+        >
+          <SettingSwitch
+            value={settings.wikidataAwardsEnabled}
+            onValueChange={(value) =>
+              updateSettings({ wikidataAwardsEnabled: value })
+            }
+          />
+        </ListItem>
+        <ListItem
+          title={t("home.settings.plugins.opensubtitles_enabled")}
+          subtitle={t("home.settings.plugins.opensubtitles_enabled_hint")}
+        >
+          <SettingSwitch
+            value={settings.openSubtitlesEnabled}
+            onValueChange={(value) =>
+              updateSettings({ openSubtitlesEnabled: value })
+            }
+          />
+        </ListItem>
+      </ListGroup>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+});

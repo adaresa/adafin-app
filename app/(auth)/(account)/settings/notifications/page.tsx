@@ -1,25 +1,13 @@
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { NotificationsSettings } from "@/features/settings/notifications/NotificationsSettings";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 
 export default function NotificationsSettingsPage() {
-  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-        paddingBottom: insets.bottom + 20,
-      }}
-    >
-      <View
-        className='p-4 flex flex-col'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
-      >
-        <NotificationsSettings />
-      </View>
-    </ScrollView>
+    <SettingsPage title={t("home.settings.notifications.title")}>
+      <NotificationsSettings />
+    </SettingsPage>
   );
 }

@@ -1,7 +1,12 @@
-import React from "react";
-import { TouchableOpacity } from "react-native";
-import { Text } from "@/components/common/Text";
-import DisabledSetting from "@/features/settings/DisabledSetting";
+import type React from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { radii, sizes } from "@/design/space";
+import { FIXED_SHAPE_MAX_FONT_SCALE, tabularNums } from "@/design/type";
 
 interface StepperProps {
   value: number;
@@ -16,48 +21,70 @@ interface StepperProps {
 
 export const Stepper: React.FC<StepperProps> = ({
   value,
-  disabled,
+  disabled = false,
   step,
   min,
   max,
   onUpdate,
-  appendValue,
+  appendValue = "",
   formatValue,
 }) => {
-  const isDisabled = disabled === true;
+  const { t } = useTranslation();
+  const shown = `${formatValue ? formatValue(value) : value}${appendValue}`;
+
+  const button = (direction: "less" | "more") => {
+    const less = direction === "less";
+    const atEnd = less ? value <= min : value >= max;
+    return (
+      <PressableScale
+        disabled={disabled || atEnd}
+        onPress={() =>
+          onUpdate(
+            less ? Math.max(min, value - step) : Math.min(max, value + step),
+          )
+        }
+        style={[styles.button, atEnd && !disabled && styles.atEnd]}
+        accessibilityRole='button'
+        accessibilityLabel={t(
+          less ? "adafin.design.decrease" : "adafin.design.increase",
+        )}
+        accessibilityValue={{ text: shown }}
+        accessibilityState={{ disabled: disabled || atEnd }}
+      >
+        <TideIcon name={less ? "minus" : "add"} size={16} />
+      </PressableScale>
+    );
+  };
 
   return (
-    <DisabledSetting
-      disabled={isDisabled}
-      showText={false}
-      className='flex flex-row items-center'
-    >
-      <TouchableOpacity
-        disabled={isDisabled}
-        accessibilityState={{ disabled: isDisabled }}
-        onPress={() => {
-          if (!isDisabled) onUpdate(Math.max(min, value - step));
-        }}
-        className='w-8 h-8 bg-neutral-800 rounded-l-lg flex items-center justify-center'
+    <View style={styles.stepper}>
+      {button("less")}
+      <TideText
+        variant='rowTitle'
+        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+        style={styles.value}
       >
-        <Text>-</Text>
-      </TouchableOpacity>
-      <Text
-        className={`w-auto h-8 bg-neutral-800 py-2 px-1 flex items-center justify-center${appendValue ? "first-letter:px-2" : ""}`}
-      >
-        {formatValue ? formatValue(value) : value}
-        {appendValue}
-      </Text>
-      <TouchableOpacity
-        disabled={isDisabled}
-        accessibilityState={{ disabled: isDisabled }}
-        className='w-8 h-8 bg-neutral-800 rounded-r-lg flex items-center justify-center'
-        onPress={() => {
-          if (!isDisabled) onUpdate(Math.min(max, value + step));
-        }}
-      >
-        <Text>+</Text>
-      </TouchableOpacity>
-    </DisabledSetting>
+        {shown}
+      </TideText>
+      {button("more")}
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radii.capsule,
+    backgroundColor: tide.surface2,
+  },
+  button: {
+    width: sizes.minTarget,
+    height: sizes.minTarget,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  atEnd: { opacity: 0.35 },
+  // Wide enough that the buttons stay put as digits come and go.
+  value: { minWidth: 44, textAlign: "center", ...tabularNums },
+});

@@ -3,6 +3,10 @@ import { Platform } from "react-native";
 import Settings from "@/app/(auth)/(account)/settings";
 
 const mockPush = jest.fn();
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: mockPush }),

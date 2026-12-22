@@ -7,13 +7,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Switch,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import {
   watchlistItemTypes,
@@ -153,11 +153,10 @@ export function WatchlistForm({
               {t("watchlists.is_public_description")}
             </Text>
           </View>
-          <Switch
+          <SettingSwitch
             value={isPublic}
             onValueChange={setIsPublic}
-            trackColor={{ false: "#374151", true: tide.accent }}
-            thumbColor={isPublic ? tide.accentText : "#9ca3af"}
+            accessibilityLabel={t("watchlists.is_public_label")}
           />
         </View>
 

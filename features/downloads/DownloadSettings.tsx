@@ -1,20 +1,20 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { BITRATES } from "@/constants/Playback";
-import { tide } from "@/design/colors";
-import { Button } from "@/design/components/Button";
 import { StorageSummary } from "@/design/components/StorageSummary";
-import { TideText } from "@/design/components/TideText";
-import { useTideHaptic } from "@/design/haptics";
-import { hairline, layout, radii } from "@/design/space";
+import { layout } from "@/design/space";
 import {
   downloadSettingsAtom,
   setDownloadSettings,
 } from "@/features/manhwa/downloads/downloads";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { useSettings } from "@/utils/atoms/settings";
 import { AUTO_BITRATE } from "@/utils/bitrate";
 import { useDownloadsHub } from "./hub";
@@ -26,43 +26,6 @@ import {
 } from "./quality";
 import { setHubSettings } from "./settings";
 
-function SettingRow({
-  title,
-  hint,
-  value,
-  onChange,
-}: {
-  title: string;
-  hint?: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  // iOS's switch ticks by itself; Android's is silent.
-  const tick = useTideHaptic("select");
-  return (
-    <View style={styles.row}>
-      <View style={styles.rowText}>
-        <TideText variant='rowTitle'>{title}</TideText>
-        {hint ? (
-          <TideText variant='caption' color='text2' style={styles.hint}>
-            {hint}
-          </TideText>
-        ) : null}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={(next) => {
-          if (Platform.OS === "android") tick();
-          onChange(next);
-        }}
-        trackColor={{ true: tide.accent, false: tide.switchOff }}
-        thumbColor={tide.text}
-        accessibilityLabel={title}
-      />
-    </View>
-  );
-}
-
 /** What a tap on a video's download button makes; holding it asks. */
 function QualityRow() {
   const { t } = useTranslation();
@@ -73,30 +36,23 @@ function QualityRow() {
     picked,
   );
   return (
-    <PlatformDropdown
-      title={t("adafin.hub.quality")}
-      groups={[
-        {
-          options: BITRATES.map((bitrate) => ({
-            type: "radio" as const,
-            label: bitrate.key,
-            value: bitrate.key,
-            selected: bitrate.key === quality.key,
-            onPress: () => setDownloadQuality(bitrate),
-          })),
-        },
-      ]}
-      trigger={
-        <View style={styles.row}>
-          <TideText variant='rowTitle' style={styles.rowText}>
-            {t("adafin.hub.quality")}
-          </TideText>
-          <TideText variant='rowTitle' color='text2'>
-            {quality.key}
-          </TideText>
-        </View>
-      }
-    />
+    <ListItem title={t("adafin.hub.quality")}>
+      <PlatformDropdown
+        title={t("adafin.hub.quality")}
+        groups={[
+          {
+            options: BITRATES.map((bitrate) => ({
+              type: "radio" as const,
+              label: bitrate.key,
+              value: bitrate.key,
+              selected: bitrate.key === quality.key,
+              onPress: () => setDownloadQuality(bitrate),
+            })),
+          },
+        ]}
+        trigger={<SettingValue label={quality.key} />}
+      />
+    </ListItem>
   );
 }
 
@@ -133,68 +89,53 @@ export function DownloadSettings() {
         fraction={hub.storage.fraction}
         accessibilityLabel={storage.accessibilityLabel}
       />
-      <View style={styles.group}>
-        <SettingRow
-          title={t("adafin.hub.cellular")}
-          value={hub.settings.allowCellular}
-          onChange={(value) => setHubSettings({ allowCellular: value })}
-        />
-        <View style={styles.separator} />
+      <ListGroup>
+        <ListItem title={t("adafin.hub.cellular")}>
+          <SettingSwitch
+            accessibilityLabel={t("adafin.hub.cellular")}
+            value={hub.settings.allowCellular}
+            onValueChange={(value) => setHubSettings({ allowCellular: value })}
+          />
+        </ListItem>
         <QualityRow />
-        <View style={styles.separator} />
-        <SettingRow
+        <ListItem
           title={t("adafin.hub.smart")}
-          hint={t("adafin.hub.smart_hint")}
-          value={hub.settings.smart}
-          onChange={(value) => setHubSettings({ smart: value })}
-        />
+          subtitle={t("adafin.hub.smart_hint")}
+        >
+          <SettingSwitch
+            accessibilityLabel={t("adafin.hub.smart")}
+            value={hub.settings.smart}
+            onValueChange={(value) => setHubSettings({ smart: value })}
+          />
+        </ListItem>
         {manhwa ? (
-          <>
-            <View style={styles.separator} />
-            <SettingRow
-              title={t("adafin.downloads.delete_after_reading")}
-              hint={t("adafin.downloads.delete_after_reading_hint")}
+          <ListItem
+            title={t("adafin.downloads.delete_after_reading")}
+            subtitle={t("adafin.downloads.delete_after_reading_hint")}
+          >
+            <SettingSwitch
+              accessibilityLabel={t("adafin.downloads.delete_after_reading")}
               value={chapterSettings.deleteAfterReading}
-              onChange={(value) =>
+              onValueChange={(value) =>
                 setDownloadSettings({ deleteAfterReading: value })
               }
             />
-          </>
+          </ListItem>
         ) : null}
-      </View>
+      </ListGroup>
       {hub.titles.length > 0 ? (
-        <Button
-          label={t("adafin.hub.remove_everything")}
-          variant='secondary'
-          onPress={removeAll}
-          style={styles.remove}
-        />
+        <ListGroup>
+          <ListItem
+            title={t("adafin.hub.remove_everything")}
+            textColor='red'
+            onPress={removeAll}
+          />
+        </ListGroup>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 12, gap: 20 },
-  group: {
-    marginHorizontal: layout.screenMargin,
-    borderRadius: radii.group,
-    backgroundColor: tide.surface,
-    overflow: "hidden",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  rowText: { flex: 1 },
-  hint: { marginTop: 2 },
-  separator: {
-    height: hairline.width,
-    backgroundColor: tide.line,
-    marginLeft: 16,
-  },
-  remove: { marginHorizontal: layout.screenMargin, alignSelf: "flex-start" },
+  page: { gap: layout.sectionGapAbove },
 });
