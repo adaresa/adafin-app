@@ -12,7 +12,6 @@ import expo.modules.mpvplayer.nativeplayer.OwnershipTokens
 import expo.modules.mpvplayer.nativeplayer.engine.PlayerEngine
 import expo.modules.mpvplayer.nativeplayer.engine.TransportEngine
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
 internal fun normalizeVideoDimensions(width: Int, height: Int, rotation: Int): Pair<Int, Int> {
@@ -33,10 +32,8 @@ class MPVLayerRenderer(
     companion object {
         private const val TAG = "MPVLayerRenderer"
 
-        // One worker for every renderer: only one player is alive at a time.
-        private val surfaceSizeExecutor = Executors.newSingleThreadExecutor { task ->
-            Thread(task, "mpv-surface-size").apply { isDaemon = true }
-        }
+        // Well under the 5 s after which Android calls the app hung.
+        private const val SURFACE_RELEASE_TIMEOUT_MS = 2000L
     }
 
     override var delegate: TransportEngine.Delegate? = null
@@ -48,17 +45,20 @@ class MPVLayerRenderer(
     @Volatile private var isRunning = false
     private val ownership = OwnershipTokens()
 
-    // One handle per player; stop() destroys it on its teardown thread (see MPVLib).
+    // One handle per player; stop() destroys it as the last command of its queue (see MPVLib).
     @Volatile private var mpv: MPVLib? = null
+    // Both made and dropped with the handle.
+    private var commands: MpvCommandQueue? = null
+    private var videoSurface: MpvVideoSurface<Surface>? = null
 
     private var isMuted = false
 
-    private var cachedPosition: Double = 0.0
+    @Volatile private var cachedPosition: Double = 0.0
     private var cachedDuration: Double = 0.0
     private var cachedCacheSeconds: Double = 0.0
     private var _isPaused: Boolean = true
     private var _isLoading: Boolean = false
-    // Set by recoverVideoOutput's caller, so the reloaded item resumes if it was playing.
+    // Set by recoverAfterResume's caller: a video that was playing is reloaded only when broken.
     override var playbackResumeIntent: Boolean = false
     private var _playbackSpeed: Double = 1.0
     private var isReadyToSeek: Boolean = false
@@ -86,11 +86,11 @@ class MPVLayerRenderer(
 
     private var currentUrl: String? = null
     private var currentHeaders: Map<String, String>? = null
-    private var pendingExternalSubtitles: List<String> = emptyList()
+    @Volatile private var pendingExternalSubtitles: List<String> = emptyList()
     // Drained at FILE_LOADED, unlike activeExternalSubtitles, which a recovery reload reuses.
-    private var activeExternalSubtitles: List<String> = emptyList()
-    private var initialSubtitleId: Int? = null
-    private var initialAudioId: Int? = null
+    @Volatile private var activeExternalSubtitles: List<String> = emptyList()
+    @Volatile private var initialSubtitleId: Int? = null
+    @Volatile private var initialAudioId: Int? = null
     private var currentLoop: Boolean = false
 
     override val isPausedState: Boolean get() = _isPaused
@@ -114,6 +114,15 @@ class MPVLayerRenderer(
         try {
             val mpv = MPVLib.create(context)
             this.mpv = mpv
+            loadGenerations.reset()
+            pendingSurfaceSize.set(null)
+            val queue = MpvCommandQueue()
+            commands = queue
+            videoSurface = MpvVideoSurface(
+                queue,
+                attachNow = { attachOnQueue(mpv, it) },
+                detachNow = { detachOnQueue(mpv) },
+            )
             mpv.addObserver(this)
             mpv.applyStartOptions(context, voDriver, isTv)
             mpv.initialize()
@@ -140,9 +149,6 @@ class MPVLayerRenderer(
 
     override fun stop() {
         invalidateSeekReports()
-        val sink = offscreenSink
-        offscreenSink = null
-        offscreenSinkUnavailable = false
         val activeToken = ownership.active
         if (!isRunning && ownership.pending == null && activeToken == null) return
 
@@ -150,7 +156,10 @@ class MPVLayerRenderer(
         ownership.active = null
 
         val m = mpv
+        val queue = commands
         mpv = null
+        commands = null
+        videoSurface = null
         isRunning = false
 
         currentUrl = null
@@ -164,15 +173,14 @@ class MPVLayerRenderer(
         cachedCacheSeconds = 0.0
         loadGenerations.reset()
 
-        if (m == null) {
-            sink?.release()
+        if (m == null || queue == null) {
             activeToken?.let(MpvOwnership::release)
             return
         }
 
-        // Off main: "stop" can block for hundreds of ms on TV hardware. `mpv` is already null, so
-        // only this thread reaches `m`, which it destroys last.
-        Thread {
+        // Off main: "stop" can block for hundreds of ms on TV hardware. After the command in
+        // progress, and the last one to reach `m`, which it destroys.
+        queue.close {
             // Before stop, so mpv does not re-init the VO after the surface is gone (see mpv-on-android).
             logFailure("clearing force-window") { m.setOptionString("force-window", "no") }
             logFailure("stopping mpv playback") { m.command(arrayOf("stop")) }
@@ -180,12 +188,14 @@ class MPVLayerRenderer(
             try {
                 logFailure("detaching mpv surface") { m.detachSurface() }
             } finally {
-                sink?.release()
+                offscreenSink?.release()
+                offscreenSink = null
+                offscreenSinkUnavailable = false
                 activeToken?.let(MpvOwnership::release)
             }
             // Last, after the ownership release: free the core (see mpv-on-android).
             logFailure("destroying mpv") { m.destroy() }
-        }.also { it.isDaemon = true }.start()
+        }
     }
 
     private inline fun logFailure(what: String, block: () -> Unit) {
@@ -196,180 +206,186 @@ class MPVLayerRenderer(
         }
     }
 
+    /** Runs [command] in turn on the handle of now; not at all once that is stopped. */
+    private fun send(command: (MPVLib) -> Unit) {
+        val m = mpv ?: return
+        commands?.run { command(m) }
+    }
+
     override fun attachSurfaceView(surfaceView: SurfaceView) {
         attachSurface(surfaceView.holder.surface)
     }
 
     fun attachSurface(surface: Surface) {
         Log.i(TAG, "[PiP] attachSurface — isRunning=$isRunning, vo=$voDriver, surface=${surface.hashCode()}")
-        if (isRunning) {
-            mpv?.attachSurface(surface)
-            mpv?.setOptionString("force-window", "yes")
-            val activeVo = try { mpv?.getPropertyString("vo") } catch (e: Exception) { null }
-            Log.i(TAG, "[PiP] attachSurface — attached, activeVo=$activeVo")
-        }
+        if (isRunning) videoSurface?.attach(surface)
+    }
+
+    private fun attachOnQueue(m: MPVLib, surface: Surface) {
+        m.attachSurface(surface)
+        m.setOptionString("force-window", "yes")
+        Log.i(TAG, "[PiP] attachSurface — attached")
     }
 
     // Stands in while there is no surface (see OffscreenSurfaceSink). Kept when the surface
-    // returns, since a frame may be in flight; stop() releases it.
+    // returns, since a frame may be in flight; the teardown releases it. Command queue only.
     private var offscreenSink: OffscreenSurfaceSink? = null
     private var offscreenSinkUnavailable = false
 
     /** Keeps the VO alive: tearing it down on each surface swap left PiP black. */
     override fun detachSurface() {
         Log.i(TAG, "[PiP] detachSurface — isRunning=$isRunning, vo=$voDriver")
-        if (isRunning) {
-            // A surface nobody sees, not none: without one the VO fails and the video track drops.
-            val sink = offscreenSink ?: if (offscreenSinkUnavailable) null else {
-                OffscreenSurfaceSink.create().also {
-                    offscreenSink = it
-                    offscreenSinkUnavailable = it == null
-                }
-            }
-            if (sink != null) {
-                mpv?.attachSurface(sink.surface)
-                updateSurfaceSize(OffscreenSurfaceSink.WIDTH, OffscreenSurfaceSink.HEIGHT)
-                Log.i(TAG, "[PiP] detachSurface — rendering into the offscreen sink")
-                return
-            }
-            mpv?.detachSurface()
-            val activeVo = try { mpv?.getPropertyString("vo") } catch (e: Exception) { null }
-            Log.i(TAG, "[PiP] detachSurface — detached, activeVo=$activeVo (should still be $voDriver)")
+        if (!isRunning) return
+        if (videoSurface?.detach(SURFACE_RELEASE_TIMEOUT_MS) == false) {
+            Log.w(TAG, "[PiP] detachSurface — mpv still busy, the surface goes without it")
         }
     }
-    
+
+    private fun detachOnQueue(m: MPVLib) {
+        // A surface nobody sees, not none: without one the VO fails and the video track drops.
+        val sink = offscreenSink ?: if (offscreenSinkUnavailable) null else {
+            OffscreenSurfaceSink.create().also {
+                offscreenSink = it
+                offscreenSinkUnavailable = it == null
+            }
+        }
+        if (sink == null) {
+            m.detachSurface()
+            Log.i(TAG, "[PiP] detachSurface — detached")
+            return
+        }
+        m.attachSurface(sink.surface)
+        m.setPropertyString("android-surface-size", "${OffscreenSurfaceSink.WIDTH}x${OffscreenSurfaceSink.HEIGHT}")
+        Log.i(TAG, "[PiP] detachSurface — rendering into the offscreen sink")
+    }
+
     override fun updateSurfaceSize(width: Int, height: Int) {
         if (!isRunning) {
             Log.w(TAG, "[PiP] updateSurfaceSize — called but renderer not running")
             return
         }
-        // On a worker: a property set waits for the core, which can be busy for seconds, and this
-        // runs in layout (an ANR). Only the latest size matters.
+        // Layout calls this for every step of an animation; only the latest size matters.
         pendingSurfaceSize.set("${width}x$height")
-        surfaceSizeExecutor.execute {
-            val size = pendingSurfaceSize.getAndSet(null) ?: return@execute
-            try {
-                mpv?.setPropertyString("android-surface-size", size)
-                Log.i(TAG, "[PiP] updateSurfaceSize — $size")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error updating surface size: ${e.message}")
-            }
+        send { m ->
+            val size = pendingSurfaceSize.getAndSet(null) ?: return@send
+            m.setPropertyString("android-surface-size", size)
+            Log.i(TAG, "[PiP] updateSurfaceSize — $size")
         }
     }
 
     // Zero-copy MediaCodec stays bound to a surface the system took (TV screensaver, background), and
     // only a fresh loadfile rebuilds it: reload at the cached position (see android-background-playback).
-    override fun recoverVideoOutput(surface: Surface?) {
-        if (!isRunning) {
-            Log.w(TAG, "[Recover] recoverVideoOutput — renderer not running, skipping")
+    override fun recoverAfterResume(surface: Surface?) {
+        val m = mpv
+        val url = currentUrl
+        if (!isRunning || m == null || url == null) {
+            Log.w(TAG, "[Recover] nothing to recover — isRunning=$isRunning, hasUrl=${url != null}")
             return
         }
-        val url = currentUrl ?: run {
-            Log.w(TAG, "[Recover] recoverVideoOutput — no URL loaded, skipping")
-            return
+        val wasPlaying = playbackResumeIntent
+        val replacedLoad = loadGenerations.latest
+        val seekReport = seekReportRequestId
+        val headers = currentHeaders
+        val loop = currentLoop
+
+        videoSurface?.recover(surface?.takeIf { it.isValid }) { reattach ->
+            val broken = isVideoOutputBroken(m)
+            if (wasPlaying && !broken) {
+                Log.i(TAG, "[Recover] playing and healthy, skipping")
+                return@recover
+            }
+            val generation = loadGenerations.beginAfter(replacedLoad) ?: run {
+                Log.i(TAG, "[Recover] another video was loaded meanwhile, skipping")
+                return@recover
+            }
+            // A seek asked for since then still waits its turn behind this reload.
+            if (seekReportRequestId == seekReport) invalidateSeekReports()
+            reattach(broken)
+
+            val position = cachedPosition
+            val aid = m.getPropertyInt("aid") ?: 0
+            val sid = m.getPropertyInt("sid") ?: 0
+            Log.i(TAG, "[Recover] reload — pos=$position, aid=$aid, sid=$sid, broken=$broken")
+            mainHandler.post { delegate?.onLoadingChanged(true) }
+            // mpv's pause outlives the reload, so it stays as the last play or pause left it.
+            loadOnQueue(
+                m,
+                generation,
+                VideoLoadConfig(
+                    url = url,
+                    headers = headers,
+                    startPosition = position,
+                    initialAudioId = aid,
+                    initialSubtitleId = sid,
+                    loop = loop,
+                    externalSubtitles = activeExternalSubtitles,
+                ),
+            )
         }
-
-        surface?.takeIf { it.isValid }?.let { mpv?.attachSurface(it) }
-
-        Log.i(
-            TAG,
-            "[Recover] reload recovery — pos=$cachedPosition, aid=${getCurrentAudioTrack()}, sid=${getCurrentSubtitleTrack()}"
-        )
-
-        val savedAid = getCurrentAudioTrack()
-        val savedSid = getCurrentSubtitleTrack()
-
-        load(
-            VideoLoadConfig(
-                url = url,
-                headers = currentHeaders,
-                startPosition = cachedPosition,
-                initialAudioId = savedAid,
-                initialSubtitleId = savedSid,
-                loop = currentLoop,
-                externalSubtitles = activeExternalSubtitles,
-            ),
-        )
-
-        if (playbackResumeIntent) play() else pause()
     }
 
     /** mpv sets vid=no when the decoder dies on a lost surface; audio plays on regardless. */
-    override fun isVideoOutputBroken(): Boolean {
-        if (!isRunning) return false
-        return try {
-            // Audio-only media has vid=no too.
-            if (mpv?.hasVideoTrack() != true) {
-                Log.i(TAG, "[Recover] isVideoOutputBroken — no video track (audio-only), healthy")
-                return false
-            }
-            val vid = mpv?.getPropertyString("vid")
-            val voConfigured = mpv?.getPropertyBoolean("vo-configured") ?: false
-            val broken = vid == "no" || !voConfigured
-            Log.i(TAG, "[Recover] isVideoOutputBroken — vid=$vid, vo-configured=$voConfigured, broken=$broken")
-            broken
-        } catch (e: Exception) {
-            Log.w(TAG, "[Recover] isVideoOutputBroken — property read failed", e)
-            false
+    private fun isVideoOutputBroken(m: MPVLib): Boolean {
+        // Audio-only media has vid=no too.
+        if (!m.hasVideoTrack()) {
+            Log.i(TAG, "[Recover] no video track (audio-only), healthy")
+            return false
         }
+        val vid = m.getPropertyString("vid")
+        val voConfigured = m.getPropertyBoolean("vo-configured") ?: false
+        val broken = vid == "no" || !voConfigured
+        Log.i(TAG, "[Recover] vid=$vid, vo-configured=$voConfigured, broken=$broken")
+        return broken
     }
-    
+
     override fun load(config: VideoLoadConfig) {
         invalidateSeekReports()
         val generation = loadGenerations.begin()
-        val url = config.url
-        currentUrl = url
+        currentUrl = config.url
         currentHeaders = config.headers
+        currentLoop = config.loop
+        activeExternalSubtitles = config.externalSubtitles ?: emptyList()
+        // The duration event reports this until time-pos arrives: 0 would clear a resume point.
+        cachedPosition = config.startPosition?.takeIf { it > 0 } ?: 0.0
+        mainHandler.post { delegate?.onLoadingChanged(true) }
+        send { m -> loadOnQueue(m, generation, config) }
+    }
+
+    private fun loadOnQueue(m: MPVLib, generation: Long, config: VideoLoadConfig) {
+        if (!loadGenerations.isLatest(generation)) return
+        // Before what the file's own events apply, so the file being replaced cannot take it.
+        m.command(arrayOf("stop"))
         pendingExternalSubtitles = config.externalSubtitles ?: emptyList()
-        activeExternalSubtitles = pendingExternalSubtitles
-        this.initialSubtitleId = config.initialSubtitleId
-        this.initialAudioId = config.initialAudioId
-        this.currentLoop = config.loop
+        initialSubtitleId = config.initialSubtitleId
+        initialAudioId = config.initialAudioId
         _videoWidth = 0
         _videoHeight = 0
         _videoRotation = 0
-
         _isLoading = true
         isReadyToSeek = false
-        mainHandler.post { delegate?.onLoadingChanged(true) }
 
-        mpv?.command(arrayOf("stop"))
-        updateHttpHeaders(config.headers)
-        mpv?.setPropertyString("loop-file", if (config.loop) "inf" else "no")
+        m.applyHttpHeaders(config.headers)
+        m.setPropertyString("loop-file", if (config.loop) "inf" else "no")
 
-        config.cacheEnabled?.let { mpv?.setOptionString("cache", it) }
-        config.cacheSeconds?.let { mpv?.setOptionString("cache-secs", it.toString()) }
-        config.demuxerMaxBytes?.let { mpv?.setOptionString("demuxer-max-bytes", "${it}MiB") }
-        config.demuxerMaxBackBytes?.let { mpv?.setOptionString("demuxer-max-back-bytes", "${it}MiB") }
+        config.cacheEnabled?.let { m.setOptionString("cache", it) }
+        config.cacheSeconds?.let { m.setOptionString("cache-secs", it.toString()) }
+        config.demuxerMaxBytes?.let { m.setOptionString("demuxer-max-bytes", "${it}MiB") }
+        config.demuxerMaxBackBytes?.let { m.setOptionString("demuxer-max-back-bytes", "${it}MiB") }
+        m.setPropertyString("start", mpvStartValue(config.startPosition))
 
-        val startPosition = config.startPosition
-        mpv?.setPropertyString("start", mpvStartValue(startPosition))
-        // The duration event reports this until time-pos arrives: 0 would clear a resume point.
-        cachedPosition = if (startPosition != null && startPosition > 0) startPosition else 0.0
-
-        val initialAudioId = config.initialAudioId
-        if (initialAudioId != null && initialAudioId > 0) {
-            setAudioTrack(initialAudioId)
-        }
-
-        val initialSubtitleId = config.initialSubtitleId
-        if (pendingExternalSubtitles.isEmpty()) {
-            if (initialSubtitleId != null) {
-                setSubtitleTrack(initialSubtitleId)
-            } else {
-                disableSubtitles()
-            }
+        config.initialAudioId?.takeIf { it > 0 }?.let { setAudioTrack(it) }
+        val subtitleId = config.initialSubtitleId
+        if (pendingExternalSubtitles.isEmpty() && subtitleId != null) {
+            setSubtitleTrack(subtitleId)
         } else {
             disableSubtitles()
         }
 
-        mpv?.let {
-            it.command(arrayOf("loadfile", url, "replace"))
-            // The playlist's only entry now; its START_FILE is matched by this id.
-            val entryId = it.getPropertyInt("playlist/0/id")?.toLong()
-            if (entryId == null) Log.w(TAG, "No playlist entry id after loadfile; its start is matched by order")
-            loadGenerations.queue(generation, entryId)
-        }
+        m.command(arrayOf("loadfile", config.url, "replace"))
+        // The playlist's only entry now; its START_FILE is matched by this id.
+        val entryId = m.getPropertyInt("playlist/0/id")?.toLong()
+        if (entryId == null) Log.w(TAG, "No playlist entry id after loadfile; its start is matched by order")
+        loadGenerations.queue(generation, entryId)
     }
 
     override fun reloadCurrentItem() {
@@ -384,19 +400,19 @@ class MPVLayerRenderer(
         }
     }
     
-    private fun updateHttpHeaders(headers: Map<String, String>?) {
+    private fun MPVLib.applyHttpHeaders(headers: Map<String, String>?) {
         // Properties survive a loadfile: the next item must not get these credentials.
-        mpv?.setPropertyString("http-header-fields", "")
+        setPropertyString("http-header-fields", "")
         if (headers.isNullOrEmpty()) return
 
         // Only the plain comma-separated form works through a property, so a value cannot hold a comma.
         val headerString = headers.entries.joinToString(",") { "${it.key}: ${it.value}" }
-        mpv?.setPropertyString("http-header-fields", headerString)
+        setPropertyString("http-header-fields", headerString)
     }
     
-    override fun play() { mpv?.setPropertyBoolean("pause", false) }
+    override fun play() = send { it.setPropertyBoolean("pause", false) }
 
-    override fun pause() { mpv?.setPropertyBoolean("pause", true) }
+    override fun pause() = send { it.setPropertyBoolean("pause", true) }
 
     override fun togglePause() {
         if (_isPaused) play() else pause()
@@ -410,7 +426,7 @@ class MPVLayerRenderer(
     private fun seekToInternal(seconds: Double, exact: Boolean) {
         val clamped = maxOf(0.0, seconds)
         cachedPosition = clamped
-        mpv?.command(arrayOf("seek", clamped.toString(), if (exact) "absolute+exact" else "absolute"))
+        send { it.command(arrayOf("seek", clamped.toString(), if (exact) "absolute+exact" else "absolute")) }
     }
 
     override fun seekToExact(seconds: Double) {
@@ -435,17 +451,17 @@ class MPVLayerRenderer(
         seekReportRequestId = null
         val newPosition = maxOf(0.0, cachedPosition + seconds)
         cachedPosition = newPosition
-        mpv?.command(arrayOf("seek", seconds.toString(), "relative"))
+        send { it.command(arrayOf("seek", seconds.toString(), "relative")) }
     }
     
     override fun setSpeed(speed: Double) {
         _playbackSpeed = speed
-        mpv?.setPropertyDouble("speed", speed)
+        send { it.setPropertyDouble("speed", speed) }
     }
 
     override fun setMute(muted: Boolean) {
         isMuted = muted
-        mpv?.setPropertyBoolean("mute", muted)
+        send { it.setPropertyBoolean("mute", muted) }
     }
     
     override fun getSpeed(): Double {
@@ -487,28 +503,28 @@ class MPVLayerRenderer(
         }
     }
 
-    override fun setSubtitlePosition(position: Int) { mpv?.setPropertyInt("sub-pos", position) }
+    override fun setSubtitlePosition(position: Int) = send { it.setPropertyInt("sub-pos", position) }
 
-    override fun setSubtitleScale(scale: Double) { mpv?.setPropertyDouble("sub-scale", scale) }
+    override fun setSubtitleScale(scale: Double) = send { it.setPropertyDouble("sub-scale", scale) }
 
-    override fun setSubtitleDelay(seconds: Double) { mpv?.setPropertyDouble("sub-delay", seconds) }
+    override fun setSubtitleDelay(seconds: Double) = send { it.setPropertyDouble("sub-delay", seconds) }
 
-    override fun setSubtitleMarginY(margin: Int) { mpv?.setPropertyInt("sub-margin-y", margin) }
+    override fun setSubtitleMarginY(margin: Int) = send { it.setPropertyInt("sub-margin-y", margin) }
 
-    override fun setSubtitleAlignX(alignment: String) { mpv?.setPropertyString("sub-align-x", alignment) }
+    override fun setSubtitleAlignX(alignment: String) = send { it.setPropertyString("sub-align-x", alignment) }
 
-    override fun setSubtitleAlignY(alignment: String) { mpv?.setPropertyString("sub-align-y", alignment) }
+    override fun setSubtitleAlignY(alignment: String) = send { it.setPropertyString("sub-align-y", alignment) }
 
-    override fun setSubtitleStyle(config: Map<String, Any>) { mpv?.applySubtitleStyle(config) }
+    override fun setSubtitleStyle(config: Map<String, Any>) = send { it.applySubtitleStyle(config) }
 
-    override fun setSubtitleFontSize(size: Int) { mpv?.setPropertyInt("sub-font-size", size) }
+    override fun setSubtitleFontSize(size: Int) = send { it.setPropertyInt("sub-font-size", size) }
 
-    override fun setSubtitleBorderStyle(style: String) { mpv?.setPropertyString("sub-border-style", style) }
+    override fun setSubtitleBorderStyle(style: String) = send { it.setPropertyString("sub-border-style", style) }
 
-    override fun setSubtitleBackgroundColor(color: String) { mpv?.setPropertyString("sub-back-color", color) }
+    override fun setSubtitleBackgroundColor(color: String) = send { it.setPropertyString("sub-back-color", color) }
 
     override fun setSubtitleAssOverride(mode: String) {
-        mpv?.setPropertyString("sub-ass-override", if (mode == "no") "scale" else mode)
+        send { it.setPropertyString("sub-ass-override", if (mode == "no") "scale" else mode) }
     }
 
     override fun getAudioTracks(): List<Map<String, Any>> = mpv?.readAudioTracks() ?: emptyList()
@@ -518,26 +534,22 @@ class MPVLayerRenderer(
         mpv?.setPropertyInt("aid", trackId)
     }
 
-    override fun setAudioDelay(seconds: Double) { mpv?.setPropertyDouble("audio-delay", seconds) }
+    override fun setAudioDelay(seconds: Double) = send { it.setPropertyDouble("audio-delay", seconds) }
 
-    override fun setVolumeBoost(percent: Int) {
-        mpv?.setPropertyInt("volume-max", 200)
-        mpv?.setPropertyInt("volume", percent)
+    override fun setVolumeBoost(percent: Int) = send {
+        it.setPropertyInt("volume-max", 200)
+        it.setPropertyInt("volume", percent)
     }
 
-    override fun setDialogueBoost(enabled: Boolean) {
-        if (enabled) {
-            mpv?.setPropertyString(
-                "af",
-                "lavfi=[equalizer=f=100:t=q:w=1.2:g=-6,equalizer=f=2800:t=q:w=1.2:g=5]"
-            )
-        } else {
-            mpv?.setPropertyString("af", "")
-        }
+    override fun setDialogueBoost(enabled: Boolean) = send {
+        it.setPropertyString(
+            "af",
+            if (enabled) "lavfi=[equalizer=f=100:t=q:w=1.2:g=-6,equalizer=f=2800:t=q:w=1.2:g=5]" else "",
+        )
     }
 
-    override fun setMonoDownmix(enabled: Boolean) {
-        mpv?.setPropertyString("audio-channels", if (enabled) "mono" else "auto-safe")
+    override fun setMonoDownmix(enabled: Boolean) = send {
+        it.setPropertyString("audio-channels", if (enabled) "mono" else "auto-safe")
     }
 
     override fun getCurrentAudioTrack(): Int = mpv?.getPropertyInt("aid") ?: 0
@@ -545,7 +557,7 @@ class MPVLayerRenderer(
     override fun setZoomedToFill(zoomed: Boolean) {
         val panscanValue = if (zoomed) 1.0 else 0.0
         Log.i(TAG, "setZoomedToFill: setting panscan to $panscanValue")
-        mpv?.setPropertyDouble("panscan", panscanValue)
+        send { it.setPropertyDouble("panscan", panscanValue) }
     }
 
     override fun getTechnicalInfo(): Map<String, Any> = mpv?.readTechnicalInfo() ?: emptyMap()

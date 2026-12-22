@@ -63,7 +63,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     private val pipHandler = Handler(Looper.getMainLooper())
     private var isInPictureInPicture = false
 
-    // A resume reloads a decoder left on a dead surface (see MPVLayerRenderer.recoverVideoOutput).
+    // A resume reloads a decoder left on a dead surface (see MPVLayerRenderer.recoverAfterResume).
     private var hostActivity: Activity? = null
     private var lifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var lifecycleRegistered = false
@@ -550,25 +550,14 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         onError(mapOf("error" to message))
     }
 
-    /**
-     * Reloads after a resume when paused or when the video track died (audio can play on with
-     * vid=no). PiP owns its own surface and is skipped.
-     */
+    /** PiP owns its own surface and is skipped. */
     private fun runResumeRecovery() {
         if (!rendererStarted) return
         if (pipController?.isPictureInPictureActive() == true) return
         val surface = surfaceView.holder.surface?.takeIf { it.isValid }
-        val videoBroken = renderer?.isVideoOutputBroken() ?: false
-        if (intendedPlayState && !videoBroken) {
-            Log.i(TAG, "[Recover] onResume recovery — playing and pipeline healthy, skipping")
-            return
-        }
-        Log.i(
-            TAG,
-            "[Recover] onResume recovery — paused=${!intendedPlayState}, videoBroken=$videoBroken, surfaceValid=${surface != null}"
-        )
+        Log.i(TAG, "[Recover] onResume recovery — paused=${!intendedPlayState}, surfaceValid=${surface != null}")
         renderer?.playbackResumeIntent = intendedPlayState
-        renderer?.recoverVideoOutput(surface)
+        renderer?.recoverAfterResume(surface)
     }
 
     private fun registerLifecycleCallbacks() {

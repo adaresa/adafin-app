@@ -113,4 +113,13 @@ class MpvLoadGenerationsTest {
         generations.onStartFile(2)
         assertEquals(next, generations.current)
     }
+
+    // A return to the app reloads the video on a worker; a new one may be loaded before it runs.
+    @Test fun aLateReloadGivesWayToANewerLoad() {
+        val (generations, first) = playing()
+        val newer = generations.begin()
+        assertNull(generations.beginAfter(first))
+        assertTrue(generations.isLatest(newer))
+        assertTrue(generations.isLatest(generations.beginAfter(newer)!!))
+    }
 }
