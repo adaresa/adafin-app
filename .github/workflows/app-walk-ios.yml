@@ -25,11 +25,8 @@ jobs:
       matrix:
         include:
           - part: c
-            areas: signin detail
-            app: 6b6ad74215343010920229e185b3aab5099e03eb # the code to walk
-          - part: m
-            areas: signin music musicplay
-            app: 6b6ad74215343010920229e185b3aab5099e03eb
+            areas: signin season
+            app: 017a04e9180862a7c9eff52b09ecb617d8514b22 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
