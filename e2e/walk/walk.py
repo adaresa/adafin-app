@@ -684,7 +684,10 @@ def pid():
 
 def adb_back():
     """Six times: a video turned by its own button, the Home Screen, and back. Is the app still the same one?"""
-    for turn in range(1, 7):
+    adb("root")
+    time.sleep(5)
+    adb("wait-for-device")
+    for turn in range(1, 13):
         turn_to(0)
         adb_play()
         controls()
@@ -710,6 +713,13 @@ def adb_back():
         time.sleep(2)
         snap(f"closed-{turn}")
         told(f"{turn}: after closing {pid()}")
+    # What every thread stood on when Android called the app hung: only the app's own part.
+    for name in adb("shell", "ls", "/data/anr").decode().split():
+        trace = adb("exec-out", "cat", f"/data/anr/{name}").decode(errors="ignore")
+        for part in re.split(r"(?=^----- pid )", trace, flags=re.M):
+            if f"Cmd line: {APP}" in part[:400]:
+                (out / f"trace-{name}.txt").write_text(part[:900000])
+                break
     # Android's own list of why the app ended: force stops are this walk's.
     told(adb("shell", "dumpsys", "activity", "exit-info", APP).decode(errors="ignore"))
     told(adb("logcat", "-b", "crash", "-d").decode(errors="ignore")[-20000:])
