@@ -5,7 +5,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // ExpoUI doesn't exist in tvOS builds, and expo-router loads every route file, so a static import
@@ -99,7 +99,7 @@ const OptionItem: React.FC<{ option: Option; isLast?: boolean }> = ({
         {isToggle ? (
           <ToggleSwitch value={option.value} />
         ) : isAction ? null : (option as RadioOption).selected ? (
-          <Ionicons name='checkmark-circle' size={24} color={Colors.primary} />
+          <Ionicons name='checkmark-circle' size={24} color={tide.accentText} />
         ) : (
           <Ionicons name='ellipse-outline' size={24} color='#6b7280' />
         )}

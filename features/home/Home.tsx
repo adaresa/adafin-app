@@ -25,8 +25,8 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
-import { Colors } from "@/constants/Colors";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
+import { tide } from "@/design/colors";
 import { HomeHeroCarousel } from "@/features/home/HomeHeroCarousel";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/features/home/StreamystatsPromotedWatchlists";
@@ -145,7 +145,7 @@ const HomeMobile = () => {
         >
           <HeaderIcon
             name='downloads'
-            tintColor={hasDownloads ? Colors.primary : "white"}
+            tintColor={hasDownloads ? tide.accentText : "white"}
           />
         </HeaderButton>
       ),
@@ -496,7 +496,11 @@ const HomeMobile = () => {
               onPress={() => router.push("/(auth)/downloads")}
               justify='center'
               iconRight={
-                <Ionicons name='arrow-forward' size={20} color='white' />
+                <Ionicons
+                  name='arrow-forward'
+                  size={20}
+                  color={tide.onAccent}
+                />
               }
             >
               {t("home.go_to_downloads")}

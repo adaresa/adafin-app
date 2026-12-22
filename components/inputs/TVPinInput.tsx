@@ -82,7 +82,7 @@ const TVPinInputComponent = React.forwardRef<TVPinInputRef, TVPinInputProps>(
             styles.container,
             {
               transform: [{ scale }],
-              borderColor: isFocused ? "#6366F1" : "#374151",
+              borderColor: isFocused ? "#FFFFFF" : "#374151",
             },
           ]}
         >

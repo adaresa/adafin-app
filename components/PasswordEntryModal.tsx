@@ -3,6 +3,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
+import { tide } from "@/design/colors";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import { Button } from "./Button";
@@ -130,7 +131,7 @@ export const PasswordEntryModal: React.FC<PasswordEntryModalProps> = ({
             disabled={isLoading || !password}
           >
             {isLoading ? (
-              <ActivityIndicator size='small' color='white' />
+              <ActivityIndicator size='small' color={tide.text2} />
             ) : (
               t("common.login")
             )}
