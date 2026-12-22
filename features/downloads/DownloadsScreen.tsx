@@ -3,12 +3,13 @@ import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
+import { Alert, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -190,14 +191,12 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
       <TideText variant='rowTitle' style={styles.settingText}>
         {t("adafin.hub.cellular")}
       </TideText>
-      <Switch
+      <SettingSwitch
         value={allowCellular}
         onValueChange={(value) => {
           if (Platform.OS === "android") tick();
           setHubSettings({ allowCellular: value });
         }}
-        trackColor={{ true: tide.accent, false: tide.switchOff }}
-        thumbColor={tide.text}
         accessibilityLabel={t("adafin.hub.cellular")}
       />
     </View>

@@ -501,8 +501,7 @@ export const Login: React.FC = () => {
                 if (server.serverName) setServerName(server.serverName);
                 await handleConnect(server.address);
               }}
-            />
-            <ListGroup>
+            >
               <ListItem
                 onPress={openHeaderSheet}
                 title={t("custom_headers.title")}
@@ -515,7 +514,7 @@ export const Login: React.FC = () => {
                 }
                 showArrow
               />
-            </ListGroup>
+            </JellyfinServerDiscovery>
           </MoreWays>
         </View>
       </SignInPage>

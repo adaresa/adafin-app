@@ -15,6 +15,7 @@ import {
   type SavedServer,
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
+import { serverLine } from "@/utils/serverUrl/serverLine";
 import { KeyboardSheet } from "./KeyboardSheet";
 
 const SECURITY_LABELS = {
@@ -91,7 +92,7 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
     <KeyboardSheet
       sheetRef={bottomSheetModalRef}
       title={t("server.select_account")}
-      subtitle={server.name || server.address}
+      subtitle={serverLine(server.address, server.name)}
       onClose={() => setOpen(false)}
       onDismiss={handleDismissed}
       onChange={handleSheetChanges}

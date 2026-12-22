@@ -23,6 +23,7 @@ import {
   type SavedServer,
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
+import { serverLine } from "@/utils/serverUrl/serverLine";
 import { CustomHeaderSheet } from "../features/settings/CustomHeaderSheet";
 import { AccountsSheet } from "./AccountsSheet";
 import { ListGroup } from "./list/ListGroup";
@@ -147,7 +148,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     if (accountCount === 1) {
       return `${server.accounts[0].username} • ${t("server.saved")}`;
     }
-    return server.name ? server.address : undefined;
+    return server.name ? serverLine(server.address) : undefined;
   };
 
   const getSecurityIcon = (server: SavedServer): TideIconName | null => {
@@ -262,7 +263,7 @@ const ServerItem: React.FC<ServerItemProps> = ({
       <View style={styles.row}>
         <ListItem
           onPress={onPress}
-          title={server.name || server.address}
+          title={server.name || serverLine(server.address)}
           subtitle={subtitle}
           showArrow={loadingServer !== server.address}
           disabled={loadingServer === server.address}

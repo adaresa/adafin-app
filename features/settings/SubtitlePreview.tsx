@@ -147,7 +147,9 @@ export const SubtitlePreview = React.memo(() => {
           }}
           style={styles.retryButton}
         >
-          <Text style={styles.retryText}>{t("home.retry")}</Text>
+          <Text style={styles.retryText}>
+            {t("home.settings.subtitles.preview_retry")}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -194,7 +196,7 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   errorText: {
-    color: tide.danger,
+    color: tide.text2,
     marginBottom: 10,
     fontSize: 14,
   },

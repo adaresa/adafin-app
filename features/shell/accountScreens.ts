@@ -18,7 +18,7 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
     drawsTitle: true,
   },
   settings: { key: "home.settings.settings_title", drawsTitle: true },
-  "sessions/index": { key: "home.sessions.title" },
+  "sessions/index": { key: "home.sessions.title", drawsTitle: true },
   "companion-login": { key: "companion_login.title" },
   "settings/playback-controls/page": {
     key: "home.settings.playback_controls.title",
@@ -74,7 +74,10 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
     text: "KefinTweaks",
     drawsTitle: true,
   },
-  "settings/logs/page": { key: "home.settings.logs.logs_title" },
+  "settings/logs/page": {
+    key: "home.settings.logs.logs_title",
+    drawsTitle: true,
+  },
   "settings/network/page": {
     key: "home.settings.network.title",
     drawsTitle: true,
