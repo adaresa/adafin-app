@@ -15,7 +15,7 @@ import {
   DETAIL_POSTER_OVERLAP,
   DETAIL_POSTER_WIDTH,
 } from "@/constants/Detail";
-import { tide, withAlpha } from "@/design/colors";
+import { tide, topScrim, withAlpha } from "@/design/colors";
 import { CardImage, useAdmittedSource } from "@/design/components/CardImage";
 import { KindMarker } from "@/design/components/KindMarker";
 import { TideText } from "@/design/components/TideText";
@@ -32,11 +32,10 @@ const SCRIM_BELOW_STATUS_BAR = Platform.OS === "android" ? 36 : 0;
 /** Where the picture has faded far enough for a solid bar to meet it unseen. */
 const PICTURE_END = 0.78;
 
-// A soft scrim behind the clock and the back button: 3:1 for them over a white
-// picture. Then the picture, then bg under the title.
+// A soft scrim behind the clock and the back button, then the picture, then bg
+// under the title.
 const FADE_COLORS = [
-  withAlpha(tide.bg, 0.62),
-  withAlpha(tide.bg, 0.5),
+  ...topScrim,
   withAlpha(tide.bg, 0.08),
   withAlpha(tide.bg, 0.8),
   withAlpha(tide.bg, 0.96),
