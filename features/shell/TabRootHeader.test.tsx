@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { scrollEndGap, TabRootHeader } from "./TabRootHeader";
+import { StatusBackdrop, scrollEndGap, TabRootHeader } from "./TabRootHeader";
 
 const mockPush = jest.fn();
 
@@ -61,6 +62,32 @@ describe("A tab root's header", () => {
 
     expect(screen.queryByTestId("account-button-picture")).toBeNull();
     expect(screen.getByLabelText("adafin.shell.account")).toBeTruthy();
+  });
+});
+
+describe("The status bar over a hero", () => {
+  const shadeAt = async (scrolled: number, from?: number) => {
+    await render(
+      <StatusBackdrop
+        scrollY={{ value: scrolled } as SharedValue<number>}
+        from={from}
+      />,
+    );
+    const shade = screen.queryByTestId("status-shade", {
+      includeHiddenElements: true,
+    });
+    return shade && StyleSheet.flatten(shade.props.style).opacity;
+  };
+
+  // The hero's own scrim scrolls away and left the clock on a white cover.
+  test("keeps a shade behind the clock from the first bit of scroll", async () => {
+    expect(await shadeAt(0, 220)).toBe(0);
+    expect(await shadeAt(40, 220)).toBe(1);
+    expect(await shadeAt(100, 220)).toBe(1);
+  });
+
+  test("has none on a tab without a hero", async () => {
+    expect(await shadeAt(100)).toBeNull();
   });
 });
 
