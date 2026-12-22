@@ -336,6 +336,18 @@ def area_landscape():
             *tap("Name", index=0), *pause(1), *shot("sort"), "- back", "- setOrientation: PORTRAIT"]
 
 
+def area_toggles():
+    """A switch turned on, still on after a restart, and off again."""
+    page = [*start(), *link("settings/advanced/player/page"), *pause(2)]
+    flip = [*point(90, 67.4), *pause(2)]
+    return [*page, *shot("before"), *flip, *shot("on"), *page, *shot("after-restart"), *flip, *shot("off")]
+
+
+def area_people13():
+    """The saved accounts with the system text at about 1.3 times."""
+    return area_people()
+
+
 def area_text13():
     """Settings with the system text at about 1.3 times."""
     steps = [*start(), *link("settings"), *pause(2), *shot("root")]
@@ -377,7 +389,7 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
-        if area == "text13":
+        if area in ("text13", "people13"):
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "extra-extra-extra-large"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.3"]
             subprocess.run(command, check=False)
