@@ -1,15 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { Input } from "@/components/common/Input";
+import { StyleSheet, View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { Stepper } from "@/components/inputs/Stepper";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { TextField } from "@/design/components/TextField";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { SubtitlePreview } from "@/features/settings/SubtitlePreview";
 import {
   AudioTranscodeMode,
@@ -116,8 +117,8 @@ export const AdvancedSubtitleSettings: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <View>
-      <ListGroup className='mb-4' title={t("home.settings.audio.audio_title")}>
+    <View style={styles.groups}>
+      <ListGroup title={t("home.settings.audio.audio_title")}>
         <ListItem
           title={t("home.settings.audio.play_default_audio_track")}
           disabled={pluginSettings?.playDefaultAudioTrack?.locked}
@@ -153,30 +154,20 @@ export const AdvancedSubtitleSettings: React.FC = () => {
             groups={audioTranscodeModeOptions}
             disabled={isAudioTranscodeModeLocked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {
-                    audioTranscodeModeLabels[
-                      settings?.audioTranscodeMode || AudioTranscodeMode.Auto
-                    ]
-                  }
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={
+                  audioTranscodeModeLabels[
+                    settings?.audioTranscodeMode || AudioTranscodeMode.Auto
+                  ]
+                }
+              />
             }
             title={t("home.settings.audio.transcode_mode.title")}
           />
         </ListItem>
       </ListGroup>
 
-      <ListGroup
-        className='mb-4'
-        title={t("home.settings.subtitles.subtitle_title")}
-      >
+      <ListGroup title={t("home.settings.subtitles.subtitle_title")}>
         <ListItem
           title={t("home.settings.subtitles.set_subtitle_track")}
           disabled={pluginSettings?.rememberSubtitleSelections?.locked}
@@ -223,10 +214,7 @@ export const AdvancedSubtitleSettings: React.FC = () => {
         )}
       </ListGroup>
 
-      <ListGroup
-        className='mb-4'
-        title={t("home.settings.subtitles.subtitle_appearance_title")}
-      >
+      <ListGroup title={t("home.settings.subtitles.subtitle_appearance_title")}>
         <SubtitlePreview />
 
         <ListItem
@@ -273,18 +261,11 @@ export const AdvancedSubtitleSettings: React.FC = () => {
             groups={alignXOptionGroups}
             disabled={pluginSettings?.subtitleAlignX?.locked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {t(
-                    `home.settings.subtitles.align.${settings?.subtitleAlignX ?? "center"}`,
-                  )}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={t(
+                  `home.settings.subtitles.align.${settings?.subtitleAlignX ?? "center"}`,
+                )}
+              />
             }
             title={t("home.settings.subtitles.subtitle_align_x")}
           />
@@ -298,18 +279,11 @@ export const AdvancedSubtitleSettings: React.FC = () => {
             groups={alignYOptionGroups}
             disabled={pluginSettings?.subtitleAlignY?.locked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {t(
-                    `home.settings.subtitles.align.${settings?.subtitleAlignY ?? "bottom"}`,
-                  )}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={t(
+                  `home.settings.subtitles.align.${settings?.subtitleAlignY ?? "bottom"}`,
+                )}
+              />
             }
             title={t("home.settings.subtitles.subtitle_align_y")}
           />
@@ -353,37 +327,41 @@ export const AdvancedSubtitleSettings: React.FC = () => {
         )}
       </ListGroup>
 
-      <ListGroup
-        title={t("home.settings.subtitles.opensubtitles_title")}
-        description={
-          <Text className='text-[#8E8D91] text-xs'>
-            {t("home.settings.subtitles.opensubtitles_hint")}
-          </Text>
-        }
-      >
-        <View className='p-4'>
-          <Text className='text-xs text-gray-400 mb-2'>
-            {t("home.settings.subtitles.opensubtitles_api_key")}
-          </Text>
-          <Input
-            className='border border-neutral-800'
-            placeholder={t(
-              "home.settings.subtitles.opensubtitles_api_key_placeholder",
-            )}
-            value={openSubtitlesApiKey}
-            onChangeText={setOpenSubtitlesApiKey}
-            onBlur={() => {
-              updateSettings({ openSubtitlesApiKey });
-            }}
-            autoCapitalize='none'
-            autoCorrect={false}
-            secureTextEntry
-          />
-          <Text className='text-xs text-gray-500 mt-2'>
-            {t("home.settings.subtitles.opensubtitles_get_key")}
-          </Text>
-        </View>
-      </ListGroup>
+      <View>
+        <TideText
+          variant='secondary'
+          color='text2'
+          style={styles.fieldTitle}
+          accessibilityRole='header'
+        >
+          {t("home.settings.subtitles.opensubtitles_title")}
+        </TideText>
+        <TextField
+          label={t("home.settings.subtitles.opensubtitles_api_key")}
+          password
+          value={openSubtitlesApiKey}
+          onChangeText={setOpenSubtitlesApiKey}
+          onBlur={() => {
+            updateSettings({ openSubtitlesApiKey });
+          }}
+          // A key, not a login: password managers should leave it alone.
+          textContentType='none'
+          autoComplete='off'
+        />
+        <TideText variant='caption' color='text3' style={styles.fieldHint}>
+          {t("home.settings.subtitles.opensubtitles_hint")}
+        </TideText>
+      </View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+  fieldTitle: {
+    marginLeft: 4,
+    marginBottom: layout.sectionGapBelow,
+    fontWeight: "500",
+  },
+  fieldHint: { marginTop: 8, marginHorizontal: 4 },
+});

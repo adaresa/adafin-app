@@ -1,23 +1,18 @@
-import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { SeerrSettings } from "@/features/settings/Seerr";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 
 export default function SeerrPluginPage() {
+  const { t } = useTranslation();
   useDismissKeyboardOnLeave();
-  const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
+    <SettingsPage
+      title='Seerr'
+      hint={t("home.settings.plugins.seerr.page_hint")}
     >
-      <View className='p-4'>
-        <SeerrSettings />
-      </View>
-    </ScrollView>
+      <SeerrSettings />
+    </SettingsPage>
   );
 }

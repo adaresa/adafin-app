@@ -27,6 +27,7 @@ import { ProgressBar } from "../components/ProgressBar";
 import { SectionHeader } from "../components/SectionHeader";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SheetHeader } from "../components/SheetHeader";
+import { TextField } from "../components/TextField";
 import { TideText } from "../components/TideText";
 import { UnitRow, UnitSeparator } from "../components/UnitRow";
 import { hairline, layout, radii } from "../space";
@@ -379,6 +380,18 @@ export function DesignGalleryScreen() {
             onPress={() => {}}
           />
         </View>
+      </View>
+
+      <SectionHeader title='Text fields' />
+      <View style={styles.stack}>
+        <TextField label='Server address' example='your-server.com' />
+        <TextField label='Password' password />
+        <TextField
+          label='Password'
+          password
+          defaultValue='secret'
+          error='Invalid username or password'
+        />
       </View>
 
       <SectionHeader title='Progress' />
