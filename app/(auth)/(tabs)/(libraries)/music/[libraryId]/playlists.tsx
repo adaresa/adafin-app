@@ -1,86 +1,61 @@
-import { Ionicons } from "@expo/vector-icons";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useNavigation } from "expo-router";
-import { useAtom } from "jotai";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { useAtomValue } from "jotai";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import {
-  MusicScreenLoader,
-  musicLibraryGate,
-} from "@/components/music/MusicDetail";
-import { Colors } from "@/constants/Colors";
+import { StyleSheet, View } from "react-native";
+import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { tide } from "@/design/colors";
+import { Chip } from "@/design/components/Chip";
+import { layout } from "@/design/space";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
+import { MusicPagedList } from "@/features/music/MusicPagedList";
 import { MusicPlaylistCard } from "@/features/music/MusicPlaylistCard";
 import {
-  type PlaylistSortOption,
-  type PlaylistSortOrder,
-  PlaylistSortSheet,
-} from "@/features/music/PlaylistSortSheet";
-import { PullRefreshControl } from "@/modules/pull-refresh";
+  MusicLoadFailed,
+  MusicMessage,
+  MusicRowsSkeleton,
+  musicLibraryGate,
+} from "@/features/music/MusicStates";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const ITEMS_PER_PAGE = 40;
 
+const SORTS = [
+  { key: "name", by: "SortName", order: "Ascending" },
+  { key: "name_reversed", by: "SortName", order: "Descending" },
+  { key: "newest", by: "DateCreated", order: "Descending" },
+  { key: "oldest", by: "DateCreated", order: "Ascending" },
+] as const;
+
 export default function PlaylistsScreen() {
-  const navigation = useNavigation();
   const libraryId = useMusicLibraryId();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { t } = useTranslation();
 
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [sortSheetOpen, setSortSheetOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<PlaylistSortOption>("SortName");
-  const [sortOrder, setSortOrder] = useState<PlaylistSortOrder>("Ascending");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [sort, setSort] = useState<(typeof SORTS)[number]>(SORTS[0]);
 
   const isReady = Boolean(api && user?.Id && libraryId);
 
-  const handleSortChange = useCallback(
-    (newSortBy: PlaylistSortOption, newSortOrder: PlaylistSortOrder) => {
-      setSortBy(newSortBy);
-      setSortOrder(newSortOrder);
-    },
-    [],
-  );
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton onPress={() => setCreateModalOpen(true)}>
-          <HeaderIcon name='add' />
-        </HeaderButton>
-      ),
-    });
-  }, [navigation]);
-
   const {
     data,
-    isLoading,
     isError,
-    error,
+    isPending,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["music-playlists", libraryId, user?.Id, sortBy, sortOrder],
+    queryKey: ["music-playlists", libraryId, user?.Id, sort.by, sort.order],
     queryFn: async ({ pageParam = 0 }) => {
       const response = await getLibraryApi(api!).getItems({
         userId: user?.Id,
         includeItemTypes: ["Playlist"],
-        sortBy: [sortBy],
-        sortOrder: [sortOrder],
+        sortBy: [sort.by],
+        sortOrder: [sort.order],
         limit: ITEMS_PER_PAGE,
         startIndex: pageParam,
         recursive: true,
@@ -98,117 +73,101 @@ export default function PlaylistsScreen() {
     },
     initialPageParam: 0,
     enabled: isReady,
+    // Sorted anew, the list stands until the new order is in.
+    placeholderData: keepPreviousData,
   });
 
   const playlists = useMemo(() => {
     return data?.pages.flatMap((page) => page.items) || [];
   }, [data]);
 
-  const handleEndReached = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const sortGroups = useMemo(
+    () => [
+      {
+        options: SORTS.map((option) => ({
+          type: "radio" as const,
+          label: t(`music.sort.${option.key}`),
+          value: option.key,
+          selected: option.key === sort.key,
+          onPress: () => setSort(option),
+        })),
+      },
+    ],
+    [sort, t],
+  );
+  const sortTrigger = useMemo(
+    () => <Chip icon='sort' label={t(`music.sort.${sort.key}`)} />,
+    [sort, t],
+  );
 
   const gate = musicLibraryGate(!!api && !!user?.Id, libraryId, t);
   if (gate) return gate;
 
-  // Only show loading if we have no cached data to display
-  if (isLoading && playlists.length === 0) return <MusicScreenLoader />;
-
-  // Cached data wins over an error, so the list works offline.
-  if (isError && playlists.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black px-6'>
-        <Text className='text-neutral-500 text-center'>
-          Failed to load playlists:{" "}
-          {(error as Error)?.message || "Unknown error"}
-        </Text>
-      </View>
-    );
-  }
+  const create = (
+    <CreatePlaylistModal open={createOpen} setOpen={setCreateOpen} />
+  );
 
   if (playlists.length === 0) {
+    // Saved playlists win over an error, so the list works offline.
+    if (isError) return <MusicLoadFailed onRetry={() => void refetch()} />;
+    if (isPending) {
+      return (
+        <View style={styles.page}>
+          <MusicRowsSkeleton />
+        </View>
+      );
+    }
     return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500 mb-4'>{t("music.no_playlists")}</Text>
-        <TouchableOpacity
-          onPress={() => setCreateModalOpen(true)}
-          className='flex-row items-center bg-purple-600 px-6 py-3 rounded-full'
-        >
-          <Ionicons name='add' size={20} color={tide.onAccent} />
-          <Text className='text-on-accent font-semibold ml-2'>
-            {t("music.playlists.create_playlist")}
-          </Text>
-        </TouchableOpacity>
-        <CreatePlaylistModal
-          open={createModalOpen}
-          setOpen={setCreateModalOpen}
+      <>
+        <MusicMessage
+          title={t("music.no_playlists")}
+          message={t("music.no_playlists_message")}
+          action={{
+            label: t("music.playlists.new_playlist"),
+            onPress: () => setCreateOpen(true),
+          }}
         />
-      </View>
+        {create}
+      </>
     );
   }
 
   return (
-    <View className='flex-1 bg-black'>
-      <FlashList
-        data={playlists}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
-          paddingTop: 8,
-          paddingHorizontal: 16,
-        }}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={false}
-            onRefresh={() => {
-              refetch();
-            }}
-            tintColor={Colors.primary}
-          />
-        }
-        onEndReached={handleEndReached}
-        onEndReachedThreshold={0.5}
-        ListHeaderComponent={
-          <TouchableOpacity
-            onPress={() => setSortSheetOpen(true)}
-            className='flex-row items-center mb-2 py-1'
-          >
-            <Ionicons name='swap-vertical' size={18} color={Colors.primary} />
-            <Text className='text-purple-500 text-sm ml-1.5'>
-              {t(
-                `music.sort.${sortBy === "SortName" ? "alphabetical" : "date_created"}`,
-              )}
-            </Text>
-            <Ionicons
-              name={sortOrder === "Ascending" ? "arrow-up" : "arrow-down"}
-              size={14}
-              color={Colors.primary}
-              style={{ marginLeft: 4 }}
+    <>
+      <MusicPagedList
+        items={playlists}
+        refetch={refetch}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        fetchNextPage={fetchNextPage}
+        header={
+          <View style={styles.tools}>
+            <PlatformDropdown
+              title={t("music.sort.title")}
+              trigger={sortTrigger}
+              groups={sortGroups}
             />
-          </TouchableOpacity>
+            <Chip
+              icon='add'
+              label={t("music.playlists.new_playlist")}
+              onPress={() => setCreateOpen(true)}
+            />
+          </View>
         }
-        renderItem={({ item }) => <MusicPlaylistCard playlist={item} />}
-        keyExtractor={(item) => item.Id!}
-        ListFooterComponent={
-          isFetchingNextPage ? (
-            <View className='py-4'>
-              <Loader />
-            </View>
-          ) : null
-        }
+        renderItem={(playlist) => <MusicPlaylistCard playlist={playlist} />}
       />
-      <CreatePlaylistModal
-        open={createModalOpen}
-        setOpen={setCreateModalOpen}
-      />
-      <PlaylistSortSheet
-        open={sortSheetOpen}
-        setOpen={setSortSheetOpen}
-        sortBy={sortBy}
-        sortOrder={sortOrder}
-        onSortChange={handleSortChange}
-      />
-    </View>
+      {create}
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+  tools: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: layout.chipGap,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: 8,
+  },
+});

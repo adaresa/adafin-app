@@ -1,31 +1,32 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { useAtom } from "jotai";
-import React, { useCallback, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { ArtworkImage } from "@/features/music/ArtworkImage";
+import { useAtomValue } from "jotai";
+import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { MUSIC_ROW_ARTWORK } from "@/constants/Music";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
 import useRouter from "@/hooks/useAppRouter";
 import { getLocalPath } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { MusicRow } from "./MusicRow";
+import { mosaicCovers } from "./trackList";
 
-interface Props {
+export const MusicPlaylistCard = memo(function MusicPlaylistCard({
+  playlist,
+}: {
   playlist: BaseItemDto;
-  width?: number;
-}
-
-const IMAGE_SIZE = 56;
-
-export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
+}) {
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const router = useRouter();
+  const { t } = useTranslation();
 
   const imageUrl = useMemo(
-    () => getItemImageUrl(api, playlist, "primary", { width: IMAGE_SIZE }),
+    () =>
+      getItemImageUrl(api, playlist, "primary", { width: MUSIC_ROW_ARTWORK }),
     [api, playlist],
   );
 
@@ -43,75 +44,44 @@ export const MusicPlaylistCard: React.FC<Props> = ({ playlist }) => {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  const downloadStatus = useMemo(() => {
-    if (!tracks || tracks.length === 0) {
-      return { downloaded: 0, total: playlist.ChildCount || 0 };
-    }
-    const downloaded = tracks.filter(
-      (track) => !!getLocalPath(track.Id),
-    ).length;
-    return { downloaded, total: tracks.length };
-  }, [tracks, playlist.ChildCount]);
+  const mosaic = useMemo(
+    () => mosaicCovers(api, tracks, MUSIC_ROW_ARTWORK / 2),
+    [api, tracks],
+  );
 
-  const allDownloaded =
-    downloadStatus.total > 0 &&
-    downloadStatus.downloaded === downloadStatus.total;
-  const hasDownloads = downloadStatus.downloaded > 0;
-
-  const handlePress = useCallback(() => {
-    router.push({
-      pathname: "/music/playlist/[playlistId]",
-      params: { playlistId: playlist.Id! },
-    });
-  }, [router, playlist.Id]);
+  const total = tracks?.length ?? playlist.ChildCount ?? 0;
+  const downloaded =
+    tracks?.filter((track) => !!getLocalPath(track.Id)).length ?? 0;
+  const complete = total > 0 && downloaded === total;
+  const detail = [
+    t("music.song_count", { count: total }),
+    complete
+      ? t("music.track_options.downloaded")
+      : downloaded > 0
+        ? t("music.songs_downloaded", { downloaded })
+        : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      className='flex-row items-center py-2'
-    >
-      <View
-        style={{
-          width: IMAGE_SIZE,
-          height: IMAGE_SIZE,
-          borderRadius: 8,
-          overflow: "hidden",
-          backgroundColor: "#1a1a1a",
-        }}
-      >
-        {imageUrl ? (
-          <ArtworkImage
-            source={{ uri: imageUrl }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit='cover'
-            cachePolicy='memory-disk'
-          />
-        ) : (
-          <View className='flex-1 items-center justify-center bg-neutral-800'>
-            <Text className='text-2xl'>🎶</Text>
-          </View>
-        )}
-      </View>
-      <View className='flex-1 ml-3'>
-        <Text numberOfLines={1} className='text-white text-base font-medium'>
-          {playlist.Name}
-        </Text>
-        <Text numberOfLines={1} className='text-neutral-400 text-sm mt-0.5'>
-          {playlist.ChildCount} tracks
-        </Text>
-      </View>
-      {allDownloaded ? (
-        <Ionicons
-          name='checkmark-circle'
-          size={18}
-          color='#22c55e'
-          style={{ marginRight: 4 }}
-        />
-      ) : hasDownloads ? (
-        <Text className='text-neutral-500 text-xs mr-1'>
-          {downloadStatus.downloaded}/{downloadStatus.total}
-        </Text>
-      ) : null}
-    </TouchableOpacity>
+    <MusicRow
+      title={playlist.Name ?? ""}
+      detail={detail}
+      kind='playlist'
+      uri={imageUrl}
+      mosaic={mosaic}
+      trailing={
+        complete ? (
+          <TideIcon name='downloaded' size={18} color={tide.text2} />
+        ) : undefined
+      }
+      onPress={() =>
+        router.push({
+          pathname: "/music/playlist/[playlistId]",
+          params: { playlistId: playlist.Id! },
+        })
+      }
+    />
   );
-};
+});
