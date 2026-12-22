@@ -377,6 +377,9 @@ def area_subtitle():
     return [*sheet, *by_text, *pause(2), *shot("by-text"),
             *sheet, *by_place, *pause(2), *shot("by-place"), *tap("None"), *pause(2), *shot("picked-none"),
             *sheet, *point(80, 72 if ios else 80), *pause(2), *shot("audio"), *tap("Japanese"), *pause(3), *shot("audio-picked"), *by_place, *pause(2), *shot("after-audio"),
+            *sheet, *point(80, 66 if ios else 74), *pause(2), *tap("4 Mb/s"), *pause(3), *by_place, *pause(2), *shot("after-quality"),
+            *[step for turn in range(1, 5) for step in (*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
+              *tap("More options|More"), *pause(1), *shot(f"more-{turn}"), *tap("Watch together"), *pause(2), *shot(f"together-{turn}"))],
             *start(), *link("settings/about/page"), *pause(2), *tap("Open-source licen[cs]es"), *pause(3), *shot("licences")]
 
 
