@@ -215,7 +215,7 @@ def area_requests():
             *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
 
 
-SETTINGS = ["playback-controls", "audio-subtitles", "appearance/hide-libraries", "advanced", "advanced/player",
+SETTINGS = ["playback-controls", "audio-subtitles", "hide-libraries", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
             "segment-skip", "about"]
 
