@@ -100,7 +100,7 @@ describe("ManhwaRequestSheet", () => {
     await renderSheet();
     expect(
       screen.getByText(
-        "A Writer · adafin.manhwa_requests.series_status.ongoing · adafin.search.chapter_count",
+        "A Writer · adafin.manhwa_requests.series_status.ongoing · adafin.search.chapter_count · Romance",
       ),
     ).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("adafin.search.request_title"));

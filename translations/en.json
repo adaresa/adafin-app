@@ -1135,15 +1135,15 @@
       "stop_hint": "Stops waiting for this title",
       "already_here": "This title is already on the server",
       "too_many": "You're already waiting for as many titles as you can",
-      "failed": "Couldn't change the titles you're waiting for"
+      "failed": "Couldn't change the titles you're waiting for",
+      "action": "Notify me",
+      "action_on": "Notifying you"
     },
     "cancel": "Cancel",
     "whats_wrong": "What's wrong?",
-    "issue_type": "Issue type",
-    "select_an_issue": "Select an issue",
-    "types": "Types",
-    "issue_details": "Please provide a detailed explanation of the issue you encountered.",
-    "submit_button": "Submit",
+    "issue_type": "What is it about?",
+    "issue_details": "Tell us what happened",
+    "submit_button": "Send report",
     "report_issue_button": "Report issue",
     "request_button": "Request",
     "request_more": "Request more",
@@ -1167,17 +1167,17 @@
     "status": "Status",
     "original_title": "Original title",
     "series_type": "Series type",
-    "release_dates": "Release dates",
+    "released_in_cinemas": "In cinemas",
+    "released_digitally": "Digital release",
+    "released_on_disc": "On disc",
     "first_air_date": "First air date",
     "next_air_date": "Next air date",
-    "revenue": "Revenue",
-    "budget": "Budget",
     "original_language": "Original language",
     "production_country": "Production country",
     "studios": "Studios",
     "network": "Network",
     "currently_streaming_on": "Currently streaming on",
-    "advanced": "Advanced",
+    "advanced": "Advanced options",
     "request_as": "Request as",
     "tags": "Tags",
     "no_tags": "No tags",
@@ -1203,7 +1203,7 @@
       "seerr_does_not_meet_requirements": "Seerr server does not meet minimum version requirements! Please update to at least 2.0.0",
       "seerr_test_failed": "Seerr test failed. Please try again.",
       "failed_to_test_seerr_server_url": "Failed to test Seerr server url",
-      "issue_submitted": "Issue submitted!",
+      "issue_submitted": "Report sent",
       "requested_item": "Requested {{item}}!",
       "you_dont_have_permission_to_request": "You don't have permission to request!",
       "something_went_wrong_requesting_media": "Something went wrong requesting media!",
@@ -1212,20 +1212,13 @@
       "failed_to_approve_request": "Failed to approve request",
       "failed_to_decline_request": "Failed to decline request"
     },
-    "request_series": "Request series",
+    "request_series": "Request show",
     "request_approved_automatically": "This request will be approved automatically.",
     "request_n_seasons_one": "Request {{count}} season",
     "request_n_seasons_other": "Request {{count}} seasons",
     "request_n_seasons": "Request {{count}} seasons",
     "already_requested": "Already requested",
     "specials": "Specials",
-    "season_badge": {
-      "not_requested": "Not requested",
-      "pending": "Pending",
-      "requested": "Requested",
-      "partially_available": "Partially available",
-      "available": "Available"
-    },
     "quota": {
       "season_requests_remaining_one": "{{count}} season request remaining",
       "season_requests_remaining_other": "{{count}} season requests remaining",
@@ -1244,7 +1237,11 @@
       "required_season_requests_one": "You need to have at least {{count}} season request remaining in order to submit a request for this series.",
       "required_season_requests_other": "You need to have at least {{count}} season requests remaining in order to submit a request for this series.",
       "required_season_requests": "You need to have at least {{count}} season requests remaining in order to submit a request for this series."
-    }
+    },
+    "issue_send_failed": "Couldn't send the report. Try again.",
+    "trailer": "Trailer",
+    "person_failed": "Couldn't load this person.",
+    "person_empty": "No titles to show"
   },
   "awards": {
     "won_oscar": "Won {{count}} Oscar",
@@ -2175,6 +2172,9 @@
       "request": "Request",
       "request_title": "Request {{title}}",
       "requesting": "Requesting…",
+      "request_again": "Request again",
+      "request_again_declined": "Your request was declined. You can ask again.",
+      "request_again_failed": "Your server couldn't fetch it. You can ask again.",
       "request_hint": "Films and shows arrive in your library when they're ready to watch.",
       "request_refused": "Your server refused the request: {{reason}}",
       "request_failed": "The request didn't go through. Try again.",
@@ -2202,7 +2202,7 @@
         "partial": "Partially available",
         "available": "Available",
         "declined": "Declined",
-        "failed": "Failed",
+        "failed": "Couldn't add",
         "blocked": "Blocked"
       },
       "status_line": {
@@ -2214,9 +2214,8 @@
         "failed": "Your server couldn't fetch it",
         "blocked": "Your server keeps this title out"
       },
-      "requests_caption": "Newest first. Films and shows appear in your library when they're ready.",
-      "requests_caption_manhwa": "Newest first. Manhwa appear in Read when they're ready.",
-      "requests_caption_all": "Newest first. Films, shows and manhwa appear in your library when they're ready.",
+      "requests_caption": "Each one appears in your library when it's ready.",
+      "requests_caption_manhwa": "Each one appears in Read when it's ready.",
       "requests_failed": "Couldn't load your requests.",
       "requests_seerr_failed": "Couldn't load your film and show requests.",
       "requests_empty_title": "No requests yet",
@@ -2229,7 +2228,9 @@
       "offline_banner": "You're offline. Search finds your downloads.",
       "offline_title": "Search needs a connection",
       "offline_message": "Until you're back online, search finds what you've downloaded.",
-      "offline_no_results": "No downloads match “{{query}}”"
+      "offline_no_results": "No downloads match “{{query}}”",
+      "requests_end": "That's everything you've asked for",
+      "choose_season": "Choose a season to request"
     }
   }
 }

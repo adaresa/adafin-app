@@ -1,11 +1,12 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
 } from "@gorhom/bottom-sheet";
 import { type Href, useSegments } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform, useWindowDimensions } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { useWindowDimensions } from "react-native";
+import { SheetModal } from "@/components/common/SheetModal";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import { tide } from "@/design/colors";
 import { seerrTabGroup } from "@/features/seerr/navigation";
@@ -53,19 +54,6 @@ function RequestSheetModal({
   if (target) last.current = target;
   const shown = target ?? last.current;
 
-  // Android's back closes the sheet before it leaves the page.
-  useEffect(() => {
-    if (Platform.OS !== "android" || !target) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClosed();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [target, onClosed]);
-
   const leave = (href: Href) => {
     onClosed();
     router.push(href);
@@ -83,9 +71,7 @@ function RequestSheetModal({
   );
 
   return (
-    <BottomSheetModal
-      // VoiceOver reads the sheet as one element otherwise, its rows out of reach.
-      accessible={false}
+    <SheetModal
       ref={ref}
       enableDynamicSizing
       maxDynamicContentSize={height * SHEET_MAX_HEIGHT_RATIO}
@@ -127,6 +113,6 @@ function RequestSheetModal({
           }
         />
       ) : null}
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
