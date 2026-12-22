@@ -19,6 +19,7 @@ import {
 import Animated, {
   runOnJS,
   runOnUI,
+  type SharedValue,
   scrollTo as scrollOnUI,
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -40,7 +41,7 @@ import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
-import { TabRootHeader } from "@/features/shell/TabRootHeader";
+import { FadingHeader, TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
@@ -149,6 +150,8 @@ export interface HomeHeroProps {
   onAction: (action: HomeAction) => void;
   /** The tab's header over the artwork; Home's by default. */
   header?: ReactNode;
+  /** How far the page has scrolled: the header fades out before it meets the clock. */
+  scrollY: SharedValue<number>;
 }
 
 export const HomeHero = memo(function HomeHero({
@@ -156,6 +159,7 @@ export const HomeHero = memo(function HomeHero({
   favoriteSeriesIds,
   onAction,
   header,
+  scrollY,
 }: HomeHeroProps) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -423,7 +427,9 @@ export const HomeHero = memo(function HomeHero({
       }
     >
       <View style={styles.header} pointerEvents='box-none'>
-        {header ?? <HomeHeader overArtwork />}
+        <FadingHeader scrollY={scrollY}>
+          {header ?? <HomeHeader overArtwork />}
+        </FadingHeader>
       </View>
       {paged ? (
         <FeaturedHeroDots

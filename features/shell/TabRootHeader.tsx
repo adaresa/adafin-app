@@ -40,6 +40,10 @@ export const tabRootHeaderOptions = {
 
 /** How far the page scrolls while the status bar's backdrop fades in. */
 const STATUS_BACKDROP_FADE = 60;
+/** The scroll over which a hero's header fades: it would meet the clock soon after. */
+const HEADER_FADE = [6, 28];
+/** Not quite 0: iOS stops drawing its glass inside a view that is fully clear. */
+const HEADER_FADED = 0.01;
 
 export interface TabRootHeaderProps {
   /** The tab's title; Home leaves it out for the Adafin mark. */
@@ -134,6 +138,32 @@ export function StatusBackdrop({
       pointerEvents='none'
       style={[styles.backdrop, { height: insets.top }, fade]}
     />
+  );
+}
+
+/**
+ * A header over a hero, faded out before it slides behind the clock: the
+ * status bar has no backdrop while the artwork is still under it.
+ */
+export function FadingHeader({
+  scrollY,
+  children,
+}: {
+  scrollY: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const fade = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      HEADER_FADE,
+      [1, HEADER_FADED],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  return (
+    <Animated.View style={fade} pointerEvents='box-none'>
+      {children}
+    </Animated.View>
   );
 }
 

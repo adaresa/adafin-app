@@ -290,6 +290,7 @@ export function ReadScreen() {
     <View>
       {hero.length > 0 ? (
         <HomeHero
+          scrollY={scrollY}
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}

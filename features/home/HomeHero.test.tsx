@@ -5,7 +5,8 @@ import {
   screen,
   within,
 } from "@testing-library/react-native";
-import { AccessibilityInfo, Text } from "react-native";
+import { AccessibilityInfo, StyleSheet, Text } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 import type { HeroModel } from "./cards";
 import { HomeHero } from "./HomeHero";
 
@@ -54,7 +55,7 @@ const page = (name: string): HeroModel => ({
   } as HeroModel["entry"],
 });
 
-const renderHero = (pages: HeroModel[]) =>
+const renderHero = (pages: HeroModel[], scrolled = 0) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <HomeHero
@@ -62,6 +63,7 @@ const renderHero = (pages: HeroModel[]) =>
         favoriteSeriesIds={new Set()}
         onAction={() => {}}
         header={<Text>Header</Text>}
+        scrollY={{ value: scrolled } as SharedValue<number>}
       />
     </QueryClientProvider>,
   );
@@ -83,6 +85,26 @@ describe("The paging hero", () => {
     expect(within(pages).queryByText("Header")).toBeNull();
     expect(screen.getAllByText("Header")).toHaveLength(1);
   });
+
+  // It used to slide up behind the clock, the two on top of each other.
+  test.each([
+    [0, 1],
+    [40, 0.01],
+  ])(
+    "scrolled %d pt, its header's opacity is %d",
+    async (scrolled, opacity) => {
+      await renderHero([page("First")], scrolled);
+      let view = screen.getByText("Header").parent;
+      while (
+        view &&
+        StyleSheet.flatten(view.props.style)?.opacity === undefined
+      )
+        view = view.parent;
+      expect(StyleSheet.flatten(view?.props.style).opacity).toBeCloseTo(
+        opacity,
+      );
+    },
+  );
 
   test("draws one set of dots, outside the pages", async () => {
     await renderHero([page("First"), page("Second")]);
