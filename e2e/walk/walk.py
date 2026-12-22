@@ -120,6 +120,7 @@ start = lambda: ["- launchApp"] + pause(5)
 
 
 def area_signin():
+    # The page is called "Log in" too: the button is the second. The iPhone's Enter key has sent the form already.
     return [
         "- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
         *tap("More ways to connect"), *pause(1), *shot("server-more"), *tap("More ways to connect"),
@@ -127,9 +128,9 @@ def area_signin():
         "- eraseText", *type_(state["server"].removeprefix("http://")),
         *tap_id("login-connect"), *wait("Username", 25), *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
         *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_("wrong"),
-        *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
+        *close_keyboard(), *tap("Log in", index=0 if ios else 1), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
-        *close_keyboard(), *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
+        *close_keyboard(), *shot("filled"), *tap("Log in", index=0 if ios else 1), *pause(5), *shot("after-login"),
         *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
         # Signed in, or nothing after this is worth walking.
         "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
