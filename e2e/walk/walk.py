@@ -381,6 +381,16 @@ def area_rejoin():
             *point(50, 50), *shot_now("video-controls")]
 
 
+def area_rejoinpaused():
+    """A group whose video is paused through the background, then a group left twice in quick succession."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(6)]
+    home, back = ["- pressKey: Home"], ["- launchApp:\n    stopApp: false"]
+    return [*begin, *tap("Play for everyone"), *pause(20), *point(50, 50), *tap("(?i)pause.*", index=0), *pause(2), *shot("paused"),
+            *home, *pause(20), *back, *pause(8), *shot("paused-back"), *pause(8), *shot("paused-later"), *point(50, 50), *shot_now("paused-controls"),
+            *begin, *shut_sheet(), *pause(2), *home, *pause(20), *back, *pause(1), *home, *pause(8), *back, *pause(8), *shot("twice-back"), *together, *shot("twice-sheet")]
+
+
 def area_member():
     """The same with sam in the group too, who joins from outside the phone."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
@@ -1054,7 +1064,7 @@ def main():
         if ios and area == "heropull":
             strip.mkdir(exist_ok=True)
             threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
-        if area in ("rejoin", "member"):
+        if area in ("rejoin", "rejoinpaused", "member"):
             threading.Thread(target=groups_log, args=(area, stop), daemon=True).start()
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
