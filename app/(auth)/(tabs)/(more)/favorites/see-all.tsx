@@ -138,7 +138,7 @@ export default function FavoritesSeeAllScreen() {
       {!itemType ? (
         <EmptyState
           title={t("favorites.noDataTitle")}
-          message={t("favorites.noData")}
+          message={t("favorites.noDataHint")}
         />
       ) : isLoading ? (
         <View className='justify-center items-center h-full'>
@@ -164,7 +164,7 @@ export default function FavoritesSeeAllScreen() {
           ListEmptyComponent={
             <EmptyState
               title={t("favorites.noDataTitle")}
-              message={t("favorites.noData")}
+              message={t("favorites.noDataHint")}
             />
           }
           ListFooterComponent={

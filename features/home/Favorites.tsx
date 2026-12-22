@@ -188,7 +188,7 @@ export const Favorites = () => {
       {areAllEmpty() && (
         <EmptyState
           title={t("favorites.noDataTitle")}
-          message={t("favorites.noData")}
+          message={t("favorites.noDataHint")}
         />
       )}
       <FavoriteRow

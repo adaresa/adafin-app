@@ -864,14 +864,15 @@
     "tomorrow": "Tomorrow"
   },
   "favorites": {
-    "series": "Series",
+    "series": "Shows",
     "movies": "Movies",
     "episodes": "Episodes",
     "videos": "Videos",
-    "boxsets": "Box sets",
+    "boxsets": "Collections",
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
-    "noData": "Items you mark as favorites show up here."
+    "noData": "Items you mark as favorites show up here.",
+    "noDataHint": "Tap the heart on a movie or show to keep it here."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",
