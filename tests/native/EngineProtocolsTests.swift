@@ -60,6 +60,8 @@ final class LocalEngine: RemoteOnlyEngine, RenderingEngine {
 	func isPictureInPictureSupported() -> Bool { supportsPictureInPicture }
 	func isPictureInPictureActive() -> Bool { false }
 	func setSubtitlePosition(_ position: Int) {}
+	func setSubtitleClearance(_ points: CGFloat) {}
+	func setSubtitlesHidden(_ hidden: Bool) {}
 	func setSubtitleScale(_ scale: Double) {}
 	func setSubtitleDelay(_ seconds: Double) {}
 	func setSubtitleMarginY(_ margin: Int) {}

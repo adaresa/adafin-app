@@ -110,7 +110,7 @@ fun PlayerTopBar(
             viewModel.syncPlay?.let { state ->
                 Text(
                     text = "${state.groupName} · ${if (state.connected) state.status else viewModel.syncStr("reconnecting", "Reconnecting")}",
-                    color = PlayerAccentColor,
+                    color = PlayerAccentTextColor,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -123,7 +123,7 @@ fun PlayerTopBar(
                 Icon(
                     imageVector = Icons.Default.FormatListBulleted,
                     contentDescription = viewModel.syncStr("queue", "Queue"),
-                    tint = PlayerAccentColor
+                    tint = PlayerAccentTextColor
                 )
             }
         }
@@ -149,7 +149,7 @@ fun PlayerTopBar(
                 Icon(
                     imageVector = Icons.Default.AspectRatio,
                     contentDescription = viewModel.strings.get("zoomToFill", "Zoom to Fill"),
-                    tint = if (viewModel.isZoomedToFill) PlayerAccentColor else Color.White
+                    tint = if (viewModel.isZoomedToFill) PlayerAccentTextColor else Color.White
                 )
             }
         }

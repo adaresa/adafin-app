@@ -307,6 +307,7 @@ let mockDownloadUtils = mockDownloads;
 const mockOrientation = {
   lockOrientation: jest.fn(),
   restoreOrientation: jest.fn(),
+  coverUntilUpright: jest.fn(),
 };
 
 jest.mock("react-i18next", () => ({
@@ -621,6 +622,7 @@ describe("the app's orientation after the player", () => {
   beforeEach(() => {
     mockOrientation.lockOrientation.mockClear();
     mockOrientation.restoreOrientation.mockClear();
+    mockOrientation.coverUntilUpright.mockClear();
     mockNativeOrientation.lock = "landscape";
   });
   afterEach(() => {
@@ -635,6 +637,20 @@ describe("the app's orientation after the player", () => {
     await startClosing();
 
     expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
+    expect(mockOrientation.coverUntilUpright).not.toHaveBeenCalled();
+  });
+
+  test("covers the page as soon as a landscape-only player starts to close", async () => {
+    await mount();
+    await open("item-1");
+    expect(mockOrientation.coverUntilUpright).not.toHaveBeenCalled();
+
+    await startClosing();
+
+    expect(mockOrientation.coverUntilUpright).toHaveBeenCalledTimes(1);
+
+    finishClosing();
+    await waitForClosedPlayer();
   });
 
   test("waits for a player its own button turned sideways", async () => {

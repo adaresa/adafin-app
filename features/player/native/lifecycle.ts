@@ -91,6 +91,7 @@ const beginSession = async (
       core.pluginSettingsRef.current?.subtitleSize?.locked === true,
     req,
     getDownloadedItemById: env.downloads.getDownloadedItemById,
+    t,
     strings: buildNativePlayerStrings(t),
     originalLabel: t("common.original_audio"),
     qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
@@ -355,6 +356,13 @@ export const playAdjacentItem = async (
 };
 
 const restoreAppOrientation = async (core: NativePlayerCore) => {
+  // iOS turns the page in time under any player but a landscape-only one.
+  if (
+    core.sessionRef.current === null &&
+    (Platform.OS === "android" || core.landscapeOnlyRef.current)
+  ) {
+    core.env.current.coverUntilUpright();
+  }
   // Under a landscape-only player an upright window can crash iOS, so it waits
   // for the player to be gone, however often the app is suspended meanwhile.
   // Any other player fades out over a page that is already turning upright.

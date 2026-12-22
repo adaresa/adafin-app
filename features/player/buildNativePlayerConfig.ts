@@ -9,6 +9,8 @@ import type { OrientationLock as OrientationLockType } from "expo-screen-orienta
 import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import type { Bitrate } from "@/constants/Playback";
+import { tide } from "@/design/colors";
+import { episodeLine } from "@/features/player/episodeLine";
 import { buildSubtitleStyle } from "@/features/player/subtitleStyle";
 import {
   buildAudioMenu,
@@ -136,6 +138,25 @@ export const buildNativePlayerStrings = (
   searchFailed: t("player.search_failed"),
   noSubtitlesFound: t("player.no_subtitles_found"),
   nowPlaying: t("player.now_playing"),
+  audioAndSubtitles: t("player.audio_and_subtitles"),
+  back: t("common.back"),
+  brightness: t("player.brightness"),
+  closePlayer: t("player.close_player"),
+  errorTitle: t("player.error_title"),
+  hideControls: t("player.hide_controls"),
+  keepWatching: t("player.keep_watching"),
+  more: t("player.more"),
+  pause: t("player.pause"),
+  pictureInPicture: t("player.picture_in_picture"),
+  play: t("player.play"),
+  position: t("player.position"),
+  previousEpisode: t("player.previous_episode"),
+  showControls: t("player.show_controls"),
+  // The native side fills in the setting's own seconds.
+  skipBack: t("player.skip_back", { seconds: "%SECONDS%" }),
+  skipForward: t("player.skip_forward", { seconds: "%SECONDS%" }),
+  technicalInfoRow: t("player.menu.technical_info"),
+  volume: t("player.volume"),
   unlock: t("player.unlock"),
   stillWatching: t("player.still_watching"),
   continueWatching: t("player.continue_watching"),
@@ -333,15 +354,11 @@ export const buildTrackMenus = (options: {
   return { subtitles: subtitleItems, audio: audioItems, quality: qualityItems };
 };
 
-const buildMetadata = (item: BaseItemDto, api: Api | null) => {
+const buildMetadata = (item: BaseItemDto, api: Api | null, t: TFunction) => {
   const isEpisode = item.Type === "Episode";
   let subtitle: string | undefined;
   if (isEpisode) {
-    const epNumber =
-      item.ParentIndexNumber !== undefined && item.IndexNumber !== undefined
-        ? `S${item.ParentIndexNumber}E${item.IndexNumber}`
-        : undefined;
-    subtitle = [item.SeriesName, epNumber].filter(Boolean).join(" · ");
+    subtitle = episodeLine(t, item);
   } else if (item.ProductionYear) {
     subtitle = String(item.ProductionYear);
   }
@@ -369,6 +386,7 @@ export async function buildNativePlayerConfig(params: {
   subtitleSizeLocked?: boolean;
   req: PlayRequest;
   getDownloadedItemById: (id: string) => DownloadedItem | undefined;
+  t: TFunction;
   strings: NativePlayerStrings;
   originalLabel: string;
   qualityLabel: (bitrate: Bitrate) => string;
@@ -549,7 +567,7 @@ export async function buildNativePlayerConfig(params: {
       Platform.OS === "android" && engine === "mpv"
         ? settings.mpvVoDriver
         : undefined,
-    metadata: buildMetadata(item, api),
+    metadata: buildMetadata(item, api, params.t),
     imageHeaders: offline
       ? undefined
       : (() => {
@@ -593,6 +611,11 @@ export async function buildNativePlayerConfig(params: {
           : undefined,
     },
     ui: {
+      colors: {
+        accent: tide.accent,
+        onAccent: tide.onAccent,
+        accentText: tide.accentText,
+      },
       orientationLock: Platform.isTV
         ? "none"
         : mapOrientationLock(settings.defaultVideoOrientation),
@@ -603,9 +626,8 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      // Off whatever is stored: the native swipe scrubs most or all of the video
-      // in one stroke, so one from the screen's edge could end a film.
-      horizontalSwipeSeekEnabled: false,
+      horizontalSwipeSeekEnabled:
+        !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
       brightnessSwipeEnabled:
         !Platform.isTV && settings.enableLeftSideBrightnessSwipe !== false,
       volumeSwipeEnabled:

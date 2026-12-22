@@ -1,12 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { StyleSheet, View } from "react-native";
+import { Loader } from "@/components/Loader";
 import {
   useWatchlistForm,
   WatchlistForm,
 } from "@/components/watchlists/WatchlistForm";
+import { tide } from "@/design/colors";
+import { EmptyState } from "@/design/components/EmptyState";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useUpdateWatchlist } from "@/hooks/useWatchlistMutations";
@@ -60,24 +62,16 @@ export default function EditWatchlistScreen() {
 
   if (isLoading) {
     return (
-      <View
-        className='flex-1 items-center justify-center'
-        style={{ backgroundColor: "#171717" }}
-      >
-        <ActivityIndicator size='large' />
+      <View style={styles.state}>
+        <Loader />
       </View>
     );
   }
 
   if (!watchlist) {
     return (
-      <View
-        className='flex-1 items-center justify-center px-8'
-        style={{ backgroundColor: "#171717" }}
-      >
-        <Text className='text-lg text-neutral-400'>
-          {t("watchlists.not_found")}
-        </Text>
+      <View style={styles.state}>
+        <EmptyState title={t("watchlists.not_found")} />
       </View>
     );
   }
@@ -87,8 +81,11 @@ export default function EditWatchlistScreen() {
       form={form}
       onSubmit={handleSave}
       pending={updateWatchlist.isPending}
-      submitIcon='checkmark'
       submitLabel={t("watchlists.save_button")}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  state: { flex: 1, justifyContent: "center", backgroundColor: tide.sheet },
+});

@@ -45,6 +45,36 @@ enum SubtitleLayoutTests {
                 near(restored.marginY, style.marginY)
             }
         }
+        precondition(
+            SubtitlePlace.largestScale(room: 140, screenHeight: 400) == 2,
+            "large subtitles are held to the room under the center buttons"
+        )
+        precondition(
+            SubtitlePlace.largestScale(room: 10, screenHeight: 400) == 1,
+            "the normal size always stands"
+        )
+        let resting = SubtitleLayout()
+        precondition(
+            resting.raised(by: 0, canvasHeight: 400, viewportHeight: 400) == 100,
+            "without controls the subtitles stay where they were"
+        )
+        precondition(
+            resting.raised(by: 100, canvasHeight: 400, viewportHeight: 400) == 75,
+            "the controls' share of the picture is what they rise by"
+        )
+        precondition(
+            resting.raised(by: 200, canvasHeight: 200, viewportHeight: 800) == 100,
+            "controls that stay on the letterbox bar leave them alone"
+        )
+        precondition(
+            resting.raised(by: 100, canvasHeight: 800, viewportHeight: 400) == 75,
+            "a zoomed picture counts only what shows"
+        )
+        precondition(
+            resting.raised(by: 390, canvasHeight: 400, viewportHeight: 400) == 50,
+            "never above the middle"
+        )
+
         let centered = SubtitleLayout(position: 50).fitting(
             canvas: CGSize(width: 1000, height: 2000),
             viewport: CGSize(width: 1000, height: 1000),

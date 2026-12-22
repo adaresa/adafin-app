@@ -206,6 +206,17 @@ describe("in a group", () => {
     expect(screen.getByTestId("syncplay-leave")).toBeTruthy();
   });
 
+  // It said to create a group, with no button for it and one already joined.
+  test("switching with no other groups says only that", async () => {
+    inGroup();
+    mockState = { ...mockState, groups: [] };
+    await render(<SyncPlayPanel seed={{ ids: ["1"], title: "Charade" }} />);
+    await fireEvent.press(screen.getByTestId("syncplay-switch"));
+    expect(screen.getByText("syncplay.no_other_groups")).toBeTruthy();
+    expect(screen.queryByText(/new_group_queues/)).toBeNull();
+    expect(screen.queryByTestId("syncplay-create")).toBeNull();
+  });
+
   test("leaving reloads the list, which still counts this device in the group", async () => {
     inGroup();
     const refreshGroups = mockState.refreshGroups;
