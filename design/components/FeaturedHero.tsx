@@ -1,12 +1,13 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import type { CardImage, MediaKind } from "@/utils/media/cardModel";
 import { tide, topScrim, withAlpha } from "../colors";
 import { duration } from "../motion";
 import { layout } from "../space";
+import { type } from "../type";
 import { useReduceMotion } from "../useReduceMotion";
 import { useTap } from "../useTap";
 import { Button } from "./Button";
@@ -27,6 +28,8 @@ export const FEATURED_HERO_HEIGHT = 520;
  */
 export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const TITLE_LINES = 2;
+/** It is large to begin with: past this a long word no longer fits a line and breaks. */
+const TITLE_MAX_FONT_SCALE = 1.25;
 const BOTTOM_INSET = 22;
 const DOTS_GAP = 18;
 /** How far above the hero's bottom edge the artwork stops. */
@@ -41,15 +44,29 @@ const FADE_COLORS = [
   tide.bg,
 ] as const;
 
-const fadeLocations = (statusBar: number, height: number) =>
-  [
+/** What the text block gains in height with larger text, so the fade can start that much higher. */
+const textGrowth = (fontScale: number) =>
+  Math.max(0, Math.min(fontScale, TITLE_MAX_FONT_SCALE) - 1) *
+    TITLE_LINES *
+    (type.largeTitle.lineHeight ?? 0) +
+  Math.max(0, fontScale - 1) *
+    (type.eyebrow.lineHeight + type.secondary.lineHeight);
+
+const fadeLocations = (
+  statusBar: number,
+  height: number,
+  fontScale: number,
+) => {
+  const lift = textGrowth(fontScale) / height;
+  return [
     0,
     Math.min((statusBar + TAB_HEADER_DISC) / height, 0.25),
-    0.38,
-    0.6,
-    0.75,
+    Math.max(0.38 - lift, 0.27),
+    Math.max(0.6 - lift, 0.45),
+    0.75 - lift / 2,
     1,
   ] as const;
+};
 
 export interface FeaturedHeroProps {
   image: CardImage;
@@ -92,6 +109,7 @@ export function FeaturedHero({
   safeAreaTop = true,
 }: FeaturedHeroProps) {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const topInset = safeAreaTop ? insets.top : 0;
   const reduceMotion = useReduceMotion();
   const { area, tap } = useTap();
@@ -126,7 +144,7 @@ export function FeaturedHero({
           ) : null}
           <LinearGradient
             colors={FADE_COLORS}
-            locations={fadeLocations(topInset, height + topInset)}
+            locations={fadeLocations(topInset, height + topInset, fontScale)}
             style={StyleSheet.absoluteFill}
           />
         </Pressable>
@@ -148,6 +166,7 @@ export function FeaturedHero({
         <TideText
           variant='largeTitle'
           numberOfLines={TITLE_LINES}
+          maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
           accessibilityRole='header'
           style={styles.title}
         >

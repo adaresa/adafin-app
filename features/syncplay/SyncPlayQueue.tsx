@@ -1,4 +1,3 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,8 +9,10 @@ import {
 import { TideText } from "@/design/components/TideText";
 import { layout, radii } from "@/design/space";
 import {
+  type SyncPlayQueueItems,
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
+  syncPlayQueueTitle,
 } from "@/features/syncplay/queueDisplay";
 import type { SyncPlayQueueItem } from "@/features/syncplay/types";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -22,7 +23,7 @@ export function SyncPlayQueue({
   items,
   onDragActiveChange,
 }: {
-  items: Record<string, BaseItemDto>;
+  items: SyncPlayQueueItems;
   /** See DraggableQueueList: the sheet around this stops scrolling meanwhile. */
   onDragActiveChange?: (active: boolean) => void;
 }) {
@@ -45,7 +46,7 @@ export function SyncPlayQueue({
         const item = items[entry.ItemId];
         return {
           key: entry.PlaylistItemId,
-          title: item?.Name || t("syncplay.unavailable_video"),
+          title: syncPlayQueueTitle(t, item),
           subtitle: item ? syncPlayQueueSubtitle(item) : undefined,
           imageUrl: syncPlayQueuePosterUrl(api, item),
         };
@@ -90,7 +91,8 @@ export function SyncPlayQueue({
           )}
           artwork='poster'
           icon='movie'
-          emptyText={t("syncplay.empty_queue")}
+          // Not empty for certain while a group is being joined or made again.
+          emptyText={t(busy ? "common.loading" : "syncplay.empty_queue")}
           // The sheet around this scrolls.
           scrollable={false}
           disabled={disabled}
