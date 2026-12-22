@@ -1,0 +1,325 @@
+--------- beginning of system
+12-22 20:15:56.273   673   688 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: clear data
+12-22 20:15:56.277   673   729 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=-1: clearApplicationUserData
+12-22 20:15:57.909   673  1880 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 5415
+12-22 20:15:58.030   673   705 I ActivityManager: Start proc 5423:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:15:58.030   673   705 W ActivityManager: Slow operation: 61ms so far, now at startProcess: starting to update pids map
+12-22 20:15:58.030   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:15:58.030   673   705 W ActivityManager: Slow operation: 61ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+12-22 20:15:59.872  5423  5465 I ReactNativeJS: Running "main"
+12-22 20:16:00.396  5423  5465 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 20:16:02.573  5423  5465 I ReactNativeJS: Notification permissions granted.
+12-22 20:21:38.559  5423  5465 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 20:23:47.172  5423  5465 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 20:24:10.045  5423  5465 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6258, prevDt: 739, contentLength: 2468.571533203125 }
+12-22 20:24:32.181   673   704 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=-1: deletePackageX
+12-22 20:24:32.186   673   704 I ActivityManager: Killing 5109:dev.mobile.maestro/u0a217 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-22 20:24:32.202   673   704 W ActivityManager: Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-22 20:24:32.202   673   704 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: finished inst
+12-22 20:24:32.257   673  1826 W ActivityManager: pid 673 system sent binder code 1 with flags 1 to frozen apps and got error -32
+12-22 20:24:32.803   673   729 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: pkg removed
+12-22 20:24:33.226   673   704 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=-1: deletePackageX
+12-22 20:24:33.416   673   729 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=0: pkg removed
+12-22 20:24:33.888   673  1854 W ActivityManager: Unable to start service Intent { xflg=0x4 cmp=com.google.android.gms/nqy } U=0: not found
+12-22 20:24:41.402   673  1885 W ActivityManager: stopServiceToken startId 12 is last, but have 1 remaining args
+12-22 20:24:48.579   673  1688 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6013
+12-22 20:24:48.581   673  1688 I ActivityManager: Killing 5423:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 6013
+12-22 20:24:48.936   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 5423
+12-22 20:24:49.182   673  1688 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:24:49.460   673  1885 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:24:49.555   673   705 I ActivityManager: Start proc 6028:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:24:49.556   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:24:52.019  6028  6063 I ReactNativeJS: Running "main"
+12-22 20:24:52.989  6028  6063 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:25:12.201  6028  6063 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:25:13.006   673  1885 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:25:49.742   673   758 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:25:57.778   673  6345 I ActivityManager: Collecting stacks for pid 6028 into temporary file temp_anr_5451676023584255144.txt
+12-22 20:25:57.782   673  6346 I ActivityManager: dumpStackTraces pids={1054=true, 1188=true, 1218=true, 1244=true, 1275=true, 1542=true, 1608=true, 1624=true, 1703=true, 1719=true, 1738=true, 1741=true, 1935=true, 1959=true, 2047=true, 2095=true, 2195=true, 2199=true, 2286=true, 2322=true, 2335=true, 2362=true, 2421=true, 2509=true, 2542=true, 2637=true, 2648=true, 2682=true, 2720=true, 2774=true, 2880=true, 2966=true, 2993=true, 3036=true, 3260=true, 3281=true, 3331=true, 3382=true, 3407=true, 3430=true, 3447=true, 3477=true, 3519=true, 3534=true, 3618=true, 3637=true, 3651=true, 3825=true, 3826=true, 3827=true, 3840=true, 3844=true, 3914=true, 4028=true, 4079=true, 4172=true, 4362=true, 4652=true, 4745=true, 4866=true, 5128=true}
+12-22 20:25:57.783   673  6346 I ActivityManager: Dumping to /data/anr/anr_2026-12-22-20-25-57-782
+12-22 20:25:58.130   673  6347 I ActivityManager: Skipping next CPU consuming process, not a java proc: 6028
+12-22 20:25:58.135   673  6347 I ActivityManager: Skipping next CPU consuming process, not a java proc: 673
+12-22 20:25:58.135   673  6347 I ActivityManager: Skipping next CPU consuming process, not a java proc: 16
+12-22 20:25:58.135   673  6347 I ActivityManager: Skipping next CPU consuming process, not a java proc: 539
+12-22 20:25:58.419   673  6346 I ActivityManager: Collecting stacks for pid 673
+12-22 20:26:00.018   673  6346 I ActivityManager: Collecting stacks for pid 1511
+12-22 20:26:01.092   673  6346 I ActivityManager: Collecting stacks for pid 1650
+12-22 20:26:01.242   673  6346 I ActivityManager: Collecting stacks for pid 1217
+12-22 20:26:01.587   673  6346 I ActivityManager: Collecting stacks for pid 1202
+12-22 20:26:01.782   673  6346 I ActivityManager: Collecting stacks for pid 1134
+12-22 20:26:01.900   673  6346 I ActivityManager: Collecting stacks for pid 1053
+12-22 20:26:02.452   673  6346 I ActivityManager: dumpStackTraces nativepids=null
+12-22 20:26:02.454   673  6346 I ActivityManager: dumpStackTraces extraPids=[]
+12-22 20:26:02.454   673  6346 I ActivityManager: Done dumping
+12-22 20:26:02.467   673  6346 E ActivityManager: ANR in com.kvaus.adafin (com.kvaus.adafin/.MainActivity)
+12-22 20:26:02.467   673  6346 E ActivityManager: PID: 6028
+12-22 20:26:02.467   673  6346 E ActivityManager: Reason: Input dispatching timed out (7b8cf27 com.kvaus.adafin/com.kvaus.adafin.MainActivity is not responding. Waited 5005ms for FocusEvent(hasFocus=true)).
+12-22 20:26:02.467   673  6346 E ActivityManager: Parent: com.kvaus.adafin/.MainActivity
+12-22 20:26:02.467   673  6346 E ActivityManager: ErrorId: ddccae50-e12f-4305-bc34-1b8a42440146
+12-22 20:26:02.467   673  6346 E ActivityManager: Frozen: false
+12-22 20:26:02.467   673  6346 E ActivityManager: Load: 5.38 / 5.57 / 4.85
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- Output from /proc/pressure/memory -----
+12-22 20:26:02.467   673  6346 E ActivityManager: some avg10=0.32 avg60=0.51 avg300=0.33 total=4350854
+12-22 20:26:02.467   673  6346 E ActivityManager: full avg10=0.13 avg60=0.11 avg300=0.03 total=1248775
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- End output from /proc/pressure/memory -----
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- Output from /proc/pressure/cpu -----
+12-22 20:26:02.467   673  6346 E ActivityManager: some avg10=45.71 avg60=31.88 avg300=30.43 total=332617889
+12-22 20:26:02.467   673  6346 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- End output from /proc/pressure/cpu -----
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- Output from /proc/pressure/io -----
+12-22 20:26:02.467   673  6346 E ActivityManager: some avg10=2.17 avg60=1.49 avg300=1.56 total=49411917
+12-22 20:26:02.467   673  6346 E ActivityManager: full avg10=0.16 avg60=0.22 avg300=0.25 total=12716322
+12-22 20:26:02.467   673  6346 E ActivityManager: ----- End output from /proc/pressure/io -----
+12-22 20:26:02.467   673  6346 E ActivityManager: 
+12-22 20:26:02.467   673  6346 E ActivityManager: CPU usage from 257442ms to 0ms ago (2026-12-22 20:21:40.326 to 2026-12-22 20:25:57.769):
+12-22 20:26:02.467   673  6346 E ActivityManager:   26% 539/surfaceflinger: 1.7% user + 24% kernel / faults: 359 minor 26 major
+12-22 20:26:02.467   673  6346 E ActivityManager:   14% 501/android.hardware.graphics.composer3-service.ranchu: 0.3% user + 14% kernel / faults: 3 minor 1 major
+12-22 20:26:02.467   673  6346 E ActivityManager:   3.3% 673/system_server: 1.8% user + 1.4% kernel / faults: 41412 minor 144 major
+12-22 20:26:02.467   673  6346 E ActivityManager:   2.3% 1053/com.android.systemui: 0.7% user + 1.6% kernel / faults: 25951 minor 9 major
+12-22 20:26:02.467   673  6346 E ActivityManager:   1.3% 4866/com.google.android.apps.nexuslauncher: 0.2% user + 1.1% kernel / faults: 4538 minor
+12-22 20:26:02.467   673  6346 E ActivityManager:   1% 480/android.hardware.graphics.allocator-service.ranchu: 0% user + 0.9% kernel / faults: 1 minor
+12-22 20:26:02.467   673  6346 E ActivityManager:   0.6% 486/android.hardware.sensors-service.multihal: 0.1% user + 0.5% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:   0.5% 1511/com.google.android.inputmethod.latin: 0.3% user + 0.1% kernel / faults: 16151 minor 4 major
+12-22 20:26:02.467   673  6346 E ActivityManager:   0.4% 595/logcat: 0% user + 0.4% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:   0.3% 16/rcu_preempt: 0% user + 0.3% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager: 54% TOTAL: 10% user + 40% kernel + 0.2% iowait + 2.5% irq + 0.4% softirq
+12-22 20:26:02.467   673  6346 E ActivityManager: CPU usage from 24ms to 323ms later (2026-12-22 20:25:57.793 to 2026-12-22 20:25:58.092):
+12-22 20:26:02.467   673  6346 E ActivityManager:   130% 6028/com.kvaus.adafin: 12% user + 118% kernel / faults: 725 minor 19 major
+12-22 20:26:02.467   673  6346 E ActivityManager:     53% 6338/Thread-21: 0% user + 53% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:     40% 6051/RenderThread: 4% user + 36% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:     32% 6030/Signal Catcher: 8.1% user + 24% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:   18% 673/system_server: 10% user + 7.3% kernel / faults: 533 minor
+12-22 20:26:02.467   673  6346 E ActivityManager:     18% 6347/AnrAuxiliaryTas: 7.3% user + 10% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:   3.3% 16/rcu_preempt: 0% user + 3.3% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager:   3.6% 539/surfaceflinger: 0% user + 3.6% kernel
+12-22 20:26:02.467   673  6346 E ActivityManager: 83% TOTAL: 11% user + 64% kernel + 5% iowait + 1.6% irq
+12-22 20:26:02.495   673  6346 E ActivityManager: App ANR on incremental package com.kvaus.adafin which is 100% loaded.
+12-22 20:26:02.535   673   696 I ActivityManager: Killing 6028:com.kvaus.adafin/u0a216 (adj 0): user request after error
+12-22 20:26:02.731   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 6028
+12-22 20:26:03.881   673   749 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:27:04.569   673  1895 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6591
+12-22 20:27:04.770   673  1304 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:27:04.807   673   705 I ActivityManager: Start proc 6606:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:27:04.810   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:27:06.710  6606  6641 I ReactNativeJS: Running "main"
+12-22 20:27:07.935  6606  6641 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:27:25.374  6606  6641 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:27:26.129   673  1886 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:28:50.953   673  1304 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:29:29.921   673   688 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 7082
+12-22 20:29:29.923   673   688 I ActivityManager: Killing 6606:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 7082
+12-22 20:29:30.042   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 6606
+12-22 20:29:30.578   673   688 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:29:30.689   673   705 W ActivityManager: Slow operation: 69ms so far, now at startProcess: returned from zygote!
+12-22 20:29:30.689   673   705 W ActivityManager: Slow operation: 69ms so far, now at startProcess: done updating battery stats
+12-22 20:29:30.689   673   705 W ActivityManager: Slow operation: 69ms so far, now at startProcess: building log message
+12-22 20:29:30.689   673   705 I ActivityManager: Start proc 7097:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:29:30.689   673   705 W ActivityManager: Slow operation: 69ms so far, now at startProcess: starting to update pids map
+12-22 20:29:30.689   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:29:30.689   673   705 W ActivityManager: Slow operation: 69ms so far, now at startProcess: done updating pids map
+12-22 20:29:30.778   673  1304 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:29:32.435  7097  7133 I ReactNativeJS: Running "main"
+12-22 20:29:33.420  7097  7133 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:29:51.559  7097  7133 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:29:52.501   673  1894 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:30:51.446   673   749 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:30:59.509   673  7442 I ActivityManager: Collecting stacks for pid 7097 into temporary file temp_anr_5675378267277614607.txt
+12-22 20:30:59.526   673  7443 I ActivityManager: dumpStackTraces pids={1054=true, 1188=true, 1218=true, 1244=true, 1275=true, 1542=true, 1608=true, 1624=true, 1703=true, 1719=true, 1738=true, 1741=true, 1935=true, 1959=true, 2047=true, 2095=true, 2195=true, 2199=true, 2286=true, 2322=true, 2335=true, 2362=true, 2421=true, 2509=true, 2542=true, 2637=true, 2648=true, 2682=true, 2720=true, 2774=true, 2880=true, 2966=true, 2993=true, 3036=true, 3260=true, 3281=true, 3331=true, 3382=true, 3407=true, 3430=true, 3447=true, 3477=true, 3519=true, 3534=true, 3618=true, 3637=true, 3651=true, 3825=true, 3826=true, 3827=true, 3840=true, 3844=true, 3914=true, 4028=true, 4079=true, 4172=true, 4362=true, 4652=true, 4745=true, 4866=true, 5128=true}
+12-22 20:30:59.527   673  7443 I ActivityManager: Dumping to /data/anr/anr_2026-12-22-20-30-59-526
+12-22 20:30:59.929   673  7444 I ActivityManager: Skipping next CPU consuming process, not a java proc: 7097
+12-22 20:30:59.929   673  7444 I ActivityManager: Skipping next CPU consuming process, not a java proc: 673
+12-22 20:30:59.930   673  7444 I ActivityManager: Skipping next CPU consuming process, not a java proc: 16
+12-22 20:31:00.156   673  7443 I ActivityManager: Collecting stacks for pid 673
+12-22 20:31:01.814   673  7443 I ActivityManager: Collecting stacks for pid 1511
+12-22 20:31:02.599   673  7443 I ActivityManager: Collecting stacks for pid 1650
+12-22 20:31:02.766   673  7443 I ActivityManager: Collecting stacks for pid 1217
+12-22 20:31:03.027   673  7443 I ActivityManager: Collecting stacks for pid 1202
+12-22 20:31:03.192   673  7443 I ActivityManager: Collecting stacks for pid 1134
+12-22 20:31:04.204   673  7443 I ActivityManager: Collecting stacks for pid 1053
+12-22 20:31:05.200   673  7443 I ActivityManager: dumpStackTraces nativepids=null
+12-22 20:31:05.200   673  7443 I ActivityManager: dumpStackTraces extraPids=[]
+12-22 20:31:05.200   673  7443 I ActivityManager: Done dumping
+12-22 20:31:05.260   673  7443 E ActivityManager: ANR in com.kvaus.adafin (com.kvaus.adafin/.MainActivity)
+12-22 20:31:05.260   673  7443 E ActivityManager: PID: 7097
+12-22 20:31:05.260   673  7443 E ActivityManager: Reason: Input dispatching timed out (129d29c com.kvaus.adafin/com.kvaus.adafin.MainActivity is not responding. Waited 5001ms for FocusEvent(hasFocus=true)).
+12-22 20:31:05.260   673  7443 E ActivityManager: Parent: com.kvaus.adafin/.MainActivity
+12-22 20:31:05.260   673  7443 E ActivityManager: ErrorId: 1fd9f303-d1de-47fc-8810-c74961181265
+12-22 20:31:05.260   673  7443 E ActivityManager: Frozen: false
+12-22 20:31:05.260   673  7443 E ActivityManager: Load: 4.17 / 3.98 / 4.3
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- Output from /proc/pressure/memory -----
+12-22 20:31:05.260   673  7443 E ActivityManager: some avg10=0.25 avg60=0.10 avg300=0.14 total=4675774
+12-22 20:31:05.260   673  7443 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=1330946
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- End output from /proc/pressure/memory -----
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- Output from /proc/pressure/cpu -----
+12-22 20:31:05.260   673  7443 E ActivityManager: some avg10=45.44 avg60=28.47 avg300=25.44 total=397881319
+12-22 20:31:05.260   673  7443 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- End output from /proc/pressure/cpu -----
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- Output from /proc/pressure/io -----
+12-22 20:31:05.260   673  7443 E ActivityManager: some avg10=0.00 avg60=0.02 avg300=0.67 total=50731136
+12-22 20:31:05.260   673  7443 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.08 total=13068329
+12-22 20:31:05.260   673  7443 E ActivityManager: ----- End output from /proc/pressure/io -----
+12-22 20:31:05.260   673  7443 E ActivityManager: 
+12-22 20:31:05.260   673  7443 E ActivityManager: CPU usage from 1ms to 5683ms later (2026-12-22 20:30:59.518 to 2026-12-22 20:31:05.201):
+12-22 20:31:05.260   673  7443 E ActivityManager:   69% 7097/com.kvaus.adafin: 6.4% user + 62% kernel / faults: 5866 minor 21 major
+12-22 20:31:05.260   673  7443 E ActivityManager:   21% 501/android.hardware.graphics.composer3-service.ranchu: 0.3% user + 21% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:   11% 673/system_server: 5.2% user + 6.6% kernel / faults: 3805 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:   9.8% 539/surfaceflinger: 0.8% user + 8.9% kernel / faults: 3 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:   7.5% 480/android.hardware.graphics.allocator-service.ranchu: 0.1% user + 7.3% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:   7.1% 1053/com.android.systemui: 1.5% user + 5.5% kernel / faults: 1377 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:   4.5% 1511/com.google.android.inputmethod.latin: 3.4% user + 1% kernel / faults: 4915 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:   1.2% 595/logcat: 0% user + 1.2% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:   1% 1134/com.android.networkstack.process: 0.5% user + 0.5% kernel / faults: 670 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:   0.6% 1217/com.android.phone: 0.3% user + 0.3% kernel / faults: 537 minor
+12-22 20:31:05.260   673  7443 E ActivityManager: 95% TOTAL: 18% user + 74% kernel + 0.2% iowait + 1.8% irq + 0.5% softirq
+12-22 20:31:05.260   673  7443 E ActivityManager: CPU usage from 22ms to 331ms later (2026-12-22 20:30:59.539 to 2026-12-22 20:30:59.849):
+12-22 20:31:05.260   673  7443 E ActivityManager:   137% 7097/com.kvaus.adafin: 14% user + 122% kernel / faults: 746 minor 11 major
+12-22 20:31:05.260   673  7443 E ActivityManager:     46% 7099/Signal Catcher: 14% user + 32% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:     46% 7431/Thread-18: 0% user + 46% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:     43% 7120/RenderThread: 3.6% user + 39% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:   22% 673/system_server: 9.5% user + 12% kernel / faults: 546 minor
+12-22 20:31:05.260   673  7443 E ActivityManager:     15% 7444/AnrAuxiliaryTas: 6.3% user + 9.5% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager:   3.2% 16/rcu_preempt: 0% user + 3.2% kernel
+12-22 20:31:05.260   673  7443 E ActivityManager: 86% TOTAL: 13% user + 68% kernel + 3.3% irq + 1.6% softirq
+12-22 20:31:05.266   673  7443 E ActivityManager: App ANR on incremental package com.kvaus.adafin which is 100% loaded.
+12-22 20:31:05.375   673   696 I ActivityManager: Killing 7097:com.kvaus.adafin/u0a216 (adj 0): user request after error
+12-22 20:31:05.592   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 7097
+12-22 20:31:07.022   673   758 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:32:07.049   673   957 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 7697
+12-22 20:32:07.295   673   957 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:32:07.512   673   705 W ActivityManager: Slow operation: 185ms so far, now at startProcess: returned from zygote!
+12-22 20:32:07.512   673   705 W ActivityManager: Slow operation: 185ms so far, now at startProcess: done updating battery stats
+12-22 20:32:07.512   673   705 W ActivityManager: Slow operation: 185ms so far, now at startProcess: building log message
+12-22 20:32:07.512   673   705 I ActivityManager: Start proc 7715:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:32:07.512   673   705 W ActivityManager: Slow operation: 185ms so far, now at startProcess: starting to update pids map
+12-22 20:32:07.513   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:32:07.513   673   705 W ActivityManager: Slow operation: 185ms so far, now at startProcess: done updating pids map
+12-22 20:32:08.932  7715  7749 I ReactNativeJS: Running "main"
+12-22 20:32:10.682  7715  7749 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:32:28.328  7715  7749 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:32:28.824   673   957 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:33:46.016   673  1388 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:34:25.556   673  1733 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 8220
+12-22 20:34:25.558   673  1733 I ActivityManager: Killing 7715:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 8220
+12-22 20:34:25.663   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 7715
+12-22 20:34:26.137   673   758 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:34:26.172   673  1414 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:34:26.254   673   705 W ActivityManager: Slow operation: 55ms so far, now at startProcess: returned from zygote!
+12-22 20:34:26.254   673   705 W ActivityManager: Slow operation: 55ms so far, now at startProcess: done updating battery stats
+12-22 20:34:26.254   673   705 W ActivityManager: Slow operation: 55ms so far, now at startProcess: building log message
+12-22 20:34:26.254   673   705 I ActivityManager: Start proc 8235:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:34:26.254   673   705 W ActivityManager: Slow operation: 55ms so far, now at startProcess: starting to update pids map
+12-22 20:34:26.259   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:34:26.259   673   705 W ActivityManager: Slow operation: 59ms so far, now at startProcess: done updating pids map
+12-22 20:34:28.066  8235  8269 I ReactNativeJS: Running "main"
+12-22 20:34:28.964  8235  8269 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:34:47.090  8235  8269 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:34:47.947   673   758 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:35:48.795   673  1672 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:36:29.449   673   758 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 8683
+12-22 20:36:29.451   673   758 I ActivityManager: Killing 8235:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 8683
+12-22 20:36:29.599   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 8235
+12-22 20:36:30.106   673  1148 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:36:30.229   673   705 W ActivityManager: Slow operation: 54ms so far, now at startProcess: returned from zygote!
+12-22 20:36:30.229   673   705 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating battery stats
+12-22 20:36:30.229   673   705 W ActivityManager: Slow operation: 54ms so far, now at startProcess: building log message
+12-22 20:36:30.229   673   705 I ActivityManager: Start proc 8699:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:36:30.229   673   705 W ActivityManager: Slow operation: 54ms so far, now at startProcess: starting to update pids map
+12-22 20:36:30.229   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:36:30.229   673   705 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating pids map
+12-22 20:36:30.333   673  1880 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:36:32.114  8699  8732 I ReactNativeJS: Running "main"
+12-22 20:36:33.329  8699  8732 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:36:50.856  8699  8732 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:36:51.918   673   688 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:38:14.767   673   688 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:38:54.195   673  1854 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 9161
+12-22 20:38:54.197   673  1854 I ActivityManager: Killing 8699:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 9161
+12-22 20:38:54.400   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 8699
+12-22 20:38:54.828   673  1878 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:38:54.961   673   705 I ActivityManager: Start proc 9177:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:38:54.961   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:38:55.165   673  1688 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:38:56.753  9177  9211 I ReactNativeJS: Running "main"
+12-22 20:38:57.782  9177  9211 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:39:15.713  9177  9211 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:39:16.904   673  1878 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:40:11.789   673  1882 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:40:50.875   673   688 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 9629
+12-22 20:40:50.876   673   688 I ActivityManager: Killing 9177:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 9629
+12-22 20:40:51.009   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 9177
+12-22 20:40:51.477   673  1886 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:40:51.666   673   698 W ActivityManager: Slow operation: 52ms so far, now at startProcess: done creating new process record
+12-22 20:40:51.666   673   698 W ActivityManager: Slow operation: 52ms so far, now at startProcess: stepping in to startProcess
+12-22 20:40:51.676   673   698 W ActivityManager: Slow operation: 63ms so far, now at startProcess: done starting proc!
+12-22 20:40:51.705   673   705 I ActivityManager: Start proc 9645:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:40:51.717   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:40:51.717   673   705 W ActivityManager: Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-22 20:40:52.254   673  1414 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:40:53.519  9645  9680 I ReactNativeJS: Running "main"
+12-22 20:40:54.306  9645  9680 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:41:02.356  9645  9680 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 590, prevDt: 7252, contentLength: 2468.571533203125 }
+12-22 20:41:12.341  9645  9680 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:41:12.682   673  1733 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:42:34.007   673  1880 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:43:13.888   673  1414 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10094
+12-22 20:43:13.889   673  1414 I ActivityManager: Killing 9645:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10094
+12-22 20:43:14.436   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 9645
+12-22 20:43:14.676   673  1885 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:43:14.744   673   705 I ActivityManager: Start proc 10109:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:43:14.745   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:43:15.106   673  1884 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:43:17.129 10109 10145 I ReactNativeJS: Running "main"
+12-22 20:43:17.979 10109 10145 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:43:35.717 10109 10145 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:43:36.762   673   689 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:44:36.167   673   689 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:45:18.018   673  1685 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10576
+12-22 20:45:18.020   673  1685 I ActivityManager: Killing 10109:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10576
+12-22 20:45:18.655   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 10109
+12-22 20:45:18.658   673  1388 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:45:18.774   673   705 W ActivityManager: Slow operation: 79ms so far, now at startProcess: returned from zygote!
+12-22 20:45:18.775   673  1388 W ActivityManager: Slow operation: 79ms so far, now at startProcess: done updating battery stats
+12-22 20:45:18.775   673  1388 W ActivityManager: Slow operation: 79ms so far, now at startProcess: building log message
+12-22 20:45:18.775   673  1388 I ActivityManager: Start proc 10592:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:45:18.775   673  1388 W ActivityManager: Slow operation: 79ms so far, now at startProcess: starting to update pids map
+12-22 20:45:18.775   673  1388 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:45:18.775   673  1388 W ActivityManager: Slow operation: 80ms so far, now at startProcess: done updating pids map
+12-22 20:45:18.886   673  1388 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:45:20.440 10592 10627 I ReactNativeJS: Running "main"
+12-22 20:45:21.351 10592 10627 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:45:39.620 10592 10627 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:45:40.502   673  1685 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:46:57.731   673  1885 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:47:37.758   673  1826 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11082
+12-22 20:47:37.760   673  1826 I ActivityManager: Killing 10592:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11082
+12-22 20:47:37.937   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 10592
+12-22 20:47:38.248   673  1131 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:47:38.329   673   705 I ActivityManager: Start proc 11097:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:47:38.329   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:47:38.475   673  1187 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:47:38.524   673  1414 W ActivityManager: Slow operation: 80ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-22 20:47:38.524   673  1414 W ActivityManager: Slow operation: 80ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-22 20:47:38.526   673  1414 W ActivityManager: Slow operation: 82ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-22 20:47:40.723 11097 11133 I ReactNativeJS: Running "main"
+12-22 20:47:41.452 11097 11133 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:47:59.243 11097 11133 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:47:59.765   673  1884 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:48:56.040   673  1826 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:49:40.428   673  1187 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11574
+12-22 20:49:40.429   673  1187 I ActivityManager: Killing 11097:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11574
+12-22 20:49:40.534   673   698 W ActivityManager: setHasOverlayUi called on unknown pid: 11097
+12-22 20:49:41.029   673  1148 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 20:49:41.318   673   705 W ActivityManager: Slow operation: 168ms so far, now at startProcess: returned from zygote!
+12-22 20:49:41.318   673   705 W ActivityManager: Slow operation: 168ms so far, now at startProcess: done updating battery stats
+12-22 20:49:41.319   673   705 W ActivityManager: Slow operation: 168ms so far, now at startProcess: building log message
+12-22 20:49:41.319   673   705 I ActivityManager: Start proc 11591:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 20:49:41.319   673   705 W ActivityManager: Slow operation: 168ms so far, now at startProcess: starting to update pids map
+12-22 20:49:41.414   673  1685 W ActivityManager: pid 673 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 20:49:41.562   673   705 I ActivityManager: ProcessObserver broadcast disabled
+12-22 20:49:41.562   673   705 W ActivityManager: Slow operation: 412ms so far, now at startProcess: done updating pids map
+12-22 20:49:43.207 11591 11622 I ReactNativeJS: Running "main"
+12-22 20:49:44.436 11591 11622 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:50:02.335 11591 11622 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 20:50:03.297   673  1131 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 20:51:22.494   673  1131 W ActivityManager: registerReceiverWithFeature: no app for null
