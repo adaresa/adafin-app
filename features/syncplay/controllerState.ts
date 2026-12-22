@@ -15,7 +15,22 @@ export interface SyncPlayRebuild {
   itemIds: string[];
   repeatMode: SyncPlaySnapshot["repeatMode"];
   /** What was on, or null for a group that only had a queue. */
-  playback: { index: number; positionTicks: number; paused: boolean } | null;
+  playback: {
+    index: number;
+    positionTicks: number;
+    paused: boolean;
+    /** The player stayed open as the connection dropped: gone on return, it was closed by hand. */
+    playerOpen: boolean;
+  } | null;
+}
+
+/** A group left without the user asking. */
+export interface SyncPlayResumable {
+  groupId: string;
+  leftAt: number;
+  away: boolean;
+  /** Set for the only member: the server removes a group with its last one. */
+  rebuild: SyncPlayRebuild | null;
 }
 
 /** State and plumbing shared by every layer: this, playbackSync.ts, groupSync.ts, controller.ts. */
@@ -61,14 +76,10 @@ export abstract class SyncPlayControllerState {
   protected leaving: Promise<void> = Promise.resolve();
   /** The owed leave being settled. Every caller waits for the same one. */
   protected settling: Promise<void> | null = null;
-  /** A group left without the user asking: joined again when the app is back and connected. */
-  protected resumable: {
-    groupId: string;
-    leftAt: number;
-    away: boolean;
-    /** Set for the only member: the server removes a group with its last one. */
-    rebuild: SyncPlayRebuild | null;
-  } | null = null;
+  /** Joined again when the app is back and connected. */
+  protected resumable: SyncPlayResumable | null = null;
+  /** The return under way: a connection lost before it is through leaves it for the next one. */
+  protected resuming: SyncPlayResumable | null = null;
   /** Closed the player but stayed: the server does not wait for it, nothing loads or reports. */
   protected away = false;
   protected restoring: string | null = null;
@@ -76,6 +87,12 @@ export abstract class SyncPlayControllerState {
   protected resumingAway = false;
   /** The group being created replaces one that ended while its only member was away. */
   protected rebuilding: SyncPlayRebuild | null = null;
+  /** The remade group's queue, until the server has it: lost again before that, it is still owed. */
+  protected refilling: SyncPlayRebuild | null = null;
+  /** Paused by someone, through the Waiting a seek puts in between. */
+  protected pausedByGroup = false;
+  /** A new group paused before it ever played: the server settles that without telling anyone. */
+  protected quietPause = false;
   /** The Unpause this client buffered under: no longer a basis for drift. */
   protected staleDriftCommand: SyncPlayCommand | null = null;
 
@@ -169,6 +186,7 @@ export abstract class SyncPlayControllerState {
     this.expectedGroupId = null;
     this.resumingAway = false;
     this.rebuilding = null;
+    this.resuming = null;
     if (this.joinTimer) clearTimeout(this.joinTimer);
     this.joinTimer = null;
     this.update({ busy: this.pendingOperations > 0 });
@@ -191,6 +209,8 @@ export abstract class SyncPlayControllerState {
     this.staleDriftCommand = null;
     this.away = false;
     this.restoring = null;
+    this.refilling = null;
+    this.pausedByGroup = this.quietPause = false;
     this.loadingPlaylistId = this.readyPlaylistId = null;
     this.launchedPlaylistId = null;
     this.endedPlaylistId = null;

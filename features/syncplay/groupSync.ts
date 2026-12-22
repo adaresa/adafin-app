@@ -1,4 +1,5 @@
 import {
+  SYNCPLAY_DRIFT_THRESHOLD_TICKS,
   SYNCPLAY_JOIN_TIMEOUT_MS,
   SYNCPLAY_RESUME_WINDOW_MS,
 } from "@/constants/SyncPlay";
@@ -142,18 +143,23 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
 
   private rememberForResume() {
     const group = this.snapshot.group;
-    if (!group) return;
+    if (!group) {
+      this.resumable ??= this.resuming;
+      return;
+    }
     this.resumable = {
       groupId: group.GroupId,
       leftAt: Date.now(),
       away: this.away,
       rebuild:
-        group.Participants.length > 1 ? null : this.describeForRebuild(group),
+        group.Participants.length > 1
+          ? null
+          : (this.refilling ?? this.describeForRebuild(group)),
     };
   }
 
   private describeForRebuild(group: SyncPlayGroup): SyncPlayRebuild {
-    const { groupState, clockOffsetMs, repeatMode } = this.snapshot;
+    const { clockOffsetMs, repeatMode } = this.snapshot;
     const playing = !!this.currentItem() && !this.stopped && !this.away;
     return {
       name: group.GroupName,
@@ -166,15 +172,37 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
               positionTicks: this.command
                 ? estimatePosition(this.command, clockOffsetMs)
                 : ticks(this.queue.StartPositionTicks),
-              paused: groupState === "Paused",
+              paused: this.pausedByGroup,
+              // Connected still, it is the app going away, which closes the player itself.
+              playerOpen: !this.connected && !!this.player?.getState().itemId,
             }
           : null,
     };
   }
 
+  /** What to make again now, or null when the user has moved on to another video. */
+  private rebuildForReturn(rebuild: SyncPlayRebuild): SyncPlayRebuild | null {
+    const { itemIds, playback } = rebuild;
+    const state = this.player?.getState();
+    if (!state?.itemId)
+      return playback?.playerOpen ? { ...rebuild, playback: null } : rebuild;
+    if (!playback || state.itemId !== itemIds[playback.index]) return null;
+    const { isPlaying, positionTicks } = state;
+    // Paused by the drop itself, it stands where it was. Anything else is the user watching on alone.
+    const untouched =
+      !isPlaying &&
+      Math.abs(positionTicks - playback.positionTicks) <=
+        SYNCPLAY_DRIFT_THRESHOLD_TICKS;
+    return untouched
+      ? rebuild
+      : {
+          ...rebuild,
+          playback: { ...playback, positionTicks, paused: !isPlaying },
+        };
+  }
+
   /** The new group gets the old one's queue, and carries on where it was if something was on. */
   private async refill({ itemIds, repeatMode, playback }: SyncPlayRebuild) {
-    if (!itemIds.length) return;
     const send = (request: () => Promise<void>) =>
       this.playbackRequest(request).catch(() => {});
     if (playback) {
@@ -213,16 +241,23 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     this.resumable = null;
     if (Date.now() - resumable.leftAt > SYNCPLAY_RESUME_WINDOW_MS) return;
     const { groupId, away, rebuild } = resumable;
+    const { generation } = this;
+    this.resuming = resumable;
     try {
-      if (rebuild && !(await this.groupStillExists(groupId))) {
-        // The socket dropped again meanwhile: this return did not count.
-        if (!this.connected) this.resumable ??= resumable;
-        else if (!this.snapshot.group && !this.expectedGroupId)
-          await this.createGroup(rebuild.name, rebuild);
+      if (!rebuild || (await this.groupStillExists(groupId))) {
+        if (generation === this.generation) await this.joinGroup(groupId, away);
         return;
       }
-      await this.joinGroup(groupId, away);
-    } catch {}
+      // Dropped again, or in a group of the user's own choice by now.
+      if (generation !== this.generation || this.expectedGroupId) return;
+      const now = this.rebuildForReturn(rebuild);
+      if (now) await this.createGroup(now.name, now);
+    } catch {
+    } finally {
+      // Joining, it is owed until GroupJoined.
+      if (this.resuming === resumable && !this.expectedGroupId)
+        this.resuming = null;
+    }
   };
 
   /** Asked after the leave is settled: until then the server may still list the group. */
@@ -364,7 +399,12 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
       });
       // Rejoined after a lost socket by someone who had closed the player: still not watching.
       if (away) void this.stopWatching();
-      if (rebuild) void this.refill(rebuild);
+      this.pausedByGroup = group.State === "Paused";
+      if (rebuild?.itemIds.length) {
+        this.refilling = rebuild;
+        this.pausedByGroup = this.quietPause = !!rebuild.playback?.paused;
+        void this.refill(rebuild);
+      }
       // Watching again: the server was told not to wait while away.
       if (restoring) void this.ignoreWaitOnServer(ignoreWait);
       void this.syncClock();
@@ -424,6 +464,8 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
         break;
       case "StateUpdate": {
         const state = (data as { State?: string } | undefined)?.State;
+        if (state && state !== "Waiting")
+          this.pausedByGroup = state === "Paused";
         if (state)
           this.update({ groupState: state, group: { ...group, State: state } });
         break;
@@ -451,6 +493,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     const previous = this.currentItem()?.PlaylistItemId;
     const firstQueue = !this.queue;
     this.queue = queue;
+    if (queue.Playlist.length) this.refilling = null;
     const current = this.currentItem();
     const restartsPlayback =
       previous !== current?.PlaylistItemId ||

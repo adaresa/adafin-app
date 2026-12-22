@@ -104,7 +104,10 @@ not after `SYNCPLAY_RESUME_WINDOW_MS`. The server removes a group with its last 
 so somebody alone in one, who went to a chat app to invite the others, would come back to
 nothing. Their group is made again instead, with its name, queue and repeat mode, and
 carries on where it was if a video was on. It is a new group to the server, and nobody
-can join it until its member is back. A failure to play is never walked back into.
+can join it until its member is back. What the user did meanwhile wins: with another video
+open the group is not made again, the same video keeps its place, and one closed stays
+closed. A connection lost again before the return is through leaves it for the next one,
+within the same window. A failure to play is never walked back into.
 
 **Closing the player** is not leaving either. The member stays, the server is told not to
 wait for it, and the group's playback no longer loads anything here: `watching` is false
