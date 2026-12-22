@@ -10,7 +10,8 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // Mounted at the root, after BottomSheetModalProvider; driven by useGlobalModal.
 export const GlobalModal = () => {
-  const { hideModal, modalState, modalRef, isVisible } = useGlobalModal();
+  const { hideModal, onModalClosed, modalState, modalRef, isVisible } =
+    useGlobalModal();
   // Derived here rather than passed in by callers: this component re-renders on
   // rotation, so a sheet that is already open follows the new window height.
   const { height: windowHeight } = useWindowDimensions();
@@ -62,6 +63,7 @@ export const GlobalModal = () => {
       enableDynamicSizing={modalOptions.enableDynamicSizing}
       maxDynamicContentSize={maxDynamicContentSize}
       onChange={handleSheetChanges}
+      onDismiss={onModalClosed}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={modalOptions.handleIndicatorStyle}
       backgroundStyle={modalOptions.backgroundStyle}

@@ -28,6 +28,14 @@ interface GlobalModalState {
 interface GlobalModalContextType {
   showModal: (content: ReactNode, options?: ModalOptions) => void;
   hideModal: () => void;
+  /**
+   * Runs once the sheet has left the screen, at once with none up. For a menu
+   * entry that shows another sheet: on Android the menu is this sheet too, and
+   * content shown while it still slides away is closed along with it.
+   */
+  afterModalClosed: (run: () => void) => void;
+  /** `GlobalModal`'s, when its sheet is gone. */
+  onModalClosed: () => void;
   isVisible: boolean;
   modalState: GlobalModalState;
   modalRef: React.RefObject<BottomSheetModal | null>;
@@ -58,9 +66,15 @@ export const GlobalModalProvider: React.FC<GlobalModalProviderProps> = ({
   });
   const [isVisible, setIsVisible] = useState(false);
   const modalRef = useRef<BottomSheetModal>(null);
+  const onScreen = useRef(false);
+  const waiting = useRef<(() => void)[]>([]);
+  // Which showModal the content on screen came from.
+  const shown = useRef(0);
 
   const showModal = useCallback(
     (content: ReactNode, options?: ModalOptions) => {
+      shown.current += 1;
+      onScreen.current = true;
       setModalState({ content, options });
       setIsVisible(true);
     },
@@ -68,12 +82,26 @@ export const GlobalModalProvider: React.FC<GlobalModalProviderProps> = ({
   );
 
   const hideModal = useCallback(() => {
-    modalRef.current?.dismiss();
+    const hidden = shown.current;
+    // Before dismiss: on a sheet already down it reports the close at once,
+    // and what waited for that shows the next content.
     setIsVisible(false);
+    modalRef.current?.dismiss();
     // After the dismiss animation.
     requestAnimationFrame(() => {
+      if (shown.current !== hidden) return;
       setModalState({ content: null, options: undefined });
     });
+  }, []);
+
+  const afterModalClosed = useCallback((run: () => void) => {
+    if (onScreen.current) waiting.current.push(run);
+    else run();
+  }, []);
+
+  const onModalClosed = useCallback(() => {
+    onScreen.current = false;
+    for (const run of waiting.current.splice(0)) run();
   }, []);
 
   useEffect(() => {
@@ -98,6 +126,8 @@ export const GlobalModalProvider: React.FC<GlobalModalProviderProps> = ({
   const value = {
     showModal,
     hideModal,
+    afterModalClosed,
+    onModalClosed,
     isVisible,
     modalState,
     modalRef,
