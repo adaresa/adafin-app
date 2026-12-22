@@ -1,57 +1,64 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
-import { StyleSheet, View } from "react-native";
-import { Slider } from "react-native-awesome-slider";
-import { type SharedValue, useSharedValue } from "react-native-reanimated";
+import { type FC, useMemo, useState } from "react";
+import { View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS, type SharedValue } from "react-native-reanimated";
+import type { TideIconName } from "@/design/components/TideIcon";
+import { LEVEL_BAR, LevelIndicator } from "./LevelIndicator";
 
-/** The thumbless 0–100 slider with an icon that the volume and brightness controls share. */
-export const ControlSlider = ({
-  progress,
-  onValueChange,
-  icon,
-}: {
-  progress: SharedValue<number>;
-  onValueChange: (value: number) => void;
-  icon: ComponentProps<typeof Ionicons>["name"];
-}) => {
-  const min = useSharedValue(0);
-  const max = useSharedValue(100);
+/** One step of a screen reader's swipe. */
+const STEP = 0.1;
+
+/**
+ * A level that is dragged on its own bar: it stands with the controls for a
+ * viewer who turned the swipe for it off.
+ */
+export const ControlSlider: FC<{
+  /** 0 to 1. */
+  level: SharedValue<number>;
+  onChange: (level: number) => void;
+  icon: TideIconName;
+  accessibilityLabel: string;
+}> = ({ level, onChange, icon, accessibilityLabel }) => {
+  const [percent, setPercent] = useState<number>();
+  const gesture = useMemo(() => {
+    const move = (y: number) => {
+      "worklet";
+      // From the bar's foot, whose top is the pill's padding below the touch.
+      const at = 1 - (y - 14) / LEVEL_BAR.HEIGHT;
+      level.value = Math.min(1, Math.max(0, at));
+      runOnJS(onChange)(level.value);
+    };
+    const pan = Gesture.Pan()
+      .minDistance(0)
+      .onStart((event) => move(event.y))
+      .onUpdate((event) => move(event.y));
+    // A pan never starts for a finger that does not move.
+    const tap = Gesture.Tap().onEnd((event, success) => {
+      if (success) move(event.y);
+    });
+    return Gesture.Race(pan, tap);
+  }, [level, onChange]);
+
   return (
-    <View style={styles.sliderContainer}>
-      <Slider
-        progress={progress}
-        minimumValue={min}
-        maximumValue={max}
-        thumbWidth={0}
-        onValueChange={onValueChange}
-        renderBubble={() => null}
-        renderThumb={() => null}
-        containerStyle={{
-          borderRadius: 50,
+    <GestureDetector gesture={gesture}>
+      <View
+        accessible
+        accessibilityRole='adjustable'
+        accessibilityLabel={accessibilityLabel}
+        accessibilityValue={
+          percent === undefined ? undefined : { text: `${percent}%` }
+        }
+        accessibilityActions={[{ name: "decrement" }, { name: "increment" }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          const by = nativeEvent.actionName === "increment" ? STEP : -STEP;
+          const next = Math.min(1, Math.max(0, level.value + by));
+          level.value = next;
+          setPercent(Math.round(next * 100));
+          onChange(next);
         }}
-        theme={{
-          minimumTrackTintColor: "#FDFDFD",
-          maximumTrackTintColor: "#5A5A5A",
-        }}
-      />
-      <Ionicons
-        name={icon}
-        size={20}
-        color='#FDFDFD'
-        style={{
-          marginLeft: 8,
-        }}
-      />
-    </View>
+      >
+        <LevelIndicator level={level} icon={icon} />
+      </View>
+    </GestureDetector>
   );
 };
-
-const styles = StyleSheet.create({
-  sliderContainer: {
-    width: 130,
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});

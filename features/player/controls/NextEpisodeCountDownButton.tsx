@@ -1,11 +1,9 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { useAtom } from "jotai";
 import type React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  TouchableOpacity,
-  type TouchableOpacityProps,
-  View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -13,13 +11,23 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
+import { tide, withAlpha } from "@/design/colors";
+import { CardImage } from "@/design/components/CardImage";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, radii, sizes } from "@/design/space";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import { episodePosition } from "@/utils/media/format";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
+import { PlayerIconButton } from "./PlayerIconButton";
 
-interface NextEpisodeCountDownButtonProps extends TouchableOpacityProps {
+interface NextEpisodeCountDownButtonProps {
   onFinish?: () => void;
   onPress?: () => void;
+  /** Stays with this episode: the card goes and nothing plays by itself. */
+  onDecline?: () => void;
   show: boolean;
   // False: a plain tap target that never advances, for an unreliable trigger
   // (credits metadata).
@@ -27,8 +35,8 @@ interface NextEpisodeCountDownButtonProps extends TouchableOpacityProps {
   remainingMs: number;
   isPlaying: boolean;
   itemId?: string | null;
-  /** False when a play queue lines up something else, a movie for instance. */
-  nextIsEpisode?: boolean;
+  /** Not always an episode: a play queue can line up a movie. */
+  nextItem?: BaseItemDto | null;
 }
 
 const COUNTDOWN_WINDOW_MS = NEXT_EPISODE_COUNTDOWN_MS;
@@ -39,13 +47,13 @@ const SAMPLE_MS = 1000;
 const NextEpisodeCountDownButton: React.FC<NextEpisodeCountDownButtonProps> = ({
   onFinish,
   onPress,
+  onDecline,
   show,
   autoAdvance = true,
   remainingMs,
   isPlaying,
   itemId,
-  nextIsEpisode = true,
-  ...props
+  nextItem,
 }) => {
   const progress = useSharedValue(0);
   const hasAdvancedRef = useRef(false);
@@ -105,43 +113,122 @@ const NextEpisodeCountDownButton: React.FC<NextEpisodeCountDownButtonProps> = ({
     onFinish();
   }, [show, autoAdvance, remainingMs, isPlaying, itemId, onFinish, progress]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      position: "absolute",
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: `${progress.value * 100}%`,
-      backgroundColor: Colors.primary,
-    };
-  });
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${progress.value * 100}%`,
+  }));
 
-  const handlePress = () => {
-    if (onPress) {
-      onPress();
-    }
-  };
-
+  const [api] = useAtom(apiAtom);
   const { t } = useTranslation();
+  const card = useMemo(
+    () =>
+      nextItem ? fromJellyfin(nextItem, { api, t, wideWidth: 124 }) : undefined,
+    [nextItem, api, t],
+  );
 
   if (!show) {
     return null;
   }
 
+  const isEpisode = nextItem?.Type === "Episode";
+  const heading = t(isEpisode ? "player.next_episode" : "player.up_next");
+  const title = [
+    isEpisode
+      ? episodePosition(t, nextItem?.ParentIndexNumber, nextItem?.IndexNumber)
+      : undefined,
+    nextItem?.Name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <TouchableOpacity
-      className='w-32 overflow-hidden rounded-md bg-black/60 border border-neutral-900'
-      {...props}
-      onPress={handlePress}
-    >
-      <Animated.View style={animatedStyle} />
-      <View className='px-3 py-2'>
-        <Text numberOfLines={1} className='text-center text-sm font-bold'>
-          {t(nextIsEpisode ? "player.next_episode" : "player.up_next")}
-        </Text>
-      </View>
-    </TouchableOpacity>
+    <View style={styles.card}>
+      <PressableScale
+        onPress={onPress}
+        accessibilityRole='button'
+        accessibilityLabel={[heading, title].filter(Boolean).join(", ")}
+        style={styles.next}
+      >
+        {card ? (
+          <View style={styles.thumb}>
+            <CardImage image={card.wide} radius={radii.imageSmall}>
+              <View style={styles.play}>
+                <TideIcon name='play' size={22} color={tide.text} />
+              </View>
+            </CardImage>
+          </View>
+        ) : null}
+        <View style={styles.text}>
+          <TideText
+            variant='eyebrow'
+            color='textBody'
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.4}
+          >
+            {heading}
+          </TideText>
+          <TideText
+            variant='rowTitle'
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.4}
+            style={styles.title}
+          >
+            {title}
+          </TideText>
+          {/* Under the words, not behind them: a label over a moving fill is
+            read on two colors at once. */}
+          <View style={styles.track}>
+            <Animated.View style={[styles.fill, fillStyle]} />
+          </View>
+        </View>
+      </PressableScale>
+      {onDecline ? (
+        <PlayerIconButton
+          icon='close'
+          size={18}
+          accessibilityLabel={t("player.keep_watching")}
+          onPress={onDecline}
+        />
+      ) : null}
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: 336,
+    paddingRight: 2,
+    borderRadius: radii.group,
+    borderWidth: hairline.width,
+    borderColor: tide.outline,
+    backgroundColor: withAlpha(tide.sheet, 0.92),
+  },
+  next: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 10,
+    paddingRight: 0,
+  },
+  thumb: { width: 108 },
+  play: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: withAlpha(tide.reader, 0.3),
+  },
+  text: { flex: 1, minWidth: 0 },
+  title: { marginTop: 4 },
+  track: {
+    height: sizes.progressHeight,
+    marginTop: 8,
+    borderRadius: sizes.progressHeight / 2,
+    overflow: "hidden",
+    backgroundColor: tide.track,
+  },
+  fill: { height: "100%", backgroundColor: tide.accent },
+});
 
 export default NextEpisodeCountDownButton;
