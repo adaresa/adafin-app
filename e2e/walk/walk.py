@@ -165,6 +165,14 @@ def area_detail():
             *start(), *link(f"series/{show('Bonanza')}"), *pause(3), *shot("show-bonanza")]
 
 
+def area_season():
+    """The show page's own menus on an iPhone: the season button starts under the tab bar, so scroll to it first."""
+    page = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3)]
+    return [*page, *tap("More options|More"), *pause(1), *shot("more"),
+            *page, *tap("Download", index=0), *pause(2), *shot("download"),
+            *page, *down(), *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("picker"), *tap("Season 1"), *pause(3), *shot("chosen")]
+
+
 def area_menus():
     """A sheet opened from the More menu, over and over: it must outlast the menu's own way out."""
     film = movie("Night of the Living Dead")
@@ -431,7 +439,8 @@ def adb_musiclock():
     adb("shell", "input", "keyevent", "224")
     time.sleep(6)
     snap("lock-screen")
-    press("Pause.*", playing=False)
+    adb("shell", "input", "tap", "932", "789")
+    time.sleep(3)
     snap("lock-screen-paused")
     heard("after Pause on the lock screen")
     adb("shell", "locksettings", "clear", "--old", "1111")
