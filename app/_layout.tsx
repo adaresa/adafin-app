@@ -17,6 +17,7 @@ import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
 import { GlobalModal } from "@/components/GlobalModal";
+import { ActionSheetHost } from "@/components/menu/ActionSheetHost";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
 import {
@@ -28,7 +29,6 @@ import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
 import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/features/syncplay/SyncPlayPlaybackBridge";
 import { useUpdateChecks } from "@/features/updates/useUpdateChecks";
-import { ActionSheetInsets } from "@/hooks/useActionSheet";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
 import { DownloadProvider } from "@/providers/DownloadProvider";
@@ -199,8 +199,6 @@ function RootLayout() {
       <JotaiProvider store={jotaiStore}>
         <ActionSheetProvider>
           <I18nextProvider i18n={i18n}>
-            {/* Here and not beside it: ActionSheetProvider takes one child. */}
-            <ActionSheetInsets />
             <Layout />
           </I18nextProvider>
         </ActionSheetProvider>
@@ -452,6 +450,7 @@ function Layout() {
                                       closeButton
                                     />
                                     {!Platform.isTV && <GlobalModal />}
+                                    {!Platform.isTV && <ActionSheetHost />}
                                     {!Platform.isTV && (
                                       <PendingAccountSaveModal />
                                     )}

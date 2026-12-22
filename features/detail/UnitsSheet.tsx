@@ -129,6 +129,8 @@ export function UnitsSheet<T>({
 
   return (
     <BottomSheetModal
+      // VoiceOver reads the sheet as one element otherwise, its rows out of reach.
+      accessible={false}
       ref={ref}
       snapPoints={SNAP_POINTS}
       enableDynamicSizing={false}
