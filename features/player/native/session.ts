@@ -95,7 +95,7 @@ export interface NativePlayerEnv {
   downloads: ReturnType<typeof useDownload>;
   updateSettings: ReturnType<typeof useSettings>["updateSettings"];
   lockOrientation: ReturnType<typeof useOrientation>["lockOrientation"];
-  unlockOrientation: ReturnType<typeof useOrientation>["unlockOrientation"];
+  restoreOrientation: ReturnType<typeof useOrientation>["restoreOrientation"];
   revalidateProgressCache: () => void;
   clearLastMessage: () => void;
   setActiveItem: (item: BaseItemDto | null) => void;

@@ -170,7 +170,7 @@ const NativePlayerProviderInner: React.FC<{
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { isConnected } = useNetworkStatus();
   const network = useNetInfo();
-  const { lockOrientation, unlockOrientation } = useOrientation();
+  const { lockOrientation, restoreOrientation } = useOrientation();
   const downloads = useDownload();
   const revalidateProgressCache = useInvalidatePlaybackProgressCache();
   const { subscribe, clearLastMessage } = useWebSocketContext();
@@ -191,7 +191,7 @@ const NativePlayerProviderInner: React.FC<{
     downloads,
     updateSettings,
     lockOrientation,
-    unlockOrientation,
+    restoreOrientation,
     revalidateProgressCache,
     clearLastMessage,
     setActiveItem,

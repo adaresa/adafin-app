@@ -257,7 +257,10 @@ const mockPlayback = {
   nextItem: mockNextEpisode,
   previousItem: null,
 };
-const mockSettings: { autoBitrateAdapt?: boolean } = {};
+const mockSettings: {
+  autoBitrateAdapt?: boolean;
+  defaultVideoOrientation: number;
+} = { defaultVideoOrientation: 0 };
 let mockEngine: "mpv" | "exoplayer" = "mpv";
 const mockDefaultPlaySettings = jest.fn(
   (item: { Id?: string }, ..._rest: unknown[]) => ({
@@ -298,8 +301,8 @@ const mockDownloads = {
 // effect, as a download state change does.
 let mockDownloadUtils = mockDownloads;
 const mockOrientation = {
-  lockOrientation: mockNoop,
-  unlockOrientation: mockNoop,
+  lockOrientation: jest.fn(),
+  restoreOrientation: jest.fn(),
 };
 
 jest.mock("react-i18next", () => ({
@@ -600,6 +603,55 @@ describe("a play from a child's mount effect", () => {
     await settle();
     await expect(result).resolves.toBe(true);
     expect(mockNative.presented).toHaveLength(1);
+  });
+});
+
+describe("the app's orientation after the player", () => {
+  beforeEach(() => {
+    mockOrientation.lockOrientation.mockClear();
+    mockOrientation.restoreOrientation.mockClear();
+  });
+
+  // iOS crashes when a sideways player is still up over an upright-only app.
+  test("comes back only once the player has gone", async () => {
+    await mount();
+    await open("item-1");
+
+    await startClosing();
+    expect(mockOrientation.restoreOrientation).not.toHaveBeenCalled();
+
+    finishClosing();
+    await waitForClosedPlayer();
+    expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not wait for a server that never answers the stop report", async () => {
+    await mount();
+    await open("item-1");
+    api.mock.reset();
+    api.mock.onAny().reply(() => new Promise(() => {}));
+
+    await startClosing();
+    finishClosing();
+    await waitForClosedPlayer();
+
+    expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
+  });
+
+  test("stays with the next video when one opens as the first closes", async () => {
+    await mount();
+    await open("item-1");
+    await startClosing();
+    const next = await start(() => play("item-2"));
+
+    finishClosing();
+    await waitForClosedPlayer();
+    await next.done;
+
+    expect(mockNative.presented).toHaveLength(2);
+    expect(
+      mockOrientation.restoreOrientation.mock.invocationCallOrder.at(-1) ?? 0,
+    ).toBeLessThan(mockOrientation.lockOrientation.mock.invocationCallOrder[1]);
   });
 });
 

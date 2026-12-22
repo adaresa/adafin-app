@@ -226,11 +226,11 @@ const beginSession = async (
       env.setActiveItem(null);
       env.setIsActive(false);
       env.revalidateProgressCache();
-      env.unlockOrientation();
+      void restoreAppOrientation(core);
     } else if (outcome === "unpresented") {
       releaseLiveStream(core, session);
       sessionRef.current = null;
-      env.unlockOrientation();
+      void restoreAppOrientation(core);
     }
     return outcome === "closed" || outcome === "player-gone";
   }
@@ -351,6 +351,15 @@ export const playAdjacentItem = async (
   if (!played) noticeFailure(core, session, "adafin.player.episode_failed");
 };
 
+const restoreAppOrientation = async (core: NativePlayerCore) => {
+  // Upright under a player that is still closing sideways can crash iOS.
+  await waitForClosingNativePlayer();
+  // A play that landed meanwhile holds its own orientation lock.
+  if (core.sessionRef.current === null) {
+    await core.env.current.restoreOrientation();
+  }
+};
+
 export const teardownSession = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -363,6 +372,8 @@ export const teardownSession = async (
     env.setActiveItem(null);
     env.setIsActive(false);
   }
+  // Not after the reports: a slow server would leave the app sideways.
+  void restoreAppOrientation(core);
   const positionMs = resolveTeardownReport(session, finalPositionSec);
   if (positionMs !== null) {
     session.positionMs = positionMs;
@@ -383,6 +394,4 @@ export const teardownSession = async (
   }
   releaseLiveStream(core, session);
   env.revalidateProgressCache();
-  // A play that landed meanwhile holds its own orientation lock.
-  if (core.sessionRef.current === null) env.unlockOrientation();
 };
