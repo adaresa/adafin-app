@@ -87,22 +87,18 @@ describe("The paging hero", () => {
   });
 
   // It used to slide up behind the clock, the two on top of each other.
+  // Faded, its account button still opened Account from an empty corner.
   test.each([
-    [0, 1],
-    [40, 0.01],
+    [0, 1, "box-none"],
+    [40, 0.01, "none"],
   ])(
-    "scrolled %d pt, its header's opacity is %d",
-    async (scrolled, opacity) => {
+    "scrolled %d pt, its header's opacity is %d and its touches %s",
+    async (scrolled, opacity, touches) => {
       await renderHero([page("First")], scrolled);
-      let view = screen.getByText("Header").parent;
-      while (
-        view &&
-        StyleSheet.flatten(view.props.style)?.opacity === undefined
-      )
-        view = view.parent;
-      expect(StyleSheet.flatten(view?.props.style).opacity).toBeCloseTo(
-        opacity,
-      );
+      const { style, pointerEvents } =
+        screen.getByTestId("fading-header").props;
+      expect(StyleSheet.flatten(style).opacity).toBeCloseTo(opacity);
+      expect(pointerEvents).toBe(touches);
     },
   );
 

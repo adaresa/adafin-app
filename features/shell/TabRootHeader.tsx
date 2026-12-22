@@ -1,10 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Platform, StyleSheet } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
+  runOnJS,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -204,8 +206,21 @@ export function FadingHeader({
       Extrapolation.CLAMP,
     ),
   }));
+  // Unseen, it takes no touch: the picture under it does. Screen readers
+  // still reach it.
+  const [faded, setFaded] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.value >= HEADER_FADE[1],
+    (now, before) => {
+      if (now !== before) runOnJS(setFaded)(now);
+    },
+  );
   return (
-    <Animated.View style={fade} pointerEvents='box-none'>
+    <Animated.View
+      testID='fading-header'
+      style={fade}
+      pointerEvents={faded ? "none" : "box-none"}
+    >
       {children}
     </Animated.View>
   );
