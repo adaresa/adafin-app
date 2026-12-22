@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { Provider } from "jotai";
 import { Dimensions, Platform } from "react-native";
 import {
+  ORIENTATION_COVER_DRAW_MS,
   ORIENTATION_COVER_LIMIT_MS,
   ORIENTATION_COVER_SETTLE_MS,
 } from "@/constants/Values";
@@ -13,6 +14,7 @@ import { OrientationCover } from "./OrientationCover";
 
 const SIDEWAYS = { width: 874, height: 402, scale: 3, fontScale: 1 };
 const UPRIGHT = { width: 402, height: 874, scale: 3, fontScale: 1 };
+const mockLockAsync = jest.fn(async (_lock: number) => {});
 const mockSizes = { window: SIDEWAYS, screen: SIDEWAYS };
 
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
@@ -29,7 +31,7 @@ jest.mock("@/packages/expo-screen-orientation", () => ({
   OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
   getOrientationAsync: () => new Promise(() => {}),
   addOrientationChangeListener: () => ({ remove: () => {} }),
-  lockAsync: async () => {},
+  lockAsync: (lock: number) => mockLockAsync(lock),
   unlockAsync: async () => {},
 }));
 
@@ -52,6 +54,7 @@ const closeVideo = async () => {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockLockAsync.mockClear();
   mockSizes.window = SIDEWAYS;
   mockSizes.screen = SIDEWAYS;
   store.set(orientationCoverAtom, false);
@@ -91,6 +94,26 @@ test("lifts for the next video", async () => {
   await act(async () => player.lockOrientation(OrientationLock.LANDSCAPE));
 
   expect(cover()).toBeNull();
+});
+
+test("turns the page only once the cover is drawn", async () => {
+  const { player } = await closeVideo();
+
+  await act(async () => void player.restoreOrientation());
+  expect(mockLockAsync).not.toHaveBeenCalled();
+  await pass(ORIENTATION_COVER_DRAW_MS);
+
+  expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.PORTRAIT_UP]]);
+});
+
+test("does not turn the next video that opens before the cover is drawn", async () => {
+  const { player } = await closeVideo();
+
+  await act(async () => void player.restoreOrientation());
+  await act(async () => player.lockOrientation(OrientationLock.LANDSCAPE));
+  await pass(ORIENTATION_COVER_DRAW_MS);
+
+  expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.LANDSCAPE]]);
 });
 
 test("leaves an upright page alone", async () => {

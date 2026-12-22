@@ -48,6 +48,9 @@ export const BACKGROUND_IMAGE_TRANSITION: ImageTransition = {
   skipOnCacheHit: "all",
 };
 
+/** A few frames for the cover to be drawn: Android turns a picture of what is on screen. */
+export const ORIENTATION_COVER_DRAW_MS = 50;
+
 /** How long an upright page has to finish turning and lay itself out before its cover lifts. */
 export const ORIENTATION_COVER_SETTLE_MS = 300;
 
