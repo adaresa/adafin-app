@@ -76,11 +76,11 @@ def adb_follow():
 
 
 def adb_button():
-    turn_to(0); adb_play(); controls()
+    turn_to(0); adb_play(); turn_to(1); time.sleep(8); snap("turned-by-hand"); turn_to(0); time.sleep(5); controls()
     press("Rotate|Toggle screen orientation|Turn.*", playing=False); time.sleep(3); snap("turned")
     adb("shell", "input", "keyevent", "3"); time.sleep(4)
-    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); snap("back-from-home")
-    controls(); press("Close player", playing=False); snap("closed")
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); time.sleep(6); snap("back-from-home")
+    controls(); press("Close player", playing=False); snap("closing"); time.sleep(8); snap("closed"); adb("shell", "input", "swipe", "540", "1700", "540", "1200", "400"); time.sleep(4); snap("closed-scrolled")
 
 
 def adb_landscape():
@@ -89,7 +89,7 @@ def adb_landscape():
     press("Follow device", playing=False); snap("setting")
     press("Landscape auto", playing=False); snap("set")
     adb_play(); snap("opened")
-    controls(); press("Close player", playing=False); snap("closed")
+    controls(); press("Close player", playing=False); snap("closing"); time.sleep(8); snap("closed"); adb("shell", "input", "swipe", "540", "1700", "540", "1200", "400"); time.sleep(4); snap("closed-scrolled")
 
 
 def adb_tablet():
