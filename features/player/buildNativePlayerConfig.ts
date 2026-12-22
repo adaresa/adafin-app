@@ -10,6 +10,7 @@ import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import type { Bitrate } from "@/constants/Playback";
 import { tide } from "@/design/colors";
+import { episodeLine } from "@/features/player/episodeLine";
 import { buildSubtitleStyle } from "@/features/player/subtitleStyle";
 import {
   buildAudioMenu,
@@ -353,15 +354,11 @@ export const buildTrackMenus = (options: {
   return { subtitles: subtitleItems, audio: audioItems, quality: qualityItems };
 };
 
-const buildMetadata = (item: BaseItemDto, api: Api | null) => {
+const buildMetadata = (item: BaseItemDto, api: Api | null, t: TFunction) => {
   const isEpisode = item.Type === "Episode";
   let subtitle: string | undefined;
   if (isEpisode) {
-    const epNumber =
-      item.ParentIndexNumber !== undefined && item.IndexNumber !== undefined
-        ? `S${item.ParentIndexNumber}E${item.IndexNumber}`
-        : undefined;
-    subtitle = [item.SeriesName, epNumber].filter(Boolean).join(" · ");
+    subtitle = episodeLine(t, item);
   } else if (item.ProductionYear) {
     subtitle = String(item.ProductionYear);
   }
@@ -389,6 +386,7 @@ export async function buildNativePlayerConfig(params: {
   subtitleSizeLocked?: boolean;
   req: PlayRequest;
   getDownloadedItemById: (id: string) => DownloadedItem | undefined;
+  t: TFunction;
   strings: NativePlayerStrings;
   originalLabel: string;
   qualityLabel: (bitrate: Bitrate) => string;
@@ -569,7 +567,7 @@ export async function buildNativePlayerConfig(params: {
       Platform.OS === "android" && engine === "mpv"
         ? settings.mpvVoDriver
         : undefined,
-    metadata: buildMetadata(item, api),
+    metadata: buildMetadata(item, api, params.t),
     imageHeaders: offline
       ? undefined
       : (() => {

@@ -124,23 +124,35 @@ struct PlayerBottomBar: View {
 	}
 
 	private var actions: some View {
+		// Upright each takes its label's width and the rest is shared out between them: equal
+		// widths let two long labels touch.
 		HStack(alignment: .top, spacing: 0) {
+			if !wide { Spacer(minLength: 0) }
 			if !viewModel.isSyncPlayActive && !viewModel.episodeList.isEmpty {
 				action("rectangle.stack", viewModel.str("episodes", "Episodes")) { open(.episodes) }
+				gap
 			}
 			if !viewModel.audioMenu.isEmpty || !viewModel.subtitleMenu.isEmpty {
 				action("captions.bubble", viewModel.str("audioAndSubtitles", "Audio & subtitles")) {
 					open(.tracks)
 				}
+				gap
 			}
 			if hasNext {
 				action("forward.end", viewModel.str("nextEpisode", "Next episode")) {
 					viewModel.playNextEpisode()
 				}
+				gap
 			}
 			action("ellipsis", viewModel.str("more", "More")) { open(.more) }
+			if !wide { Spacer(minLength: 0) }
 		}
 		.frame(maxWidth: .infinity)
+	}
+
+	@ViewBuilder
+	private var gap: some View {
+		if !wide { Spacer(minLength: 10) }
 	}
 
 	private func open(_ kind: PlayerPanelKind) {
@@ -168,7 +180,7 @@ struct PlayerBottomBar: View {
 				}
 			}
 			.foregroundStyle(PlayerTheme.text)
-			.frame(maxWidth: wide ? .infinity : 132, minHeight: 48)
+			.frame(minWidth: wide ? nil : 48, maxWidth: wide ? .infinity : nil, minHeight: 48)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(PlayerPressStyle())

@@ -3,7 +3,7 @@ import type {
   BaseItemDto,
   MediaStream,
 } from "@jellyfin/sdk/lib/generated-client";
-import i18next from "i18next";
+import i18next, { type TFunction } from "i18next";
 import type { NativePlayerStrings } from "@/modules/mpv-player";
 import { setJellyfinHeaders } from "@/test-utils/customHeaders";
 import { CACHE, fakeFiles } from "@/test-utils/fileSystem";
@@ -78,6 +78,7 @@ const streamHeaders = async (stream: {
     } as Settings,
     req: { itemId: "item-1", offline: false },
     getDownloadedItemById: () => undefined,
+    t,
     strings: {} as NativePlayerStrings,
     originalLabel: "Original",
     qualityLabel: (bitrate: { key: string }) =>
@@ -86,6 +87,8 @@ const streamHeaders = async (stream: {
   });
   return built?.config.stream.headers;
 };
+
+const t = ((key: string) => key) as unknown as TFunction;
 
 beforeAll(() => i18next.init({ lng: "sv", resources: {} }));
 beforeEach(() => i18next.changeLanguage("sv"));
@@ -165,6 +168,7 @@ describe("the native player's video output driver", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
@@ -195,6 +199,7 @@ describe("the native player's exit confirmation", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
@@ -245,6 +250,7 @@ describe("the native player's quality", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false, bitrateValue },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
@@ -406,6 +412,7 @@ describe("the native player's quality, when the request names none", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
@@ -475,6 +482,7 @@ describe("the native player's swipe gestures", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>
@@ -563,6 +571,7 @@ describe("external sidecar subtitles", () => {
       } as Settings,
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) =>

@@ -90,6 +90,7 @@ const beginSession = async (
       core.pluginSettingsRef.current?.subtitleSize?.locked === true,
     req,
     getDownloadedItemById: env.downloads.getDownloadedItemById,
+    t,
     strings: buildNativePlayerStrings(t),
     originalLabel: t("common.original_audio"),
     qualityLabel: (bitrate) => bitrateLabel(t, bitrate),

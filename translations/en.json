@@ -987,7 +987,7 @@
     "no_subtitle_provider": "No subtitle provider configured on server",
     "subtitle_search_not_allowed": "Your account is not allowed to search for subtitles on this server",
     "no_subtitles_found": "No subtitles found",
-    "now_playing": "Now Playing",
+    "now_playing": "Now playing",
     "subtitle_apply_failed": "The subtitle was downloaded but couldn't be applied",
     "add_opensubtitles_key_hint": "Add OpenSubtitles API key in settings for client-side fallback",
     "settings": "Settings",

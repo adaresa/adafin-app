@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
+import { episodeLine } from "@/features/player/episodeLine";
 import { warmUpcomingSubtitles } from "@/features/player/warmUpcomingSubtitles";
 import {
   type NativePlayerEpisodeListItem,
@@ -148,14 +149,10 @@ export const buildNextEpisodePayload = (
         tracksInput: false,
       }),
     );
-  const epNumber =
-    next.ParentIndexNumber !== undefined && next.IndexNumber !== undefined
-      ? `S${next.ParentIndexNumber}E${next.IndexNumber}`
-      : undefined;
   return {
     itemId: next.Id ?? "",
     title: next.Name ?? "",
-    subtitle: [next.SeriesName, epNumber].filter(Boolean).join(" · "),
+    subtitle: episodeLine(core.env.current.t, next),
     imageUrl: posterUrl(core, next),
     countdownSeconds:
       autoplayWanted && !stillWatchingRequired

@@ -49,9 +49,8 @@ const { buildNativePlayerStrings } =
 const { defaultValues } =
   require("@/utils/atoms/settings") as typeof import("@/utils/atoms/settings");
 
-const strings = buildNativePlayerStrings(
-  ((key: string) => key) as unknown as TFunction,
-);
+const t = ((key: string) => key) as unknown as TFunction;
+const strings = buildNativePlayerStrings(t);
 
 const item = { Id: "item-1", Type: "Movie", Name: "A Movie" };
 
@@ -85,6 +84,7 @@ const build = (settings: Record<string, unknown>) =>
     settings: { ...defaultValues, ...settings },
     req: { itemId: "item-1", offline: false },
     getDownloadedItemById: () => undefined,
+    t,
     strings,
     originalLabel: "Original",
     qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -124,6 +124,7 @@ describe("contentFrameRate is opt-in wire data", () => {
       settings: { ...defaultValues, matchRefreshRate: true },
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
