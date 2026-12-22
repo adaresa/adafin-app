@@ -19,6 +19,7 @@ import {
 import { useDownloadRecords } from "@/features/manhwa/downloads/useDownloads";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import {
+  audioStorageEvents,
   cancelDownload as cancelSong,
   deleteTrack,
 } from "@/providers/AudioStorage";
@@ -255,6 +256,7 @@ export const useDownloadsHub = (): DownloadsHub => {
         return;
       }
       if (title.engine === "song") {
+        audioStorageEvents.emit("removed", { titleId: title.titleId });
         for (const id of title.unitIds) {
           cancelSong(id);
           await deleteTrack(id);

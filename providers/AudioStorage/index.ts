@@ -493,6 +493,11 @@ export async function downloadTrack(
       undefined,
       options.headers,
     );
+    if (!downloadingItems.has(itemId)) {
+      // Called off while native was still taking it.
+      BackgroundDownloader.cancelDownload(taskId);
+      return;
+    }
     activeDownloads.set(taskId, { itemId, permanent, item });
     console.log(
       `[AudioStorage] Download started with taskId=${taskId}, tracking ${activeDownloads.size} downloads`,
@@ -505,6 +510,7 @@ export async function downloadTrack(
 }
 
 export function cancelDownload(itemId: string): void {
+  if (!downloadingItems.has(itemId)) return;
   for (const [taskId, info] of activeDownloads.entries()) {
     if (info.itemId === itemId) {
       try {
@@ -513,12 +519,12 @@ export function cancelDownload(itemId: string): void {
         // Untracked either way.
       }
       activeDownloads.delete(taskId);
-      stopTrackingItem(itemId);
-      audioStorageEvents.emit("change", { itemId });
-      console.log(`[AudioStorage] Cancelled download: ${itemId}`);
       break;
     }
   }
+  stopTrackingItem(itemId);
+  audioStorageEvents.emit("change", { itemId });
+  console.log(`[AudioStorage] Cancelled download: ${itemId}`);
 }
 
 /** Every song downloaded to keep, and the ones on their way. */

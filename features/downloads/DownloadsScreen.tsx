@@ -406,8 +406,8 @@ export function DownloadsScreen() {
     [router],
   );
 
-  const confirm = (message: string, onConfirm: () => void) =>
-    Alert.alert(message, undefined, [
+  const confirm = (message: string, onConfirm: () => void, detail?: string) =>
+    Alert.alert(message, detail, [
       { text: t("adafin.downloads.cancel"), style: "cancel" },
       {
         text: t("adafin.downloads.remove"),
@@ -420,6 +420,15 @@ export function DownloadsScreen() {
     for (const title of titles) await hub.remove(title);
     toast.success(t("adafin.hub.removed", { count: titles.length }));
   };
+
+  const confirmTitle = (title: StoredTitle, onConfirm: () => void) =>
+    confirm(
+      t("adafin.hub.remove_one_confirm", {
+        title: title.title || t("adafin.hub.unnamed_songs"),
+      }),
+      onConfirm,
+      title.title ? undefined : t("adafin.hub.unnamed_songs_hint"),
+    );
 
   const removeFinished = async () => {
     const kept = await hub.removeFinished();
@@ -541,32 +550,37 @@ export function DownloadsScreen() {
   const removeSelected = () => {
     const titles = hub.titles.filter((title) => selected.has(title.key));
     if (titles.length === 0) return;
-    confirm(
-      titles.length === 1
-        ? t("adafin.hub.remove_one_confirm", { title: titles[0].title })
-        : t("adafin.hub.remove_many_confirm", { count: titles.length }),
-      () => {
-        void removeTitles(titles);
-        setEditing(false);
-        setSelected(new Set());
-      },
-    );
+    const removeThem = () => {
+      void removeTitles(titles);
+      setEditing(false);
+      setSelected(new Set());
+    };
+    if (titles.length === 1) confirmTitle(titles[0], removeThem);
+    else {
+      confirm(
+        t("adafin.hub.remove_many_confirm", { count: titles.length }),
+        removeThem,
+      );
+    }
   };
 
   const selectedLabel = (title: StoredTitle) =>
     selected.has(title.key)
       ? t("adafin.hub.selected")
       : t("adafin.hub.not_selected");
-  const pressTitle = (title: StoredTitle) => ({
-    onPress: () => (editing ? toggleSelected(title.key) : openTitle(title)),
-    onLongPress: editing
-      ? undefined
-      : () =>
-          confirm(
-            t("adafin.hub.remove_one_confirm", { title: title.title }),
-            () => void removeTitles([title]),
-          ),
-  });
+  const pressTitle = (title: StoredTitle) => {
+    const offerRemove = () =>
+      confirmTitle(title, () => void removeTitles([title]));
+    return {
+      onPress: () => {
+        if (editing) toggleSelected(title.key);
+        // Songs without a name have no page: removing them is all there is.
+        else if (title.engine === "song" && !title.item) offerRemove();
+        else openTitle(title);
+      },
+      onLongPress: editing ? undefined : offerRemove,
+    };
+  };
 
   return (
     <OfflineModeProvider isOffline={true}>

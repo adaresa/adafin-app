@@ -66,7 +66,10 @@ export const useSongUpkeep = () => {
   const userId = useAtomValue(userAtom)?.Id;
   const { serverConnected } = useNetworkStatus();
   const kept = useKeptSongs();
-  const titles = useMemo(() => songTitles(kept), [kept]);
+  const titles = useMemo(
+    () => songTitles(kept).filter((title) => title.item),
+    [kept],
+  );
   const online =
     !Platform.isTV && Boolean(api && userId) && serverConnected === true;
 

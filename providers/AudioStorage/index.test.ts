@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react-native";
 import { AUDIO_STORAGE_INDEX_KEY } from "@/constants/Music";
 import { fakeFiles } from "@/test-utils/fileSystem";
 
@@ -25,11 +26,13 @@ jest.mock("expo-file-system", () => {
     },
   };
 });
+const mockCancelDownload = jest.fn();
 const mockStartDownload = jest.fn(async (..._args: unknown[]) => 1);
 // What native would call when a download finishes.
 let mockCompleteListener: ((event: unknown) => void) | undefined;
 jest.mock("@/modules", () => ({
   BackgroundDownloader: {
+    cancelDownload: (taskId: number) => mockCancelDownload(taskId),
     startDownload: (...args: unknown[]) => mockStartDownload(...args),
     addCompleteListener: (listener: (event: unknown) => void) => {
       mockCompleteListener = listener;
@@ -538,5 +541,26 @@ describe("what is kept with a downloaded song", () => {
 
     expect(audio.keptSongs()).toEqual([]);
     expect(changes).toEqual(["song-1"]);
+  });
+
+  it("stops a song called off while native was still taking it", async () => {
+    let taken: (taskId: number) => void = () => {};
+    mockStartDownload.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          taken = resolve;
+        }),
+    );
+    const started = download({ permanent: true, item: SONG });
+    await waitFor(() => expect(mockStartDownload).toHaveBeenCalled());
+
+    audio.cancelDownload("song-1");
+    expect(audio.keptSongs()).toEqual([]);
+    taken(1);
+    await started;
+
+    expect(mockCancelDownload).toHaveBeenCalledWith(1);
+    finish();
+    expect(audio.keptSongs()).toEqual([]);
   });
 });

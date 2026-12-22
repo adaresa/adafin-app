@@ -451,19 +451,25 @@ export const chapterTitles = (
 export const musicTitleId = (item: BaseItemDto): string | undefined =>
   item.AlbumId ?? item.Id;
 
-/** Downloaded songs under their albums; one whose details are not known yet is left out. */
+/** Not a real id: the songs nothing is known of but their files. */
+const UNNAMED_SONGS = "";
+
+/**
+ * Downloaded songs under their albums. Those whose details are not known (from
+ * an older version, or gone from the server) are one title without a name or an
+ * item, so that they are counted and can be removed.
+ */
 export const songTitles = (songs: readonly KeptSong[]): StoredTitle[] => {
   const titles = new Map<string, StoredTitle>();
   for (const { itemId, item, size, downloading } of songs) {
-    const titleId = item && musicTitleId(item);
-    if (!titleId) continue;
+    const titleId = (item && musicTitleId(item)) ?? UNNAMED_SONGS;
     const key = `music:${titleId}`;
     const current = titles.get(key) ?? {
       key,
       engine: "song" as const,
       kind: "music" as const,
       titleId,
-      title: (item.AlbumId && item.Album) || item.Name || "",
+      title: (item?.AlbumId && item.Album) || item?.Name || "",
       units: 0,
       unitIds: [],
       finishedIds: [],
@@ -471,7 +477,7 @@ export const songTitles = (songs: readonly KeptSong[]): StoredTitle[] => {
       newCount: 0,
       finished: false,
       item,
-      artist: item.AlbumArtist || item.Artists?.join(", ") || undefined,
+      artist: item?.AlbumArtist || item?.Artists?.join(", ") || undefined,
       downloading: false,
     };
     current.unitIds.push(itemId);
@@ -508,7 +514,7 @@ export const splitUnsynced = (
   keep: finishedIds.filter((id) => id in unsent),
 });
 
-/** A to Z, as the Read tab sorts. */
+/** A to Z, as the Read tab sorts; what has no name comes last. */
 export const storedTitles = (
   video: readonly StoredTitle[],
   chapters: readonly StoredTitle[],
@@ -516,6 +522,7 @@ export const storedTitles = (
 ): StoredTitle[] =>
   [...video, ...chapters, ...music].sort(
     (a, b) =>
+      Number(!a.title) - Number(!b.title) ||
       a.title.localeCompare(b.title, undefined, { sensitivity: "base" }) ||
       a.key.localeCompare(b.key),
   );

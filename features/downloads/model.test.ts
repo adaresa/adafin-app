@@ -545,8 +545,9 @@ describe("ready offline", () => {
       song("S1", LIGHTS),
       song("S2", LIGHTS, true),
       song("DEMO", { Name: "Demo", Artists: ["Mira", "Tove"] }),
-      // Downloaded before its details were kept: nothing to call it yet.
+      // Nothing to call them, but they take space and can be removed.
       song("OLD", undefined),
+      song("GONE", undefined),
     ]);
     expect(titles).toEqual([
       expect.objectContaining({
@@ -565,6 +566,12 @@ describe("ready offline", () => {
         artist: "Mira, Tove",
         units: 1,
         downloading: false,
+      }),
+      expect.objectContaining({
+        title: "",
+        item: undefined,
+        unitIds: ["OLD", "GONE"],
+        bytes: 200,
       }),
     ]);
   });

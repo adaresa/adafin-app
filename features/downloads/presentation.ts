@@ -280,6 +280,8 @@ export const titleCard = (
     title.kind === "manhwa" || title.kind === "show" || title.kind === "music"
       ? title.kind
       : "movie";
+  // Only songs can be without a name.
+  const name = title.title || t("adafin.hub.unnamed_songs");
   const subtitle = titleSubtitle(t, title);
   const newLabel = newBadgeLabel(t, title.newCount);
   const image = (aspect: number): CardImage => ({
@@ -293,7 +295,7 @@ export const titleCard = (
     kind: CARD_KIND[media],
     mediaKind: media,
     mediaLabel: mediaLabel(t, media),
-    title: title.title,
+    title: name,
     subtitle,
     poster: image(2 / 3),
     wide: image(16 / 9),
@@ -304,7 +306,7 @@ export const titleCard = (
       finished: title.finished,
     },
     accessibilityLabel: spoken(
-      title.title,
+      name,
       title.artist,
       mediaLabel(t, media),
       subtitle,

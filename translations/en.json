@@ -2071,6 +2071,8 @@
       "movie_size": "Movie · {{size}}",
       "songs_size_one": "1 song · {{size}}",
       "songs_size": "{{count}} songs · {{size}}",
+      "unnamed_songs": "Other songs",
+      "unnamed_songs_hint": "Their names aren't known yet. They show here once your server finds them.",
       "empty_title": "Nothing downloaded yet",
       "empty_message": "Episodes, films, chapters and songs you download show up here, ready without a connection.",
       "selected": "selected",

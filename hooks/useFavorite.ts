@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { getUserDataApi } from "@jellyfin/sdk/lib/utils/api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { getLibraryApi, getUserDataApi } from "@jellyfin/sdk/lib/utils/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atom, useAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -16,9 +16,23 @@ export const useFavorite = (item: BaseItemDto) => {
 
   const itemId = item.Id ?? "";
 
-  const isFavorite = itemId
+  const known = itemId
     ? (favorites[itemId] ?? item.UserData?.IsFavorite)
     : item.UserData?.IsFavorite;
+  // A downloaded song is kept without it, as it would go stale: the server's says.
+  const { data: fetched } = useQuery({
+    queryKey: ["item", itemId, "favorite"],
+    queryFn: async () => {
+      if (!api || !user?.Id) return null;
+      const { data } = await getLibraryApi(api).getItems({
+        ids: [itemId],
+        userId: user.Id,
+      });
+      return data.Items?.[0] ?? null;
+    },
+    enabled: Boolean(itemId && api && user?.Id) && known === undefined,
+  });
+  const isFavorite = known ?? fetched?.UserData?.IsFavorite;
 
   useEffect(() => {
     if (itemId && item.UserData?.IsFavorite !== undefined) {

@@ -92,6 +92,8 @@ const READY = "adafin.hub.ready_offline";
 const MOBILE_DATA = "adafin.hub.cellular";
 
 describe("the Downloads page", () => {
+  beforeEach(() => mockPush.mockClear());
+
   test("says only that nothing is there until something is downloaded", async () => {
     mockHub = hub([]);
     await render(<DownloadsScreen />);
@@ -134,6 +136,25 @@ describe("the Downloads page", () => {
     await fireEvent.press(screen.getByText("Northern Lights"));
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ params: { titleId: "lights" } }),
+    );
+  });
+
+  // From an older version, or gone from the server: they still take space.
+  test("offers to remove downloaded songs nobody can name", async () => {
+    mockHub = hub([
+      { ...ALBUM, key: "music:", titleId: "", title: "", item: undefined },
+    ]);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    alert.mockClear();
+    await render(<DownloadsScreen />);
+
+    await fireEvent.press(screen.getByText("adafin.hub.unnamed_songs"));
+
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      "adafin.hub.remove_one_confirm",
+      "adafin.hub.unnamed_songs_hint",
+      expect.anything(),
     );
   });
 
