@@ -146,6 +146,8 @@ export interface NativePlayerCore {
   // Overlapping requests interleave; only the newest commits.
   playRequestTokenRef: MutableRefObject<number>;
   nativePipRef: MutableRefObject<boolean>;
+  // The open player refuses an upright window: locked by the setting or its rotate button.
+  landscapeOnlyRef: MutableRefObject<boolean>;
   aliveRef: MutableRefObject<boolean>;
   lastDismissalRef: MutableRefObject<{
     session: NativeSession;

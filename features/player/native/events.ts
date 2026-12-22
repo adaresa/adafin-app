@@ -446,6 +446,7 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
 
     addNativePlayerListener("onOrientationChangeRequested", (payload) => {
       if (!sessionRef.current) return;
+      core.landscapeOnlyRef.current = payload.orientation === "landscape";
       // A window-level lock from landscape-on-open outvotes the player's own mask.
       void core.env.current.lockOrientation(
         payload.orientation === "portrait"

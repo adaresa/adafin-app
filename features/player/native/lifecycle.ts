@@ -198,6 +198,8 @@ const beginSession = async (
       if (settings.defaultVideoOrientation !== undefined) {
         env.lockOrientation(settings.defaultVideoOrientation);
       }
+      core.landscapeOnlyRef.current =
+        built.config.ui?.orientationLock !== "none";
       sessionRef.current = session;
       perfStep("player.firstFrame", "present");
       await presentNativePlayer(built.config);
@@ -353,14 +355,20 @@ export const playAdjacentItem = async (
 };
 
 const restoreAppOrientation = async (core: NativePlayerCore) => {
-  do {
+  // Under a landscape-only player an upright window can crash iOS, so it waits
+  // for the player to be gone, however often the app is suspended meanwhile.
+  // Any other player fades out over a page that is already turning upright.
+  while (
+    core.landscapeOnlyRef.current &&
+    isNativePlayerPresented() &&
+    Platform.OS === "ios"
+  ) {
     await waitForClosingNativePlayer();
-    // A play that landed meanwhile holds its own orientation lock.
-    if (core.sessionRef.current !== null) return;
-    // Upright under a player still closing sideways can crash iOS, and the wait
-    // above also runs out while the app is suspended. Android may never let go.
-  } while (isNativePlayerPresented() && Platform.OS === "ios");
-  await core.env.current.restoreOrientation();
+  }
+  // A play that landed meanwhile holds its own orientation lock.
+  if (core.sessionRef.current === null) {
+    await core.env.current.restoreOrientation();
+  }
 };
 
 export const teardownSession = async (

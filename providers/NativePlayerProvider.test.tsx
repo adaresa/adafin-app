@@ -157,6 +157,7 @@ const mockDeliveryPlan: { remoteUrls: Record<number, string> } = {
 jest.mock("@/features/player/warmUpcomingSubtitles", () => ({
   warmUpcomingSubtitles: jest.fn(async () => true),
 }));
+const mockNativeOrientation = { lock: "none" };
 jest.mock("@/features/player/buildNativePlayerConfig", () => ({
   buildNativePlayerStrings: () => ({}),
   buildTrackMenus: (params: { subtitleIndex?: number }) => ({
@@ -181,7 +182,10 @@ jest.mock("@/features/player/buildNativePlayerConfig", () => ({
     const playSessionId = `play-session-${mockNegotiation.count}`;
     const url = `https://jellyfin.example.com/Videos/${req.itemId}/stream?PlaySessionId=${playSessionId}`;
     return {
-      config: { stream: { url, autoplay: true } },
+      config: {
+        stream: { url, autoplay: true },
+        ui: { orientationLock: mockNativeOrientation.lock },
+      },
       seed: {
         item: item ?? {
           Id: req.itemId,
@@ -617,10 +621,42 @@ describe("the app's orientation after the player", () => {
   beforeEach(() => {
     mockOrientation.lockOrientation.mockClear();
     mockOrientation.restoreOrientation.mockClear();
+    mockNativeOrientation.lock = "landscape";
+  });
+  afterEach(() => {
+    mockNativeOrientation.lock = "none";
+  });
+
+  test("comes back during the fade of a player that follows the phone", async () => {
+    mockNativeOrientation.lock = "none";
+    await mount();
+    await open("item-1");
+
+    await startClosing();
+
+    expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
+  });
+
+  test("waits for a player its own button turned sideways", async () => {
+    mockNativeOrientation.lock = "none";
+    await mount();
+    await open("item-1");
+    await act(async () =>
+      mockNative.emit("onOrientationChangeRequested", {
+        orientation: "landscape",
+      }),
+    );
+
+    await startClosing();
+    expect(mockOrientation.restoreOrientation).not.toHaveBeenCalled();
+
+    finishClosing();
+    await waitForClosedPlayer();
+    expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
   });
 
   // iOS crashes when a sideways player is still up over an upright-only app.
-  test("comes back only once the player has gone", async () => {
+  test("comes back only once a landscape-only player has gone", async () => {
     await mount();
     await open("item-1");
 

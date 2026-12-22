@@ -144,6 +144,7 @@ const useNativePlayerCore = (seed: CoreSeed): NativePlayerCore => {
       ),
       playRequestTokenRef: ref(0),
       nativePipRef: ref(false),
+      landscapeOnlyRef: ref(false),
       aliveRef: ref(true),
       lastDismissalRef: ref(null),
       countdownAdvanced: new WeakSet(),
