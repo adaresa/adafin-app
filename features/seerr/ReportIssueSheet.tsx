@@ -22,8 +22,8 @@ import { createSubmission } from "@/utils/submission";
 
 /** Seerr's own limit on an issue's text. */
 const MAX_LENGTH = 254;
-// Seerr's order, turned round: video and audio come before "Other".
-const TYPES = Object.entries(IssueTypeName).reverse();
+// Seerr's own order, "Other" last.
+const TYPES = Object.entries(IssueTypeName);
 
 /** Tells the server's owner what is wrong with a title in the library. */
 export function ReportIssueSheet({
