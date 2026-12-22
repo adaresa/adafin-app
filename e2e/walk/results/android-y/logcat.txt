@@ -1,0 +1,11 @@
+--------- beginning of main
+12-22 14:08:42.221  5696  5737 I ReactNativeJS: Running "main"
+12-22 14:08:42.627  5696  5737 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 14:08:44.511  5696  5737 I ReactNativeJS: Notification permissions granted.
+12-22 14:12:46.133  5696  5737 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 14:14:27.509  5696  5737 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 14:14:57.955  5696  5737 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6410, prevDt: 534, contentLength: 2468.571533203125 }
+12-22 14:15:22.591  6278  6313 I ReactNativeJS: Running "main"
+12-22 14:15:23.854  6278  6313 I ReactNativeJS: Background fetch sessions task already registered
+12-22 14:16:59.201  6680  6718 I ReactNativeJS: Running "main"
+12-22 14:16:59.918  6680  6718 I ReactNativeJS: Background fetch sessions task already registered
