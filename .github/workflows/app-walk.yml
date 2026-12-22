@@ -24,11 +24,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: member
-            areas: signin rejoinpaused member
+          - part: queue
+            areas: signin lone member join pausedvideo
             user: alex # administrator
             gpu: swangle
-            app: 63d0b884dc639db4ffdf3a910fe6140af24e59a7 # the code to walk
+            app: 5d537479371a82baab252904916398bf92f073d9 # the code to walk
+          - part: headings
+            areas: signin headings headingslarge
+            user: alex # administrator
+            gpu: swangle
+            app: 5d537479371a82baab252904916398bf92f073d9 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

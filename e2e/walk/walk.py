@@ -399,6 +399,46 @@ def area_member():
             *together, *shot("sheet")]
 
 
+def area_lone():
+    """A group with one member, once through the background."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6), *shot("started"),
+            *(tap("Close") if ios else ["- back"]), *pause(2), "- pressKey: Home", *pause(20), "- launchApp:\n    stopApp: false", *pause(8), *shot("back"),
+            *together, *shot("sheet")]
+
+
+def area_join():
+    """Joining the group that sam has started from outside the phone, with three films in its queue."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *shot("groups"), *tap("(?s).*Film night.*", index=0), *pause(3), *tap("Join"), *pause(6), *shot("joined")]
+
+
+def area_pausedvideo():
+    """A paused video of a group through the background. The second tap in the middle is the pause button."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6), *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8),
+            *point(50, 50), *point(50, 50), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later")]
+
+
+def area_headings():
+    """The headings of the card rows on a film and an episode, and the Upcoming page."""
+    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *down(), *shot("film"),
+            *start(), *link(f"items/page?id={state['episode']}"), *pause(3), *down(), *shot("episode"), *down(2), *shot("episode-end"),
+            *start(), *link("upcoming"), *pause(3), *shot("upcoming")]
+
+
+def area_headingslarge():
+    """Larger system text: Read's big titles, and a long description that is scrolled clear of the tab bar first."""
+    turn = ['- swipe:\n    start: "85%,28%"\n    end: "15%,28%"\n    duration: 300']
+    lift = ['- swipe:\n    start: "50%,70%"\n    end: "50%,40%"\n    duration: 1000']
+    steps = [*start(), *READ, *pause(3)]
+    for number in range(1, 4):
+        steps += [*shot_now(f"read-{number}"), *turn, *pause(1)]
+    for name, path, words in (("film", f"items/page?id={movie('Night of the Living Dead')}", "A ragtag group"), ("show", f"series/{show('The Beverly Hillbillies')}", "Jed Clampett")):
+        steps += [*start(), *link(path), *pause(3), *lift, *shot(name), *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-open")]
+    return steps
+
+
 def groups_log(area, stop):
     """Writes down each change of the server's groups and of what alex plays. In `member`, sam joins the first group."""
     server = f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}"
@@ -415,7 +455,12 @@ def groups_log(area, stop):
     with (out / f"groups-{area}.txt").open("w") as log:
         while not stop.wait(2):
             try:
-                sam = sam or call("/Users/AuthenticateByName", body={"Username": state["secondUser"], "Pw": state["password"]})["AccessToken"]
+                if not sam:
+                    sam = call("/Users/AuthenticateByName", body={"Username": state["secondUser"], "Pw": state["password"]})["AccessToken"]
+                    call("/SyncPlay/Leave", sam, {})
+                    if area == "join":
+                        call("/SyncPlay/New", sam, {"GroupName": "Film night"})
+                        call("/SyncPlay/Queue", sam, {"ItemIds": [movie(name) for name in ("Charade", "Metropolis", "The Kid")], "Mode": "Queue"})
                 groups = call("/SyncPlay/List", sam)
                 on = [(item["NowPlayingItem"]["Name"], item["PlayState"].get("IsPaused"), item["PlayState"].get("PositionTicks", 0) // 10_000_000)
                       for item in call("/Sessions", state["token"]) if item.get("NowPlayingItem")]
@@ -1067,7 +1112,7 @@ def main():
         if ios and area == "heropull":
             strip.mkdir(exist_ok=True)
             threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
-        if area in ("rejoin", "rejoinpaused", "member"):
+        if area in ("rejoin", "rejoinpaused", "member", "lone", "join", "pausedvideo"):
             threading.Thread(target=groups_log, args=(area, stop), daemon=True).start()
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
