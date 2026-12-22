@@ -1,0 +1,2 @@
+start 1: light 255
+start 2: light 255
