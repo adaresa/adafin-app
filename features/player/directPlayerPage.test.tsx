@@ -102,6 +102,7 @@ const mockSettings: {
 } = {};
 const mockLockOrientation = jest.fn();
 const mockRestoreOrientation = jest.fn();
+const mockCoverUntilUpright = jest.fn();
 let mockDownloads: Record<string, unknown> = {};
 const mockNoop = () => {};
 /** The commands the page handed the session socket. */
@@ -160,6 +161,7 @@ jest.mock("@/hooks/useOrientation", () => ({
   useOrientation: () => ({
     lockOrientation: mockLockOrientation,
     restoreOrientation: mockRestoreOrientation,
+    coverUntilUpright: mockCoverUntilUpright,
   }),
 }));
 jest.mock("@/hooks/usePlaybackManager", () => ({
@@ -552,6 +554,9 @@ describe("direct player stop report", () => {
     await leavePlayer();
 
     expect(mockRepeat).toHaveBeenCalledTimes(1);
+    expect(mockCoverUntilUpright.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRepeat.mock.invocationCallOrder[0],
+    );
     expect(mockPlayer.destroy.mock.invocationCallOrder[0]).toBeLessThan(
       mockRepeat.mock.invocationCallOrder[0],
     );

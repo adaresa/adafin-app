@@ -26,6 +26,7 @@ import {
 } from "@/constants/Images";
 import { TIDE_NAVIGATION_THEME } from "@/design/navigationTheme";
 import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
+import { OrientationCover } from "@/features/player/OrientationCover";
 import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/features/syncplay/SyncPlayPlaybackBridge";
 import { useUpdateChecks } from "@/features/updates/useUpdateChecks";
@@ -438,6 +439,7 @@ function Layout() {
                                         }}
                                       />
                                     </Stack>
+                                    {!Platform.isTV && <OrientationCover />}
                                     <Toaster
                                       duration={4000}
                                       toastOptions={{
