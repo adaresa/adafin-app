@@ -1,0 +1,10 @@
+== before the next song
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PLAYING(3), position=30413, buffered position=239000, speed=1.0, updated=613587, actions=262067, custom actions=[], active item id=2, error=null}
+metadata: size=13, description=Snowblind, Halden Wave, Northern Lights
+== after the next song
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PLAYING(3), position=35, buffered position=22465, speed=1.0, updated=624638, actions=262067, custom actions=[], active item id=3, error=null}
+metadata: size=13, description=Ember, Halden Wave, Northern Lights
