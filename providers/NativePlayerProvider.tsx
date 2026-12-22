@@ -144,6 +144,7 @@ const useNativePlayerCore = (seed: CoreSeed): NativePlayerCore => {
       ),
       playRequestTokenRef: ref(0),
       nativePipRef: ref(false),
+      landscapeOnlyRef: ref(false),
       aliveRef: ref(true),
       lastDismissalRef: ref(null),
       countdownAdvanced: new WeakSet(),
@@ -170,7 +171,8 @@ const NativePlayerProviderInner: React.FC<{
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { isConnected } = useNetworkStatus();
   const network = useNetInfo();
-  const { lockOrientation, unlockOrientation } = useOrientation();
+  const { lockOrientation, restoreOrientation, coverUntilUpright } =
+    useOrientation();
   const downloads = useDownload();
   const revalidateProgressCache = useInvalidatePlaybackProgressCache();
   const { subscribe, clearLastMessage } = useWebSocketContext();
@@ -191,7 +193,8 @@ const NativePlayerProviderInner: React.FC<{
     downloads,
     updateSettings,
     lockOrientation,
-    unlockOrientation,
+    restoreOrientation,
+    coverUntilUpright,
     revalidateProgressCache,
     clearLastMessage,
     setActiveItem,

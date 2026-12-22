@@ -96,7 +96,13 @@ const mockStreamHold: {
 } = { held: false };
 /** The max streaming bitrate of each stream the page asked the server for. */
 const mockAskedBitrates: (number | undefined)[] = [];
-const mockSettings: { defaultBitrate?: { key: string; value?: number } } = {};
+const mockSettings: {
+  defaultBitrate?: { key: string; value?: number };
+  defaultVideoOrientation?: number;
+} = {};
+const mockLockOrientation = jest.fn();
+const mockRestoreOrientation = jest.fn();
+const mockCoverUntilUpright = jest.fn();
 let mockDownloads: Record<string, unknown> = {};
 const mockNoop = () => {};
 /** The commands the page handed the session socket. */
@@ -153,8 +159,9 @@ jest.mock("@/hooks/useAppRouter", () => ({
 jest.mock("@/hooks/useHaptic", () => ({ useHaptic: () => mockNoop }));
 jest.mock("@/hooks/useOrientation", () => ({
   useOrientation: () => ({
-    lockOrientation: mockNoop,
-    unlockOrientation: mockNoop,
+    lockOrientation: mockLockOrientation,
+    restoreOrientation: mockRestoreOrientation,
+    coverUntilUpright: mockCoverUntilUpright,
   }),
 }));
 jest.mock("@/hooks/usePlaybackManager", () => ({
@@ -547,6 +554,9 @@ describe("direct player stop report", () => {
     await leavePlayer();
 
     expect(mockRepeat).toHaveBeenCalledTimes(1);
+    expect(mockCoverUntilUpright.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRepeat.mock.invocationCallOrder[0],
+    );
     expect(mockPlayer.destroy.mock.invocationCallOrder[0]).toBeLessThan(
       mockRepeat.mock.invocationCallOrder[0],
     );
@@ -693,6 +703,23 @@ describe("direct player stop report", () => {
     } finally {
       mockParams.itemId = "item-1";
       mockParams.playbackPosition = String(RESUME_TICKS);
+    }
+  });
+
+  // The app holds a phone upright, so "follow the phone" (0) has to be asked for.
+  test("lets a video that follows the phone turn, and gives the app its orientation back", async () => {
+    mockSettings.defaultVideoOrientation = 0;
+    mockLockOrientation.mockClear();
+    mockRestoreOrientation.mockClear();
+    try {
+      await openPlayer();
+      expect(mockLockOrientation.mock.calls).toEqual([[0]]);
+      expect(mockRestoreOrientation).not.toHaveBeenCalled();
+
+      await screen.unmount();
+      expect(mockRestoreOrientation).toHaveBeenCalledTimes(1);
+    } finally {
+      delete mockSettings.defaultVideoOrientation;
     }
   });
 

@@ -1,5 +1,6 @@
 import {
   ActivityIndicator,
+  type GestureResponderEvent,
   type StyleProp,
   StyleSheet,
   View,
@@ -20,7 +21,7 @@ export type ButtonVariant = "primary" | "secondary" | "soft" | "quiet";
 
 export interface ButtonProps {
   label: string;
-  onPress?: () => void;
+  onPress?: (event: GestureResponderEvent) => void;
   variant?: ButtonVariant;
   icon?: TideIconName;
   disabled?: boolean;

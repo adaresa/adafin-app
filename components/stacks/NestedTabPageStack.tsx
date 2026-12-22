@@ -3,7 +3,10 @@ import type { TFunction } from "i18next";
 import { type ComponentProps, useMemo } from "react";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { barTitleOptions } from "@/components/common/BarTitle";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import { sheetCloseOptions } from "@/components/common/SheetCloseButton";
+import { tide } from "@/design/colors";
 import {
   FLOATING_BAR_BOTTOM_GAP,
   FLOATING_BAR_HEIGHT,
@@ -86,9 +89,13 @@ export const nestedTabPageScreenOptions: Record<string, ICommonScreenOptions> =
 const watchlistSheetOptions: ICommonScreenOptions = {
   presentation: "modal",
   headerShown: !Platform.isTV,
-  headerStyle: { backgroundColor: "#171717" },
-  headerTintColor: "white",
-  contentStyle: { backgroundColor: "#171717" },
+  headerStyle: { backgroundColor: tide.sheet },
+  headerShadowVisible: false,
+  headerBackground: undefined,
+  headerTintColor: tide.text,
+  ...sheetCloseOptions,
+  ...barTitleOptions,
+  contentStyle: { backgroundColor: tide.sheet },
 };
 
 // In the shared group with the watchlist, so they open over the asking tab instead of switching.

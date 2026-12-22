@@ -196,27 +196,27 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
         )}
 
         <ListItem
-          title={t("home.settings.gesture_controls.hide_volume_slider")}
+          title={t("home.settings.gesture_controls.volume_slider")}
           disabled={pluginSettings?.hideVolumeSlider?.locked}
         >
           <SettingSwitch
-            value={settings.hideVolumeSlider}
+            value={!settings.hideVolumeSlider}
             disabled={pluginSettings?.hideVolumeSlider?.locked}
-            onValueChange={(hideVolumeSlider) =>
-              updateSettings({ hideVolumeSlider })
+            onValueChange={(shown) =>
+              updateSettings({ hideVolumeSlider: !shown })
             }
           />
         </ListItem>
 
         <ListItem
-          title={t("home.settings.gesture_controls.hide_brightness_slider")}
+          title={t("home.settings.gesture_controls.brightness_slider")}
           disabled={pluginSettings?.hideBrightnessSlider?.locked}
         >
           <SettingSwitch
-            value={settings.hideBrightnessSlider}
+            value={!settings.hideBrightnessSlider}
             disabled={pluginSettings?.hideBrightnessSlider?.locked}
-            onValueChange={(hideBrightnessSlider) =>
-              updateSettings({ hideBrightnessSlider })
+            onValueChange={(shown) =>
+              updateSettings({ hideBrightnessSlider: !shown })
             }
           />
         </ListItem>

@@ -101,6 +101,37 @@ const renderWithMoreWays = async () => {
   return view;
 };
 
+describe("Saving the account of a password login", () => {
+  beforeEach(() => {
+    getDefaultStore().set(userAtom as never, null as never);
+    getDefaultStore().set(pendingAccountSaveAtom as never, null as never);
+  });
+
+  // Home's welcome sheet waits for the question only if it is asked in time.
+  test("asks once, as the user signs in and not when the login settles", async () => {
+    const pending = () => getDefaultStore().get(pendingAccountSaveAtom);
+    let askedOnSignIn: unknown;
+    mockJellyfin.login.mockImplementationOnce(async () => {
+      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      askedOnSignIn = pending();
+      // Answered while the login still has requests to make.
+      getDefaultStore().set(pendingAccountSaveAtom as never, null as never);
+    });
+    await render(<Login />);
+    await fireEvent.changeText(
+      screen.getByLabelText("login.username_placeholder"),
+      "ada",
+    );
+    await fireEvent.press(screen.getByText("save_account.save_for_later"));
+
+    await fireEvent.press(screen.getByTestId("login-submit"));
+
+    expect(askedOnSignIn).toEqual({ serverName: "" });
+    expect(pending()).toBeNull();
+  });
+});
+
 describe("Login Quick Connect", () => {
   beforeEach(() => {
     mockJellyfin.quickConnectStatus = "waiting";

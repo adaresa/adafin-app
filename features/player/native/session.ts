@@ -95,7 +95,8 @@ export interface NativePlayerEnv {
   downloads: ReturnType<typeof useDownload>;
   updateSettings: ReturnType<typeof useSettings>["updateSettings"];
   lockOrientation: ReturnType<typeof useOrientation>["lockOrientation"];
-  unlockOrientation: ReturnType<typeof useOrientation>["unlockOrientation"];
+  restoreOrientation: ReturnType<typeof useOrientation>["restoreOrientation"];
+  coverUntilUpright: ReturnType<typeof useOrientation>["coverUntilUpright"];
   revalidateProgressCache: () => void;
   clearLastMessage: () => void;
   setActiveItem: (item: BaseItemDto | null) => void;
@@ -146,6 +147,8 @@ export interface NativePlayerCore {
   // Overlapping requests interleave; only the newest commits.
   playRequestTokenRef: MutableRefObject<number>;
   nativePipRef: MutableRefObject<boolean>;
+  // The open player refuses an upright window: locked by the setting or its rotate button.
+  landscapeOnlyRef: MutableRefObject<boolean>;
   aliveRef: MutableRefObject<boolean>;
   lastDismissalRef: MutableRefObject<{
     session: NativeSession;
