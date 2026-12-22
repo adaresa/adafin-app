@@ -125,6 +125,7 @@ class MpvVideoSurfaceTest {
     @Test
     fun theSameSurfaceIsAttachedAgainAfterItWasAway() {
         surface.attach("a")
+        settle()
         assertTrue(surface.detach(LONG_MS))
         surface.attach("a")
         recover("a")
