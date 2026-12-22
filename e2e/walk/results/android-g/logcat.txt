@@ -1,0 +1,24 @@
+--------- beginning of main
+12-22 11:46:02.003  6539  6573 I ReactNativeJS: Running "main"
+12-22 11:46:02.792  6539  6573 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:46:38.069  6888  6923 I ReactNativeJS: Running "main"
+12-22 11:46:39.009  6888  6923 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:47:15.134  7229  7261 I ReactNativeJS: Running "main"
+12-22 11:47:15.881  7229  7261 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:47:45.950  7539  7571 I ReactNativeJS: Running "main"
+12-22 11:47:47.152  7539  7571 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:48:21.411  7862  7896 I ReactNativeJS: Running "main"
+12-22 11:48:23.249  7862  7896 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:48:42.376  8189  8222 I ReactNativeJS: Running "main"
+12-22 11:48:44.278  8189  8222 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:49:06.710  8504  8536 I ReactNativeJS: Running "main"
+12-22 11:49:07.621  8504  8536 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:49:29.099  8844  8876 I ReactNativeJS: Running "main"
+12-22 11:49:30.147  8844  8876 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:49:37.799  8844  8876 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 777, prevDt: 6812, contentLength: 2468.571533203125 }
+12-22 11:50:08.381  9150  9185 I ReactNativeJS: Running "main"
+12-22 11:50:09.724  9150  9185 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:51:06.338  9497  9533 I ReactNativeJS: Running "main"
+12-22 11:51:07.093  9497  9533 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:51:30.162  9839  9874 I ReactNativeJS: Running "main"
+12-22 11:51:32.329  9839  9874 I ReactNativeJS: Background fetch sessions task already registered
