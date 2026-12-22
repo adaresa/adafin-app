@@ -848,6 +848,10 @@ def main():
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
+            if area == "signin" and done.returncode:
+                # The phone's own password question can come late and cover the page; the flow starts clean anyway.
+                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+                print(f"{area}, again: exit {done.returncode}")
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")

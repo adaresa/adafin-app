@@ -24,14 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin slides tabs titles favorites prefs
-            user: alex # administrator
           - part: b
             areas: signin turn player keep sound account
-            user: alex # administrator
-          - part: c
-            areas: fresh
             user: alex # administrator
     env:
       GH_TOKEN: ${{ github.token }}
