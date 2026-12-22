@@ -25,12 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin account people
-          - part: b
-            areas: signin account13 people13
-          - part: small
-            areas: signin account account13
-            phone: iPhone-SE-3rd-generation
+            areas: signin search
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -115,6 +110,7 @@ jobs:
         run: |
           export WALK_KEEP="$(cat e2e/walk/label)/ios-${{ matrix.part }}"
           python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
+          python3 e2e/walk/starts.py ios walk-out 40
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch
