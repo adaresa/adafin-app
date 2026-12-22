@@ -69,12 +69,12 @@ def adb_play():
     press("Got it", playing=False)
 
 
-def film_closing():
-    """Closes the video while the screen is recorded."""
+def film_closing(label="Close player"):
+    """Closes the video, or presses something else, while the screen is recorded."""
     controls()
     recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "20", "--bit-rate", "8000000", f"/sdcard/{area_name}.mp4"])
     time.sleep(3)
-    press("Close player", playing=False)
+    press(label, playing=False)
     recorder.wait(timeout=60)
     time.sleep(2)
     adb("pull", f"/sdcard/{area_name}.mp4", str(out / f"{area_name}.mp4"))
@@ -93,6 +93,19 @@ def adb_button():
     adb("shell", "input", "keyevent", "3"); time.sleep(4)
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); time.sleep(6); snap("back-from-home")
     film_closing(); snap("closed"); adb("shell", "input", "swipe", "540", "1700", "540", "1200", "400"); time.sleep(4); snap("closed-scrolled")
+
+
+def adb_upright():
+    """Closed upright: no cover."""
+    turn_to(0); adb_play(); film_closing(); snap("closed")
+
+
+def adb_next():
+    """The next episode, sideways."""
+    turn_to(0); visit_link(f"items/page?id={state['episode']}")
+    press("(Resume|Play).*", playing=False); time.sleep(12); press("Got it", playing=False)
+    turn_to(1); film_closing("Next episode"); snap("next")
+    turn_to(0)
 
 
 def adb_landscape():

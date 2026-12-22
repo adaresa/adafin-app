@@ -15,6 +15,14 @@ concurrency:
 
 jobs:
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: turn-android
+            code: HEAD
+          - name: turn-android-main
+            code: c32b4a3ca1f2dfaf58f60ac55c0412c2a3fa29a4
     runs-on: ubuntu-26.04
     timeout-minutes: 75
     env:
@@ -62,7 +70,9 @@ jobs:
           EXPO_TV: "0"
           EXPO_PUBLIC_WRITE_DEBUG: "1"
         run: |
-          git worktree add -q "$RUNNER_TEMP/code" HEAD
+          git fetch -q --depth 1 origin c32b4a3ca1f2dfaf58f60ac55c0412c2a3fa29a4
+          git worktree add -q "$RUNNER_TEMP/code" ${{ matrix.code }}
+          [ ${{ matrix.code }} != HEAD ] || python3 e2e/turn/log.py "$RUNNER_TEMP/code"
           cd "$RUNNER_TEMP/code"
           bun install --frozen-lockfile > /dev/null
           mkdir -p new/assets
@@ -91,7 +101,7 @@ jobs:
           "$adb" shell cmd uimode night yes
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
-          python3 e2e/turn/turn.py android walk-out signin button follow
+          python3 e2e/turn/turn.py android walk-out signin button follow upright next
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
@@ -100,7 +110,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: turn-android
+          name: ${{ matrix.name }}
           path: |
             walk-out/**/*.png
             walk-out/*.txt
@@ -109,6 +119,7 @@ jobs:
           retention-days: 5
 
   ios:
+    if: false
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -228,7 +239,7 @@ jobs:
       matrix:
         include:
           - name: turn-android
-          - name: turn-ios
+          - name: turn-android-main
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
