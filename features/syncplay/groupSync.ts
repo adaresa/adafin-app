@@ -386,6 +386,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
       const ignoreWait = restoring && this.snapshot.ignoreWait;
       const away = this.resumingAway;
       const rebuild = this.rebuilding;
+      const created = this.expectedGroupId === "*";
       this.resetGroup(false);
       // The server took the session out of its last group to put it here.
       this.leaveOwed = false;
@@ -405,6 +406,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
         this.pausedByGroup = this.quietPause = !!rebuild.playback?.paused;
         void this.refill(rebuild);
       }
+      if (!created && group.State === "Idle") this.askForQueue();
       // Watching again: the server was told not to wait while away.
       if (restoring) void this.ignoreWaitOnServer(ignoreWait);
       void this.syncClock();
@@ -476,6 +478,14 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     }
   };
 
+  /**
+   * A server tells whoever joins an idle group nothing of its queue, and has no request for it.
+   * Removing no entries changes nothing and is answered with the queue.
+   */
+  private askForQueue() {
+    void this.transport.removePlaylistItems([], false, false).catch(() => {});
+  }
+
   private handleQueue(data: unknown) {
     if (!data || typeof data !== "object") return;
     const queue = data as SyncPlayQueue;
@@ -495,9 +505,13 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     this.queue = queue;
     if (queue.Playlist.length) this.refilling = null;
     const current = this.currentItem();
+    const restarts = RESTART_REASONS.includes(queue.Reason ?? "");
+    // First sight of a queue nobody is playing: its entry was stopped before this session came.
+    const idleQueue =
+      firstQueue && !restarts && this.snapshot.groupState === "Idle";
+    if (idleQueue && current) this.stopped = true;
     const restartsPlayback =
-      previous !== current?.PlaylistItemId ||
-      RESTART_REASONS.includes(queue.Reason ?? "");
+      !idleQueue && (previous !== current?.PlaylistItemId || restarts);
     // Appends, reorders and mode changes keep the current decoder and scheduled command valid.
     if (firstQueue || restartsPlayback)
       this.playbackQueueUpdatedAt = time(queue.LastUpdate);

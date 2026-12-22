@@ -927,6 +927,37 @@ try {
     return { groupState: host.snapshot.groupState, serverState };
   });
   await step(
+    "joining an idle group shows its queue and opens nothing",
+    async () => {
+      const queue = host.snapshot.playlist.map((entry) => entry.PlaylistItemId);
+      const { repeatMode, shuffleMode } = host.snapshot;
+      await guest.controller.leaveGroup();
+      await guest.controller.joinGroup(groupId);
+      await waitFor(
+        () => guest.snapshot.playlist.length === queue.length,
+        "idle group's queue",
+      );
+      check(
+        JSON.stringify(
+          guest.snapshot.playlist.map((entry) => entry.PlaylistItemId),
+        ) === JSON.stringify(queue),
+        "Another queue than the group's",
+      );
+      await sleep(1000);
+      check(
+        !guest.state.itemId && !host.state.itemId,
+        "A video opened from an idle queue",
+      );
+      check(
+        host.snapshot.repeatMode === repeatMode &&
+          host.snapshot.shuffleMode === shuffleMode &&
+          host.snapshot.playlist.length === queue.length,
+        "Asking changed the group's queue",
+      );
+      return { queue };
+    },
+  );
+  await step(
     "lobby Play after Stop restarts current entry and preserves queue",
     async () => {
       const playlistIds = host.snapshot.playlist.map(

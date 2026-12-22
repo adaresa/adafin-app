@@ -109,6 +109,10 @@ open the group is not made again, the same video keeps its place, and one closed
 closed. A connection lost again before the return is through leaves it for the next one,
 within the same window. A failure to play is never walked back into.
 
+**Joining an idle group.** The server sends its queue only once something plays, so a
+member who joined earlier would see an empty one. The client asks by removing no
+entries, which changes nothing and is answered with the queue. Nothing opens from it.
+
 **Closing the player** is not leaving either. The member stays, the server is told not to
 wait for it, and the group's playback no longer loads anything here: `watching` is false
 in the snapshot. Watching again sends a join for the group the client is already in,

@@ -205,6 +205,8 @@ describe("SyncPlay server-coordinated playback", () => {
 
   test("all queue mutations send playlist ids and remain server authoritative", async () => {
     await join();
+    // The join asked for an idle group's queue.
+    transport.removePlaylistItems.mockClear();
     playlist();
     await ready();
     const original = controller.getSnapshot().playlist;
@@ -242,6 +244,8 @@ describe("SyncPlay server-coordinated playback", () => {
 
   test("invalid media ids, playlist ids, indices and modes do not reach the server", async () => {
     await join();
+    // The join asked for an idle group's queue.
+    transport.removePlaylistItems.mockClear();
     playlist();
     await expect(controller.queueItems([])).rejects.toThrow();
     await expect(controller.queueItems([""])).rejects.toThrow();
@@ -956,6 +960,53 @@ describe("SyncPlay server-coordinated playback", () => {
     controller.handleGroupUpdate(update);
     await settle();
     expect(launch).toHaveBeenCalledTimes(launches + 1);
+  });
+
+  describe("joining an idle group", () => {
+    const idleQueue = (PlayingItemIndex: number) =>
+      controller.handleGroupUpdate({
+        GroupId: group.GroupId,
+        Type: "PlayQueue",
+        Data: {
+          LastUpdate: iso(),
+          Playlist: [{ ItemId: "movie-1", PlaylistItemId: "playlist-1" }],
+          PlayingItemIndex,
+          StartPositionTicks: 0,
+          Reason: "RemoveItems",
+        },
+      });
+
+    test("asks for the queue the server does not send, taking nothing out", async () => {
+      await join();
+      expect(transport.removePlaylistItems.mock.calls).toEqual([
+        [[], false, false],
+      ]);
+      idleQueue(-1);
+      expect(controller.getSnapshot().playlist).toHaveLength(1);
+    });
+
+    test("a video stopped earlier does not open, and Play starts it", async () => {
+      await join();
+      idleQueue(0);
+      await settle();
+      expect(launch).not.toHaveBeenCalled();
+      await controller.requestUnpause();
+      expect(transport.setPlaylistItem).toHaveBeenCalledWith("playlist-1");
+    });
+
+    test("a playing group sends its queue by itself, and a new one has none", async () => {
+      await controller.joinGroup(group.GroupId);
+      controller.handleGroupUpdate({
+        GroupId: group.GroupId,
+        Type: "GroupJoined",
+        Data: { ...group, State: "Playing" },
+      });
+      await controller.leaveGroup();
+      transport.createGroup.mockResolvedValue({ ...group, GroupId: "new" });
+      await controller.createGroup("New");
+      await settle();
+      expect(transport.removePlaylistItems).not.toHaveBeenCalled();
+    });
   });
 
   describe("leaving without being asked", () => {
