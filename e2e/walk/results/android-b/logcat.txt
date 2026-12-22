@@ -1,12 +1,22 @@
 --------- beginning of main
-12-22 01:13:34.100  6257  6291 I ReactNativeJS: Running "main"
-12-22 01:13:35.771  6257  6291 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:15:42.307  6821  6858 I ReactNativeJS: Running "main"
-12-22 01:15:43.357  6821  6858 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:17:15.945  6821  6858 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6344, prevDt: 655, contentLength: 2468.571533203125 }
-12-22 01:17:34.577  7258  7290 I ReactNativeJS: Running "main"
-12-22 01:17:36.400  7258  7290 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:18:24.961  7596  7632 I ReactNativeJS: Running "main"
-12-22 01:18:25.856  7596  7632 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:18:48.358  7912  7945 I ReactNativeJS: Running "main"
-12-22 01:18:50.030  7912  7945 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:59:14.619  8294  8328 I ReactNativeJS: Running "main"
+12-22 01:59:15.856  8294  8328 I ReactNativeJS: Background fetch sessions task already registered
+12-22 02:00:34.113  8294  8328 I ReactNativeJS: [DOWNLOAD] Starting video: Charade
+12-22 02:00:34.114  8294  8328 I ReactNativeJS: [DOWNLOAD] Download URL: http://10.0.2.2:18400/Items/9a1574699e048fc9761277814d31946f/Download?ApiKey=[redacted]
+12-22 02:00:34.665  8294  8328 I ReactNativeJS: [DPL] 9a157469... 0% (0/135MB @ ?MB/s)
+12-22 02:00:37.188  8294  8328 I ReactNativeJS: [DPL] 9a157469... 10% (15/135MB @ 5.8MB/s)
+12-22 02:00:39.189  8294  8328 I ReactNativeJS: [DPL] 9a157469... 21% (29/135MB @ 6.4MB/s)
+12-22 02:00:41.212  8294  8328 I ReactNativeJS: [DPL] 9a157469... 31% (43/135MB @ 6.6MB/s)
+12-22 02:00:43.293  8294  8328 I ReactNativeJS: [DPL] 9a157469... 40% (55/135MB @ 6.3MB/s)
+12-22 02:00:45.814  8294  8328 I ReactNativeJS: [DPL] 9a157469... 50% (69/135MB @ 6.2MB/s)
+12-22 02:00:49.410  8294  8328 I ReactNativeJS: [DPL] 9a157469... 60% (82/135MB @ 5.5MB/s)
+12-22 02:00:52.515  8294  8328 I ReactNativeJS: [DPL] 9a157469... 70% (96/135MB @ 5.3MB/s)
+12-22 02:00:57.036  8294  8328 I ReactNativeJS: [DPL] 9a157469... 80% (109/135MB @ 4.1MB/s)
+12-22 02:01:00.847  8294  8328 I ReactNativeJS: [DPL] 9a157469... 90% (123/135MB @ 3.6MB/s)
+12-22 02:01:04.187  8294  8328 I ReactNativeJS: [DPL] 9a157469... 99% (135/135MB @ 3.6MB/s)
+12-22 02:01:04.262  8294  8328 I ReactNativeJS: [COMPLETE] Video download complete (141930154 bytes) for Charade
+12-22 02:01:05.833  8294  8328 I ReactNativeJS: 'Notification received while app running:', 'Download completed'
+12-22 02:01:16.194  8671  8706 I ReactNativeJS: Running "main"
+12-22 02:01:18.605  8671  8706 I ReactNativeJS: Background fetch sessions task already registered
+12-22 02:01:57.179  8979  9011 I ReactNativeJS: Running "main"
+12-22 02:01:59.634  8979  9011 I ReactNativeJS: Background fetch sessions task already registered
