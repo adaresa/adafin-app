@@ -80,7 +80,7 @@ const ICONS = {
   // A title to request.
   trailer: { ios: "play.rectangle", android: "smart_display" },
   bell: { ios: "bell", android: "notifications" },
-  bellFilled: { ios: "bell.fill", android: "notifications" },
+  bellFilled: { ios: "bell.fill", android: "notifications_active" },
   issue: { ios: "exclamationmark.bubble", android: "feedback" },
 } as const;
 
