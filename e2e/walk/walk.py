@@ -363,7 +363,7 @@ def area_away():
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
     steps = []
     for seconds in (20, 5):
-        steps += [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group"), *pause(6), *shot(f"{seconds}s-started"),
+        steps += [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(6), *shot(f"{seconds}s-started"),
                   *shut_sheet(), *pause(2), "- pressKey: Home", *pause(seconds), *shot(f"{seconds}s-away"),
                   "- launchApp:\n    stopApp: false", *pause(6), *shot(f"{seconds}s-back"), *together, *shot(f"{seconds}s-sheet")]
     return steps
