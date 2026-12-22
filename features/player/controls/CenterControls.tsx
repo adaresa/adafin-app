@@ -1,195 +1,113 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { FC } from "react";
-import { Platform, TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
+import { type FC, memo, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { tide, withAlpha } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
+import { TideIcon } from "@/design/components/TideIcon";
+import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { useSettings } from "@/utils/atoms/settings";
-import AudioSlider from "./AudioSlider";
-import BrightnessSlider from "./BrightnessSlider";
-import { ICON_SIZES } from "./constants";
+import { PLAYER_CHROME } from "./constants";
+import { SeekButton } from "./SeekButton";
+
+/** True once `active` has lasted a moment: a short wait draws nothing. */
+export const useSlowWait = (active: boolean): boolean => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(
+      () => setSlow(true),
+      PLAYER_CHROME.SPINNER_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [active]);
+  return active && slow;
+};
 
 interface CenterControlsProps {
-  showControls: boolean;
   isPlaying: boolean;
-  isBuffering: boolean;
-  showAudioSlider: boolean;
-  setShowAudioSlider: (show: boolean) => void;
+  isWaiting: boolean;
   togglePlay: () => void;
   handleSkipBackward: () => void;
   handleSkipForward: () => void;
-  // Chapter navigation props
-  hasChapters?: boolean;
-  hasPreviousChapter?: boolean;
-  hasNextChapter?: boolean;
-  goToPreviousChapter?: () => void;
-  goToNextChapter?: () => void;
 }
 
-export const CenterControls: FC<CenterControlsProps> = ({
-  showControls,
+const CenterControlsComponent: FC<CenterControlsProps> = ({
   isPlaying,
-  isBuffering,
-  showAudioSlider,
-  setShowAudioSlider,
+  isWaiting,
   togglePlay,
   handleSkipBackward,
   handleSkipForward,
-  hasChapters = false,
-  hasPreviousChapter = false,
-  hasNextChapter = false,
-  goToPreviousChapter,
-  goToNextChapter,
 }) => {
+  const { t } = useTranslation();
   const { settings } = useSettings();
-  const insets = useControlsSafeAreaInsets();
 
   return (
-    <View
-      style={{
-        position: "absolute",
-        top: "50%",
-        left: insets.left,
-        right: insets.right,
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        transform: [{ translateY: -22.5 }],
-        paddingHorizontal: hasChapters ? "18%" : "28%",
-      }}
-      pointerEvents={showControls ? "box-none" : "none"}
-    >
-      {!settings?.hideBrightnessSlider && (
-        <View
-          style={{
-            position: "absolute",
-            alignItems: "center",
-            transform: [{ rotate: "270deg" }],
-            left: 0,
-            bottom: 30,
-          }}
-        >
-          <BrightnessSlider />
-        </View>
-      )}
-
-      {!Platform.isTV && (
-        <TouchableOpacity onPress={handleSkipBackward}>
-          <View
-            style={{
-              position: "relative",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
+    <View style={styles.row} pointerEvents='box-none'>
+      <SeekButton
+        direction='back'
+        seconds={settings.rewindSkipTime}
+        accessibilityLabel={t("player.skip_back", {
+          seconds: settings.rewindSkipTime,
+        })}
+        onPress={handleSkipBackward}
+      />
+      <PressableScale
+        onPress={togglePlay}
+        scale={PRESS_SCALE_SMALL}
+        accessibilityRole='button'
+        accessibilityLabel={t(isPlaying ? "player.pause" : "player.play")}
+        accessibilityState={{ busy: isWaiting }}
+        style={styles.play}
+      >
+        {isWaiting ? (
+          <ActivityIndicator size='large' color={tide.text} />
+        ) : (
+          <StateTransition
+            stateKey={isPlaying ? "pause" : "play"}
+            popFrom={popFrom.glyph}
           >
-            <Ionicons
-              name='refresh-outline'
-              size={ICON_SIZES.CENTER}
-              color='white'
-              style={{
-                transform: [{ scaleY: -1 }, { rotate: "180deg" }],
-              }}
-            />
-            <Text
-              style={{
-                position: "absolute",
-                color: "white",
-                fontSize: 16,
-                fontWeight: "bold",
-                bottom: 10,
-              }}
-            >
-              {settings?.rewindSkipTime}
-            </Text>
-          </View>
-        </TouchableOpacity>
-      )}
-
-      {!Platform.isTV && hasChapters && (
-        <TouchableOpacity
-          onPress={goToPreviousChapter}
-          disabled={!hasPreviousChapter}
-          style={{ opacity: hasPreviousChapter ? 1 : 0.3 }}
-        >
-          <Ionicons
-            name='play-back'
-            size={ICON_SIZES.CENTER - 10}
-            color='white'
-          />
-        </TouchableOpacity>
-      )}
-
-      <View style={Platform.isTV ? { flex: 1, alignItems: "center" } : {}}>
-        <TouchableOpacity onPress={togglePlay}>
-          {!isBuffering ? (
-            <Ionicons
+            <TideIcon
               name={isPlaying ? "pause" : "play"}
-              size={ICON_SIZES.CENTER}
-              color='white'
+              size={PLAY_GLYPH}
+              color={tide.text}
             />
-          ) : (
-            <Loader size={"large"} />
-          )}
-        </TouchableOpacity>
-      </View>
-
-      {!Platform.isTV && hasChapters && (
-        <TouchableOpacity
-          onPress={goToNextChapter}
-          disabled={!hasNextChapter}
-          style={{ opacity: hasNextChapter ? 1 : 0.3 }}
-        >
-          <Ionicons
-            name='play-forward'
-            size={ICON_SIZES.CENTER - 10}
-            color='white'
-          />
-        </TouchableOpacity>
-      )}
-
-      {!Platform.isTV && (
-        <TouchableOpacity onPress={handleSkipForward}>
-          <View
-            style={{
-              position: "relative",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons
-              name='refresh-outline'
-              size={ICON_SIZES.CENTER}
-              color='white'
-            />
-            <Text
-              style={{
-                position: "absolute",
-                color: "white",
-                fontSize: 16,
-                fontWeight: "bold",
-                bottom: 10,
-              }}
-            >
-              {settings?.forwardSkipTime}
-            </Text>
-          </View>
-        </TouchableOpacity>
-      )}
-
-      {!settings?.hideVolumeSlider && (
-        <View
-          style={{
-            position: "absolute",
-            alignItems: "center",
-            transform: [{ rotate: "270deg" }],
-            bottom: 30,
-            right: 0,
-            opacity: showAudioSlider || showControls ? 1 : 0,
-          }}
-        >
-          <AudioSlider setVisibility={setShowAudioSlider} />
-        </View>
-      )}
+          </StateTransition>
+        )}
+      </PressableScale>
+      <SeekButton
+        direction='forward'
+        seconds={settings.forwardSkipTime}
+        accessibilityLabel={t("player.skip_forward", {
+          seconds: settings.forwardSkipTime,
+        })}
+        onPress={handleSkipForward}
+      />
     </View>
   );
 };
+
+export const CenterControls = memo(CenterControlsComponent);
+
+const PLAY_GLYPH = 44;
+
+const styles = StyleSheet.create({
+  row: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 36,
+  },
+  play: {
+    width: PLAYER_CHROME.PLAY_TARGET,
+    height: PLAYER_CHROME.PLAY_TARGET,
+    borderRadius: PLAYER_CHROME.PLAY_TARGET / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: withAlpha(tide.reader, PLAYER_CHROME.DISC_OPACITY),
+  },
+});

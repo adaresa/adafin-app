@@ -1,0 +1,117 @@
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { SUBTITLE_SIZE } from "@/constants/Playback";
+import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import useRouter from "@/hooks/useAppRouter";
+import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { useSettings } from "@/utils/atoms/settings";
+import { playerQualityOptions } from "@/utils/bitrate";
+import { usePlayerContext } from "../contexts/PlayerContext";
+import { useVideoContext } from "../contexts/VideoContext";
+
+export interface MenuOption {
+  key: string;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}
+
+/** What the player's panels offer, with what is playing marked. */
+export const usePlayerMenus = () => {
+  const { subtitleTracks, audioTracks } = useVideoContext();
+  const { item, mediaSource, downloadedItem } = usePlayerContext();
+  const { settings, updateSettings, pluginSettings } = useSettings();
+  const router = useRouter();
+  const isOffline = useOfflineMode();
+  const { t } = useTranslation();
+  const { subtitleIndex, audioIndex, bitrateValue, playbackPosition } =
+    useLocalSearchParams<{
+      audioIndex: string;
+      subtitleIndex: string;
+      bitrateValue: string;
+      playbackPosition: string;
+    }>();
+
+  const selected = resolveRouteTrackIndexes({
+    audioIndex,
+    subtitleIndex,
+    offline: isOffline,
+    downloaded: downloadedItem?.userData,
+  });
+
+  const audio: MenuOption[] = (audioTracks ?? []).map((track) => ({
+    key: track.index.toString(),
+    label: track.name,
+    selected: selected.audioIndex === track.index,
+    onPress: () => track.setTrack(),
+  }));
+
+  const subtitles: MenuOption[] = (subtitleTracks ?? []).map((track) => ({
+    key: track.index.toString(),
+    label:
+      track.index === SUBTITLES_OFF ? t("player.subtitles_off") : track.name,
+    selected: selected.subtitleIndex === track.index,
+    onPress: () => track.setTrack(),
+  }));
+
+  // A route that names no quality plays at the default one, marked as such.
+  const quality: MenuOption[] = useMemo(
+    () =>
+      isOffline
+        ? []
+        : playerQualityOptions(
+            t,
+            bitrateValue,
+            settings.defaultBitrate,
+            item,
+          ).map((option) => ({
+            key: option.value,
+            label: option.label,
+            selected: option.selected,
+            onPress: () => {
+              const query = new URLSearchParams({
+                itemId: item.Id ?? "",
+                audioIndex: audioIndex ?? "",
+                subtitleIndex: subtitleIndex ?? "",
+                mediaSourceId: mediaSource?.Id ?? "",
+                bitrateValue: option.value,
+                playbackPosition: playbackPosition ?? "",
+              }).toString();
+              router.replace(`player/direct-player?${query}` as any);
+            },
+          })),
+    [
+      audioIndex,
+      bitrateValue,
+      isOffline,
+      item,
+      mediaSource?.Id,
+      playbackPosition,
+      router,
+      settings.defaultBitrate,
+      subtitleIndex,
+      t,
+    ],
+  );
+
+  const setSubtitleSize = useCallback(
+    (size: number) => {
+      const { min, max } = SUBTITLE_SIZE;
+      updateSettings({
+        subtitleSize: Math.round(Math.min(max, Math.max(min, size)) * 10) / 10,
+      });
+    },
+    [updateSettings],
+  );
+
+  return {
+    audio,
+    subtitles,
+    quality,
+    subtitleSize: settings.subtitleSize,
+    subtitleSizeLocked: pluginSettings?.subtitleSize?.locked === true,
+    setSubtitleSize,
+  };
+};

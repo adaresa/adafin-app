@@ -105,3 +105,6 @@ export const SUBTITLE_SIZE_PRESETS = [
   { size: 1.3, labelKey: "home.settings.subtitles.sizes.large" },
   { size: 1.6, labelKey: "home.settings.subtitles.sizes.extra_large" },
 ] as const;
+
+/** What the player's own subtitle size control reaches. */
+export const SUBTITLE_SIZE = { min: 0.1, max: 3, step: 0.1 } as const;

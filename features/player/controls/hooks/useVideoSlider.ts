@@ -1,8 +1,6 @@
-import debounce from "lodash/debounce";
 import { useCallback, useRef, useState } from "react";
 import type { SharedValue } from "react-native-reanimated";
-import { msToTicks, ticksToSeconds } from "@/utils/time";
-import { CONTROLS_CONSTANTS } from "../constants";
+import { msToTicks } from "@/utils/time";
 
 interface UseVideoSliderProps {
   progress: SharedValue<number>;
@@ -12,97 +10,66 @@ interface UseVideoSliderProps {
   play: () => void;
   pause: () => void;
   calculateTrickplayUrl: (progressInTicks: number) => void;
-  showControls: boolean;
 }
 
-export function useVideoSlider({
-  progress,
-  isSeeking,
-  isPlaying,
-  seek,
-  play,
-  pause,
-  calculateTrickplayUrl,
-  showControls,
-}: UseVideoSliderProps) {
+/** Scrubbing holds the video, and lets it go on from where it lands if it was playing. */
+export function useVideoSlider(props: UseVideoSliderProps) {
   const [isSliding, setIsSliding] = useState(false);
-  const [time, setTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [scrubMs, setScrubMs] = useState(0);
   const wasPlayingRef = useRef(false);
-  const lastProgressRef = useRef<number>(0);
+
+  // The handlers never change: a new one would rebuild the gesture under the
+  // finger, and holding the video changes `isPlaying` at once.
+  const latest = useRef(props);
+  latest.current = props;
 
   const handleSliderStart = useCallback(() => {
-    if (!showControls) {
-      return;
-    }
-
+    const { isPlaying, isSeeking, pause } = latest.current;
     setIsSliding(true);
     wasPlayingRef.current = isPlaying;
-    lastProgressRef.current = progress.value;
-
     pause();
     isSeeking.value = true;
-  }, [showControls, isPlaying, pause, progress, isSeeking]);
+  }, []);
 
-  const handleTouchStart = useCallback(() => {
-    if (!showControls) {
-      return;
-    }
-  }, [showControls]);
-
-  const handleTouchEnd = useCallback(() => {
-    if (!showControls) {
-      return;
-    }
-  }, [showControls]);
+  const release = useCallback(() => {
+    const { isSeeking, play } = latest.current;
+    setIsSliding(false);
+    isSeeking.value = false;
+    if (wasPlayingRef.current) play();
+  }, []);
 
   const handleSliderComplete = useCallback(
-    async (value: number) => {
-      setIsSliding(false);
-      isSeeking.value = false;
-      progress.value = value;
-      const seekValue = Math.max(0, Math.floor(value));
-      seek(seekValue);
-      if (wasPlayingRef.current) {
-        play();
-      }
+    (value: number) => {
+      const { progress, seek } = latest.current;
+      const target = Math.max(0, Math.floor(value));
+      progress.value = target;
+      seek(target);
+      release();
     },
-    [seek, play, progress, isSeeking],
+    [release],
   );
 
   // Chapter list and hotkeys. `isPlaying`, not `wasPlayingRef`: that is only
   // set during a real slide.
-  const seekTo = useCallback(
-    (value: number) => {
-      const seekValue = Math.max(0, Math.floor(value));
-      progress.value = seekValue;
-      seek(seekValue);
-      if (isPlaying) {
-        play();
-      }
-    },
-    [seek, play, progress, isPlaying],
-  );
+  const seekTo = useCallback((value: number) => {
+    const { isPlaying, play, progress, seek } = latest.current;
+    const target = Math.max(0, Math.floor(value));
+    progress.value = target;
+    seek(target);
+    if (isPlaying) play();
+  }, []);
 
-  const handleSliderChange = useCallback(
-    debounce((value: number) => {
-      const progressInTicks = msToTicks(value);
-      calculateTrickplayUrl(progressInTicks);
-      const progressInSeconds = Math.floor(ticksToSeconds(progressInTicks));
-      const hours = Math.floor(progressInSeconds / 3600);
-      const minutes = Math.floor((progressInSeconds % 3600) / 60);
-      const seconds = progressInSeconds % 60;
-      setTime({ hours, minutes, seconds });
-    }, CONTROLS_CONSTANTS.SLIDER_DEBOUNCE_MS),
-    [calculateTrickplayUrl],
-  );
+  const handleSliderChange = useCallback((value: number) => {
+    latest.current.calculateTrickplayUrl(msToTicks(value));
+    setScrubMs(value);
+  }, []);
 
   return {
     isSliding,
-    time,
+    scrubMs,
     handleSliderStart,
-    handleTouchStart,
-    handleTouchEnd,
     handleSliderComplete,
+    handleSliderCancel: release,
     handleSliderChange,
     seekTo,
   };

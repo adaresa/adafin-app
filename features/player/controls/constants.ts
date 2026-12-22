@@ -12,18 +12,49 @@ export const CONTROLS_CONSTANTS = {
   HOLD_SPEED_DELAY: 500,
   HOLD_SPEED_DIM_OPACITY: 0.2,
   HOLD_SPEED_DIM_DURATION: 300,
-  CONTROLS_SCRIM_OPACITY: 0.75,
-  SLIDER_DEBOUNCE_MS: 3,
   // Progress ticks arrive at most once per second, so the last one before EOF
   // can land anywhere inside the final second — 1.5s guarantees it's caught.
   STILL_WATCHING_EOF_WINDOW_MS: 1500,
 } as const;
 
-export const ICON_SIZES = {
-  HEADER: 24,
-  CENTER: 50,
+/** The phone player's chrome; the TV's has its own sizes. */
+export const PLAYER_CHROME = {
+  /** A round control's target, on Android 48 dp by its guidelines. */
+  TARGET: 48,
+  SEEK_TARGET: 64,
+  PLAY_TARGET: 76,
+  /** Under the center controls, so white glyphs hold on a white frame. */
+  DISC_OPACITY: 0.38,
+  /** The whole frame's dim while the controls show; the gradients add theirs. */
+  DIM_OPACITY: 0.32,
+  /** The gradients reach this strength where the text starts. */
+  GRADIENT_OPACITY: 0.8,
+  /** How far a gradient runs past the controls it is under. */
+  GRADIENT_FADE: 72,
+  /** Wider than this the panel slides in from the right, not from the bottom. */
+  PANEL_WIDTH: 400,
+  PANEL_WIDE_WIDTH: 620,
+  PANEL_MAX_WIDTH: "72%",
+  /** Of the window's height, for a panel that comes from the bottom. */
+  PANEL_HEIGHT: "68%",
+  /** The controls come and go. */
+  FADE_MS: 220,
+  /** A wait shorter than this shows no spinner. */
+  SPINNER_DELAY_MS: 350,
+  /** How long a level stays up after the last change of volume or brightness. */
+  LEVEL_LINGER_MS: 900,
 } as const;
 
-export const HEADER_LAYOUT = {
-  CONTAINER_PADDING: 8, // p-2 = 8px (matches HeaderControls)
+export const SCRUBBER = {
+  TARGET: 44,
+  TRACK: 4,
+  TRACK_ACTIVE: 8,
+  KNOB: 14,
+  KNOB_ACTIVE: 20,
+  PREVIEW_WIDTH: 184,
+  /** One step of a screen reader's swipe. */
+  STEP_MS: 10_000,
 } as const;
+
+/** Where the phone's technical info sits from the edges of the frame. */
+export const TECHNICAL_INFO_OFFSET = { TOP: 12, LEFT: 28 } as const;

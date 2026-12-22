@@ -245,6 +245,15 @@ jest.mock("@/features/player/subtitleStyle", () => ({
 }));
 jest.mock("@/components/Loader", () => ({ Loader: () => null }));
 jest.mock("@/components/common/Text", () => ({ Text: () => null }));
+const mockErrorProps: { message?: string; onRetry?: () => void } = {};
+jest.mock("@/features/player/PlayerStates", () => ({
+  PlayerBackdrop: () => null,
+  PlayerLoading: () => null,
+  PlayerError: (props: { message: string; onRetry: () => void }) => {
+    Object.assign(mockErrorProps, props);
+    return null;
+  },
+}));
 jest.mock("@/features/player/controls/AutoSubtitleNotice", () => ({
   AutoSubtitleNotice: () => null,
 }));
@@ -455,6 +464,28 @@ describe("direct player stop report", () => {
     screen.unmount();
     await waitFor(() => expect(stopReports()).toHaveLength(sessions));
     jest.restoreAllMocks();
+  });
+
+  test("an error in the player offers to try again from the same place", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await openPlayer();
+    await announcePlaying();
+    await tick(1300);
+    await act(async () => {
+      mockPlayerProps?.onError?.({
+        nativeEvent: { error: "Failed to start renderer" },
+      } as Parameters<NonNullable<MpvPlayerViewProps["onError"]>>[0]);
+    });
+    expect(mockErrorProps.message).toBe("player.error_message");
+
+    await act(async () => mockErrorProps.onRetry?.());
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/player/direct-player",
+      params: expect.objectContaining({
+        itemId: "item-1",
+        playbackPosition: "13000000000",
+      }),
+    });
   });
 
   // The item page's full copy of the item: the stream request goes out

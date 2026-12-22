@@ -1,9 +1,13 @@
 import { View } from "react-native";
 
 const pan = {
+  activeOffsetX: () => pan,
   activeOffsetY: () => pan,
+  minDistance: () => pan,
+  onStart: () => pan,
   onUpdate: () => pan,
   onEnd: () => pan,
+  onFinalize: () => pan,
 };
 
 /** `react-native-gesture-handler`, with a pan gesture that never fires. */

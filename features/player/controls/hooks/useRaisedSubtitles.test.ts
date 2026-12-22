@@ -1,0 +1,34 @@
+import { renderHook } from "@testing-library/react-native";
+import { useRaisedSubtitles } from "./useRaisedSubtitles";
+
+const mockSetPosition = jest.fn();
+jest.mock("../contexts/PlayerContext", () => ({
+  usePlayerContext: () => mockContext,
+}));
+const mockContext = {
+  playerRef: { current: { setSubtitlePosition: mockSetPosition } },
+  tracksReady: true,
+};
+
+const last = () => mockSetPosition.mock.calls.at(-1)?.[0];
+
+test("lifts the subtitles over the controls and lets them down again", async () => {
+  const { rerender, unmount } = await renderHook(
+    (covered: number) => useRaisedSubtitles(covered),
+    { initialProps: 0.3 },
+  );
+  expect(last()).toBe(70);
+
+  await rerender(0);
+  expect(last()).toBe(100);
+
+  await rerender(0.3);
+  // Picture in picture: the controls go, the video plays on.
+  await unmount();
+  expect(last()).toBe(100);
+});
+
+test("keeps them below the middle, however tall the controls", async () => {
+  await renderHook(() => useRaisedSubtitles(0.8));
+  expect(last()).toBe(50);
+});

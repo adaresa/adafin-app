@@ -34,6 +34,11 @@ import {
   buildVideoSource,
 } from "@/features/player/direct/videoSource";
 import {
+  PlayerBackdrop,
+  PlayerError,
+  PlayerLoading,
+} from "@/features/player/PlayerStates";
+import {
   isPlaceholderTick,
   needsResumeSeek,
 } from "@/features/player/sessionPosition";
@@ -116,6 +121,7 @@ export default function DirectPlayerPage() {
   const [tracksReady, setTracksReady] = useState(false);
   const [hasPlaybackStarted, setHasPlaybackStarted] = useState(false);
   const [currentPlaybackSpeed, setCurrentPlaybackSpeed] = useState(1.0);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [showTechnicalInfo, setShowTechnicalInfo] = useState(false);
   const [currentAudioIndex, setCurrentAudioIndex] = useState<
     number | undefined
@@ -136,10 +142,13 @@ export default function DirectPlayerPage() {
   const { pauseInactivityTimer, resumeInactivityTimer } = useInactivity();
   const revalidateProgressCache = useInvalidatePlaybackProgressCache();
   const lightHapticFeedback = useHaptic("light");
-  const setShowControls = useCallback((show: boolean) => {
-    _setShowControls(show);
-    lightHapticFeedback();
-  }, []);
+  const setShowControls = useCallback(
+    (show: boolean, options?: { quiet?: boolean }) => {
+      _setShowControls(show);
+      if (!options?.quiet) lightHapticFeedback();
+    },
+    [],
+  );
 
   const route = useLocalSearchParams<
     DirectPlayerRoute & Record<string, string>
@@ -157,6 +166,7 @@ export default function DirectPlayerPage() {
     stream,
     setStream,
     streamStatus,
+    failure,
     refetchStreamRef,
     releaseStream,
     bitrateValue,
@@ -171,6 +181,7 @@ export default function DirectPlayerPage() {
     // An in-place switch: the new item must not report at the old one's position.
     onNewItem: () => {
       setHasPlaybackStarted(false);
+      setPlaybackFailed(false);
       progress.set(0);
       livePositionStreamRef.current = null;
     },
@@ -493,6 +504,7 @@ export default function DirectPlayerPage() {
         setPlaying(true);
         setIsBuffering(false);
         setHasPlaybackStarted(true);
+        setPlaybackFailed(false);
         pauseInactivityTimer();
         await activateKeepAwakeAsync();
         return;
@@ -618,6 +630,29 @@ export default function DirectPlayerPage() {
     }
   }, [isVideoLoaded, initialPlaybackSpeed]);
 
+  // The same item from where it stopped, as a new screen: a new session, and a
+  // new player in place of the one that failed.
+  const retry = () => {
+    const { itemId: _itemId, ...rest } = route;
+    router.replace({
+      pathname: "/player/direct-player",
+      params: {
+        ...rest,
+        itemId,
+        playbackPosition: getSessionPositionTicks().toString(),
+      },
+    });
+  };
+
+  if (!Platform.isTV && (itemStatus.isError || streamStatus.isError)) {
+    return (
+      <PlayerError
+        item={item}
+        message={failure ?? t("player.error_message")}
+        onRetry={retry}
+      />
+    );
+  }
   if (itemStatus.isError || streamStatus.isError) {
     return (
       <View className='w-screen h-screen flex flex-col items-center justify-center bg-black'>
@@ -626,6 +661,7 @@ export default function DirectPlayerPage() {
     );
   }
   if (itemStatus.isLoading || streamStatus.isLoading || !item || !stream) {
+    if (!Platform.isTV) return <PlayerLoading item={item} />;
     return (
       <View className='w-screen h-screen flex flex-col items-center justify-center bg-black'>
         <Loader />
@@ -704,10 +740,14 @@ export default function DirectPlayerPage() {
                 }}
                 onError={(e: { nativeEvent: MpvOnErrorEventPayload }) => {
                   console.error("Video Error:", e.nativeEvent);
-                  Alert.alert(
-                    t("player.error"),
-                    t("player.an_error_occurred_while_playing_the_video"),
-                  );
+                  if (Platform.isTV) {
+                    Alert.alert(
+                      t("player.error"),
+                      t("player.an_error_occurred_while_playing_the_video"),
+                    );
+                  } else {
+                    setPlaybackFailed(true);
+                  }
                   writeErrorLog(
                     "Video playback error",
                     e.nativeEvent?.error ?? e.nativeEvent,
@@ -723,11 +763,15 @@ export default function DirectPlayerPage() {
                 notice={autoSubtitleNotice}
                 onDismiss={clearAutoSubtitleNotice}
               />
-              {!hasPlaybackStarted && (
-                <View style={fullScreen}>
-                  <Loader />
-                </View>
-              )}
+              {!hasPlaybackStarted &&
+                (Platform.isTV ? (
+                  <View style={fullScreen}>
+                    <Loader />
+                  </View>
+                ) : (
+                  // The controls over it carry the title and the spinner.
+                  <PlayerBackdrop item={item} />
+                ))}
             </View>
             {isMounted &&
               !isPipMode &&
@@ -748,12 +792,16 @@ export default function DirectPlayerPage() {
                   onRefreshSubtitleTracks={handleRefreshSubtitleTracks}
                   addSubtitleFile={addSubtitleFile}
                 />
+              ) : playbackFailed ? (
+                <PlayerError
+                  item={item}
+                  message={t("player.error_message")}
+                  onRetry={retry}
+                />
               ) : (
                 <Controls
                   {...sharedControls}
                   startPictureInPicture={startPictureInPicture}
-                  enableTrickplay={true}
-                  aspectRatio='default'
                   isZoomedToFill={isZoomedToFill}
                   onZoomToggle={handleZoomToggle}
                   api={api}

@@ -65,18 +65,15 @@ describe("EpisodeList Performance", () => {
   });
 
   test("the episode list loads a season, then switches to the next", async () => {
-    await measureRenders(
-      <EpisodeList item={playing} close={() => {}} goToItem={() => {}} />,
-      {
-        wrapper: QueryWrapper,
-        scenario: async () => {
-          await screen.findByText("Overview of Sseason-1 0");
-          await act(async () => {
-            store.set(seasonIndexAtom, { "season-1": 2 });
-          });
-          await screen.findByText("Overview of Sseason-2 0");
-        },
+    await measureRenders(<EpisodeList item={playing} goToItem={() => {}} />, {
+      wrapper: QueryWrapper,
+      scenario: async () => {
+        await screen.findByText("Overview of Sseason-1 0");
+        await act(async () => {
+          store.set(seasonIndexAtom, { "season-1": 2 });
+        });
+        await screen.findByText("Overview of Sseason-2 0");
       },
-    );
+    });
   });
 });
