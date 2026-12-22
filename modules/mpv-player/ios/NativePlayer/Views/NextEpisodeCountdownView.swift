@@ -65,8 +65,9 @@ struct NextEpisodeCountdownView: View {
 		.dynamicTypeSize(...DynamicTypeSize.xLarge)
 	}
 
+	/// JS sends "Series · S1E6": the viewer knows the series, and it pushes the number out.
 	private var eyebrow: String {
-		[viewModel.str("nextEpisode", "Next episode"), next.subtitle]
+		[viewModel.str("nextEpisode", "Next episode"), next.subtitle?.components(separatedBy: " · ").last]
 			.compactMap { $0 }
 			.filter { !$0.isEmpty }
 			.joined(separator: " · ")

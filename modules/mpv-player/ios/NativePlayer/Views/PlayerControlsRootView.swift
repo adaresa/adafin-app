@@ -16,7 +16,7 @@ struct PlayerControlsRootView: View {
 	@State private var dragStartLevel: Double = 0
 	@State private var topHeight: CGFloat = 0
 	@State private var bottomHeight: CGFloat = 0
-	@State private var skipHeight: CGFloat = 0
+	@State private var cardHeight: CGFloat = 0
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	/// Dead until the fingers lift, or the spread or drift would act on a stale baseline.
 	@State private var dragSuppressed = false
@@ -319,14 +319,15 @@ struct PlayerControlsRootView: View {
 		max(0, bottomHeight - (viewModel.chapters.count > 1 ? PlayerBottomBar.chapterInset : 0))
 	}
 
-	/// Upright a skip button is in the subtitles' way too; sideways it stands beside them,
+	/// Upright a skip button or the next episode's card is in the subtitles' way too;
+	/// sideways it stands beside them,
 	/// and larger ones shrink to the room under the center buttons.
 	private func subtitlePlace(size: CGSize, insets: EdgeInsets) -> SubtitlePlace {
 		if viewModel.isPipActive { return SubtitlePlace() }
 		let wide = size.width > size.height
 		var covered = viewModel.controlsVisible ? textHeight : 0
-		if !wide, skipHeight > 0 {
-			covered = max(covered, cardPlace + skipHeight)
+		if !wide, cardHeight > 0 {
+			covered = max(covered, cardPlace + cardHeight)
 		}
 		guard covered > 0 else { return SubtitlePlace() }
 		covered += wide ? 8 : 20
@@ -477,10 +478,11 @@ struct PlayerControlsRootView: View {
 			if !viewModel.controlsLocked && !viewModel.isScrubbing {
 				if let countdown = viewModel.countdownRemaining, let next = viewModel.nextEpisode {
 					NextEpisodeCountdownView(viewModel: viewModel, next: next, remaining: countdown)
+						.background(height(of: .card))
 						.transition(cardTransition)
 				} else if let segment = viewModel.activeSegment, segment.skipMode != "auto" {
 					SkipSegmentButton(viewModel: viewModel, segment: segment)
-						.background(height(of: .skip))
+						.background(height(of: .card))
 						.transition(cardTransition)
 				}
 			}
@@ -488,7 +490,7 @@ struct PlayerControlsRootView: View {
 		.frame(maxHeight: .infinity, alignment: .bottom)
 		.padding(.horizontal, Self.side)
 		.padding(.bottom, cardPlace)
-		.onPreferenceChange(ChromeHeightPreferenceKey.self) { skipHeight = $0[.skip] ?? 0 }
+		.onPreferenceChange(ChromeHeightPreferenceKey.self) { cardHeight = $0[.card] ?? 0 }
 	}
 
 	private var cardTransition: AnyTransition {
@@ -505,7 +507,7 @@ struct PlayerControlsRootView: View {
 	}
 }
 
-private enum ChromeBar: Hashable { case top, bottom, skip }
+private enum ChromeBar: Hashable { case top, bottom, card }
 
 private struct ChromeHeightPreferenceKey: PreferenceKey {
 	static var defaultValue: [ChromeBar: CGFloat] = [:]
