@@ -1,0 +1,58 @@
+name: Turn pictures
+
+# Temporary: puts the turn walks' pictures, made small, on this branch to look at.
+on:
+  push:
+    branches: [claude/project-thread-yq2oyd]
+    paths: [.github/workflows/turn-keep.yml]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: turn-ios
+            run: "51067063731"
+          - name: turn-android
+            run: "51072501268"
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core) > /dev/null
+          for _ in $(seq 90); do
+            gh run download ${{ matrix.run }} -R "$GITHUB_REPOSITORY" -n ${{ matrix.name }} -D got && break
+            sleep 30
+          done
+          keep="keep/${{ matrix.name }}"; mkdir -p "$keep"
+          find got -type f | head -80
+          find got -name '*-[0-9][0-9]-*.png' | while read -r shot; do
+            ffmpeg -nostdin -loglevel error -y -i "$shot" -vf "scale='if(gt(iw,ih),900,420)':-2" -q:v 5 "$keep/$(basename "$shot" .png).jpg"
+          done
+          for text in $(find got -name '*.txt'); do tail -c 150000 "$text" > "$keep/$(basename "$text")"; done
+          for crash in $(find got -path '*crashes*' -type f); do head -c 60000 "$crash" > "$keep/$(basename "$crash").crash.txt"; done
+          if [ -f got/turn.mp4 ] || [ -f got/walk-out/turn.mp4 ]; then
+            video=$(find got -name turn.mp4 | head -1)
+            ffprobe -v error -show_entries format=duration -of csv=p=0 "$video"
+            ffmpeg -nostdin -v error -i "$video" -vf "fps=4,scale=-2:360,mpdecimate=hi=1200:lo=600:frac=0.1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='%{pts\:hms}':fontsize=16:fontcolor=yellow:box=1:boxcolor=black,tile=10x5" \
+              -fps_mode vfr -q:v 5 "$keep/video-%02d.jpg"
+          fi
+          git config user.name "app walk" && git config user.email "noreply@github.com"
+          for _ in 1 2 3 4 5 6; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git checkout -q --detach FETCH_HEAD
+            mkdir -p e2e/turn/results && cp -r keep/* e2e/turn/results/
+            git add -f e2e/turn/results && git -c core.hooksPath=/dev/null commit -qm "Keep the turn walk's pictures: ${{ matrix.name }}"
+            git push -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((RANDOM % 10 + 3))
+          done
+          exit 1
