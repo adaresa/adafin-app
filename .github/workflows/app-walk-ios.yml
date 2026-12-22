@@ -30,6 +30,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
       # No containers on this runner: Jellyfin runs beside the simulator, without Seerr.
       WALK_DOCKER: "0"
       WALK_USER: ${{ matrix.user }}

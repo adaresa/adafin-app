@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import textwrap
 import threading
 import time
 
@@ -119,19 +120,36 @@ HOME, WATCH, READ, DOWNLOADS, SEARCH = (tap(name) for name in ("Home", "Watch", 
 start = lambda: ["- launchApp"] + pause(5)
 
 
+def fill(field, text):
+    """Types into a field, and once more when a slow phone dropped some of the letters."""
+    typed = [*tap_id(field), "- eraseText", *type_(text)]
+    again = "\n".join("    " + line for step in typed for line in step.split("\n"))
+    return [*typed, f"- runFlow:\n    when:\n      notVisible: {q(re.escape(text))}\n    commands:\n" + textwrap.indent(again, "  ")]
+
+
+def until_signed_in():
+    """Whatever still stands between the login page and Home, in any order: a press that was lost, the
+    iPhone's question about the password, which can come late, and the welcome page."""
+    steps = [*tap("Not Now"), *tap_id("intro-done"), *submit_login(), *pause(3)]
+    return ["- repeat:\n    times: 6\n    while:\n      notVisible: \"Watch\"\n    commands:\n" + textwrap.indent("\n".join(steps), "      ")]
+
+
 def area_signin():
     return [
         "- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
         *tap("More ways to connect"), *pause(1), *shot("server-more"), *tap("More ways to connect"),
         *tap_id("login-server-url"), *type_("10.0.0.0:1"), *shot("server-typing"),
         *tap_id("login-connect"), *wait("(?i).*(couldn.t|could not|cannot|can.t) (reach|connect).*", 25), *shot("not-reached"), *tap("OK"),
-        *tap_id("login-server-url"), "- eraseText", *type_(state["server"].removeprefix("http://")),
-        *tap_id("login-connect"), *wait("Username", 25), *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
+        *fill("login-server-url", state["server"].removeprefix("http://")),
+        # Nothing after this can work without the login page.
+        *tap_id("login-connect"), "- extendedWaitUntil:\n    visible: \"Username\"\n    timeout: 60000",
+        *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
         *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *shot("login-typing"), *tap("Password"), *type_("wrong"),
         *close_keyboard(), *submit_login(), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
         *close_keyboard(), *shot("filled"), *submit_login(), *pause(5), *shot("after-login"),
         *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
+        *until_signed_in(),
         # Signed in, or nothing after this is worth walking.
         "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
         # The iPhone asks once before it opens a link in the app, and drops that first link.
@@ -884,17 +902,17 @@ def main():
         if other:
             time.sleep(8)
             threading.Thread(target=watch_for_play, daemon=True).start()
-        try:
-            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
-            print(f"{area}: exit {done.returncode}")
-            if area == "signin" and done.returncode:
-                # The phone's own password question can come late and cover the page; the flow starts clean anyway.
-                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
-                print(f"{area}, again: exit {done.returncode}")
-            failed = done.returncode != 0
-        except subprocess.TimeoutExpired:
-            print(f"{area}: timed out")
-            failed = True
+        # The simulator's driver gives up or hangs now and then. Only the sign-in may run again: it starts from a clean app.
+        for attempt in range(1, 3 if area == "signin" else 2):
+            try:
+                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
+                print(f"{area}, try {attempt}: exit {done.returncode}")
+                failed = done.returncode != 0
+            except subprocess.TimeoutExpired:
+                print(f"{area}, try {attempt}: timed out")
+                failed = True
+            if not failed:
+                break
         if other:
             other.terminate()
         if os.environ.get("WALK_KEEP"):

@@ -227,10 +227,12 @@ def seed():
                                ("Music", "music", f"{MEDIA_AT}/music"),
                                ("Manhwa", "books", MANGAS_AT)):
         query = urllib.parse.urlencode({"name": name, "collectionType": kind, "refreshLibrary": "false"})
-        call("/Library/VirtualFolders?" + query, "POST", {"LibraryOptions": {
+        # Adding a library can take a busy runner longer than the usual 30 seconds.
+        flows.http("POST", flows.JELLYFIN + "/Library/VirtualFolders?" + query, {"LibraryOptions": {
             "PathInfos": [{"Path": folder}], "EnableRealtimeMonitor": False, "EnableInternetProviders": kind != "books",
             "EnableChapterImageExtraction": False, "ExtractChapterImagesDuringLibraryScan": False,
-            "EnableTrickplayImageExtraction": False}}, token)
+            "EnableTrickplayImageExtraction": False}},
+            {"Authorization": f'{flows.AUTH}, Token="{token}"'}, timeout=180)
     call("/Library/Refresh", "POST", token=token)
 
     movies, episodes = len(MOVIES), sum(sum(seasons.values()) for _, _, seasons in SHOWS)
@@ -243,7 +245,13 @@ def seed():
         scan = next(task for task in tasks if task["Key"] == "RefreshLibrary")
         found = items("Movie,Episode,Audio")
         flows.log(f"scan {scan['State']} {scan.get('CurrentProgressPercentage')}, {len(found)} videos")
-        return len(found) >= movies + episodes + sum(album[3] for album in ALBUMS) and scan["State"] == "Idle"
+        if scan["State"] != "Idle":
+            return False
+        if len(found) < movies + episodes + sum(album[3] for album in ALBUMS):
+            # One failed request for a picture or a description ends a scan early: scan again for the rest.
+            call("/Library/Refresh", "POST", token=token)
+            return False
+        return True
 
     flows.wait_for("the scan", scanned, attempts=150, delay=5)
     configuration = call(f"/Plugins/{flows.PLUGIN_ID}/Configuration", token=token)
