@@ -118,9 +118,10 @@ start = lambda: ["- launchApp"] + pause(5)
 def area_signin():
     return [
         "- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
+        *tap("More ways to connect"), *pause(1), *shot("server-more"), *tap("More ways to connect"),
         *tap_id("login-server-url"), *type_("10.0.0.0:1"), *shot("server-typing"),
         "- eraseText", *type_(state["server"].removeprefix("http://")),
-        *tap_id("login-connect"), *wait("Username", 25), *shot("login"),
+        *tap_id("login-connect"), *wait("Username", 25), *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
         *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_("wrong"),
         *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
@@ -128,6 +129,8 @@ def area_signin():
         *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
         # Signed in, or nothing after this is worth walking.
         "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
+        # The iPhone asks once before it opens a link in the app, and drops that first link.
+        *(link("settings") if ios else []),
     ]
 
 
@@ -151,7 +154,7 @@ def area_detail():
             *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("season-picker"), *dismiss(),
             *tap("More options|More"), *pause(1), *shot("show-more"), *dismiss(),
             *tap("Download", index=0), *pause(1), *shot("show-download"), *dismiss(),
-            *start(), *link(f"items/page?id={film}"), *pause(3), *shot("film"), *down(), *shot("film-lower"), *down(3), *shot("film-end"),
+            *start(), *link(f"items/page?id={film}"), *pause(3), *shot("film"), *down(), *shot("film-lower"), *down(3), *shot("film-end"), *up(6), *hold("Download", index=0), *pause(2), *shot("film-download-choices"), *dismiss(),
             *up(6), *tap("More options|More"), *pause(1), *shot("film-more"), *dismiss(),
             *start(), *link(f"items/page?id={movie('Sintel')}"), *pause(3), *shot("film-watched"),
             *start(), *link(f"series/{show('Bonanza')}"), *pause(3), *shot("show-bonanza")]
@@ -160,7 +163,7 @@ def area_detail():
 def area_player():
     return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
             *tap("(?s)(Resume|Play).*", index=0), *pause(9), *tap("Got it"), *pause(4), *shot_now("playing"), *point(50, 50), *shot_now("controls"),
-            *pause(5), *point(50, 50), *tap("(?i).*subtitle.*|.*audio.*", index=0), *pause(1), *shot_now("tracks"), *dismiss(), *pause(5),
+            *pause(5), *point(50, 50), *(tap("(?i).*subtitle.*|.*audio.*", index=0) if ios else point(7, 11)), *pause(2), *shot_now("tracks"), *dismiss(), *pause(5),
             *point(50, 50), *tap("(?i).*settings.*|.*more.*|.*options.*", index=0), *pause(1), *shot_now("menu"), *dismiss(), *pause(5), *point(50, 50), *shot_now("controls-again"), *tap("(?i)close.*|.*back.*", index=0),
             *pause(3), *shot("after"),
             *start(), *HOME, *down(), *tap("(?s).*Beverly Hillbillies.*left.*", index=0), *pause(8), *point(50, 50), *shot_now("episode")]
@@ -179,8 +182,8 @@ def area_read():
 def area_downloads():
     return [*start(), *DOWNLOADS, *pause(2), *shot("empty"),
             *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(), *pause(3), *shot("film-tapped"),
-            *start(), *link(f"manhwa/series/{manhwa('Office Moon')}"), *pause(3), *tap("Download", index=0), *pause(1), *shot("chapters-tapped"),
-            *tap("(?i)next.*|download.*", index=0), *pause(2),
+            *start(), *link(f"manhwa/series/{manhwa('Office Moon')}"), *pause(3), *tap("Next [0-9]+", index=0), *pause(2), *shot("chapters-tapped"),
+            *tap("(?i)download"), *pause(4), *shot("chapters-started"),
             *start(), *DOWNLOADS, *pause(3), *shot("active"), *pause(15), *shot("later"), *tap("Edit"), *pause(1), *shot("edit"), *tap("Done"),
             *tap("More"), *pause(1), *shot("more"), *dismiss(), *link("download-settings"), *pause(1), *shot("settings")]
 
@@ -197,7 +200,7 @@ def area_requests():
     return [*start(), *SEARCH, *pause(4), *search_for("severance"), *pause(5),
             *close_keyboard(), *shot("add"), *point(30, 34), *pause(4), *shot("title"),
             *down(), *shot("title-lower"), *tap("Select all"), *pause(1), *shot("seasons"),
-            *tap("(?s)Request .*seasons?.*|Request", index=0), *pause(4), *shot("sent"),
+            *tap("Request [0-9]+ seasons?"), *pause(4), *shot("sent"),
             *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
             *leave(), *hold("(?s).*Severance.*", index=0), *pause(1), *shot("pending-menu"), *tap("(?i)cancel request.*"), *pause(1), *shot("cancel-confirm"),
             *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
@@ -205,7 +208,7 @@ def area_requests():
 
 SETTINGS = ["playback-controls", "audio-subtitles", "appearance/hide-libraries", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
-            "segment-skip", "intro", "about"]
+            "segment-skip", "about"]
 
 
 def area_settings():
@@ -234,7 +237,7 @@ def main():
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
         try:
-            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
+            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:

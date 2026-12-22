@@ -24,8 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - part: a
+            areas: signin home watch detail
           - part: b
-            areas: signin search player
+            areas: signin search player read downloads
           - part: c
             areas: signin settings
     env:
@@ -57,6 +59,19 @@ jobs:
           git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
           dotnet publish "$RUNNER_TEMP/plugin/Jellyfin.Plugin.Adafin/Jellyfin.Plugin.Adafin.csproj" -c Release -o "$RUNNER_TEMP/data/plugins/Adafin" --nologo -v quiet
           echo '{"guid":"07f9d51f-020f-4b90-84b3-8e575fec0bea","name":"Adafin","version":"99.0.0.0","targetAbi":"12.0.0.0","status":"Active","autoUpdate":false,"category":"General","overview":"","description":"","owner":"walk","changelog":"","assemblies":[]}' > "$RUNNER_TEMP/data/plugins/Adafin/meta.json"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Bundle this commit's JavaScript
+        env:
+          NODE_ENV: production
+          EXPO_TV: "0"
+          EXPO_PUBLIC_WRITE_DEBUG: "1"
+        run: |
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new
+          bunx expo export:embed --platform ios --dev false --entry-file index.ts \
+            --bundle-output new/main.jsbundle --assets-dest new --bytecode
       - name: Boot the simulator
         run: |
           xcrun simctl list devices available | grep iPhone
@@ -83,6 +98,10 @@ jobs:
           done
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-ios -D app
           tar xzf app/app-ios.tgz -C app
+          target=$(ls -d app/*.app)
+          ls "$target" | grep -i jsbundle
+          cp -R new/. "$target/"
+          codesign --force --sign - --preserve-metadata=entitlements "$target"
           xcrun simctl install "$DEVICE" app/*.app
       - name: Walk
         run: |

@@ -25,11 +25,25 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin player
-            user: alex
+            areas: signin home watch
+            user: alex # administrator
+            gpu: swiftshader_indirect
+          - part: b
+            areas: signin detail
+            user: alex # administrator
+            gpu: swangle
           - part: c
-            areas: signin requests
-            user: sam # not an administrator, so a request waits for approval and can be cancelled
+            areas: signin requests search
+            user: sam # no administrator, so a request waits for approval
+            gpu: swiftshader_indirect
+          - part: d
+            areas: signin read player
+            user: alex # administrator
+            gpu: lavapipe
+          - part: e
+            areas: signin downloads settings
+            user: alex # administrator
+            gpu: swiftshader_indirect
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
@@ -62,7 +76,7 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n walk -k "$image" -d pixel_7
           echo "hw.ramSize=4096" >> "$ANDROID_AVD_HOME/walk.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd walk -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -cores 3 > emulator.log 2>&1 &
+            -gpu ${{ matrix.gpu }} -cores 3 > emulator.log 2>&1 &
       - name: Seed the server
         run: nohup python3 e2e/walk/seed.py > seed.log 2>&1 &
       - name: Put this commit's JavaScript into the app
@@ -100,6 +114,9 @@ jobs:
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
+      - name: What the emulator said
+        if: always()
+        run: tail -60 emulator.log; free -m; sudo dmesg | grep -iE "oom|killed|segfault" | tail
       - name: Keep the screenshots on this branch
         if: always()
         run: bash e2e/walk/keep.sh walk-out "android-${{ matrix.part }}"
