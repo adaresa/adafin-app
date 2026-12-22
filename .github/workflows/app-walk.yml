@@ -25,12 +25,12 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: account reenter
+            areas: signin landscape sideways remote
             low: ""
             user: alex # administrator
             gpu: swangle
           - part: b
-            areas: signin favorites remote
+            areas: signin sound keep player
             low: ""
             user: alex # administrator
             gpu: swangle

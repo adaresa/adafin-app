@@ -197,7 +197,7 @@ def area_alone():
 
 def area_remote():
     """The same with a second device on the server, which main() starts; then the film is sent to it."""
-    return [*play_elsewhere(), *tap("(?s)Living room TV.*"), *pause(3), *shot("sent")]
+    return [*play_elsewhere(), *tap("(?s)Living room TV.*"), *shot_now("sent-at-once"), *pause(1), *shot_now("sent")]
 
 
 def area_fresh():
@@ -234,7 +234,7 @@ def area_sound():
     album = state["music"]["albums"]["Last Stop"]
     page = [*start(), *link(f"music/album/{album}"), *pause(4)]
     return [*page, *shot("album"), *little(), *shot("album-little"), *up(), *hold("(?s).*Afterglow.*", index=0), *pause(1), *shot("song-menu"),
-            *page, *tap("(?s).*Afterglow.*", index=0), *pause(6), *shot("bar"), *HOME, *pause(2), *shot("bar-home"), *link("now-playing"), *pause(2), *shot("now-playing"),
+            *page, *tap("Play"), *pause(6), *shot("bar"), *HOME, *pause(2), *shot("bar-home"), *link("now-playing"), *pause(2), *shot("now-playing"),
             *tap("(?i).*queue.*", index=0), *pause(2), *shot("queue")]
 
 
@@ -264,6 +264,22 @@ def area_reenter():
             *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *tap("(?s)Re-enter password.*"), *pause(1), *shot("chosen"), *tap("Save"), *pause(4), *shot("after"),
             *tap_id("intro-done"), *pause(3), *start(), *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4),
             *tap("(?i).*alex.*", index=0), *pause(3), *shot("ask"), *tap("Password"), *type_("wrong"), *pause(1), *shot("typed"), *close_keyboard(), *pause(2), *shot("wrong")]
+
+
+def area_sideways():
+    """The app's own sheet with the phone on its side, and the same sheet upright."""
+    film = [*start(), *link(f"items/page?id={movie('Charade')}"), "- setOrientation: PORTRAIT", *pause(3)]
+    ask = [*tap("More options|More"), *pause(1), *tap("Play on another device"), *pause(4)]
+    return [*film, *ask, *shot("upright"), *film, "- setOrientation: LANDSCAPE_LEFT", *pause(2), *ask, *shot("sideways"),
+            "- setOrientation: PORTRAIT", *pause(2), *shot("turned-back")]
+
+
+def area_keep():
+    """Download all songs, on three albums, and the downloaded album's page."""
+    steps = []
+    for turn, album in enumerate(("Low Tide", "Slack Water", "Paper Lanterns"), 1):
+        steps += [*start(), *link(f"music/album/{state['music']['albums'][album]}"), *pause(4), *tap("(?i)download all.*"), *pause(2), *shot(f"tapped-{turn}"), *pause(20), *shot(f"later-{turn}")]
+    return [*steps, *start(), *DOWNLOADS, *pause(3), *shot("downloads"), *tap("(?s)Low Tide.*", index=0), *pause(3), *shot("album"), *down(), *shot("album-scrolled")]
 
 
 def area_popups():
