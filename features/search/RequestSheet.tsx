@@ -31,7 +31,9 @@ import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
 import { mediaLabel } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
+import { CancelRequest } from "./CancelRequest";
 import {
+  cancellableRequests,
   type RequestState,
   sheetAction,
   titleRequestState,
@@ -56,6 +58,8 @@ export interface RequestTarget {
   overview?: string;
   // The page the sheet was opened from: not offered "Open in library" again.
   libraryId?: string;
+  /** The request the sheet was opened on, in Your requests. */
+  requestId?: number;
 }
 
 export interface RequestSheetProps {
@@ -102,6 +106,9 @@ export function RequestSheet({
 
   const media = details.data?.mediaInfo;
   const state = titleRequestState(media);
+  const cancellable = justSent
+    ? []
+    : cancellableRequests(media, seerrUser?.id, target.requestId);
   const jellyfinId =
     media?.jellyfinMediaId && media.jellyfinMediaId !== target.libraryId
       ? media.jellyfinMediaId
@@ -458,6 +465,15 @@ export function RequestSheet({
                   })
                 : t("adafin.search.request_failed")}
           </TideText>
+        ) : null}
+
+        {cancellable.length > 0 ? (
+          <CancelRequest
+            title={target.title}
+            mediaType={target.mediaType}
+            tmdbId={target.id}
+            requests={cancellable}
+          />
         ) : null}
 
         <View style={styles.links}>

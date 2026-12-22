@@ -25,3 +25,11 @@ export const MAX_CARD_IMAGE_WIDTH_PX = 800;
 /** jellyfin-apiclient's `normalizeImageOptions` values: 80 for a Backdrop, 90 for the rest. */
 export const BACKDROP_IMAGE_QUALITY = 80;
 export const IMAGE_QUALITY = 90;
+
+/**
+ * Posters share the disk cache with every manhwa page read online, and iOS cuts
+ * a full cache to half, least recently used first: too small, and a long read
+ * takes Home's artwork with it. A TV reads no manhwa and has less storage.
+ */
+export const IMAGE_DISK_CACHE_BYTES = 600 * 1024 * 1024;
+export const TV_IMAGE_DISK_CACHE_BYTES = 200 * 1024 * 1024;

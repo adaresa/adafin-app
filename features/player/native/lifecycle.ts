@@ -17,10 +17,7 @@ import {
 } from "@/modules/mpv-player";
 import type { AdaptiveAuto } from "@/utils/adaptiveAuto";
 import { bitrateLabel } from "@/utils/bitrate";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
+import { getAdjacentStartTicks } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { perfStep } from "@/utils/perf/trace";
 import { msToTicks } from "@/utils/time";
@@ -40,9 +37,12 @@ import {
   adaptiveAutoFor,
   carryOverSession,
   createNativeSession,
+  followsOffline,
   type NativePlayerCore,
   type NativeSession,
+  noticeFailure,
   type SwapOverrides,
+  tracksForNext,
   waitForClosingNativePlayer,
 } from "./session";
 import { deliverPendingSubtitles } from "./tracks";
@@ -318,19 +318,13 @@ export const playAdjacentItem = async (
 ) => {
   const settings = core.settingsRef.current;
   if (!settings || !target.Id) return;
-  const { mediaSource, audioIndex, subtitleIndex } = getDefaultPlaySettings(
+  const offline = followsOffline(core, session, target);
+  const { mediaSource, audioIndex, subtitleIndex } = tracksForNext(
+    core,
+    session,
     target,
-    settings,
-    {
-      indexes: {
-        subtitleIndex: session.currentSubtitleIndex,
-        audioIndex: session.currentAudioIndex,
-      },
-      source: session.stream.mediaSource,
-      offline: session.offline,
-    },
   );
-  await beginSession(
+  const played = await beginSession(
     core,
     {
       itemId: target.Id,
@@ -338,22 +332,23 @@ export const playAdjacentItem = async (
       subtitleIndex,
       mediaSourceId: mediaSource?.Id ?? undefined,
       bitrateValue: session.bitrateValue,
-      offline: session.offline,
+      offline,
       playbackPositionTicks:
         getAdjacentStartTicks(
           target,
           mediaSource,
-          session.offline,
+          offline,
           core.serverVersionRef.current,
         ) ?? undefined,
     },
     {
       // The adjacent-items query has no MediaSources: online refetches.
-      item: session.offline ? target : undefined,
+      item: offline ? target : undefined,
       replace: true,
       over: session,
     },
   );
+  if (!played) noticeFailure(core, session, "adafin.player.episode_failed");
 };
 
 export const teardownSession = async (

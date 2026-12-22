@@ -21,12 +21,22 @@ const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
   "Folder",
 ]);
 
+/** An entry a page adds, under the played ones. */
+export interface ItemAction {
+  label: string;
+  run: () => void;
+}
+
 /**
  * The long-press sheet of a media item: played, favorite and, offline,
  * deleting the download. Resolves once it closes, so an on-demand caller knows
  * when to unmount; an unsupported type resolves at once.
  */
-export function useItemActionSheet(item: BaseItemDto) {
+export function useItemActionSheet(
+  item: BaseItemDto,
+  /** Asked when the sheet opens. */
+  extraActions?: () => readonly ItemAction[],
+) {
   const { t } = useTranslation();
   const { showActionSheetWithOptions } = useActionSheet();
   const markAsPlayedStatus = useMarkAsPlayed([item]);
@@ -39,37 +49,41 @@ export function useItemActionSheet(item: BaseItemDto) {
       return Promise.resolve();
     }
 
-    const options: string[] = [
-      t("common.mark_as_played"),
-      t("common.mark_as_not_played"),
-      isFavorite
-        ? t("music.track_options.remove_from_favorites")
-        : t("music.track_options.add_to_favorites"),
-      ...(isOffline ? [t("home.downloads.delete_download")] : []),
-      t("common.cancel"),
+    const actions: { label: string; run: () => unknown }[] = [
+      {
+        label: t("item_card.mark_played"),
+        run: () => markAsPlayedStatus(true),
+      },
+      {
+        label: t("item_card.mark_unplayed"),
+        run: () => markAsPlayedStatus(false),
+      },
+      ...(extraActions?.() ?? []),
+      {
+        label: isFavorite
+          ? t("music.track_options.remove_from_favorites")
+          : t("music.track_options.add_to_favorites"),
+        run: toggleFavorite,
+      },
     ];
-    const cancelButtonIndex = options.length - 1;
-    const destructiveButtonIndex = isOffline
-      ? cancelButtonIndex - 1
-      : undefined;
+    if (isOffline) {
+      actions.push({
+        label: t("home.downloads.delete_download"),
+        run: () => {
+          if (item.Id) deleteFile(item.Id);
+        },
+      });
+    }
 
     return new Promise<void>((resolve) => {
       showActionSheetWithOptions(
         {
-          options,
-          cancelButtonIndex,
-          destructiveButtonIndex,
+          options: [...actions.map(({ label }) => label), t("common.cancel")],
+          cancelButtonIndex: actions.length,
+          destructiveButtonIndex: isOffline ? actions.length - 1 : undefined,
         },
         async (selectedIndex) => {
-          if (selectedIndex === 0) {
-            await markAsPlayedStatus(true);
-          } else if (selectedIndex === 1) {
-            await markAsPlayedStatus(false);
-          } else if (selectedIndex === 2) {
-            toggleFavorite();
-          } else if (isOffline && selectedIndex === 3 && item.Id) {
-            deleteFile(item.Id);
-          }
+          if (selectedIndex !== undefined) await actions[selectedIndex]?.run();
           resolve();
         },
       );
@@ -83,6 +97,7 @@ export function useItemActionSheet(item: BaseItemDto) {
     deleteFile,
     item.Id,
     item.Type,
+    extraActions,
     t,
   ]);
 }

@@ -49,23 +49,18 @@ const Trigger: React.FC<{ label: string }> = ({ label }) => (
 
 export const QualitySettings: React.FC = () => {
   const { settings, updateSettings, pluginSettings } = useSettings();
-  const { t, i18n } = useTranslation();
-  const { last, measuring, measure } = useAutoBitrateMeasure();
+  const { t } = useTranslation();
 
   if (!settings) return null;
 
   const defaultQuality = t("home.settings.other.default_quality");
-  const share = t("home.settings.quality.share");
-  const remeasureAfter = t("home.settings.quality.remeasure_after");
-  const floor = t("home.settings.quality.in_network_min");
-  const lastMeasure = lastMeasureLabel(t, last, i18n.language);
 
   return (
     <ListGroup
       title={t("home.settings.quality.title")}
       description={
         <Text className='text-[#8E8D91] text-xs'>
-          {t("home.settings.quality.description")}
+          {t("home.settings.quality.default_hint")}
         </Text>
       }
       className='mb-4'
@@ -101,6 +96,33 @@ export const QualitySettings: React.FC = () => {
           title={defaultQuality}
         />
       </ListItem>
+    </ListGroup>
+  );
+};
+
+/** How Auto measures and adapts; under Advanced, as the defaults suit most servers. */
+export const AutoQualitySettings: React.FC = () => {
+  const { settings, updateSettings, pluginSettings } = useSettings();
+  const { t, i18n } = useTranslation();
+  const { last, measuring, measure } = useAutoBitrateMeasure();
+
+  if (!settings) return null;
+
+  const share = t("home.settings.quality.share");
+  const remeasureAfter = t("home.settings.quality.remeasure_after");
+  const floor = t("home.settings.quality.in_network_min");
+  const lastMeasure = lastMeasureLabel(t, last, i18n.language);
+
+  return (
+    <ListGroup
+      title={t("home.settings.quality.auto_title")}
+      description={
+        <Text className='text-[#8E8D91] text-xs'>
+          {t("home.settings.quality.auto_hint")}
+        </Text>
+      }
+      className='mb-4'
+    >
       <ListItem
         title={share}
         disabled={pluginSettings?.autoBitrateRatio?.locked}

@@ -73,6 +73,7 @@ export function RequestRow({
         onOpen({
           mediaType: which.mediaType,
           id: which.tmdbId,
+          requestId: request.id,
           title: name,
           posterPath,
           year: Number.isFinite(Number(year)) ? year : undefined,

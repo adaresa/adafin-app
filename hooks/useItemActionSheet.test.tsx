@@ -60,8 +60,8 @@ describe("useItemActionSheet", () => {
     expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
     expect(mockShowActionSheet.mock.calls[0][0].options).toEqual(
       expect.arrayContaining([
-        "common.mark_as_played",
-        "common.mark_as_not_played",
+        "item_card.mark_played",
+        "item_card.mark_unplayed",
       ]),
     );
   });

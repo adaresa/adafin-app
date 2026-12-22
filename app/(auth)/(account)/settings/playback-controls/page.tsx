@@ -1,13 +1,10 @@
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GestureControls } from "@/features/settings/GestureControls";
-import { MediaProvider } from "@/features/settings/MediaContext";
+import { AdvancedLink } from "@/features/settings/AdvancedLink";
 import { MediaToggles } from "@/features/settings/MediaToggles";
-import { MpvBufferSettings } from "@/features/settings/MpvBufferSettings";
-import { MpvVoSettings } from "@/features/settings/MpvVoSettings";
 import { PlaybackControlsSettings } from "@/features/settings/PlaybackControlsSettings";
 import { QualitySettings } from "@/features/settings/QualitySettings";
-import { VideoPlayerSelector } from "@/features/settings/VideoPlayerSelector";
+import { ADVANCED_SETTINGS_HREF } from "@/features/shell/routes";
 
 export default function PlaybackControlsPage() {
   const insets = useSafeAreaInsets();
@@ -25,17 +22,10 @@ export default function PlaybackControlsPage() {
         className='p-4 flex flex-col'
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
-        <View>
-          <QualitySettings />
-          <VideoPlayerSelector className='mb-4' />
-          <MediaProvider>
-            <MediaToggles className='mb-4' />
-            <GestureControls className='mb-4' />
-            <PlaybackControlsSettings />
-            <MpvBufferSettings />
-            <MpvVoSettings />
-          </MediaProvider>
-        </View>
+        <QualitySettings />
+        <PlaybackControlsSettings />
+        <MediaToggles className='mb-4' />
+        <AdvancedLink href={ADVANCED_SETTINGS_HREF} />
       </View>
     </ScrollView>
   );

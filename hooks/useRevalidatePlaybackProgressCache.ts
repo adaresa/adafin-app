@@ -6,7 +6,7 @@ import { useTwoWaySync } from "./useTwoWaySync";
 export function useInvalidatePlaybackProgressCache() {
   const queryClient = useNetworkAwareQueryClient();
   const { getDownloadedItems, triggerRefresh } = useDownload();
-  const { syncPlaybackStateDetailed } = useTwoWaySync();
+  const { pullPlaybackStates } = useTwoWaySync();
 
   const revalidate = async () => {
     const queriesToInvalidate = PLAYBACK_PROGRESS_QUERY_KEYS.map((key) => [
@@ -20,27 +20,14 @@ export function useInvalidatePlaybackProgressCache() {
     );
 
     const downloadedFiles = getDownloadedItems();
-    if (downloadedFiles) {
+    if (downloadedFiles?.length) {
       // Takes the server's newer state and sends none: only the offline sync
-      // knows whose local progress it is. allSettled: callers fire and forget.
-      const syncResults = await Promise.allSettled(
-        downloadedFiles.map((downloadedItem) =>
-          syncPlaybackStateDetailed(downloadedItem.item.Id!),
-        ),
+      // knows whose local progress it is.
+      const results = await pullPlaybackStates(
+        downloadedFiles.map((downloadedItem) => downloadedItem.item.Id!),
       );
-      // syncPlaybackStateDetailed resolves on its errors: a rejection is a bug.
-      for (const result of syncResults) {
-        if (result.status === "rejected") {
-          console.error(
-            "Unexpected syncPlaybackState rejection:",
-            result.reason,
-          );
-        }
-      }
       // A pull rewrote records the pages above were already refetched from.
-      const pulled = syncResults.some(
-        (result) => result.status === "fulfilled" && result.value === "pulled",
-      );
+      const pulled = results.includes("pulled");
       if (pulled) {
         triggerRefresh();
         await Promise.all(

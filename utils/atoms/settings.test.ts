@@ -800,6 +800,24 @@ describe("the stop playback confirmation", () => {
   });
 });
 
+describe("double tap to skip", () => {
+  const store = getDefaultStore();
+
+  afterEach(() => {
+    store.set(settingsAtom, null);
+  });
+
+  test("is on until the user turns it off", () => {
+    expect(defaultValues.enableDoubleTapToSeek).toBe(true);
+  });
+
+  test("stays off for someone who has it stored as off", () => {
+    store.set(settingsAtom, { enableDoubleTapToSeek: false });
+
+    expect(store.get(effectiveSettingsAtom).enableDoubleTapToSeek).toBe(false);
+  });
+});
+
 describe("the default quality", () => {
   const store = getDefaultStore();
   const effectiveQuality = () =>

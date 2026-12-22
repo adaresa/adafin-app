@@ -54,7 +54,7 @@ import {
   getExternalSubtitleUrl,
   getMpvAudioId,
 } from "@/utils/jellyfin/subtitleUtils";
-import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
+import { simpleTrackLabels } from "@/utils/jellyfin/trackLabel";
 import { writeErrorLog } from "@/utils/log";
 import { COMMON_SUBTITLE_LANGUAGES } from "@/utils/opensubtitles/api";
 import { generateDeviceProfile } from "@/utils/profiles/native";
@@ -265,8 +265,10 @@ const ISO_639_2_T_TO_B: Record<string, string> = {
   zho: "chi",
 };
 
-const nativeLabel = (s: MediaStream) =>
-  s.DisplayTitle || streamLanguageName(s) || `#${s.Index}`;
+const nativeLabels = (streams: MediaStream[], type: "Audio" | "Subtitle") => {
+  const labels = simpleTrackLabels(streams.filter((s) => s.Type === type));
+  return (s: MediaStream) => labels.get(s.Index ?? -1) ?? `#${s.Index}`;
+};
 
 export const buildTrackMenus = (options: {
   mediaSource: MediaSourceInfo;
@@ -300,7 +302,7 @@ export const buildTrackMenus = (options: {
       selectedIndex: options.subtitleIndex,
       offLabel: options.offLabel,
       isTranscoding,
-      formatLabel: nativeLabel,
+      formatLabel: nativeLabels(streams, "Subtitle"),
       localSubs: options.localSubtitle
         ? // Selection returns as an index: the path is unused.
           [{ name: options.localSubtitle.label, filePath: "" }]
@@ -312,7 +314,7 @@ export const buildTrackMenus = (options: {
     selectedIndex: options.audioIndex,
     isTranscoding,
     offlineTranscoded,
-    formatLabel: nativeLabel,
+    formatLabel: nativeLabels(streams, "Audio"),
     originalLabel: options.originalLabel,
   }).map(toMenuItem);
 

@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useMemo } from "react";
+import { type ReactElement, type ReactNode, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import {
@@ -8,7 +8,7 @@ import {
 import type { CardModel } from "@/utils/media/cardModel";
 import type { SeerrTitle } from "./model";
 import { seerrShelfCards, targetOf } from "./resultRows";
-import { TitleGrid } from "./TitleGrid";
+import { TitleGrid, type TitleGridProps } from "./TitleGrid";
 import { useRequestSheet } from "./useRequestSheet";
 
 /**
@@ -19,15 +19,23 @@ export function SeerrTitleGrid({
   name,
   source,
   keep,
+  keepOne,
   chips,
   failedText,
+  empty,
+  children,
 }: {
   name: string;
   source: SeerrTitlesSource;
   /** Which of the titles to show, for a row that mixes films and shows. */
   keep?: (title: SeerrTitle) => boolean;
+  /** `keep` leaves only films or only shows. */
+  keepOne?: boolean;
   chips?: ReactElement;
   failedText: string;
+  empty?: TitleGridProps["empty"];
+  /** More sheets of the page's. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
@@ -40,8 +48,10 @@ export function SeerrTitleGrid({
         keep ? titles.titles.filter(keep) : titles.titles,
         t,
         seerrApi,
+        // Only a page that mixes films and shows says which each is.
+        source.id === "trending" && !keepOne,
       ),
-    [titles.titles, keep, t, seerrApi],
+    [titles.titles, keep, keepOne, source.id, t, seerrApi],
   );
   const onPress = useCallback(
     (card: CardModel) => {
@@ -59,12 +69,14 @@ export function SeerrTitleGrid({
       chips={chips}
       loading={titles.isLoading}
       failedText={titles.failed ? failedText : undefined}
+      empty={empty}
       refreshing={titles.refreshing}
       onRefresh={() => void titles.refetch()}
       loadingMore={titles.loadingMore}
       onEndReached={titles.loadMore}
     >
       {sheet}
+      {children}
     </TitleGrid>
   );
 }

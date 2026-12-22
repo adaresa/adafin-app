@@ -126,6 +126,9 @@ describe("releaseLine", () => {
   test("names one new chapter, or how many and which", () => {
     expect(releaseLine(t, ["53"])).toBe("New · Chapter 53");
     expect(releaseLine(t, ["53", "54"])).toBe("2 new · Chapters 53, 54");
+    expect(releaseLine(t, ["51", "52", "53", "54"])).toBe(
+      "4 new · Chapters 51–54",
+    );
     expect(releaseLine(t, [])).toBeUndefined();
   });
 });

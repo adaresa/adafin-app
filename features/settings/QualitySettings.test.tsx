@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react-native";
 import type { OptionGroup } from "@/components/PlatformDropdown";
-import { QualitySettings } from "./QualitySettings";
+import { AutoQualitySettings, QualitySettings } from "./QualitySettings";
 
 const mockUpdateSettings = jest.fn();
 const mockDetectBitrate = jest.fn();
@@ -80,13 +80,13 @@ jest.mock("@/components/PlatformDropdown", () => {
 
 test("lock adapting Auto during playback when the admin locked it", async () => {
   mockPluginSettings = { autoBitrateAdapt: { locked: true } };
-  await render(<QualitySettings />);
+  await render(<AutoQualitySettings />);
 
   expect(screen.getByRole("switch").props.disabled).toBe(true);
 });
 
 test("turn off adapting Auto during playback", async () => {
-  await render(<QualitySettings />);
+  await render(<AutoQualitySettings />);
   const toggle = screen.getByRole("switch");
   expect(toggle.props.value).toBe(true);
 
@@ -110,9 +110,9 @@ beforeEach(() => {
   }
 });
 
-describe("the Auto settings of the quality group", () => {
+describe("the Auto quality settings", () => {
   test("offer the shares of the measured speed, the one set marked", async () => {
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     expect(choicesOf("home.settings.quality.share")).toEqual([
       "50%",
@@ -126,7 +126,7 @@ describe("the Auto settings of the quality group", () => {
   });
 
   test("offer how long a measure is used", async () => {
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     expect(choicesOf("home.settings.quality.remeasure_after")).toEqual([
       "home.settings.security.inactivity_timeout.15_minutes",
@@ -144,7 +144,7 @@ describe("the Auto settings of the quality group", () => {
   });
 
   test("offer the floors in the server's network, none among them", async () => {
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     expect(choicesOf("home.settings.quality.in_network_min")).toEqual([
       "home.settings.quality.in_network_min_none",
@@ -162,7 +162,7 @@ describe("the Auto settings of the quality group", () => {
   });
 
   test("say when nothing was measured yet", async () => {
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     expect(
       screen.getByText("home.settings.quality.last_measure_none"),
@@ -176,7 +176,7 @@ describe("the Auto settings of the quality group", () => {
       mockLast.at = Date.now();
       return 36_400_000;
     });
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     fireEvent.press(screen.getByText("home.settings.quality.measure_now"));
 
@@ -193,14 +193,14 @@ describe("the Auto settings of the quality group", () => {
   test("show the measure kept for the network once it is known", async () => {
     mockNetworkKnown = false;
     mockLast.bitrate = 46_500_000;
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     await waitFor(() => expect(screen.getByText("46.5 Mb/s")).toBeTruthy());
   });
 
   test("say why the last measure failed", async () => {
     mockLast.failure = "The bitrate test answered 403";
-    await render(<QualitySettings />);
+    await render(<AutoQualitySettings />);
 
     expect(
       screen.getByText(
@@ -210,8 +210,6 @@ describe("the Auto settings of the quality group", () => {
   });
 });
 
-// Moved out of the "Other" group: everything that decides the bitrate is in
-// one place, as on TV.
 describe("a list the admin locked", () => {
   const lists = [
     ["defaultBitrate", "home.settings.other.default_quality"],
@@ -224,7 +222,12 @@ describe("a list the admin locked", () => {
     "%s does not open, and the others do",
     async (key, title) => {
       mockPluginSettings = { [key]: { locked: true } };
-      await render(<QualitySettings />);
+      await render(
+        <>
+          <QualitySettings />
+          <AutoQualitySettings />
+        </>,
+      );
 
       const closed = lists
         .map(([, list]) => list)
@@ -264,12 +267,14 @@ describe("the default quality setting", () => {
     });
   });
 
-  test("comes first in the group", async () => {
+  // How Auto measures is under Advanced.
+  test("is the only choice on the everyday page", async () => {
     await render(<QualitySettings />);
 
     const titles = screen
       .getAllByTestId(/^dropdown-/)
       .map((dropdown) => dropdown.props.testID);
-    expect(titles[0]).toBe("dropdown-home.settings.other.default_quality");
+    expect(titles).toEqual(["dropdown-home.settings.other.default_quality"]);
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 });

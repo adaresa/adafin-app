@@ -1,14 +1,17 @@
 import { ItemFields } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import { Platform } from "react-native";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { cachedListItem } from "@/utils/query/cachedListItem";
 
 type ExtraQueryOptions = {
   gcTime?: number;
   staleTime?: number;
+  /** Online on a phone: the item as a list already has it, until the answer. */
+  startFromLists?: boolean;
 };
 
 export const useItemQuery = (
@@ -16,8 +19,9 @@ export const useItemQuery = (
   isOffline?: boolean,
   fields?: ItemFields[],
   excludeFields?: ItemFields[],
-  queryOptions?: ExtraQueryOptions,
+  { startFromLists, ...queryOptions }: ExtraQueryOptions = {},
 ) => {
+  const queryClient = useQueryClient();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { getDownloadedItemById } = useDownload();
@@ -56,6 +60,10 @@ export const useItemQuery = (
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     networkMode: "always",
+    placeholderData:
+      startFromLists && !isOffline && !Platform.isTV
+        ? () => cachedListItem(queryClient, itemId)
+        : undefined,
     ...queryOptions,
   });
 };

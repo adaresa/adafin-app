@@ -6,6 +6,7 @@ import type {
   DownloadRecord,
   DownloadStatus,
 } from "@/features/manhwa/downloads/downloadIndex";
+import { chapterNumbers } from "@/utils/media/format";
 
 const KNOWN_STATUSES = ["ongoing", "ended", "completed", "hiatus", "abandoned"];
 
@@ -100,7 +101,7 @@ export const manhwaProgress = (
   };
 };
 
-/** "New · Chapter 53", "2 new · Chapters 53, 54". */
+/** "New · Chapter 53", "2 new · Chapters 53, 54", "40 new · Chapters 14–53". */
 export const releaseLine = (
   t: TFunction,
   newChapters: readonly string[],
@@ -110,7 +111,8 @@ export const releaseLine = (
     ? t("adafin.manhwa.release_single", { number: newChapters[0] })
     : t("adafin.manhwa.release_multiple", {
         count: newChapters.length,
-        numbers: newChapters.join(", "),
+        // From three on their range: a series left for months has dozens.
+        chapters: chapterNumbers(t, newChapters),
       });
 };
 

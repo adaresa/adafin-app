@@ -1,5 +1,5 @@
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { Platform } from "react-native";
 import {
@@ -12,6 +12,7 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { isJellyfinItem, refetchUnlessItem } from "@/utils/jellyfin/jellyfin";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
+import { cachedListItem } from "@/utils/query/cachedListItem";
 
 // Offline, both are built from the downloaded episodes, read again on every download
 // refresh, and keep their answer on screen while they do.
@@ -19,6 +20,7 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const { getDownloadedItems, refreshKey } = useDownload();
+  const queryClient = useQueryClient();
 
   const seriesKey = [
     "series",
@@ -42,7 +44,12 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
         itemId: seriesId,
       });
     },
-    placeholderData: keepThroughDownloadRefresh(seriesKey),
+    // Online, the show as a list already has it: the page draws at once, and its
+    // seasons and Next Up are asked for beside the show instead of after it.
+    placeholderData:
+      isOffline || Platform.isTV
+        ? keepThroughDownloadRefresh(seriesKey)
+        : () => cachedListItem(queryClient, seriesId),
     // An older cache can hold an answer that is not an item: read as none, refetched on mount.
     select: (data) => (isJellyfinItem(data) ? data : null),
     refetchOnMount: refetchUnlessItem,

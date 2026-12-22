@@ -1,11 +1,10 @@
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AdvancedLink } from "@/features/settings/AdvancedLink";
 import { MediaProvider } from "@/features/settings/MediaContext";
 import { SubtitleToggles } from "@/features/settings/SubtitleToggles";
-import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 
 export default function AudioSubtitlesPage() {
-  useDismissKeyboardOnLeave();
   const insets = useSafeAreaInsets();
 
   return (
@@ -14,6 +13,7 @@ export default function AudioSubtitlesPage() {
       contentContainerStyle={{
         paddingLeft: insets.left,
         paddingRight: insets.right,
+        paddingBottom: insets.bottom,
       }}
     >
       <View
@@ -23,6 +23,7 @@ export default function AudioSubtitlesPage() {
         <MediaProvider>
           <SubtitleToggles className='mb-4' />
         </MediaProvider>
+        <AdvancedLink href='/settings/advanced/audio-subtitles/page' />
       </View>
     </ScrollView>
   );

@@ -84,12 +84,15 @@ export function Section({
 export function DiscoverShelf({
   title,
   titles,
+  mixed,
   first,
   onOpen,
   onSeeAll,
 }: {
   title: string;
   titles: SeerrTitle[];
+  /** Films and shows in one row: each card says which it is. */
+  mixed: boolean;
   first: boolean;
   onOpen: (title: SeerrTitle) => void;
   onSeeAll: () => void;
@@ -97,8 +100,8 @@ export function DiscoverShelf({
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
   const { cards, byKey } = useMemo(
-    () => seerrShelfCards(titles, t, seerrApi),
-    [titles, t, seerrApi],
+    () => seerrShelfCards(titles, t, seerrApi, mixed),
+    [titles, t, seerrApi, mixed],
   );
   return (
     <HomeRow

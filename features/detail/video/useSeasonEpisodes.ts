@@ -21,14 +21,21 @@ import { pickInitialSeason, rememberedValue, sortSeasons } from "./seasons";
 
 // SeasonPicker's queries, under its keys, so either page fills the other's cache.
 // `wantedSeason` opens when none is remembered; `ready` is false until it is known,
-// so the page does not settle on season 1 first.
+// so the page does not settle on season 1 first. `allEpisodes`, the show's own list,
+// fills a season until its own answer, which adds the specials shown within it.
 export function useSeasonEpisodes(
   series: BaseItemDto,
   {
     isOffline,
     wantedSeason,
     ready,
-  }: { isOffline: boolean; wantedSeason?: number; ready: boolean },
+    allEpisodes,
+  }: {
+    isOffline: boolean;
+    wantedSeason?: number;
+    ready: boolean;
+    allEpisodes?: BaseItemDto[];
+  },
 ) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -105,9 +112,16 @@ export function useSeasonEpisodes(
     isOffline,
     downloadsKeyPart(isOffline, refreshKey),
   ];
+  const fromShow = useMemo(() => {
+    if (isOffline || !seasonId) return undefined;
+    const own = allEpisodes?.filter((e) => e.SeasonId === seasonId);
+    return own?.length ? own : undefined;
+  }, [isOffline, seasonId, allEpisodes]);
   const episodesQuery = useQuery({
     queryKey: episodesKey,
-    placeholderData: keepThroughDownloadRefresh(episodesKey),
+    placeholderData: isOffline
+      ? keepThroughDownloadRefresh(episodesKey)
+      : fromShow,
     queryFn: async () => {
       if (isOffline) {
         return getDownloadedEpisodesForSeason(

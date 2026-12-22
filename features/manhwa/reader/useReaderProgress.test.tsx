@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MANHWA_PROGRESS_SETTLE_MS } from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
+import { stripPlaceIn } from "@/features/manhwa/progress/stripPlaces";
 import type { ReaderPage } from "./pages";
 import { useReaderProgress, withReadProgress } from "./useReaderProgress";
 
@@ -317,6 +318,26 @@ describe("useReaderProgress over tiles", () => {
     result.current.onPosition(6);
     jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
     expect(positions()).toEqual([2, 3]);
+  });
+
+  test("keeps the tile it was left at, until the chapter is finished", async () => {
+    const { result } = await setup(1, undefined, undefined, TILES);
+    result.current.onUserScroll();
+    result.current.onPosition(3);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    result.current.onPosition(4);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    // One page for the server, the exact tile for this device.
+    expect(positions()).toEqual([2]);
+    expect(stripPlaceIn(SCOPE, "BOOK1", TILES)?.position).toBe(4);
+    // A new edition is cut differently.
+    const other = TILES.map((tile) => ({ ...tile, version: "v2" }));
+    expect(stripPlaceIn(SCOPE, "BOOK1", other)).toBeUndefined();
+    expect(stripPlaceIn(SCOPE, "BOOK1", TILES.slice(1))).toBeUndefined();
+
+    result.current.onPosition(5);
+    jest.advanceTimersByTime(MANHWA_PROGRESS_SETTLE_MS);
+    expect(stripPlaceIn(SCOPE, "BOOK1", TILES)).toBeUndefined();
   });
 
   test("a chapter of one tall page is finished at its end, and only there", async () => {
