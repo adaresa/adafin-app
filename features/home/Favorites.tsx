@@ -2,11 +2,10 @@ import type { BaseItemKind } from "@jellyfin/sdk/lib/generated-client";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { t } from "i18next";
 import { useAtom } from "jotai";
-import { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import heart from "@/assets/icons/heart.fill.png";
-import { Image } from "@/components/common/ServerImage";
-import { Colors } from "@/constants/Colors";
+import { type ComponentProps, useCallback, useEffect, useState } from "react";
+import { EmptyState } from "@/design/components/EmptyState";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { InfiniteScrollingCollectionList } from "./InfiniteScrollingCollectionList";
@@ -18,7 +17,25 @@ type FavoriteTypes =
   | "Video"
   | "BoxSet"
   | "Playlist";
-type EmptyState = Record<FavoriteTypes, boolean>;
+type EmptyTypes = Record<FavoriteTypes, boolean>;
+
+/** One kind of favorite, headed as the Watch tab's shelves are. */
+const FavoriteRow = ({
+  title,
+  onPressSeeAll,
+  ...props
+}: Pick<
+  ComponentProps<typeof InfiniteScrollingCollectionList>,
+  "queryFn" | "queryKey" | "enabled" | "pageSize"
+> & { title: string; onPressSeeAll: () => void }) => (
+  <InfiniteScrollingCollectionList
+    {...props}
+    title={title}
+    hideIfEmpty
+    contentInset={layout.screenMargin}
+    header={<SectionHeader title={title} compact onSeeAll={onPressSeeAll} />}
+  />
+);
 
 export const Favorites = () => {
   const router = useRouter();
@@ -27,7 +44,7 @@ export const Favorites = () => {
   // Sign-out clears the session while this tab stays mounted.
   const hasSession = !!api && !!user?.Id;
   const pageSize = 20;
-  const [emptyState, setEmptyState] = useState<EmptyState>({
+  const [emptyState, setEmptyState] = useState<EmptyTypes>({
     Series: false,
     Movie: false,
     Episode: false,
@@ -167,78 +184,61 @@ export const Favorites = () => {
   }, [router]);
 
   return (
-    <View className='flex flex-co gap-y-4'>
+    <>
       {areAllEmpty() && (
-        <View className='flex-1 items-center justify-center py-12'>
-          <Image
-            className={"w-10 h-10 mb-4"}
-            style={{ tintColor: Colors.primary }}
-            contentFit='contain'
-            source={heart}
-          />
-          <Text className='text-xl font-semibold text-white mb-2'>
-            {t("favorites.noDataTitle")}
-          </Text>
-          <Text className='text-base text-white/70 text-center max-w-xs px-4'>
-            {t("favorites.noData")}
-          </Text>
-        </View>
+        <EmptyState
+          title={t("favorites.noDataTitle")}
+          message={t("favorites.noData")}
+        />
       )}
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoriteSeries}
         queryKey={["home", "favorites", "series"]}
         title={t("favorites.series")}
-        hideIfEmpty
         enabled={hasSession}
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllSeries}
       />
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoriteMovies}
         queryKey={["home", "favorites", "movies"]}
         title={t("favorites.movies")}
-        hideIfEmpty
         enabled={hasSession}
-        orientation='vertical'
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllMovies}
       />
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoriteEpisodes}
         queryKey={["home", "favorites", "episodes"]}
         title={t("favorites.episodes")}
-        hideIfEmpty
         enabled={hasSession}
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllEpisodes}
       />
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoriteVideos}
         queryKey={["home", "favorites", "videos"]}
         title={t("favorites.videos")}
-        hideIfEmpty
         enabled={hasSession}
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllVideos}
       />
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoriteBoxsets}
         queryKey={["home", "favorites", "boxsets"]}
         title={t("favorites.boxsets")}
-        hideIfEmpty
         enabled={hasSession}
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllBoxsets}
       />
-      <InfiniteScrollingCollectionList
+      <FavoriteRow
         queryFn={fetchFavoritePlaylists}
         queryKey={["home", "favorites", "playlists"]}
         title={t("favorites.playlists")}
-        hideIfEmpty
         enabled={hasSession}
         pageSize={pageSize}
         onPressSeeAll={handleSeeAllPlaylists}
       />
-    </View>
+    </>
   );
 };

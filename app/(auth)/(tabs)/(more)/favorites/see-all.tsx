@@ -13,8 +13,8 @@ import { useCallback, useMemo } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCardGrid } from "@/components/cards/useCardGrid";
-import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { EmptyState } from "@/design/components/EmptyState";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 type FavoriteTypes =
@@ -136,9 +136,10 @@ export default function FavoritesSeeAllScreen() {
         }}
       />
       {!itemType ? (
-        <View className='flex-1 items-center justify-center px-6'>
-          <Text className='text-neutral-500'>{t("favorites.noData")}</Text>
-        </View>
+        <EmptyState
+          title={t("favorites.noDataTitle")}
+          message={t("favorites.noData")}
+        />
       ) : isLoading ? (
         <View className='justify-center items-center h-full'>
           <Loader />
@@ -161,11 +162,10 @@ export default function FavoritesSeeAllScreen() {
             <View style={{ height: grid.rowGap }} />
           )}
           ListEmptyComponent={
-            <View className='flex flex-col items-center justify-center h-full py-12'>
-              <Text className='font-bold text-xl text-neutral-500'>
-                {t("home.no_items")}
-              </Text>
-            </View>
+            <EmptyState
+              title={t("favorites.noDataTitle")}
+              message={t("favorites.noData")}
+            />
           }
           ListFooterComponent={
             isFetching ? (

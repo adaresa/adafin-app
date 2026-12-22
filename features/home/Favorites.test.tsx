@@ -8,7 +8,13 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
@@ -22,7 +28,8 @@ jest.mock("@/providers/JellyfinProvider", () =>
 );
 
 // The TV sizes read the type scale from the settings, and its enum with it.
-jest.mock("@/hooks/useAppRouter", () => () => ({ push: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock("@/hooks/useAppRouter", () => () => ({ push: mockPush }));
 jest.mock("@/hooks/useTVItemActionModal", () => ({
   useTVItemActionModal: () => ({ showItemActions: jest.fn() }),
 }));
@@ -36,8 +43,20 @@ jest.mock("@/hooks/useItemActionSheet", () => ({
 jest.mock("@/components/cards/CardRow", () => {
   const { Text } = jest.requireActual("react-native");
   return {
-    CardRow: ({ items = [] }: { items?: BaseItemDto[] }) =>
-      items.map((item) => <Text key={item.Id}>{item.Name}</Text>),
+    CardRow: ({
+      items = [],
+      header,
+    }: {
+      items?: BaseItemDto[];
+      header?: React.ReactNode;
+    }) => (
+      <>
+        {items.length > 0 ? header : null}
+        {items.map((item) => (
+          <Text key={item.Id}>{item.Name}</Text>
+        ))}
+      </>
+    ),
   };
 });
 /** Names of the TV cards rendered with `hasTVPreferredFocus`. */
@@ -167,6 +186,44 @@ describe.each([
     expect(await screen.findByText("Arrival")).toBeTruthy();
     await flushQueryUpdates();
     expect(errors).toEqual([]);
+  });
+});
+
+describe("Favorites on phone", () => {
+  it("opens all of a kind from its heading", async () => {
+    await renderSignedIn(PhoneFavorites);
+
+    await fireEvent.press(screen.getByLabelText(/^favorites\.movies/));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/favorites/see-all",
+      params: { type: "Movie", title: "favorites.movies" },
+    });
+  });
+
+  it("says so when there are none", async () => {
+    const api = makeApi();
+    api.mock.onGet(/\/Items\?/).reply(200, { Items: [] });
+    const store = createStore();
+    store.set(apiAtom, api);
+    store.set(userAtom, USER);
+    await render(
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: {
+              queries: { gcTime: Number.POSITIVE_INFINITY, retry: false },
+            },
+          })
+        }
+      >
+        <JotaiProvider store={store}>
+          <PhoneFavorites />
+        </JotaiProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("favorites.noDataTitle")).toBeTruthy();
+    await flushQueryUpdates();
   });
 });
 
