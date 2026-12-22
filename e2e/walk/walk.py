@@ -224,6 +224,32 @@ def adb_heropull():
     snap("refreshed")
 
 
+def adb_launches():
+    """Fresh starts, over and over: once in a while the whole app is drawn a little too low."""
+    link_to = f"adafin://items/page?id={state['episode']}"
+    open_link = lambda: adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", link_to, APP)
+
+    def where(name):
+        snap(name)
+        said = adb("shell", "dumpsys", "window", "windows").decode(errors="ignore")
+        block = next((part for part in said.split("Window #") if f"{APP}/" in part.split("\n")[0]), "")
+        lines = [line.strip() for line in block.splitlines() if re.search(r"rame=|Insets|insets|mBounds|letterbox", line)]
+        with (out / "windows.txt").open("a") as log:
+            log.write(f"== {area_name}-{shot_number:02d}-{name}\n" + "\n".join(lines[:14]) + "\n")
+
+    for name, turns in (("plain", 12), ("then-link", 12), ("from-link", 6)):
+        for _ in range(turns):
+            adb("shell", "am", "force-stop", APP)
+            time.sleep(1)
+            if name != "from-link":
+                adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+                time.sleep(7)
+            if name != "plain":
+                open_link()
+                time.sleep(5 if name == "then-link" else 11)
+            where(name)
+
+
 def film_strip(folder, stop):
     """A picture of the simulator every second or so, until told to stop."""
     while not stop.is_set():
