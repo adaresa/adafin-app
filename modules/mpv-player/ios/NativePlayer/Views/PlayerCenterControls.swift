@@ -1,149 +1,65 @@
 #if os(iOS)
 import SwiftUI
 
-/// An overflowing row inflates the root ZStack and drags the bars off screen, so
-/// ViewThatFits steps the density down until it fits.
 struct PlayerCenterControls: View {
 	@ObservedObject var viewModel: PlayerViewModel
-	/// Not read directly: keeps the chapter buttons' state fresh across chapter marks.
-	@ObservedObject var time: PlaybackTimeModel
 
-	private var hasChapters: Bool { !viewModel.chapters.isEmpty }
+	static let playSize: CGFloat = 76
 
 	var body: some View {
-		ViewThatFits(in: .horizontal) {
-			row(.regular)
-			row(.compact)
-			row(.dense)
-			// Last resort: the episode buttons, reachable elsewhere.
-			row(.dense, includeEpisodeButtons: false)
+		HStack(spacing: 36) {
+			seekButton(forward: false)
+			playButton
+			seekButton(forward: true)
 		}
 	}
 
-	// MARK: - Density tiers
-
-	private struct RowMetrics {
-		let spacing: CGFloat
-		let sideButton: CGFloat
-		let playButton: CGFloat
-			let seekIconSize: CGFloat
-			let jumpIconSize: CGFloat
-		let playIconSize: CGFloat
-	}
-
-	private enum Density {
-		case regular, compact, dense
-	}
-
-	private func metrics(for density: Density) -> RowMetrics {
-		switch density {
-		case .regular:
-			return RowMetrics(
-				spacing: hasChapters ? 24 : 36,
-				sideButton: 56, playButton: 80,
-				seekIconSize: 30, jumpIconSize: 22, playIconSize: 48
-			)
-		case .compact:
-			return RowMetrics(
-				spacing: hasChapters ? 14 : 24,
-				sideButton: 48, playButton: 68,
-				seekIconSize: 26, jumpIconSize: 19, playIconSize: 40
-			)
-		case .dense:
-			return RowMetrics(
-				spacing: 10,
-				sideButton: 40, playButton: 56,
-				seekIconSize: 22, jumpIconSize: 17, playIconSize: 34
-			)
-		}
-	}
-
-	// MARK: - Row
-
-	private func row(_ density: Density, includeEpisodeButtons: Bool = true) -> some View {
-		let m = metrics(for: density)
-		let showEpisodeButtons = includeEpisodeButtons && (viewModel.isSyncPlayActive || viewModel.metadata?.isEpisode == true)
-		return HStack(spacing: m.spacing) {
-			if showEpisodeButtons {
-				controlButton(systemName: "backward.end.fill", iconSize: m.jumpIconSize, frame: m.sideButton) {
-					viewModel.playPreviousEpisode()
+	private var playButton: some View {
+		Button {
+			viewModel.togglePlayPause()
+		} label: {
+			ZStack {
+				Circle().fill(PlayerTheme.disc)
+				if viewModel.isBuffering {
+					SlowWait { ProgressView().controlSize(.large).tint(PlayerTheme.text) }
+				} else {
+					Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
+						.font(.system(size: 38, weight: .bold))
+						.foregroundStyle(PlayerTheme.text)
+						// The triangle's weight sits left of its frame's middle.
+						.offset(x: viewModel.isPlaying ? 0 : 3)
 				}
-				.disabled(viewModel.isSyncPlayActive && viewModel.syncPlay?.hasPrevious != true)
 			}
-
-			seekButton(prefix: "gobackward", seconds: viewModel.seekBackwardSec, iconSize: m.seekIconSize, frame: m.sideButton) {
-				viewModel.seekBackward()
-			}
-
-			if hasChapters {
-				controlButton(systemName: "backward.fill", iconSize: m.jumpIconSize, frame: m.sideButton) {
-					viewModel.goToPreviousChapter()
-				}
-				.opacity(viewModel.hasPreviousChapter ? 1 : 0.3)
-				.disabled(!viewModel.hasPreviousChapter)
-			}
-
-			Button {
-				viewModel.togglePlayPause()
-			} label: {
-				Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
-					.font(.system(size: m.playIconSize, weight: .bold))
-					.foregroundStyle(.white)
-					.frame(width: m.playButton, height: m.playButton)
-					.contentShape(Rectangle())
-			}
-			.opacity(viewModel.isBuffering ? 0 : 1)
-
-			if hasChapters {
-				controlButton(systemName: "forward.fill", iconSize: m.jumpIconSize, frame: m.sideButton) {
-					viewModel.goToNextChapter()
-				}
-				.opacity(viewModel.hasNextChapter ? 1 : 0.3)
-				.disabled(!viewModel.hasNextChapter)
-			}
-
-			seekButton(prefix: "goforward", seconds: viewModel.seekForwardSec, iconSize: m.seekIconSize, frame: m.sideButton) {
-				viewModel.seekForward()
-			}
-
-			if showEpisodeButtons {
-				controlButton(systemName: "forward.end.fill", iconSize: m.jumpIconSize, frame: m.sideButton) {
-					viewModel.playNextEpisode()
-				}
-				.opacity((viewModel.isSyncPlayActive ? viewModel.syncPlay?.hasNext == true : viewModel.nextEpisode != nil) ? 1 : 0.35)
-				.disabled(viewModel.isSyncPlayActive ? viewModel.syncPlay?.hasNext != true : viewModel.nextEpisode == nil)
-			}
+			.frame(width: Self.playSize, height: Self.playSize)
+			.contentShape(Circle())
 		}
+		.buttonStyle(PlayerPressStyle())
+		.accessibilityLabel(
+			viewModel.isPlaying ? viewModel.str("pause", "Pause") : viewModel.str("play", "Play")
+		)
 	}
 
-	private func seekButton(
-		prefix: String,
-		seconds: Double,
-		iconSize: CGFloat,
-		frame: CGFloat,
-		action: @escaping () -> Void
-	) -> some View {
-		Button(action: action) {
-			SeekGlyph(prefix: prefix, seconds: seconds, size: iconSize)
-				.foregroundStyle(.white)
-				.frame(width: frame, height: frame)
-				.contentShape(Rectangle())
+	private func seekButton(forward: Bool) -> some View {
+		let seconds = forward ? viewModel.seekForwardSec : viewModel.seekBackwardSec
+		let count = String(seekCount(seconds) ?? 0)
+		return Button {
+			if forward { viewModel.seekForward() } else { viewModel.seekBackward() }
+		} label: {
+			SeekGlyph(prefix: forward ? "goforward" : "gobackward", seconds: seconds, size: 28)
+				.foregroundStyle(PlayerTheme.text)
+				.frame(width: 60, height: 60)
+				.background(PlayerTheme.disc, in: Circle())
+				.contentShape(Circle())
 		}
-	}
-
-	private func controlButton(
-		systemName: String,
-		iconSize: CGFloat,
-		frame: CGFloat,
-		action: @escaping () -> Void
-	) -> some View {
-		Button(action: action) {
-			Image(systemName: systemName)
-				.font(.system(size: iconSize, weight: .semibold))
-				.foregroundStyle(.white)
-				.frame(width: frame, height: frame)
-				.contentShape(Rectangle())
-		}
+		.buttonStyle(PlayerPressStyle())
+		.accessibilityElement(children: .ignore)
+		.accessibilityAddTraits(.isButton)
+		.accessibilityLabel(
+			(forward
+				? viewModel.str("skipForward", "Skip forward %SECONDS% seconds")
+				: viewModel.str("skipBack", "Skip back %SECONDS% seconds"))
+				.replacingOccurrences(of: "%SECONDS%", with: count)
+		)
 	}
 }
 #endif

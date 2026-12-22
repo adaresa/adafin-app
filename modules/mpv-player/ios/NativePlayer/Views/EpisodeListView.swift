@@ -1,78 +1,86 @@
 #if os(iOS)
 import SwiftUI
 
+/// What the episodes panel shows; it opens on the episode that is playing.
 struct EpisodeListView: View {
 	@ObservedObject var viewModel: PlayerViewModel
+	let bottomInset: CGFloat
 
 	var body: some View {
-		NavigationStack {
-			ScrollViewReader { proxy in
-				List(Array(viewModel.episodeList.enumerated()), id: \.element.itemId) { _, episode in
-					Button {
-						viewModel.selectEpisode(episode)
-					} label: {
-						row(for: episode)
+		ScrollViewReader { proxy in
+			ScrollView {
+				LazyVStack(spacing: 0) {
+					ForEach(viewModel.episodeList, id: \.itemId) { episode in
+						Button {
+							viewModel.closePanel()
+							viewModel.selectEpisode(episode)
+						} label: {
+							row(for: episode)
+						}
+						.buttonStyle(PlayerRowStyle())
+						.accessibilityElement(children: .ignore)
+						.accessibilityLabel(title(of: episode))
+						.accessibilityValue(
+							episode.isCurrent ? viewModel.str("nowPlaying", "Now playing") : ""
+						)
+						.accessibilityAddTraits(episode.isCurrent ? [.isButton, .isSelected] : .isButton)
+						.id(episode.itemId)
 					}
-					.listRowBackground(episode.isCurrent ? Color.white.opacity(0.1) : Color.clear)
-					.id(episode.itemId)
 				}
-				.listStyle(.plain)
-				.onAppear {
-					if let current = viewModel.episodeList.first(where: { $0.isCurrent }) {
-						proxy.scrollTo(current.itemId, anchor: .center)
-					}
-				}
+				.padding(.top, 8)
+				.padding(.bottom, bottomInset + 12)
 			}
-			.navigationTitle(viewModel.str("episodes", "Episodes"))
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .navigationBarTrailing) {
-					Button {
-						viewModel.showEpisodeList = false
-					} label: {
-						Image(systemName: "xmark.circle.fill")
-							.foregroundStyle(.secondary)
-					}
+			.onAppear {
+				if let current = viewModel.episodeList.first(where: { $0.isCurrent }) {
+					proxy.scrollTo(current.itemId, anchor: .center)
 				}
 			}
 		}
-		.presentationDetents([.medium, .large])
-		.preferredColorScheme(.dark)
 	}
 
 	private func row(for episode: EpisodeListItemRecord) -> some View {
-		HStack(spacing: 12) {
+		HStack(spacing: 14) {
 			ZStack(alignment: .bottomLeading) {
 				thumbnail(for: episode)
 				if episode.progressPercent > 0 {
 					GeometryReader { geometry in
-						Rectangle()
-							.fill(.white.opacity(0.9))
-							.frame(width: geometry.size.width * episode.progressPercent / 100, height: 3)
-							.frame(maxHeight: .infinity, alignment: .bottom)
+						ZStack(alignment: .leading) {
+							Color.white.opacity(0.28)
+							viewModel.accent.fill
+								.frame(width: geometry.size.width * min(episode.progressPercent, 100) / 100)
+						}
+						.frame(height: 3)
+						.frame(maxHeight: .infinity, alignment: .bottom)
 					}
 				}
 			}
-			.frame(width: 110, height: 62)
-			.clipShape(RoundedRectangle(cornerRadius: 8))
+			.frame(width: 124, height: 70)
+			.clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+			.overlay(
+				RoundedRectangle(cornerRadius: 8, style: .continuous)
+					.strokeBorder(PlayerTheme.imageEdge, lineWidth: 1)
+			)
 
-			VStack(alignment: .leading, spacing: 3) {
-				Text(episodeTitle(for: episode))
-					.font(.subheadline.weight(episode.isCurrent ? .semibold : .regular))
-					.foregroundStyle(.primary)
+			VStack(alignment: .leading, spacing: 4) {
+				Text(title(of: episode))
+					.font(PlayerTheme.row.weight(episode.isCurrent ? .semibold : .medium))
+					.foregroundStyle(PlayerTheme.text)
+					.multilineTextAlignment(.leading)
 					.lineLimit(2)
 				if episode.isCurrent {
-					Image(systemName: "play.fill")
-						.font(.caption2)
-						.foregroundStyle(.secondary)
+					Text(viewModel.str("nowPlaying", "Now playing"))
+						.font(PlayerTheme.caption.weight(.medium))
+						.foregroundStyle(viewModel.accent.text)
 				}
 			}
-			Spacer()
+			Spacer(minLength: 0)
 		}
-		.padding(.vertical, 4)
+		.padding(.horizontal, PlayerTheme.margin)
+		.padding(.vertical, 7)
+		.contentShape(Rectangle())
 	}
 
-	private func episodeTitle(for episode: EpisodeListItemRecord) -> String {
+	private func title(of episode: EpisodeListItemRecord) -> String {
 		if let index = episode.indexNumber {
 			return "\(index). \(episode.title)"
 		}
@@ -82,11 +90,9 @@ struct EpisodeListView: View {
 	@ViewBuilder
 	private func thumbnail(for episode: EpisodeListItemRecord) -> some View {
 		if let imageUrl = episode.imageUrl, let url = URL(string: imageUrl) {
-			RemoteImage(url: url, headers: viewModel.imageHeaders) {
-				Color.gray.opacity(0.3)
-			}
+			RemoteImage(url: url, headers: viewModel.imageHeaders) { PlayerTheme.surface2 }
 		} else {
-			Color.gray.opacity(0.3)
+			PlayerTheme.surface2
 		}
 	}
 }

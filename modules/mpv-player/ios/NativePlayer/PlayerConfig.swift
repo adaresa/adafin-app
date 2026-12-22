@@ -137,7 +137,15 @@ struct SubtitleStyleRecord: Record {
 	@Field var assOverride: String?
 }
 
+/// "#RRGGBB" each, from the app's own theme.
+struct PlayerColorsRecord: Record {
+	@Field var accent: String?
+	@Field var onAccent: String?
+	@Field var accentText: String?
+}
+
 struct UIOptionsRecord: Record {
+	@Field var colors: PlayerColorsRecord?
 	@Field var orientationLock: String = "landscape"  // "landscape" | "none"
 	@Field var allowPip: Bool = true
 	@Field var seekForwardSec: Double = 10

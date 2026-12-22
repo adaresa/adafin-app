@@ -208,12 +208,39 @@ export type NativePlayerStrings = Partial<
     | "searchSubtitles"
     | "searchFailed"
     | "noSubtitlesFound"
-    | "nowPlaying",
+    | "nowPlaying"
+    | "audioAndSubtitles"
+    | "back"
+    | "brightness"
+    | "closePlayer"
+    | "errorTitle"
+    | "hideControls"
+    | "keepWatching"
+    | "more"
+    | "pause"
+    | "pictureInPicture"
+    | "play"
+    | "position"
+    | "previousEpisode"
+    | "showControls"
+    | "skipBack"
+    | "skipForward"
+    | "technicalInfoRow"
+    | "volume",
     string
   >
 >;
 
+/** "#RRGGBB" each: the app's accent, so the native controls hold no copy of it. */
+export type NativePlayerColors = {
+  accent: string;
+  onAccent: string;
+  accentText: string;
+};
+
 export type NativePlayerUIOptions = {
+  /** iPhone only; the other native controls ignore it. */
+  colors?: NativePlayerColors;
   orientationLock?: "landscape" | "none";
   allowPip?: boolean;
   seekForwardSec?: number;

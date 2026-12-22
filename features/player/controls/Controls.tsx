@@ -569,10 +569,12 @@ export const Controls: FC<Props> = ({
       )
     : 0;
 
-  // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
+  // A skip button is in the subtitles' way upright and beside them sideways, where only the next
+  // episode's card reaches them; over the controls there is no room above it.
+  const cardReaches = !wide || (showNextEpisode && !controlsShown);
   const covered = Math.max(
     controlsShown ? textHeight : 0,
-    wide ? 0 : skipCover,
+    cardReaches ? skipCover : 0,
   );
   const subtitleGap = wide
     ? PLAYER_CHROME.SUBTITLE_GAP_WIDE

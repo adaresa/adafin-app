@@ -13,6 +13,16 @@ struct SubtitleLayout {
     var marginY: Double = 22
     var alignmentY: String = "bottom"
 
+    /// `position` lifted so the text stays above the lowest `clearance` of the viewport, but
+    /// never past the middle. The bar under a letterboxed picture counts towards it.
+    func raised(by clearance: CGFloat, canvasHeight: CGFloat, viewportHeight: CGFloat) -> Double {
+        let visible = min(canvasHeight, viewportHeight)
+        guard clearance.isFinite, visible.isFinite, visible > 0 else { return position }
+        let bar = max(0, viewportHeight - canvasHeight) / 2
+        let covered = Double(max(0, clearance - bar) / visible) * 100
+        return min(position, max(50, 100 - covered))
+    }
+
     func fitting(canvas: CGSize, viewport: CGSize, reference: CGSize) -> SubtitleLayout {
         guard [canvas.width, canvas.height, viewport.width, viewport.height,
                reference.width, reference.height].allSatisfy({ $0.isFinite && $0 > 0 }) else { return self }
@@ -40,6 +50,22 @@ struct SubtitleLayout {
             marginY: mappedMarginY,
             alignmentY: alignmentY
         )
+    }
+}
+
+/// Where the controls leave the subtitles.
+struct SubtitlePlace: Equatable {
+    /// Points at the foot of the screen they stay above.
+    var clearance: CGFloat = 0
+    var largestScale = Double.infinity
+
+    /// Two lines at the normal size and some air, as a share of the screen's height.
+    private static let twoLines = 0.175
+
+    /// The largest size whose two lines fit in `room`; never below the normal one.
+    static func largestScale(room: CGFloat, screenHeight: CGFloat) -> Double {
+        guard screenHeight > 0 else { return .infinity }
+        return max(1, Double(room / screenHeight) / twoLines)
     }
 }
 

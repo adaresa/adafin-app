@@ -141,14 +141,14 @@ struct SyncPlayQueueView: View {
 				Text(item.title)
 					.lineLimit(1)
 					.fontWeight(current ? .semibold : .regular)
-					.foregroundStyle(current ? Color.purple : Color.primary)
+					.foregroundStyle(current ? viewModel.accent.text : Color.primary)
 				if let subtitle = item.subtitle, !subtitle.isEmpty {
 					Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
 				}
 			}
 			Spacer(minLength: 0)
 			if current {
-				Image(systemName: "film").foregroundStyle(Color.purple)
+				Image(systemName: "film").foregroundStyle(viewModel.accent.text)
 					.accessibilityLabel(text("now_playing", "Now playing"))
 			}
 		}

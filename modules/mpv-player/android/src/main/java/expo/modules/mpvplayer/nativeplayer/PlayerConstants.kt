@@ -22,6 +22,8 @@ object PlayerConstants {
      * coming in over the bezel lands well inside.
      */
     const val EDGE_DRAG_DEAD_ZONE_DP = 48f
+    /** Shorter sideways drags do nothing. */
+    const val SWIPE_SKIP_MIN_TRAVEL_DP = 60f
     const val PINCH_ZOOM_IN_THRESHOLD = 1.12f
     const val PINCH_ZOOM_OUT_THRESHOLD = 0.88f
     const val HOLD_SPEED_ENGAGE_DELAY_MS = 500L

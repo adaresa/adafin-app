@@ -134,6 +134,7 @@ extension MPVLayerRenderer {
                 sid > 0
             else { return }
             self.commandSync(expectedHandle, ["set", "sub-visibility", "no"])
+            if self.subtitlesHidden { return }
             self.commandSync(expectedHandle, ["set", "sub-visibility", "yes"])
         }
     }
@@ -172,11 +173,16 @@ extension MPVLayerRenderer {
             let zoom = subtitleFill ? fill : fit
             canvas = CGSize(width: w * zoom, height: h * zoom)
         }
-        let layout = subtitleStyle.fitting(canvas: canvas, viewport: subtitleViewport, reference: reference)
+        var style = subtitleStyle
+        style.position = style.raised(
+            by: subtitleClearance, canvasHeight: canvas.height, viewportHeight: subtitleViewport.height
+        )
+        let layout = style.fitting(canvas: canvas, viewport: subtitleViewport, reference: reference)
         setProperty(name: "sub-scale", value: String(layout.scale))
         setProperty(name: "sub-pos", value: String(layout.position))
         setProperty(name: "sub-margin-x", value: String(Int(layout.marginX.rounded())))
         setProperty(name: "sub-margin-y", value: String(Int(layout.marginY.rounded())))
+        // The lift is left out below: a new override reloads the decoder.
         // ASS ignores sub-margin-x/y: override only its style margins, in PlayRes coordinates.
         let metadata = getStringProperty(handle: handle, name: "sub-ass-extradata")
         if metadata != subtitleASSMetadata {
@@ -237,6 +243,22 @@ extension MPVLayerRenderer {
         onQueue { [weak self] in
             self?.subtitleStyle.position = Double(position)
             self?.applySubtitleLayout()
+        }
+    }
+
+    func setSubtitleClearance(_ points: CGFloat) {
+        onQueue { [weak self] in
+            guard let self, self.subtitleClearance != points else { return }
+            self.subtitleClearance = points
+            self.applySubtitleLayout()
+        }
+    }
+
+    func setSubtitlesHidden(_ hidden: Bool) {
+        onQueue { [weak self] in
+            guard let self, self.subtitlesHidden != hidden else { return }
+            self.subtitlesHidden = hidden
+            self.setProperty(name: "sub-visibility", value: hidden ? "no" : "yes")
         }
     }
 
