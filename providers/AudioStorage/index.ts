@@ -1,7 +1,6 @@
 // The look-ahead cache (cache directory) and permanent music downloads (Documents).
 
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { EventEmitter } from "eventemitter3";
 import { Directory, File, Paths } from "expo-file-system";
 import type { EventSubscription } from "expo-modules-core";
 import { Platform } from "react-native";
@@ -13,10 +12,9 @@ import type {
 import { BackgroundDownloader } from "@/modules";
 import { appDirectoryRebaser, safeNamePart } from "@/providers/Downloads/utils";
 import { storage } from "@/utils/mmkv";
+import { audioStorageEvents } from "./events";
 import type {
   AudioStorageIndex,
-  DownloadCompleteEvent,
-  DownloadErrorEvent,
   DownloadOptions,
   KeptSong,
   StoredTrackInfo,
@@ -30,14 +28,7 @@ const DEFAULT_MAX_CACHE_SIZE_BYTES = 500 * 1024 * 1024; // 500MB
 
 let configuredMaxCacheSizeBytes = DEFAULT_MAX_CACHE_SIZE_BYTES;
 
-class AudioStorageEventEmitter extends EventEmitter<{
-  complete: (event: DownloadCompleteEvent) => void;
-  error: (event: DownloadErrorEvent) => void;
-  /** A download began or was called off, or a stored track was deleted or got its details. */
-  change: (event: { itemId: string }) => void;
-}> {}
-
-export const audioStorageEvents = new AudioStorageEventEmitter();
+export { audioStorageEvents };
 
 const activeDownloads = new Map<
   number,

@@ -308,20 +308,20 @@ describe("the storage summary", () => {
 
   test("leaves chapters out where the server has no manhwa", () => {
     expect(storageText(t, storage, false).lines[0]).toBe(
-      'adafin.hub.storage_video {"size":"20.0 GB"}',
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"}',
     );
     expect(storageText(t, storage, true).lines[0]).toBe(
-      'adafin.hub.storage_video {"size":"20.0 GB"} · adafin.hub.storage_chapters {"size":"0 KB"}',
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_chapters\u00a0{"size":"0\u00a0KB"}',
     );
   });
 
   test("names music once there is some, and then only what takes space", () => {
     const music = { ...storage, musicBytes: 98 * 1024 ** 2 };
     expect(storageText(t, music, true).lines[0]).toBe(
-      'adafin.hub.storage_video {"size":"20.0 GB"} · adafin.hub.storage_music {"size":"98 MB"}',
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
     );
     expect(storageText(t, { ...music, videoBytes: 0 }, true).lines[0]).toBe(
-      'adafin.hub.storage_music {"size":"98 MB"}',
+      'adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
     );
   });
 });

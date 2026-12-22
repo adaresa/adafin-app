@@ -322,19 +322,20 @@ export const storageText = (
 ) => {
   const { videoBytes, chapterBytes, musicBytes } = storage;
   const used = formatBytes(storage.usedBytes);
+  // Large text breaks the line between the parts, not inside one.
+  const part = (key: string, bytes: number) =>
+    t(key, { size: formatBytes(bytes) }).replaceAll(" ", "\u00a0");
   const free = formatBytes(storage.freeBytes);
   const chapters = withChapters || chapterBytes > 0;
   const parts = [
     // Someone who only keeps music needs no "Video 0 KB".
     videoBytes > 0 || musicBytes === 0
-      ? t("adafin.hub.storage_video", { size: formatBytes(videoBytes) })
+      ? part("adafin.hub.storage_video", videoBytes)
       : undefined,
     chapters && (chapterBytes > 0 || musicBytes === 0)
-      ? t("adafin.hub.storage_chapters", { size: formatBytes(chapterBytes) })
+      ? part("adafin.hub.storage_chapters", chapterBytes)
       : undefined,
-    musicBytes > 0
-      ? t("adafin.hub.storage_music", { size: formatBytes(musicBytes) })
-      : undefined,
+    musicBytes > 0 ? part("adafin.hub.storage_music", musicBytes) : undefined,
   ].filter((part) => part !== undefined);
   return {
     used,

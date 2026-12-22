@@ -33,6 +33,7 @@ import {
 } from "@/features/manhwa/session/state";
 import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
 import { MusicTile } from "@/features/music/MusicTile";
+import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
@@ -42,7 +43,6 @@ import {
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useAppActive } from "@/hooks/useAppActive";
 import useRouter from "@/hooks/useAppRouter";
-import { keptCoverUri } from "@/providers/AudioStorage/covers";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import {
@@ -122,12 +122,7 @@ export const useDownloadImages = (): Images => {
         : null) ??
       undefined;
     const cover = (title: StoredTitle) =>
-      keptCoverUri(title.titleId) ??
-      getItemImageUrl(api, title.item, "album", {
-        width: COVER_WIDTH,
-        height: COVER_WIDTH,
-      }) ??
-      undefined;
+      musicCover(api, title.item, COVER_WIDTH) ?? undefined;
     return {
       videoWide: (item) =>
         localArtwork(item?.Id) ??

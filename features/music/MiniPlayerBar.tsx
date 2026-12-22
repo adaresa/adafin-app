@@ -36,8 +36,8 @@ import { FLOATING_BAR_MARGIN } from "@/features/shell/floatingTabBarLayout";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { MusicArtwork } from "./MusicArtwork";
+import { musicCover } from "./musicCover";
 import { artistLine } from "./trackList";
 
 const PADDING = 8;
@@ -79,11 +79,7 @@ function Bar() {
   } = useMusicPlayer();
 
   const imageUrl = useMemo(
-    () =>
-      getItemImageUrl(api, currentTrack, "album", {
-        width: MINI_PLAYER_ARTWORK_SIZE,
-        height: MINI_PLAYER_ARTWORK_SIZE,
-      }),
+    () => musicCover(api, currentTrack, MINI_PLAYER_ARTWORK_SIZE),
     [api, currentTrack],
   );
 

@@ -12,6 +12,7 @@ import {
 } from "@/features/music/MusicDetailHero";
 import { MusicPlayActions } from "@/features/music/MusicPlayActions";
 import { MusicTrackItem } from "@/features/music/MusicTrackItem";
+import { musicCover } from "@/features/music/musicCover";
 import {
   albumRows,
   artistLine,
@@ -21,9 +22,7 @@ import { useMusicBottomPadding } from "@/features/music/useMusicBottomPadding";
 import { useMusicHeader } from "@/features/music/useMusicHeader";
 import { useTrackSheets } from "@/features/music/useTrackSheets";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
-import { keptCoverUri } from "@/providers/AudioStorage/covers";
 import { apiAtom } from "@/utils/atoms/api";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { songsOfTitle, songTitles } from "./model";
 import { useKeptSongs } from "./songs";
 
@@ -47,12 +46,7 @@ export function DownloadedAlbumScreen() {
 
   if (!album) return <View style={styles.page} />;
 
-  const uri =
-    keptCoverUri(titleId) ??
-    getItemImageUrl(api, album.item, "album", {
-      width: coverSize,
-      height: coverSize,
-    });
+  const uri = musicCover(api, album.item, coverSize);
 
   return (
     <View style={styles.page}>

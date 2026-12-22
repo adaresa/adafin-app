@@ -2,7 +2,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { safeNamePart } from "@/providers/Downloads/utils";
 import { optionsWithOptionalHeaders } from "@/utils/customHeaders";
-import { audioStorageEvents } from "./index";
+import { audioStorageEvents } from "./events";
 
 const COVER_DIR = "streamyfin-audio-covers";
 
