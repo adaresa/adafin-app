@@ -66,6 +66,8 @@ export const GlobalModal = () => {
 
   return (
     <BottomSheetModal
+      // VoiceOver reads the sheet as one element otherwise, its rows out of reach.
+      accessible={false}
       ref={modalRef}
       enableDynamicSizing={modalOptions.enableDynamicSizing}
       maxDynamicContentSize={maxDynamicContentSize}
