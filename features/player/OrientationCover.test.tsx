@@ -21,10 +21,34 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
   default: () => mockSizes.window,
 }));
-jest.mock("react-native-reanimated", () => ({
-  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
-  FadeOut: { duration: () => undefined },
-}));
+type Fade = { done: (finished: boolean) => void; delay: number };
+
+// The shared double lands every animation at once; the wait is what counts here.
+jest.mock("react-native-reanimated", () => {
+  const { useState } = jest.requireActual("react");
+  const makeValue = () => {
+    let running: ReturnType<typeof setTimeout> | undefined;
+    return {
+      get: () => 1,
+      set: ({ done, delay }: Fade) => {
+        clearTimeout(running);
+        running = setTimeout(() => done(true), delay);
+      },
+    };
+  };
+  return {
+    ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+    useSharedValue: () => useState(makeValue)[0],
+    withTiming: (_to: number, _config: object, done: Fade["done"]) => ({
+      done,
+    }),
+    withDelay: (delay: number, fade: object, reduceMotion: string) => ({
+      ...fade,
+      // Reduce Motion skips a delay that does not ask to be kept.
+      delay: reduceMotion === "never" ? delay : 0,
+    }),
+  };
+});
 jest.mock("expo-device", () => ({ modelId: "iPhone18,1" }));
 jest.mock("@/packages/expo-screen-orientation", () => ({
   Orientation: {},
