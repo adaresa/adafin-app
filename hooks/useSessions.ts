@@ -46,11 +46,11 @@ export const useSessions = ({
 export const useAllSessions = ({
   refetchInterval = 5 * 1000,
   activeWithinSeconds = 360,
-}: useSessionsProps) => {
+}: Partial<useSessionsProps> = {}) => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["allSessions"],
     queryFn: async () => {
       if (!api || !user?.Policy?.IsAdministrator) {
@@ -65,5 +65,5 @@ export const useAllSessions = ({
     refetchInterval: refetchInterval,
   });
 
-  return { sessions: data, isLoading };
+  return { sessions: data, isLoading, isError };
 };
