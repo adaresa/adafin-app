@@ -8,14 +8,15 @@ import { useSettings } from "@/utils/atoms/settings";
 
 export default function Layout() {
   const { settings } = useSettings();
-  const { lockOrientation, unlockOrientation } = useOrientation();
+  const { lockOrientation, restoreOrientation } = useOrientation();
 
   useEffect(() => {
-    if (settings?.defaultVideoOrientation) {
+    if (settings?.defaultVideoOrientation !== undefined) {
       lockOrientation(settings.defaultVideoOrientation);
     }
 
-    // iOS resets the lock in the background.
+    // iOS resets the lock in the background. Not for a video that follows the
+    // phone: that would undo a turn made with the player's own button.
     const subscription = AppState.addEventListener("change", (nextAppState) => {
       if (nextAppState === "active" && settings?.defaultVideoOrientation) {
         lockOrientation(settings.defaultVideoOrientation);
@@ -24,9 +25,9 @@ export default function Layout() {
 
     return () => {
       subscription.remove();
-      unlockOrientation();
+      restoreOrientation();
     };
-  }, [settings?.defaultVideoOrientation, lockOrientation, unlockOrientation]);
+  }, [settings?.defaultVideoOrientation, lockOrientation, restoreOrientation]);
 
   return (
     <>

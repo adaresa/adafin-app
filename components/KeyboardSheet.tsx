@@ -14,9 +14,6 @@ import { SheetHeader } from "@/design/components/SheetHeader";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 
-const isAndroid = Platform.OS === "android";
-const FULL_HEIGHT = ["100%"];
-
 interface KeyboardSheetProps {
   sheetRef: RefObject<BottomSheetModal | null>;
   title: string;
@@ -24,15 +21,12 @@ interface KeyboardSheetProps {
   onClose: () => void;
   onChange?: (index: number) => void;
   onDismiss?: () => void;
-  /** Without a field to type in, the sheet is as tall as its content on Android too. */
-  typing?: boolean;
   children: ReactNode;
 }
 
 /**
  * The sheets of signing in and of its codes: a serif title, a close button
- * and the content's own height. On Android a sheet that is typed in is full
- * height, where the keyboard resizes it.
+ * and the content's own height, lifted over the keyboard.
  */
 export const KeyboardSheet: React.FC<KeyboardSheetProps> = ({
   sheetRef,
@@ -41,11 +35,9 @@ export const KeyboardSheet: React.FC<KeyboardSheetProps> = ({
   onClose,
   onChange,
   onDismiss,
-  typing = true,
   children,
 }) => {
   const insets = useSafeAreaInsets();
-  const fullHeight = isAndroid && typing;
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -65,14 +57,14 @@ export const KeyboardSheet: React.FC<KeyboardSheetProps> = ({
       accessible={Platform.OS === "ios" ? false : undefined}
       onDismiss={onDismiss}
       onChange={onChange}
-      enableDynamicSizing={!fullHeight}
-      snapPoints={fullHeight ? FULL_HEIGHT : undefined}
+      enableDynamicSizing
       handleIndicatorStyle={styles.handle}
       backgroundStyle={styles.sheet}
       backdropComponent={renderBackdrop}
-      keyboardBehavior={fullHeight ? "fillParent" : "interactive"}
+      // Android draws edge to edge, so the keyboard covers the sheet there too
+      // and gorhom's default input mode lifts it, as on an iPhone.
+      keyboardBehavior='interactive'
       keyboardBlurBehavior='restore'
-      android_keyboardInputMode='adjustResize'
       // At its tallest it ends below the clock, so its round top shows.
       topInset={insets.top}
     >

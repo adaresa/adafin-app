@@ -2,7 +2,7 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getItemProgressPercentage } from "@/components/common/ProgressBar";
 import { MAX_CARD_IMAGE_WIDTH_PX } from "@/constants/Images";
-import { radii } from "@/design/space";
+import { layout, radii } from "@/design/space";
 import { type as typeScale } from "@/design/type";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
@@ -65,7 +65,7 @@ export const CARD_LAYOUTS: Record<
     cardWidth: 118,
     aspectRatio: 10 / 15,
     cornerRadius: radii.image,
-    spacing: 10,
+    spacing: layout.cardGap,
     contentInset: 16,
     // Its text sits under the artwork.
     frostFraction: 0,

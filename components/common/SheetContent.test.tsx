@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { I18nManager, StyleSheet } from "react-native";
-import { SheetScrollView, SheetView } from "./SheetContent";
+import { SheetMarginContext, SheetScrollView, SheetView } from "./SheetContent";
 
 jest.mock("@gorhom/bottom-sheet", () => {
   const { ScrollView, View } = jest.requireActual("react-native");
@@ -44,6 +44,19 @@ describe("sheet content", () => {
       paddingRight: 44,
       paddingBottom: 37,
     });
+  });
+
+  test("a sheet in the middle only makes up what its margin leaves of the inset", async () => {
+    mockInsets = { top: 0, right: 0, bottom: 0, left: 48 };
+    await render(
+      <SheetMarginContext value={20}>
+        <SheetView testID='sheet'>{null}</SheetView>
+      </SheetMarginContext>,
+    );
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("sheet").props.style),
+    ).toMatchObject({ paddingLeft: 28, paddingRight: 16 });
   });
 
   test("gives each side its own inset", async () => {

@@ -1,6 +1,8 @@
+import * as Device from "expo-device";
 import type { OrientationChangeEvent } from "expo-screen-orientation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Dimensions, Platform } from "react-native";
+import { TABLET_MIN_SHORT_SIDE } from "@/constants/Values";
 import {
   addOrientationChangeListener,
   getOrientationAsync,
@@ -39,6 +41,28 @@ const orientationToOrientationLock = (
     default:
       return OrientationLock.PORTRAIT_UP;
   }
+};
+
+// An iPad runs the iPhone app at a phone's size, so only its model tells.
+const isTablet = (): boolean => {
+  if (Device.modelId?.startsWith("iPad")) return true;
+  const { width, height } = Dimensions.get("screen");
+  return Math.min(width, height) >= TABLET_MIN_SHORT_SIDE;
+};
+
+/** Outside the video player: a phone stays upright, a tablet turns. */
+const applyAppOrientation = async () => {
+  if (Platform.isTV) return;
+  if (isTablet()) await unlockAsync();
+  else await lockAsync(OrientationLock.PORTRAIT_UP);
+};
+
+/** For the root layout: holds the app's orientation from the first render. */
+export const useAppOrientation = () => {
+  // A layout effect, so a player opened by the launch link locks after it, not before.
+  useLayoutEffect(() => {
+    void applyAppOrientation();
+  }, []);
 };
 
 export const useOrientation = () => {
@@ -82,15 +106,13 @@ export const useOrientation = () => {
     [],
   );
 
-  const unlockOrientation = useCallback(async () => {
-    if (Platform.isTV) return;
-    await unlockAsync();
-  }, []);
+  /** Back from the player to the app's own orientation. */
+  const restoreOrientation = useCallback(applyAppOrientation, []);
 
   return {
     orientation,
     setOrientation,
     lockOrientation,
-    unlockOrientation,
+    restoreOrientation,
   };
 };

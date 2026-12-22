@@ -186,6 +186,8 @@ export const Login: React.FC = () => {
   // The protection picker is the global PendingAccountSaveModal: this screen
   // unmounts on login, so it can't host it.
   const [saveAccount, setSaveAccount] = useState(false);
+  // A password login whose account is still to be saved.
+  const savingLoginRef = useRef(false);
 
   useEffect(() => {
     if (quickConnectStatus === "expired" || quickConnectStatus === "disabled") {
@@ -195,7 +197,10 @@ export const Login: React.FC = () => {
 
   useEffect(() => {
     if (user) {
-      if (quickConnectActive && saveAccount) {
+      // As the user signs in: `login` settles only after more requests, and by
+      // then Home has opened its welcome sheet under this one.
+      if (savingLoginRef.current || (quickConnectActive && saveAccount)) {
+        savingLoginRef.current = false;
         setPendingAccountSave({ serverName });
       }
       setQuickConnectActive(false);
@@ -248,8 +253,11 @@ export const Login: React.FC = () => {
 
     if (!credentials.username.trim()) return;
 
+    savingLoginRef.current = saveAccount;
     const ok = await performLogin(credentials.username, credentials.password);
-    if (ok && saveAccount) {
+    const stillToSave = savingLoginRef.current;
+    savingLoginRef.current = false;
+    if (ok && stillToSave) {
       setPendingAccountSave({ serverName });
     }
   };

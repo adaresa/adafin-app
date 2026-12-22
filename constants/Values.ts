@@ -12,9 +12,14 @@ export const SHEET_PADDING = 16;
 export const SHEET_PADDING_TOP = 8;
 export const SHEET_RADIUS = 28;
 export const SHEET_HANDLE_WIDTH = 36;
+/** On a wider window the global sheet stops here and sits in the middle. */
+export const SHEET_MAX_WIDTH = 640;
 
 // So the check mark of a single-choice filter is seen before its sheet closes.
 export const FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS = 250;
+
+/** Android's own line between a phone and a tablet, in dp. */
+export const TABLET_MIN_SHORT_SIDE = 600;
 
 /** As TMDB's artwork is cut. */
 export const POSTER_ASPECT_RATIO = 10 / 15;

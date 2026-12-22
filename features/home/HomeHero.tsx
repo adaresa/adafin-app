@@ -19,6 +19,7 @@ import {
 import Animated, {
   runOnJS,
   runOnUI,
+  type SharedValue,
   scrollTo as scrollOnUI,
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -40,13 +41,18 @@ import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
-import { TabRootHeader } from "@/features/shell/TabRootHeader";
+import { FadingHeader, TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
-import { heroRestJump, useHeroAutoAdvance } from "./useHeroAutoAdvance";
+import { heroRest, useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
+
+/** How often a list that may have stopped between two pages is looked at. */
+const SETTLE_CHECK_MS = 250;
+/** A list that hasn't moved for this long stands still, on a slow phone too. */
+const STILL_MS = 250;
 
 // Cast and SyncPlay (while it is on) left of the account disc.
 function HomeActions() {
@@ -144,6 +150,8 @@ export interface HomeHeroProps {
   onAction: (action: HomeAction) => void;
   /** The tab's header over the artwork; Home's by default. */
   header?: ReactNode;
+  /** How far the page has scrolled: the header fades out before it meets the clock. */
+  scrollY: SharedValue<number>;
 }
 
 export const HomeHero = memo(function HomeHero({
@@ -151,6 +159,7 @@ export const HomeHero = memo(function HomeHero({
   favoriteSeriesIds,
   onAction,
   header,
+  scrollY,
 }: HomeHeroProps) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -243,16 +252,41 @@ export const HomeHero = memo(function HomeHero({
   const dragging = useSharedValue(false);
   const sliding = useSharedValue(false);
   const loopedNow = useSharedValue(false);
+  const movedAt = useSharedValue(0);
   const count = pages.length;
+
+  // Android says a slide has ended when a new one replaces it, and on a slow
+  // phone while it still runs; a touch that only catches a slide stops it
+  // without a word. So a list between two pages is moved on only once it has
+  // stood still for a while: any sooner would pull a swipe back.
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropSettle = useCallback(() => {
+    if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+    settleTimer.current = null;
+  }, []);
+  useEffect(() => dropSettle, [dropSettle]);
+  const standsStillRef = useRef<() => void>(() => {});
+  const settleSoon = useCallback(() => {
+    dropSettle();
+    settleTimer.current = setTimeout(
+      () => standsStillRef.current(),
+      SETTLE_CHECK_MS,
+    );
+  }, [dropSettle]);
 
   /** Takes a list resting on a copy on to the page it shows; where it rests. */
   const restOffCopy = (x: number): number => {
     "worklet";
-    const jump = heroRestJump(x, windowWidth, count, loopedNow.value);
-    if (jump === null) return x;
-    scrollOnUI(listRef, jump, 0, false);
-    offset.value = jump;
-    return jump;
+    const todo = heroRest(x, windowWidth, count, loopedNow.value);
+    if (todo === null) return x;
+    if (todo.slide !== null) {
+      runOnJS(settleSoon)();
+      return x;
+    }
+    if (todo.jump === null) return x;
+    scrollOnUI(listRef, todo.jump, 0, false);
+    offset.value = todo.jump;
+    return todo.jump;
   };
 
   const settledRef = useRef<(x: number, move: number) => void>(() => {});
@@ -268,6 +302,28 @@ export const HomeHero = memo(function HomeHero({
       if (dragging.value || sliding.value) return;
       runOnJS(settled)(restOffCopy(offset.value), seen);
     })(move);
+
+  standsStillRef.current = () =>
+    runOnUI(() => {
+      "worklet";
+      // A drag's end looks again. Not scrolled yet: `offset` doesn't know
+      // where the list starts.
+      if (dragging.value || movedAt.value === 0) return;
+      if (Date.now() - movedAt.value < STILL_MS) {
+        runOnJS(settleSoon)();
+        return;
+      }
+      const todo = heroRest(offset.value, windowWidth, count, loopedNow.value);
+      if (todo === null) return;
+      sliding.value = false;
+      const { jump, slide } = todo;
+      if (jump !== null) {
+        scrollOnUI(listRef, jump, 0, false);
+        offset.value = jump;
+      }
+      if (slide !== null) scrollOnUI(listRef, slide, 0, true);
+      runOnJS(settled)(slide ?? offset.value, moves.value);
+    })();
 
   const { index, handlers, scroll, select, looped, listKey } =
     useHeroAutoAdvance({
@@ -302,6 +358,7 @@ export const HomeHero = memo(function HomeHero({
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       offset.value = event.contentOffset.x;
+      movedAt.value = Date.now();
       if (windowWidth <= 0) return;
       const slot = event.contentOffset.x / windowWidth;
       position.value = looped ? slot - 1 : slot;
@@ -331,8 +388,10 @@ export const HomeHero = memo(function HomeHero({
   // A new set of pages starts at the first one, and its new list sends no
   // scroll event to say so.
   useEffect(() => {
-    if (listKey) position.value = 0;
-  }, [listKey, position]);
+    if (!listKey) return;
+    position.value = 0;
+    movedAt.value = 0;
+  }, [listKey, position, movedAt]);
 
   return (
     // The pages are the backdrop of one glass scene, and the header and the
@@ -347,7 +406,18 @@ export const HomeHero = memo(function HomeHero({
           // first page.
           key={listKey}
           data={slots}
-          {...handlers}
+          onTouchStart={() => {
+            dropSettle();
+            handlers.onTouchStart();
+          }}
+          onTouchEnd={() => {
+            settleSoon();
+            handlers.onTouchEnd();
+          }}
+          onTouchCancel={() => {
+            settleSoon();
+            handlers.onTouchCancel();
+          }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           keyExtractor={(slot) => slot.key}
@@ -373,7 +443,9 @@ export const HomeHero = memo(function HomeHero({
       }
     >
       <View style={styles.header} pointerEvents='box-none'>
-        {header ?? <HomeHeader overArtwork />}
+        <FadingHeader scrollY={scrollY}>
+          {header ?? <HomeHeader overArtwork />}
+        </FadingHeader>
       </View>
       {paged ? (
         <FeaturedHeroDots

@@ -288,8 +288,8 @@
         "pinch_to_zoom_description": "Pinch out to fill the screen, pinch in to fit",
         "double_tap_to_seek": "Double tap to seek",
         "double_tap_to_seek_description": "Double tap the left or right side of the video",
-        "hide_volume_slider": "Hide volume slider",
-        "hide_brightness_slider": "Hide brightness slider"
+        "volume_slider": "Volume slider",
+        "brightness_slider": "Brightness slider"
       },
       "audio": {
         "audio_title": "Audio",
@@ -401,7 +401,7 @@
         "show_large_home_carousel": "Show large home carousel (beta)",
         "hide_libraries": "Hide libraries",
         "select_libraries_you_want_to_hide": "Hidden libraries don't show in Watch or on Home.",
-        "disable_haptic_feedback": "Disable haptic feedback",
+        "haptic_feedback": "Haptic feedback",
         "resume_dialog": "Ask to resume or start over",
         "confirm_before_stopping_playback": "Confirm before stopping playback",
         "default_quality": "Default quality",
@@ -535,8 +535,14 @@
         "export_logs": "Export logs",
         "newest_first": "Newest first",
         "oldest_first": "Oldest first",
-        "click_for_more_info": "Click for more info",
+        "click_for_more_info": "Tap for more info",
         "level": "Level",
+        "levels": {
+          "info": "Info",
+          "warn": "Warnings",
+          "error": "Errors",
+          "debug": "Debug"
+        },
         "no_logs_available": "No logs available",
         "delete_all_logs": "Delete all logs",
         "copy": "Copy",
@@ -662,6 +668,7 @@
     "sessions": {
       "title": "Sessions",
       "no_active_sessions": "No active sessions",
+      "sent_to": "Sent to {{device}}",
       "no_other_devices": "No other devices are connected to this server right now.",
       "no_active_sessions_hint": "What others are watching on this server shows here.",
       "now_playing": "Now playing:",
@@ -864,14 +871,15 @@
     "tomorrow": "Tomorrow"
   },
   "favorites": {
-    "series": "Series",
+    "series": "Shows",
     "movies": "Movies",
     "episodes": "Episodes",
     "videos": "Videos",
-    "boxsets": "Box sets",
+    "boxsets": "Collections",
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
-    "noData": "Items you mark as favorites show up here."
+    "noData": "Items you mark as favorites show up here.",
+    "noDataHint": "Tap the heart on a movie or show to keep it here."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",

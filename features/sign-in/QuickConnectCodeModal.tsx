@@ -99,7 +99,6 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
       }
       onClose={onClose}
       onChange={handleSheetChanges}
-      typing={false}
     >
       {showCode ? (
         <PressableScale
