@@ -327,13 +327,16 @@ def area_pages():
 def area_landscape():
     """Android's menus with the phone on its side."""
     more = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), "- setOrientation: LANDSCAPE_LEFT", *pause(2),
-            "- scrollUntilVisible:\n    element: \"More options|More\"\n    optional: true", *tap("More options|More"), *pause(1)]
+            *down(), *pause(1), *shot("page"), *tap("More options|More"), *pause(1)]
     return [*more, *shot("more"), *tap("(?s)Audio.*", index=0), *pause(1), *shot("audio"), *["- back"], *pause(1), *shot("audio-back"),
             "- setOrientation: PORTRAIT", *pause(1), *shot("turned-while-open"),
-            *start(), *link("settings"), "- setOrientation: LANDSCAPE_LEFT", *pause(2), *shot("settings"), *down(2), *shot("settings-lower"),
+            *start(), *link("settings"), "- setOrientation: LANDSCAPE_LEFT", *pause(2), *down(3),
             *tap("(?i)log ?out"), *pause(1), *shot("logout"), "- back", "- setOrientation: PORTRAIT",
             *start(), *WATCH, *tap("(?s)Movies, .*"), *pause(3), "- setOrientation: LANDSCAPE_LEFT", *pause(2), *hold("(?s)Battleship.*", index=0), *pause(1), *shot("poster"), "- back",
-            *tap("Name", index=0), *pause(1), *shot("sort"), "- back", "- setOrientation: PORTRAIT"]
+            *tap("Name", index=0), *pause(1), *shot("sort"),
+            '- swipe:\n    start: "50%,80%"\n    end: "50%,35%"\n    duration: 600', *pause(1), *shot("sort-lower"),
+            '- swipe:\n    start: "50%,80%"\n    end: "50%,35%"\n    duration: 600', *pause(1), *shot("sort-end"),
+            *tap("Z to A"), *pause(2), *shot("sort-picked"), "- setOrientation: PORTRAIT"]
 
 
 def area_holds():

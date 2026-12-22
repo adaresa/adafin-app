@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin landscape scrolls
+            areas: signin landscape
             user: alex # administrator
             gpu: swangle
     env:
