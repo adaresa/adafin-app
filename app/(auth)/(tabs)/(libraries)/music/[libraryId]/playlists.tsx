@@ -1,5 +1,5 @@
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,6 +73,8 @@ export default function PlaylistsScreen() {
     },
     initialPageParam: 0,
     enabled: isReady,
+    // Sorted anew, the list stands until the new order is in.
+    placeholderData: keepPreviousData,
   });
 
   const playlists = useMemo(() => {

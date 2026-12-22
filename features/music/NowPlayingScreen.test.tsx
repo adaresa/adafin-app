@@ -155,6 +155,59 @@ test("the times follow the finger, and the song moves when it lets go", async ()
   expect(mockPlayer.seek).toHaveBeenCalledWith(100);
 });
 
+const times = (text: RegExp) =>
+  screen.queryAllByText(text, { includeHiddenElements: true }).length;
+const at = async (change: Record<string, unknown>) => {
+  mockPlayer = player(change);
+  await screen.rerender(
+    <Provider>
+      <NowPlayingScreen />
+    </Provider>,
+  );
+};
+const letGoAt = (seconds: number) =>
+  act(async () => {
+    mockSlider.onSlidingStart(1);
+    mockSlider.onSlidingComplete(seconds);
+  });
+
+test("the line stays where it was let go until the song is there", async () => {
+  await show();
+  await letGoAt(100);
+  expect(times(/^1:40$/)).toBe(1);
+
+  // Casting, the old position comes in a few more times first.
+  await at({ progress: 3 });
+  expect(times(/^1:40$/)).toBe(1);
+
+  await at({ progress: 101 });
+  expect(times(/^1:41$/)).toBe(1);
+  await at({ progress: 110 });
+  expect(times(/^1:50$/)).toBe(1);
+});
+
+test("a seek that never lands gives the line back to the song", async () => {
+  jest.useFakeTimers();
+  try {
+    await show();
+    await letGoAt(100);
+    await act(async () => {
+      jest.advanceTimersByTime(8000);
+    });
+    expect(times(/^1:40$/)).toBe(0);
+    expect(times(/^0:01$/)).toBe(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("the next song does not keep the last one's place", async () => {
+  await show();
+  await letGoAt(100);
+  await at({ currentTrack: songs[1], queueIndex: 1, progress: 0 });
+  expect(times(/^0:00$/)).toBe(1);
+});
+
 test("the queue opens in the cover's place and keeps the controls", async () => {
   await show();
   await fireEvent.press(button("music.queue_with_count"));

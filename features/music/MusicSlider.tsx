@@ -12,8 +12,9 @@ export interface MusicSliderProps {
   value: SharedValue<number>;
   minimum: SharedValue<number>;
   maximum: SharedValue<number>;
-  /** Where the finger is, and undefined once it lets go. */
-  onScrub?: (value: number | undefined) => void;
+  /** Where the finger is, while it is down. */
+  onScrub?: (value: number) => void;
+  /** Where it let go. */
   onChange: (value: number) => void;
   accessibilityLabel: string;
   /** What a screen reader says of where it stands. */
@@ -66,7 +67,6 @@ export function MusicSlider({
         }}
         onSlidingComplete={(next) => {
           scrubbing.current = false;
-          onScrub?.(undefined);
           onChange(next);
         }}
         renderBubble={() => null}

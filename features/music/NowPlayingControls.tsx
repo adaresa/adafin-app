@@ -27,34 +27,56 @@ const RESTART_AFTER_SECONDS = 3;
 const REPEAT_ORDER: readonly RepeatMode[] = ["off", "all", "one"];
 const AIRPLAY_SIZE = 44;
 
+/** A seek is done once the player says it is this near. */
+const SEEK_ARRIVED_SECONDS = 2;
+const SEEK_GIVE_UP_MS = 8000;
+
 const clock = (seconds: number) => formatDuration(seconds * TICKS_PER_SECOND);
 
 /** Where the song is, with the time gone and the time left. */
 export function SongProgress() {
   const { t } = useTranslation();
-  const { progress, duration, seek } = useMusicPlayer();
+  const { currentTrack, progress, duration, seek } = useMusicPlayer();
   const position = useSharedValue(progress);
   const start = useSharedValue(0);
   const end = useSharedValue(duration > 0 ? duration : 1);
-  // Under a finger the line and the times follow it, not the song.
-  const [scrub, setScrub] = useState<number>();
+  // Under a finger the line and the times follow it, not the song. Let go,
+  // they stay there until the player is there too: a cast takes seconds.
+  const [held, setHeld] = useState<{ at: number; released: boolean }>();
+  const trackId = currentTrack?.Id;
 
+  useEffect(() => setHeld(undefined), [trackId]);
   useEffect(() => {
-    if (scrub === undefined) position.value = progress;
-  }, [progress, scrub, position]);
+    if (!held?.released) return;
+    if (Math.abs(progress - held.at) <= SEEK_ARRIVED_SECONDS) {
+      setHeld(undefined);
+    }
+  }, [progress, held]);
+  useEffect(() => {
+    if (!held?.released) return;
+    // The seek failed: back to where the song is.
+    const timer = setTimeout(() => setHeld(undefined), SEEK_GIVE_UP_MS);
+    return () => clearTimeout(timer);
+  }, [held]);
+  useEffect(() => {
+    position.value = held?.at ?? progress;
+  }, [progress, held, position]);
   useEffect(() => {
     end.value = duration > 0 ? duration : 1;
   }, [duration, end]);
 
-  const at = scrub ?? progress;
+  const at = held?.at ?? progress;
   return (
     <View>
       <MusicSlider
         value={position}
         minimum={start}
         maximum={end}
-        onScrub={setScrub}
-        onChange={seek}
+        onScrub={(value) => setHeld({ at: value, released: false })}
+        onChange={(value) => {
+          setHeld({ at: value, released: true });
+          seek(value);
+        }}
         accessibilityLabel={t("music.position")}
         accessibilityText={t("music.position_value", {
           position: clock(progress),

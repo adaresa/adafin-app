@@ -130,6 +130,8 @@ export function useMusicHeader(
   useLayoutEffect(() => {
     const scroll = { y, titleTop, titleBottom, barHeight };
     navigation.setOptions({
+      // For the back button of the page opened from this one.
+      title: title ?? "",
       headerTransparent: true,
       headerShadowVisible: false,
       headerStyle: { backgroundColor: "transparent" },

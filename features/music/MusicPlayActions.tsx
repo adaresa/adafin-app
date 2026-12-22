@@ -14,6 +14,7 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
+import { useTracksStorage } from "./useTrackStorage";
 
 /** Play and Shuffle for a list of songs, and Download when `isDownloaded` (stable) is given. */
 export function MusicPlayActions({
@@ -72,12 +73,14 @@ function DownloadAll({
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const [busy, setBusy] = useState(false);
-  const complete = tracks.every((track) => isDownloaded(track.Id));
+  const [starting, setStarting] = useState(false);
+  const storage = useTracksStorage(tracks, isDownloaded);
+  const complete = storage === "downloaded";
+  const busy = starting || storage === "downloading";
 
   const download = useCallback(async () => {
     if (!api || !user?.Id) return;
-    setBusy(true);
+    setStarting(true);
     try {
       for (const track of tracks) {
         if (!track.Id || isDownloaded(track.Id)) continue;
@@ -93,7 +96,7 @@ function DownloadAll({
     } catch {
       // The songs that did start show it in their rows.
     }
-    setBusy(false);
+    setStarting(false);
   }, [tracks, api, user?.Id, isDownloaded]);
 
   return (

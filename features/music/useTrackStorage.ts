@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { useEffect, useReducer, useState } from "react";
 import {
   audioStorageEvents,
   isPermanentDownloading,
@@ -39,4 +40,38 @@ export const useTrackStorage = (trackId: string | undefined): TrackStorage => {
   }, [trackId]);
 
   return status;
+};
+
+/** Whether every one of these is on the phone (`isStored`, stable), or some still download to be kept. */
+export const useTracksStorage = (
+  tracks: readonly BaseItemDto[],
+  isStored: (itemId: string | undefined) => boolean,
+): TrackStorage => {
+  const [, readAgain] = useReducer((count: number) => count + 1, 0);
+
+  useEffect(() => {
+    const ids = new Set(tracks.map((track) => track.Id));
+    let on = true;
+    const follow = (event: { itemId: string }) => {
+      if (!ids.has(event.itemId)) return;
+      // Told before a finished or failed download is off the list.
+      queueMicrotask(() => {
+        if (on) readAgain();
+      });
+    };
+    audioStorageEvents.on("change", follow);
+    audioStorageEvents.on("complete", follow);
+    audioStorageEvents.on("error", follow);
+    return () => {
+      on = false;
+      audioStorageEvents.off("change", follow);
+      audioStorageEvents.off("complete", follow);
+      audioStorageEvents.off("error", follow);
+    };
+  }, [tracks]);
+
+  if (tracks.every((track) => isStored(track.Id))) return "downloaded";
+  return tracks.some((track) => isPermanentDownloading(track.Id))
+    ? "downloading"
+    : "none";
 };
