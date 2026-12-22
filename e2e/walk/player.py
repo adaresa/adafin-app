@@ -61,7 +61,8 @@ def find(label):
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
                 if x2 > x1 and y2 > y1:
                     return x1, y1, x2, y2
-    print("missing", label, flush=True)
+    said = {node.get("content-desc") or node.get("text") for node in nodes()}
+    print("missing", label, "among", sorted(word for word in said if word)[:25], flush=True)
     return None
 
 
@@ -76,8 +77,8 @@ def tap(label, wait=1.2):
 def play(item, seconds, subtitles="", wait=7):
     sh(f"am force-stop {APP}")
     time.sleep(1)
-    sh(f"am start -a android.intent.action.VIEW -d 'adafin://player/direct-player?itemId={item}\\&audioIndex=\\&subtitleIndex={subtitles}"
-       f"\\&mediaSourceId=\\&bitrateValue=\\&offline=false\\&playbackPosition={seconds * 10_000_000}' {APP}")
+    sh(f"am start -a android.intent.action.VIEW -d 'adafin://player/direct-player?itemId={item}&audioIndex=&subtitleIndex={subtitles}"
+       f"&mediaSourceId=&bitrateValue=&offline=false&playbackPosition={seconds * 10_000_000}' {APP}")
     time.sleep(wait)
 
 
@@ -231,8 +232,10 @@ def large():
     sh("wm density reset; settings put system font_scale 1.0")
 
 
-for part in (lambda: film("port", False), lambda: film("land", True), episode, gestures, buffering, error, large):
+PARTS = {"port": lambda: film("port", False), "land": lambda: film("land", True), "episode": episode,
+         "gestures": gestures, "buffering": buffering, "error": error, "large": large}
+for name in sys.argv[2:]:
     try:
-        part()
+        PARTS[name]()
     except Exception as problem:  # noqa: BLE001 - one broken part must not hide the rest
         print("failed:", repr(problem), flush=True)

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -24,10 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: player
-            areas: signin
-            user: alex # administrator
-            gpu: swangle
+          - { part: film, areas: signin, states: port land, user: alex, gpu: swangle }
+          - { part: episode, areas: signin, states: episode, user: alex, gpu: swangle }
+          - { part: rest, areas: signin, states: gestures buffering error large, user: alex, gpu: swangle }
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
@@ -96,19 +95,12 @@ jobs:
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
-          python3 e2e/walk/player.py walk-out || true
+          python3 e2e/walk/player.py walk-out ${{ matrix.states }} || true
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
         if: always()
         run: tail -60 emulator.log; free -m; sudo dmesg | grep -iE "oom|killed|segfault" | tail
-      - name: Make them small
+      - name: Keep the screenshots on this branch
         if: always()
-        run: |
-          mkdir -p shots && cp walk-out/*.txt shots/ || true
-          find walk-out -maxdepth 3 -name '*.png' | while read -r f; do ffmpeg -nostdin -loglevel error -y -i "$f" -q:v 3 "shots/$(basename "$f" .png).jpg"; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: player-shots
-          path: shots
+        run: bash e2e/walk/keep.sh walk-out "${{ matrix.part }}"
