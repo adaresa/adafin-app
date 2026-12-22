@@ -190,6 +190,7 @@ export function HomeScreen() {
             <HeroSkeleton />
           ) : hero.length > 0 ? (
             <HomeHero
+              scrollY={scrollY}
               pages={hero}
               favoriteSeriesIds={home.favoriteSeriesIds}
               onAction={actions.run}

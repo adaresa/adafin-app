@@ -8,6 +8,7 @@ import { tide, topScrim, withAlpha } from "../colors";
 import { duration } from "../motion";
 import { layout } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
+import { useTap } from "../useTap";
 import { Button } from "./Button";
 import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
@@ -93,17 +94,19 @@ export function FeaturedHero({
   const insets = useSafeAreaInsets();
   const topInset = safeAreaTop ? insets.top : 0;
   const reduceMotion = useReduceMotion();
+  const { area, tap } = useTap();
   // A manhwa cover waits for its slot of the bridge's request budget.
   const { source } = useAdmittedSource(image);
   return (
     // A glass scene with the artwork as its backdrop: the round glass
     // buttons blur the art on Android too.
     <GlassScene
+      {...area}
       style={[styles.hero, { height: height + topInset }]}
       backdrop={
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onPress}
+          onPress={onPress && tap(onPress)}
           disabled={!onPress}
           accessibilityRole={onPress ? "button" : undefined}
           accessibilityLabel={`${eyebrow}, ${title}, ${meta}`}
@@ -157,7 +160,7 @@ export function FeaturedHero({
           <Button
             label={action.label}
             icon={action.icon}
-            onPress={action.onPress}
+            onPress={action.onPress && tap(action.onPress)}
             style={styles.primary}
           />
           {secondaryAction ? (
