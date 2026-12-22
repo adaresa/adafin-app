@@ -1,20 +1,20 @@
 == playing in the app
 package=com.android.server.telecom
 package=com.kvaus.adafin
-state=PlaybackState {state=PLAYING(3), position=318, buffered position=200724, speed=1.0, updated=505998, actions=262067, custom actions=[], active item id=1, error=null}
+state=PlaybackState {state=PLAYING(3), position=1578, buffered position=216000, speed=1.0, updated=619053, actions=262067, custom actions=[], active item id=1, error=null}
 metadata: size=13, description=Aurora, Halden Wave, Northern Lights
 == after Next in the notification
 package=com.android.server.telecom
 package=com.kvaus.adafin
-state=PlaybackState {state=PLAYING(3), position=0, buffered position=215144, speed=1.0, updated=522649, actions=262067, custom actions=[], active item id=2, error=null}
+state=PlaybackState {state=PLAYING(3), position=0, buffered position=215666, speed=1.0, updated=637241, actions=262067, custom actions=[], active item id=2, error=null}
 metadata: size=13, description=Snowblind, Halden Wave, Northern Lights
 == 25 s after the screen went off
 package=com.android.server.telecom
 package=com.kvaus.adafin
-state=PlaybackState {state=PLAYING(3), position=28727, buffered position=239000, speed=1.0, updated=551733, actions=262067, custom actions=[], active item id=2, error=null}
+state=PlaybackState {state=PLAYING(3), position=28639, buffered position=239000, speed=1.0, updated=666181, actions=262067, custom actions=[], active item id=2, error=null}
 metadata: size=13, description=Snowblind, Halden Wave, Northern Lights
 == after Pause on the lock screen
 package=com.android.server.telecom
 package=com.kvaus.adafin
-state=PlaybackState {state=PLAYING(3), position=91861, buffered position=239000, speed=1.0, updated=614966, actions=262067, custom actions=[], active item id=2, error=null}
+state=PlaybackState {state=PAUSED(2), position=40572, buffered position=239000, speed=0.0, updated=677978, actions=262069, custom actions=[], active item id=2, error=null}
 metadata: size=13, description=Snowblind, Halden Wave, Northern Lights
