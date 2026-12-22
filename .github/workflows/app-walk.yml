@@ -25,12 +25,12 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin landscape sideways remote
+            areas: signin controls sound
             low: ""
             user: alex # administrator
             gpu: swangle
           - part: b
-            areas: signin sound keep player
+            areas: account
             low: ""
             user: alex # administrator
             gpu: swangle
@@ -79,6 +79,8 @@ jobs:
           EXPO_PUBLIC_WRITE_DEBUG: "1"
         run: |
           bun install --frozen-lockfile > /dev/null
+          # The player's controls stay up long enough for a picture.
+          sed -i 's/}, timeout);/}, 90000);/' features/player/controls/useControlsTimeout.ts && grep -n 90000 features/player/controls/useControlsTimeout.ts
           mkdir -p new/assets
           bunx expo export:embed --platform android --dev false --entry-file index.ts \
             --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode

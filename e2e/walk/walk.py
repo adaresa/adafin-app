@@ -266,6 +266,14 @@ def area_reenter():
             *tap("(?i).*alex.*", index=0), *pause(3), *shot("ask"), *tap("Password"), *type_("wrong"), *pause(1), *shot("typed"), *close_keyboard(), *pause(2), *shot("wrong")]
 
 
+def area_controls():
+    """The player with its controls up, upright and sideways, and its panels. The workflow keeps the controls up for longer."""
+    play = [*start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), "- setOrientation: PORTRAIT", *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(12), *tap("Got it")]
+    up = [*tap("Show controls"), *tap("Pause")]
+    return [*play, *up, *shot_now("controls"), *tap("Audio & subtitles"), *pause(2), *shot_now("tracks"), *tap("Close"), *up, *tap("More"), *pause(2), *shot_now("more"), *tap("Close"),
+            "- setOrientation: LANDSCAPE_LEFT", *pause(3), *up, *shot_now("sideways"), *tap("Audio & subtitles"), *pause(2), *shot_now("sideways-tracks"), "- setOrientation: PORTRAIT"]
+
+
 def area_sideways():
     """The app's own sheet with the phone on its side, and the same sheet upright."""
     film = [*start(), *link(f"items/page?id={movie('Charade')}"), "- setOrientation: PORTRAIT", *pause(3)]
