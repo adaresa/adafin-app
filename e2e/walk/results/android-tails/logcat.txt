@@ -1,0 +1,47 @@
+--------- beginning of main
+12-22 21:55:14.361  8970  9004 I ReactNativeJS: Running "main"
+12-22 21:55:14.585  8970  9004 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:55:14.677  8970  9004 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:55:14.677  8970  9004 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:55:14.677  8970  9004 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:55:16.539  8970  9004 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:55:29.323  8970  9004 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5831, prevDt: 7894, contentLength: 2468.571533203125 }
+12-22 21:55:50.062  8970  9004 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 7360, prevDt: 665, contentLength: 2057.142822265625 }
+12-22 21:56:04.498  9281  9316 I ReactNativeJS: Running "main"
+12-22 21:56:04.750  9281  9316 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:56:04.836  9281  9316 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:56:04.836  9281  9316 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:56:04.836  9281  9316 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:56:06.658  9281  9316 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:56:20.529  9281  9316 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6914, prevDt: 7872, contentLength: 2468.571533203125 }
+12-22 21:56:49.026  9653  9685 I ReactNativeJS: Running "main"
+12-22 21:56:49.270  9653  9685 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:56:49.376  9653  9685 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:56:49.376  9653  9685 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:56:49.376  9653  9685 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:56:51.475  9653  9685 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:57:21.569  9974 10007 I ReactNativeJS: Running "main"
+12-22 21:57:21.824  9974 10007 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:57:21.926  9974 10007 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:57:21.926  9974 10007 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:57:21.926  9974 10007 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:57:24.003  9974 10007 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:57:51.654 10285 10318 I ReactNativeJS: Running "main"
+12-22 21:57:51.899 10285 10318 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:57:51.995 10285 10318 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:57:51.995 10285 10318 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:57:51.995 10285 10318 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:57:54.599 10285 10318 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:58:43.301 10520 10557 I ReactNativeJS: Running "main"
+12-22 21:58:43.530 10520 10557 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:58:43.620 10520 10557 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:58:43.620 10520 10557 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:58:43.620 10520 10557 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:58:45.365 10520 10557 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:59:24.522 10717 10751 I ReactNativeJS: Running "main"
+12-22 21:59:24.739 10717 10751 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 21:59:24.844 10717 10751 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 21:59:24.845 10717 10751 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 21:59:24.845 10717 10751 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 21:59:25.673 10717 10751 I ReactNativeJS: Background fetch sessions task already registered
+12-22 21:59:34.353 10717 10751 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 657, prevDt: 7815, contentLength: 2468.571533203125 }
