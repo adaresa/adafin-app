@@ -1216,7 +1216,7 @@
       "failed_to_approve_request": "Failed to approve request",
       "failed_to_decline_request": "Failed to decline request"
     },
-    "request_series": "Request series",
+    "request_series": "Request show",
     "request_approved_automatically": "This request will be approved automatically.",
     "request_n_seasons_one": "Request {{count}} season",
     "request_n_seasons_other": "Request {{count}} seasons",
