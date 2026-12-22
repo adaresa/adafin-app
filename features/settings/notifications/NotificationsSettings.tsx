@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
@@ -9,6 +8,8 @@ import {
   AWAITED_TITLE_EVENT,
   NOTIFICATION_FAMILIES,
 } from "@/constants/Notifications";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { useAwaitedTitles } from "@/hooks/useAwaitedTitles";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 import {
@@ -21,10 +22,6 @@ import { openNotificationSettings } from "@/utils/openNotificationSettings";
 import { EVENT_LABELS } from "./eventLabels";
 import { NotificationPauseRow } from "./NotificationPauseRow";
 import { NotificationPermissionBanner } from "./NotificationPermissionBanner";
-
-const footer = (text: string) => (
-  <Text className='text-xs text-neutral-500'>{text}</Text>
-);
 
 // The plugin only describes what can reach the user, so an empty group is not shown.
 export const NotificationsSettings: React.FC = () => {
@@ -47,9 +44,9 @@ export const NotificationsSettings: React.FC = () => {
 
   if (!supported) {
     return (
-      <Text className='px-4 text-neutral-500'>
+      <TideText variant='bodySmall' color='text2'>
         {t("home.settings.notifications.unsupported")}
-      </Text>
+      </TideText>
     );
   }
 
@@ -57,14 +54,14 @@ export const NotificationsSettings: React.FC = () => {
     if (isLoading) return <Loader />;
     if (!isError) return null;
     return (
-      <View>
-        <Text className='mb-4 px-4 text-neutral-500'>
+      <View style={styles.retry}>
+        <TideText variant='bodySmall' color='text2'>
           {t("home.settings.notifications.load_failed")}
-        </Text>
+        </TideText>
         <ListGroup>
           <ListItem
             title={t("home.settings.notifications.try_again")}
-            textColor='blue'
+            textColor='accent'
             onPress={() => void refetch()}
           />
         </ListGroup>
@@ -103,10 +100,10 @@ export const NotificationsSettings: React.FC = () => {
   const server = family(NOTIFICATION_FAMILIES.serverAlerts);
 
   return (
-    <View>
+    <View style={styles.groups}>
       <NotificationPermissionBanner />
 
-      <View className='mb-4'>
+      <View>
         <NotificationPauseRow
           pause={mine.pause}
           onPause={pause}
@@ -116,18 +113,16 @@ export const NotificationsSettings: React.FC = () => {
 
       {newContent.length > 0 && (
         <>
-          <View className='mb-4'>
+          <View>
             <ListGroup title={t("home.settings.notifications.groups.new")}>
               {newContent.map(eventRow)}
             </ListGroup>
           </View>
 
           {mine.libraries.length > 0 && (
-            <View className='mb-4'>
+            <View>
               <ListGroup
-                description={footer(
-                  t("home.settings.notifications.libraries_footer"),
-                )}
+                description={t("home.settings.notifications.libraries_footer")}
               >
                 {mine.libraries.map((library) => (
                   <ListItem
@@ -149,12 +144,10 @@ export const NotificationsSettings: React.FC = () => {
             </View>
           )}
 
-          <View className='mb-4'>
+          <View>
             <ListGroup
               title={t("home.settings.notifications.groups.follow")}
-              description={footer(
-                t("home.settings.notifications.follow.footer"),
-              )}
+              description={t("home.settings.notifications.follow.footer")}
             >
               <ListItem
                 title={t("home.settings.notifications.follow.favorites")}
@@ -186,7 +179,7 @@ export const NotificationsSettings: React.FC = () => {
       )}
 
       {mine.mutedShows.length > 0 && (
-        <View className='mb-4'>
+        <View>
           <ListGroup title={t("home.settings.notifications.groups.muted")}>
             {mine.mutedShows.map((show) => (
               <ListItem
@@ -194,9 +187,9 @@ export const NotificationsSettings: React.FC = () => {
                 title={show.name}
                 onPress={() => unmute(show.id)}
               >
-                <Text className='text-purple-500'>
+                <TideText variant='rowTitle' color='accentText'>
                   {t("home.settings.notifications.muted.turn_back_on")}
-                </Text>
+                </TideText>
               </ListItem>
             ))}
           </ListGroup>
@@ -204,7 +197,7 @@ export const NotificationsSettings: React.FC = () => {
       )}
 
       {yours.length > 0 && (
-        <View className='mb-4'>
+        <View>
           <ListGroup title={t("home.settings.notifications.groups.yours")}>
             {yours.map(eventRow)}
           </ListGroup>
@@ -212,7 +205,7 @@ export const NotificationsSettings: React.FC = () => {
       )}
 
       {!!awaited.titles?.length && (
-        <View className='mb-4'>
+        <View>
           <ListGroup title={t("home.settings.notifications.groups.awaited")}>
             {awaited.titles.map((title) => (
               <ListItem
@@ -225,9 +218,9 @@ export const NotificationsSettings: React.FC = () => {
                 }
                 onPress={() => awaited.remove(title.mediaType, title.tmdbId)}
               >
-                <Text className='text-purple-500'>
+                <TideText variant='rowTitle' color='accentText'>
                   {t("home.settings.notifications.awaited.stop")}
-                </Text>
+                </TideText>
               </ListItem>
             ))}
           </ListGroup>
@@ -235,7 +228,7 @@ export const NotificationsSettings: React.FC = () => {
       )}
 
       {server.length > 0 && (
-        <View className='mb-4'>
+        <View>
           <ListGroup title={t("home.settings.notifications.groups.server")}>
             {server.map(eventRow)}
           </ListGroup>
@@ -243,7 +236,7 @@ export const NotificationsSettings: React.FC = () => {
       )}
 
       {Platform.OS === "android" && (
-        <View className='mb-4'>
+        <View>
           <ListGroup>
             <ListItem
               title={t("home.settings.notifications.sound.title")}
@@ -255,9 +248,15 @@ export const NotificationsSettings: React.FC = () => {
         </View>
       )}
 
-      <Text className='px-4 text-xs text-neutral-500'>
+      <TideText variant='caption' color='text3' style={styles.footer}>
         {t("home.settings.notifications.account_footer")}
-      </Text>
+      </TideText>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+  retry: { gap: 16 },
+  footer: { marginHorizontal: 4 },
+});

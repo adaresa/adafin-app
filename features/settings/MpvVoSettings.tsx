@@ -1,16 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { SettingValue } from "@/features/settings/SettingValue";
 import {
   getActiveVideoPlayerEngine,
   type MpvVoDriver,
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -55,18 +54,11 @@ export const MpvVoSettings: React.FC = () => {
   }
 
   return (
-    <ListGroup title={t("home.settings.vo_driver.title")} className='mb-4'>
+    <ListGroup title={t("home.settings.vo_driver.title")}>
       <ListItem title={t("home.settings.vo_driver.vo_mode")}>
         <PlatformDropdown
           groups={voDriverOptions}
-          trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text className='mr-1 text-[#8E8D91]'>
-                {currentVoDriverLabel}
-              </Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
-          }
+          trigger={<SettingValue label={currentVoDriverLabel} />}
           title={t("home.settings.vo_driver.vo_mode")}
         />
       </ListItem>

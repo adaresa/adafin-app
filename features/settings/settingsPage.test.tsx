@@ -1,18 +1,15 @@
 // Spec for app/(auth)/(account)/settings.tsx, here because Expo Router turns
 // every file under app/ into a route.
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { type ReactNode, useState } from "react";
-import { Alert, type AlertButton, View } from "react-native";
+import { Alert, type AlertButton } from "react-native";
+import Settings from "@/app/(auth)/(account)/settings";
 
 const mockLogout = jest.fn();
 const mockPush = jest.fn();
-let mockShowHeader: (options: { headerRight: () => ReactNode }) => void;
-const mockNavigation = {
-  setOptions: (options: { headerRight: () => ReactNode }) =>
-    mockShowHeader(options),
-};
-
-jest.mock("expo-router", () => ({ useNavigation: () => mockNavigation }));
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("@/providers/JellyfinProvider", () => ({
   useJellyfin: () => ({ logout: mockLogout }),
 }));
@@ -23,10 +20,6 @@ jest.mock("@/hooks/useAppRouter", () => ({
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ supported: false, mine: undefined }),
 }));
-jest.mock("@/components/common/HeaderButton", () => {
-  const { Pressable } = jest.requireActual("react-native");
-  return { HeaderButton: Pressable };
-});
 jest.mock("@/features/settings/AppLanguageSelector", () => ({
   AppLanguageSelector: () => null,
 }));
@@ -34,26 +27,9 @@ jest.mock("@/features/settings/QuickConnect", () => ({
   QuickConnect: () => null,
 }));
 
-/** The page under the header it sets. */
-function WithHeader({ children }: { children: ReactNode }) {
-  const [header, setHeader] = useState<{ headerRight: () => ReactNode }>();
-  mockShowHeader = setHeader;
-  return (
-    <View>
-      {header?.headerRight()}
-      {children}
-    </View>
-  );
-}
-
 test("Settings asks before logging out", async () => {
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-  const Settings = require("@/app/(auth)/(account)/settings").default;
-  await render(
-    <WithHeader>
-      <Settings />
-    </WithHeader>,
-  );
+  await render(<Settings />);
 
   await fireEvent.press(screen.getByText("home.settings.log_out_button"));
   expect(alert).toHaveBeenCalledTimes(1);
@@ -65,23 +41,24 @@ test("Settings asks before logging out", async () => {
 });
 
 // Short on purpose: a power-user option goes on the Advanced page instead.
-test("Settings lists only the everyday pages, then Advanced and About", async () => {
-  const Settings = require("@/app/(auth)/(account)/settings").default;
+test("Settings lists only the everyday pages, then Advanced, About and logging out", async () => {
   await render(<Settings />);
 
   expect(
     screen
       .getAllByText(
-        /^(home\.settings|adafin)\..*\.(title|download_settings|hide_libraries)$/,
+        /^(home\.settings|adafin)\..*(title|downloads|hide_libraries|log_out_button)$/,
       )
       .map((row) => row.props.children),
   ).toEqual([
+    "home.settings.settings_title",
     "home.settings.playback_controls.title",
     "home.settings.audio_subtitles.title",
-    "adafin.shell.download_settings",
+    "adafin.shell.downloads",
     "home.settings.other.hide_libraries",
     "home.settings.advanced.title",
     "adafin.about.title",
+    "home.settings.log_out_button",
   ]);
 
   await fireEvent.press(screen.getByText("home.settings.advanced.title"));

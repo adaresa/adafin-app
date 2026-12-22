@@ -32,6 +32,7 @@ export { SegmentedControl } from "./components/SegmentedControl";
 export { SheetHeader } from "./components/SheetHeader";
 export { StateTransition } from "./components/StateTransition";
 export { StorageSummary } from "./components/StorageSummary";
+export { TextField, type TextFieldProps } from "./components/TextField";
 export { TideIcon } from "./components/TideIcon";
 export { TideText } from "./components/TideText";
 export { UnitRow, UnitSeparator } from "./components/UnitRow";

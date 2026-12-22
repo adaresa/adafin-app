@@ -9,6 +9,8 @@ export interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel: string;
+  /** As wide as its parent, in equal parts. */
+  fill?: boolean;
 }
 
 export function SegmentedControl<T extends string>({
@@ -16,11 +18,12 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   accessibilityLabel,
+  fill,
 }: SegmentedControlProps<T>) {
   const tick = useTideHaptic("select");
   return (
     <View
-      style={styles.track}
+      style={[styles.track, fill && styles.fill]}
       accessibilityRole='radiogroup'
       accessibilityLabel={accessibilityLabel}
     >
@@ -34,7 +37,11 @@ export function SegmentedControl<T extends string>({
               tick();
               onChange(segment.value);
             }}
-            style={[styles.segment, selected && styles.selected]}
+            style={[
+              styles.segment,
+              selected && styles.selected,
+              fill && styles.part,
+            ]}
             accessibilityRole='radio'
             accessibilityLabel={segment.label}
             accessibilityState={{ checked: selected }}
@@ -72,6 +79,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 7,
   },
+  fill: { alignSelf: "stretch" },
+  part: { flex: 1, alignItems: "center", minHeight: 38 },
   selected: { backgroundColor: tide.surface3 },
   label: { fontWeight: "600" },
 });

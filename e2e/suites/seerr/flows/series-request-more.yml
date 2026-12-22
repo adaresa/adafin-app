@@ -56,13 +56,13 @@ appId: com.fredrikburmester.streamyfin
     direction: DOWN
 - tapOn: ".*Plugins.*"
 - tapOn: ".*Seerr.*"
-- tapOn: Seerr URL
+- tapOn: Server URL
 - inputText: ${SEERR_URL}
 - hideKeyboard:
     optional: true
-- tapOn: Login
+- tapOn: Log in
 - extendedWaitUntil:
-    visible: "Enter password for Jellyfin user.*|.*Reset Seerr config.*"
+    visible: "Enter password for Jellyfin user.*|.*Disconnect Seerr.*"
     timeout: 30000
 - runFlow:
     when:
@@ -72,9 +72,9 @@ appId: com.fredrikburmester.streamyfin
       - inputText: ${PASSWORD}
       - hideKeyboard:
           optional: true
-      - tapOn: "Login|Connect"
+      - tapOn: "Log in|Connect"
 - extendedWaitUntil:
-    visible: ".*Reset Seerr config.*"
+    visible: ".*Disconnect Seerr.*"
     timeout: 30000
 - tapOn: Library
 - tapOn: "Shows, .*"

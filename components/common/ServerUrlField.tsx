@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { TextField } from "@/design/components/TextField";
 import { useServerUrlResolver } from "@/hooks/useServerUrlResolver";
 import type { ResolveOptions } from "@/utils/serverUrl/resolve";
 import type { ServerProbe } from "@/utils/serverUrl/types";
-import { Input } from "./Input";
 import { ServerUrlStatusText } from "./ServerUrlStatusText";
-import { Text } from "./Text";
 
 interface ServerUrlFieldProps {
   value: string;
@@ -16,8 +15,7 @@ interface ServerUrlFieldProps {
   /** The canonical URL, or the raw trimmed input when the server didn't answer (so it can still be saved). */
   /** Raw input may lack a scheme: check it with `getExplicitServerUrl` before storing. */
   onCommit?: (url: string, resolved: boolean) => void;
-  label?: string;
-  hint?: string;
+  label: string;
   placeholder?: string;
   editable?: boolean;
   resolveOptions?: ResolveOptions;
@@ -31,7 +29,6 @@ export function ServerUrlField({
   onResolved,
   onCommit,
   label,
-  hint,
   placeholder,
   editable = true,
   resolveOptions,
@@ -124,27 +121,24 @@ export function ServerUrlField({
 
   return (
     <View>
-      {label ? <Text className='font-bold mb-1'>{label}</Text> : null}
-      {hint ? <Text className='text-xs text-gray-500 mb-2'>{hint}</Text> : null}
-
-      <Input
+      <TextField
+        label={label}
+        example={placeholder}
         value={value}
         onChangeText={handleChange}
         onBlur={handleBlur}
         onSubmitEditing={handleSubmit}
-        placeholder={placeholder}
         editable={editable}
-        extraClassName='border border-neutral-800'
         keyboardType='url'
-        autoCapitalize='none'
-        autoCorrect={false}
         returnKeyType='go'
         textContentType='URL'
         clearButtonMode='never'
       />
-
-      {/* px-4 matches the input's padding, so the status lines up with the typed text. */}
-      <ServerUrlStatusText state={resolver} className='mt-2 px-4' />
+      <ServerUrlStatusText state={resolver} style={styles.status} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  status: { marginTop: 8, marginHorizontal: 4 },
+});

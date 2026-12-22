@@ -10,8 +10,10 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { Colors } from "@/constants/Colors";
 import { NO_KEYBOARD_TOOLBAR } from "@/constants/Keyboard";
+import { tide } from "@/design/colors";
+import { radii } from "@/design/space";
+import { FIXED_SHAPE_MAX_FONT_SCALE, tabularNums } from "@/design/type";
 
 interface PinInputProps
   extends Omit<TextInputProps, "value" | "onChangeText" | "style"> {
@@ -88,13 +90,14 @@ const PinInputComponent = React.forwardRef<PinInputRef, PinInputProps>(
             .map((_, i) => (
               <View
                 key={i}
-                style={[
-                  styles.cell,
-                  i === activeIndex && styles.activeCell,
-                  i === activeIndex - 1 && styles.filledCell,
-                ]}
+                style={[styles.cell, i === activeIndex && styles.activeCell]}
               >
-                <Text style={styles.digit}>{value[i]}</Text>
+                <Text
+                  style={styles.digit}
+                  maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+                >
+                  {value[i]}
+                </Text>
                 {i === activeIndex && <View style={styles.cursor} />}
               </View>
             ))}
@@ -109,45 +112,27 @@ PinInputComponent.displayName = "PinInput";
 export const PinInput = PinInputComponent;
 
 const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-  },
-  hiddenInput: {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    opacity: 0,
-  },
-  cells: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-  },
+  container: { width: "100%" },
+  hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
+  cells: { flexDirection: "row", justifyContent: "center", gap: 8 },
   cell: {
-    width: 40,
-    height: 48,
+    flex: 1,
+    maxWidth: 52,
+    height: 60,
     borderWidth: 1,
-    borderColor: "#374151",
-    borderRadius: 8,
+    borderColor: tide.outline,
+    borderRadius: radii.group,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1F2937",
+    backgroundColor: tide.surface2,
   },
-  activeCell: {
-    borderColor: Colors.primary,
-  },
-  filledCell: {
-    borderColor: "#4B5563",
-  },
-  digit: {
-    fontSize: 24,
-    color: "white",
-    fontWeight: "500",
-  },
+  activeCell: { borderColor: tide.accentText },
+  digit: { fontSize: 26, color: tide.text, fontWeight: "500", ...tabularNums },
   cursor: {
     position: "absolute",
     width: 2,
-    height: 24,
-    backgroundColor: Colors.primary,
+    height: 26,
+    borderRadius: 1,
+    backgroundColor: tide.accentText,
   },
 });
