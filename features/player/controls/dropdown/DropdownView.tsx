@@ -342,10 +342,7 @@ const DropdownView = ({
       options: [
         {
           type: "action" as const,
-          label:
-            Platform.OS === "android"
-              ? `${settings.subtitleSize.toFixed(1)}×`
-              : `${t("player.menu.subtitle_scale")}: ${settings.subtitleSize.toFixed(1)}×`,
+          label: `${t("player.menu.subtitle_scale")}: ${settings.subtitleSize.toFixed(1)}×`,
           disabled: pluginSettings?.subtitleSize?.locked,
           onPress: openSubtitleScale,
         },

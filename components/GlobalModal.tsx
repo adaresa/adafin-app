@@ -5,7 +5,12 @@ import {
 } from "@gorhom/bottom-sheet";
 import { useCallback, useEffect } from "react";
 import { useWindowDimensions } from "react-native";
-import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
+import {
+  SHEET_HANDLE_WIDTH,
+  SHEET_MAX_HEIGHT_RATIO,
+  SHEET_RADIUS,
+} from "@/constants/Values";
+import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // Mounted at the root, after BottomSheetModalProvider; driven by useGlobalModal.
@@ -48,10 +53,12 @@ export const GlobalModal = () => {
     enablePanDownToClose: true,
     enableContentPanningGesture: true,
     backgroundStyle: {
-      backgroundColor: "#171717",
+      backgroundColor: tide.sheet,
+      borderRadius: SHEET_RADIUS,
     },
     handleIndicatorStyle: {
-      backgroundColor: "white",
+      backgroundColor: tide.trackOnImage,
+      width: SHEET_HANDLE_WIDTH,
     },
   };
 
