@@ -249,7 +249,7 @@ class MediaPlaybackController(
 
     private fun buildMetadata(info: NowPlayingInfo?, durationMs: Long): MediaMetadata {
         val builder = MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, info?.title ?: "Streamyfin")
+            .putString(MediaMetadata.METADATA_KEY_TITLE, info?.title ?: "Adafin")
             .putString(MediaMetadata.METADATA_KEY_ARTIST, info?.subtitle ?: "")
             .putString(MediaMetadata.METADATA_KEY_ALBUM, info?.album ?: info?.subtitle ?: "")
             .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
@@ -337,7 +337,7 @@ class MediaPlaybackController(
 
         val builder = Notification.Builder(service, PlaybackService.CHANNEL_ID)
             .setSmallIcon(smallIconRes(service))
-            .setContentTitle(info?.title ?: "Streamyfin")
+            .setContentTitle(info?.title ?: "Adafin")
             .setContentText(info?.subtitle ?: "")
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_TRANSPORT)

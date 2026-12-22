@@ -34,6 +34,16 @@ describe("resolveLicense", () => {
     expect(license?.text).toMatch(/^Mozilla Public License/);
   });
 
+  it("opens the project Adafin is based on, with its address and the MPL text", () => {
+    const license = resolveLicense("upstream", "Adafin licence");
+
+    expect(license?.title).toBe("Streamyfin");
+    expect(license?.component?.url).toBe(
+      "https://github.com/streamyfin/streamyfin",
+    );
+    expect(license?.text).toMatch(/^Mozilla Public License Version 2\.0/);
+  });
+
   it("answers null for a key that names no component", () => {
     const count = licenseDocument().components.length;
 

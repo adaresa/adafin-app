@@ -7,7 +7,6 @@ import {
   ADAFIN_PRIVACY_POLICY_URL,
   ADAFIN_SOURCE_URL,
   ADAFIN_SUPPORT_URL,
-  UPSTREAM_PROJECT,
 } from "@/constants/Identity";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
 import { TideText } from "@/design/components/TideText";
@@ -40,11 +39,7 @@ export function AboutScreen() {
 
   return (
     <SettingsPage title={t("adafin.about.title")}>
-      <ListGroup
-        description={t("adafin.about.based_on", {
-          upstream: UPSTREAM_PROJECT.name,
-        })}
-      >
+      <ListGroup>
         <ListItem title={t("adafin.about.version")} value={version} />
         <ListItem
           title={t("adafin.about.update")}
@@ -84,13 +79,6 @@ export function AboutScreen() {
         <ListItem
           title={t("adafin.about.app_license")}
           onPress={() => router.push(licenseHref("app"))}
-          showArrow
-        />
-        <ListItem
-          title={t("adafin.about.upstream_project", {
-            upstream: UPSTREAM_PROJECT.name,
-          })}
-          onPress={() => openUrl(UPSTREAM_PROJECT.url)}
           showArrow
         />
         <ListItem
