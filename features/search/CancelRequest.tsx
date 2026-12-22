@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, Platform, StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { TideText } from "@/design/components/TideText";
@@ -8,6 +8,7 @@ import { radii, sizes } from "@/design/space";
 import { refusalMessage } from "@/features/seerr/requestFlow";
 import type { MediaRequest, MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
+import { useActionSheet } from "@/hooks/useActionSheet";
 
 const isGone = (error: unknown): boolean =>
   (error as { response?: { status?: number } })?.response?.status === 404;
@@ -27,6 +28,7 @@ export function CancelRequest({
 }) {
   const { t } = useTranslation();
   const { seerrApi, refreshAfterRequest } = useSeerr();
+  const { showActionSheetWithOptions } = useActionSheet();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
@@ -55,19 +57,37 @@ export function CancelRequest({
     setBusy(false);
   };
 
-  const confirm = () =>
-    Alert.alert(
-      t("adafin.search.cancel_request_title"),
-      t("adafin.search.cancel_request_message", { title }),
-      [
-        { text: t("adafin.search.cancel_request_keep"), style: "cancel" },
+  const confirm = () => {
+    const question = t("adafin.search.cancel_request_title");
+    const message = t("adafin.search.cancel_request_message", { title });
+    const keep = t("adafin.search.cancel_request_keep");
+    const cancelRequest = t("adafin.search.cancel_request");
+
+    // Android's own alert is a grey box from outside the app.
+    if (Platform.OS === "android") {
+      showActionSheetWithOptions(
         {
-          text: t("adafin.search.cancel_request"),
-          style: "destructive",
-          onPress: () => void cancel(),
+          title: question,
+          message,
+          options: [cancelRequest, keep],
+          destructiveButtonIndex: 0,
+          cancelButtonIndex: 1,
         },
-      ],
-    );
+        (index) => {
+          if (index === 0) void cancel();
+        },
+      );
+      return;
+    }
+    Alert.alert(question, message, [
+      { text: keep, style: "cancel" },
+      {
+        text: cancelRequest,
+        style: "destructive",
+        onPress: () => void cancel(),
+      },
+    ]);
+  };
 
   return (
     <View>

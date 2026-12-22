@@ -89,6 +89,27 @@ export const cancellableRequests = (
           (only === undefined || request.id === only),
       );
 
+/**
+ * How the user's last request for a title ended, when it came to nothing and
+ * the title can be asked for again. `only` is the request the sheet was opened on.
+ */
+export const endedRequestState = (
+  media: MediaInfo | undefined,
+  userId: number | undefined,
+  only?: number,
+): Extract<RequestState, "declined" | "failed"> | undefined => {
+  if (userId === undefined || titleRequestState(media) !== "none") return;
+  const last = (media?.requests ?? [])
+    .filter(
+      (request) =>
+        request.requestedBy?.id === userId &&
+        (only === undefined || request.id === only),
+    )
+    .sort((a, b) => b.id - a.id)[0];
+  if (last?.status === MediaRequestStatus.DECLINED) return "declined";
+  if (last?.status === MediaRequestStatus.FAILED) return "failed";
+};
+
 // A declined or failed request says so whatever the library holds.
 export const requestRowState = (request: MediaRequest): RequestState => {
   if (request.status === MediaRequestStatus.DECLINED) return "declined";

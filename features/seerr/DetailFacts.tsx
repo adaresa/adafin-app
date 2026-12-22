@@ -1,10 +1,10 @@
+import sortBy from "lodash/sortBy";
 import uniqBy from "lodash/uniqBy";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
 import { SectionHeader } from "@/design/components/SectionHeader";
-import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout, radii } from "@/design/space";
 import { countryFlagEmoji } from "@/features/seerr/countryFlag";
@@ -21,16 +21,16 @@ interface Release {
   type: number;
 }
 
-/** In cinemas, to stream, on disc. */
-const RELEASE_ICON: Record<number, TideIconName | undefined> = {
-  3: "movie",
-  4: "download",
-  5: "album",
+/** Seerr's kinds of release, in the order they come. */
+const RELEASE_TITLES: Record<number, string> = {
+  3: "seerr.released_in_cinemas",
+  4: "seerr.released_digitally",
+  5: "seerr.released_on_disc",
 };
 
 interface FactRow {
   title: string;
-  lines: { text: string; icon?: TideIconName }[];
+  lines: { text: string }[];
 }
 
 const line = (text: string | undefined | null | false) =>
@@ -74,24 +74,6 @@ const DetailFacts = ({ details }: { details?: MovieDetails | TvDetails }) => {
     }
   }, [details, tag]);
 
-  const revenue = useMemo(
-    () =>
-      (details as MovieDetails)?.revenue?.toLocaleString?.(tag, {
-        style: "currency",
-        currency: "USD",
-      }),
-    [details, tag],
-  );
-
-  const budget = useMemo(
-    () =>
-      (details as MovieDetails)?.budget?.toLocaleString?.(tag, {
-        style: "currency",
-        currency: "USD",
-      }),
-    [details, tag],
-  );
-
   const streamingProviders = useMemo(
     () =>
       details?.watchProviders?.find(
@@ -129,17 +111,12 @@ const DetailFacts = ({ details }: { details?: MovieDetails | TvDetails }) => {
           "Anime",
       ),
     },
-    {
-      title: t("seerr.release_dates"),
-      lines: (filteredReleases ?? []).flatMap((release: Release) => {
-        const text = formatSeerrDate(release.release_date, tag);
-        return text ? [{ text, icon: RELEASE_ICON[release.type] }] : [];
-      }),
-    },
+    ...sortBy(filteredReleases ?? [], "type").map((release: Release) => ({
+      title: t(RELEASE_TITLES[release.type]),
+      lines: line(formatSeerrDate(release.release_date, tag)),
+    })),
     { title: t("seerr.first_air_date"), lines: line(firstAirDate) },
     { title: t("seerr.next_air_date"), lines: line(nextAirDate) },
-    { title: t("seerr.revenue"), lines: line(revenue) },
-    { title: t("seerr.budget"), lines: line(budget) },
     { title: t("seerr.original_language"), lines: line(spokenLanguage) },
     {
       title: t("seerr.production_country"),
@@ -175,13 +152,6 @@ const DetailFacts = ({ details }: { details?: MovieDetails | TvDetails }) => {
               <View style={styles.lines}>
                 {row.lines.map((entry) => (
                   <View key={entry.text} style={styles.line}>
-                    {entry.icon ? (
-                      <TideIcon
-                        name={entry.icon}
-                        size={14}
-                        color={tide.text2}
-                      />
-                    ) : null}
                     <TideText variant='bodySmall' style={styles.value}>
                       {entry.text}
                     </TideText>

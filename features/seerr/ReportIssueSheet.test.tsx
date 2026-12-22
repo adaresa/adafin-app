@@ -54,6 +54,17 @@ test("sends the kind and the words, then closes", async () => {
   expect(close).toHaveBeenCalled();
 });
 
+test("sends the words alone as something else", async () => {
+  mockSubmit.mockResolvedValue({});
+  await show();
+  await fireEvent.changeText(
+    screen.getByLabelText("seerr.issue_details"),
+    "It stops halfway",
+  );
+  await fireEvent.press(screen.getByLabelText("seerr.submit_button"));
+  expect(mockSubmit).toHaveBeenCalledWith(44, 4, "It stops halfway");
+});
+
 test("stays open and says so when the report did not go", async () => {
   mockSubmit.mockRejectedValue(new Error("offline"));
   await show();

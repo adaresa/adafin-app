@@ -13,6 +13,8 @@ export const useSeerrPerson = (personId: string | undefined) => {
       combinedCredits: await seerrApi?.personCombinedCredits(personId!),
     }),
     enabled: !!seerrApi && !!personId,
+    // The default's waits keep the page grey for seven seconds before it says so.
+    retry: 1,
   });
 
   const roles = useMemo(

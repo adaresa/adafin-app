@@ -27,6 +27,7 @@ import { useDetailHeader } from "@/features/detail/useDetailHeader";
 import { CancelRequest } from "@/features/search/CancelRequest";
 import {
   cancellableRequests,
+  endedRequestState,
   titleRequestState,
 } from "@/features/search/requestStatus";
 import { StatusPill } from "@/features/search/StatusPill";
@@ -128,7 +129,8 @@ export function SeerrTitleScreen() {
   const media = details?.mediaInfo;
   // Read here, not in the press handler, to keep the check the button is drawn behind.
   const jellyfinMediaId = media?.jellyfinMediaId;
-  const state = titleRequestState(media);
+  const state =
+    endedRequestState(media, seerrUser?.id) ?? titleRequestState(media);
   const canManageRequests =
     !!seerrUser &&
     hasPermission(Permission.MANAGE_REQUESTS, seerrUser.permissions);

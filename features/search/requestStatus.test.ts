@@ -6,6 +6,7 @@ import {
 } from "@/features/seerr/types";
 import {
   cancellableRequests,
+  endedRequestState,
   requestRowState,
   requestTone,
   sheetAction,
@@ -204,5 +205,35 @@ describe("cancellableRequests", () => {
   test("nothing without a signed-in Seerr user or a known title", () => {
     expect(cancellableRequests(asked(by(1, 7)), undefined)).toEqual([]);
     expect(cancellableRequests(undefined, 7)).toEqual([]);
+  });
+});
+
+describe("endedRequestState", () => {
+  const mine = (id: number, status: MediaRequestStatus, userId = 7) =>
+    ({ id, status, requestedBy: { id: userId } }) as MediaRequest;
+  const title = (requests: MediaRequest[], status = MediaStatus.UNKNOWN) =>
+    ({ status, requests }) as MediaInfo;
+  const { DECLINED, FAILED, PENDING } = MediaRequestStatus;
+
+  test("says how the user's last request ended", () => {
+    expect(endedRequestState(title([mine(1, DECLINED)]), 7)).toBe("declined");
+    expect(
+      endedRequestState(title([mine(2, FAILED), mine(1, DECLINED)]), 7),
+    ).toBe("failed");
+  });
+
+  test("the request the sheet was opened on comes before a newer one", () => {
+    const requests = [mine(1, DECLINED), mine(2, FAILED)];
+    expect(endedRequestState(title(requests), 7, 1)).toBe("declined");
+  });
+
+  test("not for someone else's request, nor once the title is asked for or there", () => {
+    expect(endedRequestState(title([mine(1, DECLINED, 8)]), 7)).toBeUndefined();
+    expect(
+      endedRequestState(title([mine(1, DECLINED), mine(2, PENDING, 8)]), 7),
+    ).toBeUndefined();
+    expect(
+      endedRequestState(title([mine(1, DECLINED)], MediaStatus.AVAILABLE), 7),
+    ).toBeUndefined();
   });
 });

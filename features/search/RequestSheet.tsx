@@ -35,6 +35,7 @@ import { RequestSheetHeader } from "./RequestSheetHeader";
 import { RequestStatusCard } from "./RequestStatusCard";
 import {
   cancellableRequests,
+  endedRequestState,
   type RequestState,
   sheetAction,
   titleRequestState,
@@ -95,7 +96,8 @@ export function RequestSheet({
     sentAgainst !== undefined && details.dataUpdatedAt === sentAgainst;
 
   const media = details.data?.mediaInfo;
-  const state = titleRequestState(media);
+  const ended = endedRequestState(media, seerrUser?.id, target.requestId);
+  const state = ended ?? titleRequestState(media);
   const cancellable = justSent
     ? []
     : cancellableRequests(media, seerrUser?.id, target.requestId);
@@ -173,8 +175,8 @@ export function RequestSheet({
     : undefined;
   const meta = metaLine(t, target, details.data);
   const overview = details.data?.overview || target.overview;
-  const showSeasons =
-    isTv && !justSent && (action === "request" || action === "requestMore");
+  const asks = action === "request" || action === "requestMore";
+  const showSeasons = isTv && !justSent && asks;
   const requestLabel = isTv ? seasons.label : t("adafin.search.request");
   const blocked = sending || !details.data || (isTv && seasons.blocked);
 
@@ -295,26 +297,21 @@ export function RequestSheet({
       ) : null}
 
       <View style={styles.actions}>
-        {action === "request" || action === "requestMore" ? (
-          <>
-            <RequestButton
-              label={
-                sending
-                  ? t("adafin.search.requesting")
-                  : action === "requestMore" && !isTv
-                    ? t("seerr.request_more")
+        {asks ? (
+          <RequestButton
+            label={
+              sending
+                ? t("adafin.search.requesting")
+                : action === "requestMore" && !isTv
+                  ? t("seerr.request_more")
+                  : ended && !isTv
+                    ? t("adafin.search.request_again")
                     : requestLabel
-              }
-              needsSeason={isTv && !sending && seasons.needsSeason}
-              disabled={blocked}
-              onPress={send}
-            />
-            <TideText variant='caption' color='text2' style={styles.center}>
-              {approvedAutomatically
-                ? t("seerr.request_approved_automatically")
-                : t("adafin.search.request_hint")}
-            </TideText>
-          </>
+            }
+            needsSeason={isTv && !sending && seasons.needsSeason}
+            disabled={blocked}
+            onPress={send}
+          />
         ) : action === "open" && jellyfinId ? (
           <Button
             label={t("adafin.search.open_in_library")}
@@ -365,6 +362,16 @@ export function RequestSheet({
             tmdbId={target.id}
             requests={cancellable}
           />
+        ) : null}
+
+        {asks ? (
+          <TideText variant='caption' color='text2' style={styles.center}>
+            {ended
+              ? t(`adafin.search.request_again_${ended}`)
+              : approvedAutomatically
+                ? t("seerr.request_approved_automatically")
+                : t("adafin.search.request_hint")}
+          </TideText>
         ) : null}
       </View>
     </SheetScrollView>

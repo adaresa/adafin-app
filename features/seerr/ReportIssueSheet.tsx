@@ -15,7 +15,7 @@ import { Chip } from "@/design/components/Chip";
 import { TideText } from "@/design/components/TideText";
 import { layout, radii } from "@/design/space";
 import { type } from "@/design/type";
-import { type IssueType, IssueTypeName } from "@/features/seerr/types";
+import { IssueType, IssueTypeName } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { writeErrorLog } from "@/utils/log";
 import { createSubmission } from "@/utils/submission";
@@ -43,10 +43,10 @@ export function ReportIssueSheet({
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const submission = useRef(createSubmission()).current;
-  const ready = Boolean(issue && message.trim() && mediaId !== undefined);
+  const ready = Boolean(message.trim() && mediaId !== undefined);
 
   const send = async () => {
-    if (!seerrApi || !issue || !ready || mediaId === undefined) return;
+    if (!seerrApi || !ready || mediaId === undefined) return;
     // A second tap while the first is on its way would file the issue twice.
     if (!submission.start()) return;
     Keyboard.dismiss();
@@ -55,7 +55,8 @@ export function ReportIssueSheet({
     try {
       await seerrApi.submitIssue(
         mediaId,
-        Number(issue) as IssueType,
+        // The kinds only help the owner: the words are what counts.
+        issue ? (Number(issue) as IssueType) : IssueType.OTHER,
         message.trim(),
       );
       setIssue(undefined);
