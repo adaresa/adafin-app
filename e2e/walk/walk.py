@@ -347,6 +347,35 @@ def area_rows():
             *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("group-other-page"), *together, *shot("group-other-sheet")]
 
 
+def shut_sheet():
+    return ['- swipe:\n    start: "50%,27%"\n    end: "50%,95%"\n    duration: 250'] if ios else ["- back"]
+
+
+def area_group():
+    """A Watch together group, after its sheet is closed and another page opened by a link."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
+    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *together, *tap("New group"), *pause(5), *shot("started"),
+            *shut_sheet(), *pause(4), *shot("sheet-shut"), *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("other-page"), *together, *shot("other-sheet")]
+
+
+def area_fixes():
+    """Pair with TV, Create watchlist, Download and Watch together once more, and the bar's title in Settings."""
+    lift = ['- swipe:\n    start: "50%,75%"\n    end: "50%,48%"\n    duration: 1200']
+    film = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3)]
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
+    row = lambda value: tap(f"(?s)([A-Z][a-z]+[:, ]*)?{value}", index=0)
+    return [*start(), *link("companion-login"), *pause(2), *shot("pair-empty"), *type_("123456"), *pause(1), *shot("pair-typed"), *tap("Connect TV"), *pause(4), *shot("pair-wrong-code"),
+            *start(), *link("watchlists/create"), *pause(2), *shot("watchlist-empty"),
+            '- swipe:\n    start: "50%,55%"\n    end: "50%,18%"\n    duration: 600', *pause(1), *shot("watchlist-end-keyboard"),
+            *(tap("Close") if ios else ["- back", "- back"]), *pause(2), *shot("watchlist-closed"),
+            *film, *hold("Download", index=0), *pause(2), *shot("film-download"), *row("Max"), *pause(1), *shot("quality-menu"), *tap("4 Mb/s"), *pause(1), *shot("quality-picked"),
+            *row("English.*"), *pause(1), *shot("track-menu"),
+            *start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *lift, *pause(1), *tap("(?i)download.*", rightOf="[0-9]+ episodes"), *pause(2), *shot("season-download"),
+            *film, *together, *shot("together-none"), *tap("Close"), *pause(2), *shot("together-closed"),
+            *together, *tap("New group"), *pause(5), *shot("together-group"), *tap("Switch to another group"), *pause(2), *shot("together-switch"), *tap("Close"), *pause(2), *shot("together-switch-closed"),
+            *start(), *link("settings/about/page"), *pause(2), *shot("about"), *tap("(?i).*licen[cs]es.*"), *pause(2), *shot("licenses")]
+
+
 def area_headfade():
     """The header over a white and a normal picture as the page scrolls. main() turns Reduce Motion on, so slides stay put."""
     drag = lambda points: [f'- swipe:\n    start: "200,560"\n    end: "200,{560 - points}"\n    duration: 1500']
