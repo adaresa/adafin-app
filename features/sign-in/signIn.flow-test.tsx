@@ -97,7 +97,7 @@ describe("signing in", () => {
 
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
-        "login.connection_failed",
+        "login.sign_in_failed",
         "login.invalid_username_or_password",
       ),
     );
