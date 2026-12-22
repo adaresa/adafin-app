@@ -36,6 +36,7 @@ jest.mock("@/providers/AudioStorage/covers", () => ({
 jest.mock("@/providers/MusicPlayerProvider", () => ({
   useMusicPlayer: () => ({ currentTrack: null }),
 }));
+jest.mock("@/features/shell/TabBarTop", () => ({ useTabBarTop: () => 82 }));
 jest.mock("@/hooks/useAppActive", () => ({ useAppActive: () => true }));
 jest.mock("@/hooks/useActionSheet", () => ({
   useActionSheet: () => ({ showActionSheetWithOptions: mockShowSheet }),
@@ -171,6 +172,8 @@ describe("the Downloads page", () => {
     // One Edit, over both the films and the music.
     expect(screen.getByText(MUSIC)).toBeTruthy();
     await fireEvent.press(screen.getByText("adafin.hub.edit"));
+    // Over the tab bar by the window's inset, not the page's own.
+    expect(screen.getByTestId("remove-bar")).toHaveStyle({ bottom: 90 });
     const remover = () =>
       screen.getByRole("button", { name: /adafin.hub.remove_selected/ });
     expect(remover()).toBeDisabled();

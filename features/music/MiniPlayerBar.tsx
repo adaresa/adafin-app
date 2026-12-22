@@ -12,12 +12,10 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   MINI_PLAYER_ARTWORK_SIZE,
   MINI_PLAYER_GAP,
   MINI_PLAYER_HEIGHT,
-  MINI_PLAYER_TAB_BAR_TOP,
 } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { GlassPanel } from "@/design/components/GlassPanel";
@@ -33,6 +31,7 @@ import { radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import { useReduceMotion } from "@/design/useReduceMotion";
 import { FLOATING_BAR_MARGIN } from "@/features/shell/floatingTabBarLayout";
+import { useTabBarTop } from "@/features/shell/TabBarTop";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
@@ -64,7 +63,7 @@ export function MiniPlayerBar() {
 function Bar() {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
-  const insets = useSafeAreaInsets();
+  const tabBarTop = useTabBarTop();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const {
@@ -123,10 +122,7 @@ function Bar() {
     <GestureDetector gesture={pan}>
       <Animated.View
         entering={reduceMotion ? undefined : FadeInDown.duration(duration.base)}
-        style={[
-          styles.place,
-          { bottom: insets.bottom + MINI_PLAYER_TAB_BAR_TOP + MINI_PLAYER_GAP },
-        ]}
+        style={[styles.place, { bottom: tabBarTop + MINI_PLAYER_GAP }]}
       >
         <Animated.View style={pulled}>
           <Animated.View style={[styles.shadow, press.style]}>

@@ -16,6 +16,7 @@ import {
   MINI_PLAYER_TAB_BAR_TOP,
   MUSIC_GRID_MIN_CELL,
 } from "@/constants/Music";
+import { MINI_PLAYER_GAP, MUSIC_GRID_MIN_CELL } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -40,6 +41,7 @@ import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
 import { MusicTile } from "@/features/music/MusicTile";
 import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useTabBarTop } from "@/features/shell/TabBarTop";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -332,14 +334,12 @@ function RemoveBar({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const tabBarTop = useTabBarTop();
   return (
     <View
+      testID='remove-bar'
       pointerEvents='box-none'
-      style={[
-        styles.removeBar,
-        { bottom: insets.bottom + MINI_PLAYER_TAB_BAR_TOP + MINI_PLAYER_GAP },
-      ]}
+      style={[styles.removeBar, { bottom: tabBarTop + MINI_PLAYER_GAP }]}
     >
       <View style={styles.removeButton}>
         <Button
