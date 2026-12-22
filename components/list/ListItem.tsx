@@ -1,11 +1,20 @@
-import type { PropsWithChildren, ReactNode } from "react";
+import {
+  isValidElement,
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Platform,
+  Pressable,
   type PressableProps,
   StyleSheet,
+  type SwitchProps,
   View,
   type ViewProps,
 } from "react-native";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { tide } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
@@ -33,6 +42,15 @@ const TITLE_COLOR = {
   accent: "accentText",
   red: "danger",
 } as const;
+
+/** Android's settings flip a switch from anywhere on its row; an iPhone's only from the switch. */
+const rowSwitch = (children: ReactNode): SwitchProps | undefined =>
+  Platform.OS === "android" &&
+  !Platform.isTV &&
+  isValidElement(children) &&
+  children.type === SettingSwitch
+    ? (children as ReactElement<SwitchProps>).props
+    : undefined;
 
 export const ListItem: React.FC<PropsWithChildren<Props>> = ({
   title,
@@ -104,6 +122,21 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
     </>
   );
 
+  const toggle = onPress ? undefined : rowSwitch(children);
+  if (toggle) {
+    return (
+      <Pressable
+        {...(viewProps as PressableProps)}
+        // A screen reader finds the switch itself.
+        accessible={false}
+        disabled={isDisabled || Boolean(toggle.disabled)}
+        onPress={() => void toggle.onValueChange?.(!toggle.value)}
+        style={look}
+      >
+        {content}
+      </Pressable>
+    );
+  }
   if (!onPress) {
     return (
       <View style={look} {...viewProps}>

@@ -11,19 +11,19 @@ import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
 // More's pages shown in the Watch tab set their own header: Watch's layout
 // knows nothing of them.
-const pageHeader = (title: string) => ({
+const pageHeader = {
   headerShown: !Platform.isTV,
-  headerTitle: title,
   headerBlurEffect: "none" as const,
   headerTransparent: Platform.OS === "ios",
   headerShadowVisible: false,
-});
+};
 
 export function FavoritesInWatch() {
   const { t } = useTranslation();
   return (
     <>
-      <Stack.Screen options={pageHeader(t("tabs.favorites"))} />
+      {/* The page draws its title, and sets the bar's (`useBarTitle`). */}
+      <Stack.Screen options={{ ...pageHeader, title: t("tabs.favorites") }} />
       <FavoritesPage />
     </>
   );
@@ -41,7 +41,8 @@ export function WatchlistsInWatch() {
     <>
       <Stack.Screen
         options={{
-          ...pageHeader(t("watchlists.title")),
+          ...pageHeader,
+          headerTitle: t("watchlists.title"),
           headerRight: streamystatsEnabled
             ? () => (
                 <HeaderButton

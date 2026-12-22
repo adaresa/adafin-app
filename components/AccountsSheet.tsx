@@ -96,7 +96,6 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
       onClose={() => setOpen(false)}
       onDismiss={handleDismissed}
       onChange={handleSheetChanges}
-      typing={false}
     >
       <ListGroup description={t("server.swipe_to_remove")}>
         {server.accounts.map((account) => (
