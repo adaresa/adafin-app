@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
+import { layout } from "@/design/space";
 import { reflowLicenseText, resolveLicense } from "./licenseData";
 
 /** One licence text: Adafin's own ("app") or a component's, by index. */
@@ -44,8 +45,8 @@ export function LicenseTextScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior='automatic'
       contentContainerStyle={{
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 16,
+        paddingLeft: insets.left + layout.screenMargin,
+        paddingRight: insets.right + layout.screenMargin,
         paddingTop: Platform.OS === "android" ? 10 : 0,
         paddingBottom: insets.bottom + 32,
       }}
