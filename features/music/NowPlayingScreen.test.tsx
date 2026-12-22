@@ -34,12 +34,6 @@ jest.mock("expo-router", () => ({
   router: { push: (href: unknown) => mockPush(href) },
 }));
 jest.mock("@/modules/mpv-player/src/cast", () => ({ CastButton: () => null }));
-jest.mock("@/modules/system-volume", () => ({
-  isSystemVolumeAvailable: () => false,
-}));
-jest.mock("@/hooks/useNowPlayingVolume", () => ({
-  useNowPlayingVolume: () => ({ volume: { value: 0.5 }, setVolume: jest.fn() }),
-}));
 jest.mock("@douglowder/expo-av-route-picker-view", () => ({
   ExpoAvRoutePickerView: () => null,
 }));

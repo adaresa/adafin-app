@@ -20,10 +20,9 @@ export interface MusicSliderProps {
   accessibilityText?: string;
   /** A screen reader's swipe up or down. */
   onStep?: (direction: 1 | -1) => void;
-  thumb?: boolean;
 }
 
-/** The song's position, or the volume: a thin line with a target a finger can hit. */
+/** The song's position: a thin line with a target a finger can hit. */
 export function MusicSlider({
   value,
   minimum,
@@ -33,7 +32,6 @@ export function MusicSlider({
   accessibilityLabel,
   accessibilityText,
   onStep,
-  thumb = true,
 }: MusicSliderProps) {
   const scrubbing = useRef(false);
   return (
@@ -72,8 +70,8 @@ export function MusicSlider({
           onChange(next);
         }}
         renderBubble={() => null}
-        renderThumb={() => (thumb ? <View style={styles.thumb} /> : null)}
-        thumbWidth={thumb ? THUMB_SIZE : 0}
+        renderThumb={() => <View style={styles.thumb} />}
+        thumbWidth={THUMB_SIZE}
         thumbTouchSize={sizes.minTarget}
         sliderHeight={TRACK_HEIGHT}
         containerStyle={styles.track}

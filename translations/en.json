@@ -1383,7 +1383,6 @@
     "previous": "Previous song",
     "position": "Position in the song",
     "position_value": "{{position}} of {{duration}}",
-    "volume": "Volume",
     "queue": "Queue",
     "queue_with_count_one": "Queue, {{count}} song",
     "queue_with_count": "Queue, {{count}} songs",

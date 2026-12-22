@@ -61,8 +61,6 @@ const ICONS = {
   shuffle: { ios: "shuffle", android: "shuffle" },
   repeat: { ios: "repeat", android: "repeat" },
   repeatOne: { ios: "repeat.1", android: "repeat_one" },
-  volumeLow: { ios: "speaker.fill", android: "volume_mute" },
-  volumeHigh: { ios: "speaker.wave.2.fill", android: "volume_up" },
   stop: { ios: "stop.circle", android: "stop_circle" },
   // A music queue and what goes in it.
   queue: { ios: "list.triangle", android: "queue_music" },

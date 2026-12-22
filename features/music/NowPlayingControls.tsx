@@ -12,9 +12,7 @@ import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { radii, sizes } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
-import { useNowPlayingVolume } from "@/hooks/useNowPlayingVolume";
 import { CastButton } from "@/modules/mpv-player/src/cast";
-import { isSystemVolumeAvailable } from "@/modules/system-volume";
 import {
   type RepeatMode,
   useMusicPlayer,
@@ -242,31 +240,6 @@ function Mode({
   );
 }
 
-/** The device's volume, where the app may set it. */
-export function Volume({ isCastConnected }: { isCastConnected: boolean }) {
-  const { t } = useTranslation();
-  const { volume, setVolume } = useNowPlayingVolume(isCastConnected);
-  const lowest = useSharedValue(0);
-  const highest = useSharedValue(1);
-  if (Platform.isTV || !isSystemVolumeAvailable()) return null;
-  return (
-    <View style={styles.volume}>
-      <TideIcon name='volumeLow' size={15} color={tide.text2} />
-      <View style={styles.volumeLine}>
-        <MusicSlider
-          value={volume}
-          minimum={lowest}
-          maximum={highest}
-          onChange={setVolume}
-          thumb={false}
-          accessibilityLabel={t("music.volume")}
-        />
-      </View>
-      <TideIcon name='volumeHigh' size={17} color={tide.text2} />
-    </View>
-  );
-}
-
 /** Where it plays (AirPlay, Cast) and the way to the queue. */
 export function NowPlayingFooter({
   isCastConnected,
@@ -362,13 +335,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   dotOn: { backgroundColor: tide.text },
-  volume: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 6,
-  },
-  volumeLine: { flex: 1 },
   footer: {
     flexDirection: "row",
     alignItems: "center",

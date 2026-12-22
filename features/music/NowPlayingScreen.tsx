@@ -47,7 +47,6 @@ import {
   NowPlayingFooter,
   SongProgress,
   Transport,
-  Volume,
 } from "./NowPlayingControls";
 import { PlaylistPickerSheet } from "./PlaylistPickerSheet";
 import { TrackOptionsSheet } from "./TrackOptionsSheet";
@@ -125,7 +124,6 @@ function NowPlaying() {
             {queueOpen && !wide ? null : <SongTitle />}
             <SongProgress />
             <Transport />
-            {wide ? null : <Volume isCastConnected={isCastConnected} />}
             <NowPlayingFooter
               isCastConnected={isCastConnected}
               queueOpen={queueOpen}
