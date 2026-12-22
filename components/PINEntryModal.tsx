@@ -36,7 +36,6 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
   const [pinCode, setPinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
   const reduceMotion = useReduceMotion();
   const errorHaptic = useHaptic("error");
@@ -87,12 +86,17 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
     ]).start();
   };
 
+  // The field stays editable meanwhile: Android drops the focus of one that
+  // isn't, and a wrong PIN would leave no keyboard to try again with.
+  const verifyingRef = useRef(false);
+
   const handlePinChange = async (value: string) => {
+    if (verifyingRef.current) return;
     setPinCode(value);
     setError(null);
 
     if (value.length === 4) {
-      setIsVerifying(true);
+      verifyingRef.current = true;
       try {
         const isValid = await verifyAccountPIN(serverUrl, userId, value);
         if (isValid) {
@@ -112,7 +116,7 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
         shake();
         setPinCode("");
       } finally {
-        setIsVerifying(false);
+        verifyingRef.current = false;
       }
     }
   };
@@ -144,10 +148,9 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
         <Animated.View style={{ transform: [{ translateX: shakeAnimation }] }}>
           <PinInput
             value={pinCode}
-            onChangeText={handlePinChange}
+            onChangeText={(value) => void handlePinChange(value)}
             length={4}
             autoFocus
-            editable={!isVerifying}
             accessibilityLabel={t("pin.enter_pin")}
           />
         </Animated.View>

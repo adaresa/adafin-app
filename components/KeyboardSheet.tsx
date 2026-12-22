@@ -73,7 +73,8 @@ export const KeyboardSheet: React.FC<KeyboardSheetProps> = ({
       keyboardBehavior={fullHeight ? "fillParent" : "interactive"}
       keyboardBlurBehavior='restore'
       android_keyboardInputMode='adjustResize'
-      topInset={fullHeight ? 0 : undefined}
+      // Full height ends below the clock, so the sheet's round top shows.
+      topInset={fullHeight ? insets.top : undefined}
     >
       <BottomSheetView
         style={{

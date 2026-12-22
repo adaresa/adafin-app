@@ -151,6 +151,18 @@ test("says under the address that the server did not answer, until it is edited"
   alert.mockRestore();
 });
 
+test("keeps the server's own name with its address", async () => {
+  checkServer.mockResolvedValue({ url: SERVER, name: "Media" } as never);
+  await render(<Login />);
+
+  await connectTo("media.example.com");
+
+  expect(mockJellyfin.setServer).toHaveBeenCalledWith({
+    address: SERVER,
+    name: "Media",
+  });
+});
+
 test("tells an old server from one that does not answer", async () => {
   checkServer.mockRejectedValue(
     new (ServerTooOldError as unknown as new () => Error)(),

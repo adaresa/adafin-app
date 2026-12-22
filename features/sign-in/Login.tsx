@@ -303,7 +303,7 @@ export const Login: React.FC = () => {
           return;
         }
         setServerName(result.name);
-        await setServer({ address: result.url });
+        await setServer({ address: result.url, name: result.name });
       } catch (e) {
         fail(
           e instanceof ServerTooOldError

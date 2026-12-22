@@ -195,18 +195,22 @@ export const SeerrSettings = () => {
             title={t("home.settings.plugins.seerr.movie_quota_limit")}
             value={limit(seerrUser.movieQuotaLimit)}
           />
-          <ListItem
-            title={t("home.settings.plugins.seerr.movie_quota_days")}
-            value={limit(seerrUser.movieQuotaDays)}
-          />
+          {seerrUser.movieQuotaLimit ? (
+            <ListItem
+              title={t("home.settings.plugins.seerr.movie_quota_days")}
+              value={limit(seerrUser.movieQuotaDays)}
+            />
+          ) : null}
           <ListItem
             title={t("home.settings.plugins.seerr.tv_quota_limit")}
             value={limit(seerrUser.tvQuotaLimit)}
           />
-          <ListItem
-            title={t("home.settings.plugins.seerr.tv_quota_days")}
-            value={limit(seerrUser.tvQuotaDays)}
-          />
+          {seerrUser.tvQuotaLimit ? (
+            <ListItem
+              title={t("home.settings.plugins.seerr.tv_quota_days")}
+              value={limit(seerrUser.tvQuotaDays)}
+            />
+          ) : null}
         </ListGroup>
 
         {/* Only with a plugin URL is the password stored at all. */}

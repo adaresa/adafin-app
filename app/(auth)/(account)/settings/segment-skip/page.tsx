@@ -64,7 +64,6 @@ export default function SegmentSkipPage() {
             <ListItem
               key={key}
               title={t(`home.settings.other.${labelKey}`)}
-              subtitle={t(`home.settings.other.${labelKey}_description`)}
               disabled={locked}
             >
               <PlatformDropdown
