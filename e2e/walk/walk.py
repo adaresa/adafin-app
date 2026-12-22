@@ -290,6 +290,7 @@ def area_account():
             *shot("save-off"), *tap("(?i)save (this )?account.*"), *pause(1), *shot("save-on"),
             # Enter in the password logs in on an iPhone, so the switch comes first.
             *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]), *close_keyboard(), *submit_login(), *pause(6), *shot("protection"),
+            *tap("(?s)PIN code.*"), *pause(1), *shot("pin-step"), *tap("Choose another way"), *pause(1), *shot("pin-other-way"),
             *tap("(?s)PIN code.*"), *pause(1), *shot("pin-empty"), *type_("12"), *shot("pin-half"), *type_("34"), *pause(1), *shot("pin-full"),
             *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch"),
             *start(), *link("settings"), *pause(2), *down(4), *shot("settings-end"), *tap("(?i)log ?out"), *pause(1), *shot("logout-confirm"),
@@ -297,6 +298,11 @@ def area_account():
             *type_("1111"), *pause(1), *shot("pin-wrong"), *type_("1234"), *pause(5), *shot("pin-right"),
             *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4), *tap("(?i)use another server"), *pause(2), *shot("another-server"),
             *(["- back"] if not ios else tap_id("sign-in-back")), *pause(1), *shot("back-to-people")]
+
+
+def area_account13():
+    """The same with the system text at about 1.3 times."""
+    return area_account()
 
 
 def area_people():
@@ -438,7 +444,7 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
-        if area in ("text13", "people13", "scrolls13"):
+        if area in ("text13", "people13", "scrolls13", "account13"):
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "extra-extra-extra-large"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.3"]
             subprocess.run(command, check=False)

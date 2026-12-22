@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin landscape
+            areas: signin account account13
             user: alex # administrator
             gpu: swangle
     env:

@@ -25,7 +25,12 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin account people sorts
+            areas: signin sorts account people
+          - part: b
+            areas: signin scrolls13 account13
+          - part: small
+            areas: signin account account13
+            phone: iPhone-SE-3rd-generation
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -95,7 +100,7 @@ jobs:
         run: |
           run=""
           for _ in $(seq 90); do
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51007269001/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
             [ -n "$run" ] && break
             sleep 30
           done
