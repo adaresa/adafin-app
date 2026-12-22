@@ -12,6 +12,10 @@ import { SyncPlayQueue } from "./SyncPlayQueue";
 // The real list needs gestures and layout: the double renders the same rows
 // and lets the spec drop a dragged one.
 jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+jest.mock(
   "react-native-drax",
   () => jest.requireActual("@/test-utils/drax").draxModule,
 );

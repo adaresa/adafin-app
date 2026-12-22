@@ -6,6 +6,7 @@ import {
   SeerrStatusBadgeColors,
 } from "@/constants/Colors";
 import { SEERR_TV_BADGE_INSET, SEERR_TV_BADGE_SIZE } from "@/constants/Seerr";
+import { tide } from "@/design/colors";
 import { seerrStatusBadge } from "@/features/seerr/statusBadge";
 import { type MediaStatus, MediaType } from "@/features/seerr/types";
 import { scaleSize } from "@/utils/scaleSize";
@@ -19,12 +20,6 @@ export const TVSeerrBadges: React.FC<{
   const size = scaleSize(SEERR_TV_BADGE_SIZE);
   const inset = scaleSize(SEERR_TV_BADGE_INSET);
   const badge = seerrStatusBadge(status, canRequest);
-  const type =
-    mediaType === MediaType.MOVIE
-      ? SeerrMediaBadgeColors.movie
-      : mediaType === MediaType.TV
-        ? SeerrMediaBadgeColors.tv
-        : undefined;
   const circle = {
     position: "absolute",
     top: inset,
@@ -37,16 +32,16 @@ export const TVSeerrBadges: React.FC<{
 
   return (
     <>
-      {type && (
+      {mediaType && (
         <View
           pointerEvents='none'
           style={[
             circle,
             {
               left: inset,
-              backgroundColor: type.background,
+              backgroundColor: SeerrMediaBadgeColors.background,
               borderWidth: 1,
-              borderColor: type.border,
+              borderColor: SeerrMediaBadgeColors.border,
             },
           ]}
         >
@@ -75,7 +70,7 @@ export const TVSeerrBadges: React.FC<{
           <MaterialCommunityIcons
             name={badge.icon}
             size={size * 0.62}
-            color='white'
+            color={badge.tone === "request" ? tide.onAccent : "white"}
           />
         </View>
       )}

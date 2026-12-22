@@ -1,5 +1,5 @@
 import { TouchableOpacity, View } from "react-native";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { Text } from "./Text";
 
 type Props = {
@@ -34,7 +34,7 @@ export const SectionHeader: React.FC<Props> = ({
         >
           <Text
             style={{
-              color: actionDisabled ? "rgba(255,255,255,0.4)" : Colors.primary,
+              color: actionDisabled ? "rgba(255,255,255,0.4)" : tide.accentText,
             }}
           >
             {actionLabel}

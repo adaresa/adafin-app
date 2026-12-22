@@ -41,6 +41,9 @@ export function SheetModal({ ref, onAnimate, onDismiss, ...props }: Props) {
 
   return (
     <BottomSheetModal
+      // gorhom makes the whole sheet one element by default, and VoiceOver then
+      // can't reach anything in it.
+      accessible={false}
       {...props}
       ref={attach}
       // From the start of its way in to the start of its way out: a back while

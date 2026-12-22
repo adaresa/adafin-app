@@ -1,221 +1,246 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useAtom } from "jotai";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
-import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
-import { ArtworkImage } from "@/features/music/ArtworkImage";
-import { useHaptic } from "@/hooks/useHaptic";
-import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useAtomValue } from "jotai";
+import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  audioStorageEvents,
-  getLocalPath,
-  isCached,
-  isPermanentDownloading,
-  isPermanentlyDownloaded,
-} from "@/providers/AudioStorage";
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated from "react-native-reanimated";
+import { MUSIC_TRACK_ARTWORK } from "@/constants/Music";
+import { tide, withAlpha } from "@/design/colors";
+import { usePressFeedback } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { useTideHaptic } from "@/design/haptics";
+import { layout, radii, sizes } from "@/design/space";
+import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
+import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
 import { apiAtom } from "@/providers/JellyfinProvider";
-import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { formatDuration } from "@/utils/time";
+import { MusicArtwork } from "./MusicArtwork";
+import { artistLine } from "./trackList";
+import { useTrackRow } from "./useTrackRow";
+import { type TrackStorage, useTrackStorage } from "./useTrackStorage";
 
-const ARTWORK_SIZE = 44;
+/** From this text size a long title gets a second line. */
+const TWO_LINE_SCALE = 1.2;
 
-interface Props {
+export interface MusicTrackItemProps {
   track: BaseItemDto;
+  /** Its place in the list, shown instead of the cover without `showArtwork`. */
   index?: number;
   queue?: BaseItemDto[];
   showArtwork?: boolean;
+  /** Under the title; the track's artists by default, null for nothing. */
+  detail?: string | null;
   onOptionsPress?: (track: BaseItemDto) => void;
 }
 
-export const MusicTrackItem: React.FC<Props> = ({
+type RowState = Pick<
+  ReturnType<typeof useTrackRow>,
+  "playTrack" | "isCurrent" | "isPlaying" | "isLoading" | "unavailable"
+>;
+
+/**
+ * A song in a list. The player tells every row of every second that passes,
+ * so what is drawn is a memoised row that only follows this track's own state.
+ */
+export function MusicTrackItem(props: MusicTrackItemProps) {
+  const state = useTrackRow(props.track);
+  const storage = useTrackStorage(props.track.Id);
+  return <TrackRow {...props} {...state} storage={storage} />;
+}
+
+const TrackRow = memo(function TrackRow({
   track,
-  index: _index,
+  index,
   queue,
   showArtwork = true,
+  detail,
   onOptionsPress,
-}) => {
-  const [api] = useAtom(apiAtom);
-  const { playTrack, currentTrack, isPlaying, loadingTrackId } =
-    useMusicPlayer();
-  const { isConnected, serverConnected } = useNetworkStatus();
-  const haptic = useHaptic("light");
+  playTrack,
+  isCurrent,
+  isPlaying,
+  isLoading,
+  unavailable,
+  storage,
+}: MusicTrackItemProps & RowState & { storage: TrackStorage }) {
+  const { t } = useTranslation();
+  const api = useAtomValue(apiAtom);
+  const { fontScale } = useWindowDimensions();
+  const haptic = useTideHaptic("select");
+  // The whole row lights under a finger, the options button's side too.
+  const feedback = usePressFeedback(undefined, tide.surface);
 
   const imageUrl = useMemo(
     () =>
-      getItemImageUrl(api, track, "album", {
-        width: ARTWORK_SIZE,
-        height: ARTWORK_SIZE,
-      }),
-    [api, track],
+      showArtwork
+        ? getItemImageUrl(api, track, "album", {
+            width: MUSIC_TRACK_ARTWORK,
+            height: MUSIC_TRACK_ARTWORK,
+          })
+        : null,
+    [api, track, showArtwork],
   );
-
-  const isCurrentTrack = currentTrack?.Id === track.Id;
-  const isTrackLoading = loadingTrackId === track.Id;
-
-  const [downloadStatus, setDownloadStatus] = useState<
-    "none" | "downloading" | "downloaded" | "cached"
-  >(() => {
-    if (isPermanentlyDownloaded(track.Id)) return "downloaded";
-    if (isPermanentDownloading(track.Id)) return "downloading";
-    if (isCached(track.Id)) return "cached";
-    return "none";
-  });
-
-  useEffect(() => {
-    const onComplete = (event: { itemId: string; permanent: boolean }) => {
-      if (event.itemId === track.Id) {
-        setDownloadStatus(event.permanent ? "downloaded" : "cached");
+  const subtitle = detail === undefined ? artistLine(track) : detail;
+  const length = track.RunTimeTicks ? formatDuration(track.RunTimeTicks) : "";
+  const lines = fontScale >= TWO_LINE_SCALE ? 2 : 1;
+  const openOptions = onOptionsPress
+    ? () => {
+        haptic();
+        onOptionsPress(track);
       }
-    };
-    const onError = (event: { itemId: string }) => {
-      if (event.itemId === track.Id) {
-        setDownloadStatus("none");
-      }
-    };
-
-    audioStorageEvents.on("complete", onComplete);
-    audioStorageEvents.on("error", onError);
-
-    return () => {
-      audioStorageEvents.off("complete", onComplete);
-      audioStorageEvents.off("error", onError);
-    };
-  }, [track.Id]);
-
-  // Re-check status when track changes (for list item recycling)
-  useEffect(() => {
-    if (isPermanentlyDownloaded(track.Id)) {
-      setDownloadStatus("downloaded");
-    } else if (isPermanentDownloading(track.Id)) {
-      setDownloadStatus("downloading");
-    } else if (isCached(track.Id)) {
-      setDownloadStatus("cached");
-    } else {
-      setDownloadStatus("none");
-    }
-  }, [track.Id]);
-
-  const _isDownloaded = downloadStatus === "downloaded";
-  const isAvailableLocally = !!getLocalPath(track.Id);
-  const isOffline = !isConnected || serverConnected === false;
-  const isUnavailableOffline = isOffline && !isAvailableLocally;
-
-  const duration = useMemo(() => {
-    if (!track.RunTimeTicks) return "";
-    return formatDuration(track.RunTimeTicks);
-  }, [track.RunTimeTicks]);
-
-  const handlePress = useCallback(() => {
-    if (isUnavailableOffline) return;
-    playTrack(track, queue);
-  }, [playTrack, track, queue, isUnavailableOffline]);
-
-  const handleLongPress = useCallback(() => {
-    onOptionsPress?.(track);
-  }, [onOptionsPress, track]);
-
-  const handleOptionsPress = useCallback(() => {
-    haptic();
-    onOptionsPress?.(track);
-  }, [haptic, onOptionsPress, track]);
+    : undefined;
 
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      onLongPress={handleLongPress}
-      delayLongPress={300}
-      disabled={isUnavailableOffline}
-      className={`flex-row items-center py-1.5 pl-4 pr-3 ${isCurrentTrack ? "bg-purple-900/20" : ""}`}
-      style={isUnavailableOffline ? { opacity: 0.5 } : undefined}
+    <Animated.View
+      style={[styles.row, feedback.style, unavailable && styles.unavailable]}
     >
-      {showArtwork && (
-        <View
-          style={{
-            width: ARTWORK_SIZE,
-            height: ARTWORK_SIZE,
-            borderRadius: 4,
-            overflow: "hidden",
-            backgroundColor: "#1a1a1a",
-            marginRight: 12,
-          }}
-        >
-          {imageUrl ? (
-            <ArtworkImage
-              source={{ uri: imageUrl }}
-              style={{ width: "100%", height: "100%" }}
-              contentFit='cover'
-              cachePolicy='memory-disk'
+      <Pressable
+        onPress={() => playTrack(track, queue)}
+        onLongPress={openOptions}
+        onPressIn={feedback.pressIn}
+        onPressOut={feedback.pressOut}
+        disabled={unavailable}
+        style={[styles.main, !openOptions && styles.mainAlone]}
+        accessibilityRole='button'
+        accessibilityLabel={[
+          track.Name,
+          subtitle,
+          length,
+          storage === "downloaded"
+            ? t("music.track_options.downloaded")
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        accessibilityState={{ selected: isCurrent, disabled: unavailable }}
+      >
+        {showArtwork ? (
+          <View>
+            <MusicArtwork
+              size={MUSIC_TRACK_ARTWORK}
+              kind='track'
+              uri={imageUrl}
+              radius={radii.imageSmall}
             />
-          ) : (
-            <View className='flex-1 items-center justify-center bg-neutral-800'>
-              <Ionicons name='musical-note' size={18} color='#737373' />
-            </View>
-          )}
-          {isTrackLoading && (
-            <View
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.6)",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <ActivityIndicator size='small' color='white' />
-            </View>
-          )}
-        </View>
-      )}
+            {isCurrent || isLoading ? (
+              <View style={styles.overArtwork}>
+                <NowMark loading={isLoading} playing={isPlaying} />
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.number}>
+            {isCurrent || isLoading ? (
+              <NowMark loading={isLoading} playing={isPlaying} />
+            ) : (
+              <TideText
+                variant='bodySmall'
+                color='text3'
+                tabular
+                numberOfLines={1}
+                maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+              >
+                {index}
+              </TideText>
+            )}
+          </View>
+        )}
 
-      <View className='flex-1 mr-3'>
-        <View className='flex-row items-center'>
-          {isCurrentTrack && isPlaying && <AnimatedEqualizer />}
-          <Text
-            numberOfLines={1}
-            className={`flex-1 text-sm ${isCurrentTrack ? "text-purple-400 font-medium" : "text-white"}`}
+        <View style={styles.text}>
+          <TideText
+            variant='rowTitle'
+            color={isCurrent ? "accentText" : "text"}
+            numberOfLines={lines}
           >
             {track.Name}
-          </Text>
+          </TideText>
+          {subtitle ? (
+            <TideText
+              variant='secondary'
+              color='text2'
+              numberOfLines={1}
+              style={styles.detail}
+            >
+              {subtitle}
+            </TideText>
+          ) : null}
         </View>
-        <Text numberOfLines={1} className='text-neutral-500 text-xs mt-0.5'>
-          {track.Artists?.join(", ") || track.AlbumArtist}
-        </Text>
-      </View>
 
-      {downloadStatus === "downloading" && (
-        <ActivityIndicator
-          size={14}
-          color={Colors.primary}
-          style={{ marginRight: 8 }}
-        />
-      )}
-      {downloadStatus === "downloaded" && (
-        <Ionicons
-          name='checkmark-circle'
-          size={14}
-          color='#22c55e'
-          style={{ marginRight: 8 }}
-        />
-      )}
-
-      <Text className='text-neutral-500 text-xs'>{duration}</Text>
-
-      {onOptionsPress && (
-        <TouchableOpacity
-          onPress={handleOptionsPress}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          className='pl-3 py-1'
+        {storage === "downloading" ? (
+          <ActivityIndicator size='small' color={tide.text2} />
+        ) : storage === "downloaded" ? (
+          <TideIcon name='downloaded' size={15} color={tide.text3} />
+        ) : null}
+        {length ? (
+          <TideText
+            variant='caption'
+            color='text3'
+            tabular
+            maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+          >
+            {length}
+          </TideText>
+        ) : null}
+      </Pressable>
+      {openOptions ? (
+        <Pressable
+          onPress={openOptions}
+          style={({ pressed }) => [styles.options, pressed && styles.pressed]}
+          accessibilityRole='button'
+          accessibilityLabel={t("music.options_for", { name: track.Name })}
         >
-          <Ionicons name='ellipsis-vertical' size={16} color='#737373' />
-        </TouchableOpacity>
-      )}
-    </TouchableOpacity>
+          <TideIcon name='more' size={18} color={tide.text2} />
+        </Pressable>
+      ) : null}
+    </Animated.View>
   );
-};
+});
+
+/** The song's bars, or a spinner until it starts. */
+function NowMark({ loading, playing }: { loading: boolean; playing: boolean }) {
+  return loading ? (
+    <ActivityIndicator size='small' color={tide.text} />
+  ) : (
+    <AnimatedEqualizer playing={playing} />
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  unavailable: { opacity: 0.45 },
+  main: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingLeft: layout.screenMargin,
+    paddingVertical: 7,
+    minHeight: 56,
+  },
+  mainAlone: { paddingRight: layout.screenMargin },
+  overArtwork: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.imageSmall,
+    backgroundColor: withAlpha(tide.bg, 0.62),
+  },
+  number: { width: 26, alignItems: "center", justifyContent: "center" },
+  text: { flex: 1, minWidth: 0 },
+  detail: { marginTop: 1 },
+  options: {
+    width: sizes.minTarget + 4,
+    height: sizes.minTarget + 4,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 4,
+  },
+  pressed: { opacity: 0.5 },
+});

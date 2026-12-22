@@ -18,8 +18,9 @@ import { Button } from "@/components/Button";
 import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
-import { Colors, SheetColors } from "@/constants/Colors";
+import { SheetColors } from "@/constants/Colors";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import {
   canRequestForOthers,
   requestTagIds,
@@ -431,7 +432,7 @@ const RequestModal = forwardRef<
                   <Text
                     style={{
                       fontSize: 15,
-                      color: canToggleAll ? Colors.primary : SheetColors.idle,
+                      color: canToggleAll ? tide.accentText : SheetColors.idle,
                     }}
                   >
                     {selecting

@@ -8,6 +8,7 @@ const mockDismiss = jest.fn();
 let mockProps: {
   onAnimate: (from: number, to: number, a: number, b: number) => void;
   onDismiss: () => void;
+  accessible?: boolean;
 };
 
 jest.mock("@gorhom/bottom-sheet", () => {
@@ -89,4 +90,10 @@ test("its owner still gets the sheet and hears of it", async () => {
   expect(onDismiss).toHaveBeenCalledTimes(1);
   ref.current?.dismiss();
   expect(mockDismiss).toHaveBeenCalledTimes(1);
+});
+
+// VoiceOver read a sheet as one element, with none of its rows in reach.
+test("what is in a sheet can be reached by a screen reader", async () => {
+  await render(<SheetModal>{null}</SheetModal>);
+  expect(mockProps.accessible).toBe(false);
 });

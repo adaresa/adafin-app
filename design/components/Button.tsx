@@ -25,13 +25,19 @@ export interface ButtonProps {
 
 const LOOK: Record<
   ButtonVariant,
-  { fill: string; text: "onAccent" | "text" | "accentText"; large: boolean }
+  {
+    fill: string;
+    text: "onAccent" | "text" | "text2" | "accentText";
+    large: boolean;
+  }
 > = {
   primary: { fill: tide.accent, text: "onAccent", large: true },
   quiet: { fill: tide.surface2, text: "text", large: true },
   secondary: { fill: tide.surface2, text: "text", large: false },
   soft: { fill: tide.accentSoft, text: "accentText", large: false },
 };
+
+const DISABLED = { fill: tide.surface2, text: "text2" } as const;
 
 export function Button({
   label,
@@ -43,7 +49,9 @@ export function Button({
   accessibilityHint,
   style,
 }: ButtonProps) {
-  const look = LOOK[variant];
+  // Its own look, not a dimmed fill: a dark label sinks into a dimmed accent,
+  // and the label often says what is still missing.
+  const look = disabled ? { ...LOOK[variant], ...DISABLED } : LOOK[variant];
   return (
     <PressableScale
       onPress={onPress}
@@ -55,7 +63,6 @@ export function Button({
       style={[
         look.large ? styles.large : styles.small,
         { backgroundColor: look.fill },
-        disabled && styles.disabled,
         style,
       ]}
     >
@@ -101,5 +108,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 7,
   },
-  disabled: { opacity: 0.4 },
 });
