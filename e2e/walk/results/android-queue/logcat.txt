@@ -1,0 +1,4 @@
+--------- beginning of main
+12-22 20:20:55.787  8518  8552 I ReactNativeJS: Running "main"
+12-22 20:20:58.135  8518  8552 I ReactNativeJS: Background fetch sessions task already registered
+12-22 20:21:49.397  8518  8552 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/003320d9c51ddf11663595c4b7d06c3e/stream?static=true&container=mkv&mediaSourceId=003320d9c51ddf11663595c4b7d06c3e&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
