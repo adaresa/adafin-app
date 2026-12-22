@@ -63,6 +63,11 @@ export function LicenseTextScreen() {
           <Text style={styles.link}>{url}</Text>
         </Pressable>
       ) : null}
+      {key === "upstream" ? (
+        <Text style={styles.detail}>
+          {t("adafin.about.upstream_note", { upstream: license.title })}
+        </Text>
+      ) : null}
       <Text selectable style={styles.text}>
         {(text && reflowLicenseText(text)) ??
           t("adafin.about.no_license_file", {

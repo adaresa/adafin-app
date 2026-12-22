@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AboutScreen } from "./AboutScreen";
 import { LicensesScreen } from "./LicensesScreen";
+import { LicenseTextScreen } from "./LicenseTextScreen";
 
+const mockParams = jest.fn(() => ({}));
 jest.mock("expo-router", () => ({
   ...jest.requireActual("@/test-utils/expoRouter").expoRouterModule,
+  useLocalSearchParams: () => mockParams(),
 }));
 jest.mock("expo-router/react-navigation", () => ({
   ...jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
@@ -24,6 +27,17 @@ describe("the Streamyfin credit", () => {
       pathname: "/settings/about/license",
       params: { key: "upstream" },
     });
+  });
+
+  it("says on that licence's page that Adafin is not affiliated", async () => {
+    mockParams.mockReturnValue({ key: "upstream" });
+
+    await render(<LicenseTextScreen />);
+
+    expect(screen.getByText("adafin.about.upstream_note")).toBeTruthy();
+    expect(
+      screen.getByText("https://github.com/streamyfin/streamyfin"),
+    ).toBeTruthy();
   });
 
   it("is not on About, which still says where the source and licences are", async () => {

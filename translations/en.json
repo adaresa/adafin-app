@@ -1656,6 +1656,7 @@
       "player_warranty": "Adafin comes with absolutely no warranty, to the extent permitted by law. The licence texts below give the details.",
       "player_components": "Components",
       "section_upstream": "Based on",
+      "upstream_note": "Adafin is based on {{upstream}} but is not affiliated with or endorsed by it.",
       "section_player": "Video player",
       "section_fonts": "Fonts",
       "section_ios": "iOS libraries",

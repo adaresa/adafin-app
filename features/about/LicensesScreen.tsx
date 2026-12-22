@@ -1,9 +1,12 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, SectionList, StyleSheet, View } from "react-native";
+import { SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
+import { ListItem } from "@/components/list/ListItem";
 import { UPSTREAM_PROJECT } from "@/constants/Identity";
+import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import {
   type LicensedComponent,
@@ -59,54 +62,77 @@ export function LicensesScreen() {
 
   return (
     <SectionList
+      style={styles.screen}
       sections={sections}
       keyExtractor={(row) => String(row.key)}
       contentInsetAdjustmentBehavior='automatic'
       initialNumToRender={30}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={{
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 16,
+        paddingLeft: insets.left + layout.screenMargin,
+        paddingRight: insets.right + layout.screenMargin,
         paddingBottom: insets.bottom + 32,
       }}
       renderSectionHeader={({ section }) => (
-        <Text style={styles.sectionTitle}>{section.title}</Text>
-      )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-      renderItem={({ item }) => (
-        <Pressable
-          accessibilityRole='button'
-          onPress={() => router.push(licenseHref(item.key))}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        <TideText
+          variant='secondary'
+          color='text2'
+          style={styles.sectionTitle}
+          accessibilityRole='header'
         >
-          <Text style={styles.name} numberOfLines={2}>
-            {item.name}
-          </Text>
-          <Text style={styles.detail} numberOfLines={1}>
-            {[item.version, item.license].filter(Boolean).join(" · ")}
-          </Text>
-        </Pressable>
+          {section.title}
+        </TideText>
+      )}
+      renderItem={({ item, index, section }) => (
+        <View
+          style={[
+            styles.card,
+            index === 0 && styles.cardTop,
+            index === section.data.length - 1 && styles.cardBottom,
+          ]}
+        >
+          {index > 0 ? <View style={styles.separator} /> : null}
+          <ListItem
+            title={item.name}
+            subtitle={[item.version, item.license].filter(Boolean).join(" · ")}
+            onPress={() => router.push(licenseHref(item.key))}
+            showArrow
+          />
+        </View>
       )}
     />
   );
 }
 
+// ListGroup's card, drawn a row at a time: the list is too long to render whole.
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: tide.bg },
   sectionTitle: {
-    marginTop: 24,
-    marginBottom: 4,
+    marginTop: layout.sectionGapAbove,
+    marginLeft: 4,
+    marginBottom: layout.sectionGapBelow,
+    fontWeight: "500",
+  },
+  card: {
+    backgroundColor: tide.surface,
+    borderLeftWidth: hairline.width,
+    borderRightWidth: hairline.width,
+    borderColor: hairline.color,
+    overflow: "hidden",
+  },
+  cardTop: {
+    borderTopWidth: hairline.width,
+    borderTopLeftRadius: radii.group,
+    borderTopRightRadius: radii.group,
+  },
+  cardBottom: {
+    borderBottomWidth: hairline.width,
+    borderBottomLeftRadius: radii.group,
+    borderBottomRightRadius: radii.group,
+  },
+  separator: {
+    height: hairline.width,
+    backgroundColor: hairline.color,
     marginLeft: 16,
-    fontSize: 12,
-    color: "#8E8D91",
-    textTransform: "uppercase",
   },
-  row: {
-    backgroundColor: "#171717",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  rowPressed: { backgroundColor: "#262626" },
-  name: { fontSize: 15 },
-  detail: { marginTop: 2, fontSize: 12, color: "#a3a3a3" },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: "#404040" },
 });
