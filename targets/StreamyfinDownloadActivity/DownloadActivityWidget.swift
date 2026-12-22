@@ -2,7 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-private let brandTint = Color(red: 0.576, green: 0.200, blue: 0.918)  // #9333EA
+private let brandTint = Color(red: 0.173, green: 0.788, blue: 0.839)  // #2CC9D6
 
 /// Live Activity for the downloads: one card for all of them, with the bytes summed. Text needs no translation: byte counts are formatted for the
 /// locale and the state label comes from JS. No time remaining: an ETA from a spiky speed average jumped
