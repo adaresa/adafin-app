@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""Walk the app on a running emulator or simulator and take a screenshot of every screen.
+
+Writes one Maestro flow for each area below and runs them in order. Nothing is asserted: a
+step that finds nothing is skipped, so one broken screen never hides the rest. The server
+and its titles come from seed.py.
+usage: walk.py android|ios <output folder> [area ...]
+"""
+
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent
+APP = "com.kvaus.adafin"
+platform, out = sys.argv[1], Path(sys.argv[2]).resolve()
+only = sys.argv[3:]
+state = json.loads((ROOT.parent / "flows" / ".state" / "server.json").read_text())
+ios = platform == "ios"
+shot_number = 0
+area_name = ""
+
+movie = lambda name: state["movies"].get(name, "missing")
+show = lambda name: state["shows"].get(name, "missing")
+manhwa = lambda name: state["manhwa"][name]["id"]
+
+
+def q(value):
+    return json.dumps(value)
+
+
+def shot(name):
+    global shot_number
+    shot_number += 1
+    return ["- waitForAnimationToEnd:\n    timeout: 2500",
+            f"- takeScreenshot: {q(f'{area_name}-{shot_number:02d}-{name}')}"]
+
+
+def shot_now(name):
+    """Without waiting for the picture to settle: a playing video never does, and its controls hide."""
+    return shot(name)[1:]
+
+
+def tap(text, **more):
+    lines = [f"    text: {q(text)}", "    optional: true"] + [f"    {k}: {q(v)}" for k, v in more.items()]
+    return ["- tapOn:\n" + "\n".join(lines)]
+
+
+def tap_id(value):
+    return [f"- tapOn:\n    id: {q(value)}\n    optional: true"]
+
+
+def hold(text, **more):
+    lines = [f"    text: {q(text)}", "    optional: true"] + [f"    {k}: {q(v)}" for k, v in more.items()]
+    return ["- longPressOn:\n" + "\n".join(lines)]
+
+
+def point(x, y):
+    return [f'- tapOn:\n    point: "{x}%,{y}%"']
+
+
+def type_(text):
+    return [f"- inputText: {q(text)}"]
+
+
+def pause(seconds):
+    return [f'- extendedWaitUntil:\n    visible: "never shown"\n    timeout: {int(seconds * 1000)}\n    optional: true']
+
+
+def wait(text, seconds=20):
+    return [f"- extendedWaitUntil:\n    visible: {q(text)}\n    timeout: {seconds * 1000}\n    optional: true"]
+
+
+def down(times=1):
+    return ['- swipe:\n    start: "50%,75%"\n    end: "50%,25%"\n    duration: 500'] * times
+
+
+def up(times=1):
+    return ['- swipe:\n    start: "50%,30%"\n    end: "50%,80%"\n    duration: 300'] * times
+
+
+def link(path):
+    steps = [f"- openLink: {q('adafin://' + path)}"]
+    return steps + (tap("Open") if ios else []) + pause(2.5)
+
+
+def leave():
+    """Back, as the platform does it."""
+    return ['- swipe:\n    start: "1%,50%"\n    end: "85%,50%"\n    duration: 250'] if ios else ["- back"]
+
+
+def dismiss():
+    """Close a sheet or a menu."""
+    return point(50, 6) if ios else ["- back"]
+
+
+def close_keyboard():
+    """Maestro hides the iPhone's keyboard by dragging the page, which can press what lies under it."""
+    return ["- pressKey: Enter"] if ios else ["- hideKeyboard:\n    optional: true"]
+
+
+def search_for(text):
+    """The search field: the phone's own on an iPhone, the app's on Android."""
+    return (tap("Films, shows and manhwa") if ios else tap_id("search-field")) + type_(text)
+
+
+def tap_download():
+    """The glyph, not the word below it: only the glyph takes the tap."""
+    return tap("Download", index=0) if ios else point(14, 49)
+
+
+HOME, WATCH, READ, DOWNLOADS, SEARCH = (tap(name) for name in ("Home", "Watch", "Read", "Downloads", "Search"))
+start = lambda: ["- launchApp"] + pause(5)
+
+
+def area_signin():
+    return [
+        "- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
+        *tap("More ways to connect"), *pause(1), *shot("server-more"), *tap("More ways to connect"),
+        *tap_id("login-server-url"), *type_("10.0.0.0:1"), *shot("server-typing"),
+        "- eraseText", *type_(state["server"].removeprefix("http://")),
+        *tap_id("login-connect"), *wait("Username", 25), *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
+        *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_("wrong"),
+        *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
+        *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
+        *close_keyboard(), *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
+        *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
+        # Signed in, or nothing after this is worth walking.
+        "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
+        # The iPhone asks once before it opens a link in the app, and drops that first link.
+        *(link("settings") if ios else []),
+    ]
+
+
+def area_home():
+    return [*start(), *HOME, *pause(3), *shot("top"), *down(), *shot("rows"), *down(2), *shot("end"),
+            *up(4), *down(), *hold("(?s).*left.*", index=0), *pause(1), *shot("continue-menu"), *dismiss(),
+            *start(), *tap_id("account-button"), *pause(2), *shot("account"), *down(), *shot("account-end")]
+
+
+def area_watch():
+    return [*start(), *WATCH, *pause(3), *shot("top"), *down(), *shot("rows"), *down(3), *shot("end"), *up(6),
+            *tap("(?s)Movies, .*"), *pause(3), *shot("movies"), *down(2), *shot("movies-scrolled"), *up(3),
+            *tap("(?i).*sort.*|.*filter.*", index=0), *pause(1), *shot("sort"), *dismiss(),
+            *start(), *WATCH, *tap("(?s)Shows, .*"), *pause(3), *shot("shows")]
+
+
+def area_detail():
+    series, film = show("The Beverly Hillbillies"), movie("Night of the Living Dead")
+    return [*start(), *link(f"series/{series}"), *pause(3), *shot("show"), *down(), *shot("show-episodes"),
+            *down(3), *shot("show-further"), *down(8), *shot("show-end"), *up(14),
+            *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("season-picker"), *dismiss(),
+            *tap("More options|More"), *pause(1), *shot("show-more"), *dismiss(),
+            *tap("Download", index=0), *pause(1), *shot("show-download"), *dismiss(),
+            *start(), *link(f"items/page?id={film}"), *pause(3), *shot("film"), *down(), *shot("film-lower"), *down(3), *shot("film-end"), *up(6), *hold("Download", index=0), *pause(2), *shot("film-download-choices"), *dismiss(),
+            *up(6), *tap("More options|More"), *pause(1), *shot("film-more"),
+            *tap("File details"), *pause(2), *shot("film-file-details"), *dismiss(), *start(), *link(f"items/page?id={film}"), *pause(3),
+            *tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2), *shot("film-watch-together"),
+            *start(), *link(f"items/page?id={movie('Sintel')}"), *pause(3), *shot("film-watched"),
+            *start(), *link(f"series/{show('Bonanza')}"), *pause(3), *shot("show-bonanza")]
+
+
+def area_menus():
+    """A sheet opened from the More menu, over and over: it must outlast the menu's own way out."""
+    film = movie("Night of the Living Dead")
+    steps = []
+    for turn in range(1, 5):
+        for entry in ("Watch together", "File details"):
+            steps += [*start(), *link(f"items/page?id={film}"), *pause(3), *tap("More options|More"), *pause(1),
+                      *tap(entry), *pause(3), *shot(f"{entry.lower().replace(' ', '-')}-{turn}")]
+    return steps
+
+
+def area_large():
+    """The poster cards again, for a run with larger system text."""
+    return [*start(), *shot("home"), *down(2), *shot("home-rows"), *start(), *link("favorites"), *pause(2), *shot("favorites"),
+            *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot("film"), *down(3), *shot("film-end"),
+            *start(), *DOWNLOADS, *pause(2), *shot("downloads"), *start(), *SEARCH, *pause(3), *shot("search")]
+
+
+def area_player():
+    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
+            *tap("(?s)(Resume|Play).*", index=0), *pause(9), *tap("Got it"), *pause(4), *shot_now("playing"), *point(50, 50), *shot_now("controls"),
+            *pause(5), *point(50, 50), *(tap("(?i).*subtitle.*|.*audio.*", index=0) if ios else point(7, 11)), *pause(2), *shot_now("tracks"), *dismiss(), *pause(5),
+            *point(50, 50), *tap("(?i).*settings.*|.*more.*|.*options.*", index=0), *pause(1), *shot_now("menu"), *dismiss(), *pause(5), *point(50, 50), *shot_now("controls-again"), *tap("(?i)close.*|.*back.*", index=0),
+            *pause(3), *shot("after"),
+            *start(), *HOME, *down(), *tap("(?s).*Beverly Hillbillies.*left.*", index=0), *pause(8), *point(50, 50), *shot_now("episode")]
+
+
+def area_read():
+    return [*start(), *READ, *pause(3), *shot("top"), *down(), *shot("rows"), *down(3), *shot("end"),
+            *start(), *link(f"manhwa/series/{manhwa('The Long Tower')}"), *pause(3), *shot("series"), *down(), *shot("series-chapters"),
+            *down(6), *shot("series-far"), *up(9), *hold("(?s)Chapter 9[0-9].*", index=0), *pause(1), *shot("chapter-menu"), *dismiss(),
+            *start(), *link(f"manhwa/series/{manhwa('Pepper&Carrot')}"), *pause(3), *shot("comic"),
+            *tap("(?s)(Resume|Start reading|Read).*", index=0), *pause(5), *shot("reader"), *point(50, 50), *pause(1), *shot("reader-controls"),
+            *tap("Chapters"), *pause(1), *shot("reader-chapters"), *dismiss(), *down(14), *pause(2), *shot("reader-end"),
+            *leave(), *pause(2), *shot("reader-left")]
+
+
+def area_downloads():
+    return [*start(), *DOWNLOADS, *pause(2), *shot("empty"),
+            *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(), *pause(3), *shot("film-tapped"),
+            *start(), *link(f"manhwa/series/{manhwa('Office Moon')}"), *pause(3), *tap("Next [0-9]+", index=0), *pause(2), *shot("chapters-tapped"),
+            *tap("(?i)download"), *pause(4), *shot("chapters-started"),
+            *start(), *DOWNLOADS, *pause(3), *shot("active"), *pause(15), *shot("later"), *tap("Edit"), *pause(1), *shot("edit"), *tap("Done"), *(tap("Retry failed|Retry.*") if ios else []), *pause(20), *shot("after-retry"),
+            *tap("More"), *pause(1), *shot("more"), *dismiss(), *link("download-settings"), *pause(1), *shot("settings")]
+
+
+def area_search():
+    return [*start(), *SEARCH, *pause(4), *shot("start"), *down(), *shot("start-rows"), *down(3), *shot("start-end"), *up(6),
+            *search_for("night"), *pause(4), *shot("results"),
+            *close_keyboard(), *down(), *shot("results-lower"),
+            *(tap("(?i)night") if ios else tap_id("search-field")), "- eraseText", *type_("zzqx"), *pause(4), *shot("none"),
+            *start(), *SEARCH, *link("requests"), *pause(3), *shot("requests")]
+
+
+def area_requests():
+    return [*start(), *SEARCH, *pause(4), *search_for("severance"), *pause(5),
+            *close_keyboard(), *shot("add"), *point(30, 34), *pause(4), *shot("title"),
+            *down(), *shot("title-lower"), *tap("Select all"), *pause(1), *shot("seasons"),
+            *tap("Request [0-9]+ seasons?"), *pause(4), *shot("sent"),
+            *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
+            *leave(), *hold("(?s).*Severance.*", index=0), *pause(1), *shot("pending-menu"), *tap("(?i)cancel request.*"), *pause(1), *shot("cancel-confirm"),
+            *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
+
+
+def tunes(kind, name):
+    group = state["music"][kind]
+    return group.get(name) or next(value for key, value in group.items() if key.startswith(name))
+
+
+def open_music(path, seconds=3):
+    return [*start(), *link(f"music/{path}"), *pause(seconds)]
+
+
+def player_bar():
+    """The bar over the tabs, by the song that plays."""
+    return tap("(?s).*Halden Wave", index=0)
+
+
+def area_music():
+    library = state["music"]["library"]
+    lights, signal = tunes("albums", "Northern Lights"), tunes("albums", "Slow Signal")
+    return [*start(), *WATCH, *pause(2), *down(4), *shot("watch-end"), *tap("(?s)Music.*"), *pause(4), *shot("for-you"), *down(), *shot("for-you-lower"), *down(2), *shot("for-you-end"), *up(5),
+            *tap("Albums"), *pause(3), *shot("albums"), *down(), *shot("albums-lower"), *up(2),
+            *tap("Artists"), *pause(3), *shot("artists"), *down(), *shot("artists-lower"),
+            *tap("Playlists"), *pause(3), *shot("playlists"), *tap("(?s)(Sort by.*|Newest first|A to Z)", index=0), *pause(1), *shot("playlists-sort"), *(tap("Newest first") if ios else dismiss()), *pause(2),
+            *tap("New playlist"), *pause(2), *shot("playlist-new"), *type_("Sunday morning"), *pause(1), *shot("playlist-new-named"), *tap("(?i)create.*", index=0), *pause(4), *shot("playlist-created"),
+            *open_music(f"album/{lights}"), *shot("album"), *down(), *shot("album-lower"), *down(2), *shot("album-end"),
+            *up(4), *hold("(?s)Aurora.*", index=0), *pause(2), *shot("song-options"), *down(), *shot("song-options-lower"), *tap("Add to playlist"), *pause(2), *shot("playlist-picker"),
+            *open_music(f"album/{signal}"), *down(), *shot("album-discs"),
+            *open_music(f"album/{tunes('albums', 'Letters')}"), *shot("album-long"),
+            *open_music(f"album/{tunes('albums', 'Demos')}"), *shot("album-no-cover"),
+            *open_music(f"album/{tunes('albums', 'Common Ground')}"), *shot("album-various"),
+            *open_music(f"artist/{tunes('artists', 'Halden')}"), *shot("artist"), *down(), *shot("artist-lower"), *down(2), *shot("artist-end"),
+            *open_music(f"artist/{tunes('artists', 'Nobody')}"), *shot("artist-no-picture"),
+            *open_music(f"playlist/{tunes('playlists', 'Morning run')}"), *shot("playlist"), *down(), *shot("playlist-lower"), *up(2),
+            *tap("Playlist options"), *pause(2), *shot("playlist-options"),
+            *open_music(f"playlist/{tunes('playlists', 'Someday')}"), *shot("playlist-empty")]
+
+
+def area_musicplay():
+    lights = tunes("albums", "Northern Lights")
+    return [*open_music(f"album/{lights}"), *tap("(?s)Snowblind.*", index=0), *pause(6), *shot_now("row-playing"), *tap("Play", index=0), *pause(5), *shot_now("album-playing"),
+            *HOME, *pause(3), *shot_now("mini-home"), *DOWNLOADS, *pause(2), *shot_now("mini-downloads"), *HOME, *pause(1),
+            *player_bar(), *pause(3), *shot_now("now-playing"),
+            *tap("Pause"), *pause(2), *shot_now("paused"), *tap("Play"), *tap("Shuffle"), *tap("Repeat is off"), *pause(1), *shot_now("modes"),
+            *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue"), *tap("(?s)Queue, .*"), *pause(1),
+            *tap("(?s)Options for .*"), *pause(2), *shot_now("options"), *down(), *pause(1), *shot_now("options-lower"),
+            *tap("Go to artist"), *pause(4), *shot_now("artist-from-player"),
+            *(["- setOrientation: LANDSCAPE_LEFT", *pause(3), *shot_now("landscape-artist"), *HOME, *pause(2), *shot_now("landscape-home"), "- setOrientation: PORTRAIT", *pause(2)] if ios else [])]
+
+
+def area_musiclarge():
+    lights = tunes("albums", "Northern Lights")
+    return [*open_music(f"{state['music']['library']}/suggestions"), *shot("for-you"), *tap("Playlists"), *pause(2), *shot("playlists"),
+            *open_music(f"album/{lights}"), *shot("album"), *down(), *shot("album-lower"),
+            *(hold("(?s)Lantern.*", index=0) if ios else hold("(?s)(Aurora|Snowblind|Lantern).*", index=0)), *pause(2), *shot("options"),
+            *open_music(f"artist/{tunes('artists', 'Halden')}"), *shot("artist"),
+            *([*open_music(f"album/{lights}"), *tap("Play", index=0), *pause(5), *shot_now("mini"),
+               *HOME, *pause(2), *player_bar(), *pause(3), *shot_now("now-playing"), *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue")] if ios else [])]
+
+
+# While a song plays its bars never stand still, and Maestro waits minutes for them to at every step. So on
+# Android the player is walked with adb: the song is paused to read what is on the screen, and plays on for the tap.
+def adb(*args, **more):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **more).stdout
+
+
+def snap(name):
+    global shot_number
+    shot_number += 1
+    (out / f"{area_name}-{shot_number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def press(pattern, playing=True, long=False, index=0):
+    """Tap what the screen reader would call `pattern`."""
+    if playing:
+        adb("shell", "input", "keyevent", "127")
+        time.sleep(1.5)
+    found = []
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        nodes = re.findall(r"<node [^>]*>", adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore"))
+        for node in nodes:
+            told = html.unescape(" ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))).strip()
+            if re.fullmatch(pattern, told, re.S):
+                found.append([int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()])
+        if found:
+            break
+        time.sleep(1)
+    if playing:
+        adb("shell", "input", "keyevent", "126")
+        time.sleep(1)
+    print(f"press {pattern}: {found[index:index + 1]}", flush=True)
+    if len(found) > index:
+        x1, y1, x2, y2 = found[index]
+        x, y = str((x1 + x2) // 2), str((y1 + y2) // 2)
+        adb("shell", "input", *(["swipe", x, y, x, y, "700"] if long else ["tap", x, y]))
+    time.sleep(2.5)
+
+
+def visit(path):
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://music/{path}", APP)
+    time.sleep(6)
+
+
+def adb_musicplay():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Snowblind.*", playing=False)
+    time.sleep(3)
+    snap("row-playing")
+    press("Home.*")
+    snap("mini-home")
+    press("Downloads.*")
+    snap("mini-downloads")
+    press("Home.*")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(1)
+    snap("paused")
+    adb("shell", "input", "keyevent", "126")
+    press("Shuffle")
+    press("Repeat is off")
+    snap("modes")
+    press("Queue, .*")
+    snap("queue")
+    press("Queue, .*")
+    press("Options for .*")
+    snap("options")
+    adb("shell", "input", "swipe", "540", "1800", "540", "900", "400")
+    time.sleep(2)
+    snap("options-lower")
+    press("Go to artist")
+    time.sleep(3)
+    snap("artist-from-player")
+
+
+def adb_musicplaylarge():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Play", playing=False)
+    time.sleep(3)
+    snap("mini")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    press("Queue, .*")
+    snap("queue")
+
+
+SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
+            "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
+            "segment-skip", "about"]
+
+
+def area_settings():
+    steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower")]
+    for name in SETTINGS:
+        label = name.replace("/", "-")
+        steps += [*start(), *link(f"settings/{name}/page"), *shot(label), *down(), *shot(f"{label}-lower"), *down(2), *shot(f"{label}-end")]
+    return steps + [*start(), *link("settings/plugins/seerr/page"), *shot("seerr"), *start(), *link("switch-account"), *shot("switch-account"),
+                    *start(), *link("sessions"), *shot("sessions"), *start(), *link("favorites"), *shot("favorites")]
+
+
+AREAS = [
+    "signin", "home", "watch", "detail", "player", "read", "downloads", "search", "requests", "settings",
+]
+
+
+def main():
+    global area_name, shot_number
+    flows = out / "flows"
+    flows.mkdir(parents=True, exist_ok=True)
+    maestro = os.environ.get("MAESTRO", str(Path.home() / ".maestro/bin/maestro"))
+    for area in only or AREAS:
+        area_name, shot_number = area, 0
+        failed = False
+        if "large" in area:
+            command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
+                ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
+            subprocess.run(command, check=False)
+        by_hand = None if ios else globals().get(f"adb_{area}")
+        if by_hand:
+            print(f"::group::{area}", flush=True)
+            by_hand()
+            if os.environ.get("WALK_KEEP"):
+                subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+            print("::endgroup::", flush=True)
+            continue
+        flow = flows / f"{area}.yml"
+        flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
+        print(f"::group::{area}", flush=True)
+        try:
+            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+            print(f"{area}: exit {done.returncode}")
+            failed = done.returncode != 0
+        except subprocess.TimeoutExpired:
+            print(f"{area}: timed out")
+            failed = True
+        if os.environ.get("WALK_KEEP"):
+            # Each area is there to look at as soon as it is walked.
+            subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+        print("::endgroup::", flush=True)
+        if area == "signin" and failed:
+            sys.exit("The walk could not sign in, so it stops here.")
+
+
+main()
