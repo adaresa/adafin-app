@@ -24,11 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: s
-            areas: signin launches
+          - part: f
+            areas: signin featured
             user: alex # administrator
             gpu: swangle
-            app: 5a43d329726019b3719b5efa937c6be47d9c7604 # the code to walk
+            app: 6ec4dc481d4378dc38739564487e00d1c44aead2 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

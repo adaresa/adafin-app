@@ -174,6 +174,20 @@ def area_season():
             *page, *down(), *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("picker"), *tap("Season 1"), *pause(3), *shot("chosen")]
 
 
+def area_featured():
+    """Every slide of the big picture on Read and Home: at rest, and scrolled by about 100 and 300 points."""
+    slide = lambda way: ['- swipe:\n    start: "%s,28%%"\n    end: "%s,28%%"\n    duration: 300' % (("85%", "15%") if way == "next" else ("15%", "85%"))]
+    lift = lambda to: [f'- swipe:\n    start: "50%,62%"\n    end: "50%,{to}%"\n    duration: 1000']
+    steps = []
+    for tab, name, slides in ((READ, "read", 3), (HOME, "home", 4)):
+        steps += [*start(), *tab, *pause(3), *slide("back") * slides, *pause(1)]
+        for number in range(1, slides + 1):
+            steps += [*shot_now(f"{name}-{number}"), *lift(50), *shot_now(f"{name}-{number}-100"), *lift(38), *shot_now(f"{name}-{number}-300"),
+                      *up(2), *pause(2), *slide("next"), *pause(1)]
+    return [*steps, *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot("film"),
+            *start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), *pause(3), *shot("bright-film")]
+
+
 def nudge():
     """A scroll of about 45 points, slow enough not to run on."""
     return ['- swipe:\n    start: "50%,50%"\n    end: "50%,44%"\n    duration: 1000']

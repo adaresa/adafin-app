@@ -48,7 +48,7 @@ SHOWS = [
     ("One Step Beyond", 1959, {1: 22, 2: 39}), ("The Lucy Show", 1962, {1: 30}),
     ("Dragnet", 1951, {1: 14}), ("The Adventures of Robin Hood", 1955, {1: 39}),
 ]
-STRIPS = [("The Long Tower", 124, "Fantasy", "0x3b2a63"), ("Second Life Swordmaster", 61, "Action", "0x7a2430"),
+STRIPS = [("The Long Tower", 124, "Fantasy", "0xffffff"), ("Second Life Swordmaster", 61, "Action", "0x7a2430"),
           ("Office Moon", 18, "Romance", "0x1f5f74"), ("Ashen Regressor", 9, "Action", "0x4a4a52")]
 
 
@@ -229,7 +229,7 @@ def comics():
         folder.mkdir(parents=True, exist_ok=True)
         words = series.split()
         lines = [text(word, 96, 300 + i * 120) for i, word in enumerate(words)]
-        flows.ffmpeg("-f", "lavfi", "-i", f"gradients=size=720x1080:c0={color}:c1=0x0b0b10:x0=0:y0=0:x1=720:y1=1080:duration=1:rate=1",
+        flows.ffmpeg("-f", "lavfi", "-i", f"gradients=size=720x1080:c0={color}:c1={'0xf0f0f0' if color == '0xffffff' else '0x0b0b10'}:x0=0:y0=0:x1=720:y1=1080:duration=1:rate=1",
                      "-vf", ",".join(lines) if writes else "null", "-frames:v", "1", "-q:v", "3", str(folder / "cover.jpg"))
         art = []
         for page in range(1, 9):
