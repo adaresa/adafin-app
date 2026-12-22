@@ -503,6 +503,15 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 		renderer?.setSubtitlePosition(position)
 	}
 
+	/// Points at the foot of the screen the subtitles stay above.
+	func setSubtitleClearance(_ points: CGFloat) {
+		renderer?.setSubtitleClearance(points)
+	}
+
+	func setSubtitlesHidden(_ hidden: Bool) {
+		renderer?.setSubtitlesHidden(hidden)
+	}
+
 	func setSubtitleScale(_ scale: Double) {
 		renderer?.setSubtitleScale(scale)
 	}
@@ -673,6 +682,14 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 		DispatchQueue.main.async { [weak self] in
 			guard let self else { return }
 			self.delegate?.engineDidReachEnd(self)
+		}
+	}
+
+	func renderer(_: MPVLayerRenderer, didFailWithError message: String, loadGeneration: UInt) {
+		DispatchQueue.main.async { [weak self] in
+			// A replaced or closed file's failure is not the current one's.
+			guard let self, loadGeneration == self.loadGeneration else { return }
+			self.delegate?.engine(self, didFailWithError: message)
 		}
 	}
 }

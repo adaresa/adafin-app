@@ -16,6 +16,8 @@ protocol MPVLayerRendererDelegate: AnyObject {
     func rendererPlaybackDidRestart(_ renderer: MPVLayerRenderer, loadGeneration: UInt)
     /// A genuine end of file only, never the stop or quit of a teardown.
     func rendererDidReachEnd(_ renderer: MPVLayerRenderer)
+    /// The load's file could not be opened, or broke while playing: nothing more plays from it.
+    func renderer(_ renderer: MPVLayerRenderer, didFailWithError message: String, loadGeneration: UInt)
 }
 
 /// mpv through vo_avfoundation into an AVSampleBufferDisplayLayer (which picture in picture needs).
@@ -44,6 +46,8 @@ final class MPVLayerRenderer {
     // Owned by the mpv queue; only screen geometry is captured on main. Zoom leaves the style alone.
     var subtitleStyle = SubtitleLayout()
     var subtitleViewport = CGSize.zero
+    var subtitleClearance: CGFloat = 0
+    var subtitlesHidden = false
     var subtitleCanvas = CGSize.zero
     var subtitleFill = false
     var subtitleASSMetadata: String?
@@ -401,6 +405,7 @@ final class MPVLayerRenderer {
             if status < 0 {
                 // No reply or start will come; the old file's positions stay held back.
                 self.pendingLoads.removeAll { $0.generation == loadGeneration }
+                self.reportFailure(status, loadGeneration: loadGeneration)
                 Logger.shared.log("loadfile was refused (\(status)), positions stay held back", type: "Error")
             }
         }

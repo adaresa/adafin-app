@@ -66,24 +66,21 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
       <ListGroup
         title={t("home.settings.gesture_controls.gesture_controls_title")}
       >
-        {/* The native player ignores it: buildNativePlayerConfig. */}
-        {!isNativeTouchPlayer && (
-          <ListItem
-            title={t("home.settings.gesture_controls.horizontal_swipe_skip")}
-            subtitle={t(
-              "home.settings.gesture_controls.horizontal_swipe_skip_description",
-            )}
+        <ListItem
+          title={t("home.settings.gesture_controls.horizontal_swipe_skip")}
+          subtitle={t(
+            "home.settings.gesture_controls.horizontal_swipe_skip_description",
+          )}
+          disabled={pluginSettings?.enableHorizontalSwipeSkip?.locked}
+        >
+          <SettingSwitch
+            value={settings.enableHorizontalSwipeSkip}
             disabled={pluginSettings?.enableHorizontalSwipeSkip?.locked}
-          >
-            <SettingSwitch
-              value={settings.enableHorizontalSwipeSkip}
-              disabled={pluginSettings?.enableHorizontalSwipeSkip?.locked}
-              onValueChange={(enableHorizontalSwipeSkip) =>
-                updateSettings({ enableHorizontalSwipeSkip })
-              }
-            />
-          </ListItem>
-        )}
+            onValueChange={(enableHorizontalSwipeSkip) =>
+              updateSettings({ enableHorizontalSwipeSkip })
+            }
+          />
+        </ListItem>
 
         <ListItem
           title={t("home.settings.gesture_controls.left_side_brightness")}

@@ -1,5 +1,6 @@
 package expo.modules.mpvplayer.nativeplayer.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,5 +34,18 @@ class GesturePlaneTest {
     @Test
     fun ignoresEveryDragOnAPlaneShorterThanBothStrips() {
         assertTrue(startsAtScreenEdge(100f, 200f, edge))
+    }
+
+    /** A swipe across the video scrubbed most of a film; it now skips once, and never from a side edge. */
+    @Test
+    fun swipesSkipOnceAndNotFromTheSideEdges() {
+        val width = 2400f
+        fun skips(startX: Float, travel: Float) = swipeSkipsForward(startX, width, travel, edge, 165f)
+
+        assertEquals("from the left edge", null, skips(0f, 2000f))
+        assertEquals("from the right edge", null, skips(width - 1f, -2000f))
+        assertEquals("to the right", true, skips(1200f, 800f))
+        assertEquals("to the left", false, skips(1200f, -800f))
+        assertEquals("a short drag", null, skips(1200f, 100f))
     }
 }

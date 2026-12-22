@@ -492,35 +492,27 @@ describe("the native player's swipe gestures", () => {
   // The switches must reach the native players, which otherwise scrub and
   // change brightness and volume whatever the switches say.
   test.each([
+    ["enableHorizontalSwipeSkip", "horizontalSwipeSeekEnabled"],
     ["enableLeftSideBrightnessSwipe", "brightnessSwipeEnabled"],
     ["enableRightSideVolumeSwipe", "volumeSwipeEnabled"],
   ] as const)("turning off %s turns off only %s", async (setting, option) => {
     expect(await swipeOptions({ [setting]: false })).toEqual({
-      horizontalSwipeSeekEnabled: false,
+      horizontalSwipeSeekEnabled: true,
       brightnessSwipeEnabled: true,
       volumeSwipeEnabled: true,
       [option]: false,
     });
   });
 
-  // One stroke covered the whole video: from the screen's edge it ended a film
-  // and marked it watched. A phone that has the setting stored is covered too.
-  test.each([true, undefined])(
-    "never scrubs with a sideways swipe when the setting is %s",
-    async (enableHorizontalSwipeSkip) => {
-      const options = await swipeOptions({ enableHorizontalSwipeSkip });
-      expect(options.horizontalSwipeSeekEnabled).toBe(false);
-    },
-  );
-
-  test("keeps the up and down swipes on when the settings are unset", async () => {
+  test("keeps every swipe on when the settings are unset", async () => {
     expect(
       await swipeOptions({
+        enableHorizontalSwipeSkip: undefined,
         enableLeftSideBrightnessSwipe: undefined,
         enableRightSideVolumeSwipe: undefined,
       }),
     ).toEqual({
-      horizontalSwipeSeekEnabled: false,
+      horizontalSwipeSeekEnabled: true,
       brightnessSwipeEnabled: true,
       volumeSwipeEnabled: true,
     });
