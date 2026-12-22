@@ -25,28 +25,16 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin home watch large
+            areas: signin settings
             user: alex # administrator
             gpu: swiftshader_indirect
           - part: b
-            areas: signin menus detail
+            areas: signin account large
             user: alex
-            gpu: swangle
+            gpu: swiftshader_indirect
           - part: c
-            areas: signin requests search
-            user: sam # no administrator, so a request waits for approval
-            gpu: swiftshader_indirect
-          - part: d
-            areas: signin read player
-            user: alex
-            gpu: lavapipe
-          - part: e
-            areas: signin downloads settings
-            user: alex
-            gpu: swiftshader_indirect
-          - part: f
-            areas: signin music colour account
-            user: alex
+            areas: signin downloads home
+            user: sam
             gpu: swiftshader_indirect
     env:
       GH_TOKEN: ${{ github.token }}

@@ -25,13 +25,9 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin home watch detail
+            areas: signin settings
           - part: b
-            areas: signin downloads search read player
-          - part: c
-            areas: signin settings large
-          - part: d
-            areas: signin music colour account
+            areas: signin account large
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

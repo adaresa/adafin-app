@@ -120,18 +120,24 @@ def area_signin():
         "- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
         *tap("More ways to connect"), *pause(1), *shot("server-more"), *tap("More ways to connect"),
         *tap_id("login-server-url"), *type_("10.0.0.0:1"), *shot("server-typing"),
-        "- eraseText", *type_(state["server"].removeprefix("http://")),
+        *tap_id("login-connect"), *wait("(?i).*(couldn.t|could not|cannot|can.t) (reach|connect).*", 25), *shot("not-reached"), *tap("OK"),
+        *tap_id("login-server-url"), "- eraseText", *type_(state["server"].removeprefix("http://")),
         *tap_id("login-connect"), *wait("Username", 25), *shot("login"), *tap("More ways to log in"), *pause(1), *shot("login-more"), *tap("More ways to log in"),
-        *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_("wrong"),
-        *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
+        *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *shot("login-typing"), *tap("Password"), *type_("wrong"),
+        *close_keyboard(), *submit_login(), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
-        *close_keyboard(), *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
+        *close_keyboard(), *shot("filled"), *submit_login(), *pause(5), *shot("after-login"),
         *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *down(), *shot("intro-end"), *tap_id("intro-done"), *pause(5), *shot("first-home"),
         # Signed in, or nothing after this is worth walking.
         "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000",
         # The iPhone asks once before it opens a link in the app, and drops that first link.
         *(link("settings") if ios else []),
     ]
+
+
+def submit_login():
+    """The button by its id; the page's title may read the same."""
+    return tap_id("login-submit") + tap("Log in", index=0)
 
 
 def area_home():
@@ -256,9 +262,14 @@ def area_account():
     return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
             *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *tap_id("login-connect"), *wait("Username", 25),
             *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]), *close_keyboard(),
-            *tap("(?i)save (this )?account.*"), *shot("save-on"), *tap("Log in"), *pause(6), *shot("protection"),
+            *tap("(?i)save (this )?account.*"), *shot("save-on"), *submit_login(), *pause(6), *shot("protection"),
             *tap("(?s)PIN code.*"), *pause(1), *shot("pin-empty"), *type_("12"), *shot("pin-half"), *type_("34"), *pause(1), *shot("pin-full"),
-            *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch")]
+            *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch"),
+            *start(), *link("settings"), *pause(2), *down(4), *shot("settings-end"), *tap("(?i)log ?out"), *pause(1), *shot("logout-confirm"),
+            *tap("(?i)log ?out|OK|Yes"), *pause(4), *shot("saved-people"), *tap("(?i).*alex.*|.*sam.*", index=0), *pause(2), *shot("pin-ask"),
+            *type_("1111"), *pause(1), *shot("pin-wrong"), *type_("1234"), *pause(5), *shot("pin-right"),
+            *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *tap("(?i)log ?out|OK|Yes"), *pause(4), *tap("(?i)use another server"), *pause(2), *shot("another-server"),
+            *(["- back"] if not ios else tap_id("sign-in-back")), *pause(1), *shot("back-to-people")]
 
 
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
@@ -271,7 +282,7 @@ def area_settings():
     for name in SETTINGS:
         label = name.replace("/", "-")
         steps += [*start(), *link(f"settings/{name}/page"), *shot(label), *down(), *shot(f"{label}-lower"), *down(2), *shot(f"{label}-end")]
-    return steps + [*start(), *link("settings/plugins/seerr/page"), *shot("seerr"), *start(), *link("switch-account"), *shot("switch-account"),
+    return steps + [*start(), *link("settings/plugins/seerr/page"), *shot("seerr"), *tap("Advanced"), *pause(1), *shot("seerr-advanced"), *start(), *link("switch-account"), *shot("switch-account"),
                     *start(), *link("sessions"), *shot("sessions"), *start(), *link("favorites"), *shot("favorites")]
 
 
