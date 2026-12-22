@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parent
@@ -174,34 +175,60 @@ def area_season():
 
 
 def nudge():
-    """A scroll of about 40 points, slow enough not to run on."""
-    return ['- swipe:\n    start: "50%,60%"\n    end: "50%,54%"\n    duration: 1000']
+    """A scroll of about 45 points, slow enough not to run on."""
+    return ['- swipe:\n    start: "50%,50%"\n    end: "50%,44%"\n    duration: 1000']
 
 
-def three_heights(name, path):
-    """A page at its top, a little under it, and far down where the bar holds the name."""
-    return [*start(), *link(path), *pause(4), *shot(f"{name}-top"), *nudge(), *shot(f"{name}-nudged"), *down(2), *shot(f"{name}-down")]
+def four_heights(name, path):
+    """A page at its top, a little under it, a little more, and far down where the bar holds the name."""
+    return [*start(), *link(path), *pause(4), *shot(f"{name}-top"), *nudge(), *shot(f"{name}-40"),
+            *nudge(), *shot(f"{name}-90"), *down(2), *shot(f"{name}-down")]
 
 
 def area_hero():
-    return [*three_heights("film", f"items/page?id={movie('Night of the Living Dead')}"),
-            *three_heights("episode", f"items/page?id={state['episode']}"),
-            *three_heights("show", f"series/{show('The Beverly Hillbillies')}"),
-            *three_heights("manhwa", f"manhwa/series/{manhwa('Pepper&Carrot')}")]
+    return [*four_heights("film", f"items/page?id={movie('Night of the Living Dead')}"),
+            *four_heights("episode", f"items/page?id={state['episode']}"),
+            *four_heights("show", f"series/{show('The Beverly Hillbillies')}"),
+            *four_heights("manhwa", f"manhwa/series/{manhwa('Pepper&Carrot')}")]
 
 
 def area_heromore():
-    def twice(name, path):
-        return [*start(), *link(path), *pause(3), *leave(), *pause(2), *link(path), *pause(3), *shot(f"{name}-second")]
+    def once(name, path):
+        return [*start(), *link(path), *pause(4), *shot(f"{name}-top"), *nudge(), *shot(f"{name}-40")]
 
-    film = f"items/page?id={movie('Night of the Living Dead')}"
-    return [*start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), *pause(4), *shot("bright-film"), *nudge(), *shot("bright-film-nudged"),
-            *start(), *link(film), *pause(3), '- swipe:\n    start: "50%,35%"\n    end: "50%,85%"\n    duration: 700', *shot_now("film-pulled"), *pause(3), *shot("film-refreshed"),
-            *twice("film", film),
+    def twice(name, path):
+        return [*start(), *link(path), *pause(3), *leave(), *pause(2), *link(path), *pause(3), *shot(f"{name}-second"), *nudge(), *shot(f"{name}-second-40")]
+
+    return [*once("charade", f"items/page?id={movie('Charade')}"), *once("bunny", f"items/page?id={movie('Big Buck Bunny')}"),
+            *twice("film", f"items/page?id={movie('Night of the Living Dead')}"),
             *twice("album", f"music/album/{tunes('albums', 'Northern Lights')}"),
-            *twice("artist", f"music/artist/{tunes('artists', 'Halden')}"),
-            *start(), *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(),
-            *pause(20), *start(), *DOWNLOADS, *pause(3), *shot("downloads"), *tap("(?s).*Charade.*", index=0), *pause(4), *shot("film-from-downloads"), *nudge(), *shot("film-from-downloads-nudged")]
+            *twice("artist", f"music/artist/{tunes('artists', 'Halden')}")]
+
+
+def area_heropull():
+    """A slow pull to refresh; on an iPhone main() takes pictures while the finger is down."""
+    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
+            '- swipe:\n    start: "50%,35%"\n    end: "50%,75%"\n    duration: 7000']
+
+
+def adb_heropull():
+    visit_link(f"items/page?id={movie('Night of the Living Dead')}")
+    adb("shell", "input", "motionevent", "DOWN", "540", "900")
+    for y in range(960, 1700, 60):
+        adb("shell", "input", "motionevent", "MOVE", "540", str(y))
+    time.sleep(1)
+    snap("held")
+    adb("shell", "input", "motionevent", "UP", "540", "1680")
+    snap("let-go")
+    time.sleep(4)
+    snap("refreshed")
+
+
+def film_strip(folder, stop):
+    """A picture of the simulator every second or so, until told to stop."""
+    while not stop.is_set():
+        subprocess.run(["xcrun", "simctl", "io", "booted", "screenshot", str(folder / f"{time.time():.1f}.png")], capture_output=True, check=False)
+        stop.wait(0.7)
 
 
 def area_menus():
@@ -607,6 +634,10 @@ def main():
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
+        stop, strip = threading.Event(), out / "strip"
+        if ios and area == "heropull":
+            strip.mkdir(exist_ok=True)
+            threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
@@ -614,6 +645,10 @@ def main():
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")
             failed = True
+        stop.set()
+        if ios and area == "heropull":
+            for number, picture in enumerate(sorted(strip.glob("*.png"))[-24:], 1):
+                picture.rename(out / f"heropull-{number:02d}-strip.png")
         if os.environ.get("WALK_KEEP"):
             # Each area is there to look at as soon as it is walked.
             subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])

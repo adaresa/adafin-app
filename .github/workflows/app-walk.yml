@@ -25,10 +25,10 @@ jobs:
       matrix:
         include:
           - part: h
-            areas: signin hero heromore
+            areas: signin hero heromore heropull
             user: alex # administrator
             gpu: swangle
-            app: f5fb733b3ebdefc7105f20ecd139cfbb7f459d5c # the code to walk
+            app: c08b039a167d3c8f590704506bd4ec3b11de8b04 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
