@@ -50,7 +50,7 @@ export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
 
   const renderActorSection = useCallback(
     (person: CastCrewPerson, idx: number, total: number) => {
-      const spacingClassName = idx === total - 1 ? undefined : "mb-2";
+      const spacingClassName = idx === total - 1 ? undefined : "mb-4";
 
       return (
         <MoreMoviesWithActor
@@ -72,7 +72,7 @@ export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
       <CastAndCrew
         item={itemWithPeople}
         loading={isLoading}
-        className={topActors.length > 0 ? "mb-2" : undefined}
+        className={topActors.length > 0 ? "mb-4" : undefined}
       />
       {topActors.map((person, idx) =>
         renderActorSection(person, idx, topActors.length),

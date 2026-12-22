@@ -1,5 +1,6 @@
 import { TouchableOpacity, View } from "react-native";
 import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
 import { Text } from "./Text";
 
@@ -29,7 +30,14 @@ export const SectionHeader: React.FC<Props> = ({
       className='flex flex-row items-center justify-between mb-2'
       style={{ paddingHorizontal: inset }}
     >
-      <Text className='text-lg font-bold text-neutral-100'>{title}</Text>
+      <TideText
+        variant='sectionTitle'
+        numberOfLines={2}
+        accessibilityRole='header'
+        style={{ flexShrink: 1 }}
+      >
+        {title}
+      </TideText>
       {accessory}
       {shouldShowAction && (
         <TouchableOpacity

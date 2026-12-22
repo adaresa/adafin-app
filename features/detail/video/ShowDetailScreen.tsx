@@ -421,7 +421,7 @@ function ShowDetail({
         {!offline ? (
           <View style={styles.extras}>
             <ItemPeopleSections item={item} />
-            <SimilarItems item={item} />
+            <SimilarItems item={item} className='mt-4' />
           </View>
         ) : null}
       </ScrollView>

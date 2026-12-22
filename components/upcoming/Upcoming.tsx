@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CardData } from "@/components/cards/CardData";
 import { CardPill } from "@/components/cards/CardPill";
 import { CardRow } from "@/components/cards/CardRow";
-import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
 
@@ -68,13 +69,17 @@ export const Upcoming: React.FC<Props> = ({ parentId }) => {
       onEndReached={loadMore}
       onEndReachedThreshold={1}
       ListEmptyComponent={
-        <Text className='px-4 text-neutral-500'>
+        <TideText variant='bodySmall' color='text2' style={styles.empty}>
           {isError
             ? t("common.something_went_wrong")
             : t("upcoming.no_episodes")}
-        </Text>
+        </TideText>
       }
       ListFooterComponent={isFetchingNextPage ? <Loader /> : undefined}
     />
   );
 };
+
+const styles = StyleSheet.create({
+  empty: { paddingHorizontal: layout.screenMargin },
+});
