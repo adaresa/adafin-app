@@ -1,7 +1,8 @@
 name: App walk build
 
 # Release builds of the app for an emulator and a simulator, for the "App walk" workflow
-# to install. No secrets, no signing, nothing published.
+# to install. No secrets, nothing published. The simulator app is signed ad hoc: without
+# its entitlements the keychain refuses every write.
 on:
   push:
     branches: [claude/project-thread-qk4pu9]
@@ -21,6 +22,8 @@ env:
 
 jobs:
   android:
+    # The Android build from before still fits: nothing native changed.
+    if: false
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -77,8 +80,11 @@ jobs:
           scheme=$(basename "$workspace" .xcworkspace)
           xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
             -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build > xcodebuild.log 2>&1 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build > xcodebuild.log 2>&1 \
             || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
+          for app in build/Build/Products/Release-iphonesimulator/*.app; do
+            otool -s __TEXT __entitlements "$app/$(basename "$app" .app)" | head -3; codesign -d --entitlements - "$app" || true
+          done
           cd build/Build/Products/Release-iphonesimulator && tar czf "$GITHUB_WORKSPACE/app-ios.tgz" ./*.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
