@@ -307,9 +307,7 @@ describe("CompanionLoginScreen", () => {
     await pressAuthorize();
 
     expect(
-      screen.getByText(
-        'companion_login.error_code_not_waiting {"server":"media.example.com"}',
-      ),
+      screen.getByText("companion_login.error_code_not_waiting"),
     ).toBeTruthy();
   });
 

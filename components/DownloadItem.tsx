@@ -557,8 +557,8 @@ export const DownloadItems: React.FC<DownloadProps> = ({
           <View style={[styles.content, { paddingBottom: insets.bottom + 16 }]}>
             <TideText variant='bodySmall' color='text2'>
               {subtitle ||
-                t("item_card.download.download_x_item", {
-                  item_count: itemsToDownload.length,
+                t("adafin.detail.episodes_count", {
+                  count: itemsToDownload.length,
                 })}
             </TideText>
             <ListGroup>
@@ -580,12 +580,11 @@ export const DownloadItems: React.FC<DownloadProps> = ({
                     )}
                     onValueChange={setDownloadUnwatchedOnly}
                     value={downloadUnwatchedOnly}
-                    trackColor={{ true: tide.accent, false: tide.switchOff }}
-                    thumbColor={tide.text}
                   />
                 </ListItem>
               ) : null}
-              {itemsNotDownloaded.length === 1 ? (
+              {/* With one version there is nothing to choose. */}
+              {trackSource && (optionsItem?.MediaSources?.length ?? 0) > 1 ? (
                 <MediaSourceSelector
                   item={optionsItem}
                   onChange={(val) =>

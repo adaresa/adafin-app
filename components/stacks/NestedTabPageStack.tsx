@@ -3,9 +3,10 @@ import type { TFunction } from "i18next";
 import { type ComponentProps, useMemo } from "react";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { barTitleOptions } from "@/components/common/BarTitle";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import { sheetCloseOptions } from "@/components/common/SheetCloseButton";
 import { tide } from "@/design/colors";
-import { fontFamily } from "@/design/type";
 import {
   FLOATING_BAR_BOTTOM_GAP,
   FLOATING_BAR_HEIGHT,
@@ -92,7 +93,8 @@ const watchlistSheetOptions: ICommonScreenOptions = {
   headerShadowVisible: false,
   headerBackground: undefined,
   headerTintColor: tide.text,
-  headerTitleStyle: { fontFamily: fontFamily.serif, fontWeight: "600" },
+  ...sheetCloseOptions,
+  ...barTitleOptions,
   contentStyle: { backgroundColor: tide.sheet },
 };
 

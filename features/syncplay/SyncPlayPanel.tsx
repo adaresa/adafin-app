@@ -2,9 +2,12 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { SHEET_PADDING } from "@/constants/Values";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
+import { SheetClose } from "@/design/components/SheetHeader";
 import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { SyncPlayOptions, SyncPlayPlayback } from "./SyncPlayControls";
@@ -40,7 +43,7 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
 
   const blocked = !available || busy;
 
-  const heading = (title: string, line: string, testID?: string) => (
+  const heading = (title: string, line?: string, testID?: string) => (
     <View style={styles.heading}>
       <View style={styles.titleRow}>
         <TideText
@@ -55,10 +58,13 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
         {busy && (
           <ActivityIndicator testID='syncplay-loading' color={tide.text2} />
         )}
+        {onClose ? <SheetClose onPress={onClose} /> : null}
       </View>
-      <TideText variant='bodySmall' color='text2'>
-        {line}
-      </TideText>
+      {line ? (
+        <TideText variant='bodySmall' color='text2'>
+          {line}
+        </TideText>
+      ) : null}
     </View>
   );
 
@@ -141,10 +147,12 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
 
   return (
     <View testID='syncplay-panel' style={styles.panel}>
-      {heading(
-        t("adafin.detail.menu.watch_together"),
-        panel.seedLine ?? t("syncplay.how_to_play"),
-      )}
+      {group
+        ? heading(t("syncplay.switch_group"))
+        : heading(
+            t("adafin.detail.menu.watch_together"),
+            panel.seedLine ?? t("syncplay.how_to_play"),
+          )}
       {notices}
       {group ? (
         <Button
@@ -165,7 +173,7 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
       )}
       {others.length === 0 ? (
         <TideText testID='syncplay-empty' variant='bodySmall' color='text2'>
-          {t("syncplay.no_groups")}
+          {t(group ? "syncplay.no_other_groups" : "syncplay.no_groups")}
         </TideText>
       ) : (
         <ListGroup title={t("syncplay.groups_on_server")}>
@@ -192,7 +200,8 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 20 },
+  // On the margin of the app's other sheets, a little wider than a menu's.
+  panel: { gap: 20, paddingHorizontal: layout.screenMargin - SHEET_PADDING },
   heading: { gap: 4 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { flex: 1 },

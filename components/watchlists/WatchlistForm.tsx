@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { HeaderHeightContext } from "expo-router/react-navigation";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   KeyboardAvoidingView,
@@ -114,10 +115,15 @@ export function WatchlistForm({
 }: WatchlistFormProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior='padding'
+      // iOS makes room itself, below. Android's page starts under its header,
+      // which the view can't see.
+      enabled={Platform.OS === "android"}
+      keyboardVerticalOffset={headerHeight}
       style={styles.page}
     >
       <ScrollView
@@ -126,6 +132,7 @@ export function WatchlistForm({
           { paddingBottom: insets.bottom + 20 },
         ]}
         keyboardShouldPersistTaps='handled'
+        automaticallyAdjustKeyboardInsets
       >
         <View style={styles.fields}>
           <TextField

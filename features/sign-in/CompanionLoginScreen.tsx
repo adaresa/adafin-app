@@ -214,7 +214,7 @@ export const CompanionLoginScreen: React.FC = () => {
       }
       setErrorMessage(
         result === "unknown-code"
-          ? t("companion_login.error_code_not_waiting", { server })
+          ? t("companion_login.error_code_not_waiting")
           : t("companion_login.error_generic"),
       );
     } catch (error) {
@@ -334,7 +334,9 @@ export const CompanionLoginScreen: React.FC = () => {
   return (
     <KeyboardAvoidingView
       style={styles.page}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior='padding'
+      // Android's page starts under its header, which the view can't see.
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : headerHeight}
     >
       <ScrollView
         testID='pairing-approval'

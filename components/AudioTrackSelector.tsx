@@ -5,7 +5,10 @@ import type {
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { tagOriginalAudioTrack } from "@/utils/jellyfin/trackLabel";
+import {
+  simpleTrackLabels,
+  tagOriginalAudioTrack,
+} from "@/utils/jellyfin/trackLabel";
 import { MenuListItem } from "./list/MenuListItem";
 import type { OptionGroup } from "./PlatformDropdown";
 
@@ -29,6 +32,11 @@ export const AudioTrackSelector: React.FC<Props> = ({
     [source],
   );
 
+  const labels = useMemo(
+    () => simpleTrackLabels(audioStreams ?? []),
+    [audioStreams],
+  );
+
   const selectedAudioSteam = useMemo(
     () => audioStreams?.find((x) => x.Index === selected),
     [audioStreams, selected],
@@ -38,11 +46,11 @@ export const AudioTrackSelector: React.FC<Props> = ({
   const labelFor = useCallback(
     (audio: MediaStream, position: number) =>
       tagOriginalAudioTrack(
-        audio.DisplayTitle || `Audio Stream ${position + 1}`,
+        labels.get(audio.Index ?? -1) ?? `Audio Stream ${position + 1}`,
         audio,
         originalLabel,
       ),
-    [originalLabel],
+    [labels, originalLabel],
   );
 
   const optionGroups: OptionGroup[] = useMemo(

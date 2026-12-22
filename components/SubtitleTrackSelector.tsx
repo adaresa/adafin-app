@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { buildSubtitleMenu } from "@/features/player/trackMenu";
+import { simpleTrackLabels } from "@/utils/jellyfin/trackLabel";
 import { MenuListItem } from "./list/MenuListItem";
 import type { OptionGroup } from "./PlatformDropdown";
 
@@ -20,16 +21,18 @@ export const SubtitleTrackSelector: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
 
-  const rows = useMemo(
-    () =>
-      buildSubtitleMenu(source?.MediaStreams, {
-        selectedIndex: selected ?? SUBTITLES_OFF,
-        offLabel: t("item_card.none"),
-        isTranscoding: Boolean(source?.TranscodingUrl),
-        formatLabel: (s) => s.DisplayTitle || `Subtitle Stream ${s.Index}`,
-      }),
-    [source, selected, t],
-  );
+  const rows = useMemo(() => {
+    const labels = simpleTrackLabels(
+      source?.MediaStreams?.filter((s) => s.Type === "Subtitle") ?? [],
+    );
+    return buildSubtitleMenu(source?.MediaStreams, {
+      selectedIndex: selected ?? SUBTITLES_OFF,
+      offLabel: t("item_card.none"),
+      isTranscoding: Boolean(source?.TranscodingUrl),
+      formatLabel: (s) =>
+        labels.get(s.Index ?? -1) ?? `Subtitle Stream ${s.Index}`,
+    });
+  }, [source, selected, t]);
 
   const selectedRow = useMemo(
     () => rows.find((r) => r.kind === "server" && r.selected),

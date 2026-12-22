@@ -315,6 +315,41 @@ describe("DownloadSingleItem, picking a version", () => {
     );
   });
 
+  test("asks only what there is to choose, in plain words", async () => {
+    const track = (type: "Audio" | "Subtitle", index: number) => ({
+      Type: type,
+      Index: index,
+      Codec: type === "Audio" ? "aac" : "subrip",
+      ChannelLayout: type === "Audio" ? "Mono" : undefined,
+      DisplayTitle:
+        type === "Audio"
+          ? "English - AAC - Mono - Default"
+          : "English - Default - SUBRIP",
+    });
+    await render(
+      <DownloadSingleItem
+        item={{
+          ...MOVIE,
+          MediaSources: [
+            {
+              Id: "source-a",
+              DefaultAudioStreamIndex: 1,
+              DefaultSubtitleStreamIndex: 2,
+              MediaStreams: [
+                { Type: "Video", Index: 0, DisplayTitle: "360p H264 SDR" },
+                track("Audio", 1),
+                track("Subtitle", 2),
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryByText("item_card.video")).toBeNull();
+    expect(screen.getAllByText("English").length).toBeGreaterThan(1);
+    expect(screen.queryByText(/AAC|SUBRIP/)).toBeNull();
+  });
+
   test("keeps the language picked on the first version", async () => {
     mockSettings = { rememberAudioSelections: true };
     const audio = (index: number, language: string, title: string) => ({
