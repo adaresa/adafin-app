@@ -1,0 +1,87 @@
+name: App walk build
+
+# Release builds of the app for an emulator and a simulator, for the "App walk" workflow
+# to install. No secrets, no signing, nothing published.
+on:
+  push:
+    branches: [claude/project-thread-qk4pu9]
+    paths: [e2e/walk/run-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_TV: "0"
+  EXPO_PUBLIC_WRITE_DEBUG: "1"
+
+jobs:
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Merge the pull requests to walk
+        run: bash e2e/walk/merge.sh
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bun install --frozen-lockfile
+      - run: bun run prebuild
+      - name: Build the release APK
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -Pkotlin.jvm.target.validation.mode=warning --no-daemon
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-android
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Merge the pull requests to walk
+        run: bash e2e/walk/merge.sh
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - run: bun install --frozen-lockfile
+      - run: bun x expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build the simulator app
+        env:
+          NODE_ENV: production
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          workspace=$(ls -d ios/*.xcworkspace | head -1)
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build > xcodebuild.log 2>&1 \
+            || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
+          cd build/Build/Products/Release-iphonesimulator && tar czf "$GITHUB_WORKSPACE/app-ios.tgz" ./*.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-ios
+          path: app-ios.tgz
+          retention-days: 7
