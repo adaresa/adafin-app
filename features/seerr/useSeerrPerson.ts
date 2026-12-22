@@ -6,7 +6,7 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 export const useSeerrPerson = (personId: string | undefined) => {
   const { seerrApi } = useSeerr();
 
-  const { data } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["seerr", "person", personId],
     queryFn: async () => ({
       details: await seerrApi?.personDetails(personId!),
@@ -20,5 +20,11 @@ export const useSeerrPerson = (personId: string | undefined) => {
     [data?.combinedCredits],
   );
 
-  return { details: data?.details, roles };
+  return {
+    details: data?.details,
+    roles,
+    isLoading,
+    failed: isError && !data,
+    refetch,
+  };
 };

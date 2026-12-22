@@ -1,26 +1,28 @@
 import { useSegments } from "expo-router";
-import type React from "react";
-import { TouchableOpacity, View, type ViewProps } from "react-native";
-import { Text } from "@/components/common/Text";
-import Poster from "@/components/posters/Poster";
+import { StyleSheet, View } from "react-native";
+import { CardImage } from "@/design/components/CardImage";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideText } from "@/design/components/TideText";
+import { aspect } from "@/design/space";
 import { seerrTabGroup } from "@/features/seerr/navigation";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
+import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 
-interface Props {
-  id: string;
-  posterPath?: string | null;
-  name: string;
-  subName?: string;
-}
+const WIDTH = 104;
 
-const PersonPoster: React.FC<Props & ViewProps> = ({
+/** Someone in a Seerr title's cast; opens their page. */
+export default function PersonPoster({
   id,
   posterPath,
   name,
   subName,
-  ...props
-}) => {
+}: {
+  id: string;
+  posterPath?: string | null;
+  name: string;
+  subName?: string;
+}) {
   const { seerrApi } = useSeerr();
   const router = useRouter();
   const segments = useSegments();
@@ -28,19 +30,37 @@ const PersonPoster: React.FC<Props & ViewProps> = ({
   if (!from) return null;
 
   return (
-    <TouchableOpacity
+    <PressableScale
       onPress={() => router.push(`/(auth)/(tabs)/${from}/seerr/person/${id}`)}
+      accessibilityRole='button'
+      accessibilityLabel={[name, subName].filter(Boolean).join(", ")}
+      style={styles.card}
     >
-      <View className='flex flex-col w-28' {...props}>
-        <Poster
-          id={id}
-          url={seerrApi?.imageProxy(posterPath, "w600_and_h900_bestv2")}
-        />
-        <Text className='mt-2'>{name}</Text>
-        {subName && <Text className='text-xs opacity-50'>{subName}</Text>}
+      <CardImage
+        image={{
+          uri: posterPath
+            ? seerrApi?.imageProxy(posterPath, SEERR_POSTER_SIZE)
+            : undefined,
+          aspect: aspect.poster,
+          fit: "fill",
+        }}
+        placeholder={name}
+      />
+      <View style={styles.text}>
+        <TideText variant='cardTitle' numberOfLines={2}>
+          {name}
+        </TideText>
+        {subName ? (
+          <TideText variant='caption' color='text2' numberOfLines={2}>
+            {subName}
+          </TideText>
+        ) : null}
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
-};
+}
 
-export default PersonPoster;
+const styles = StyleSheet.create({
+  card: { width: WIDTH },
+  text: { marginTop: 8, gap: 2 },
+});

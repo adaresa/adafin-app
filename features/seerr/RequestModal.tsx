@@ -1,25 +1,35 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { useQuery } from "@tanstack/react-query";
-import { forwardRef, useCallback, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  forwardRef,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
-  Pressable,
+  StyleSheet,
   useWindowDimensions,
   View,
   type ViewProps,
 } from "react-native";
-import { Button } from "@/components/Button";
+import { SheetScrollView } from "@/components/common/SheetContent";
 import { SheetModal } from "@/components/common/SheetModal";
-import { Text } from "@/components/common/Text";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
-import { Colors, SheetColors } from "@/constants/Colors";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
+import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
+import { radii, sizes } from "@/design/space";
+import { RequestButton } from "@/features/seerr/RequestButton";
 import {
   canRequestForOthers,
   requestTagIds,
@@ -106,6 +116,7 @@ const RequestModal = forwardRef<
       approvedAutomatically,
       seasons: seasonsToRequest,
       label: seriesLabel,
+      needsSeason,
       blocked: seriesBlocked,
     } = useSeerrSeasonRequest({
       details,
@@ -364,6 +375,11 @@ const RequestModal = forwardRef<
     const requestLabel = isSeries ? seriesLabel : t("seerr.request_button");
     const requestDisabled = isSeries && seriesBlocked;
 
+    const profile =
+      defaultServiceDetails?.profiles.find(
+        (p) => p.id === (requestOverrides.profileId || defaultProfile?.id),
+      )?.name ?? defaultProfile?.name;
+
     // iOS groups the sheet by default, hiding its controls from accessibility.
     return (
       <SheetModal
@@ -372,12 +388,8 @@ const RequestModal = forwardRef<
         enableDynamicSizing
         enableDismissOnClose
         onDismiss={handleDismiss}
-        handleIndicatorStyle={{
-          backgroundColor: "white",
-        }}
-        backgroundStyle={{
-          backgroundColor: SheetColors.background,
-        }}
+        handleIndicatorStyle={{ backgroundColor: tide.text3 }}
+        backgroundStyle={{ backgroundColor: tide.sheet }}
         backdropComponent={(sheetProps: BottomSheetBackdropProps) => (
           <BottomSheetBackdrop
             {...sheetProps}
@@ -388,208 +400,208 @@ const RequestModal = forwardRef<
         stackBehavior='push'
         maxDynamicContentSize={windowHeight * SHEET_MAX_HEIGHT_RATIO}
       >
-        <BottomSheetScrollView>
-          {/* Spaced with styles: a release build drops the space-y classes. */}
-          <View
-            style={{
-              paddingHorizontal: 18,
-              paddingTop: 8,
-              paddingBottom: 32,
-              gap: 18,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "flex-start",
-                justifyContent: "space-between",
-                gap: 12,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text className='font-bold text-2xl text-neutral-100'>
-                  {isSeries ? t("seerr.request_series") : t("seerr.advanced")}
-                </Text>
-                {isSeries ? (
-                  <Text className='text-neutral-300' style={{ marginTop: 2 }}>
-                    {title}
-                  </Text>
-                ) : (
-                  seasonTitle && (
-                    <Text className='text-neutral-300'>{seasonTitle}</Text>
-                  )
-                )}
-              </View>
-              {isSeries && partial && unrequested.length > 0 && (
-                <Pressable
-                  accessibilityRole='button'
-                  disabled={!canToggleAll}
-                  hitSlop={8}
-                  onPress={toggleAllSelectedSeasons}
-                  style={{ paddingVertical: 4 }}
+        <SheetScrollView contentContainerStyle={styles.content}>
+          <View style={styles.header}>
+            <View style={styles.titles}>
+              <TideText variant='sectionTitle' accessibilityRole='header'>
+                {isSeries
+                  ? t("seerr.request_series")
+                  : t("seerr.request_button")}
+              </TideText>
+              <TideText variant='bodySmall' color='text2'>
+                {seasonTitle && !isSeries ? `${title}, ${seasonTitle}` : title}
+              </TideText>
+            </View>
+            {isSeries && partial && unrequested.length > 0 ? (
+              <PressableScale
+                accessibilityRole='button'
+                disabled={!canToggleAll}
+                scale={PRESS_SCALE_SMALL}
+                onPress={toggleAllSelectedSeasons}
+                style={styles.selectAll}
+              >
+                <TideText
+                  variant='bodySmall'
+                  color={canToggleAll ? "accentText" : "text3"}
                 >
-                  <Text
-                    style={{
-                      fontSize: 15,
-                      color: canToggleAll ? Colors.primary : SheetColors.idle,
-                    }}
-                  >
-                    {selecting
-                      ? t("seerr.select_all")
-                      : t("seerr.clear_selection")}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            {approvedAutomatically && (
-              <View className='rounded-xl border border-indigo-500/40 bg-indigo-500/20 px-3 py-2'>
-                <Text className='text-sm text-neutral-100'>
-                  {t("seerr.request_approved_automatically")}
-                </Text>
-              </View>
-            )}
-            {isSeries && limited && (
-              <SeasonQuota
-                remaining={remaining}
-                limit={tvQuota?.limit}
-                days={tvQuota?.days}
-                overLimit={
-                  overLimit
-                    ? unrequested.length
-                    : overQuota
-                      ? selectedSeasons.length
-                      : undefined
-                }
-                restricted={tvQuota?.restricted}
-              />
-            )}
-            {isSeries && (
-              <>
-                {!partial && (
-                  <Text className='text-sm text-neutral-400'>
-                    {t("seerr.whole_series_only")}
-                  </Text>
-                )}
-                <SeasonPicker
-                  rows={rows}
-                  // A whole-series server requests every season left.
-                  selected={partial ? selectedSeasons : unrequested}
-                  choosable={partial}
-                  roomForOneMore={roomForOneMoreSeason}
-                  onToggle={toggleSelectedSeason}
-                />
-              </>
-            )}
-            <View style={{ gap: 8 }}>
-              {advanced && defaultService && defaultServiceDetails && (
-                <>
-                  <View className='flex flex-col'>
-                    <Text className='opacity-50 mb-1 text-xs'>
-                      {t("seerr.quality_profile")}
-                    </Text>
-                    <PlatformDropdown
-                      groups={qualityProfileOptions}
-                      trigger={
-                        <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-                          <Text numberOfLines={1}>
-                            {defaultServiceDetails.profiles.find(
-                              (p) =>
-                                p.id ===
-                                (requestOverrides.profileId ||
-                                  defaultProfile?.id),
-                            )?.name || defaultProfile?.name}
-                          </Text>
-                        </View>
-                      }
-                      title={t("seerr.quality_profile")}
-                      open={qualityProfileOpen}
-                      onOpenChange={setQualityProfileOpen}
-                    />
-                  </View>
-
-                  <View className='flex flex-col'>
-                    <Text className='opacity-50 mb-1 text-xs'>
-                      {t("seerr.root_folder")}
-                    </Text>
-                    <PlatformDropdown
-                      groups={rootFolderOptions}
-                      trigger={
-                        <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-                          <Text numberOfLines={1}>
-                            {selectedFolder
-                              ? rootFolderLabel(selectedFolder)
-                              : "—"}
-                          </Text>
-                        </View>
-                      }
-                      title={t("seerr.root_folder")}
-                      open={rootFolderOpen}
-                      onOpenChange={setRootFolderOpen}
-                    />
-                  </View>
-
-                  <View className='flex flex-col'>
-                    <Text className='opacity-50 mb-1 text-xs'>
-                      {t("seerr.tags")}
-                    </Text>
-                    <PlatformDropdown
-                      groups={tagsOptions}
-                      trigger={
-                        <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-                          <Text numberOfLines={1}>
-                            {requestTagsLabel(
-                              defaultServiceDetails.tags,
-                              tagIds,
-                            ) ?? t("seerr.no_tags")}
-                          </Text>
-                        </View>
-                      }
-                      title={t("seerr.tags")}
-                      open={tagsOpen}
-                      onOpenChange={setTagsOpen}
-                    />
-                  </View>
-
-                  {forOthers && users && (
-                    <View className='flex flex-col'>
-                      <Text className='opacity-50 mb-1 text-xs'>
-                        {t("seerr.request_as")}
-                      </Text>
-                      <PlatformDropdown
-                        groups={usersOptions}
-                        trigger={
-                          <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-                            <Text numberOfLines={1}>
-                              {users.find(
-                                (u) =>
-                                  u.id ===
-                                  (requestOverrides.userId || seerrUser?.id),
-                              )?.displayName || seerrUser!.displayName}
-                            </Text>
-                          </View>
-                        }
-                        title={t("seerr.request_as")}
-                        open={usersOpen}
-                        onOpenChange={setUsersOpen}
-                      />
-                    </View>
-                  )}
-                </>
-              )}
-            </View>
-            <Button
-              className='mt-auto'
-              onPress={request}
-              color='purple'
-              disabled={requestDisabled}
-            >
-              {requestLabel}
-            </Button>
+                  {selecting
+                    ? t("seerr.select_all")
+                    : t("seerr.clear_selection")}
+                </TideText>
+              </PressableScale>
+            ) : null}
           </View>
-        </BottomSheetScrollView>
+
+          {isSeries && !partial ? (
+            <TideText variant='secondary' color='text2'>
+              {t("seerr.whole_series_only")}
+            </TideText>
+          ) : null}
+          {isSeries ? (
+            <SeasonPicker
+              rows={rows}
+              // A whole-series server requests every season left.
+              selected={partial ? selectedSeasons : unrequested}
+              choosable={partial}
+              roomForOneMore={roomForOneMoreSeason}
+              onToggle={toggleSelectedSeason}
+            />
+          ) : null}
+          {isSeries && limited ? (
+            <SeasonQuota
+              remaining={remaining}
+              limit={tvQuota?.limit}
+              days={tvQuota?.days}
+              overLimit={
+                overLimit
+                  ? unrequested.length
+                  : overQuota
+                    ? selectedSeasons.length
+                    : undefined
+              }
+              restricted={tvQuota?.restricted}
+            />
+          ) : null}
+
+          {advanced && defaultService && defaultServiceDetails ? (
+            <View>
+              <TideText
+                variant='eyebrow'
+                color='text2'
+                style={styles.optionsTitle}
+              >
+                {t("seerr.advanced")}
+              </TideText>
+              <View style={styles.options}>
+                <Choice
+                  label={t("seerr.quality_profile")}
+                  value={profile}
+                  groups={qualityProfileOptions}
+                  open={qualityProfileOpen}
+                  onOpenChange={setQualityProfileOpen}
+                />
+                <Choice
+                  label={t("seerr.root_folder")}
+                  value={selectedFolder && rootFolderLabel(selectedFolder)}
+                  groups={rootFolderOptions}
+                  open={rootFolderOpen}
+                  onOpenChange={setRootFolderOpen}
+                />
+                <Choice
+                  label={t("seerr.tags")}
+                  value={
+                    requestTagsLabel(defaultServiceDetails.tags, tagIds) ??
+                    t("seerr.no_tags")
+                  }
+                  groups={tagsOptions}
+                  open={tagsOpen}
+                  onOpenChange={setTagsOpen}
+                />
+                {forOthers && users ? (
+                  <Choice
+                    label={t("seerr.request_as")}
+                    value={
+                      users.find(
+                        (u) =>
+                          u.id === (requestOverrides.userId || seerrUser?.id),
+                      )?.displayName || seerrUser?.displayName
+                    }
+                    groups={usersOptions}
+                    open={usersOpen}
+                    onOpenChange={setUsersOpen}
+                  />
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.actions}>
+            <RequestButton
+              label={requestLabel}
+              needsSeason={isSeries && needsSeason}
+              disabled={requestDisabled}
+              onPress={request}
+            />
+            {approvedAutomatically ? (
+              <TideText variant='caption' color='text2' style={styles.center}>
+                {t("seerr.request_approved_automatically")}
+              </TideText>
+            ) : null}
+          </View>
+        </SheetScrollView>
       </SheetModal>
     );
   },
 );
+
+/** One of the request's options: its name, what is chosen, and the menu to change it. */
+function Choice({
+  label,
+  value,
+  groups,
+  open,
+  onOpenChange,
+}: {
+  label: string;
+  value?: string;
+  groups: ComponentProps<typeof PlatformDropdown>["groups"];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <PlatformDropdown
+      groups={groups}
+      title={label}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={
+        <View
+          style={styles.choice}
+          accessible
+          accessibilityRole='button'
+          accessibilityLabel={[label, value].filter(Boolean).join(", ")}
+        >
+          <TideText variant='bodySmall'>{label}</TideText>
+          <TideText
+            variant='bodySmall'
+            color='text2'
+            numberOfLines={1}
+            style={styles.choiceValue}
+          >
+            {value ?? "—"}
+          </TideText>
+          <TideIcon name='chevronDown' size={14} color={tide.text3} />
+        </View>
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingTop: 4, gap: 14 },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  titles: { flex: 1, gap: 4, paddingTop: 8 },
+  selectAll: {
+    minHeight: sizes.minTarget,
+    justifyContent: "center",
+    paddingLeft: 12,
+  },
+  optionsTitle: { marginTop: 6, marginBottom: 10 },
+  options: {
+    backgroundColor: tide.surface,
+    borderRadius: radii.group,
+    overflow: "hidden",
+  },
+  choice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 50,
+    paddingHorizontal: 14,
+  },
+  choiceValue: { flex: 1, textAlign: "right" },
+  actions: { marginTop: 8, gap: 12 },
+  center: { textAlign: "center" },
+});
 
 export default RequestModal;
