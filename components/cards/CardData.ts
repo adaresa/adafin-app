@@ -2,6 +2,8 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getItemProgressPercentage } from "@/components/common/ProgressBar";
 import { MAX_CARD_IMAGE_WIDTH_PX } from "@/constants/Images";
+import { radii } from "@/design/space";
+import { type as typeScale } from "@/design/type";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
@@ -59,14 +61,14 @@ export const CARD_LAYOUTS: Record<
     frostFraction: 0.45,
     verticalPadding: CARD_VERTICAL_PADDING,
   },
-  // A shallower frost covers less of a tall poster.
   portrait: {
     cardWidth: 118,
     aspectRatio: 10 / 15,
-    cornerRadius: 12,
+    cornerRadius: radii.image,
     spacing: 10,
     contentInset: 16,
-    frostFraction: 0.33,
+    // Its text sits under the artwork.
+    frostFraction: 0,
     verticalPadding: CARD_VERTICAL_PADDING,
   },
   // Text sits beside the artwork on a list row, so no frost band.
@@ -85,6 +87,22 @@ export const cardRowHeight = (kind: CardKind) => {
   const { cardWidth, aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];
   return cardWidth / aspectRatio + verticalPadding * 2;
 };
+
+export const POSTER_TITLE_GAP = 8;
+export const POSTER_SUBTITLE_GAP = 2;
+
+/** One line, or two with larger text, as on Home's posters. */
+export const posterTitleLines = (fontScale: number) => (fontScale > 1 ? 2 : 1);
+
+/** The title and subtitle under a poster, reserved because a row or grid can't measure them. */
+export const posterTextHeight = (fontScale: number) =>
+  Math.ceil(
+    POSTER_TITLE_GAP +
+      POSTER_SUBTITLE_GAP +
+      fontScale *
+        (posterTitleLines(fontScale) * typeScale.cardTitle.lineHeight +
+          typeScale.caption.lineHeight),
+  );
 
 /** Artwork request width in pixels, capped to the widest card. Converted once per build. */
 const cardImageWidth = (cardWidth: number) =>

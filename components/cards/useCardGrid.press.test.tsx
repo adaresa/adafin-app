@@ -2,6 +2,11 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { fireEvent, render } from "@testing-library/react-native";
 import { useCardGrid } from "./useCardGrid";
 
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  useReducedMotion: () => false,
+  __esModule: true,
+}));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
   default: () => ({ width: 430, height: 932, scale: 3, fontScale: 1 }),
