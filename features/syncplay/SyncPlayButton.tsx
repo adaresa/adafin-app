@@ -11,7 +11,7 @@ interface Props {
   /** What this page shows: a video, or the episodes of a season or show. */
   items?: (BaseItemDto | null | undefined)[];
   title?: string | null;
-  /** In a tab root's round disc; nothing at all while SyncPlay is off. */
+  /** In a tab root's round disc, and only in a group: a video's More menu starts one. */
   disc?: boolean;
 }
 
@@ -21,7 +21,7 @@ export function SyncPlayButton({ items, title, disc = false }: Props) {
   const openSyncPlay = useSyncPlaySheet();
   const { group, available } = useSyncPlay();
 
-  if (!available) return null;
+  if (!available || (disc && !group)) return null;
   const button = (
     <HeaderButton
       testID='syncplay-open'

@@ -34,6 +34,7 @@ import {
 import { GlassScene } from "@/design/components/GlassScene";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { useTideHaptic } from "@/design/haptics";
+import { useCastOffered } from "@/features/casting/useCastOffered";
 import { chapterStatus } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
@@ -49,9 +50,10 @@ const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 // Cast and SyncPlay (while it is on) left of the account disc.
 function HomeActions() {
+  const castOffered = useCastOffered();
   return (
     <>
-      {Chromecast ? (
+      {Chromecast && castOffered ? (
         <HeaderDisc>
           <Chromecast.Chromecast />
         </HeaderDisc>

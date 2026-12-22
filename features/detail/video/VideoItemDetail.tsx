@@ -1,16 +1,14 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
-import { useCallback } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemCollections } from "@/components/ItemCollections";
 import type { SelectedOptions } from "@/components/ItemContent";
 import { useMediaOptionGroups } from "@/components/MediaSourceButton";
@@ -21,7 +19,6 @@ import { layout } from "@/design/space";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
-import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -34,17 +31,14 @@ import { DetailHero } from "../DetailHero";
 import { DetailOverview } from "../DetailOverview";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
-import { useDetailHeader } from "../useDetailHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
 import { qualityLabels } from "./fileDetails";
 import { heroImages } from "./images";
 import { playText, videoEyebrow, videoMeta } from "./presentation";
 import { usePlayOptions } from "./usePlayOptions";
+import { useVideoHeaderActions } from "./useVideoHeaderActions";
 import { useVideoMore } from "./useVideoMore";
 import { VideoDownloadControl } from "./VideoDownload";
-
-// Cast is off on TV, and TV never draws this page.
-const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 interface Props {
   item: BaseItemDto;
@@ -96,25 +90,21 @@ function VideoItemBody({
     selectedOptions,
     setSelectedOptions,
   });
+  const groupItems = useMemo(() => [item], [item]);
   const more = useVideoMore({
     item,
     playbackGroups: isOffline || !itemWithSources ? undefined : playbackGroups,
     source: selectedOptions.mediaSource,
+    groupItems,
   });
 
-  const headerRight = useCallback(
-    () => (
-      <HeaderButtonGroup>
-        {Chromecast ? <Chromecast.Chromecast /> : null}
-        {/* A group plays from the server: a download has nothing to start one with. */}
-        {item.Type !== "Program" && !isOffline ? (
-          <SyncPlayButton items={[item]} title={item.Name} />
-        ) : null}
-      </HeaderButtonGroup>
-    ),
-    [item, isOffline],
-  );
-  useDetailHeader(headerRight);
+  useVideoHeaderActions({
+    items: groupItems,
+    title: item.Name,
+    cast: true,
+    // A group plays from the server: a download has nothing to start one with.
+    syncPlay: item.Type !== "Program" && !isOffline,
+  });
 
   const isEpisode = item.Type === "Episode";
   const refreshControl = useDetailRefresh(

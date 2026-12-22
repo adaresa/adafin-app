@@ -11,6 +11,8 @@ export type VideoMenuEntry =
   | "shuffle"
   /** Asks Seerr for the seasons the library lacks, in the request sheet. */
   | "requestMore"
+  /** Starts or joins a SyncPlay group with this title. */
+  | "watchTogether"
   | "watchlist"
   /** Sends Play to another session (admins only). */
   | "remoteSession"
@@ -33,6 +35,8 @@ export interface VideoMenuContext {
   shuffleCount?: number;
   /** Series page: Seerr can be asked for this show (`useSeriesRequest`). */
   seerrRequest?: boolean;
+  /** This device can watch in a group, and the page has something to queue. */
+  watchTogether?: boolean;
   /** Film or episode page: the server described the file. */
   fileDetails?: boolean;
 }
@@ -59,6 +63,7 @@ export const videoMenuEntries = (
   if (!offline && item.Type === "Series" && context.seerrRequest) {
     entries.push("requestMore");
   }
+  if (!offline && context.watchTogether) entries.push("watchTogether");
   if (!offline && context.watchlists) entries.push("watchlist");
   if (
     !offline &&
