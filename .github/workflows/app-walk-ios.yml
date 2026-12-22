@@ -26,7 +26,7 @@ jobs:
         include:
           - part: g
             areas: signin headfade
-            app: b47cc294a8d8e46e48b1c473156726c8cd8a5873 # the code to walk
+            app: 34336a98529289c0d72faf6555f4fc584bb0c529 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

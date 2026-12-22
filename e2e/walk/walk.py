@@ -318,7 +318,11 @@ def area_headfade():
 
     return [*start(), *READ, *heights("read-white"), *start(), *heights("home-white"), *start(), *turn, *heights("home-normal"),
             *start(), *turn, *turn, *turn, *pause(1), *shot_now("quick-next"), *start(), *point(50, 30), *pause(3), *shot("tap-picture"),
-            *start(), *tap("(?s)Resume.*", index=0), *pause(5), *shot_now("tap-resume")]
+            *start(), *tap("(?s)Resume.*", index=0), *pause(5), *shot_now("tap-resume"),
+            # The account button, faded but still partly below the status bar, then back at the top.
+            *start(), *drag(40), *shot_now("scrolled-30"), '- tapOn:\n    point: "360,70"', *pause(3), *shot("tap-faded-account"),
+            *start(), *drag(40), '- swipe:\n    start: "200,450"\n    end: "200,520"\n    duration: 1500', *pause(2),
+            '- tapOn:\n    point: "360,84"', *pause(3), *shot("tap-account-back")]
 
 
 def adb_headfade():
@@ -346,6 +350,20 @@ def adb_headfade():
         drag(-315, 900)
         time.sleep(3)
         snap(f"{name}-back")
+    # The account button, faded but still partly below the status bar, then back at the top.
+    fresh_home()
+    drag(30)
+    snap("scrolled-30")
+    adb("shell", "input", "tap", "966", "160")
+    time.sleep(4)
+    snap("tap-faded-account")
+    fresh_home()
+    drag(30)
+    drag(-40, 1200)
+    time.sleep(2)
+    adb("shell", "input", "tap", "966", "194")
+    time.sleep(4)
+    snap("tap-account-back")
     adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
 
 
