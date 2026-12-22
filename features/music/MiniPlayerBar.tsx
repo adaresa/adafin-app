@@ -14,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  MINI_PLAYER_ARTWORK_SIZE,
   MINI_PLAYER_GAP,
   MINI_PLAYER_HEIGHT,
   MINI_PLAYER_TAB_BAR_TOP,
@@ -39,7 +40,6 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { MusicArtwork } from "./MusicArtwork";
 import { artistLine } from "./trackList";
 
-const ARTWORK_SIZE = 42;
 const PADDING = 8;
 /** Round the cover's own corner, an even step out. */
 const RADIUS = radii.image + PADDING;
@@ -81,8 +81,8 @@ function Bar() {
   const imageUrl = useMemo(
     () =>
       getItemImageUrl(api, currentTrack, "album", {
-        width: ARTWORK_SIZE,
-        height: ARTWORK_SIZE,
+        width: MINI_PLAYER_ARTWORK_SIZE,
+        height: MINI_PLAYER_ARTWORK_SIZE,
       }),
     [api, currentTrack],
   );
@@ -152,7 +152,7 @@ function Bar() {
                   onAccessibilityAction={stop}
                 >
                   <MusicArtwork
-                    size={ARTWORK_SIZE}
+                    size={MINI_PLAYER_ARTWORK_SIZE}
                     kind='track'
                     uri={imageUrl}
                   />

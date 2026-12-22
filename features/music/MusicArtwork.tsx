@@ -25,6 +25,8 @@ export interface MusicArtworkProps {
   size: number;
   kind: MusicArtworkKind;
   uri?: string | null;
+  /** The same cover, small and already loaded: drawn until the large one arrives. */
+  previewUri?: string | null;
   /** A playlist without a picture shows its first albums' covers instead. */
   mosaic?: readonly string[];
   radius?: number;
@@ -36,6 +38,7 @@ export function MusicArtwork({
   size,
   kind,
   uri,
+  previewUri,
   mosaic,
   radius = radii.image,
   style,
@@ -77,6 +80,14 @@ export function MusicArtwork({
           />
         </LinearGradient>
       )}
+      {previewUri ? (
+        <ArtworkImage
+          source={{ uri: previewUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit='cover'
+          cachePolicy='memory-disk'
+        />
+      ) : null}
       {uri && !missing ? (
         <ArtworkImage
           source={{ uri }}

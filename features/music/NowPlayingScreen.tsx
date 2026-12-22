@@ -22,6 +22,7 @@ import {
   DraggableQueueList,
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
+import { MINI_PLAYER_ARTWORK_SIZE } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { AmbientBackdrop } from "@/design/components/AmbientBackdrop";
 import { EmptyState } from "@/design/components/EmptyState";
@@ -91,6 +92,15 @@ function NowPlaying() {
     });
   }, [api, currentTrack, window]);
 
+  const previewUrl = useMemo(
+    () =>
+      getItemImageUrl(api, currentTrack, "album", {
+        width: MINI_PLAYER_ARTWORK_SIZE,
+        height: MINI_PLAYER_ARTWORK_SIZE,
+      }),
+    [api, currentTrack],
+  );
+
   const wide = window.width > window.height;
   // iOS shows the page as a card that keeps clear of the status bar itself.
   const paddingTop = Platform.OS === "android" ? insets.top : 0;
@@ -118,7 +128,11 @@ function NowPlaying() {
             entering={FadeIn.duration(duration.base)}
             style={styles.stage}
           >
-            {queueOpen ? <Queue /> : <Cover uri={imageUrl} />}
+            {queueOpen ? (
+              <Queue />
+            ) : (
+              <Cover uri={imageUrl} previewUri={previewUrl} />
+            )}
           </Animated.View>
           <View style={[styles.panel, wide && styles.panelBeside]}>
             {queueOpen && !wide ? null : <SongTitle />}
@@ -243,7 +257,13 @@ function BarButton({
 }
 
 /** As large as the space over the controls lets it be. */
-function Cover({ uri }: { uri: string | null }) {
+function Cover({
+  uri,
+  previewUri,
+}: {
+  uri: string | null;
+  previewUri: string | null;
+}) {
   const { isPlaying, isLoading } = useMusicPlayer();
   const reduceMotion = useReduceMotion();
   const [side, setSide] = useState(0);
@@ -270,6 +290,7 @@ function Cover({ uri }: { uri: string | null }) {
               size={side}
               kind='track'
               uri={uri}
+              previewUri={previewUri}
               radius={radii.group}
             />
           </Animated.View>

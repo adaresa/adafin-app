@@ -48,3 +48,6 @@ export const MINI_PLAYER_TAB_BAR_TOP =
 
 /** Seconds a screen reader's swipe moves the song. */
 export const MUSIC_SEEK_STEP = 10;
+
+/** The mini player's cover. Now playing asks for the same one, to have a picture from its first frame. */
+export const MINI_PLAYER_ARTWORK_SIZE = 42;
