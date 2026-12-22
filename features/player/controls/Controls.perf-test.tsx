@@ -10,8 +10,8 @@ jest.mock(
   () => jest.requireActual("@/test-utils/playerControlsNative").keyEventModule,
 );
 jest.mock(
-  "react-native-awesome-slider",
-  () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
+  "react-native-gesture-handler",
+  () => jest.requireActual("@/test-utils/gestureHandler").gestureHandlerModule,
 );
 // The player view and its tracks are native; the controls only read them.
 jest.mock("@/features/player/controls/contexts/VideoContext", () => ({

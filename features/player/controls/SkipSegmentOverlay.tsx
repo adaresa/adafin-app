@@ -1,14 +1,18 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ViewProps } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { layout } from "@/design/space";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
+import { PLAYER_CHROME } from "./constants";
 import NextEpisodeCountDownButton from "./NextEpisodeCountDownButton";
 import SkipButton from "./SkipButton";
 
@@ -24,21 +28,23 @@ interface Props {
   remainingTime: number;
   isPlaying: boolean;
   itemId?: string | null;
-  nextIsEpisode?: boolean;
+  nextItem?: BaseItemDto | null;
   skipIntro: () => void;
   skipCredit: () => void;
   onNextEpisodeFinish: () => void;
   onNextEpisodePress: () => void;
-  controlsVisible: boolean;
-  hasChapters?: boolean;
+  onNextEpisodeDecline: () => void;
+  /** The height of the controls at the bottom, 0 while they are away. */
+  controlsHeight: number;
+  /** How much of the screen's foot a button here takes, 0 without one. */
+  onCoverChange: (height: number) => void;
+  importantForAccessibility: ViewProps["importantForAccessibility"];
 }
 
-// Over the safe-area insets. Visible: above the progress bar, below the volume
-// slider, and left of the chapters icon only when it is drawn.
+/** Over the safe area while the controls are away. */
 const HIDDEN_BOTTOM = 24;
-const EDGE_RIGHT = 24;
-const VISIBLE_BOTTOM = 65;
-const CHAPTERS_RIGHT = 52;
+/** Over the controls while they show. */
+const CONTROLS_GAP = 4;
 const ANIM_DURATION = 250;
 
 // SkipButton hides at once (display:none); a lagged flag lets the fade play out.
@@ -68,13 +74,15 @@ export const SkipSegmentOverlay: FC<Props> = ({
   remainingTime,
   isPlaying,
   itemId,
-  nextIsEpisode,
+  nextItem,
   skipIntro,
   skipCredit,
   onNextEpisodeFinish,
   onNextEpisodePress,
-  controlsVisible,
-  hasChapters,
+  onNextEpisodeDecline,
+  controlsHeight,
+  onCoverChange,
+  importantForAccessibility,
 }) => {
   const insets = useControlsSafeAreaInsets();
   const { t } = useTranslation();
@@ -95,21 +103,42 @@ export const SkipSegmentOverlay: FC<Props> = ({
     });
   }, [visible, opacity]);
 
+  const place =
+    controlsHeight > 0
+      ? controlsHeight + CONTROLS_GAP
+      : insets.bottom + HIDDEN_BOTTOM;
+  const right = insets.right + layout.screenMargin;
+  const bottom = useSharedValue(place);
+  const overControls = controlsHeight > 0;
+
+  // Out of the controls' way before they come, and down only once they are gone.
+  useEffect(() => {
+    bottom.value = overControls
+      ? place
+      : withDelay(
+          PLAYER_CHROME.FADE_MS,
+          withTiming(place, {
+            duration: ANIM_DURATION,
+            easing: Easing.out(Easing.quad),
+          }),
+        );
+  }, [overControls, place, bottom]);
+
+  const [height, setHeight] = useState(0);
+  const covered = visible && height > 0 ? place + height : 0;
+  useEffect(() => onCoverChange(covered), [covered, onCoverChange]);
+
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
+    bottom: bottom.value,
   }));
-
-  // No slide animation: it would sweep through an overlap while controls toggle.
-  const bottom =
-    insets.bottom + (controlsVisible ? VISIBLE_BOTTOM : HIDDEN_BOTTOM);
-  const right =
-    insets.right +
-    (controlsVisible && hasChapters ? CHAPTERS_RIGHT : EDGE_RIGHT);
 
   return (
     <Animated.View
-      style={[styles.container, { right, bottom }, animatedStyle]}
+      style={[styles.container, { right }, animatedStyle]}
       pointerEvents={visible ? "box-none" : "none"}
+      importantForAccessibility={importantForAccessibility}
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
     >
       <SkipButton
         showButton={renderSkip}
@@ -128,9 +157,10 @@ export const SkipSegmentOverlay: FC<Props> = ({
         remainingMs={remainingTime}
         isPlaying={isPlaying}
         itemId={itemId}
-        nextIsEpisode={nextIsEpisode}
+        nextItem={nextItem}
         onFinish={onNextEpisodeFinish}
         onPress={onNextEpisodePress}
+        onDecline={onNextEpisodeDecline}
       />
     </Animated.View>
   );
@@ -140,7 +170,8 @@ const styles = StyleSheet.create({
   container: {
     position: "absolute",
     flexDirection: "row",
-    gap: 8,
+    alignItems: "flex-end",
+    gap: 10,
     zIndex: 15,
   },
 });

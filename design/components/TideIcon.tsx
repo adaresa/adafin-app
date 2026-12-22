@@ -62,7 +62,6 @@ const ICONS = {
   trash: { ios: "trash", android: "delete" },
   key: { ios: "key", android: "key" },
   bolt: { ios: "bolt", android: "bolt" },
-  subtitles: { ios: "captions.bubble", android: "subtitles" },
   notifications: { ios: "bell", android: "notifications" },
   hidden: { ios: "eye.slash", android: "visibility_off" },
   language: { ios: "globe", android: "language" },
@@ -74,6 +73,30 @@ const ICONS = {
   minus: { ios: "minus", android: "remove" },
   playback: { ios: "play.circle", android: "play_circle" },
   restart: { ios: "arrow.clockwise", android: "refresh" },
+  // The video player's.
+  pause: { ios: "pause.fill", android: "pause" },
+  episodes: { ios: "rectangle.stack", android: "video_library" },
+  subtitles: { ios: "captions.bubble", android: "subtitles" },
+  nextItem: { ios: "forward.end.fill", android: "skip_next" },
+  previousItem: { ios: "backward.end.fill", android: "skip_previous" },
+  forward: { ios: "forward.fill", android: "fast_forward" },
+  backward: { ios: "backward.fill", android: "fast_rewind" },
+  pictureInPicture: { ios: "pip.enter", android: "picture_in_picture_alt" },
+  rotate: { ios: "rotate.right", android: "screen_rotation" },
+  zoomIn: {
+    ios: "arrow.up.left.and.arrow.down.right",
+    android: "open_in_full",
+  },
+  zoomOut: {
+    ios: "arrow.down.right.and.arrow.up.left",
+    android: "close_fullscreen",
+  },
+  brightness: { ios: "sun.max.fill", android: "light_mode" },
+  volume: { ios: "speaker.wave.2.fill", android: "volume_up" },
+  muted: { ios: "speaker.slash.fill", android: "volume_off" },
+  remove: { ios: "minus", android: "remove" },
+  info: { ios: "info.circle", android: "info" },
+  warning: { ios: "exclamationmark.triangle", android: "warning" },
 } as const;
 
 export type TideIconName = keyof typeof ICONS;

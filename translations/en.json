@@ -879,6 +879,34 @@
   },
   "player": {
     "live": "LIVE",
+    "audio_and_subtitles": "Audio & subtitles",
+    "close_player": "Close player",
+    "larger_subtitles": "Larger subtitles",
+    "smaller_subtitles": "Smaller subtitles",
+    "subtitles_off": "Off",
+    "episodes": "Episodes",
+    "more": "More",
+    "next_item": "Next",
+    "previous_episode": "Previous episode",
+    "keep_watching": "Watch the credits",
+    "previous_item": "Previous",
+    "now_watching": "Now watching",
+    "pause": "Pause",
+    "play": "Play",
+    "picture_in_picture": "Picture in picture",
+    "position": "Position",
+    "position_of": "{{position}} of {{duration}}",
+    "skip_back": "Skip back {{seconds}} seconds",
+    "skip_forward": "Skip forward {{seconds}} seconds",
+    "show_controls": "Show controls",
+    "hide_controls": "Hide controls",
+    "brightness": "Brightness",
+    "volume": "Volume",
+    "try_again": "Try again",
+    "loading": "Loading the video",
+    "error_title": "This video couldn't play",
+    "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
+    "error_no_stream": "Your server didn't send a stream for it. Try again in a moment.",
     "auto_subtitles_enabled": "Subtitles on while muted",
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
@@ -888,12 +916,11 @@
     "menu": {
       "quality": "Quality",
       "subtitles": "Subtitles",
-      "subtitle_scale": "Subtitle scale",
+      "subtitle_size": "Subtitle size",
       "audio": "Audio",
       "speed": "Speed",
-      "playback_options": "Playback options",
-      "show_technical_info": "Show technical info",
-      "hide_technical_info": "Hide technical info"
+      "technical_info": "Technical info",
+      "show_technical_info": "Show technical info"
     },
     "technical_info": {
       "video": "Video:",
@@ -912,7 +939,6 @@
     "hash_match": "Hash match",
     "still_watching": "Are you still watching?",
     "error": "Error",
-    "failed_to_get_stream_url": "Failed to get the stream URL",
     "unsupported_item_type": "Adafin can't play this type of item",
     "an_error_occurred_while_playing_the_video": "An error occurred while playing the video. Check logs in settings.",
     "client_error": "Client error",
@@ -980,8 +1006,7 @@
   "chapters": {
     "title": "Chapters",
     "chapter_number": "Chapter {{number}}",
-    "open": "Open chapters",
-    "close": "Close chapters"
+    "open": "Open chapters"
   },
   "item_card": {
     "next_up": "Next up",
