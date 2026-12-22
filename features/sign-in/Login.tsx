@@ -1,41 +1,39 @@
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { t } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
+  BackHandler,
   Keyboard,
-  KeyboardAvoidingView,
   type NativeEventSubscription,
   Platform,
-  Switch,
-  TouchableOpacity,
+  Pressable,
+  StyleSheet,
+  type TextInputInstance,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useMMKVString } from "react-native-mmkv";
 import { toast } from "sonner-native";
-import { Button } from "@/components/Button";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
-import { Input } from "@/components/common/Input";
-import { Text } from "@/components/common/Text";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import JellyfinServerDiscovery from "@/components/JellyfinServerDiscovery";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PreviousServersList } from "@/components/PreviousServersList";
-import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
-import { AdafinMark } from "@/design/components/AdafinMark";
+import { Button } from "@/design/components/Button";
+import { TextField } from "@/design/components/TextField";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
 import { CustomHeaderSheet } from "@/features/settings/CustomHeaderSheet";
-import {
-  alertLoginFailed,
-  alertQuickConnectFailed,
-  alertServerTooOld,
-  alertServerUnreachable,
-} from "@/features/sign-in/loginAlerts";
+import { alertQuickConnectFailed } from "@/features/sign-in/loginAlerts";
 import { MoreWays } from "@/features/sign-in/MoreWays";
 import { QuickConnectCodeModal } from "@/features/sign-in/QuickConnectCodeModal";
+import { SavedProfiles, savedProfiles } from "@/features/sign-in/SavedProfiles";
+import { SignInPage } from "@/features/sign-in/SignInPage";
 import { useQuickConnectOffered } from "@/features/sign-in/useQuickConnectOffered";
+import { useSavedAccountPrompts } from "@/features/sign-in/useSavedAccountPrompts";
+import { useHaptic } from "@/hooks/useHaptic";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
   apiAtom,
@@ -49,7 +47,11 @@ import {
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
-import type { SavedServer } from "@/utils/secureCredentials";
+import {
+  getPreviousServers,
+  type SavedServer,
+} from "@/utils/secureCredentials";
+import { serverLine } from "@/utils/serverUrl/serverLine";
 
 // TV has no browser; its login shows a QR code for the same page instead.
 const WebBrowser = !Platform.isTV ? require("expo-web-browser") : null;
@@ -88,7 +90,6 @@ const browserClosedByUser = async (
 export const Login: React.FC = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const navigation = useNavigation();
   const params = useLocalSearchParams();
   const {
     setServer,
@@ -120,6 +121,23 @@ export const Login: React.FC = () => {
     username: _username || "",
     password: _password || "",
   });
+
+  // Under the field they are about, until the next try or keystroke.
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const errorHaptic = useHaptic("error");
+  const passwordRef = useRef<TextInputInstance>(null);
+
+  // Read again whenever the stored list changes.
+  const [storedServers, setStoredServers] = useMMKVString("previousServers");
+  const profiles = useMemo(
+    () => savedProfiles(getPreviousServers()),
+    [storedServers],
+  );
+  // The people saved on this phone come first; the address is one tap away.
+  const [addressAsked, setAddressAsked] = useState(false);
+  const showProfiles = !addressAsked && profiles.length > 0;
+  const canReturnToProfiles = addressAsked && profiles.length > 0;
 
   // `undefined` keeps the server's saved headers, so half-filled rows never
   // overwrite working ones.
@@ -168,6 +186,8 @@ export const Login: React.FC = () => {
   // The protection picker is the global PendingAccountSaveModal: this screen
   // unmounts on login, so it can't host it.
   const [saveAccount, setSaveAccount] = useState(false);
+  // A password login whose account is still to be saved.
+  const savingLoginRef = useRef(false);
 
   useEffect(() => {
     if (quickConnectStatus === "expired" || quickConnectStatus === "disabled") {
@@ -177,7 +197,10 @@ export const Login: React.FC = () => {
 
   useEffect(() => {
     if (user) {
-      if (quickConnectActive && saveAccount) {
+      // As the user signs in: `login` settles only after more requests, and by
+      // then Home has opened its welcome sheet under this one.
+      if (savingLoginRef.current || (quickConnectActive && saveAccount)) {
+        savingLoginRef.current = false;
         setPendingAccountSave({ serverName });
       }
       setQuickConnectActive(false);
@@ -202,34 +225,39 @@ export const Login: React.FC = () => {
     }
   }, [api?.basePath, _apiUrl, _username, _password]);
 
+  const onLoginForm = Boolean(api?.basePath);
+
+  // The provider rebuilds `removeServer` on every render. Listening again then
+  // would put this handler over an open sheet's, and back would leave the page.
+  const removeServerRef = useRef(removeServer);
+  removeServerRef.current = removeServer;
+
+  // Android's back goes to the step before, as the button on the page does.
   useEffect(() => {
-    navigation.setOptions({
-      // The page names the server right below.
-      headerTitle: "",
-      headerLeft: () =>
-        api?.basePath ? (
-          <HeaderButton
-            placement='left'
-            variant='text'
-            onPress={() => {
-              removeServer();
-            }}
-            style={{ flexDirection: "row", gap: 4 }}
-          >
-            <HeaderIcon name='back' tintColor={Colors.primary} size={18} />
-            <Text className='text-purple-600'>{t("login.change_server")}</Text>
-          </HeaderButton>
-        ) : null,
-    });
-  }, [navigation, api?.basePath]);
+    if (Platform.OS !== "android" || !(onLoginForm || canReturnToProfiles)) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (onLoginForm) removeServerRef.current();
+        else setAddressAsked(false);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [onLoginForm, canReturnToProfiles]);
 
   const handleLogin = async () => {
     Keyboard.dismiss();
 
     if (!credentials.username.trim()) return;
 
+    savingLoginRef.current = saveAccount;
     const ok = await performLogin(credentials.username, credentials.password);
-    if (ok && saveAccount) {
+    const stillToSave = savingLoginRef.current;
+    savingLoginRef.current = false;
+    if (ok && stillToSave) {
       setPendingAccountSave({ serverName });
     }
   };
@@ -239,11 +267,18 @@ export const Login: React.FC = () => {
     password: string,
   ): Promise<boolean> => {
     setLoading(true);
+    setLoginError(null);
     try {
       await login(username, password, serverName);
       return true;
     } catch (error) {
-      alertLoginFailed(error);
+      // The server was reached and named by now, so this is never "can't connect".
+      setLoginError(
+        error instanceof Error
+          ? error.message
+          : t("login.an_unexpected_error_occurred"),
+      );
+      errorHaptic();
       return false;
     } finally {
       setLoading(false);
@@ -259,6 +294,12 @@ export const Login: React.FC = () => {
 
   const handleConnect = useCallback(
     async (url: string, headers?: CustomHeader[]) => {
+      const fail = (message: string) => {
+        setServerError(message);
+        setAddressAsked(true);
+        errorHaptic();
+      };
+      setServerError(null);
       setLoadingServerCheck(true);
       try {
         const result = await checkJellyfinServer(
@@ -266,19 +307,46 @@ export const Login: React.FC = () => {
           headers,
         );
         if (!result) {
-          alertServerUnreachable();
+          fail(t("login.could_not_connect_to_server"));
           return;
         }
         setServerName(result.name);
-        await setServer({ address: result.url });
+        await setServer({ address: result.url, name: result.name });
       } catch (e) {
-        if (e instanceof ServerTooOldError) alertServerTooOld();
+        fail(
+          e instanceof ServerTooOldError
+            ? t("login.server_too_old")
+            : t("login.could_not_connect_to_server"),
+        );
       } finally {
         setLoadingServerCheck(false);
       }
     },
-    [setServer],
+    [setServer, errorHaptic],
   );
+
+  // A listed server answers in the address field, where its error shows too.
+  const connectToSaved = (server: SavedServer) => {
+    setServerURL(server.address);
+    return handleConnect(server.address);
+  };
+
+  const {
+    signIn: signInToSaved,
+    busy: signingInTo,
+    prompts: savedAccountPrompts,
+  } = useSavedAccountPrompts({
+    onQuickLogin: loginWithSavedCredential,
+    onPasswordLogin: loginWithPassword,
+    onServerSelect: connectToSaved,
+    onForgotten: () => setStoredServers(JSON.stringify(getPreviousServers())),
+  });
+
+  const addProfile = () => {
+    const servers = getPreviousServers();
+    if (servers.length === 1) handleAddAccount(servers[0]);
+    else setAddressAsked(true);
+  };
 
   // One start at a time, and only the latest counts.
   const startingRef = useRef(false);
@@ -368,192 +436,189 @@ export const Login: React.FC = () => {
     setQuickConnectCode(null);
   };
 
-  return (
-    <SafeAreaView style={{ flex: 1, paddingBottom: 16 }}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+  const connect = () => {
+    if (!serverURL.trim() || loadingServerCheck) return;
+    Keyboard.dismiss();
+    return handleConnect(serverURL, connectHeaders);
+  };
+
+  if (!onLoginForm && showProfiles) {
+    return (
+      <SignInPage title={t("login.whos_watching")} centered>
+        <SavedProfiles
+          profiles={profiles}
+          busy={signingInTo}
+          onPick={({ server, account }) => signInToSaved(server, account)}
+          onAdd={addProfile}
+        />
+        <Button
+          label={t("login.use_another_server")}
+          variant='secondary'
+          onPress={() => setAddressAsked(true)}
+          style={styles.otherServer}
+        />
+        {savedAccountPrompts}
+      </SignInPage>
+    );
+  }
+
+  if (!onLoginForm) {
+    return (
+      <SignInPage
+        title='Adafin'
+        subtitle={t("server.enter_url_to_jellyfin_server")}
+        onBack={canReturnToProfiles ? () => setAddressAsked(false) : undefined}
+        backLabel={t("common.back")}
       >
-        {api?.basePath ? (
-          <View className='flex flex-col flex-1 justify-center'>
-            <View className='px-4 w-full'>
-              <View className='flex flex-col space-y-2'>
-                <Text className='text-2xl font-bold -mb-2'>
-                  {serverName ? (
-                    <>
-                      {`${t("login.login_to_title")} `}
-                      <Text className='text-purple-600'>{serverName}</Text>
-                    </>
-                  ) : (
-                    t("login.login_title")
-                  )}
-                </Text>
-                <Text className='text-xs text-neutral-400'>{api.basePath}</Text>
-                <Input
-                  placeholder={t("login.username_placeholder")}
-                  onChangeText={(text) =>
-                    setCredentials((prev) => ({ ...prev, username: text }))
-                  }
-                  onEndEditing={(e) => {
-                    const newValue = e.nativeEvent.text;
-                    if (newValue && newValue !== credentials.username) {
-                      setCredentials((prev) => ({
-                        ...prev,
-                        username: newValue,
-                      }));
-                    }
-                  }}
-                  value={credentials.username}
-                  keyboardType='default'
-                  returnKeyType='done'
-                  autoCapitalize='none'
-                  autoCorrect={false}
-                  textContentType='username'
-                  clearButtonMode='while-editing'
-                  maxLength={500}
-                />
-
-                <Input
-                  placeholder={t("login.password_placeholder")}
-                  onChangeText={(text) =>
-                    setCredentials((prev) => ({ ...prev, password: text }))
-                  }
-                  onEndEditing={(e) => {
-                    const newValue = e.nativeEvent.text;
-                    if (newValue && newValue !== credentials.password) {
-                      setCredentials((prev) => ({
-                        ...prev,
-                        password: newValue,
-                      }));
-                    }
-                  }}
-                  value={credentials.password}
-                  secureTextEntry
-                  keyboardType='default'
-                  returnKeyType='done'
-                  autoCapitalize='none'
-                  textContentType='password'
-                  clearButtonMode='while-editing'
-                  maxLength={500}
-                />
-                <TouchableOpacity
-                  onPress={() => setSaveAccount(!saveAccount)}
-                  className='flex flex-row items-center py-2'
-                  activeOpacity={0.7}
-                >
-                  <Switch
-                    value={saveAccount}
-                    onValueChange={setSaveAccount}
-                    trackColor={{ false: "#3f3f46", true: Colors.primary }}
-                    thumbColor='white'
-                  />
-                  <Text className='ml-3 text-neutral-300'>
-                    {t("save_account.save_for_later")}
-                  </Text>
-                </TouchableOpacity>
-                <Button
-                  onPress={handleLogin}
-                  loading={loading}
-                  disabled={!credentials.username.trim()}
-                >
-                  {t("login.login_button")}
-                </Button>
-                {quickConnectOffered && (
-                  <MoreWays label={t("login.more_ways")}>
-                    <ListGroup>
-                      {WebBrowser && (
-                        <ListItem
-                          onPress={() => handleQuickConnect("browser")}
-                          title={t("login.login_with_browser")}
-                          subtitle={t("login.login_with_browser_hint")}
-                          showArrow
-                        />
-                      )}
-                      <ListItem
-                        onPress={() => handleQuickConnect("code")}
-                        title={t("login.login_with_code")}
-                        subtitle={t("login.login_with_code_hint")}
-                        showArrow
-                      />
-                    </ListGroup>
-                  </MoreWays>
-                )}
-              </View>
-            </View>
-          </View>
-        ) : (
-          <View className='flex flex-col flex-1 items-center justify-center w-full'>
-            <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
-              {/* The mark fills 88% of its square, so the small margins line its left edge up with the title below. */}
-              <View style={{ marginLeft: -5, marginBottom: -4 }}>
-                <AdafinMark size={72} />
-              </View>
-              <Text className='text-3xl font-bold'>Adafin</Text>
-              <Text className='text-neutral-500'>
-                {t("server.enter_url_to_jellyfin_server")}
-              </Text>
-              <Input
-                testID='login-server-url'
-                aria-label={t("server.server_url")}
-                placeholder={t("server.server_url_placeholder")}
-                onChangeText={setServerURL}
-                value={serverURL}
-                keyboardType='url'
-                returnKeyType='done'
-                autoCapitalize='none'
-                textContentType='URL'
-                maxLength={500}
+        <TextField
+          testID='login-server-url'
+          label={t("server.server_url")}
+          example={t("server.server_url_placeholder")}
+          error={serverError}
+          onChangeText={(text) => {
+            setServerURL(text);
+            setServerError(null);
+          }}
+          value={serverURL}
+          keyboardType='url'
+          returnKeyType='go'
+          onSubmitEditing={connect}
+          textContentType='URL'
+          maxLength={500}
+        />
+        <Button
+          testID='login-connect'
+          label={t("server.connect_button")}
+          loading={loadingServerCheck}
+          disabled={!serverURL.trim()}
+          onPress={connect}
+          style={styles.action}
+        />
+        <PreviousServersList
+          onServerSelect={connectToSaved}
+          onQuickLogin={loginWithSavedCredential}
+          onPasswordLogin={loginWithPassword}
+          onAddAccount={handleAddAccount}
+        />
+        <View style={styles.more}>
+          <MoreWays label={t("server.more_ways")}>
+            {/* A listed server connects with its own saved headers. */}
+            <JellyfinServerDiscovery
+              onServerSelect={async (server) => {
+                setServerURL(server.address);
+                if (server.serverName) setServerName(server.serverName);
+                await handleConnect(server.address);
+              }}
+            >
+              <ListItem
+                onPress={openHeaderSheet}
+                title={t("custom_headers.title")}
+                value={
+                  usableHeaders.length > 0
+                    ? t("custom_headers.header_count", {
+                        count: usableHeaders.length,
+                      })
+                    : undefined
+                }
+                showArrow
               />
-              <Button
-                testID='login-connect'
-                loading={loadingServerCheck}
-                disabled={loadingServerCheck}
-                onPress={async () => {
-                  await handleConnect(serverURL, connectHeaders);
-                }}
-                className='w-full grow'
-              >
-                {t("server.connect_button")}
-              </Button>
+            </JellyfinServerDiscovery>
+          </MoreWays>
+        </View>
+      </SignInPage>
+    );
+  }
 
-              <PreviousServersList
-                onServerSelect={async (s) => {
-                  await handleConnect(s.address);
-                }}
-                onQuickLogin={loginWithSavedCredential}
-                onPasswordLogin={loginWithPassword}
-                onAddAccount={handleAddAccount}
-              />
-              <MoreWays label={t("server.more_ways")}>
-                {/* A listed server connects with its own saved headers. */}
-                <JellyfinServerDiscovery
-                  onServerSelect={async (server) => {
-                    setServerURL(server.address);
-                    if (server.serverName) {
-                      setServerName(server.serverName);
-                    }
-                    await handleConnect(server.address);
-                  }}
+  return (
+    <SignInPage
+      title={t("login.login_title")}
+      subtitle={serverLine(api?.basePath, serverName)}
+      onBack={() => removeServer()}
+      backLabel={t("login.change_server")}
+    >
+      <View style={styles.fields}>
+        <TextField
+          label={t("login.username_placeholder")}
+          onChangeText={(username) => {
+            setCredentials((prev) => ({ ...prev, username }));
+            setLoginError(null);
+          }}
+          // A password manager can fill the field without a change event.
+          onEndEditing={(e) => {
+            const username = e.nativeEvent.text;
+            if (username) setCredentials((prev) => ({ ...prev, username }));
+          }}
+          value={credentials.username}
+          returnKeyType='next'
+          submitBehavior='submit'
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          textContentType='username'
+          autoComplete='username'
+          maxLength={500}
+        />
+        <TextField
+          inputRef={passwordRef}
+          label={t("login.password_placeholder")}
+          password
+          error={loginError}
+          onChangeText={(password) => {
+            setCredentials((prev) => ({ ...prev, password }));
+            setLoginError(null);
+          }}
+          onEndEditing={(e) => {
+            const password = e.nativeEvent.text;
+            if (password) setCredentials((prev) => ({ ...prev, password }));
+          }}
+          value={credentials.password}
+          returnKeyType='go'
+          onSubmitEditing={handleLogin}
+          textContentType='password'
+          autoComplete='current-password'
+          maxLength={500}
+        />
+      </View>
+      <Pressable
+        onPress={() => setSaveAccount(!saveAccount)}
+        style={styles.save}
+        accessibilityRole='switch'
+        accessibilityState={{ checked: saveAccount }}
+        accessibilityLabel={t("save_account.save_for_later")}
+      >
+        <TideText variant='rowTitle' color='textBody' style={styles.saveLabel}>
+          {t("save_account.save_for_later")}
+        </TideText>
+        <SettingSwitch value={saveAccount} onValueChange={setSaveAccount} />
+      </Pressable>
+      <Button
+        testID='login-submit'
+        label={t("login.login_button")}
+        onPress={handleLogin}
+        loading={loading}
+        disabled={!credentials.username.trim()}
+        style={styles.action}
+      />
+      {quickConnectOffered ? (
+        <View style={styles.more}>
+          <MoreWays label={t("login.more_ways")}>
+            <ListGroup>
+              {WebBrowser ? (
+                <ListItem
+                  onPress={() => handleQuickConnect("browser")}
+                  title={t("login.login_with_browser")}
+                  subtitle={t("login.login_with_browser_hint")}
+                  showArrow
                 />
-                <ListGroup className='mt-4'>
-                  <ListItem
-                    onPress={openHeaderSheet}
-                    title={t("custom_headers.title")}
-                    value={
-                      usableHeaders.length > 0
-                        ? t("custom_headers.header_count", {
-                            count: usableHeaders.length,
-                          })
-                        : undefined
-                    }
-                    showArrow
-                  />
-                </ListGroup>
-              </MoreWays>
-            </View>
-          </View>
-        )}
-      </KeyboardAvoidingView>
+              ) : null}
+              <ListItem
+                onPress={() => handleQuickConnect("code")}
+                title={t("login.login_with_code")}
+                subtitle={t("login.login_with_code_hint")}
+                showArrow
+              />
+            </ListGroup>
+          </MoreWays>
+        </View>
+      ) : null}
 
       <QuickConnectCodeModal
         code={quickConnectCode}
@@ -562,6 +627,22 @@ export const Login: React.FC = () => {
         onNewCode={() => handleQuickConnect("code")}
         onClose={closeQuickConnectSheet}
       />
-    </SafeAreaView>
+    </SignInPage>
   );
 };
+
+const styles = StyleSheet.create({
+  fields: { gap: 14 },
+  action: { marginTop: 20 },
+  more: { marginTop: 12 },
+  otherServer: { alignSelf: "center", marginTop: 36 },
+  save: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: sizes.minTarget + 4,
+    marginTop: 10,
+    paddingHorizontal: 4,
+  },
+  saveLabel: { flex: 1 },
+});

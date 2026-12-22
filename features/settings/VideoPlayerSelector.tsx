@@ -1,16 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type ViewProps } from "react-native";
+import { type ViewProps } from "react-native";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { SettingValue } from "@/features/settings/SettingValue";
 import {
   getActiveVideoPlayer,
   isNativePlayerSupported,
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -53,23 +52,13 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
 
   return (
     <ListGroup
-      title={t("home.settings.video_player.title")}
-      description={
-        <Text className='text-[#8E8D91] text-xs'>
-          {t("home.settings.video_player.native_note")}
-        </Text>
-      }
+      description={t("home.settings.video_player.native_note")}
       {...props}
     >
       <ListItem title={t("home.settings.video_player.title")}>
         <PlatformDropdown
           groups={playerOptionGroups}
-          trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text className='mr-1 text-[#8E8D91]'>{currentPlayerLabel}</Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
-          }
+          trigger={<SettingValue label={currentPlayerLabel} />}
           title={t("home.settings.video_player.title")}
         />
       </ListItem>

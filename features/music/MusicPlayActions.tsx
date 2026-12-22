@@ -9,7 +9,8 @@ import { PressableScale } from "@/design/components/PressableScale";
 import { TideIcon } from "@/design/components/TideIcon";
 import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { layout, radii, sizes } from "@/design/space";
-import { downloadTrack } from "@/providers/AudioStorage";
+import { musicTitleId } from "@/features/downloads/model";
+import { audioStorageEvents, downloadTrack } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
@@ -81,14 +82,22 @@ function DownloadAll({
   const download = useCallback(async () => {
     if (!api || !user?.Id) return;
     setStarting(true);
+    const removed = new Set<string>();
+    const onRemoved = ({ titleId }: { titleId: string }) => {
+      removed.add(titleId);
+    };
+    audioStorageEvents.on("removed", onRemoved);
     try {
       for (const track of tracks) {
         if (!track.Id || isDownloaded(track.Id)) continue;
         const result = await getAudioStreamUrl(api, user.Id, track.Id);
+        // Removed in Downloads while the rest was still starting.
+        if (removed.has(musicTitleId(track) ?? "")) continue;
         if (result?.url && !result.isTranscoding) {
           await downloadTrack(track.Id, result.url, {
             permanent: true,
             container: result.mediaSource?.Container || undefined,
+            item: track,
             headers: getJellyfinHeadersForUrl(result.url, api?.basePath),
           });
         }
@@ -96,6 +105,7 @@ function DownloadAll({
     } catch {
       // The songs that did start show it in their rows.
     }
+    audioStorageEvents.off("removed", onRemoved);
     setStarting(false);
   }, [tracks, api, user?.Id, isDownloaded]);
 

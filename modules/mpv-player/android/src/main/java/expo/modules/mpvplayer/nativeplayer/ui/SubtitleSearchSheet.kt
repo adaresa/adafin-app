@@ -134,7 +134,7 @@ fun SubtitleSearchSheet(
                             .height(180.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = PlayerAccentColor)
+                        CircularProgressIndicator(color = PlayerAccentTextColor)
                     }
                 }
                 "error" -> {
@@ -233,7 +233,7 @@ private fun SubtitleResultRow(
                             .background(PlayerAccentColor.copy(alpha = 0.25f))
                             .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
-                        Text(text = "MATCH", color = PlayerAccentColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "MATCH", color = PlayerAccentTextColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -254,7 +254,7 @@ private fun SubtitleResultRow(
         // Download Action
         if (isDownloading) {
             CircularProgressIndicator(
-                color = PlayerAccentColor,
+                color = PlayerAccentTextColor,
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 2.dp
             )
@@ -266,7 +266,7 @@ private fun SubtitleResultRow(
                 Icon(
                     imageVector = Icons.Default.Download,
                     contentDescription = "Download Subtitle",
-                    tint = PlayerAccentColor
+                    tint = PlayerAccentTextColor
                 )
             }
         }

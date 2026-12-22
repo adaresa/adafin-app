@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import { Platform } from "react-native";
 import {
   buildNativePlayerConfig,
   buildNativePlayerStrings,
@@ -90,6 +91,7 @@ const beginSession = async (
       core.pluginSettingsRef.current?.subtitleSize?.locked === true,
     req,
     getDownloadedItemById: env.downloads.getDownloadedItemById,
+    t,
     strings: buildNativePlayerStrings(t),
     originalLabel: t("common.original_audio"),
     qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
@@ -197,6 +199,8 @@ const beginSession = async (
       if (settings.defaultVideoOrientation !== undefined) {
         env.lockOrientation(settings.defaultVideoOrientation);
       }
+      core.landscapeOnlyRef.current =
+        built.config.ui?.orientationLock !== "none";
       sessionRef.current = session;
       perfStep("player.firstFrame", "present");
       await presentNativePlayer(built.config);
@@ -226,11 +230,11 @@ const beginSession = async (
       env.setActiveItem(null);
       env.setIsActive(false);
       env.revalidateProgressCache();
-      env.unlockOrientation();
+      void restoreAppOrientation(core);
     } else if (outcome === "unpresented") {
       releaseLiveStream(core, session);
       sessionRef.current = null;
-      env.unlockOrientation();
+      void restoreAppOrientation(core);
     }
     return outcome === "closed" || outcome === "player-gone";
   }
@@ -351,6 +355,31 @@ export const playAdjacentItem = async (
   if (!played) noticeFailure(core, session, "adafin.player.episode_failed");
 };
 
+const restoreAppOrientation = async (core: NativePlayerCore) => {
+  // iOS turns the page in time under any player but a landscape-only one.
+  if (
+    core.sessionRef.current === null &&
+    (Platform.OS === "android" || core.landscapeOnlyRef.current)
+  ) {
+    core.env.current.coverUntilUpright();
+  }
+  // Under a landscape-only player an upright window can crash iOS, so it waits
+  // for the player to be gone, however often the app is suspended meanwhile.
+  // Any other player fades out over a page that is already turning upright.
+  while (
+    core.sessionRef.current === null &&
+    core.landscapeOnlyRef.current &&
+    isNativePlayerPresented() &&
+    Platform.OS === "ios"
+  ) {
+    await waitForClosingNativePlayer();
+  }
+  // A play that landed meanwhile holds its own orientation lock.
+  if (core.sessionRef.current === null) {
+    await core.env.current.restoreOrientation();
+  }
+};
+
 export const teardownSession = async (
   core: NativePlayerCore,
   session: NativeSession,
@@ -363,6 +392,8 @@ export const teardownSession = async (
     env.setActiveItem(null);
     env.setIsActive(false);
   }
+  // Not after the reports: a slow server would leave the app sideways.
+  void restoreAppOrientation(core);
   const positionMs = resolveTeardownReport(session, finalPositionSec);
   if (positionMs !== null) {
     session.positionMs = positionMs;
@@ -383,6 +414,4 @@ export const teardownSession = async (
   }
   releaseLiveStream(core, session);
   env.revalidateProgressCache();
-  // A play that landed meanwhile holds its own orientation lock.
-  if (core.sessionRef.current === null) env.unlockOrientation();
 };

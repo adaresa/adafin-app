@@ -20,6 +20,7 @@ import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { getPreviousServers } from "@/utils/secureCredentials";
+import { serverLine } from "@/utils/serverUrl/serverLine";
 import { showsWatchlists } from "@/utils/tvTabs";
 import { AccountAvatar } from "./AccountButton";
 import { ProfilesRow } from "./ProfilesRow";
@@ -45,20 +46,6 @@ export const accountTopPadding = (os: string, topInset: number): number =>
 
 const AVATAR_SIZE = 76;
 const CLOSE_SIZE = 30;
-
-/** "Home server · jellyfin.example.com", or just the host. */
-export const serverLine = (basePath?: string, name?: string) => {
-  if (!basePath) return name ?? "";
-  let host = basePath;
-  try {
-    host = new URL(basePath).host || basePath;
-  } catch {
-    // Not a URL: shown as it is.
-  }
-  return name && name !== host && name !== basePath
-    ? `${name} · ${host}`
-    : host;
-};
 
 /**
  * The account sheet, root of the modal `(account)` stack; Favorites and

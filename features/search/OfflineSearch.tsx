@@ -35,7 +35,9 @@ export function OfflineSearch({
   const found = useMemo(() => {
     if (!query) return [];
     return rankByTitle(
-      hub.titles.filter((title) => hasAllWords(title.title, query)),
+      hub.titles.filter((title) =>
+        hasAllWords(`${title.title} ${title.artist ?? ""}`, query),
+      ),
       (title) => title.title,
       query,
     );
@@ -87,10 +89,7 @@ export function OfflineSearch({
           />
           {found.map((title, index) => {
             const card = titleCard(t, title, {
-              poster:
-                title.engine === "chapter"
-                  ? images.chapter(title.titleId)
-                  : { uri: images.videoPoster(title) },
+              poster: images.title(title),
             });
             return (
               <View key={title.key}>

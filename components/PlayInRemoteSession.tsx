@@ -1,23 +1,22 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   type BaseItemDto,
   PlayCommand,
+  type SessionInfoDto,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue } from "jotai";
-import React, { useState } from "react";
+import type React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useAllSessions, type useSessionsProps } from "@/hooks/useSessions";
+import { StyleSheet, View } from "react-native";
+import { toast } from "sonner-native";
+import { SheetScrollView } from "@/components/common/SheetContent";
+import { MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
+import { TideText } from "@/design/components/TideText";
+import { space } from "@/design/space";
+import { useAllSessions } from "@/hooks/useSessions";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { HeaderIcon } from "./common/HeaderIcon";
-import { Text } from "./common/Text";
 import { Loader } from "./Loader";
 import { RoundButton } from "./RoundButton";
 
@@ -30,187 +29,95 @@ export const PlayInRemoteSessionButton: React.FC<Props> = ({
   item,
   ...props
 }) => {
-  const [modalVisible, setModalVisible] = useState(false);
+  const { t } = useTranslation();
+  const { showModal } = useGlobalModal();
 
   return (
     <View {...props}>
-      <RoundButton onPress={() => setModalVisible(true)} size={props.size}>
+      <RoundButton
+        onPress={() => showModal(<PlayInRemoteSessionSheet item={item} />)}
+        size={props.size}
+        accessibilityLabel={t("adafin.detail.menu.remote_session")}
+      >
         <HeaderIcon
           name='remoteSession'
           size={props.size === "large" ? undefined : 18}
         />
       </RoundButton>
-
-      <PlayInRemoteSessionModal
-        item={item}
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-      />
     </View>
   );
 };
 
-// The session list alone, so the detail template's More menu can open it.
-export const PlayInRemoteSessionModal: React.FC<{
-  item: BaseItemDto;
-  visible: boolean;
-  onClose: () => void;
-}> = ({ item, visible, onClose }) => {
-  const api = useAtomValue(apiAtom);
-  const { sessions, isLoading } = useAllSessions({} as useSessionsProps);
+/** The server's other devices that take a Play command, for the global modal. */
+export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
   const { t } = useTranslation();
-  const handlePlayInSession = async (sessionId: string) => {
-    if (!api || !item.Id) return;
+  const api = useAtomValue(apiAtom);
+  const { hideModal } = useGlobalModal();
+  const { sessions, isLoading, isError } = useAllSessions();
+  const devices = (sessions ?? []).filter(
+    (session) =>
+      session.Id &&
+      session.SupportsRemoteControl !== false &&
+      session.DeviceId !== api?.deviceInfo.id,
+  );
 
+  const playOn = async (sessionId: string, device: string) => {
+    if (!api || !item.Id) return;
+    hideModal();
     try {
-      console.log(`Playing ${item.Name} in session ${sessionId}`);
-      getSessionApi(api).play({
+      await getSessionApi(api).play({
         sessionId,
         itemIds: [item.Id],
         playCommand: PlayCommand.PlayNow,
       });
-
-      onClose();
+      toast.success(t("home.sessions.sent_to", { device }));
     } catch (error) {
       console.error("Error playing in remote session:", error);
+      toast.error(t("common.something_went_wrong"));
     }
   };
 
-  return (
-    <Modal
-      animationType='slide'
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
-    >
-      <View style={styles.centeredView}>
-        <View style={styles.modalView}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {t("home.sessions.select_session")}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name='close' size={24} color='white' />
-            </TouchableOpacity>
-          </View>
+  const details = ({ UserName, Client, NowPlayingItem }: SessionInfoDto) => {
+    const owner = [UserName, Client].filter(Boolean).join(" · ");
+    const playing = [NowPlayingItem?.SeriesName, NowPlayingItem?.Name]
+      .filter(Boolean)
+      .join(": ");
+    return [
+      ...(owner ? [owner] : []),
+      ...(playing ? [`${t("home.sessions.now_playing")} ${playing}`] : []),
+    ];
+  };
 
-          <View style={styles.modalContent}>
-            {isLoading ? (
-              <View style={styles.loadingContainer}>
-                <Loader />
-              </View>
-            ) : !sessions || sessions.length === 0 ? (
-              <Text style={styles.noSessionsText}>
-                {t("home.sessions.no_active_sessions")}
-              </Text>
-            ) : (
-              <FlatList
-                data={sessions}
-                keyExtractor={(session) => session.Id || "unknown"}
-                renderItem={({ item: session }) => (
-                  <TouchableOpacity
-                    style={styles.sessionItem}
-                    onPress={() => handlePlayInSession(session.Id || "")}
-                  >
-                    <View style={styles.sessionInfo}>
-                      <Text style={styles.sessionName}>
-                        {session.DeviceName}
-                      </Text>
-                      <Text style={styles.sessionDetails}>
-                        {session.UserName} • {session.Client}
-                      </Text>
-                      {session.NowPlayingItem && (
-                        <Text style={styles.nowPlaying} numberOfLines={1}>
-                          {t("home.sessions.now_playing")}{" "}
-                          {session.NowPlayingItem.SeriesName
-                            ? `${session.NowPlayingItem.SeriesName} :`
-                            : ""}
-                          {session.NowPlayingItem.Name}
-                        </Text>
-                      )}
-                    </View>
-                    <Ionicons name='play-sharp' size={20} color='#888' />
-                  </TouchableOpacity>
-                )}
-                contentContainerStyle={styles.listContent}
-              />
-            )}
-          </View>
+  return (
+    <SheetScrollView>
+      <MenuTitle>{t("adafin.detail.menu.remote_session")}</MenuTitle>
+      {devices.map((session) => {
+        const name = session.DeviceName || session.Client || "";
+        return (
+          <MenuRow
+            key={session.Id}
+            label={name}
+            details={details(session)}
+            onPress={() => void playOn(session.Id ?? "", name)}
+          />
+        );
+      })}
+      {devices.length > 0 ? null : isLoading ? (
+        <View style={styles.loading}>
+          <Loader />
         </View>
-      </View>
-    </Modal>
+      ) : (
+        <TideText color='text2' style={styles.note}>
+          {isError
+            ? t("common.something_went_wrong")
+            : t("home.sessions.no_other_devices")}
+        </TideText>
+      )}
+    </SheetScrollView>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  centeredView: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
-  },
-  modalView: {
-    width: "90%",
-    maxHeight: "80%",
-    backgroundColor: "#1c1c1c",
-    borderRadius: 20,
-    overflow: "hidden",
-    display: "flex",
-    flexDirection: "column",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#333",
-  },
-  modalContent: {
-    flex: 1,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  loadingContainer: {
-    padding: 40,
-    alignItems: "center",
-  },
-  noSessionsText: {
-    padding: 40,
-    textAlign: "center",
-    color: "#888",
-  },
-  listContent: {
-    paddingVertical: 8,
-  },
-  sessionItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#333",
-  },
-  sessionInfo: {
-    flex: 1,
-  },
-  sessionName: {
-    fontSize: 16,
-    fontWeight: "500",
-    marginBottom: 4,
-  },
-  sessionDetails: {
-    fontSize: 13,
-    opacity: 0.7,
-    marginBottom: 2,
-  },
-  nowPlaying: {
-    fontSize: 12,
-    opacity: 0.5,
-    fontStyle: "italic",
-  },
+  loading: { paddingVertical: space.l, alignItems: "center" },
+  note: { paddingHorizontal: space.xs, paddingBottom: space.m },
 });

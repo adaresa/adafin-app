@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react-native";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
+import { playedActions } from "@/utils/playedActions";
 import { useMarkItemsPlayed } from "./useMarkAsPlayed";
 
 const mockMarkPlayed = jest.fn<Promise<void>, [string]>();
@@ -54,5 +55,20 @@ describe("useMarkItemsPlayed", () => {
 
     await expect(mark(2)).resolves.toBe(false);
     expect(mockInvalidate).toHaveBeenCalledTimes(1);
+  });
+
+  // Search and the grids don't refetch: the menu there offered the same mark
+  // again, and a wrong tap could not be undone.
+  test("an item from a list older than its mark can be unmarked", async () => {
+    const stale = {
+      Id: "item-0",
+      UserData: { Key: "", ItemId: "item-0", Played: false },
+    };
+    const fresh = { ...stale, Id: "unmarked" };
+    expect(playedActions(fresh).markUnplayed).toBe(false);
+
+    mockMarkPlayed.mockResolvedValue(undefined);
+    await mark(1);
+    expect(playedActions(stale).markUnplayed).toBe(true);
   });
 });

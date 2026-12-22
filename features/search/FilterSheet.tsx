@@ -1,12 +1,13 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
 } from "@gorhom/bottom-sheet";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SheetView } from "@/components/common/SheetContent";
+import { SheetModal } from "@/components/common/SheetModal";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { Chip } from "@/design/components/Chip";
@@ -35,19 +36,6 @@ export function FilterSheet({ open, onClose, ...choices }: FilterSheetProps) {
   const ref = useRef<BottomSheetModal>(null);
   const onDismiss = useSheetOpenState(ref, open);
 
-  // Android's back closes the sheet before it leaves the page.
-  useEffect(() => {
-    if (Platform.OS !== "android" || !open) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClose();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [open, onClose]);
-
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -60,7 +48,7 @@ export function FilterSheet({ open, onClose, ...choices }: FilterSheetProps) {
   );
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
       enableDynamicSizing
       enablePanDownToClose
@@ -76,7 +64,7 @@ export function FilterSheet({ open, onClose, ...choices }: FilterSheetProps) {
       <SheetView style={styles.sheet}>
         <FilterChoices {...choices} onClose={onClose} />
       </SheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
 

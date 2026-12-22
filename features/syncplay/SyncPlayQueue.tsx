@@ -2,12 +2,13 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   DraggableQueueList,
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
-import { Text } from "@/components/common/Text";
+import { TideText } from "@/design/components/TideText";
+import { layout, radii } from "@/design/space";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
@@ -72,10 +73,15 @@ export function SyncPlayQueue({
 
   return (
     <View>
-      <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
+      <TideText
+        variant='secondary'
+        color='text2'
+        accessibilityRole='header'
+        style={styles.title}
+      >
         {t("syncplay.queue")}
-      </Text>
-      <View className='rounded-xl overflow-hidden'>
+      </TideText>
+      <View style={styles.list}>
         <DraggableQueueList
           testID='syncplay-queue'
           rows={rows}
@@ -106,3 +112,13 @@ export function SyncPlayQueue({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // As `ListGroup` sets its title.
+  title: {
+    marginLeft: 4,
+    marginBottom: layout.sectionGapBelow,
+    fontWeight: "500",
+  },
+  list: { borderRadius: radii.group, overflow: "hidden" },
+});

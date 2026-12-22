@@ -59,9 +59,8 @@ const {
   "./externalSubtitles",
 );
 
-const strings = buildNativePlayerStrings(
-  ((key: string) => key) as unknown as TFunction,
-);
+const t = ((key: string) => key) as unknown as TFunction;
+const strings = buildNativePlayerStrings(t);
 
 const item = { Id: "item-1", Type: "Movie", Name: "A Movie" };
 
@@ -102,6 +101,7 @@ describe("cacheConfig is mpv-only wire data", () => {
       },
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -123,6 +123,7 @@ describe("cacheConfig is mpv-only wire data", () => {
       settings: { ...defaultValues, videoPlayer: VideoPlayer.ExoPlayer },
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -147,6 +148,7 @@ describe("the video output driver", () => {
       settings: { ...defaultValues, mpvVoDriver: "gpu" },
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -169,6 +171,7 @@ describe("the video output driver", () => {
       },
       req: { itemId: "item-1", offline: false },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -200,6 +203,7 @@ describe("the sidecar subtitle link pass", () => {
         subtitleIndex: 3,
       },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -233,6 +237,7 @@ describe("the sidecar subtitle link pass", () => {
         subtitleIndex: 3,
       },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
@@ -254,6 +259,7 @@ describe("the sidecar subtitle link pass", () => {
         subtitleIndex: 3,
       },
       getDownloadedItemById: () => undefined,
+      t,
       strings,
       originalLabel: "Original",
       qualityLabel: (bitrate: { key: string }) => bitrate.key,

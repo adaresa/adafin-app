@@ -1,13 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { SettingValue } from "@/features/settings/SettingValue";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { ScreenOrientationEnum, useSettings } from "@/utils/atoms/settings";
 
@@ -59,7 +57,7 @@ export const PlayerBehaviorSettings: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <ListGroup title={t("home.settings.other.other_title")} className='mb-4'>
+    <ListGroup title={t("home.settings.other.other_title")}>
       <ListItem
         title={t("home.settings.other.video_orientation")}
         disabled={pluginSettings?.defaultVideoOrientation?.locked}
@@ -67,16 +65,15 @@ export const PlayerBehaviorSettings: React.FC = () => {
         <PlatformDropdown
           groups={orientationOptions}
           trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text className='mr-1 text-[#8E8D91]'>
-                {t(
+            <SettingValue
+              label={
+                t(
                   orientationTranslations[
                     settings.defaultVideoOrientation as keyof typeof orientationTranslations
                   ],
-                ) || "Unknown Orientation"}
-              </Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
+                ) || "Unknown Orientation"
+              }
+            />
           }
           title={t("home.settings.other.orientation")}
         />
@@ -109,15 +106,13 @@ export const PlayerBehaviorSettings: React.FC = () => {
       </ListItem>
 
       <ListItem
-        title={t("home.settings.other.disable_haptic_feedback")}
+        title={t("home.settings.other.haptic_feedback")}
         disabled={pluginSettings?.disableHapticFeedback?.locked}
       >
         <SettingSwitch
-          value={settings.disableHapticFeedback}
+          value={!settings.disableHapticFeedback}
           disabled={pluginSettings?.disableHapticFeedback?.locked}
-          onValueChange={(disableHapticFeedback) =>
-            updateSettings({ disableHapticFeedback })
-          }
+          onValueChange={(on) => updateSettings({ disableHapticFeedback: !on })}
         />
       </ListItem>
     </ListGroup>

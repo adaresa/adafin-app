@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { getDefaultStore } from "jotai";
-import type React from "react";
 import { Alert } from "react-native";
 import { type ToastAction, toast } from "sonner-native";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
@@ -39,9 +38,6 @@ jest.mock("@/providers/JellyfinProvider", () => {
     useJellyfin: () => mockJellyfin,
   };
 });
-jest.mock("@expo/vector-icons", () => ({
-  Ionicons: () => null,
-}));
 type CodeModalProps = {
   code: string | null;
   onClose: () => void;
@@ -67,29 +63,6 @@ const MockCodeModal = (props: CodeModalProps) => {
     </>
   ) : null;
 };
-type ButtonProps = {
-  children: React.ReactNode;
-  onPress?: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-};
-jest.mock("@/components/Button", () => ({
-  // Presses are dropped while disabled or loading, as the real Button does.
-  Button: ({ children, onPress, disabled, loading }: ButtonProps) => {
-    const { Pressable, Text } = jest.requireActual("react-native");
-    return (
-      <Pressable onPress={() => !disabled && !loading && onPress?.()}>
-        <Text>{children}</Text>
-      </Pressable>
-    );
-  },
-}));
-jest.mock("@/components/common/Input", () => ({
-  Input: (props: object) => {
-    const { TextInput } = jest.requireActual("react-native");
-    return <TextInput {...props} />;
-  },
-}));
 jest.mock("@/components/JellyfinServerDiscovery", () => ({
   __esModule: true,
   default: () => null,
@@ -127,6 +100,37 @@ const renderWithMoreWays = async () => {
   await fireEvent.press(screen.getByText("login.more_ways"));
   return view;
 };
+
+describe("Saving the account of a password login", () => {
+  beforeEach(() => {
+    getDefaultStore().set(userAtom as never, null as never);
+    getDefaultStore().set(pendingAccountSaveAtom as never, null as never);
+  });
+
+  // Home's welcome sheet waits for the question only if it is asked in time.
+  test("asks once, as the user signs in and not when the login settles", async () => {
+    const pending = () => getDefaultStore().get(pendingAccountSaveAtom);
+    let askedOnSignIn: unknown;
+    mockJellyfin.login.mockImplementationOnce(async () => {
+      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      askedOnSignIn = pending();
+      // Answered while the login still has requests to make.
+      getDefaultStore().set(pendingAccountSaveAtom as never, null as never);
+    });
+    await render(<Login />);
+    await fireEvent.changeText(
+      screen.getByLabelText("login.username_placeholder"),
+      "ada",
+    );
+    await fireEvent.press(screen.getByText("save_account.save_for_later"));
+
+    await fireEvent.press(screen.getByTestId("login-submit"));
+
+    expect(askedOnSignIn).toEqual({ serverName: "" });
+    expect(pending()).toBeNull();
+  });
+});
 
 describe("Login Quick Connect", () => {
   beforeEach(() => {
@@ -511,7 +515,7 @@ describe("Login with a password", () => {
   });
 
   // The server answered, so "Connection failed" sent people looking at their network.
-  test("titles a refused password as a sign-in that failed", async () => {
+  test("says what was refused under the password, without an alert", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     mockJellyfin.login.mockRejectedValueOnce(
       new Error("login.invalid_username_or_password"),
@@ -525,10 +529,17 @@ describe("Login with a password", () => {
       await fireEvent.press(screen.getByText("login.login_button"));
     });
 
-    expect(alert).toHaveBeenCalledWith(
-      "login.sign_in_failed",
-      "login.invalid_username_or_password",
+    const refused = "login.invalid_username_or_password";
+    expect(screen.getByText(refused)).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
+
+    // Gone at the next keystroke.
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("login.password_placeholder"),
+      "s",
     );
+    expect(screen.queryByText(refused)).toBeNull();
+    alert.mockRestore();
   });
 
   test("does not sign in with a username made of spaces", async () => {

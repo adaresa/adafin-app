@@ -1,12 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, TouchableOpacity, View } from "react-native";
-import { Button } from "@/components/Button";
-import { Input } from "@/components/common/Input";
+import { Alert, StyleSheet, View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TextField } from "@/design/components/TextField";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
+import { radii, sizes } from "@/design/space";
 import { useCustomHeaderRows } from "@/hooks/useCustomHeaderRows";
 import {
   type CustomHeader,
@@ -69,16 +73,6 @@ export function CustomHeaderList({
     commitIfEdited,
   } = useCustomHeaderRows({ headers, onChange, onCommit });
 
-  // Values are masked, so each row can be revealed while it is filled in.
-  const [revealedRows, setRevealedRows] = useState<Set<string>>(new Set());
-  const toggleReveal = useCallback((rowId: string) => {
-    setRevealedRows((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(rowId)) next.add(rowId);
-      return next;
-    });
-  }, []);
-
   const groups = useMemo(() => groupHeaders(headers), [headers]);
 
   const addPreset = useCallback(() => {
@@ -96,152 +90,123 @@ export function CustomHeaderList({
     ]);
   }, [appendRows, onAddPreset, t]);
 
-  const valueField = (index: number) => (
-    <View className='justify-center'>
-      <Input
-        placeholder={t("custom_headers.header_value_placeholder")}
-        value={headers[index].value}
-        onChangeText={(value) => updateRow(index, { value })}
-        onBlur={commitIfEdited}
-        editable={!disabled}
-        secureTextEntry={!revealedRows.has(rowIds[index])}
-        autoCapitalize='none'
-        autoCorrect={false}
-        // Otherwise Android offers the saved account from the password manager.
-        autoComplete='off'
-        importantForAutofill='no'
-        textContentType='none'
-        extraClassName='pr-12 border border-neutral-700'
-        clearButtonMode='never'
-      />
-      <TouchableOpacity
-        onPress={() => toggleReveal(rowIds[index])}
-        disabled={disabled}
-        className='absolute right-3'
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        accessibilityLabel={t(
-          revealedRows.has(rowIds[index])
-            ? "custom_headers.hide_value"
-            : "custom_headers.show_value",
-        )}
-      >
-        <Ionicons
-          name={revealedRows.has(rowIds[index]) ? "eye-off" : "eye"}
-          size={20}
-          color='#9CA3AF'
-        />
-      </TouchableOpacity>
-    </View>
-  );
+  // Otherwise Android offers the saved account from the password manager.
+  const notALogin = {
+    autoComplete: "off",
+    importantForAutofill: "no",
+    textContentType: "none",
+  } as const;
 
-  // The switch and delete on their own line: beside a full-height input they
-  // crowd its edge. Both address the whole group.
-  const groupFooter = (group: HeaderGroup) => (
-    <View className='flex-row items-center justify-between border-t border-neutral-800 pt-3'>
-      <View className='flex-row items-center gap-x-2'>
-        <SettingSwitch
-          value={group.indices.every((index) => headers[index].enabled)}
-          disabled={disabled}
-          onValueChange={(enabled) =>
-            updateRows(group.indices, { enabled }, true)
-          }
-        />
-        <Text className='text-xs text-neutral-400'>
-          {t("custom_headers.enabled")}
-        </Text>
-      </View>
-      <TouchableOpacity
-        onPress={() => removeRows(group.indices)}
-        disabled={disabled}
-        className='flex-row items-center gap-x-1 py-1 px-2'
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <Ionicons name='trash-outline' size={15} color='#F87171' />
-        <Text className='text-xs text-red-400'>{t("common.remove")}</Text>
-      </TouchableOpacity>
-    </View>
+  const valueField = (index: number, label: string) => (
+    <TextField
+      label={label}
+      password
+      value={headers[index].value}
+      onChangeText={(value) => updateRow(index, { value })}
+      onBlur={commitIfEdited}
+      editable={!disabled}
+      {...notALogin}
+    />
   );
 
   return (
-    <View className='gap-y-2'>
+    <View style={styles.list}>
       {headers.length === 0 ? (
-        <View className='bg-neutral-900 border border-neutral-800 rounded-xl p-4'>
-          <Text className='text-neutral-400 text-sm text-center'>
-            {t("custom_headers.no_headers")}
-          </Text>
-        </View>
+        <TideText variant='secondary' color='text2' style={styles.empty}>
+          {t("custom_headers.no_headers")}
+        </TideText>
       ) : (
-        groups.map((group) => (
-          <View
-            key={rowIds[group.indices[0]]}
-            // Not gap-y-*: it lands as a leading margin on every child here.
-            className='bg-neutral-900 border border-neutral-800 rounded-xl p-4'
-          >
-            {group.preset ? (
-              <>
-                {/* A preset's header names are fixed, so they label the value. */}
-                <Text className='font-semibold mb-4'>{group.preset.label}</Text>
-                {group.indices.map((index) => (
-                  <View key={rowIds[index]} className='mb-4'>
-                    <Text className='text-xs text-neutral-400 mb-2'>
-                      {headers[index].key}
-                    </Text>
-                    {valueField(index)}
+        groups.map((group) => {
+          const [first] = group.indices;
+          return (
+            <View key={rowIds[first]} style={styles.group}>
+              {/* Both address the whole group: a gateway's headers only work as a set. */}
+              <View style={styles.head}>
+                <TideText variant='rowTitle' style={styles.name}>
+                  {group.preset?.label ?? t("custom_headers.enabled")}
+                </TideText>
+                <PressableScale
+                  onPress={() => removeRows(group.indices)}
+                  disabled={disabled}
+                  scale={PRESS_SCALE_SMALL}
+                  style={styles.remove}
+                  accessibilityRole='button'
+                  accessibilityLabel={t("common.remove")}
+                >
+                  <TideIcon name='trash' size={18} color={tide.danger} />
+                </PressableScale>
+                <SettingSwitch
+                  accessibilityLabel={t("custom_headers.enabled")}
+                  value={group.indices.every((index) => headers[index].enabled)}
+                  disabled={disabled}
+                  onValueChange={(enabled) =>
+                    updateRows(group.indices, { enabled }, true)
+                  }
+                />
+              </View>
+              {group.preset ? (
+                // A preset's header names are fixed, so they name the value.
+                group.indices.map((index) => (
+                  <View key={rowIds[index]}>
+                    {valueField(index, headers[index].key)}
                   </View>
-                ))}
-              </>
-            ) : (
-              // The name is the user's to write here.
-              <>
-                <View className='mb-4'>
-                  <Text className='text-xs text-neutral-400 mb-2'>
-                    {t("custom_headers.header_key")}
-                  </Text>
-                  <Input
-                    placeholder={t("custom_headers.header_name_placeholder")}
-                    value={headers[group.indices[0]].key}
-                    onChangeText={(key) => updateRow(group.indices[0], { key })}
+                ))
+              ) : (
+                <>
+                  <TextField
+                    label={t("custom_headers.header_key")}
+                    value={headers[first].key}
+                    onChangeText={(key) => updateRow(first, { key })}
                     onBlur={commitIfEdited}
                     editable={!disabled}
-                    autoCapitalize='none'
-                    autoCorrect={false}
-                    autoComplete='off'
-                    importantForAutofill='no'
-                    extraClassName='border border-neutral-700'
+                    {...notALogin}
                   />
-                </View>
-                <View className='mb-4'>
-                  <Text className='text-xs text-neutral-400 mb-2'>
-                    {t("custom_headers.header_value")}
-                  </Text>
-                  {valueField(group.indices[0])}
-                </View>
-              </>
-            )}
-
-            {groupFooter(group)}
-          </View>
-        ))
+                  {valueField(first, t("custom_headers.header_value"))}
+                </>
+              )}
+            </View>
+          );
+        })
       )}
 
-      <View className='flex-row gap-x-2'>
+      <View style={styles.add}>
         <Button
-          className='flex-1 border border-neutral-700'
-          disabled={disabled}
-          onPress={addPreset}
-          color='black'
-        >
-          {t("custom_headers.add_preset")}
-        </Button>
-        <Button
-          className='flex-1 border border-neutral-700'
+          label={t("custom_headers.add_custom")}
+          variant='secondary'
+          icon='add'
           disabled={disabled}
           onPress={() => appendRows([{ key: "", value: "", enabled: true }])}
-          color='black'
-        >
-          {t("custom_headers.add_custom")}
-        </Button>
+        />
+        <Button
+          label={t("custom_headers.add_preset")}
+          variant='secondary'
+          icon='add'
+          disabled={disabled}
+          onPress={addPreset}
+        />
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { gap: 12 },
+  empty: { paddingVertical: 4 },
+  group: {
+    gap: 10,
+    padding: 14,
+    paddingTop: 6,
+    borderRadius: radii.group,
+    borderWidth: 1,
+    borderColor: tide.line,
+  },
+  head: { flexDirection: "row", alignItems: "center", gap: 4 },
+  name: { flex: 1 },
+  remove: {
+    width: sizes.minTarget,
+    height: sizes.minTarget,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  add: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+});

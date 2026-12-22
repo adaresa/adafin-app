@@ -63,3 +63,13 @@ export type TideColor = keyof typeof tide;
  * 800 surface2); accent 600 is the accent, 400 the accent text.
  */
 export const tailwindPalette = tailwindColors;
+
+/**
+ * The start of a scrim over the top of a full-width picture: at the screen's
+ * edge, and down to the lowest title or button there. White on it keeps 3:1
+ * over a white picture.
+ */
+export const topScrim = [
+  withAlpha(tide.bg, 0.62),
+  withAlpha(tide.bg, 0.5),
+] as const;

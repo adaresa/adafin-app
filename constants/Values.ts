@@ -10,9 +10,16 @@ export const SHEET_MAX_HEIGHT_RATIO = 0.85;
 // On top of the safe area insets.
 export const SHEET_PADDING = 16;
 export const SHEET_PADDING_TOP = 8;
+export const SHEET_RADIUS = 28;
+export const SHEET_HANDLE_WIDTH = 36;
+/** On a wider window the global sheet stops here and sits in the middle. */
+export const SHEET_MAX_WIDTH = 640;
 
 // So the check mark of a single-choice filter is seen before its sheet closes.
 export const FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS = 250;
+
+/** Android's own line between a phone and a tablet, in dp. */
+export const TABLET_MIN_SHORT_SIDE = 600;
 
 /** As TMDB's artwork is cut. */
 export const POSTER_ASPECT_RATIO = 10 / 15;
@@ -40,3 +47,12 @@ export const BACKGROUND_IMAGE_TRANSITION: ImageTransition = {
   duration: BACKGROUND_IMAGE_TRANSITION_DURATION,
   skipOnCacheHit: "all",
 };
+
+/** A few frames for the cover to be drawn: Android turns a picture of what is on screen. */
+export const ORIENTATION_COVER_DRAW_MS = 50;
+
+/** How long an upright page has to finish turning and lay itself out before its cover lifts. */
+export const ORIENTATION_COVER_SETTLE_MS = 300;
+
+/** The longest a page that never turns upright stays covered. */
+export const ORIENTATION_COVER_LIMIT_MS = 3000;

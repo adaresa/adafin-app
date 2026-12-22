@@ -16,7 +16,7 @@ extension PlayerViewModel {
 	func applySubtitleScale() {
 		guard let rendering else { return }
 		#if os(iOS)
-		var effectiveScale = subtitleScale * subtitleScaleMultiplier
+		var effectiveScale = min(subtitleScale, subtitlePlace.largestScale) * subtitleScaleMultiplier
 		if let videoWidth, let videoHeight, videoWidth > 0, videoHeight > 0 {
 			let surface = playerSurfaceSize
 			let pixelScale = SceneGeometry.displayScale()

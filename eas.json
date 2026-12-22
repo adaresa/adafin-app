@@ -58,6 +58,9 @@
       "channel": "production",
       "environment": "production",
       "autoIncrement": true,
+      "env": {
+        "EXPO_UPDATES_WORKFLOW_OVERRIDE": "managed"
+      },
       "android": {
         "image": "latest",
         "config": "android-production.yml"

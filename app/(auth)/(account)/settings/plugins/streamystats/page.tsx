@@ -1,22 +1,15 @@
-import { useNavigation } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Linking,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Linking } from "react-native";
 import { toast } from "sonner-native";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { ServerUrlStatusText } from "@/components/common/ServerUrlStatusText";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { Button } from "@/design/components/Button";
 import { CustomHeaderSelector } from "@/features/settings/CustomHeaderSelector";
+import { MoreOptions } from "@/features/settings/MoreOptions";
+import { ServiceAddress } from "@/features/settings/ServiceAddress";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useIntegrationHeaders } from "@/hooks/useIntegrationHeaders";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
@@ -27,14 +20,13 @@ import { reachabilityProbe } from "@/utils/serverUrl/probes/reachability";
 export default function StreamystatsPage() {
   useDismissKeyboardOnLeave();
   const { t } = useTranslation();
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
 
   const { settings, updateSettings, pluginSettings } = useSettings();
   const queryClient = useNetworkAwareQueryClient();
 
   const [url, setUrl] = useState<string>(settings?.streamyStatsServerUrl || "");
-  const { resolveOptions } = useIntegrationHeaders("streamystats");
+  const { headers, resolveOptions } = useIntegrationHeaders("streamystats");
+  const hasHeaders = Object.keys(headers ?? {}).length > 0;
   const urlResolver = useServerUrlResolver(reachabilityProbe, resolveOptions);
   const [useForSearch, setUseForSearch] = useState<boolean>(
     settings?.searchEngine === "Streamystats",
@@ -98,18 +90,6 @@ export default function StreamystatsPage() {
     t,
   ]);
 
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton variant='text' onPress={onSave}>
-          <Text className='text-blue-500 font-medium'>
-            {t("home.settings.plugins.streamystats.save")}
-          </Text>
-        </HeaderButton>
-      ),
-    });
-  }, [navigation, onSave, t]);
-
   const handleClearStreamystats = useCallback(() => {
     setUrl("");
     setUseForSearch(false);
@@ -137,114 +117,84 @@ export default function StreamystatsPage() {
   if (!settings) return null;
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      <View className='px-4 pt-4'>
-        <ListGroup className='flex-1'>
-          <ListItem
-            title={t("home.settings.plugins.streamystats.url")}
-            disabledByAdmin={isUrlLocked}
-          >
-            <TextInput
-              editable={!isUrlLocked}
-              className='text-white text-right flex-1'
-              placeholder={t(
-                "home.settings.plugins.streamystats.server_url_placeholder",
-              )}
-              value={effectiveUrl}
-              keyboardType='url'
-              returnKeyType='done'
-              autoCapitalize='none'
-              textContentType='URL'
-              onChangeText={(text) => {
-                setUrl(text);
-                urlResolver.reset();
-              }}
-              onBlur={() => {
-                const candidate = url.trim();
-                if (candidate) {
-                  urlResolver.resolve(candidate).then((r) => {
-                    if (r.ok) setUrl(r.url);
-                  });
-                }
-              }}
-            />
-          </ListItem>
-        </ListGroup>
-        <View className='px-4 mt-1'>
-          <ServerUrlStatusText state={urlResolver} />
-        </View>
-
-        <Text className='px-4 text-xs text-neutral-500 mt-1'>
-          {t("home.settings.plugins.streamystats.streamystats_search_hint")}{" "}
-          <Text className='text-blue-500' onPress={handleOpenLink}>
-            {t(
-              "home.settings.plugins.streamystats.read_more_about_streamystats",
-            )}
-          </Text>
-        </Text>
-
-        <CustomHeaderSelector
-          integrationKey='streamystats'
-          title={t("custom_headers.title")}
-          description={t("custom_headers.integration_description")}
-        />
-
-        <ListGroup
-          title={t("home.settings.plugins.streamystats.features_title")}
-          className='mt-4'
-        >
-          <ListItem
-            title={t("home.settings.plugins.streamystats.enable_search")}
-            disabledByAdmin={searchLocked}
-          >
-            {/* Locked: shows the admin value; local state would let it flip while the write is dropped. */}
-            <SettingSwitch
-              value={
-                searchLocked
-                  ? settings?.searchEngine === "Streamystats"
-                  : useForSearch
-              }
-              disabled={!isStreamystatsEnabled || searchLocked}
-              onValueChange={setUseForSearch}
-            />
-          </ListItem>
-          {/* No movie, series or promoted watchlist rows on the phone's Home; TV's Home reads them. */}
-          <ListItem
-            title={t("home.settings.plugins.streamystats.hide_watchlists_tab")}
-            disabledByAdmin={hideWatchlistsTabLocked}
-          >
-            <SettingSwitch
-              value={
-                hideWatchlistsTabLocked
-                  ? (settings?.hideWatchlistsTab ?? false)
-                  : hideWatchlistsTab
-              }
-              onValueChange={setHideWatchlistsTab}
-              disabled={!isStreamystatsEnabled || hideWatchlistsTabLocked}
-            />
-          </ListItem>
-        </ListGroup>
-        <Text className='px-4 text-xs text-neutral-500 mt-1'>
-          {t("home.settings.plugins.streamystats.home_sections_hint")}
-        </Text>
-
-        {!isUrlLocked && isStreamystatsEnabled && (
-          <TouchableOpacity
-            onPress={handleClearStreamystats}
-            className='mt-3 mb-4 py-3 rounded-xl bg-neutral-800'
-          >
-            <Text className='text-center text-red-500'>
-              {t("home.settings.plugins.streamystats.disable_streamystats")}
-            </Text>
-          </TouchableOpacity>
+    <SettingsPage title='Streamystats'>
+      <ServiceAddress
+        label={t("home.settings.plugins.streamystats.url")}
+        example={t("home.settings.plugins.streamystats.server_url_placeholder")}
+        hint={t("home.settings.plugins.streamystats.streamystats_search_hint")}
+        link={t(
+          "home.settings.plugins.streamystats.read_more_about_streamystats",
         )}
-      </View>
-    </ScrollView>
+        onLink={handleOpenLink}
+        lockedByAdmin={isUrlLocked}
+        editable={!isUrlLocked}
+        value={effectiveUrl}
+        resolver={urlResolver}
+        onChangeText={(text) => {
+          setUrl(text);
+          urlResolver.reset();
+        }}
+        onBlur={() => {
+          const candidate = url.trim();
+          if (candidate) {
+            urlResolver.resolve(candidate).then((r) => {
+              if (r.ok) setUrl(r.url);
+            });
+          }
+        }}
+      />
+
+      <ListGroup>
+        <ListItem
+          title={t("home.settings.plugins.streamystats.enable_search")}
+          disabledByAdmin={searchLocked}
+        >
+          {/* Locked: shows the admin value; local state would let it flip while the write is dropped. */}
+          <SettingSwitch
+            value={
+              searchLocked
+                ? settings?.searchEngine === "Streamystats"
+                : useForSearch
+            }
+            disabled={!isStreamystatsEnabled || searchLocked}
+            onValueChange={setUseForSearch}
+          />
+        </ListItem>
+        {/* No movie, series or promoted watchlist rows on the phone's Home; TV's Home reads them. */}
+        <ListItem
+          title={t("home.settings.plugins.streamystats.hide_watchlists_tab")}
+          disabledByAdmin={hideWatchlistsTabLocked}
+        >
+          <SettingSwitch
+            value={
+              hideWatchlistsTabLocked
+                ? (settings?.hideWatchlistsTab ?? false)
+                : hideWatchlistsTab
+            }
+            onValueChange={setHideWatchlistsTab}
+            disabled={!isStreamystatsEnabled || hideWatchlistsTabLocked}
+          />
+        </ListItem>
+      </ListGroup>
+
+      <Button
+        label={t("home.settings.plugins.streamystats.save")}
+        onPress={onSave}
+      />
+
+      <MoreOptions label={t("custom_headers.title")} startsOpen={hasHeaders}>
+        <CustomHeaderSelector integrationKey='streamystats' />
+      </MoreOptions>
+
+      {!isUrlLocked && isStreamystatsEnabled ? (
+        <ListGroup>
+          <ListItem
+            title={t("home.settings.plugins.streamystats.disable_streamystats")}
+            textColor='red'
+            onPress={handleClearStreamystats}
+          />
+        </ListGroup>
+      ) : null}
+    </SettingsPage>
   );
 }

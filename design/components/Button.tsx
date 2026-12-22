@@ -1,4 +1,11 @@
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  type GestureResponderEvent,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { tide } from "../colors";
 import { radii, sizes } from "../space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "../type";
@@ -14,13 +21,16 @@ export type ButtonVariant = "primary" | "secondary" | "soft" | "quiet";
 
 export interface ButtonProps {
   label: string;
-  onPress?: () => void;
+  onPress?: (event: GestureResponderEvent) => void;
   variant?: ButtonVariant;
   icon?: TideIconName;
   disabled?: boolean;
+  /** Working on the press: a spinner over the label, which keeps the button's width. */
+  loading?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 const LOOK: Record<
@@ -45,9 +55,11 @@ export function Button({
   variant = "primary",
   icon,
   disabled,
+  loading,
   accessibilityLabel,
   accessibilityHint,
   style,
+  testID,
 }: ButtonProps) {
   // Its own look, not a dimmed fill: a dark label sinks into a dimmed accent,
   // and the label often says what is still missing.
@@ -55,18 +67,22 @@ export function Button({
   return (
     <PressableScale
       onPress={onPress}
-      disabled={disabled || !onPress}
+      disabled={disabled || loading || !onPress}
       accessibilityRole='button'
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityState={{
+        disabled: Boolean(disabled || loading),
+        busy: Boolean(loading),
+      }}
+      testID={testID}
       style={[
         look.large ? styles.large : styles.small,
         { backgroundColor: look.fill },
         style,
       ]}
     >
-      <View style={styles.content}>
+      <View style={[styles.content, loading && styles.hidden]}>
         {icon ? (
           <TideIcon
             name={icon}
@@ -84,6 +100,9 @@ export function Button({
           {label}
         </TideText>
       </View>
+      {loading ? (
+        <ActivityIndicator color={tide[look.text]} style={styles.spinner} />
+      ) : null}
     </PressableScale>
   );
 }
@@ -108,4 +127,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 7,
   },
+  hidden: { opacity: 0 },
+  spinner: { ...StyleSheet.absoluteFill },
 });

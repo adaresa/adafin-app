@@ -18,7 +18,7 @@ export const nextHeroPage = (index: number, count: number): number | null =>
  * A move made from code never ends on a copy: across the seam it first jumps,
  * unseen, to the copy of the page it is on, then slides on to a page of its
  * own. Only a finger leaves the list on a copy, and the list jumps from there
- * on the UI thread once it rests (`heroRestJump`): at the momentum's end, or
+ * on the UI thread once it rests (`heroRest`): at the momentum's end, or
  * when a drag ends with nothing left to slide (iOS sends no momentum then).
  */
 
@@ -51,20 +51,36 @@ export const heroPageAt = (
   return (((slot - 1) % count) + count) % count;
 };
 
-/** Where a looping hero's list resting at `offset` jumps to: from a copy to the page it shows; none on a page's own slot or between slots. */
-export const heroRestJump = (
+/**
+ * What a list resting at `offset` still has to do: `jump` there unseen, from
+ * a copy to the page it shows, then `slide` to a page it stopped short of
+ * (Android can leave a paging list between two pages when a quick flick
+ * catches it mid-slide). None when it rests on a page's own slot.
+ */
+export const heroRest = (
   offset: number,
   pageWidth: number,
   count: number,
   looped: boolean,
-): number | null => {
+): { jump: number | null; slide: number | null } | null => {
   "worklet";
-  if (!looped || pageWidth <= 0) return null;
+  if (pageWidth <= 0 || count < 1) return null;
   const slot = Math.round(offset / pageWidth);
-  if (Math.abs(offset - slot * pageWidth) >= 1) return null;
-  if (slot <= 0) return count * pageWidth;
-  if (slot >= count + 1) return pageWidth;
-  return null;
+  const off = offset - slot * pageWidth;
+  const between = Math.abs(off) >= 1;
+  let own = slot;
+  if (looped) {
+    if (slot <= 0) own = count;
+    else if (slot > count) own = 1;
+  } else {
+    own = Math.max(0, Math.min(slot, count - 1));
+  }
+  if (own === slot && !between) return null;
+  const target = own * pageWidth;
+  return {
+    jump: looped && own !== slot ? target + (between ? off : 0) : null,
+    slide: between ? target : null,
+  };
 };
 
 export interface HeroAdvanceState {

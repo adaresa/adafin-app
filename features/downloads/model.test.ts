@@ -7,6 +7,8 @@ import {
   type HubJob,
   pendingJobs,
   queueRows,
+  songsOfTitle,
+  songTitles,
   splitUnsynced,
   storageUse,
   storedTitles,
@@ -526,17 +528,86 @@ describe("ready offline", () => {
     ]);
   });
 
-  test("storage splits video from chapters and takes the device's share", () => {
+  const song = (id: string, item: object | undefined, downloading = false) => ({
+    itemId: id,
+    size: downloading ? 0 : 100,
+    downloading,
+    item: item && { Id: id, Name: id, ...item },
+  });
+  const LIGHTS = {
+    AlbumId: "LIGHTS",
+    Album: "Northern Lights",
+    AlbumArtist: "Halden Wave",
+  };
+
+  test("songs group into their albums, and one without an album stands alone", () => {
+    const titles = songTitles([
+      song("S1", LIGHTS),
+      song("S2", LIGHTS, true),
+      song("DEMO", { Name: "Demo", Artists: ["Mira", "Tove"] }),
+      // Nothing to call them, but they take space and can be removed.
+      song("OLD", undefined),
+      song("GONE", undefined),
+    ]);
+    expect(titles).toEqual([
+      expect.objectContaining({
+        key: "music:LIGHTS",
+        engine: "song",
+        title: "Northern Lights",
+        artist: "Halden Wave",
+        units: 1,
+        unitIds: ["S1", "S2"],
+        bytes: 100,
+        downloading: true,
+      }),
+      expect.objectContaining({
+        key: "music:DEMO",
+        title: "Demo",
+        artist: "Mira, Tove",
+        units: 1,
+        downloading: false,
+      }),
+      expect.objectContaining({
+        title: "",
+        item: undefined,
+        unitIds: ["OLD", "GONE"],
+        bytes: 200,
+      }),
+    ]);
+  });
+
+  test("an album's songs come in its order, disc by disc", () => {
+    const at = (disc: number | undefined, number: number) => ({
+      ...LIGHTS,
+      ParentIndexNumber: disc,
+      IndexNumber: number,
+    });
+    const songs = [
+      song("D2-1", at(2, 1)),
+      song("D1-10", at(1, 10)),
+      song("D1-2", at(undefined, 2)),
+      song("OTHER", { AlbumId: "OTHER" }),
+    ];
+    expect(songsOfTitle(songs, "LIGHTS").map((item) => item.Id)).toEqual([
+      "D1-2",
+      "D1-10",
+      "D2-1",
+    ]);
+  });
+
+  test("storage splits video, chapters and music and takes the device's share", () => {
     const use = storageUse(
       [
         { engine: "video", bytes: 600 } as never,
-        { engine: "chapter", bytes: 400 } as never,
+        { engine: "chapter", bytes: 300 } as never,
+        { engine: "song", bytes: 100 } as never,
       ],
       { freeBytes: 4_000, totalBytes: 10_000 },
     );
     expect(use).toEqual({
       videoBytes: 600,
-      chapterBytes: 400,
+      chapterBytes: 300,
+      musicBytes: 100,
       usedBytes: 1_000,
       freeBytes: 4_000,
       fraction: 0.1,

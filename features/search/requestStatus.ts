@@ -49,6 +49,11 @@ const fromMediaStatus = (
   }
 };
 
+const hasRequest = (
+  requests: MediaRequest[],
+  status: keyof typeof MediaRequestStatus,
+): boolean => requests.some((r) => r.status === MediaRequestStatus[status]);
+
 // The library's status comes first; with none (or deleted), the open
 // requests decide.
 export const titleRequestState = (
@@ -59,14 +64,15 @@ export const titleRequestState = (
     media.status === MediaStatus.DELETED
       ? undefined
       : fromMediaStatus(media.status);
-  if (known) return known;
   const requests = media.requests ?? [];
-  if (requests.some((r) => r.status === MediaRequestStatus.APPROVED)) {
-    return "approved";
+  // Seerr can leave a title waiting after its request was approved or failed.
+  if (known === "requested" && !hasRequest(requests, "PENDING")) {
+    if (hasRequest(requests, "APPROVED")) return "approved";
+    if (hasRequest(requests, "FAILED")) return "failed";
   }
-  if (requests.some((r) => r.status === MediaRequestStatus.PENDING)) {
-    return "requested";
-  }
+  if (known) return known;
+  if (hasRequest(requests, "APPROVED")) return "approved";
+  if (hasRequest(requests, "PENDING")) return "requested";
   return "none";
 };
 
@@ -88,6 +94,27 @@ export const cancellableRequests = (
           request.requestedBy?.id === userId &&
           (only === undefined || request.id === only),
       );
+
+/**
+ * How the user's last request for a title ended, when it came to nothing and
+ * the title can be asked for again. `only` is the request the sheet was opened on.
+ */
+export const endedRequestState = (
+  media: MediaInfo | undefined,
+  userId: number | undefined,
+  only?: number,
+): Extract<RequestState, "declined" | "failed"> | undefined => {
+  if (userId === undefined || titleRequestState(media) !== "none") return;
+  const last = (media?.requests ?? [])
+    .filter(
+      (request) =>
+        request.requestedBy?.id === userId &&
+        (only === undefined || request.id === only),
+    )
+    .sort((a, b) => b.id - a.id)[0];
+  if (last?.status === MediaRequestStatus.DECLINED) return "declined";
+  if (last?.status === MediaRequestStatus.FAILED) return "failed";
+};
 
 // A declined or failed request says so whatever the library holds.
 export const requestRowState = (request: MediaRequest): RequestState => {

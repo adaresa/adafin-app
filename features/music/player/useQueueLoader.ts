@@ -43,7 +43,10 @@ export function useQueueLoader(
 
       try {
         const result = await getAudioStreamUrl(api, userId, item.Id);
-        if (!result) return null;
+        if (!result) {
+          const kept = getLocalPath(item.Id);
+          return kept ? local(kept) : null;
+        }
 
         return {
           track: itemToTrack(item, result.url, api, false),

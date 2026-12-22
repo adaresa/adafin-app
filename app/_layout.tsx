@@ -17,6 +17,7 @@ import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
 import { GlobalModal } from "@/components/GlobalModal";
+import { ActionSheetHost } from "@/components/menu/ActionSheetHost";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
 import { PendingAccountSaveModal } from "@/components/PendingAccountSaveModal";
 import {
@@ -25,10 +26,10 @@ import {
 } from "@/constants/Images";
 import { TIDE_NAVIGATION_THEME } from "@/design/navigationTheme";
 import { DownloadsHubHost } from "@/features/downloads/DownloadsHubHost";
+import { OrientationCover } from "@/features/player/OrientationCover";
 import { SeerrAutoLogin } from "@/features/seerr/SeerrAutoLogin";
 import { SyncPlayPlaybackBridge } from "@/features/syncplay/SyncPlayPlaybackBridge";
 import { useUpdateChecks } from "@/features/updates/useUpdateChecks";
-import { ActionSheetInsets } from "@/hooks/useActionSheet";
 import { enableTVMenuKeyInterception } from "@/hooks/useTVBackHandler";
 import i18n from "@/i18n";
 import { DownloadProvider } from "@/providers/DownloadProvider";
@@ -87,6 +88,7 @@ import { useNativePlayerLogBridge } from "@/hooks/useNativePlayerLogBridge";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useNotificationRegistration } from "@/hooks/useNotificationRegistration";
 import { useNotificationSettingsLink } from "@/hooks/useNotificationSettingsLink";
+import { useAppOrientation } from "@/hooks/useOrientation";
 import { usePushRegistration } from "@/hooks/usePushRegistration";
 import { settingsAtom } from "@/utils/atoms/settings";
 import { store as jotaiStore, store } from "@/utils/store";
@@ -199,8 +201,6 @@ function RootLayout() {
       <JotaiProvider store={jotaiStore}>
         <ActionSheetProvider>
           <I18nextProvider i18n={i18n}>
-            {/* Here and not beside it: ActionSheetProvider takes one child. */}
-            <ActionSheetInsets />
             <Layout />
           </I18nextProvider>
         </ActionSheetProvider>
@@ -274,6 +274,7 @@ function Layout() {
 
   useAppLanguage(language, settingsLoaded, queryClient, Notifications);
 
+  useAppOrientation();
   useNotificationObserver();
   useNotificationActions(queryClient);
   useNotificationSettingsLink();
@@ -357,7 +358,8 @@ function Layout() {
                                       <Stack.Screen
                                         name='login'
                                         options={{
-                                          headerShown: true,
+                                          // The phone's page draws its own back button.
+                                          headerShown: Platform.isTV,
                                           title: "",
                                           headerTransparent:
                                             Platform.OS === "ios",
@@ -437,6 +439,7 @@ function Layout() {
                                         }}
                                       />
                                     </Stack>
+                                    {!Platform.isTV && <OrientationCover />}
                                     <Toaster
                                       duration={4000}
                                       toastOptions={{
@@ -452,6 +455,7 @@ function Layout() {
                                       closeButton
                                     />
                                     {!Platform.isTV && <GlobalModal />}
+                                    {!Platform.isTV && <ActionSheetHost />}
                                     {!Platform.isTV && (
                                       <PendingAccountSaveModal />
                                     )}

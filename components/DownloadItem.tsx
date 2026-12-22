@@ -14,12 +14,24 @@ import { t } from "i18next";
 import { useAtom, useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Switch, View, type ViewProps } from "react-native";
+import {
+  Alert,
+  Platform,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { SheetModal } from "@/components/common/SheetModal";
 import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { SheetHeader } from "@/design/components/SheetHeader";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { type HeldStatus, useHeldVideo } from "@/features/downloads/heldVideo";
 import {
   defaultDownloadBitrate,
@@ -39,13 +51,13 @@ import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { AudioTrackSelector } from "./AudioTrackSelector";
 import { type Bitrate, BitrateSelector } from "./BitrateSelector";
-import { Button } from "./Button";
 import {
   SingleItemDownloadedIcon,
   SingleItemDownloadIcon,
 } from "./common/DownloadIcons";
-import { Text } from "./common/Text";
 import { Loader } from "./Loader";
+import { ListGroup } from "./list/ListGroup";
+import { ListItem } from "./list/ListItem";
 import { MediaSourceSelector } from "./MediaSourceSelector";
 import ProgressCircle from "./ProgressCircle";
 import { RoundButton } from "./RoundButton";
@@ -128,6 +140,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   const [queue, _setQueue] = useAtom(queueAtom);
   const { settings } = useSettings();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [downloadUnwatchedOnly, setDownloadUnwatchedOnly] = useState(false);
   // From the tap until the engine lists it, which takes a few requests.
   const [starting, setStarting] = useState(false);
@@ -501,6 +514,13 @@ export const DownloadItems: React.FC<DownloadProps> = ({
       ? handlePresentModalPress
       : undefined;
 
+  const trackSource =
+    itemsNotDownloaded.length === 1 ? selectedOptions?.mediaSource : undefined;
+  // The selector draws nothing without any, and its row would leave a divider.
+  const hasSubtitles = trackSource?.MediaStreams?.some(
+    (stream) => stream.Type === "Subtitle",
+  );
+
   return (
     <View {...props}>
       {renderTrigger ? (
@@ -522,12 +542,8 @@ export const DownloadItems: React.FC<DownloadProps> = ({
       <SheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
-        handleIndicatorStyle={{
-          backgroundColor: "white",
-        }}
-        backgroundStyle={{
-          backgroundColor: "#171717",
-        }}
+        handleIndicatorStyle={styles.handle}
+        backgroundStyle={styles.sheet}
         onChange={handleSheetChanges}
         backdropComponent={renderBackdrop}
         enablePanDownToClose
@@ -537,114 +553,96 @@ export const DownloadItems: React.FC<DownloadProps> = ({
         keyboardBlurBehavior='restore'
       >
         <BottomSheetView>
-          <View className='flex flex-col space-y-4 px-4 pb-8 pt-2'>
-            <View>
-              <Text className='font-bold text-2xl text-neutral-100'>
-                {title}
-              </Text>
-              <Text className='text-neutral-300'>
-                {subtitle ||
-                  t("item_card.download.download_x_item", {
-                    item_count: itemsToDownload.length,
-                  })}
-              </Text>
-            </View>
-            <View className='flex flex-col space-y-2 w-full'>
-              <View className='items-start'>
-                <BitrateSelector
-                  onChange={(val) =>
-                    setSelectedOptions(
-                      (prev) => prev && { ...prev, bitrate: val },
-                    )
-                  }
-                  selected={selectedOptions?.bitrate}
-                />
-              </View>
-              {itemsNotDownloaded.length > 1 && (
-                <View className='flex flex-row items-center justify-between w-full py-2'>
-                  <Text>{t("item_card.download.download_unwatched_only")}</Text>
-                  <Switch
+          <SheetHeader title={title} onClose={closeModal} />
+          <View style={[styles.content, { paddingBottom: insets.bottom + 16 }]}>
+            <TideText variant='bodySmall' color='text2'>
+              {subtitle ||
+                t("adafin.detail.episodes_count", {
+                  count: itemsToDownload.length,
+                })}
+            </TideText>
+            <ListGroup>
+              <BitrateSelector
+                onChange={(val) =>
+                  setSelectedOptions(
+                    (prev) => prev && { ...prev, bitrate: val },
+                  )
+                }
+                selected={selectedOptions?.bitrate}
+              />
+              {itemsNotDownloaded.length > 1 ? (
+                <ListItem
+                  title={t("item_card.download.download_unwatched_only")}
+                >
+                  <SettingSwitch
+                    accessibilityLabel={t(
+                      "item_card.download.download_unwatched_only",
+                    )}
                     onValueChange={setDownloadUnwatchedOnly}
                     value={downloadUnwatchedOnly}
-                    trackColor={{ true: tide.accent, false: tide.switchOff }}
-                    thumbColor={tide.text}
                   />
-                </View>
-              )}
-              {itemsNotDownloaded.length === 1 && (
-                <View>
-                  <View className='items-start'>
-                    <MediaSourceSelector
-                      item={optionsItem}
-                      onChange={(val) =>
-                        setSelectedOptions((prev) => {
-                          if (!prev) return prev;
-                          return {
-                            ...prev,
-                            mediaSource: val,
-                            ...tracksOnVersion(
-                              optionsItem,
-                              val,
-                              settings,
-                              picks,
-                            ),
-                          };
-                        })
-                      }
-                      selected={selectedOptions?.mediaSource}
-                    />
-                  </View>
-                  {selectedOptions?.mediaSource && (
-                    <View className='flex flex-col space-y-2 items-start'>
-                      <AudioTrackSelector
-                        source={selectedOptions.mediaSource}
-                        onChange={(val) => {
-                          setSelectedOptions(
-                            (prev) =>
-                              prev && {
-                                ...prev,
-                                audioIndex: val,
-                              },
-                          );
-                          const source = selectedOptions.mediaSource;
-                          if (source) {
-                            setPicks((prev) => ({
-                              ...prev,
-                              audio: { source, index: val },
-                            }));
-                          }
-                        }}
-                        selected={selectedOptions.audioIndex}
-                      />
-                      <SubtitleTrackSelector
-                        source={selectedOptions.mediaSource}
-                        onChange={(val) => {
-                          setSelectedOptions(
-                            (prev) =>
-                              prev && {
-                                ...prev,
-                                subtitleIndex: val,
-                              },
-                          );
-                          const source = selectedOptions.mediaSource;
-                          if (source) {
-                            setPicks((prev) => ({
-                              ...prev,
-                              subtitle: { source, index: val },
-                            }));
-                          }
-                        }}
-                        selected={selectedOptions.subtitleIndex}
-                      />
-                    </View>
-                  )}
-                </View>
-              )}
-            </View>
-
-            <Button onPress={acceptDownloadOptions} color='purple'>
-              {t("item_card.download.download_button")}
-            </Button>
+                </ListItem>
+              ) : null}
+              {/* With one version there is nothing to choose. */}
+              {trackSource && (optionsItem?.MediaSources?.length ?? 0) > 1 ? (
+                <MediaSourceSelector
+                  item={optionsItem}
+                  onChange={(val) =>
+                    setSelectedOptions((prev) => {
+                      if (!prev) return prev;
+                      return {
+                        ...prev,
+                        mediaSource: val,
+                        ...tracksOnVersion(optionsItem, val, settings, picks),
+                      };
+                    })
+                  }
+                  selected={selectedOptions?.mediaSource}
+                />
+              ) : null}
+              {trackSource ? (
+                <AudioTrackSelector
+                  source={trackSource}
+                  onChange={(val) => {
+                    setSelectedOptions(
+                      (prev) =>
+                        prev && {
+                          ...prev,
+                          audioIndex: val,
+                        },
+                    );
+                    setPicks((prev) => ({
+                      ...prev,
+                      audio: { source: trackSource, index: val },
+                    }));
+                  }}
+                  selected={selectedOptions?.audioIndex}
+                />
+              ) : null}
+              {hasSubtitles && trackSource ? (
+                <SubtitleTrackSelector
+                  source={trackSource}
+                  onChange={(val) => {
+                    setSelectedOptions(
+                      (prev) =>
+                        prev && {
+                          ...prev,
+                          subtitleIndex: val,
+                        },
+                    );
+                    setPicks((prev) => ({
+                      ...prev,
+                      subtitle: { source: trackSource, index: val },
+                    }));
+                  }}
+                  selected={selectedOptions?.subtitleIndex}
+                />
+              ) : null}
+            </ListGroup>
+            <Button
+              label={t("item_card.download.download_button")}
+              onPress={acceptDownloadOptions}
+            />
           </View>
         </BottomSheetView>
       </SheetModal>
@@ -675,3 +673,9 @@ export const DownloadSingleItem: React.FC<{
     />
   );
 };
+
+const styles = StyleSheet.create({
+  handle: { backgroundColor: tide.text3 },
+  sheet: { backgroundColor: tide.sheet },
+  content: { gap: 20, paddingHorizontal: layout.screenMargin },
+});

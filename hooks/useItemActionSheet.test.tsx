@@ -66,6 +66,25 @@ describe("useItemActionSheet", () => {
     );
   });
 
+  // Both marks stood in every menu, and one of them did nothing.
+  test("offers only the mark that changes something, under the title", async () => {
+    const item: BaseItemDto = {
+      Id: "item-1",
+      Type: "Episode",
+      Name: "Jed Gets the Misery",
+      UserData: { Key: "k", ItemId: "item-1", Played: true },
+    };
+    const { result } = await renderHook(() => useItemActionSheet(item));
+    const closed = result.current();
+
+    const [sheet, answer] = mockShowActionSheet.mock.calls[0];
+    expect(sheet).toMatchObject({ title: "Jed Gets the Misery" });
+    expect(sheet.options).not.toContain("item_card.mark_played");
+    await answer(sheet.options.indexOf("item_card.mark_unplayed"));
+    await closed;
+    expect(mockMarkAsPlayed).toHaveBeenCalledWith(false);
+  });
+
   test.each<BaseItemKind | undefined>([
     "Person",
     "CollectionFolder",

@@ -15,6 +15,8 @@ export const mediaLabel = (t: TFunction, kind: MediaKind): string => {
       return t("adafin.media.kind_show");
     case "manhwa":
       return t("adafin.media.kind_manhwa");
+    case "music":
+      return t("music.title");
   }
 };
 

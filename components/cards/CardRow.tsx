@@ -26,6 +26,10 @@ interface Props extends ViewProps {
   title?: string | null;
   onPressSeeAll?: () => void;
   seeAllLabel?: string;
+  /** In place of the heading the title draws. */
+  header?: React.ReactNode;
+  /** The screen's margin, where it is not the cards' own. */
+  contentInset?: number;
   kind?: CardKind;
 
   items?: BaseItemDto[];
@@ -63,6 +67,8 @@ export const CardRow: React.FC<Props> = ({
   title,
   onPressSeeAll,
   seeAllLabel,
+  header,
+  contentInset,
   kind = "wide",
   items,
   cards: providedCards,
@@ -149,19 +155,20 @@ export const CardRow: React.FC<Props> = ({
 
   return (
     <View {...props}>
-      {Boolean(title) && (
-        <SectionHeader
-          title={title as string}
-          actionLabel={seeAllLabel}
-          actionDisabled={loading}
-          onPressAction={onPressSeeAll}
-          accessory={headerAccessory}
-        />
-      )}
+      {header ??
+        (Boolean(title) && (
+          <SectionHeader
+            title={title as string}
+            actionLabel={seeAllLabel}
+            actionDisabled={loading}
+            onPressAction={onPressSeeAll}
+            accessory={headerAccessory}
+          />
+        ))}
 
       {loading ? (
         <View style={{ paddingBottom: textHeight }}>
-          <CardRowSkeleton kind={kind} />
+          <CardRowSkeleton kind={kind} contentInset={contentInset} />
         </View>
       ) : isEmpty ? (
         emptyText ? (
@@ -202,7 +209,7 @@ export const CardRow: React.FC<Props> = ({
               ) : null
             }
             contentContainerStyle={{
-              paddingHorizontal: layout.contentInset,
+              paddingHorizontal: contentInset ?? layout.contentInset,
               paddingVertical: layout.verticalPadding,
             }}
           />

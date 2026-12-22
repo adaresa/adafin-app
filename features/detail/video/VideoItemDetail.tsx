@@ -29,6 +29,7 @@ import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
 import { DetailOverview } from "../DetailOverview";
+import { DetailPage } from "../DetailPage";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
@@ -98,7 +99,7 @@ function VideoItemBody({
     groupItems,
   });
 
-  useVideoHeaderActions({
+  const { onScroll, onTitleLayout } = useVideoHeaderActions({
     items: groupItems,
     title: item.Name,
     cast: true,
@@ -159,9 +160,11 @@ function VideoItemBody({
   if (more.action.onPress) actions.push(more.action);
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <ScrollView
         contentInsetAdjustmentBehavior='never'
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
@@ -175,6 +178,7 @@ function VideoItemBody({
           kind={isEpisode ? "show" : "movie"}
           eyebrow={videoEyebrow(t, item)}
           title={item.Name ?? ""}
+          onTitleLayout={onTitleLayout}
           meta={[
             ...videoMeta(t, item),
             ...qualityLabels(t, selectedOptions.mediaSource),
@@ -233,12 +237,11 @@ function VideoItemBody({
         ) : null}
       </ScrollView>
       {more.overlays}
-    </View>
+    </DetailPage>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

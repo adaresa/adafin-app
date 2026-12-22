@@ -4,16 +4,18 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import type { CardImage, MediaKind } from "@/utils/media/cardModel";
-import { tide, withAlpha } from "../colors";
+import { tide, topScrim, withAlpha } from "../colors";
 import { duration } from "../motion";
 import { layout } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
+import { useTap } from "../useTap";
 import { Button } from "./Button";
 import { useAdmittedSource } from "./CardImage";
 import { GlassIconButton } from "./GlassIconButton";
 import { GlassScene } from "./GlassScene";
 import { KindMarker } from "./KindMarker";
 import { PAGE_DOTS_HEIGHT, PageDots, type PageDotsProps } from "./PageDots";
+import { TAB_HEADER_DISC } from "./TabHeader";
 import type { TideIconName } from "./TideIcon";
 import { TideText } from "./TideText";
 
@@ -30,18 +32,24 @@ const DOTS_GAP = 18;
 /** How far above the hero's bottom edge the artwork stops. */
 const ARTWORK_CLEARANCE = 2;
 
-/** The fade from the artwork into the page: a light scrim under the status bar, clear in the middle, bg under the text. */
-const FADE = {
-  colors: [
-    withAlpha(tide.bg, 0.35),
-    withAlpha(tide.bg, 0),
-    withAlpha(tide.bg, 0),
-    withAlpha(tide.bg, 0.82),
-    withAlpha(tide.bg, 0.94),
-    tide.bg,
-  ],
-  locations: [0, 0.2, 0.38, 0.6, 0.75, 1],
-} as const;
+/** The fade from the artwork into the page: a scrim behind the status bar and the tab's header, clear in the middle, bg under the text. */
+const FADE_COLORS = [
+  ...topScrim,
+  withAlpha(tide.bg, 0),
+  withAlpha(tide.bg, 0.82),
+  withAlpha(tide.bg, 0.94),
+  tide.bg,
+] as const;
+
+const fadeLocations = (statusBar: number, height: number) =>
+  [
+    0,
+    Math.min((statusBar + TAB_HEADER_DISC) / height, 0.25),
+    0.38,
+    0.6,
+    0.75,
+    1,
+  ] as const;
 
 export interface FeaturedHeroProps {
   image: CardImage;
@@ -86,17 +94,19 @@ export function FeaturedHero({
   const insets = useSafeAreaInsets();
   const topInset = safeAreaTop ? insets.top : 0;
   const reduceMotion = useReduceMotion();
+  const { area, tap } = useTap();
   // A manhwa cover waits for its slot of the bridge's request budget.
   const { source } = useAdmittedSource(image);
   return (
     // A glass scene with the artwork as its backdrop: the round glass
     // buttons blur the art on Android too.
     <GlassScene
+      {...area}
       style={[styles.hero, { height: height + topInset }]}
       backdrop={
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onPress}
+          onPress={onPress && tap(onPress)}
           disabled={!onPress}
           accessibilityRole={onPress ? "button" : undefined}
           accessibilityLabel={`${eyebrow}, ${title}, ${meta}`}
@@ -115,8 +125,8 @@ export function FeaturedHero({
             />
           ) : null}
           <LinearGradient
-            colors={FADE.colors}
-            locations={FADE.locations}
+            colors={FADE_COLORS}
+            locations={fadeLocations(topInset, height + topInset)}
             style={StyleSheet.absoluteFill}
           />
         </Pressable>
@@ -150,7 +160,7 @@ export function FeaturedHero({
           <Button
             label={action.label}
             icon={action.icon}
-            onPress={action.onPress}
+            onPress={action.onPress && tap(action.onPress)}
             style={styles.primary}
           />
           {secondaryAction ? (

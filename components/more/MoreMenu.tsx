@@ -33,7 +33,7 @@ export const MoreMenu: React.FC = () => {
       >
         <ListGroup title={t("more.your_media")}>
           <ListItem
-            icon='heart'
+            icon='favorite'
             title={t("tabs.favorites")}
             showArrow
             onPress={() => router.push("/(auth)/(tabs)/(more)/favorites")}
@@ -53,7 +53,7 @@ export const MoreMenu: React.FC = () => {
         <ListGroup>
           {user?.Policy?.IsAdministrator && (
             <ListItem
-              icon='play-circle'
+              icon='sessions'
               title={t("home.sessions.title")}
               showArrow
               onPress={() => router.push("/sessions")}

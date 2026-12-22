@@ -1,4 +1,5 @@
 import type { ChapterInfo } from "@jellyfin/sdk/lib/generated-client";
+import { useCalendars } from "expo-localization";
 import { type FC, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -18,6 +19,7 @@ import {
   chapterNameAt,
   formatChapterTime,
 } from "@/utils/chapters";
+import { formatClock } from "@/utils/time";
 import { PLAYER_CHROME } from "./constants";
 import { type PlayerAction, PlayerActions } from "./PlayerActions";
 import { Scrubber } from "./Scrubber";
@@ -57,13 +59,6 @@ interface BottomControlsProps {
   asideStyle: AnimatedStyle<object>;
 }
 
-const finishTime = (remainingMs: number): string =>
-  new Date(Date.now() + remainingMs).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-
 export const BottomControls: FC<BottomControlsProps> = ({
   chapters,
   durationMs,
@@ -90,6 +85,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
   const { t } = useTranslation();
   const insets = useControlsSafeAreaInsets();
   const tick = useTideHaptic("select");
+  const uses24Hours = useCalendars()[0]?.uses24hourClock ?? true;
 
   const markers = useMemo(
     () => chapterMarkers(chapters, durationMs),
@@ -200,7 +196,12 @@ export const BottomControls: FC<BottomControlsProps> = ({
             numberOfLines={1}
             tabular
           >
-            {t("player.ends_at", { time: finishTime(remainingTime) })}
+            {t("player.ends_at", {
+              time: formatClock(
+                new Date(Date.now() + remainingTime),
+                uses24Hours,
+              ),
+            })}
           </TideText>
         ) : null}
       </Animated.View>

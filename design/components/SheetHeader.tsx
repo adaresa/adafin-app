@@ -8,6 +8,25 @@ import { TideText } from "./TideText";
 /** The close button's drawn circle; its target is still 44 pt. */
 const CLOSE_SIZE = 30;
 
+/** The round close button at a sheet's top right. */
+export function SheetClose({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.closeTarget}
+      accessibilityRole='button'
+      accessibilityLabel={t("adafin.design.close")}
+    >
+      {({ pressed }) => (
+        <View style={[styles.close, pressed && styles.pressed]}>
+          <TideIcon name='close' size={14} color={tide.text2} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 export interface SheetHeaderProps {
   title?: string;
   eyebrow?: string;
@@ -22,7 +41,6 @@ export function SheetHeader({
   onClose,
   grabber,
 }: SheetHeaderProps) {
-  const { t } = useTranslation();
   return (
     <View>
       {grabber ? <View style={styles.grabber} /> : null}
@@ -42,20 +60,7 @@ export function SheetHeader({
             </TideText>
           ) : null}
         </View>
-        {onClose ? (
-          <Pressable
-            onPress={onClose}
-            style={styles.closeTarget}
-            accessibilityRole='button'
-            accessibilityLabel={t("adafin.design.close")}
-          >
-            {({ pressed }) => (
-              <View style={[styles.close, pressed && styles.pressed]}>
-                <TideIcon name='close' size={14} color={tide.text2} />
-              </View>
-            )}
-          </Pressable>
-        ) : null}
+        {onClose ? <SheetClose onPress={onClose} /> : null}
       </View>
     </View>
   );
@@ -75,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingLeft: layout.screenMargin,
-    paddingRight: layout.screenMargin - (sizes.minTarget - CLOSE_SIZE) / 2,
+    paddingRight: layout.screenMargin,
     paddingTop: 12,
     paddingBottom: 8,
     minHeight: sizes.minTarget + 20,
@@ -85,6 +90,8 @@ const styles = StyleSheet.create({
   closeTarget: {
     width: sizes.minTarget,
     height: sizes.minTarget,
+    // The drawn circle ends at the margin, not its target.
+    marginRight: -(sizes.minTarget - CLOSE_SIZE) / 2,
     alignItems: "center",
     justifyContent: "center",
   },

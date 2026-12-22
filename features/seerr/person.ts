@@ -22,5 +22,5 @@ export const birthLine = (
     birthday && `${t("seerr.born")} ${birthday}`,
     person?.placeOfBirth,
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" | ") : undefined;
+  return parts.length > 0 ? parts.join(" · ") : undefined;
 };

@@ -208,6 +208,7 @@ export function ReadScreen() {
         title: t("adafin.read.sort_by"),
         options: [...labels, t("common.cancel")],
         cancelButtonIndex: labels.length,
+        checkedButtonIndex: SERIES_SORTS.indexOf(sort),
       },
       (index) => {
         const next = index !== undefined ? SERIES_SORTS[index] : undefined;
@@ -216,7 +217,7 @@ export function ReadScreen() {
         storage.set(READ_SORT_STORAGE_KEY, next);
       },
     );
-  }, [showActionSheetWithOptions, t]);
+  }, [showActionSheetWithOptions, t, sort]);
 
   const retryAccess = useCallback(async () => {
     if (!session) return;
@@ -289,6 +290,7 @@ export function ReadScreen() {
     <View>
       {hero.length > 0 ? (
         <HomeHero
+          scrollY={scrollY}
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
@@ -415,6 +417,7 @@ export function ReadScreen() {
           }
         />
         <StatusBackdrop
+          key={grid.columns}
           scrollY={scrollY}
           from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
         />

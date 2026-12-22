@@ -1,8 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { type PropsWithChildren, useState } from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
 
 /** The ways in that most people never need, folded away under one quiet line. */
 export function MoreWays({
@@ -12,21 +14,32 @@ export function MoreWays({
   const [open, setOpen] = useState(false);
   return (
     <View>
-      <TouchableOpacity
+      <PressableScale
         onPress={() => setOpen(!open)}
         accessibilityRole='button'
         accessibilityState={{ expanded: open }}
-        className='flex flex-row items-center justify-center py-3'
-        activeOpacity={0.7}
+        style={styles.line}
       >
-        <Text className='text-neutral-400 mr-1'>{label}</Text>
-        <Ionicons
-          name={open ? "chevron-up" : "chevron-down"}
-          size={16}
-          color={tide.text2}
-        />
-      </TouchableOpacity>
-      {open ? children : null}
+        <TideText variant='rowTitle' color='text2'>
+          {label}
+        </TideText>
+        <View style={open ? styles.turned : null}>
+          <TideIcon name='chevronDown' size={13} color={tide.text2} />
+        </View>
+      </PressableScale>
+      {open ? <View style={styles.ways}>{children}</View> : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  line: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: sizes.minTarget + 4,
+  },
+  turned: { transform: [{ rotate: "180deg" }] },
+  ways: { marginTop: 8, gap: 16 },
+});

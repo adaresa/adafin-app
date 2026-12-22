@@ -1,84 +1,80 @@
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { SeerrStatusColors, SheetColors } from "@/constants/Colors";
+import { StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
 import { quotaFill, seasonQuotaText } from "@/features/seerr/quota";
 
-interface Props {
+export interface SeasonQuotaProps {
   remaining: number;
   limit?: number;
   days?: number;
-  // Seasons a request needs when the quota left falls short of them.
+  /** Seasons a request needs when the quota left falls short of them. */
   overLimit?: number;
   restricted?: boolean;
 }
 
-export const SeasonQuota: React.FC<Props> = ({
+/** How many seasons may still be asked for. */
+export function SeasonQuota({
   remaining,
   limit,
   days,
   overLimit,
   restricted,
-}) => {
+}: SeasonQuotaProps) {
   const { t } = useTranslation();
   const spent = remaining <= 0 || restricted || overLimit !== undefined;
-  const tint = spent ? SeerrStatusColors.pending : tide.accentText;
   const words = seasonQuotaText(t, { remaining, limit, days, overLimit });
-
   return (
     <View>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          gap: 12,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: "600",
-            color: spent ? SeerrStatusColors.pending : undefined,
-          }}
+      <View style={styles.line}>
+        <TideText
+          variant='secondary'
+          style={[styles.status, spent && { color: tide.waiting }]}
         >
           {words.status}
-        </Text>
-        {words.period && (
-          <Text style={{ fontSize: 13, color: SheetColors.secondaryText }}>
+        </TideText>
+        {words.period ? (
+          <TideText variant='secondary' color='text2'>
             {words.period}
-          </Text>
-        )}
+          </TideText>
+        ) : null}
       </View>
-      <View
-        style={{
-          height: 4,
-          borderRadius: 2,
-          marginTop: 6,
-          overflow: "hidden",
-          backgroundColor: SheetColors.group,
-        }}
-      >
+      <View style={styles.track}>
         <View
-          style={{
-            height: "100%",
-            width: `${quotaFill(limit, remaining) * 100}%`,
-            backgroundColor: tint,
-            borderRadius: 2,
-          }}
+          style={[
+            styles.fill,
+            {
+              width: `${quotaFill(limit, remaining) * 100}%`,
+              backgroundColor: spent ? tide.waiting : tide.accent,
+            },
+          ]}
         />
       </View>
-      {words.required && (
-        <Text
-          style={{
-            marginTop: 6,
-            fontSize: 13,
-            color: SheetColors.secondaryText,
-          }}
-        >
+      {words.required ? (
+        <TideText variant='secondary' color='text2' style={styles.required}>
           {words.required}
-        </Text>
-      )}
+        </TideText>
+      ) : null}
     </View>
   );
-};
+}
+
+const styles = StyleSheet.create({
+  line: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    columnGap: 12,
+  },
+  status: { flexShrink: 1 },
+  track: {
+    height: sizes.progressHeight,
+    borderRadius: sizes.progressHeight / 2,
+    marginTop: 8,
+    overflow: "hidden",
+    backgroundColor: tide.track,
+  },
+  fill: { height: "100%", borderRadius: sizes.progressHeight / 2 },
+  required: { marginTop: 8 },
+});
