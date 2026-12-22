@@ -81,12 +81,14 @@ export function DetailHero({
   posterAccessibilityLabel,
 }: DetailHeroProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const blurred = !backdrop?.uri;
   const art = blurred ? poster : backdrop;
   const { source } = useAdmittedSource(art);
-  // 16:9 of the width under the status bar, with a minimum height.
+  // 16:9 of the width under the status bar, with a minimum height. The window's short side: a page
+  // under a closing sideways video is told its new width late, and a sideways tablet has no room for more.
+  const width = Math.min(window.width, window.height);
   const height = Math.max(
     DETAIL_HERO_MIN_HEIGHT,
     Math.round((width * 9) / 16) + insets.top,
