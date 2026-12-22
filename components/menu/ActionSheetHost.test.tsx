@@ -110,6 +110,20 @@ test("a list has no Cancel row, a question keeps it", async () => {
   expect(answer).toHaveBeenLastCalledWith(1);
 });
 
+test("a question with several answers keeps its Cancel", async () => {
+  await start("android");
+  show(
+    {
+      message: "Which downloads?",
+      options: ["Watched", "All", "Cancel"],
+      cancelButtonIndex: 2,
+    },
+    jest.fn(),
+  );
+  await render(mockContent as React.ReactElement);
+  expect(screen.getByText("Cancel")).toBeTruthy();
+});
+
 test("marks the choice in use", async () => {
   await start("android");
   show(

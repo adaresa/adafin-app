@@ -25,12 +25,14 @@ export function ActionSheetMenu({
   const rows = options
     .map((label, index) => ({ label, index }))
     .filter(({ index }) => index !== cancelButtonIndex);
-  // A list closes with a swipe, back or a tap outside. A question ("Remove?")
-  // is answered, so it keeps its No.
+  // A list closes with a swipe, back or a tap outside. A question keeps its
+  // Cancel: one with a message, or whose one answer deletes something.
+  const isQuestion =
+    Boolean(message) ||
+    (rows.length === 1 &&
+      includes(sheet.destructiveButtonIndex, rows[0].index));
   const cancel =
-    rows.length === 1 &&
-    cancelButtonIndex !== undefined &&
-    includes(sheet.destructiveButtonIndex, rows[0].index)
+    isQuestion && cancelButtonIndex !== undefined
       ? options[cancelButtonIndex]
       : undefined;
 

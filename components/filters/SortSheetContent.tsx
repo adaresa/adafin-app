@@ -80,6 +80,8 @@ export const SortSheetContent = ({
             <MenuRow
               key={order}
               label={t(labelKey)}
+              // Two sets of choices with only a line between them.
+              accessibilityLabel={`${t("library.filters.sort_order")}: ${t(labelKey)}`}
               selected={order === chosen.sortOrder}
               onPress={() => chosen.sortBy && choose(chosen.sortBy, order)}
             />
