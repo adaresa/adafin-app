@@ -93,8 +93,17 @@ def videos():
     clips.mkdir(parents=True, exist_ok=True)
     source = clips / "bbb.mov"
     if not source.exists():
-        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(source),
-                        "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_480p_h264.mov"], check=True)
+        for address in ("https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
+                        "https://media.w3.org/2010/05/bunny/movie.mp4",
+                        "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
+                        "https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4"):
+            done = subprocess.run(["curl", "-fsSL", "-A", "Mozilla/5.0", "--retry", "2", "--max-time", "240", "-o", str(source), address])
+            size = source.stat().st_size if source.exists() else 0
+            flows.log(f"{address}: {done.returncode}, {size} bytes")
+            if done.returncode == 0 and size > 20_000_000:
+                break
+        else:
+            raise SystemExit("Traceback: no film")
     eng = subtitles(clips / "eng.srt", 595, ["The meadow is quiet this morning.", "Someone has been here\nbefore us.", "Wait. Did you hear that?"])
     fre = subtitles(clips / "fre.srt", 595, ["La prairie est calme ce matin."])
     chapters = clips / "chapters.txt"
@@ -105,11 +114,11 @@ def videos():
     film, episode = clips / "film.mkv", clips / "episode.mkv"
     tracks = ["-metadata:s:a:0", "language=eng", "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=fre"]
     flows.ffmpeg("-i", str(source), "-i", str(eng), "-i", str(fre), "-i", str(chapters), "-map", "0:v:0", "-map", "0:a:0", "-map", "0:a:0",
-                 "-map", "1:s", "-map", "2:s", "-map_chapters", "3", "-c:v", "copy", "-c:a", "aac", "-ac", "2", *tracks,
+                 "-map", "1:s", "-map", "2:s", "-map_chapters", "3", "-vf", "scale=1280:720", "-c:v", "libx264", "-preset", "ultrafast", "-g", "48", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", *tracks,
                  "-metadata:s:a:1", "language=jpn", str(film))
-    flows.ffmpeg("-f", "lavfi", "-i", "color=white:size=854x480:rate=24:duration=60", "-ss", "60", "-t", "240", "-i", str(source),
+    flows.ffmpeg("-f", "lavfi", "-i", "color=white:size=1280x720:rate=24:duration=60", "-ss", "60", "-t", "240", "-i", str(source),
                  "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-i", str(eng), "-i", str(fre),
-                 "-filter_complex", "[1:v]scale=854:480,setsar=1,fps=24[b];[0:v]setsar=1[a];[a][b]concat=n=2:v=1[v]",
+                 "-filter_complex", "[1:v]scale=1280:720,setsar=1,fps=24[b];[0:v]setsar=1[a];[a][b]concat=n=2:v=1[v]",
                  "-map", "[v]", "-map", "2:a", "-map", "3:s", "-map", "4:s", "-t", "300", "-c:v", "libx264", "-preset", "veryfast", "-g", "48",
                  "-pix_fmt", "yuv420p", "-c:a", "aac", *tracks, str(episode))
     for index, (title, year) in enumerate(MOVIES):
