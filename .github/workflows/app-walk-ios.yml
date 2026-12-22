@@ -24,9 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: subtitle
-            areas: signin subtitle away
-            app: 67fd421ddb312fe11ca73c861aa776e4ef06573f # the code to walk
+          - part: rejoin
+            areas: signin rejoin rejoinpaused member
+            app: 63d0b884dc639db4ffdf3a910fe6140af24e59a7 # the code to walk
+          - part: overview
+            areas: signin overview overviewlarge
+            app: 63d0b884dc639db4ffdf3a910fe6140af24e59a7 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

@@ -24,8 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: rejoin2
-            areas: signin rejoin rejoinpaused member
+          - part: member
+            areas: signin rejoinpaused member
             user: alex # administrator
             gpu: swangle
             app: 63d0b884dc639db4ffdf3a910fe6140af24e59a7 # the code to walk

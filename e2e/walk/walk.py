@@ -374,28 +374,28 @@ def area_rejoin():
     """A group with one member through the background: only a queue, another page by a link, and a video that is on."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
     away = lambda name: ["- pressKey: Home", *pause(20), *shot(f"{name}-away"), "- launchApp:\n    stopApp: false", *pause(8)]
-    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(6)]
-    return [*begin, *shot("started"), *shut_sheet(), *pause(2), *away("queue"), *shot("queue-back"), *together, *shot("queue-sheet"),
-            *shut_sheet(), *pause(2), *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("link-page"), *together, *shot("link-sheet"),
-            *begin, *tap("Play for everyone"), *pause(20), *shot_now("video-on"), *away("video"), *shot_now("video-back"), *pause(12), *shot_now("video-later"),
+    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6)]
+    return [*begin, *shot("started"), *(tap("Close") if ios else ["- back"]), *pause(2), *away("queue"), *shot("queue-back"), *together, *shot("queue-sheet"),
+            *(tap("Close") if ios else ["- back"]), *pause(2), *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("link-page"), *together, *shot("link-sheet"),
+            *begin, *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8), *shot_now("video-on"), *away("video"), *shot_now("video-back"), *pause(12), *shot_now("video-later"),
             *point(50, 50), *shot_now("video-controls")]
 
 
 def area_rejoinpaused():
     """A group whose video is paused through the background, then a group left twice in quick succession."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(6)]
+    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6)]
     home, back = ["- pressKey: Home"], ["- launchApp:\n    stopApp: false"]
-    return [*begin, *tap("Play for everyone"), *pause(20), *point(50, 50), *tap("(?i)pause.*", index=0), *pause(2), *shot("paused"),
+    return [*begin, *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8), *point(50, 50), *tap("(?i)pause.*", index=0), *pause(2), *shot("paused"),
             *home, *pause(20), *back, *pause(8), *shot("paused-back"), *pause(8), *shot("paused-later"), *point(50, 50), *shot_now("paused-controls"),
-            *begin, *shut_sheet(), *pause(2), *home, *pause(20), *back, *pause(1), *home, *pause(8), *back, *pause(8), *shot("twice-back"), *together, *shot("twice-sheet")]
+            *begin, *(tap("Close") if ios else ["- back"]), *pause(2), *home, *pause(20), *back, *pause(1), *home, *pause(8), *back, *pause(8), *shot("twice-back"), *together, *shot("twice-sheet")]
 
 
 def area_member():
     """The same with sam in the group too, who joins from outside the phone."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(15), *shot("both"),
-            *shut_sheet(), *pause(2), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot("back"),
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(15), *shot("both"),
+            *(tap("Close") if ios else ["- back"]), *pause(2), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot("back"),
             *together, *shot("sheet")]
 
 
@@ -411,7 +411,7 @@ def groups_log(area, stop):
             text = answer.read()
         return json.loads(text) if text else None
 
-    sam, last, joined = "", None, False
+    sam, last, joined, before = "", None, False, None
     with (out / f"groups-{area}.txt").open("w") as log:
         while not stop.wait(2):
             try:
@@ -423,9 +423,12 @@ def groups_log(area, stop):
                 if (seen, on) != last:
                     last = (seen, on)
                     log.write(f"{time.strftime('%H:%M:%S', time.gmtime())} groups {seen} playing {on}\n")
-                if area == "member" and groups and not joined:
+                # A group from the walk before may still be there when this one starts.
+                before = {group["GroupId"] for group in groups} if before is None else before
+                fresh = [group["GroupId"] for group in groups if group["GroupId"] not in before]
+                if area == "member" and fresh and not joined:
                     joined = True
-                    call("/SyncPlay/Join", sam, {"GroupId": groups[0]["GroupId"]})
+                    call("/SyncPlay/Join", sam, {"GroupId": fresh[0]})
             except Exception as error:  # the walk goes on without the log
                 log.write(f"{time.strftime('%H:%M:%S', time.gmtime())} {error!r}\n")
             log.flush()
