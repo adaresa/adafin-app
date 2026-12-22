@@ -699,18 +699,34 @@ def adb_back():
         # Now short, now long.
         time.sleep(4 if turn % 2 else 30)
         away = pid()
+        way = ("wait", "play at once", "close at once")[turn % 3]
         adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+        # The controls of a paused video stay up, so both buttons stand where they stood.
+        if way == "play at once":
+            time.sleep(1)
+            adb("shell", "input", "tap", "1200", "480")
+        elif way == "close at once":
+            time.sleep(1)
+            adb("shell", "input", "tap", "220", "79")
         time.sleep(10)
         after = pid()
-        front = re.findall(r"topResumedActivity=.*", adb("shell", "dumpsys", "activity", "activities").decode(errors="ignore"))
-        told(f"{turn}: before {before}, away {away}, back {after}, {'SAME' if before and before == after else 'GONE'}; {front[:1]}")
+        told(f"{turn}: {way}: before {before}, away {away}, back {after}, {'SAME' if before and before == after else 'GONE'}")
         snap(f"back-{turn}")
-        press("Play", playing=False)
+        if way == "close at once":
+            adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://items/page?id={movie('Night of the Living Dead')}", APP)
+            time.sleep(6)
+            press("(Resume|Play).*", playing=False)
+            time.sleep(14)
+            snap(f"another-{turn}")
+        elif way == "wait":
+            time.sleep(4)
+            snap(f"still-paused-{turn}")
+            press("Play", playing=False)
         time.sleep(4)
-        snap(f"playing-again-{turn}")
+        snap(f"playing-{turn}")
         controls()
         press("Close player|Close", playing=False)
-        time.sleep(2)
+        time.sleep(6)
         snap(f"closed-{turn}")
         told(f"{turn}: after closing {pid()}")
     # What every thread stood on when Android called the app hung: only the app's own part.

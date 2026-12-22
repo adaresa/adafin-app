@@ -52,6 +52,8 @@ jobs:
           retention-days: 7
 
   ios:
+    # Only Android is repeated.
+    if: false
     runs-on: macos-26
     timeout-minutes: 90
     steps:
