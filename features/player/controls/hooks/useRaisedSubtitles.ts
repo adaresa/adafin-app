@@ -41,7 +41,7 @@ export const useRaisedSubtitles = ({
       move();
       return;
     }
-    const down = setTimeout(move, PLAYER_CHROME.FADE_MS);
+    const down = setTimeout(move, PLAYER_CHROME.SUBTITLE_DROP_MS);
     return () => clearTimeout(down);
   }, [playerRef, tracksReady, position, hidden]);
 

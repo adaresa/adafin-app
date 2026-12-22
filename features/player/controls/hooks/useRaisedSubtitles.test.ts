@@ -28,7 +28,7 @@ test("lifts the subtitles over the controls and lets them down again", async () 
   // Not through controls that are still fading.
   expect(last()).toBe(70);
   await act(async () => {
-    jest.advanceTimersByTime(PLAYER_CHROME.FADE_MS);
+    jest.advanceTimersByTime(PLAYER_CHROME.SUBTITLE_DROP_MS);
   });
   expect(last()).toBe(100);
 

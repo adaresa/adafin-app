@@ -40,6 +40,10 @@ export const PLAYER_CHROME = {
   SUBTITLE_GAP: 20,
   /** Sideways, where two lines have to fit under the center controls. */
   SUBTITLE_GAP_WIDE: 8,
+  /** At most this far above the middle of the frame, to give them that room. */
+  CENTER_LIFT_MAX: 24,
+  /** Past the controls' fade, so the subtitles never drop onto them. */
+  SUBTITLE_DROP_MS: 320,
   /** The empty part of the chapter name's target, above its text. */
   CHAPTER_INSET: 14,
   /** Wider than this the panel slides in from the right, not from the bottom. */

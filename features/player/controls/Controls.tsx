@@ -561,6 +561,14 @@ export const Controls: FC<Props> = ({
     bottomHeight - (chapterRow ? PLAYER_CHROME.CHAPTER_INSET : 0),
   );
 
+  // Sideways, in the middle of what the bars leave rather than of the frame.
+  const centerLift = wide
+    ? Math.min(
+        PLAYER_CHROME.CENTER_LIFT_MAX,
+        Math.max(0, (textHeight - topHeight) / 2),
+      )
+    : 0;
+
   // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
   const covered = Math.max(
     controlsShown ? textHeight : 0,
@@ -718,6 +726,7 @@ export const Controls: FC<Props> = ({
           togglePlay={togglePlay}
           handleSkipBackward={handleSkipBackward}
           handleSkipForward={handleSkipForward}
+          lift={centerLift}
         />
         {brightnessBar ? (
           <View style={[styles.level, styles.left]} pointerEvents='box-none'>

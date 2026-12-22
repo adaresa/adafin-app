@@ -33,6 +33,8 @@ interface CenterControlsProps {
   togglePlay: () => void;
   handleSkipBackward: () => void;
   handleSkipForward: () => void;
+  /** How far above the middle they stand. */
+  lift: number;
 }
 
 const CenterControlsComponent: FC<CenterControlsProps> = ({
@@ -41,12 +43,13 @@ const CenterControlsComponent: FC<CenterControlsProps> = ({
   togglePlay,
   handleSkipBackward,
   handleSkipForward,
+  lift,
 }) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
 
   return (
-    <View style={styles.row} pointerEvents='box-none'>
+    <View style={[styles.row, { bottom: lift * 2 }]} pointerEvents='box-none'>
       <SeekButton
         direction='back'
         seconds={settings.rewindSkipTime}
