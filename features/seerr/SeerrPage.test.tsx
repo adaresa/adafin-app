@@ -1,5 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import type React from "react";
+import { Alert } from "react-native";
 import "@/augmentations";
 import Page from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/seerr/page";
 import { MediaType, type TvDetails } from "@/features/seerr/types";
@@ -32,9 +39,23 @@ jest.mock(
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
+const mockRefreshAfterRequest = () => {
+  const queryClient = jest
+    .requireActual<typeof import("@tanstack/react-query")>(
+      "@tanstack/react-query",
+    )
+    .useQueryClient();
+  const { touchedByRequest } =
+    jest.requireActual<typeof import("./queries")>("./queries");
+  return (title?: { mediaType: string; mediaId: number }) =>
+    queryClient.invalidateQueries({
+      predicate: (query) => touchedByRequest(title)(query.queryKey),
+    });
+};
 const mockSeerrApi = {
   tvDetails: jest.fn(),
   tvRatings: jest.fn(),
+  deleteRequest: jest.fn(),
   imageProxy: (path: string) => `proxy:${path}`,
 };
 jest.mock("@/features/seerr/useSeerr", () => ({
@@ -42,7 +63,8 @@ jest.mock("@/features/seerr/useSeerr", () => ({
     seerrApi: mockSeerrApi,
     seerrUser: { id: 7, permissions: 32 },
     requestMedia: jest.fn(),
-    refreshAfterRequest: jest.fn(),
+    // As the real one, so the page's own key is what is tested.
+    refreshAfterRequest: mockRefreshAfterRequest(),
     getTitle: jest.requireActual("@/features/seerr/media").titleOf,
     getYear: jest.requireActual("@/features/seerr/media").yearOf,
     getMediaType: jest.requireActual("@/features/seerr/media").mediaTypeOf,
@@ -202,6 +224,40 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
     expect(screen.getByText("adafin.search.cancel_request")).toBeTruthy();
     // Not one who may answer requests.
     expect(screen.queryByText("seerr.approve")).toBeNull();
+  });
+
+  test("shows the request gone once it is cancelled", async () => {
+    mockOffer = { ...mockOffer, offersRequest: false };
+    mockSeerrApi.tvDetails.mockResolvedValue({
+      ...DETAILS,
+      mediaInfo: {
+        id: 44,
+        status: 2,
+        requests: [{ id: 9, status: 1, requestedBy: { id: 7 } }],
+      },
+    });
+    mockSeerrApi.deleteRequest.mockImplementation(async () => {
+      mockSeerrApi.tvDetails.mockResolvedValue({
+        ...DETAILS,
+        mediaInfo: undefined,
+      });
+    });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await renderPage();
+
+    await fireEvent.press(
+      await screen.findByText("adafin.search.cancel_request"),
+    );
+    const confirm = alert.mock.calls[0][2]?.find(
+      (button) => button.style === "destructive",
+    );
+    await act(async () => confirm?.onPress?.());
+
+    expect(mockSeerrApi.deleteRequest).toHaveBeenCalledWith(9);
+    await waitFor(() =>
+      expect(screen.queryByText("adafin.search.status.requested")).toBeNull(),
+    );
+    expect(screen.queryByText("adafin.search.cancel_request")).toBeNull();
   });
 
   test("says so and offers to try again when the title cannot be read", async () => {

@@ -77,6 +77,8 @@ export function SeerrTitleScreen() {
     ...result
   } = useLocalSearchParams() as unknown as SeerrDetailRouteParams;
   const isTv = mediaType === MediaType.TV;
+  // The route hands over text; a request's refresh finds this page's answer by number.
+  const tmdbId = Number(result.id);
   const {
     seerrApi,
     seerrUser,
@@ -98,8 +100,8 @@ export function SeerrTitleScreen() {
     isLoading,
     refetch,
   } = useQuery({
-    enabled: !!seerrApi && !!result.id,
-    queryKey: ["seerr", "detail", mediaType, result.id],
+    enabled: !!seerrApi && !!tmdbId,
+    queryKey: ["seerr", "detail", mediaType, tmdbId],
     staleTime: 0,
     refetchOnMount: true,
     refetchOnReconnect: true,
@@ -108,8 +110,8 @@ export function SeerrTitleScreen() {
     refetchInterval: 0,
     queryFn: async () =>
       mediaType === MediaType.MOVIE
-        ? seerrApi?.movieDetails(result.id!)
-        : seerrApi?.tvDetails(result.id!),
+        ? seerrApi?.movieDetails(tmdbId)
+        : seerrApi?.tvDetails(tmdbId),
   });
 
   // Route params can be blank when the entry point never had them.
@@ -142,7 +144,7 @@ export function SeerrTitleScreen() {
 
   const request = useCallback(() => {
     const body: MediaRequestBody = {
-      mediaId: Number(result.id!),
+      mediaId: tmdbId,
       mediaType: mediaType!,
       // TMDB sends null without a TVDB id; the schema takes a number or nothing.
       tvdbId: details?.externalIds?.tvdbId ?? undefined,
@@ -151,7 +153,7 @@ export function SeerrTitleScreen() {
     else requestMedia(title, body, refetch);
   }, [
     details,
-    result.id,
+    tmdbId,
     requestMedia,
     hasAdvancedRequestPermission,
     title,
@@ -303,10 +305,9 @@ export function SeerrTitleScreen() {
           {canManageRequests && pendingRequest ? (
             <PendingRequest
               request={pendingRequest}
-              onAnswered={() => {
-                void refetch();
-                void refreshAfterRequest();
-              }}
+              onAnswered={() =>
+                refreshAfterRequest({ mediaType, mediaId: tmdbId })
+              }
             />
           ) : null}
           {cancellable.length > 0 ? (
@@ -314,7 +315,7 @@ export function SeerrTitleScreen() {
               <CancelRequest
                 title={title}
                 mediaType={mediaType}
-                tmdbId={Number(result.id)}
+                tmdbId={tmdbId}
                 requests={cancellable}
               />
             </View>
@@ -343,7 +344,7 @@ export function SeerrTitleScreen() {
         ref={requestSheet}
         requestBody={requestBody}
         title={title}
-        id={result.id!}
+        id={tmdbId}
         type={mediaType}
         isAnime={isAnime}
         details={isTv ? (details as TvDetails) : undefined}

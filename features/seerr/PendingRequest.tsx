@@ -15,7 +15,8 @@ export function PendingRequest({
   onAnswered,
 }: {
   request: MediaRequest;
-  onAnswered: () => void;
+  /** Reads the request again. */
+  onAnswered: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
@@ -33,7 +34,8 @@ export function PendingRequest({
           ? t("seerr.toasts.request_approved")
           : t("seerr.toasts.request_declined"),
       );
-      onAnswered();
+      // Waited for, so an answered request cannot be answered again.
+      await onAnswered().catch(() => {});
     } catch (error) {
       toast.error(
         approve
