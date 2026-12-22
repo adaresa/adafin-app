@@ -583,6 +583,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+// Handing the orientation back polls until the player is gone: left closing by
+// the last test, it would run on into the worker's next spec.
+afterAll(async () => {
+  finishClosing();
+  await waitForClosedPlayer();
+});
+
 describe("a play from a child's mount effect", () => {
   // Children's effects run before the provider's, as SyncPlayPlaybackBridge's does.
   test("plays, though the provider's own effects have not run yet", async () => {

@@ -359,7 +359,7 @@ const restoreAppOrientation = async (core: NativePlayerCore) => {
     if (core.sessionRef.current !== null) return;
     // Upright under a player still closing sideways can crash iOS, and the wait
     // above also runs out while the app is suspended. Android may never let go.
-  } while (Platform.OS === "ios" && isNativePlayerPresented());
+  } while (isNativePlayerPresented() && Platform.OS === "ios");
   await core.env.current.restoreOrientation();
 };
 
