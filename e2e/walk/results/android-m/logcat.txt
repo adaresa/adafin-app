@@ -1,0 +1,80 @@
+--------- beginning of main
+12-22 05:32:55.243  5663  5706 I ReactNativeJS: Running "main"
+12-22 05:32:55.738  5663  5706 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 05:32:58.303  5663  5706 I ReactNativeJS: Notification permissions granted.
+12-22 05:34:04.124  5663  5706 E ReactNativeJS: 'Login failed:', [Error: Invalid username or password]
+12-22 05:34:32.180  5663  5706 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 05:34:49.244  5663  5706 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6175, prevDt: 7593, contentLength: 2468.571533203125 }
+12-22 05:35:29.755  6191  6222 I ReactNativeJS: Running "main"
+12-22 05:35:31.093  6191  6222 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:35:39.020  6191  6222 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 619, prevDt: 7390, contentLength: 2468.571533203125 }
+12-22 05:35:47.927  6191  6222 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:35:47.943  6191  6222 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:35:47.943  6191  6222 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:35:47.943  6191  6222 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:37:03.896  6191  6222 I ReactNativeJS: [AudioStorage] Starting download: 6822be2eb0f9d0e719fc378a20bf3400 (permanent=false)
+12-22 05:37:04.077  6191  6222 I ReactNativeJS: [AudioStorage] Download started with taskId=1, tracking 1 downloads
+12-22 05:37:05.384  6191  6222 I ReactNativeJS: [AudioStorage] Complete event received: taskId=1, activeDownloads=[[1,{"itemId":"6822be2eb0f9d0e719fc378a20bf3400","permanent":false}]]
+12-22 05:37:05.385  6191  6222 I ReactNativeJS: [AudioStorage] Downloaded 6822be2eb0f9d0e719fc378a20bf3400 (2.8MB, permanent=false)
+12-22 05:37:05.388  6191  6222 I ReactNativeJS: [AudioCache] Track 6822be2eb0f9d0e719fc378a20bf3400 cached successfully
+12-22 05:37:05.926  6191  6222 I ReactNativeJS: [AudioCache] Updating queue track 4 to use cached file
+12-22 05:37:16.641  6616  6650 I ReactNativeJS: Running "main"
+12-22 05:37:16.878  6616  6650 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:37:16.974  6616  6650 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:37:16.974  6616  6650 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:37:16.974  6616  6650 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:37:17.730  6616  6650 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:37:25.935  6616  6650 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 621, prevDt: 7464, contentLength: 2468.571533203125 }
+12-22 05:38:59.874  7001  7035 I ReactNativeJS: Running "main"
+12-22 05:39:00.203  7001  7035 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:39:00.307  7001  7035 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:39:00.307  7001  7035 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:39:00.307  7001  7035 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:39:01.081  7001  7035 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:39:18.140  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: 74f06d2a0fb611da86ad586bf2407989 (permanent=true)
+12-22 05:39:18.156  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=1, tracking 1 downloads
+12-22 05:39:18.218  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: b422604197019e2c7f5d31aecbd6de4e (permanent=true)
+12-22 05:39:18.254  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=2, tracking 2 downloads
+12-22 05:39:18.335  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: a5fffffba4cbb8119cdba5fa6311f4ab (permanent=true)
+12-22 05:39:18.342  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=3, tracking 3 downloads
+12-22 05:39:18.428  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: 5097974d725cea017a701ea1a17a24c2 (permanent=true)
+12-22 05:39:18.455  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=4, tracking 4 downloads
+12-22 05:39:18.529  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: cbba250938bfe2395f60e54d9edbc01f (permanent=true)
+12-22 05:39:18.560  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=5, tracking 5 downloads
+12-22 05:39:18.725  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: 1ed095ab528960c667f1abb18c7281d6 (permanent=true)
+12-22 05:39:18.773  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=6, tracking 6 downloads
+12-22 05:39:18.880  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: ec4c574c00ac221c363cb2faba800d28 (permanent=true)
+12-22 05:39:18.952  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=7, tracking 7 downloads
+12-22 05:39:19.108  7001  7035 I ReactNativeJS: [AudioStorage] Starting download: e204a2950ab00c927652c58f447c79a3 (permanent=true)
+12-22 05:39:19.155  7001  7035 I ReactNativeJS: [AudioStorage] Download started with taskId=8, tracking 8 downloads
+12-22 05:39:20.478  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=4, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[2,{"itemId":"b422604197019e2c7f5d31aecbd6de4e","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[4,{"itemId":"5097974d725cea017a701ea1a17a24c2","permanent":true}],[5,{"itemId":"cbba250938bfe2395f60e54d9edbc01f","permanent":true}],[6,{"itemId":"1ed095ab528960c667f1abb18c7281d6","permanent":true}],[7,{"itemId":"ec4c574c00ac221c363cb2faba800d28","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:20.483  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded 5097974d725cea017a701ea1a17a24c2 (2.1MB, permanent=true)
+12-22 05:39:20.483  7001  7035 I ReactNativeJS: [AudioCache] Track 5097974d725cea017a701ea1a17a24c2 cached successfully
+12-22 05:39:20.599  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=5, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[2,{"itemId":"b422604197019e2c7f5d31aecbd6de4e","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[5,{"itemId":"cbba250938bfe2395f60e54d9edbc01f","permanent":true}],[6,{"itemId":"1ed095ab528960c667f1abb18c7281d6","permanent":true}],[7,{"itemId":"ec4c574c00ac221c363cb2faba800d28","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:20.608  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded cbba250938bfe2395f60e54d9edbc01f (2.4MB, permanent=true)
+12-22 05:39:20.608  7001  7035 I ReactNativeJS: [AudioCache] Track cbba250938bfe2395f60e54d9edbc01f cached successfully
+12-22 05:39:20.691  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=2, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[2,{"itemId":"b422604197019e2c7f5d31aecbd6de4e","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[6,{"itemId":"1ed095ab528960c667f1abb18c7281d6","permanent":true}],[7,{"itemId":"ec4c574c00ac221c363cb2faba800d28","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:20.695  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded b422604197019e2c7f5d31aecbd6de4e (3.2MB, permanent=true)
+12-22 05:39:20.695  7001  7035 I ReactNativeJS: [AudioCache] Track b422604197019e2c7f5d31aecbd6de4e cached successfully
+12-22 05:39:21.476  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=6, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[6,{"itemId":"1ed095ab528960c667f1abb18c7281d6","permanent":true}],[7,{"itemId":"ec4c574c00ac221c363cb2faba800d28","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:21.477  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded 1ed095ab528960c667f1abb18c7281d6 (2.7MB, permanent=true)
+12-22 05:39:21.477  7001  7035 I ReactNativeJS: [AudioCache] Track 1ed095ab528960c667f1abb18c7281d6 cached successfully
+12-22 05:39:21.633  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=7, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[7,{"itemId":"ec4c574c00ac221c363cb2faba800d28","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:21.634  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded ec4c574c00ac221c363cb2faba800d28 (2.9MB, permanent=true)
+12-22 05:39:21.634  7001  7035 I ReactNativeJS: [AudioCache] Track ec4c574c00ac221c363cb2faba800d28 cached successfully
+12-22 05:39:22.099  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=8, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}],[8,{"itemId":"e204a2950ab00c927652c58f447c79a3","permanent":true}]]
+12-22 05:39:22.100  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded e204a2950ab00c927652c58f447c79a3 (3.1MB, permanent=true)
+12-22 05:39:22.100  7001  7035 I ReactNativeJS: [AudioCache] Track e204a2950ab00c927652c58f447c79a3 cached successfully
+12-22 05:39:23.358  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=3, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}],[3,{"itemId":"a5fffffba4cbb8119cdba5fa6311f4ab","permanent":true}]]
+12-22 05:39:23.359  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded a5fffffba4cbb8119cdba5fa6311f4ab (1.9MB, permanent=true)
+12-22 05:39:23.359  7001  7035 I ReactNativeJS: [AudioCache] Track a5fffffba4cbb8119cdba5fa6311f4ab cached successfully
+12-22 05:39:23.803  7001  7035 I ReactNativeJS: [AudioStorage] Complete event received: taskId=1, activeDownloads=[[1,{"itemId":"74f06d2a0fb611da86ad586bf2407989","permanent":true}]]
+12-22 05:39:23.804  7001  7035 I ReactNativeJS: [AudioStorage] Downloaded 74f06d2a0fb611da86ad586bf2407989 (2.9MB, permanent=true)
+12-22 05:39:23.804  7001  7035 I ReactNativeJS: [AudioCache] Track 74f06d2a0fb611da86ad586bf2407989 cached successfully
+12-22 05:40:00.216  7217  7250 I ReactNativeJS: Running "main"
+12-22 05:40:00.439  7217  7250 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 05:40:00.533  7217  7250 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 05:40:00.533  7217  7250 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 05:40:00.533  7217  7250 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 05:40:00.885  7217  7250 W ReactNativeJS: 'Background user validation failed:', 'Network Error'
+12-22 05:40:01.095  7217  7250 I ReactNativeJS: Background fetch sessions task already registered
