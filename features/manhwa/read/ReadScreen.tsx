@@ -417,6 +417,7 @@ export function ReadScreen() {
           }
         />
         <StatusBackdrop
+          key={grid.columns}
           scrollY={scrollY}
           from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
         />

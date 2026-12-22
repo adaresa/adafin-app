@@ -67,12 +67,11 @@ describe("A tab root's header", () => {
 
 describe("The status bar over a hero", () => {
   const shadeAt = async (scrolled: number, from?: number) => {
-    await render(
-      <StatusBackdrop
-        scrollY={{ value: scrolled } as SharedValue<number>}
-        from={from}
-      />,
-    );
+    const scrollY = { value: 0 } as SharedValue<number>;
+    const backdrop = () => <StatusBackdrop scrollY={scrollY} from={from} />;
+    const { rerender } = await render(backdrop());
+    scrollY.value = scrolled;
+    await rerender(backdrop());
     const shade = screen.queryByTestId("status-shade", {
       includeHiddenElements: true,
     });
@@ -84,6 +83,13 @@ describe("The status bar over a hero", () => {
     expect(await shadeAt(0, 220)).toBe(0);
     expect(await shadeAt(40, 220)).toBe(1);
     expect(await shadeAt(100, 220)).toBe(1);
+  });
+
+  // Home came back from "You're offline" at its top with the header still faded.
+  test("a new page starts at the top, wherever the last one was left", async () => {
+    const scrollY = { value: 40 } as SharedValue<number>;
+    await render(<StatusBackdrop scrollY={scrollY} from={220} />);
+    expect(scrollY.value).toBe(0);
   });
 
   test("has none on a tab without a hero", async () => {

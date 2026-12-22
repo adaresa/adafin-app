@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Platform, StyleSheet } from "react-native";
 import Animated, {
   Extrapolation,
@@ -124,6 +124,9 @@ export function useTabRootScroll() {
  * it after the scroll view. A hero starts it where the hero's text reaches,
  * and has a light shade before that: its own scrim scrolls away with it. Both
  * end softly there, for a hard edge would cut the artwork.
+ *
+ * It mounts with its scroll view (give it the same `key`): a new one starts at
+ * the top and sends no event to say so, so `scrollY` starts again here.
  */
 export function StatusBackdrop({
   scrollY,
@@ -134,6 +137,9 @@ export function StatusBackdrop({
 }) {
   const { top } = useSafeAreaInsets();
   const overHero = from > 0;
+  useEffect(() => {
+    scrollY.value = 0;
+  }, [scrollY]);
   const solid = useAnimatedStyle(() => ({
     opacity: interpolate(
       scrollY.value,
