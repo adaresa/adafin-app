@@ -1,0 +1,98 @@
+"""Temporary: does the app stay upright when the phone turns, and does the video still turn?
+turn.py android|ios <out> [area ...], with walk.py's steps."""
+from pathlib import Path
+source = Path(__file__).resolve().parents[1] / "walk" / "walk.py"
+text = source.read_text().rsplit("\nmain()", 1)[0]
+__file__ = str(source)
+exec(compile(text, str(source), "exec"))
+
+FILM = f"items/page?id={movie('Big Buck Bunny')}"
+SIDE, UP = ["- setOrientation: LANDSCAPE_LEFT", *pause(3)], ["- setOrientation: PORTRAIT", *pause(3)]
+PLAY = [*tap("(?s)(Resume|Play)( .*)?", index=0), *pause(12), *tap("Got it")]
+CLOSE = [*tap("Show controls"), *tap("Close player"), *pause(3)]
+
+
+def area_pages():
+    return [*UP, *start(), *SIDE, *shot_now("home-turned"), "- killApp", *start(), *shot_now("home-opened-sideways"),
+            *link(FILM), *pause(3), *shot_now("film"), *start(), *link("settings"), *shot_now("settings"),
+            *start(), *link(f"manhwa/series/{manhwa('Pepper&Carrot')}"), *pause(3), *tap("(?s)(Resume|Start reading|Read).*", index=0),
+            *pause(5), *shot_now("reader"), *UP]
+
+
+def area_follow():
+    """The default: the video follows the phone."""
+    return [*UP, *start(), *link(FILM), *pause(4), *PLAY, *shot_now("upright"), *SIDE, *shot_now("turned"),
+            *CLOSE, *shot_now("closed-phone-sideways"), *UP, *shot_now("closed-phone-upright")]
+
+
+def area_button():
+    """Turned by the player's own button, then left for the Home Screen and back, then closed."""
+    return [*UP, *start(), *link(FILM), *pause(4), *PLAY, *tap("Show controls"), *tap("Rotate"), *pause(3), *shot_now("turned"),
+            *SIDE, "- pressKey: Home", *pause(4), "- launchApp:\n    stopApp: false", *pause(4), *shot_now("back-from-home"),
+            *CLOSE, *shot_now("closed"), *UP, *shot_now("closed-upright")]
+
+
+def area_landscape():
+    """The setting that always opens a video sideways."""
+    return [*UP, *start(), *link("settings/advanced/player/page"), *pause(2), *tap("(?s)Video orientation.*|Orientation.*"), *pause(1), *shot_now("setting"),
+            *tap("Landscape auto"), *pause(1), *shot_now("set"), *start(), *link(FILM), *pause(4), *PLAY, *shot_now("opened"),
+            *SIDE, *CLOSE, *shot_now("closed"), *UP, *link("settings"), *pause(2), *shot_now("after")]
+
+
+def turn_to(side):
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", str(side))
+    time.sleep(3)
+
+
+def adb_pages():
+    turn_to(0)
+    fresh = lambda: (adb("shell", "am", "force-stop", APP), adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"), time.sleep(12))
+    fresh(); turn_to(1); snap("home-turned")
+    fresh(); snap("home-opened-sideways")
+    visit_link(FILM); snap("film")
+    visit_link("settings"); snap("settings")
+    visit_link(f"manhwa/series/{manhwa('Pepper&Carrot')}")
+    press("(Resume|Start reading|Read).*", playing=False); time.sleep(5); snap("reader")
+    turn_to(0)
+
+
+def adb_play():
+    visit_link(FILM)
+    press("(Resume|Play).*", playing=False)
+    time.sleep(12)
+    press("Got it", playing=False)
+
+
+def adb_follow():
+    turn_to(0); adb_play(); snap("upright")
+    turn_to(1); snap("turned")
+    controls(); press("Close player", playing=False); snap("closed-phone-sideways")
+    turn_to(0); snap("closed-phone-upright")
+
+
+def adb_button():
+    turn_to(0); adb_play(); controls()
+    press("Rotate", playing=False); time.sleep(2); snap("turned")
+    adb("shell", "input", "keyevent", "3"); time.sleep(4)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); snap("back-from-home")
+    controls(); press("Close player", playing=False); snap("closed")
+
+
+def adb_landscape():
+    turn_to(0); visit_link("settings/advanced/player/page")
+    press("Video orientation.*|Orientation.*", playing=False); snap("setting")
+    press("Landscape auto", playing=False); snap("set")
+    adb_play(); snap("opened")
+    controls(); press("Close player", playing=False); snap("closed")
+
+
+def adb_tablet():
+    """A tablet's size: the app still turns."""
+    adb("shell", "wm", "size", "1600x2560"); adb("shell", "wm", "density", "320")
+    turn_to(0); visit_link("settings"); snap("upright")
+    turn_to(1); snap("turned")
+    turn_to(0); adb("shell", "wm", "size", "reset"); adb("shell", "wm", "density", "reset")
+
+
+main()
