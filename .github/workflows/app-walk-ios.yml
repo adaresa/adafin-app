@@ -25,10 +25,13 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin slides tabs titles favorites
+            areas: signin slides tabs titles favorites prefs
             user: alex # administrator
           - part: b
-            areas: signin account sound search player read
+            areas: signin turn keep sound account
+            user: alex # administrator
+          - part: c
+            areas: fresh
             user: alex # administrator
     env:
       GH_TOKEN: ${{ github.token }}
@@ -47,7 +50,6 @@ jobs:
           fetch-depth: 0
       - name: Merge the pull requests to walk
         run: |
-          [ -z "${{ matrix.main }}" ] || echo "# main alone" > e2e/walk/refs
           bash e2e/walk/merge.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

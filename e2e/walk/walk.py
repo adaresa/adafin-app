@@ -293,6 +293,18 @@ def area_slides():
     return [*steps, *point(50, 25), *pause(2), *shot("tapped")]
 
 
+def area_turn():
+    """The phone on its side: started that way, pages stay upright, a video turns, and the page stands again after it."""
+    side, up = "- setOrientation: LANDSCAPE_LEFT", "- setOrientation: PORTRAIT"
+    close = [*point(50, 30), *pause(0.5), *tap("Close|Close player")]
+    return [side, *start(), *pause(2), *shot_now("home-started-sideways"), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot_now("film"),
+            *start(), *link("settings"), *pause(2), *shot_now("settings"),
+            *start(), *link(f"manhwa/series/{manhwa('Pepper&Carrot')}"), *pause(3), *tap("(?s)(Resume|Start reading|Read).*", index=0), *pause(4), *shot_now("reader"),
+            up, *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *tap("(?s)(Resume|Play).*", index=0), *pause(9), *tap("Got it"), *pause(2), *shot_now("video-upright"),
+            side, *pause(3), *shot_now("video-sideways"), *point(50, 30), *shot_now("video-sideways-controls"), *close, *shot_now("closing"), *pause(3), *shot_now("closed"),
+            up, *pause(2), *shot_now("closed-upright"), *little(), *shot_now("closed-scrolled")]
+
+
 def area_menu_taps():
     """Taps on a film's page soon after it opens, five times over: the heart turns each time and the menu opens."""
     steps = []
