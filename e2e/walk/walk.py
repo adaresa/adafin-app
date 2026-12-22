@@ -444,6 +444,22 @@ def area_headingslarge():
     return steps
 
 
+def area_tailslarge():
+    """Larger system text: the serif titles, whose letters reach below the line."""
+    lift = ['- swipe:\n    start: "50%,70%"\n    end: "50%,40%"\n    duration: 1000']
+    film, series = f"items/page?id={movie('Night of the Living Dead')}", f"series/{show('The Beverly Hillbillies')}"
+    return [*start(), *READ, *pause(3), *shot_now("read"), *lift, *shot("read-rows"), *down(), *shot("read-lower"),
+            *start(), *HOME, *pause(3), *shot_now("home"), *lift, *shot("home-rows"), *down(), *shot("home-lower"),
+            *start(), *link(film), *pause(3), *shot("film"), *down(2), *shot("film-bar"),
+            *start(), *link(series), *pause(3), *shot("show"), *down(), *shot("show-lower"),
+            *start(), *link(film), *pause(3), *tap("More options|More"), *pause(2), *shot("more-sheet"), *tap("Watch together"), *pause(3), *shot("together-sheet")]
+
+
+def area_tailslargest():
+    """The same at the largest text size of the system."""
+    return area_tailslarge()
+
+
 def groups_log(area, stop):
     """Writes down each change of the server's groups and of what alex plays. In `member`, sam joins the first group."""
     server = f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}"
@@ -1099,7 +1115,7 @@ def main():
         failed = False
         if "large" in area:
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
-                ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
+                ["adb", "shell", "settings", "put", "system", "font_scale", "2.0" if "largest" in area else "1.5"]
             subprocess.run(command, check=False)
         if ios and area == "headfade":
             subprocess.run(["xcrun", "simctl", "spawn", "booted", "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], check=False)
