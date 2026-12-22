@@ -17,9 +17,16 @@ import { Badge } from "./Badge";
 
 interface Props extends ViewProps {
   item?: BaseItemDto | null;
+  /** The page's meta line already names the age rating. */
+  hideOfficialRating?: boolean;
 }
 
-export const Ratings: React.FC<Props> = ({ item, className, ...props }) => {
+export const Ratings: React.FC<Props> = ({
+  item,
+  hideOfficialRating = false,
+  className,
+  ...props
+}) => {
   if (!item) return null;
   return (
     // Appended, not spread last: spreading props replaces this className and drops the row's layout.
@@ -27,7 +34,7 @@ export const Ratings: React.FC<Props> = ({ item, className, ...props }) => {
       {...props}
       className={`flex flex-row flex-wrap items-center mt-2 gap-2 ${className ?? ""}`}
     >
-      {item.OfficialRating && (
+      {item.OfficialRating && !hideOfficialRating && (
         <Badge text={item.OfficialRating} variant='gray' />
       )}
       {item.CommunityRating && (

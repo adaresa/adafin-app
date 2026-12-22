@@ -334,7 +334,7 @@ function ShowDetail({
         <DetailOverview text={item.Overview} />
         {!offline ? (
           <View style={styles.ratings}>
-            <Ratings item={item} />
+            <Ratings item={item} hideOfficialRating />
           </View>
         ) : null}
 
@@ -426,7 +426,7 @@ function ShowDetail({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 4 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   unitsLoading: {
     minHeight: (sizes.unitThumbWidth / aspect.landscape) * 3,
     alignItems: "center",
