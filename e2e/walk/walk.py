@@ -140,6 +140,11 @@ def submit_login():
     return tap_id("login-submit") + tap("Log in", index=0)
 
 
+def confirm_log_out():
+    """The question's button, not the row behind it with the same words."""
+    return tap("(?i)log ?out", below="You can sign in again.*", **({} if ios else {"above": "Cancel"}))
+
+
 def area_home():
     return [*start(), *HOME, *pause(3), *shot("top"), *down(), *shot("rows"), *down(2), *shot("end"),
             *up(4), *down(), *hold("(?s).*left.*", index=0), *pause(1), *shot("continue-menu"), *dismiss(),
@@ -192,6 +197,11 @@ def area_popups():
             *(["- back"] if not ios else dismiss()), *pause(1), *shot("poster-back"),
             *tap("Name", index=0), *pause(1), *shot("sort"), *tap("(?i)more.*sort.*|more"), *pause(1), *shot("sort-all"), *(["- back"] if not ios else dismiss()),
             *start(), *READ, *pause(2), *hold("(?s).*Long Tower.*", index=0), *pause(1), *shot("continue"),
+            *start(), *tap_id("account-button"), *pause(2), *down(), *tap("(?i)log ?out"), *pause(1), *shot("logout"),
+            *(["- back"] if not ios else tap("Cancel")), *pause(1), *shot("logout-back"),
+            *start(), *SEARCH, *pause(2), *search_for("charade"), *pause(4), *close_keyboard(), *hold("(?s)Charade.*", index=0), *pause(1), *shot("search-hold"),
+            *tap("Mark as (played|watched)"), *pause(4), *hold("(?s)Charade.*", index=0), *pause(1), *shot("search-hold-again"),
+            *tap("Mark as (unplayed|unwatched|not watched)"), *pause(2),
             *start(), *link("settings/audio-subtitles/page"), *pause(2), *tap("(?s)Subtitle language.*|System|None", index=0), *pause(1), *shot("settings-menu")]
 
 
@@ -282,9 +292,9 @@ def area_account():
             *tap("(?s)PIN code.*"), *pause(1), *shot("pin-empty"), *type_("12"), *shot("pin-half"), *type_("34"), *pause(1), *shot("pin-full"),
             *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch"),
             *start(), *link("settings"), *pause(2), *down(4), *shot("settings-end"), *tap("(?i)log ?out"), *pause(1), *shot("logout-confirm"),
-            *tap("(?i)log ?out|OK|Yes"), *pause(4), *shot("saved-people"), *tap("(?i).*alex.*|.*sam.*", index=0), *pause(2), *shot("pin-ask"),
+            *confirm_log_out(), *pause(4), *shot("saved-people"), *tap("(?i).*alex.*|.*sam.*", index=0), *pause(2), *shot("pin-ask"),
             *type_("1111"), *pause(1), *shot("pin-wrong"), *type_("1234"), *pause(5), *shot("pin-right"),
-            *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *tap("(?i)log ?out|OK|Yes"), *pause(4), *tap("(?i)use another server"), *pause(2), *shot("another-server"),
+            *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4), *tap("(?i)use another server"), *pause(2), *shot("another-server"),
             *(["- back"] if not ios else tap_id("sign-in-back")), *pause(1), *shot("back-to-people")]
 
 
@@ -298,7 +308,7 @@ def area_people():
                   *tap("Username"), *type_(user), *tap("Password"), *type_(state["password"]), *shot(f"keyboard-{user}"), *close_keyboard(),
                   *tap("(?i)save (this )?account.*"), *submit_login(), *pause(6), *tap("Save"), *pause(4), *tap_id("intro-done"), *pause(3),
                   *start(), *link("settings"), *pause(2), *down(6), *shot(f"settings-end-{user}"),
-                  *tap("(?i)log ?out"), *pause(1), *tap("(?i)log ?out|OK|Yes"), *pause(4), *shot(f"people-{turn + 1}")]
+                  *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4), *shot(f"people-{turn + 1}")]
     return steps
 
 
