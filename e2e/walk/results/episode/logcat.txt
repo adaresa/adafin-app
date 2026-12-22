@@ -1,0 +1,18 @@
+--------- beginning of main
+12-22 06:18:01.111  5707  5764 I ReactNativeJS: Running "main"
+12-22 06:18:01.775  5707  5764 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 06:18:04.303  5707  5764 I ReactNativeJS: Notification permissions granted.
+12-22 06:19:21.328  5707  5764 E ReactNativeJS: 'Login failed:', [Error: Invalid username or password]
+12-22 06:19:51.871  5707  5764 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 06:21:04.135  6235  6271 I ReactNativeJS: Running "main"
+12-22 06:21:09.147  6235  6271 I ReactNativeJS: Background fetch sessions task already registered
+12-22 06:21:11.387  6235  6271 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/1efa656e4217c6075d88f936537ab9b0/stream?static=true&container=mkv&mediaSourceId=1efa656e4217c6075d88f936537ab9b0&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=50000000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 06:22:18.768  6762  6797 I ReactNativeJS: Running "main"
+12-22 06:22:24.530  6762  6797 I ReactNativeJS: Background fetch sessions task already registered
+12-22 06:22:24.588  6762  6797 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/1efa656e4217c6075d88f936537ab9b0/stream?static=true&container=mkv&mediaSourceId=1efa656e4217c6075d88f936537ab9b0&subtitleStreamIndex=-1&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=2830000000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 06:23:24.181  6988  7039 I ReactNativeJS: Running "main"
+12-22 06:23:27.830  6988  7039 I ReactNativeJS: Background fetch sessions task already registered
+12-22 06:23:27.835  6988  7039 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/1efa656e4217c6075d88f936537ab9b0/stream?static=true&container=mkv&mediaSourceId=1efa656e4217c6075d88f936537ab9b0&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=50000000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 06:24:34.104  7423  7468 I ReactNativeJS: Running "main"
+12-22 06:24:37.065  7423  7468 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/1efa656e4217c6075d88f936537ab9b0/stream?static=true&container=mkv&mediaSourceId=1efa656e4217c6075d88f936537ab9b0&subtitleStreamIndex=-1&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=2830000000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 06:24:37.713  7423  7468 I ReactNativeJS: Background fetch sessions task already registered
