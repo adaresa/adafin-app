@@ -1,0 +1,23 @@
+--------- beginning of main
+12-22 14:14:11.776 10397 10429 I ReactNativeJS: Running "main"
+12-22 14:14:13.087 10397 10429 I ReactNativeJS: Background fetch sessions task already registered
+12-22 14:14:26.970 10397 10429 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5995, prevDt: 6887, contentLength: 2468.571533203125 }
+12-22 14:15:46.113 10397 10429 I ReactNativeJS: [DOWNLOAD] Starting video: Charade
+12-22 14:15:46.114 10397 10429 I ReactNativeJS: [DOWNLOAD] Download URL: http://10.0.2.2:18400/Items/9a1574699e048fc9761277814d31946f/Download?ApiKey=[redacted]
+12-22 14:15:46.745 10397 10429 I ReactNativeJS: [DPL] 9a157469... 0% (0/135MB @ ?MB/s)
+12-22 14:15:49.756 10397 10429 I ReactNativeJS: [DPL] 9a157469... 10% (15/135MB @ 4.9MB/s)
+12-22 14:15:52.432 10397 10429 I ReactNativeJS: [DPL] 9a157469... 21% (29/135MB @ 5.2MB/s)
+12-22 14:15:55.433 10397 10429 I ReactNativeJS: [DPL] 9a157469... 31% (43/135MB @ 4.9MB/s)
+12-22 14:15:58.059 10397 10429 I ReactNativeJS: [DPL] 9a157469... 40% (54/135MB @ 4.8MB/s)
+12-22 14:16:03.574 10397 10429 I ReactNativeJS: [DPL] 9a157469... 50% (69/135MB @ 3.9MB/s)
+12-22 14:16:08.393 10397 10429 I ReactNativeJS: [DPL] 9a157469... 60% (81/135MB @ 3.1MB/s)
+12-22 14:16:14.542 10397 10429 I ReactNativeJS: [DPL] 9a157469... 71% (96/135MB @ 2.6MB/s)
+12-22 14:16:19.132 10397 10429 I ReactNativeJS: [DPL] 9a157469... 80% (108/135MB @ 2.5MB/s)
+12-22 14:16:22.712 10397 10429 I ReactNativeJS: [DPL] 9a157469... 90% (122/135MB @ 2.9MB/s)
+12-22 14:16:26.801 10397 10429 I ReactNativeJS: [DPL] 9a157469... 99% (134/135MB @ 3.1MB/s)
+12-22 14:16:27.278 10397 10429 I ReactNativeJS: [COMPLETE] Video download complete (141930154 bytes) for Charade
+12-22 14:16:28.426 10397 10429 I ReactNativeJS: 'Notification received while app running:', 'Download completed'
+12-22 14:16:41.062 10777 10811 I ReactNativeJS: Running "main"
+12-22 14:16:43.908 10777 10811 I ReactNativeJS: Background fetch sessions task already registered
+12-22 14:17:27.809 11089 11121 I ReactNativeJS: Running "main"
+12-22 14:17:29.497 11089 11121 I ReactNativeJS: Background fetch sessions task already registered
