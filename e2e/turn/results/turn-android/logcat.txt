@@ -1,0 +1,421 @@
+--------- beginning of system
+12-22 17:30:39.907   690  1908 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: clear data
+12-22 17:30:39.911   690   751 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=-1: clearApplicationUserData
+12-22 17:30:41.799   690  1877 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 5598
+12-22 17:30:41.897   690   726 I ActivityManager: Start proc 5606:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 17:30:41.904   690   726 I ActivityManager: ProcessObserver broadcast disabled
+--------- beginning of main
+12-22 17:30:44.958  5606  5650 I ReactNativeJS: Running "main"
+12-22 17:30:45.606  5606  5650 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 17:30:46.618  5606  5650 I ReactNativeJS: 'COVER js held up', 803
+12-22 17:30:49.226   690   719 I ActivityManager: updateOomAdj start time is before than pendingPid added, don't delete it
+12-22 17:30:49.538  5606  5650 I ReactNativeJS: Notification permissions granted.
+12-22 17:30:49.538  5606  5650 I ReactNativeJS: 'COVER js held up', 2322
+12-22 17:30:52.442   690   726 I ActivityManager: Start proc 5690:com.google.android.apps.photos/u0a161 for content provider {com.google.android.apps.photos/com.google.android.apps.photos.cloudpicker.CloudMediaProviderWrapper}
+12-22 17:30:52.442   690   726 I ActivityManager: ProcessObserver broadcast disabled
+12-22 17:31:14.690  5606  5650 I ReactNativeJS: 'COVER js held up', 323
+12-22 17:32:07.433  5606  5650 I ReactNativeJS: 'COVER js held up', 353
+12-22 17:32:21.225  5606  5650 I ReactNativeJS: 'COVER js held up', 306
+12-22 17:32:32.368   690  2517 W ActivityManager: Unable to start service Intent { act=com.google.android.finsky.BIND_PLAY_MODULE_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-22 17:32:32.373   690  1229 W ActivityManager: Unable to start service Intent { act=com.google.android.finsky.BIND_PLAY_MODULE_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-22 17:32:32.937  5606  5650 I ReactNativeJS: 'COVER js held up', 470
+12-22 17:32:34.804  5606  5650 I ReactNativeJS: 'COVER js held up', 325
+12-22 17:32:38.543  5606  5650 I ReactNativeJS: 'COVER js held up', 461
+12-22 17:32:41.073  5606  5650 I ReactNativeJS: 'COVER js held up', 423
+12-22 17:32:42.491  5606  5650 I ReactNativeJS: 'COVER js held up', 447
+12-22 17:32:43.732  5606  5650 I ReactNativeJS: 'COVER js held up', 329
+12-22 17:32:44.731  5606  5650 I ReactNativeJS: 'COVER js held up', 386
+12-22 17:32:45.243  5606  5650 I ReactNativeJS: 'COVER js held up', 312
+12-22 17:32:45.830  5606  5650 I ReactNativeJS: 'COVER js held up', 387
+12-22 17:32:46.742  5606  5650 I ReactNativeJS: 'COVER js held up', 372
+12-22 17:32:47.935  5606  5650 I ReactNativeJS: 'COVER js held up', 386
+12-22 17:32:49.126  5606  5650 I ReactNativeJS: 'COVER js held up', 347
+12-22 17:32:56.308  5606  5650 I ReactNativeJS: 'COVER js held up', 355
+12-22 17:32:58.190  5606  5650 I ReactNativeJS: 'COVER js held up', 301
+12-22 17:32:59.113  5606  5650 I ReactNativeJS: 'COVER js held up', 341
+12-22 17:33:02.519  5606  5650 I ReactNativeJS: 'COVER js held up', 349
+12-22 17:33:07.464  5606  5650 I ReactNativeJS: 'COVER js held up', 302
+12-22 17:33:08.808  5606  5650 I ReactNativeJS: 'COVER js held up', 530
+12-22 17:33:10.172  5606  5650 I ReactNativeJS: 'COVER js held up', 330
+12-22 17:33:13.030  5606  5650 I ReactNativeJS: 'COVER js held up', 573
+12-22 17:33:15.399  5606  5650 I ReactNativeJS: 'COVER js held up', 448
+12-22 17:33:17.834  5606  5650 I ReactNativeJS: 'COVER js held up', 382
+12-22 17:33:19.465  5606  5650 I ReactNativeJS: 'COVER js held up', 399
+12-22 17:33:21.971  5606  5650 I ReactNativeJS: 'COVER js held up', 387
+12-22 17:33:24.191  5606  5650 I ReactNativeJS: 'COVER js held up', 306
+12-22 17:33:25.259  5606  5650 I ReactNativeJS: 'COVER js held up', 356
+12-22 17:33:27.062  5606  5650 I ReactNativeJS: 'COVER js held up', 357
+12-22 17:33:29.757  5606  5650 I ReactNativeJS: 'COVER js held up', 533
+12-22 17:33:30.429  5606  5650 I ReactNativeJS: 'COVER js held up', 472
+12-22 17:33:32.802  5606  5650 I ReactNativeJS: 'COVER js held up', 316
+12-22 17:33:38.201  5606  5650 I ReactNativeJS: 'COVER js held up', 352
+12-22 17:33:39.280  5606  5650 I ReactNativeJS: 'COVER js held up', 337
+12-22 17:33:40.168  5606  5650 I ReactNativeJS: 'COVER js held up', 323
+12-22 17:33:44.125  5606  5650 I ReactNativeJS: 'COVER js held up', 405
+12-22 17:33:46.132  5606  5650 I ReactNativeJS: 'COVER js held up', 321
+12-22 17:33:47.307  5606  5650 I ReactNativeJS: 'COVER js held up', 359
+12-22 17:33:49.525  5606  5650 I ReactNativeJS: 'COVER js held up', 357
+12-22 17:33:50.132  5606  5650 I ReactNativeJS: 'COVER js held up', 407
+12-22 17:33:51.080  5606  5650 I ReactNativeJS: 'COVER js held up', 386
+12-22 17:33:52.746  5606  5650 I ReactNativeJS: 'COVER js held up', 362
+12-22 17:33:54.529  5606  5650 I ReactNativeJS: 'COVER js held up', 410
+12-22 17:33:57.404  5606  5650 I ReactNativeJS: 'COVER js held up', 493
+12-22 17:34:00.981  5606  5650 I ReactNativeJS: 'COVER js held up', 307
+12-22 17:34:04.112  5606  5650 I ReactNativeJS: 'COVER js held up', 325
+12-22 17:34:06.542  5606  5650 I ReactNativeJS: 'COVER js held up', 322
+12-22 17:34:08.075  5606  5650 I ReactNativeJS: 'COVER js held up', 461
+12-22 17:34:20.131  5606  5650 I ReactNativeJS: 'COVER js held up', 388
+12-22 17:34:24.965  5606  5650 I ReactNativeJS: 'COVER js held up', 357
+12-22 17:34:26.126  5606  5650 I ReactNativeJS: 'COVER js held up', 351
+12-22 17:34:27.049  5606  5650 I ReactNativeJS: 'COVER js held up', 337
+12-22 17:34:30.568  5606  5650 I ReactNativeJS: 'COVER js held up', 323
+12-22 17:34:40.187  5606  5650 I ReactNativeJS: 'COVER js held up', 349
+12-22 17:35:16.992   690  1872 W ActivityManager: pid 3199 com.google.android.dialer sent binder code 24 with flags 0 to frozen apps and got error -2147483646
+12-22 17:35:16.997   690   725 I ActivityManager: Killing 1736:android.process.acore/u0a96 (adj 905): Sync transaction while frozen
+12-22 17:35:17.030   690  1872 I ActivityManager: Process android.process.acore (pid 1736) early provider death
+12-22 17:35:54.835  5606  5650 I ReactNativeJS: 'COVER js held up', 344
+12-22 17:36:33.951  5606  5650 I ReactNativeJS: 'COVER js held up', 310
+12-22 17:36:41.197  5606  5650 I ReactNativeJS: 'COVER js held up', 353
+12-22 17:36:43.740  5606  5650 I ReactNativeJS: 'COVER js held up', 405
+12-22 17:36:47.238  5606  5650 I ReactNativeJS: 'COVER js held up', 350
+12-22 17:36:57.349  5606  5650 I ReactNativeJS: 'COVER js held up', 335
+12-22 17:37:01.282  5606  5650 I ReactNativeJS: 'COVER js held up', 359
+12-22 17:37:05.305  5606  5650 I ReactNativeJS: 'COVER js held up', 376
+12-22 17:37:13.530  5606  5650 I ReactNativeJS: 'COVER js held up', 376
+12-22 17:37:14.813  5606  5650 I ReactNativeJS: 'COVER js held up', 320
+12-22 17:37:15.668  5606  5650 I ReactNativeJS: 'COVER js held up', 441
+12-22 17:37:16.846  5606  5650 I ReactNativeJS: 'COVER js held up', 385
+12-22 17:37:33.170  5606  5650 I ReactNativeJS: 'COVER js held up', 317
+12-22 17:37:40.100  5606  5650 I ReactNativeJS: 'COVER js held up', 355
+12-22 17:37:59.734  5606  5650 I ReactNativeJS: 'COVER js held up', 326
+12-22 17:38:01.372  5606  5650 I ReactNativeJS: 'COVER js held up', 336
+12-22 17:38:03.103  5606  5650 I ReactNativeJS: 'COVER js held up', 497
+12-22 17:38:16.227  5606  5650 I ReactNativeJS: 'COVER js held up', 313
+12-22 17:38:51.987  5606  5650 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 17:39:44.975  5606  5650 I ReactNativeJS: 'COVER js held up', 317
+12-22 17:40:07.506  5606  5650 I ReactNativeJS: 'COVER js held up', 835
+12-22 17:40:10.818  5606  5650 I ReactNativeJS: 'COVER js held up', 313
+12-22 17:40:13.095  5606  5650 I ReactNativeJS: 'COVER js held up', 317
+12-22 17:40:19.645  5606  5650 I ReactNativeJS: 'COVER js held up', 372
+12-22 17:40:21.483  5606  5650 I ReactNativeJS: 'COVER js held up', 335
+12-22 17:40:22.485  5606  5650 I ReactNativeJS: 'COVER js held up', 392
+12-22 17:40:24.162  5606  5650 I ReactNativeJS: 'COVER js held up', 550
+12-22 17:40:27.609  5606  5650 I ReactNativeJS: 'COVER js held up', 368
+12-22 17:40:28.132  5606  5650 I ReactNativeJS: 'COVER js held up', 322
+12-22 17:40:29.007  5606  5650 I ReactNativeJS: 'COVER js held up', 458
+12-22 17:40:30.157  5606  5650 I ReactNativeJS: 'COVER js held up', 326
+12-22 17:40:30.718  5606  5650 I ReactNativeJS: 'COVER js held up', 360
+12-22 17:40:32.326  5606  5650 I ReactNativeJS: 'COVER js held up', 570
+12-22 17:40:34.030  5606  5650 I ReactNativeJS: 'COVER js held up', 540
+12-22 17:40:35.940  5606  5650 I ReactNativeJS: 'COVER js held up', 342
+12-22 17:40:49.515  5606  5650 I ReactNativeJS: 'COVER js held up', 364
+12-22 17:40:53.948  5606  5650 I ReactNativeJS: 'COVER js held up', 344
+12-22 17:40:54.914  5606  5650 I ReactNativeJS: 'COVER js held up', 413
+12-22 17:40:59.545  5606  5650 I ReactNativeJS: 'COVER js held up', 301
+12-22 17:41:00.338  5606  5650 I ReactNativeJS: 'COVER js held up', 374
+12-22 17:41:02.781  5606  5650 I ReactNativeJS: 'COVER js held up', 397
+12-22 17:41:06.887  5606  5650 I ReactNativeJS: 'COVER js held up', 323
+12-22 17:41:09.235  5606  5650 I ReactNativeJS: 'COVER js held up', 372
+12-22 17:41:14.806  5606  5650 I ReactNativeJS: 'COVER js held up', 513
+12-22 17:41:18.224  5606  5650 I ReactNativeJS: 'COVER js held up', 412
+12-22 17:41:21.954  5606  5650 I ReactNativeJS: 'COVER js held up', 309
+12-22 17:41:29.505  5606  5650 I ReactNativeJS: 'COVER js held up', 351
+12-22 17:41:55.137  5606  5650 I ReactNativeJS: 'COVER js held up', 312
+12-22 17:42:11.105  5606  5650 I ReactNativeJS: 'COVER js held up', 658
+12-22 17:42:12.151  5606  5650 I ReactNativeJS: 'COVER js held up', 842
+12-22 17:42:12.697  5606  5650 I ReactNativeJS: 'COVER js held up', 321
+12-22 17:42:14.302  5606  5650 I ReactNativeJS: 'COVER js held up', 1405
+12-22 17:42:14.368  5606  5650 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 17:42:15.337  5606  5650 I ReactNativeJS: 'COVER js held up', 825
+12-22 17:42:15.875  5606  5650 I ReactNativeJS: 'COVER js held up', 334
+12-22 17:42:18.106  5606  5650 I ReactNativeJS: 'COVER js held up', 2031
+12-22 17:42:20.244  5606  5650 I ReactNativeJS: 'COVER js held up', 1021
+12-22 17:42:20.749  5606  5650 I ReactNativeJS: 'COVER js held up', 305
+12-22 17:42:21.663  5606  5650 I ReactNativeJS: 'COVER js held up', 714
+12-22 17:42:22.608  5606  5650 I ReactNativeJS: 'COVER js held up', 745
+12-22 17:42:23.313  5606  5650 I ReactNativeJS: 'COVER js held up', 505
+12-22 17:42:24.186  5606  5650 I ReactNativeJS: 'COVER js held up', 673
+12-22 17:42:24.988  5606  5650 I ReactNativeJS: 'COVER js held up', 602
+12-22 17:42:25.749  5606  5650 I ReactNativeJS: 'COVER js held up', 559
+12-22 17:42:26.833  5606  5650 I ReactNativeJS: 'COVER js held up', 547
+12-22 17:42:27.635  5606  5650 I ReactNativeJS: 'COVER js held up', 599
+12-22 17:42:28.675  5606  5650 I ReactNativeJS: 'COVER js held up', 840
+12-22 17:42:29.188  5606  5650 I ReactNativeJS: 'COVER js held up', 310
+12-22 17:42:31.375  5606  5650 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5634, prevDt: 7862, contentLength: 2468.571533203125 }
+12-22 17:42:32.751  5606  5650 I ReactNativeJS: 'COVER js held up', 1190
+12-22 17:42:34.108  5606  5650 I ReactNativeJS: 'COVER js held up', 703
+12-22 17:42:39.743  5606  5650 I ReactNativeJS: 'COVER js held up', 1101
+12-22 17:42:40.880  5606  5650 I ReactNativeJS: 'COVER js held up', 937
+12-22 17:42:41.687  5606  5650 I ReactNativeJS: 'COVER js held up', 607
+12-22 17:42:46.234  5606  5650 I ReactNativeJS: 'COVER js held up', 665
+12-22 17:42:48.053  5606  5650 I ReactNativeJS: 'COVER js held up', 1344
+12-22 17:42:48.608  5606  5650 I ReactNativeJS: 'COVER js held up', 355
+12-22 17:42:53.715  5606  5650 I ReactNativeJS: 'COVER js held up', 1008
+12-22 17:42:55.357  5606  5650 I ReactNativeJS: 'COVER js held up', 968
+12-22 17:43:00.476  5606  5650 I ReactNativeJS: 'COVER js held up', 823
+12-22 17:43:01.833  5606  5650 I ReactNativeJS: 'COVER js held up', 1157
+12-22 17:43:02.465  5606  5650 I ReactNativeJS: 'COVER js held up', 431
+12-22 17:43:07.922  5606  5650 I ReactNativeJS: 'COVER js held up', 1162
+12-22 17:43:08.644  5606  5650 I ReactNativeJS: 'COVER js held up', 522
+12-22 17:43:09.406  5606  5650 I ReactNativeJS: 'COVER js held up', 562
+12-22 17:43:14.029  5606  5650 I ReactNativeJS: 'COVER js held up', 326
+12-22 17:43:14.793  5606  5650 I ReactNativeJS: 'COVER js held up', 564
+12-22 17:43:15.910  5606  5650 I ReactNativeJS: 'COVER js held up', 917
+12-22 17:43:17.320  5606  5650 I ReactNativeJS: 'COVER js held up', 783
+12-22 17:43:19.154   690   725 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=-1: deletePackageX
+12-22 17:43:19.155   690   725 I ActivityManager: Killing 5329:dev.mobile.maestro/u0a217 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-22 17:43:19.156   690   725 W ActivityManager: Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-22 17:43:19.157   690   725 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: finished inst
+12-22 17:43:19.180   690  1890 W ActivityManager: pid 690 system sent binder code 1 with flags 1 to frozen apps and got error -32
+12-22 17:43:19.387   690   751 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: pkg removed
+12-22 17:43:19.623   690   725 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=-1: deletePackageX
+12-22 17:43:19.642   690  1890 W ActivityManager: Unable to start service Intent { xflg=0x4 cmp=com.google.android.gms/nqy } U=0: not found
+12-22 17:43:19.715   690   751 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=0: pkg removed
+12-22 17:43:21.459  5606  5650 I ReactNativeJS: 'COVER js held up', 707
+12-22 17:43:22.479  5606  5650 I ReactNativeJS: 'COVER js held up', 820
+12-22 17:43:23.227  5606  5650 I ReactNativeJS: 'COVER js held up', 547
+12-22 17:43:23.275   690  1926 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6186
+12-22 17:43:23.277   690  1926 I ActivityManager: Killing 5606:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 6186
+12-22 17:43:23.443   690   719 W ActivityManager: setHasOverlayUi called on unknown pid: 5606
+12-22 17:43:24.671   690  1926 W ActivityManager: pid 690 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 17:43:24.678   690  1877 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:43:24.842   690   726 W ActivityManager: Slow operation: 60ms so far, now at startProcess: returned from zygote!
+12-22 17:43:24.842   690   726 W ActivityManager: Slow operation: 60ms so far, now at startProcess: done updating battery stats
+12-22 17:43:24.842   690   726 W ActivityManager: Slow operation: 60ms so far, now at startProcess: building log message
+12-22 17:43:24.842   690   726 I ActivityManager: Start proc 6204:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 17:43:24.842   690   726 W ActivityManager: Slow operation: 60ms so far, now at startProcess: starting to update pids map
+12-22 17:43:24.842   690   726 I ActivityManager: ProcessObserver broadcast disabled
+12-22 17:43:24.842   690   726 W ActivityManager: Slow operation: 61ms so far, now at startProcess: done updating pids map
+12-22 17:43:28.203  6204  6240 I ReactNativeJS: Running "main"
+12-22 17:43:29.281  6204  6240 I ReactNativeJS: 'COVER js held up', 776
+12-22 17:43:29.722  6204  6240 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:43:31.087  6204  6240 I ReactNativeJS: 'COVER js held up', 1600
+12-22 17:43:31.721  6204  6240 I ReactNativeJS: 'COVER js held up', 378
+12-22 17:43:33.848  6204  6240 I ReactNativeJS: 'COVER js held up', 1926
+12-22 17:43:34.464  6204  6240 I ReactNativeJS: 'COVER js held up', 412
+12-22 17:43:35.277  6204  6240 I ReactNativeJS: 'COVER js held up', 613
+12-22 17:43:35.827  6204  6240 I ReactNativeJS: 'COVER js held up', 350
+12-22 17:43:36.477  6204  6240 I ReactNativeJS: 'COVER js held up', 448
+12-22 17:43:37.610  6204  6240 I ReactNativeJS: 'COVER js held up', 932
+12-22 17:43:38.397  6204  6240 I ReactNativeJS: 'COVER js held up', 587
+12-22 17:43:39.816  6204  6240 I ReactNativeJS: 'COVER js held up', 1219
+12-22 17:43:40.431  6204  6240 I ReactNativeJS: 'COVER js held up', 415
+12-22 17:43:41.095  6204  6240 I ReactNativeJS: 'COVER js held up', 464
+12-22 17:43:42.786  6204  6240 I ReactNativeJS: 'COVER js held up', 1488
+12-22 17:43:43.356  6204  6240 I ReactNativeJS: 'COVER js held up', 369
+12-22 17:43:44.415  6204  6240 I ReactNativeJS: 'COVER js held up', 859
+12-22 17:43:44.992  6204  6240 I ReactNativeJS: 'COVER js held up', 377
+12-22 17:43:50.025  6204  6240 I ReactNativeJS: 'COVER js held up', 518
+12-22 17:43:51.029  6204  6240 I ReactNativeJS: 'COVER js held up', 415
+12-22 17:43:51.900  6204  6240 I ReactNativeJS: 'COVER js held up', 671
+12-22 17:43:52.318  6204  6240 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 17:43:52.851  6204  6240 I ReactNativeJS: 'COVER js held up', 747
+12-22 17:43:55.111   690  1891 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 17:43:56.222  6204  6240 I ReactNativeJS: 'COVER js held up', 2838
+12-22 17:43:57.689  6204  6240 I ReactNativeJS: 'COVER js held up', 1071
+12-22 17:43:59.490  6204  6240 I ReactNativeJS: 'COVER js held up', 1601
+12-22 17:44:00.346  6204  6240 I ReactNativeJS: 'COVER js held up', 373
+12-22 17:44:02.591  6204  6240 I ReactNativeJS: 'COVER js held up', 1340
+12-22 17:44:03.373  6204  6240 I ReactNativeJS: 'COVER js held up', 578
+12-22 17:44:03.887  6204  6240 I ReactNativeJS: 'COVER js held up', 314
+12-22 17:44:12.198  6204  6240 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:44:17.855  6204  6240 I ReactNativeJS: 'COVER js held up', 6374
+12-22 17:44:20.117  6204  6240 I ReactNativeJS: 'COVER js held up', 1642
+12-22 17:44:21.262  6204  6240 I ReactNativeJS: 'COVER js held up', 933
+12-22 17:44:22.254  6204  6240 I ReactNativeJS: 'COVER js held up', 792
+12-22 17:44:24.215  6204  6240 I ReactNativeJS: 'COVER js held up', 956
+12-22 17:44:25.675  6204  6240 I ReactNativeJS: 'COVER js held up', 723
+12-22 17:44:30.568  6204  6240 I ReactNativeJS: 'COVER js held up', 4693
+12-22 17:44:34.537  6204  6240 I ReactNativeJS: 'COVER js held up', 3740
+12-22 17:44:34.543  6204  6240 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:44:35.722  6204  6240 I ReactNativeJS: 'COVER js held up', 985
+12-22 17:44:45.416  6204  6240 I ReactNativeJS: 'COVER js held up', 330
+12-22 17:44:45.987  6204  6240 I ReactNativeJS: 'COVER js held up', 371
+12-22 17:44:46.537  6204  6240 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:44:50.782  6204  6240 I ReactNativeJS: 'COVER js held up', 4595
+12-22 17:44:53.938  6204  6240 I ReactNativeJS: 'COVER js held up', 2841
+12-22 17:44:58.941   690  1907 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:45:03.695  6204  6240 I ReactNativeJS: 'COVER js held up', 9554
+12-22 17:45:06.866  6204  6240 I ReactNativeJS: 'COVER js held up', 2971
+12-22 17:45:07.707  6204  6240 I ReactNativeJS: 'COVER js held up', 446
+12-22 17:45:09.196  6204  6240 I ReactNativeJS: 'COVER js held up', 363
+12-22 17:45:11.142  6204  6240 I ReactNativeJS: 'COVER js held up', 885
+12-22 17:45:33.717  6204  6240 I ReactNativeJS: COVER up
+12-22 17:45:33.857  6204  6240 I ReactNativeJS: 'COVER effect', false
+12-22 17:45:35.449  6204  6240 I ReactNativeJS: 'COVER js held up', 1696
+12-22 17:45:35.473  6204  6240 I ReactNativeJS: COVER lock
+12-22 17:45:35.473  6204  6240 I ReactNativeJS: COVER lock
+12-22 17:45:37.547  6204  6240 I ReactNativeJS: 'COVER js held up', 1835
+12-22 17:45:41.349  6204  6240 I ReactNativeJS: 'COVER js held up', 3602
+12-22 17:45:42.992  6204  6240 I ReactNativeJS: 'COVER js held up', 1141
+12-22 17:45:42.992  6204  6240 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:45:43.000  6204  6240 I ReactNativeJS: COVER lifted
+12-22 17:45:45.085  6204  6240 I ReactNativeJS: 'COVER js held up', 1882
+12-22 17:45:49.131   690   707 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-22 17:45:49.133   690   707 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-22 17:45:49.145   690   716 I ActivityManager: Broadcast completed: result=0
+12-22 17:45:52.546  6204  6240 I ReactNativeJS: 'COVER js held up', 392
+12-22 17:45:59.401   690   726 I ActivityManager: Start proc 6861:com.google.android.apps.photos:mediametadataservice/u0a161 for service {com.google.android.apps.photos/com.google.android.apps.photos.mediametadataservice.MediaMetadataService}
+12-22 17:45:59.401   690   726 I ActivityManager: ProcessObserver broadcast disabled
+12-22 17:46:00.283   690  1890 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6889
+12-22 17:46:00.285   690  1890 I ActivityManager: Killing 6204:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 6889
+12-22 17:46:01.771   690   719 W ActivityManager: setHasOverlayUi called on unknown pid: 6204
+12-22 17:46:01.775   690  1878 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:46:01.779   690   799 W ActivityManager: pid 690 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 17:46:02.206   690   726 W ActivityManager: Slow operation: 93ms so far, now at startProcess: returned from zygote!
+12-22 17:46:02.206   690   726 W ActivityManager: Slow operation: 93ms so far, now at startProcess: done updating battery stats
+12-22 17:46:02.206   690   726 W ActivityManager: Slow operation: 93ms so far, now at startProcess: building log message
+12-22 17:46:02.206   690   726 I ActivityManager: Start proc 6906:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 17:46:02.206   690   726 W ActivityManager: Slow operation: 93ms so far, now at startProcess: starting to update pids map
+12-22 17:46:02.212   690   726 I ActivityManager: ProcessObserver broadcast disabled
+12-22 17:46:02.212   690   726 W ActivityManager: Slow operation: 99ms so far, now at startProcess: done updating pids map
+12-22 17:46:05.657  6906  6942 I ReactNativeJS: Running "main"
+12-22 17:46:06.545  6906  6942 I ReactNativeJS: 'COVER js held up', 615
+12-22 17:46:07.467  6906  6942 I ReactNativeJS: 'COVER js held up', 705
+12-22 17:46:07.546  6906  6942 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:46:10.212  6906  6942 I ReactNativeJS: 'COVER js held up', 2466
+12-22 17:46:11.903  6906  6942 I ReactNativeJS: 'COVER js held up', 598
+12-22 17:46:12.692  6906  6942 I ReactNativeJS: 'COVER js held up', 588
+12-22 17:46:13.869  6906  6942 I ReactNativeJS: 'COVER js held up', 973
+12-22 17:46:15.048  6906  6942 I ReactNativeJS: 'COVER js held up', 582
+12-22 17:46:16.409  6906  6942 I ReactNativeJS: 'COVER js held up', 1161
+12-22 17:46:17.991  6906  6942 I ReactNativeJS: 'COVER js held up', 882
+12-22 17:46:18.637  6906  6942 I ReactNativeJS: 'COVER js held up', 446
+12-22 17:46:19.251  6906  6942 I ReactNativeJS: 'COVER js held up', 414
+12-22 17:46:20.124  6906  6942 I ReactNativeJS: 'COVER js held up', 673
+12-22 17:46:20.629  6906  6942 I ReactNativeJS: 'COVER js held up', 305
+12-22 17:46:21.650  6906  6942 I ReactNativeJS: 'COVER js held up', 343
+12-22 17:46:24.703  6906  6942 I ReactNativeJS: 'COVER js held up', 601
+12-22 17:46:24.793  6906  6942 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 17:46:25.704   690  1877 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 17:46:26.253  6906  6942 I ReactNativeJS: 'COVER js held up', 1009
+12-22 17:46:27.628  6906  6942 I ReactNativeJS: 'COVER js held up', 732
+12-22 17:46:28.997  6906  6942 I ReactNativeJS: 'COVER js held up', 677
+12-22 17:46:31.814  6906  6942 I ReactNativeJS: 'COVER js held up', 2616
+12-22 17:46:32.555  6906  6942 I ReactNativeJS: 'COVER js held up', 541
+12-22 17:46:33.906  6906  6942 I ReactNativeJS: 'COVER js held up', 562
+12-22 17:46:36.507  6906  6942 I ReactNativeJS: 'COVER js held up', 437
+12-22 17:46:37.482  6906  6942 I ReactNativeJS: 'COVER js held up', 542
+12-22 17:46:38.432  6906  6942 I ReactNativeJS: 'COVER js held up', 476
+12-22 17:46:39.746  6906  6942 I ReactNativeJS: 'COVER js held up', 311
+12-22 17:46:59.459  6906  6942 I ReactNativeJS: 'COVER js held up', 399
+12-22 17:47:01.328  6906  6942 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:47:06.467  6906  6942 I ReactNativeJS: 'COVER js held up', 5243
+12-22 17:47:07.415  6906  6942 I ReactNativeJS: 'COVER js held up', 709
+12-22 17:47:10.219  6906  6942 I ReactNativeJS: 'COVER js held up', 2602
+12-22 17:47:10.945  6906  6942 I ReactNativeJS: 'COVER js held up', 525
+12-22 17:47:11.960  6906  6942 I ReactNativeJS: 'COVER js held up', 814
+12-22 17:47:13.254  6906  6942 I ReactNativeJS: 'COVER js held up', 1092
+12-22 17:47:13.856  6906  6942 I ReactNativeJS: 'COVER js held up', 402
+12-22 17:47:14.892  6906  6942 I ReactNativeJS: 'COVER js held up', 555
+12-22 17:47:16.399  6906  6942 I ReactNativeJS: 'COVER js held up', 1306
+12-22 17:47:18.598  6906  6942 I ReactNativeJS: 'COVER js held up', 1998
+12-22 17:47:19.039  6906  6942 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:47:24.979  6906  6942 I ReactNativeJS: 'COVER js held up', 6181
+12-22 17:47:35.779  6906  6942 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:47:40.494  6906  6942 I ReactNativeJS: 'COVER js held up', 4909
+12-22 17:47:41.148  6906  6942 I ReactNativeJS: 'COVER js held up', 451
+12-22 17:47:42.642  6906  6942 I ReactNativeJS: 'COVER js held up', 1234
+12-22 17:47:48.474   690  2517 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:47:53.100  6906  6942 I ReactNativeJS: 'COVER js held up', 10082
+12-22 17:47:54.711  6906  6942 I ReactNativeJS: 'COVER js held up', 1411
+12-22 17:47:56.101  6906  6942 I ReactNativeJS: 'COVER js held up', 1185
+12-22 17:47:56.804  6906  6942 I ReactNativeJS: 'COVER js held up', 499
+12-22 17:47:58.774  6906  6942 I ReactNativeJS: 'COVER js held up', 904
+12-22 17:47:59.728  6906  6942 I ReactNativeJS: 'COVER js held up', 753
+12-22 17:48:00.279  6906  6942 I ReactNativeJS: 'COVER js held up', 327
+12-22 17:48:24.501  6906  6942 I ReactNativeJS: COVER up
+12-22 17:48:24.712  6906  6942 I ReactNativeJS: 'COVER effect', false
+12-22 17:48:26.328  6906  6942 I ReactNativeJS: 'COVER js held up', 1759
+12-22 17:48:26.431  6906  6942 I ReactNativeJS: COVER lock
+12-22 17:48:26.431  6906  6942 I ReactNativeJS: COVER lock
+12-22 17:48:27.186  6906  6942 I ReactNativeJS: 'COVER js held up', 555
+12-22 17:48:27.743  6906  6942 I ReactNativeJS: 'COVER js held up', 357
+12-22 17:48:32.944  6906  6942 I ReactNativeJS: 'COVER js held up', 5001
+12-22 17:48:32.946  6906  6942 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:48:32.967  6906  6942 I ReactNativeJS: COVER lifted
+12-22 17:48:34.757  6906  6942 I ReactNativeJS: 'COVER js held up', 1611
+12-22 17:48:35.563  6906  6942 I ReactNativeJS: 'COVER js held up', 452
+12-22 17:48:36.078  6906  6942 I ReactNativeJS: 'COVER js held up', 315
+12-22 17:48:39.656   690   785 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-22 17:48:39.657   690   785 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-22 17:48:39.701   690   716 I ActivityManager: Broadcast completed: result=0
+12-22 17:48:51.177   690  1082 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 7530
+12-22 17:48:51.178   690  1082 I ActivityManager: Killing 6906:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 7530
+12-22 17:48:51.428   690   719 W ActivityManager: setHasOverlayUi called on unknown pid: 6906
+12-22 17:48:52.460   690  1353 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:48:52.645   690   719 W ActivityManager: Slow operation: 67ms so far, now at startProcess: done starting proc!
+12-22 17:48:52.717   690   726 W ActivityManager: Slow operation: 139ms so far, now at startProcess: asking zygote to start proc
+12-22 17:48:52.737   690   726 W ActivityManager: Slow operation: 159ms so far, now at startProcess: returned from zygote!
+12-22 17:48:52.737   690   726 W ActivityManager: Slow operation: 159ms so far, now at startProcess: done updating battery stats
+12-22 17:48:52.737   690   726 W ActivityManager: Slow operation: 159ms so far, now at startProcess: building log message
+12-22 17:48:52.737   690   726 I ActivityManager: Start proc 7556:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 17:48:52.737   690   726 W ActivityManager: Slow operation: 159ms so far, now at startProcess: starting to update pids map
+12-22 17:48:52.737   690   726 I ActivityManager: ProcessObserver broadcast disabled
+12-22 17:48:52.737   690   726 W ActivityManager: Slow operation: 160ms so far, now at startProcess: done updating pids map
+12-22 17:48:53.754   690  1353 W ActivityManager: pid 690 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 17:48:56.553  7556  7595 I ReactNativeJS: Running "main"
+12-22 17:48:57.389  7556  7595 I ReactNativeJS: 'COVER js held up', 565
+12-22 17:48:57.994  7556  7595 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:49:00.647  7556  7595 I ReactNativeJS: 'COVER js held up', 3041
+12-22 17:49:01.751  7556  7595 I ReactNativeJS: 'COVER js held up', 904
+12-22 17:49:02.497  7556  7595 I ReactNativeJS: 'COVER js held up', 502
+12-22 17:49:03.284  7556  7595 I ReactNativeJS: 'COVER js held up', 587
+12-22 17:49:03.993  7556  7595 I ReactNativeJS: 'COVER js held up', 503
+12-22 17:49:04.639  7556  7595 I ReactNativeJS: 'COVER js held up', 446
+12-22 17:49:05.222  7556  7595 I ReactNativeJS: 'COVER js held up', 383
+12-22 17:49:06.463  7556  7595 I ReactNativeJS: 'COVER js held up', 1041
+12-22 17:49:07.253  7556  7595 I ReactNativeJS: 'COVER js held up', 589
+12-22 17:49:08.638  7556  7595 I ReactNativeJS: 'COVER js held up', 1181
+12-22 17:49:09.229  7556  7595 I ReactNativeJS: 'COVER js held up', 391
+12-22 17:49:10.064  7556  7595 I ReactNativeJS: 'COVER js held up', 635
+12-22 17:49:10.593  7556  7595 I ReactNativeJS: 'COVER js held up', 329
+12-22 17:49:14.399  7556  7595 I ReactNativeJS: 'COVER js held up', 596
+12-22 17:49:14.872  7556  7595 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 17:49:15.877  7556  7595 I ReactNativeJS: 'COVER js held up', 803
+12-22 17:49:16.375   690  1431 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 17:49:16.718  7556  7595 I ReactNativeJS: 'COVER js held up', 636
+12-22 17:49:20.503  7556  7595 I ReactNativeJS: 'COVER js held up', 3395
+12-22 17:49:21.154  7556  7595 I ReactNativeJS: 'COVER js held up', 451
+12-22 17:49:22.182  7556  7595 I ReactNativeJS: 'COVER js held up', 336
+12-22 17:49:25.266  7556  7595 I ReactNativeJS: 'COVER js held up', 329
+12-22 17:49:26.896  7556  7595 I ReactNativeJS: 'COVER js held up', 309
+12-22 17:49:27.701  7556  7595 I ReactNativeJS: 'COVER js held up', 605
+12-22 17:49:38.240  7556  7595 I ReactNativeJS: 'COVER js held up', 353
+12-22 17:49:42.383  7556  7595 I ReactNativeJS: 'COVER js held up', 496
+12-22 17:49:47.252  7556  7595 I ReactNativeJS: 'COVER js held up', 348
+12-22 17:49:52.858  7556  7595 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:49:58.883  7556  7595 I ReactNativeJS: 'COVER js held up', 6208
+12-22 17:50:01.206  7556  7595 I ReactNativeJS: 'COVER js held up', 1923
+12-22 17:50:02.480  7556  7595 I ReactNativeJS: 'COVER js held up', 1072
+12-22 17:50:05.711  7556  7595 I ReactNativeJS: 'COVER js held up', 3031
+12-22 17:50:09.736  7556  7595 I ReactNativeJS: 'COVER js held up', 3824
+12-22 17:50:10.986  7556  7595 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:50:15.191  7556  7595 I ReactNativeJS: 'COVER js held up', 5192
+12-22 17:50:16.399  7556  7595 I ReactNativeJS: 'COVER js held up', 790
+12-22 17:50:27.161  7556  7595 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:50:31.897  7556  7595 I ReactNativeJS: 'COVER js held up', 4786
+12-22 17:50:33.712  7556  7595 I ReactNativeJS: 'COVER js held up', 1574
+12-22 17:50:39.513   690  2515 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 17:50:43.846  7556  7595 I ReactNativeJS: 'COVER js held up', 9933
+12-22 17:50:46.884  7556  7595 I ReactNativeJS: 'COVER js held up', 2837
+12-22 17:50:48.560  7556  7595 I ReactNativeJS: 'COVER js held up', 1476
+12-22 17:51:14.281  7556  7595 I ReactNativeJS: COVER up
+12-22 17:51:14.359  7556  7595 I ReactNativeJS: 'COVER effect', false
+12-22 17:51:15.292  7556  7595 I ReactNativeJS: 'COVER js held up', 1036
+12-22 17:51:15.633  7556  7595 I ReactNativeJS: COVER lock
+12-22 17:51:15.637  7556  7595 I ReactNativeJS: COVER lock
+12-22 17:51:16.328  7556  7595 I ReactNativeJS: 'COVER js held up', 470
+12-22 17:51:18.868  7556  7595 I ReactNativeJS: 'COVER js held up', 2340
+12-22 17:51:19.720  7556  7595 I ReactNativeJS: 'COVER js held up', 542
+12-22 17:51:20.401  7556  7595 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:51:22.548  7556  7595 I ReactNativeJS: 'COVER effect', true
+12-22 17:51:22.592  7556  7595 I ReactNativeJS: COVER lifted
+12-22 17:51:22.592  7556  7595 I ReactNativeJS: 'COVER js held up', 2672
+12-22 17:51:23.677  7556  7595 I ReactNativeJS: 'COVER js held up', 885
+12-22 17:51:23.730  7556  7595 I ReactNativeJS: COVER lifted
+12-22 17:51:24.907  7556  7595 I ReactNativeJS: 'COVER js held up', 520
+12-22 17:51:29.216   690  1483 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-22 17:51:29.216   690  1483 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-22 17:51:29.236   690   716 I ActivityManager: Broadcast completed: result=0
+12-22 17:51:32.647  7556  7595 I ReactNativeJS: 'COVER js held up', 377
