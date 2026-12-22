@@ -369,6 +369,17 @@ def area_away():
     return steps
 
 
+def area_subtitle():
+    """The Download sheet's subtitle row: first by itself, then after the audio's menu; then the open-source licences."""
+    sheet = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *hold("Download", index=0), *pause(3)]
+    by_text = tap("(?s)(Subtitles[:, ]*)?English.*", below="Audio.*")
+    by_place = point(80, 78 if ios else 85)
+    return [*sheet, *by_text, *pause(2), *shot("by-text"),
+            *sheet, *by_place, *pause(2), *shot("by-place"), *tap("None"), *pause(2), *shot("picked-none"),
+            *sheet, *point(80, 72 if ios else 80), *pause(2), *shot("audio"), *tap("Japanese"), *pause(3), *shot("audio-picked"), *by_place, *pause(2), *shot("after-audio"),
+            *start(), *link("settings/about/page"), *pause(2), *tap("Open-source licen[cs]es"), *pause(3), *shot("licences")]
+
+
 def area_fixes():
     """Pair with TV, Create watchlist, Download and Watch together once more, and the bar's title in Settings."""
     lift = ['- swipe:\n    start: "50%,75%"\n    end: "50%,48%"\n    duration: 1200']
