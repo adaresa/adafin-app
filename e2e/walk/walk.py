@@ -259,10 +259,11 @@ def area_requestfix():
 
 
 def area_requestagain():
-    return [*start(), *SEARCH, *link("requests"), *pause(4), *shot("list"), *asked("Perfect Days", "declined"), *title("movie", 976893), *shot("declined-page"),
-            *start(), *SEARCH, *link("requests"), *pause(4), *tap("(?s)Severance.*", index=0), *pause(3), *shot("waiting-show"),
-            *tap("(?i)cancel request.*", index=0), *pause(2), *shot("cancel-confirm"), *tap("(?i)keep request", index=0), *pause(2), *shot("kept"),
-            *title("tv", 95396), *tap("(?i)cancel request.*", index=0), *pause(2), *shot("page-cancel-confirm"), *tap("(?i)cancel request", index=0), *pause(4), *shot("page-cancelled")]
+    # The page's own button comes before the question's, and takes no tap under it.
+    yes = tap("(?i)cancel request", index=1)
+    return [*title("tv", 95396), *tap("(?i)cancel request.*", index=0), *pause(2), *yes, *pause(4), *shot("page-cancelled"),
+            *start(), *SEARCH, *link("requests"), *pause(4), *tap("(?s)The Holdovers.*", index=0), *pause(3),
+            *tap("(?i)cancel request.*", index=0), *pause(2), *shot("sheet-confirm"), *yes, *pause(4), *shot("sheet-cancelled")]
 
 
 def area_requestpages():

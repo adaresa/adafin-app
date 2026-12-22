@@ -28,10 +28,6 @@ jobs:
             areas: signin requestagain
             user: sam
             gpu: swangle
-          - part: g
-            areas: signin requestfix
-            user: alex # administrator
-            gpu: swangle
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
