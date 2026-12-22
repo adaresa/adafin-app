@@ -87,7 +87,7 @@ describe("native-tests.yml", () => {
   });
 });
 
-describe.each(["native-tests.yml", "eas-update.yml"])(
+describe.each(["native-tests.yml", "eas-update.yml", "eas-build.yml"])(
   "%s checkouts",
   (name) => {
     // Every job installs and builds the pull request's own code after its
