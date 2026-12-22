@@ -801,6 +801,8 @@ export default function DirectPlayerPage() {
               ) : (
                 <Controls
                   {...sharedControls}
+                  // The engine reports neither until its first frame.
+                  isBuffering={isBuffering || !hasPlaybackStarted}
                   startPictureInPicture={startPictureInPicture}
                   isZoomedToFill={isZoomedToFill}
                   onZoomToggle={handleZoomToggle}

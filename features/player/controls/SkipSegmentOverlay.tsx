@@ -7,10 +7,12 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { layout } from "@/design/space";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
+import { PLAYER_CHROME } from "./constants";
 import NextEpisodeCountDownButton from "./NextEpisodeCountDownButton";
 import SkipButton from "./SkipButton";
 
@@ -94,20 +96,35 @@ export const SkipSegmentOverlay: FC<Props> = ({
     });
   }, [visible, opacity]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  // No slide animation: it would sweep through an overlap while controls toggle.
-  const bottom =
+  const place =
     controlsHeight > 0
       ? controlsHeight + CONTROLS_GAP
       : insets.bottom + HIDDEN_BOTTOM;
   const right = insets.right + layout.screenMargin;
+  const bottom = useSharedValue(place);
+  const overControls = controlsHeight > 0;
+
+  // Out of the controls' way before they come, and down only once they are gone.
+  useEffect(() => {
+    bottom.value = overControls
+      ? place
+      : withDelay(
+          PLAYER_CHROME.FADE_MS,
+          withTiming(place, {
+            duration: ANIM_DURATION,
+            easing: Easing.out(Easing.quad),
+          }),
+        );
+  }, [overControls, place, bottom]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    bottom: bottom.value,
+  }));
 
   return (
     <Animated.View
-      style={[styles.container, { right, bottom }, animatedStyle]}
+      style={[styles.container, { right }, animatedStyle]}
       pointerEvents={visible ? "box-none" : "none"}
     >
       <SkipButton

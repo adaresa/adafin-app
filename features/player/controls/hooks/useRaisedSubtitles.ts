@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { PLAYER_CHROME } from "../constants";
 import { usePlayerContext } from "../contexts/PlayerContext";
 
 /** The engine's own place for subtitles: the foot of the picture, less the margin from Settings. */
@@ -19,8 +20,16 @@ export const useRaisedSubtitles = (covered: number): void => {
 
   useEffect(() => {
     if (!tracksReady) return;
-    const view = playerRef.current;
-    void view?.setSubtitlePosition?.(position);
+    const move = () => {
+      void playerRef.current?.setSubtitlePosition?.(position);
+    };
+    // Up at once, down only when the controls have faded.
+    if (position < RESTING_POSITION) {
+      move();
+      return;
+    }
+    const down = setTimeout(move, PLAYER_CHROME.FADE_MS);
+    return () => clearTimeout(down);
   }, [playerRef, tracksReady, position]);
 
   // Picture in picture takes the controls away and plays on.

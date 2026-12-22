@@ -120,25 +120,38 @@ def scrub(name):
     shot(f"{name}-let-go")
 
 
+def back(label):
+    """Back only while a panel is open: one too many leaves the player."""
+    if find(label):
+        sh("input keyevent 4")
+        time.sleep(1)
+
+
+def held(command, wait, name):
+    """A finger still down while the screenshot is taken: motionevents end with their shell."""
+    finger = subprocess.Popen(["adb", "shell", command])
+    time.sleep(wait)
+    shot(name)
+    finger.wait()
+
+
 def panels(prefix, episode=False):
     tap("Audio & subtitles")
     shot(f"{prefix}-tracks")
-    sh("input keyevent 4")
-    time.sleep(1)
+    back("Close")
     tap("More")
     shot(f"{prefix}-more")
     tap("Quality")
     shot(f"{prefix}-quality")
-    sh("input keyevent 4; sleep 1; input keyevent 4")
-    time.sleep(1)
+    back("Go back")
+    back("Close")
     if episode:
         tap("Episodes", 4)
         shot(f"{prefix}-episodes")
     else:
         tap("Open chapters.*")
         shot(f"{prefix}-chapters")
-    sh("input keyevent 4")
-    time.sleep(1)
+    back("Close")
 
 
 def film(prefix, landscape):
@@ -170,19 +183,15 @@ def gestures():
     sh("input keyevent 25")
     shot("volume-key-clean")
     time.sleep(2)
-    sh(f"input motionevent DOWN {w // 5} {h * 6 // 10}; input motionevent MOVE {w // 5} {h * 5 // 10}; input motionevent MOVE {w // 5} {h * 4 // 10}")
-    time.sleep(0.3)
-    shot("brightness-drag")
-    sh(f"input motionevent UP {w // 5} {h * 4 // 10}")
+    held(f"input swipe {w // 5} {h * 7 // 10} {w // 5} {h * 3 // 10} 4000", 2.5, "brightness-drag")
+    time.sleep(1)
+    held(f"input swipe {w * 4 // 5} {h * 7 // 10} {w * 4 // 5} {h * 3 // 10} 4000", 2.5, "volume-drag")
     time.sleep(2)
     subprocess.Popen(["adb", "shell", f"sleep 0.9; input swipe {w * 4 // 10} {h // 2} {w * 7 // 10} {h // 2} 200"])
     time.sleep(1.4)
     shot("swipe-skip")
     time.sleep(2)
-    sh(f"input motionevent DOWN {w * 7 // 10} {h // 2}")
-    time.sleep(1.5)
-    shot("hold-speed")
-    sh(f"input motionevent UP {w * 7 // 10} {h // 2}")
+    held(f"input swipe {w * 7 // 10} {h // 2} {w * 7 // 10} {h // 2} 4000", 2.5, "hold-speed")
 
 
 def buffering():
@@ -205,7 +214,6 @@ def episode():
         turn(landscape)
         play(EPISODE, 5, "2", 12)
         shot(f"{prefix}-white-skip-intro")
-        tap_at(0.2, 0.42)
         pause_with_controls()
         shot(f"{prefix}-white-controls")
         panels(prefix, True)

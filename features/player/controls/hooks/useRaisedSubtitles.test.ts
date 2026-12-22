@@ -1,4 +1,5 @@
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
+import { PLAYER_CHROME } from "../constants";
 import { useRaisedSubtitles } from "./useRaisedSubtitles";
 
 const mockSetPosition = jest.fn();
@@ -10,6 +11,9 @@ const mockContext = {
   tracksReady: true,
 };
 
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 const last = () => mockSetPosition.mock.calls.at(-1)?.[0];
 
 test("lifts the subtitles over the controls and lets them down again", async () => {
@@ -20,6 +24,11 @@ test("lifts the subtitles over the controls and lets them down again", async () 
   expect(last()).toBe(70);
 
   await rerender(0);
+  // Not through controls that are still fading.
+  expect(last()).toBe(70);
+  await act(async () => {
+    jest.advanceTimersByTime(PLAYER_CHROME.FADE_MS);
+  });
   expect(last()).toBe(100);
 
   await rerender(0.3);

@@ -623,6 +623,9 @@ export const Controls: FC<Props> = ({
     return list;
   }, [item.Type, nextItem, openEpisodes, handleNextEpisodeManual, t]);
 
+  // Until the first tick both times are 0, whatever the video resumes at.
+  const clockStarted = currentTime > 0 || remainingTime > 0;
+
   const waiting = useSlowWait(isBuffering);
   // Not reachable while away: a faded control is still there for a screen reader.
   const hidden = !controlsShown;
@@ -732,6 +735,7 @@ export const Controls: FC<Props> = ({
           scrubMs={scrubMs}
           currentTime={currentTime}
           remainingTime={remainingTime}
+          clockStarted={clockStarted}
           wide={wide}
           actions={actions}
           max={max}
@@ -754,7 +758,7 @@ export const Controls: FC<Props> = ({
       </Animated.View>
       {/* Outside the controls: tappable without summoning them. */}
       <SkipSegmentOverlay
-        showSkipButton={showSkipSegmentButton && !isSliding}
+        showSkipButton={showSkipSegmentButton && clockStarted && !isSliding}
         skipButtonText={skipSegmentButtonText}
         showSkipCreditButton={showSkipOutroButton && !isSliding}
         skipCreditButtonText={skipOutroButtonText}

@@ -35,6 +35,8 @@ interface BottomControlsProps {
   scrubMs: number;
   currentTime: number;
   remainingTime: number;
+  /** False before the first tick, when the times mean nothing yet. */
+  clockStarted: boolean;
   wide: boolean;
   actions: PlayerAction[];
 
@@ -74,6 +76,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
   scrubMs,
   currentTime,
   remainingTime,
+  clockStarted,
   wide,
   actions,
   max,
@@ -115,12 +118,15 @@ export const BottomControls: FC<BottomControlsProps> = ({
     handleSliderStart();
   }, [tick, handleSliderStart]);
 
+  // Kept in the layout, so nothing moves when they appear.
+  const timeStyle = [styles.time, !clockStarted && styles.unknown];
+
   const elapsed = (
     <TideText
       variant='secondary'
       tabular
       maxFontSizeMultiplier={1.3}
-      style={styles.time}
+      style={timeStyle}
     >
       {formatChapterTime(shownMs)}
     </TideText>
@@ -132,7 +138,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
       variant='secondary'
       tabular
       maxFontSizeMultiplier={1.3}
-      style={styles.time}
+      style={timeStyle}
     >
       -{formatChapterTime(leftMs)}
     </TideText>
@@ -214,7 +220,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
           </>
         ) : null}
         <View style={styles.spacer} pointerEvents='none' />
-        {seekable ? (
+        {seekable && clockStarted ? (
           <TideText
             variant='caption'
             color='textBody'
@@ -276,6 +282,7 @@ const styles = StyleSheet.create({
     marginTop: -8,
   },
   time: { fontWeight: "500" },
+  unknown: { opacity: 0 },
   actions: { marginTop: 2 },
   // Low screens: the targets keep their height and share the empty part of it.
   infoWide: { marginBottom: -12 },

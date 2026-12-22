@@ -313,3 +313,8 @@ test("a screen reader moves through the video in steps", async () => {
   });
   expect(on.seek).toHaveBeenCalledWith(10_000);
 });
+
+test("no end time before the player knows where it is", async () => {
+  await open();
+  expect(screen.queryByText(/ends_at/)).toBeNull();
+});
