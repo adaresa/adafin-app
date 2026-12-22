@@ -17,7 +17,11 @@
     "password_placeholder": "Password",
     "login_button": "Log in",
     "quick_connect": "Quick Connect",
-    "login_with_browser": "Log in with SSO / Passkey",
+    "more_ways": "More ways to log in",
+    "login_with_browser": "Log in with your browser",
+    "login_with_browser_hint": "For single sign-on (SSO) and passkeys",
+    "login_with_code": "Log in with a code",
+    "login_with_code_hint": "Approve it on a device that is already logged in",
     "browser_not_finished": "Not signed in yet? Continue in the browser",
     "quick_connect_instructions": "Enter this code on a signed-in device. You'll be logged in automatically.",
     "tap_code_to_copy": "Tap the code to copy it",
@@ -40,7 +44,8 @@
     "too_old_server_description": "Please update Jellyfin to the latest version"
   },
   "server": {
-    "enter_url_to_jellyfin_server": "Enter the URL to your Jellyfin server",
+    "enter_url_to_jellyfin_server": "Enter the address of your Jellyfin server",
+    "more_ways": "More ways to connect",
     "server_url_placeholder": "http(s)://your-server.com",
     "connect_button": "Connect",
     "previous_servers": "Previous servers",
@@ -126,18 +131,10 @@
     },
     "intro": {
       "welcome": "Welcome to Adafin",
-      "a_free_and_open_source_client_for_jellyfin": "A free and open-source client for Jellyfin.",
-      "features_title": "Features",
-      "features_description": "Adafin has a bunch of features and works with other software. You'll find them in the settings menu:",
-      "seerr_feature_description": "Connect to your Seerr instance and request movies directly in the app.",
-      "downloads_feature_title": "Downloads",
-      "downloads_feature_description": "Save movies and episodes from your server to watch offline.",
-      "chromecast_feature_description": "Cast movies and series to your Chromecast devices.",
-      "centralised_settings_plugin_title": "Centralised Settings plugin",
-      "centralised_settings_plugin_description": "Configure settings centrally on your Jellyfin server. Every user's client settings sync automatically.",
-      "done_button": "Done",
-      "go_to_settings_button": "Go to Settings",
-      "read_more": "Read more"
+      "watch": "Watch your movies and shows",
+      "read": "Read your manhwa",
+      "download": "Download them for when you're offline",
+      "done_button": "Get started"
     },
     "settings": {
       "settings_title": "Settings",
