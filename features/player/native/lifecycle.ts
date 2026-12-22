@@ -359,6 +359,7 @@ const restoreAppOrientation = async (core: NativePlayerCore) => {
   // for the player to be gone, however often the app is suspended meanwhile.
   // Any other player fades out over a page that is already turning upright.
   while (
+    core.sessionRef.current === null &&
     core.landscapeOnlyRef.current &&
     isNativePlayerPresented() &&
     Platform.OS === "ios"

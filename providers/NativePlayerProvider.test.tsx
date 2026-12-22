@@ -686,6 +686,27 @@ describe("the app's orientation after the player", () => {
     expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
   });
 
+  test("stops looking once the next video has opened", async () => {
+    await mount();
+    await open("item-1");
+    await startClosing();
+    finishClosing();
+    await open("item-2");
+    expect(mockNative.presented).toHaveLength(2);
+
+    // The wait already running ends on its own deadline.
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    await waitForClosedPlayer();
+    const looks = jest.spyOn(
+      jest.requireMock("@/modules/mpv-player"),
+      "isNativePlayerPresented",
+    );
+    await waitForClosedPlayer();
+
+    expect(looks).not.toHaveBeenCalled();
+    expect(mockOrientation.restoreOrientation).not.toHaveBeenCalled();
+  });
+
   test("does not wait for a server that never answers the stop report", async () => {
     await mount();
     await open("item-1");
