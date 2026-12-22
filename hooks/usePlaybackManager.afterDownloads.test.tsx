@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { usePlaybackManager } from "./usePlaybackManager";
 
@@ -51,8 +51,11 @@ jest.mock("jotai", () => ({
         : null,
 }));
 
-/** What follows a downloaded episode 2. */
-const nextId = async (streamsAfterDownloads: boolean) => {
+/** Expects what follows a downloaded episode 2: an episode's id, or none. */
+const expectNext = async (
+  streamsAfterDownloads: boolean,
+  expected: string | undefined,
+) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -69,14 +72,17 @@ const nextId = async (streamsAfterDownloads: boolean) => {
       ),
     },
   );
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
-  const id = result.current.nextItem?.Id;
+  // Time for a wrong one to turn up.
+  if (!expected) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  }
+  // The right one takes two queries, longer than any fixed wait on a busy machine.
+  await waitFor(() => expect(result.current.nextItem?.Id).toBe(expected));
   // Unmounted first, or the cache's five-minute timer keeps Jest alive.
   await unmount();
   client.clear();
-  return id;
 };
 
 beforeEach(() => {
@@ -90,23 +96,23 @@ beforeEach(() => {
 
 describe("the episode after the last downloaded one", () => {
   it("is the server's next one when it may stream", async () => {
-    expect(await nextId(true)).toBe("episode-3");
+    await expectNext(true, "episode-3");
   });
 
   it("is none where streaming is not wanted, and asks the server nothing", async () => {
-    expect(await nextId(false)).toBeUndefined();
+    await expectNext(false, undefined);
     expect(mockGetEpisodes).not.toHaveBeenCalled();
   });
 
   it("is none while the server can't be reached", async () => {
     mockServerConnected = false;
-    expect(await nextId(true)).toBeUndefined();
+    await expectNext(true, undefined);
     expect(mockGetEpisodes).not.toHaveBeenCalled();
   });
 
   it("stays the downloaded one when there is one", async () => {
     mockDownloaded = [2, 5];
-    expect(await nextId(true)).toBe("episode-5");
+    await expectNext(true, "episode-5");
     expect(mockGetEpisodes).not.toHaveBeenCalled();
   });
 
@@ -114,6 +120,6 @@ describe("the episode after the last downloaded one", () => {
     mockGetEpisodes.mockResolvedValue({
       data: { Items: [episode(1), episode(2)] },
     });
-    expect(await nextId(true)).toBeUndefined();
+    await expectNext(true, undefined);
   });
 });
