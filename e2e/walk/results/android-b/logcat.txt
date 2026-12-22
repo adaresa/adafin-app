@@ -1,0 +1,5 @@
+--------- beginning of main
+12-22 09:54:55.621  6181  6212 I ReactNativeJS: Running "main"
+12-22 09:54:56.100  6181  6212 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 09:55:29.677  6519  6552 I ReactNativeJS: Running "main"
+12-22 09:55:30.186  6519  6552 I ReactNativeJS: Successfully unregistered background fetch sessions task
