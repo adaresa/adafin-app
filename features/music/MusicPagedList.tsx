@@ -52,7 +52,11 @@ export function MusicPagedList({
         key={columns}
         data={items}
         numColumns={columns}
-        contentContainerStyle={{ paddingBottom }}
+        // Rows bring their own space; a grid's covers would touch the tabs.
+        contentContainerStyle={{
+          paddingTop: columns > 1 ? 10 : 0,
+          paddingBottom,
+        }}
         refreshControl={refreshControl}
         ListHeaderComponent={header}
         renderItem={({ item, index }) => renderItem(item, index)}

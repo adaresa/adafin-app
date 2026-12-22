@@ -81,25 +81,27 @@ export function MusicArtistHero({
         ) : (
           <MusicArtwork size={FALLBACK_SIZE} kind='artist' />
         )}
-        <View style={styles.text} onLayout={onTitleLayout}>
+        <TideText
+          variant='largeTitle'
+          accessibilityRole='header'
+          onLayout={onTitleLayout}
+          style={[styles.text, uri ? undefined : styles.centered]}
+        >
+          {name}
+        </TideText>
+        {meta ? (
           <TideText
-            variant='largeTitle'
-            accessibilityRole='header'
-            style={uri ? undefined : styles.centered}
+            variant='secondary'
+            color='text2'
+            tabular
+            style={[
+              styles.text,
+              uri ? styles.meta : [styles.centered, styles.plainMeta],
+            ]}
           >
-            {name}
+            {meta}
           </TideText>
-          {meta ? (
-            <TideText
-              variant='secondary'
-              color='text2'
-              tabular
-              style={[styles.meta, uri ? undefined : styles.centered]}
-            >
-              {meta}
-            </TideText>
-          ) : null}
-        </View>
+        ) : null}
       </View>
       <View style={styles.actions}>{actions}</View>
     </View>
@@ -111,6 +113,8 @@ const styles = StyleSheet.create({
   plain: { alignItems: "center", gap: 18 },
   text: { paddingHorizontal: layout.screenMargin },
   meta: { marginTop: 6 },
+  // Against the gap that sets the picture apart.
+  plainMeta: { marginTop: -12 },
   centered: { textAlign: "center" },
   actions: { marginTop: 18 },
 });

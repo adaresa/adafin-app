@@ -62,7 +62,7 @@ function HeaderBackground({ y, titleTop, barHeight }: HeaderScroll) {
   );
 }
 
-/** The page's name, once the title on the page is under the bar. */
+/** The page's name, as the title on the page goes under the bar. */
 function HeaderTitle({
   title,
   y,
@@ -70,11 +70,11 @@ function HeaderTitle({
   barHeight,
 }: HeaderScroll & { title: string }) {
   const style = useAnimatedStyle(() => {
-    const start = titleBottom.value - barHeight.value;
+    const end = titleBottom.value - barHeight.value;
     return {
       opacity: interpolate(
         y.value,
-        [start, start + FADE_DISTANCE],
+        [end - FADE_DISTANCE, end],
         [0, 1],
         Extrapolation.CLAMP,
       ),
