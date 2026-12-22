@@ -2,14 +2,14 @@ import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { PressableScale } from "@/design/components/PressableScale";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
-import { radii } from "@/design/space";
+import { radii, sizes } from "@/design/space";
 import type { AccountSecurityType } from "@/utils/secureCredentials";
 import { PinInput } from "./inputs/PinInput";
 import { KeyboardSheet } from "./KeyboardSheet";
@@ -104,62 +104,63 @@ export const SaveAccountModal: React.FC<SaveAccountModalProps> = ({
     onClose();
   };
 
-  const canSave = selectedType !== "pin" || pinCode.length === 4;
+  const settingPin = selectedType === "pin";
+  const canSave = !settingPin || pinCode.length === 4;
 
   return (
     <KeyboardSheet
       sheetRef={bottomSheetModalRef}
-      title={t("save_account.title")}
-      subtitle={t("save_account.how_to_switch", { username })}
+      title={t(settingPin ? "pin.choose_pin" : "save_account.title")}
+      subtitle={t(
+        settingPin ? "pin.choose_pin_for" : "save_account.how_to_switch",
+        { username },
+      )}
       onClose={handleCancel}
       onChange={handleSheetChanges}
     >
       <DismissKeyboardArea>
-        <View accessibilityRole='radiogroup' style={styles.options}>
-          {SECURITY_OPTIONS.map((option) => {
-            const selected = selectedType === option.type;
-            return (
-              <PressableScale
-                key={option.type}
-                onPress={() => handleOptionSelect(option.type)}
-                highlight={tide.surface2}
-                style={[styles.option, selected && styles.selected]}
-                accessibilityRole='radio'
-                accessibilityState={{ checked: selected }}
-              >
-                <TideIcon
-                  name={option.icon}
-                  size={22}
-                  color={selected ? tide.accentText : tide.text2}
-                />
-                <View style={styles.optionText}>
-                  <TideText variant='rowTitle'>{t(option.titleKey)}</TideText>
-                  <TideText variant='secondary' color='text2'>
-                    {t(option.descriptionKey)}
-                  </TideText>
-                </View>
-                {selected ? (
-                  <TideIcon name='check' size={18} color={tide.accentText} />
-                ) : null}
-              </PressableScale>
-            );
-          })}
-        </View>
-
-        {selectedType === "pin" ? (
-          <View style={styles.pin}>
-            <TideText variant='secondary' color='text2' style={styles.pinLabel}>
-              {t("pin.setup_pin")}
-            </TideText>
-            <PinInput
-              value={pinCode}
-              onChangeText={setPinCode}
-              length={4}
-              autoFocus
-              accessibilityLabel={t("pin.setup_pin")}
-            />
+        {/* One step at a time: with the choices above it, the PIN and Save
+            would not fit over a small phone's keyboard. */}
+        {settingPin ? (
+          <PinInput
+            value={pinCode}
+            onChangeText={setPinCode}
+            length={4}
+            autoFocus
+            accessibilityLabel={t("pin.choose_pin")}
+          />
+        ) : (
+          <View accessibilityRole='radiogroup' style={styles.options}>
+            {SECURITY_OPTIONS.map((option) => {
+              const selected = selectedType === option.type;
+              return (
+                <PressableScale
+                  key={option.type}
+                  onPress={() => handleOptionSelect(option.type)}
+                  highlight={tide.surface2}
+                  style={[styles.option, selected && styles.selected]}
+                  accessibilityRole='radio'
+                  accessibilityState={{ checked: selected }}
+                >
+                  <TideIcon
+                    name={option.icon}
+                    size={22}
+                    color={selected ? tide.accentText : tide.text2}
+                  />
+                  <View style={styles.optionText}>
+                    <TideText variant='rowTitle'>{t(option.titleKey)}</TideText>
+                    <TideText variant='secondary' color='text2'>
+                      {t(option.descriptionKey)}
+                    </TideText>
+                  </View>
+                  {selected ? (
+                    <TideIcon name='check' size={18} color={tide.accentText} />
+                  ) : null}
+                </PressableScale>
+              );
+            })}
           </View>
-        ) : null}
+        )}
 
         <Button
           label={t("save_account.save_button")}
@@ -167,6 +168,17 @@ export const SaveAccountModal: React.FC<SaveAccountModalProps> = ({
           disabled={!canSave}
           style={styles.action}
         />
+        {settingPin ? (
+          <Pressable
+            onPress={() => handleOptionSelect("none")}
+            style={styles.other}
+            accessibilityRole='button'
+          >
+            <TideText variant='rowTitle' color='accentText'>
+              {t("save_account.other_protection")}
+            </TideText>
+          </Pressable>
+        ) : null}
       </DismissKeyboardArea>
     </KeyboardSheet>
   );
@@ -188,7 +200,12 @@ const styles = StyleSheet.create({
   },
   selected: { borderColor: tide.accentText },
   optionText: { flex: 1, gap: 2 },
-  pin: { marginTop: 20 },
-  pinLabel: { textAlign: "center", marginBottom: 12 },
   action: { marginTop: 20 },
+  other: {
+    alignSelf: "center",
+    justifyContent: "center",
+    minHeight: sizes.minTarget,
+    paddingHorizontal: 16,
+    marginTop: 4,
+  },
 });

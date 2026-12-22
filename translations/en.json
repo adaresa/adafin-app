@@ -85,6 +85,7 @@
     "pin_code_desc": "Ask for a 4-digit PIN",
     "password": "Re-enter password",
     "password_desc": "Ask for your password every time",
+    "other_protection": "Choose another way",
     "save_button": "Save"
   },
   "pin": {
@@ -93,6 +94,8 @@
     "enter_4_digits": "Enter 4 digits",
     "invalid_pin": "That PIN isn't right",
     "setup_pin": "Set up PIN",
+    "choose_pin": "Choose a PIN",
+    "choose_pin_for": "You'll be asked for it to log in as {{username}}.",
     "confirm_pin": "Confirm PIN",
     "pins_dont_match": "PINs don't match",
     "forgot_pin": "Forgot PIN?",
