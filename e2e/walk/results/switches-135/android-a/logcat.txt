@@ -1,0 +1,7 @@
+--------- beginning of main
+12-22 06:25:43.102  6590  6625 I ReactNativeJS: Running "main"
+12-22 06:25:44.415  6590  6625 I ReactNativeJS: Background fetch sessions task already registered
+12-22 06:26:05.100  6590  6625 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 06:26:16.891  6889  6922 I ReactNativeJS: Running "main"
+12-22 06:26:17.240  6889  6922 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 06:26:18.701  6889  6922 I ReactNativeJS: Background fetch sessions task already registered
