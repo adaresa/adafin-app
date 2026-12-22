@@ -1,5 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import {
@@ -20,17 +27,26 @@ import type {
   MediaKind,
 } from "@/utils/media/cardModel";
 
-// A scrim under the status bar and back button, clear, then bg under the title.
-const FADE = {
-  colors: [
-    withAlpha(tide.bg, 0.4),
-    withAlpha(tide.bg, 0),
-    withAlpha(tide.bg, 0.8),
-    withAlpha(tide.bg, 0.96),
-    tide.bg,
-  ],
-  locations: [0, 0.26, 0.58, 0.8, 1],
-} as const;
+/** Down to Android's back arrow, which has no disc of its own as iPhone's has. */
+const SCRIM_BELOW_STATUS_BAR = Platform.OS === "android" ? 36 : 0;
+/** Where the picture has faded far enough for a solid bar to meet it unseen. */
+const PICTURE_END = 0.78;
+
+// A soft scrim behind the clock and the back button: 3:1 for them over a white
+// picture. Then the picture, then bg under the title.
+const FADE_COLORS = [
+  withAlpha(tide.bg, 0.62),
+  withAlpha(tide.bg, 0.5),
+  withAlpha(tide.bg, 0.08),
+  withAlpha(tide.bg, 0.8),
+  withAlpha(tide.bg, 0.96),
+  tide.bg,
+] as const;
+
+const fadeLocations = (statusBar: number, height: number) => {
+  const held = Math.min((statusBar + SCRIM_BELOW_STATUS_BAR) / height, 0.3);
+  return [0, held, held + 0.17, 0.62, 0.8, 1] as const;
+};
 
 /** The blurred cover is darkened a little so the title reads on any art. */
 const BLUR_DIM = "rgba(7, 6, 10, 0.25)";
@@ -44,6 +60,8 @@ export interface DetailHeroProps {
   /** The kind marker's words: "Show", "Movie · 2024", "S2 · E4". */
   eyebrow: string;
   title: string;
+  /** From the end of the picture to the end of the title, for the header to take over from. */
+  onTitleLayout?: (event: LayoutChangeEvent) => void;
   /** One meta line, joined with " · ". */
   meta: readonly string[];
   /** The poster opens something (an episode's series). */
@@ -58,6 +76,7 @@ export function DetailHero({
   kind,
   eyebrow,
   title,
+  onTitleLayout,
   meta,
   onPosterPress,
   posterAccessibilityLabel,
@@ -100,12 +119,18 @@ export function DetailHero({
           />
         ) : null}
         <LinearGradient
-          colors={FADE.colors}
-          locations={FADE.locations}
+          colors={FADE_COLORS}
+          locations={fadeLocations(insets.top, height)}
           style={StyleSheet.absoluteFill}
         />
       </View>
 
+      <View
+        collapsable={false}
+        pointerEvents='none'
+        onLayout={onTitleLayout}
+        style={[styles.handover, { top: Math.round(height * PICTURE_END) }]}
+      />
       <View style={styles.identity}>
         <Pressable
           style={styles.poster}
@@ -150,6 +175,7 @@ export function DetailHero({
 
 const styles = StyleSheet.create({
   hero: { width: "100%", overflow: "hidden", backgroundColor: tide.bg },
+  handover: { position: "absolute", left: 0, right: 0, bottom: 0 },
   identity: {
     flexDirection: "row",
     alignItems: "flex-end",

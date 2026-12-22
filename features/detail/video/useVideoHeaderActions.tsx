@@ -13,6 +13,7 @@ const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 interface Options {
   /** What a group would queue from this page. */
   items?: BaseItemDto[];
+  /** The page's name, for the bar and for a group. */
   title?: string | null;
   cast: boolean;
   syncPlay: boolean;
@@ -22,6 +23,7 @@ interface Options {
  * A video page's header buttons, each only while there is something behind it:
  * Cast with a Chromecast on the network, SyncPlay inside a group (the More menu
  * starts one). With neither there is no group at all, or iOS draws an empty pill.
+ * Returns the handlers of `useDetailHeader`.
  */
 export function useVideoHeaderActions({
   items,
@@ -42,5 +44,5 @@ export function useVideoHeaderActions({
     ),
     [showCast, showSyncPlay, items, title],
   );
-  useDetailHeader(showCast || showSyncPlay ? headerRight : null);
+  return useDetailHeader(title, showCast || showSyncPlay ? headerRight : null);
 }

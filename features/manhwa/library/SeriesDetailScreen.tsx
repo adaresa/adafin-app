@@ -33,6 +33,7 @@ import {
 } from "@/features/detail/DetailActions";
 import { DetailHero } from "@/features/detail/DetailHero";
 import { DetailOverview } from "@/features/detail/DetailOverview";
+import { DetailPage } from "@/features/detail/DetailPage";
 import { DetailPrimary } from "@/features/detail/DetailPrimary";
 import { ChapterRow } from "@/features/detail/manhwa/ChapterRow";
 import {
@@ -153,7 +154,6 @@ export const SeriesDetailScreen: React.FC = () => {
   // The device's newest read wins over a library that has not caught up.
   const newestPlace = useNewestPlace({ server, userId });
   const places = useKnownPlaces({ server, userId });
-  useDetailHeader();
 
   const offlineList = useMemo(
     () => (offline && seriesId ? offlineChapters(records, seriesId) : []),
@@ -182,6 +182,7 @@ export const SeriesDetailScreen: React.FC = () => {
       places,
     ],
   );
+  const { onScroll, onTitleLayout } = useDetailHeader(series?.title);
   const chapterList = offline ? offlineList : chapters.data;
 
   const visibleChapters = useMemo(
@@ -412,6 +413,7 @@ export const SeriesDetailScreen: React.FC = () => {
         kind='manhwa'
         eyebrow={card.mediaLabel}
         title={series.title}
+        onTitleLayout={onTitleLayout}
         meta={manhwaMeta(t, series)}
       />
       <DetailPrimary
@@ -516,43 +518,47 @@ export const SeriesDetailScreen: React.FC = () => {
   );
 
   return (
-    <FlatList
-      data={visibleChapters}
-      keyExtractor={(chapter) => chapter.id}
-      contentInsetAdjustmentBehavior='never'
-      keyboardDismissMode='on-drag'
-      keyboardShouldPersistTaps='handled'
-      ListHeaderComponent={listHeader}
-      ListEmptyComponent={listEmpty}
-      ItemSeparatorComponent={UnitSeparator}
-      // A chapter list runs to hundreds of rows, each with artwork.
-      initialNumToRender={12}
-      windowSize={7}
-      contentContainerStyle={{
-        paddingBottom: insets.bottom + 100,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-      refreshControl={
-        <PullRefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor={tide.text}
-          progressViewOffset={insets.top}
-        />
-      }
-      renderItem={({ item }) => (
-        <ChapterRow
-          chapter={item}
-          series={series}
-          seriesRef={seriesRef}
-          cardOptions={cardOptions}
-          onOpen={open}
-          onMenu={actions.chapterMenu}
-          onLongPress={longPressMenu}
-        />
-      )}
-    />
+    <DetailPage>
+      <FlatList
+        data={visibleChapters}
+        keyExtractor={(chapter) => chapter.id}
+        contentInsetAdjustmentBehavior='never'
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        keyboardDismissMode='on-drag'
+        keyboardShouldPersistTaps='handled'
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ItemSeparatorComponent={UnitSeparator}
+        // A chapter list runs to hundreds of rows, each with artwork.
+        initialNumToRender={12}
+        windowSize={7}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + 100,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
+        refreshControl={
+          <PullRefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={tide.text}
+            progressViewOffset={insets.top}
+          />
+        }
+        renderItem={({ item }) => (
+          <ChapterRow
+            chapter={item}
+            series={series}
+            seriesRef={seriesRef}
+            cardOptions={cardOptions}
+            onOpen={open}
+            onMenu={actions.chapterMenu}
+            onLongPress={longPressMenu}
+          />
+        )}
+      />
+    </DetailPage>
   );
 };
 
