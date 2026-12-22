@@ -1,83 +1,76 @@
-import { Ionicons } from "@expo/vector-icons";
-import type React from "react";
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { SheetColors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { aspect, radii } from "@/design/space";
 import type { SeasonWithEpisodes } from "@/features/seerr/types";
 
 type Episode = NonNullable<SeasonWithEpisodes["episodes"]>[number];
 
+const STILL_WIDTH = 124;
+
 /** One episode of a Seerr season: its still, number and name, air date and overview. */
-export const SeerrEpisodeRow: React.FC<{
+export function SeerrEpisodeRow({
+  episode,
+  still,
+  airDate,
+}: {
   episode: Episode;
   still?: string;
   airDate?: string;
-}> = ({ episode, still, airDate }) => {
+}) {
   // The URL that failed rather than a flag: the still moves to Seerr's image cache once the
   // server's public settings are in, and the new URL deserves a try of its own.
   const [failedStill, setFailedStill] = useState<string>();
-
   return (
-    <View style={{ paddingVertical: 12, gap: 8 }}>
-      <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-        <View
-          style={{
-            width: 128,
-            aspectRatio: 16 / 9,
-            borderRadius: 8,
-            overflow: "hidden",
-            backgroundColor: SheetColors.group,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
+    <View style={styles.row}>
+      <View style={styles.head}>
+        <View style={styles.still}>
           {still && still !== failedStill ? (
             <Image
               source={{ uri: still }}
               cachePolicy='memory-disk'
               contentFit='cover'
-              style={{ width: "100%", height: "100%" }}
+              style={StyleSheet.absoluteFill}
               onError={() => setFailedStill(still)}
             />
           ) : (
-            <Ionicons
-              name='image-outline'
-              size={22}
-              color='white'
-              style={{ opacity: 0.4 }}
-            />
+            <TideIcon name='show' size={20} color={tide.text3} />
           )}
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: "600" }} numberOfLines={2}>
+        <View style={styles.text}>
+          <TideText variant='rowTitle' numberOfLines={2}>
             {`${episode.episodeNumber}. ${episode.name}`}
-          </Text>
-          {airDate && (
-            <Text
-              style={{
-                fontSize: 13,
-                marginTop: 2,
-                color: SheetColors.secondaryText,
-              }}
-            >
+          </TideText>
+          {airDate ? (
+            <TideText variant='caption' color='text2'>
               {airDate}
-            </Text>
-          )}
+            </TideText>
+          ) : null}
         </View>
       </View>
-      {!!episode.overview && (
-        <Text
-          style={{
-            fontSize: 13,
-            lineHeight: 18,
-            color: SheetColors.secondaryText,
-          }}
-        >
+      {episode.overview ? (
+        <TideText variant='secondary' color='text2'>
           {episode.overview}
-        </Text>
-      )}
+        </TideText>
+      ) : null}
     </View>
   );
-};
+}
+
+const styles = StyleSheet.create({
+  row: { paddingVertical: 12, gap: 9 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  still: {
+    width: STILL_WIDTH,
+    aspectRatio: aspect.landscape,
+    borderRadius: radii.imageSmall,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tide.surface,
+  },
+  text: { flex: 1, minWidth: 0, gap: 3 },
+});

@@ -61,8 +61,13 @@ jest.mock("@/features/seerr/useSeerrRequestOffer", () => ({
 
 // Everything around what is under test: the page chrome, the season table,
 // the modals. The overview and the ratings stay real — they are the test.
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  useAnimatedRef: () => ({ current: null }),
+  useScrollViewOffset: () => ({ value: 0 }),
+}));
 jest.mock("@/components/ParallaxPage", () => ({
-  ParallaxScrollView: ({ children }: { children: React.ReactNode }) => children,
+  ParallaxScrollContext: jest.requireActual("react").createContext(null),
 }));
 const mockPresentRequestModal = jest.fn();
 jest.mock("@/features/seerr/RequestModal", () => {
@@ -89,15 +94,11 @@ jest.mock("@/features/seerr/Cast", () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock("@/features/detail/SeriesActions", () => ({
-  ItemActions: () => null,
+jest.mock("@/features/seerr/useAwaitTitleAction", () => ({
+  useAwaitTitleAction: () => undefined,
 }));
-jest.mock("@/features/seerr/AwaitTitleButton", () => ({
-  AwaitTitleButton: () => null,
-}));
-jest.mock("@/components/GenreTags", () => ({ GenreTags: () => null }));
-jest.mock("@/components/PlatformDropdown", () => ({
-  PlatformDropdown: () => null,
+jest.mock("@/features/seerr/ReportIssueSheet", () => ({
+  ReportIssueSheet: () => null,
 }));
 // The TV page reaches native modules through the TV focus chain; this spec
 // renders the phone page only.
@@ -180,5 +181,33 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
     };
     await view.rerender(tree());
     expect(mockPresentRequestModal).toHaveBeenCalledTimes(1);
+  });
+
+  // A request could only be taken back from the sheet: the page showed none of it.
+  test("shows where the title stands, and lets the person take their request back", async () => {
+    mockOffer = { ...mockOffer, offersRequest: false };
+    mockSeerrApi.tvDetails.mockResolvedValue({
+      ...DETAILS,
+      mediaInfo: {
+        id: 44,
+        status: 2,
+        requests: [{ id: 9, status: 1, requestedBy: { id: 7 } }],
+      },
+    });
+    await renderPage();
+
+    expect(
+      await screen.findByText("adafin.search.status.requested"),
+    ).toBeTruthy();
+    expect(screen.getByText("adafin.search.cancel_request")).toBeTruthy();
+    // Not one who may answer requests.
+    expect(screen.queryByText("seerr.approve")).toBeNull();
+  });
+
+  test("says so and offers to try again when the title cannot be read", async () => {
+    mockSeerrApi.tvDetails.mockRejectedValue(new Error("offline"));
+    await renderPage();
+
+    expect(await screen.findByText("home.retry")).toBeTruthy();
   });
 });

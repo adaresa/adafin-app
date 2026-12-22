@@ -1139,15 +1139,15 @@
       "stop_hint": "Stops waiting for this title",
       "already_here": "This title is already on the server",
       "too_many": "You're already waiting for as many titles as you can",
-      "failed": "Couldn't change the titles you're waiting for"
+      "failed": "Couldn't change the titles you're waiting for",
+      "action": "Notify me",
+      "action_on": "Notifying you"
     },
     "cancel": "Cancel",
     "whats_wrong": "What's wrong?",
-    "issue_type": "Issue type",
-    "select_an_issue": "Select an issue",
-    "types": "Types",
-    "issue_details": "Please provide a detailed explanation of the issue you encountered.",
-    "submit_button": "Submit",
+    "issue_type": "What is it about?",
+    "issue_details": "Tell us what happened",
+    "submit_button": "Send report",
     "report_issue_button": "Report issue",
     "request_button": "Request",
     "request_more": "Request more",
@@ -1181,7 +1181,7 @@
     "studios": "Studios",
     "network": "Network",
     "currently_streaming_on": "Currently streaming on",
-    "advanced": "Advanced",
+    "advanced": "Advanced options",
     "request_as": "Request as",
     "tags": "Tags",
     "no_tags": "No tags",
@@ -1223,13 +1223,6 @@
     "request_n_seasons": "Request {{count}} seasons",
     "already_requested": "Already requested",
     "specials": "Specials",
-    "season_badge": {
-      "not_requested": "Not requested",
-      "pending": "Pending",
-      "requested": "Requested",
-      "partially_available": "Partially available",
-      "available": "Available"
-    },
     "quota": {
       "season_requests_remaining_one": "{{count}} season request remaining",
       "season_requests_remaining_other": "{{count}} season requests remaining",
@@ -1248,7 +1241,10 @@
       "required_season_requests_one": "You need to have at least {{count}} season request remaining in order to submit a request for this series.",
       "required_season_requests_other": "You need to have at least {{count}} season requests remaining in order to submit a request for this series.",
       "required_season_requests": "You need to have at least {{count}} season requests remaining in order to submit a request for this series."
-    }
+    },
+    "issue_send_failed": "Couldn't send the report. Try again.",
+    "trailer": "Trailer",
+    "person_empty": "No titles to show"
   },
   "awards": {
     "won_oscar": "Won {{count}} Oscar",
@@ -2211,9 +2207,8 @@
         "failed": "Your server couldn't fetch it",
         "blocked": "Your server keeps this title out"
       },
-      "requests_caption": "Newest first. Films and shows appear in your library when they're ready.",
-      "requests_caption_manhwa": "Newest first. Manhwa appear in Read when they're ready.",
-      "requests_caption_all": "Newest first. Films, shows and manhwa appear in your library when they're ready.",
+      "requests_caption": "Each one appears in your library when it's ready.",
+      "requests_caption_manhwa": "Each one appears in Read when it's ready.",
       "requests_failed": "Couldn't load your requests.",
       "requests_seerr_failed": "Couldn't load your film and show requests.",
       "requests_empty_title": "No requests yet",
@@ -2226,7 +2221,9 @@
       "offline_banner": "You're offline. Search finds your downloads.",
       "offline_title": "Search needs a connection",
       "offline_message": "Until you're back online, search finds what you've downloaded.",
-      "offline_no_results": "No downloads match “{{query}}”"
+      "offline_no_results": "No downloads match “{{query}}”",
+      "requests_end": "That's everything you've asked for",
+      "choose_season": "Choose a season to request"
     }
   }
 }

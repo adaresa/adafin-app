@@ -9,16 +9,16 @@ import {
 } from "react-native";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
-import { EmptyState } from "@/design/components/EmptyState";
+import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import { TideText } from "@/design/components/TideText";
-import { layout } from "@/design/space";
+import { aspect, layout, radii } from "@/design/space";
 import { ManhwaRequestRow } from "@/features/manhwa/requests/ManhwaRequestRow";
 import { useManhwaRequestSheet } from "@/features/manhwa/requests/ManhwaRequestSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { RequestKinds } from "./myRequests";
 import { RequestRow } from "./RequestRow";
-import { ResultSeparator } from "./ResultRow";
+import { RESULT_ROW_IMAGE_WIDTH, ResultSeparator } from "./ResultRow";
 import { searchManhwaSeriesHref } from "./routes";
 import { useRequestSheet } from "./useRequestSheet";
 import { useYourRequests } from "./useYourRequests";
@@ -26,11 +26,13 @@ import { useYourRequests } from "./useYourRequests";
 /** iOS's floating tab bar draws over the page; Android's sits below it. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 
+const SKELETON_ROWS = 6;
+
 // The caption and empty text name what the list holds.
 const CAPTION: Record<RequestKinds, string> = {
   seerr: "adafin.search.requests_caption",
   manhwa: "adafin.search.requests_caption_manhwa",
-  both: "adafin.search.requests_caption_all",
+  both: "adafin.search.requests_caption",
 };
 const EMPTY_MESSAGE: Record<RequestKinds, string> = {
   seerr: "adafin.search.requests_empty_message",
@@ -89,10 +91,7 @@ export function RequestsScreen() {
         }
         ItemSeparatorComponent={ResultSeparator}
         contentInsetAdjustmentBehavior='automatic'
-        contentContainerStyle={[
-          styles.content,
-          rows.length === 0 && styles.grow,
-        ]}
+        contentContainerStyle={styles.content}
         refreshControl={
           <PullRefreshControl
             refreshing={refreshing}
@@ -107,63 +106,106 @@ export function RequestsScreen() {
         }}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          rows.length > 0 ? (
-            <View>
-              {requests.seerrFailed ? (
-                // Seerr's part is missing while manhwa's shows: say so here,
-                // since the empty state that would otherwise tell is hidden.
-                <View style={styles.notice} accessibilityLiveRegion='polite'>
-                  <TideText
-                    variant='secondary'
-                    color='text2'
-                    style={styles.noticeText}
-                  >
-                    {t("adafin.search.requests_seerr_failed")}
-                  </TideText>
-                  <Button
-                    variant='secondary'
-                    label={t("adafin.search.retry")}
-                    onPress={() => requests.refetch()}
-                  />
-                </View>
-              ) : null}
-              <TideText variant='caption' color='text3' style={styles.caption}>
+          <View style={styles.header}>
+            <TideText variant='largeTitle' accessibilityRole='header'>
+              {t("adafin.search.your_requests")}
+            </TideText>
+            {rows.length > 0 ? (
+              <TideText
+                variant='bodySmall'
+                color='text2'
+                style={styles.caption}
+              >
                 {t(CAPTION[kinds])}
               </TideText>
-            </View>
-          ) : undefined
+            ) : null}
+            {rows.length > 0 && requests.seerrFailed ? (
+              // Seerr's part is missing while manhwa's shows: say so here,
+              // since the empty state that would otherwise tell is hidden.
+              <View style={styles.notice} accessibilityLiveRegion='polite'>
+                <TideText
+                  variant='secondary'
+                  color='text2'
+                  style={styles.noticeText}
+                >
+                  {t("adafin.search.requests_seerr_failed")}
+                </TideText>
+                <Button
+                  variant='secondary'
+                  label={t("adafin.search.retry")}
+                  onPress={() => requests.refetch()}
+                />
+              </View>
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
           requests.pending ? (
-            <ActivityIndicator style={styles.spinner} color={tide.text2} />
+            <RowsSkeleton />
           ) : requests.failed ? (
-            <EmptyState
-              title={t("adafin.search.requests_failed")}
-              action={{
-                label: t("adafin.search.retry"),
-                onPress: () => requests.refetch(),
-              }}
-            />
+            <View style={styles.empty}>
+              <EmptyState
+                title={t("adafin.search.requests_failed")}
+                action={{
+                  label: t("adafin.search.retry"),
+                  onPress: () => requests.refetch(),
+                }}
+              />
+            </View>
           ) : (
-            <EmptyState
-              title={t("adafin.search.requests_empty_title")}
-              message={t(EMPTY_MESSAGE[kinds])}
-              action={{
-                label: t("adafin.search.find_something"),
-                onPress: () => router.back(),
-              }}
-            />
+            <View style={styles.empty}>
+              <EmptyState
+                title={t("adafin.search.requests_empty_title")}
+                message={t(EMPTY_MESSAGE[kinds])}
+                action={{
+                  label: t("adafin.search.find_something"),
+                  onPress: () => router.back(),
+                }}
+              />
+            </View>
           )
         }
         ListFooterComponent={
           requests.isFetchingNextPage ? (
             <ActivityIndicator style={styles.spinner} color={tide.text2} />
+          ) : rows.length > 0 && !requests.hasNextPage ? (
+            // A short list says it is whole, and where the next one comes from.
+            <View style={styles.end}>
+              <FeedEnd label={t("adafin.search.requests_end")} />
+              <Button
+                variant='secondary'
+                icon='search'
+                label={t("adafin.search.find_something")}
+                onPress={() => router.back()}
+                style={styles.find}
+              />
+            </View>
           ) : undefined
         }
       />
       {sheet}
       {manhwaSheet.sheet}
     </>
+  );
+}
+
+/** The rows to come, in their own places. */
+function RowsSkeleton() {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility='no-hide-descendants'
+    >
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <View key={index} style={styles.skeletonRow}>
+          <View style={styles.skeletonPoster} />
+          <View style={styles.skeletonText}>
+            <View style={[styles.skeletonLine, { width: "62%" }]} />
+            <View style={[styles.skeletonLine, { width: "38%" }]} />
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -175,18 +217,32 @@ const styles = StyleSheet.create({
     backgroundColor: tide.bg,
   },
   content: { paddingTop: 8, paddingBottom: BOTTOM_CLEARANCE },
-  grow: { flexGrow: 1, justifyContent: "center" },
-  caption: {
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 8,
-  },
+  header: { paddingHorizontal: layout.screenMargin, paddingBottom: 14 },
+  caption: { marginTop: 6 },
+  empty: { paddingTop: 72 },
   notice: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 12,
+    paddingTop: 14,
   },
   noticeText: { flex: 1 },
   spinner: { marginVertical: 24 },
+  end: { alignItems: "center", gap: 16 },
+  find: { alignSelf: "center" },
+  skeletonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: layout.screenMargin,
+    paddingVertical: 8,
+  },
+  skeletonPoster: {
+    width: RESULT_ROW_IMAGE_WIDTH,
+    aspectRatio: aspect.poster,
+    borderRadius: radii.imageSmall,
+    backgroundColor: tide.surface,
+  },
+  skeletonText: { flex: 1, gap: 9 },
+  skeletonLine: { height: 11, borderRadius: 6, backgroundColor: tide.surface },
 });

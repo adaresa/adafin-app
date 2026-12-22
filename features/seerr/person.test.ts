@@ -44,7 +44,7 @@ describe("personRoles", () => {
 });
 
 // The line under a person's name, as Seerr writes it (PersonDetails): "Born"
-// and the date, then the place, joined by a bar, each only when Seerr has it.
+// and the date, then the place, joined by a dot, each only when Seerr has it.
 describe("birthLine", () => {
   const t = (key: string) => (key === "seerr.born" ? "Born" : key);
 
@@ -58,7 +58,7 @@ describe("birthLine", () => {
         },
         "en-US",
       ),
-    ).toBe("Born November 11, 1974 | Los Angeles, California, USA");
+    ).toBe("Born November 11, 1974 · Los Angeles, California, USA");
   });
 
   // The phone wrote "Born  | Paris" without a birthday, and "Born  | "

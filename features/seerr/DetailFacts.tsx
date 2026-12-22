@@ -1,9 +1,12 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import uniqBy from "lodash/uniqBy";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type ViewProps } from "react-native";
-import { Text } from "@/components/common/Text";
+import { StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii } from "@/design/space";
 import { countryFlagEmoji } from "@/features/seerr/countryFlag";
 import { ANIME_KEYWORD_ID } from "@/features/seerr/data";
 import { formatSeerrDate, seerrLocaleTag } from "@/features/seerr/dates";
@@ -18,37 +21,23 @@ interface Release {
   type: number;
 }
 
-const Facts: React.FC<
-  { title: string; facts?: string[] | React.ReactNode[] } & ViewProps
-> = ({ title, facts, ...props }) =>
-  facts &&
-  facts?.length > 0 && (
-    <View className='flex flex-row justify-between py-2' {...props}>
-      <Text className='font-bold mr-4'>{title}</Text>
+/** In cinemas, to stream, on disc. */
+const RELEASE_ICON: Record<number, TideIconName | undefined> = {
+  3: "movie",
+  4: "download",
+  5: "album",
+};
 
-      <View className='flex-1 flex-col items-end'>
-        {facts.map((f, idx) =>
-          typeof f === "string" ? (
-            <Text key={idx} className='text-right'>
-              {f}
-            </Text>
-          ) : (
-            f
-          ),
-        )}
-      </View>
-    </View>
-  );
+interface FactRow {
+  title: string;
+  lines: { text: string; icon?: TideIconName }[];
+}
 
-const Fact: React.FC<{ title: string; fact?: string | null } & ViewProps> = ({
-  title,
-  fact,
-  ...props
-}) => fact && <Facts title={title} facts={[fact]} {...props} />;
+const line = (text: string | undefined | null | false) =>
+  text ? [{ text }] : [];
 
-const DetailFacts: React.FC<
-  { details?: MovieDetails | TvDetails } & ViewProps
-> = ({ details, className, ...props }) => {
+/** What else is known about a title. */
+const DetailFacts = ({ details }: { details?: MovieDetails | TvDetails }) => {
   const { seerrRegion: region, seerrLocale: locale } = useSeerr();
   const { t } = useTranslation();
   const tag = seerrLocaleTag(locale, region);
@@ -121,84 +110,113 @@ const DetailFacts: React.FC<
     [details],
   );
 
+  if (!details) return null;
+  const named = (
+    list: readonly { name?: string }[] | undefined,
+  ): FactRow["lines"] =>
+    uniqBy(list ?? [], "name").flatMap((entry) => line(entry.name));
+
+  const rows: FactRow[] = [
+    { title: t("seerr.status"), lines: line(details.status) },
+    {
+      title: t("seerr.original_title"),
+      lines: line((details as TvDetails).originalName),
+    },
+    {
+      title: t("seerr.series_type"),
+      lines: line(
+        details.keywords.some((keyword) => keyword.id === ANIME_KEYWORD_ID) &&
+          "Anime",
+      ),
+    },
+    {
+      title: t("seerr.release_dates"),
+      lines: (filteredReleases ?? []).flatMap((release: Release) => {
+        const text = formatSeerrDate(release.release_date, tag);
+        return text ? [{ text, icon: RELEASE_ICON[release.type] }] : [];
+      }),
+    },
+    { title: t("seerr.first_air_date"), lines: line(firstAirDate) },
+    { title: t("seerr.next_air_date"), lines: line(nextAirDate) },
+    { title: t("seerr.revenue"), lines: line(revenue) },
+    { title: t("seerr.budget"), lines: line(budget) },
+    { title: t("seerr.original_language"), lines: line(spokenLanguage) },
+    {
+      title: t("seerr.production_country"),
+      lines: (details.productionCountries ?? []).map((country) => ({
+        text: [
+          country.iso_3166_1 ? countryFlagEmoji(country.iso_3166_1) : null,
+          country.name,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      })),
+    },
+    { title: t("seerr.studios"), lines: named(details.productionCompanies) },
+    { title: t("seerr.network"), lines: named(networks) },
+    {
+      title: t("seerr.currently_streaming_on"),
+      lines: named(streamingProviders),
+    },
+  ].filter((row) => row.lines.length > 0);
+  if (rows.length === 0) return null;
+
   return (
-    details && (
-      <View className='px-4'>
-        <Text className='text-lg font-bold mb-2'>{t("seerr.details")}</Text>
-        <View
-          className={`${className} flex flex-col justify-center divide-y-2 divide-neutral-800`}
-          {...props}
-        >
-          <Fact title={t("seerr.status")} fact={details?.status} />
-          <Fact
-            title={t("seerr.original_title")}
-            fact={(details as TvDetails)?.originalName}
-          />
-          {details.keywords.some(
-            (keyword) => keyword.id === ANIME_KEYWORD_ID,
-          ) && <Fact title={t("seerr.series_type")} fact='Anime' />}
-          <Facts
-            title={t("seerr.release_dates")}
-            facts={filteredReleases?.map?.((r: Release, idx) => (
-              <View
-                key={idx}
-                className='flex flex-row items-center'
-                style={{ gap: 8 }}
-              >
-                {r.type === 3 ? (
-                  <Ionicons name='ticket' size={16} color='white' />
-                ) : r.type === 4 ? (
-                  <Ionicons name='cloud' size={16} color='white' />
-                ) : (
-                  <MaterialCommunityIcons
-                    name='record-circle-outline'
-                    size={16}
-                    color='white'
-                  />
-                )}
-                <Text>{formatSeerrDate(r.release_date, tag)}</Text>
+    <View>
+      <SectionHeader title={t("seerr.details")} />
+      <View style={styles.group}>
+        {rows.map((row, index) => (
+          <View key={row.title}>
+            {index > 0 ? <View style={styles.separator} /> : null}
+            <View style={styles.row} accessible>
+              <TideText variant='bodySmall' color='text2' style={styles.title}>
+                {row.title}
+              </TideText>
+              <View style={styles.lines}>
+                {row.lines.map((entry) => (
+                  <View key={entry.text} style={styles.line}>
+                    {entry.icon ? (
+                      <TideIcon
+                        name={entry.icon}
+                        size={14}
+                        color={tide.text2}
+                      />
+                    ) : null}
+                    <TideText variant='bodySmall' style={styles.value}>
+                      {entry.text}
+                    </TideText>
+                  </View>
+                ))}
               </View>
-            ))}
-          />
-          <Fact title={t("seerr.first_air_date")} fact={firstAirDate} />
-          <Fact title={t("seerr.next_air_date")} fact={nextAirDate} />
-          <Fact title={t("seerr.revenue")} fact={revenue} />
-          <Fact title={t("seerr.budget")} fact={budget} />
-          <Fact title={t("seerr.original_language")} fact={spokenLanguage} />
-          <Facts
-            title={t("seerr.production_country")}
-            facts={details?.productionCountries?.map((n, idx) => {
-              const flag = n.iso_3166_1 ? countryFlagEmoji(n.iso_3166_1) : null;
-              return (
-                <View
-                  key={idx}
-                  className='flex flex-row items-center'
-                  style={{ gap: 8 }}
-                >
-                  {flag ? <Text>{flag}</Text> : null}
-                  <Text>{n.name}</Text>
-                </View>
-              );
-            })}
-          />
-          <Facts
-            title={t("seerr.studios")}
-            facts={uniqBy(details?.productionCompanies, "name")?.map(
-              (n) => n.name,
-            )}
-          />
-          <Facts
-            title={t("seerr.network")}
-            facts={networks?.map((n) => n.name)}
-          />
-          <Facts
-            title={t("seerr.currently_streaming_on")}
-            facts={streamingProviders?.map((s) => s.name)}
-          />
-        </View>
+            </View>
+          </View>
+        ))}
       </View>
-    )
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  group: {
+    marginHorizontal: layout.screenMargin,
+    borderRadius: radii.group,
+    backgroundColor: tide.surface,
+  },
+  separator: {
+    height: hairline.width,
+    marginLeft: 14,
+    backgroundColor: hairline.color,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  title: { maxWidth: "45%" },
+  lines: { flex: 1, alignItems: "flex-end", gap: 3 },
+  line: { flexDirection: "row", alignItems: "center", gap: 7 },
+  value: { flexShrink: 1, textAlign: "right" },
+});
 
 export default DetailFacts;
