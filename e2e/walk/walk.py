@@ -155,9 +155,18 @@ def area_detail():
             *tap("More options|More"), *pause(1), *shot("show-more"), *dismiss(),
             *tap("Download", index=0), *pause(1), *shot("show-download"), *dismiss(),
             *start(), *link(f"items/page?id={film}"), *pause(3), *shot("film"), *down(), *shot("film-lower"), *down(3), *shot("film-end"), *up(6), *hold("Download", index=0), *pause(2), *shot("film-download-choices"), *dismiss(),
-            *up(6), *tap("More options|More"), *pause(1), *shot("film-more"), *dismiss(),
+            *up(6), *tap("More options|More"), *pause(1), *shot("film-more"),
+            *tap("File details"), *pause(2), *shot("film-file-details"), *dismiss(), *start(), *link(f"items/page?id={film}"), *pause(3),
+            *tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2), *shot("film-watch-together"),
             *start(), *link(f"items/page?id={movie('Sintel')}"), *pause(3), *shot("film-watched"),
             *start(), *link(f"series/{show('Bonanza')}"), *pause(3), *shot("show-bonanza")]
+
+
+def area_large():
+    """The poster cards again, for a run with larger system text."""
+    return [*start(), *shot("home"), *down(2), *shot("home-rows"), *start(), *link("favorites"), *pause(2), *shot("favorites"),
+            *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot("film"), *down(3), *shot("film-end"),
+            *start(), *DOWNLOADS, *pause(2), *shot("downloads"), *start(), *SEARCH, *pause(3), *shot("search")]
 
 
 def area_player():
@@ -233,6 +242,10 @@ def main():
     for area in only or AREAS:
         area_name, shot_number = area, 0
         failed = False
+        if area == "large":
+            command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
+                ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
+            subprocess.run(command, check=False)
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)

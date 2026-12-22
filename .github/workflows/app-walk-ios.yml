@@ -29,7 +29,7 @@ jobs:
           - part: b
             areas: signin search player read downloads
           - part: c
-            areas: signin settings
+            areas: signin settings large
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
