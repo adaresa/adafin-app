@@ -31,6 +31,8 @@ let configuredMaxCacheSizeBytes = DEFAULT_MAX_CACHE_SIZE_BYTES;
 class AudioStorageEventEmitter extends EventEmitter<{
   complete: (event: DownloadCompleteEvent) => void;
   error: (event: DownloadErrorEvent) => void;
+  /** A download began or was called off, or a stored track was deleted. */
+  change: (event: { itemId: string }) => void;
 }> {}
 
 export const audioStorageEvents = new AudioStorageEventEmitter();
@@ -466,6 +468,7 @@ export async function downloadTrack(
     if (permanent) {
       permanentDownloadingItems.add(itemId);
     }
+    audioStorageEvents.emit("change", { itemId });
     const taskId = await BackgroundDownloader.startDownload(
       url,
       destinationPath,
@@ -479,6 +482,7 @@ export async function downloadTrack(
   } catch (error) {
     console.error(`[AudioStorage] Failed to start download:`, error);
     stopTrackingItem(itemId);
+    audioStorageEvents.emit("change", { itemId });
   }
 }
 
@@ -492,6 +496,7 @@ export function cancelDownload(itemId: string): void {
       }
       activeDownloads.delete(taskId);
       stopTrackingItem(itemId);
+      audioStorageEvents.emit("change", { itemId });
       console.log(`[AudioStorage] Cancelled download: ${itemId}`);
       break;
     }
@@ -520,6 +525,7 @@ export async function deleteTrack(itemId: string): Promise<void> {
   }
   delete index.tracks[itemId];
   saveStorageIndex();
+  audioStorageEvents.emit("change", { itemId });
 
   console.log(`[AudioStorage] Deleted track: ${itemId}`);
 }

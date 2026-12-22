@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
-import { View } from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   interpolate,
   useAnimatedStyle,
@@ -9,91 +10,95 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { Colors } from "@/constants/Colors";
-
-interface Props {
-  color?: string;
-  barWidth?: number;
-  barCount?: number;
-  height?: number;
-  gap?: number;
-}
+import { tide } from "@/design/colors";
+import { useReduceMotion } from "@/design/useReduceMotion";
 
 const MIN_SCALE = 0.35;
-const MAX_SCALE = 1;
-const DURATIONS = [800, 650, 750];
-const DELAYS = [0, 200, 100];
+/** Each bar's pace and start, so they never move together, and its height at rest. */
+const BARS = [
+  { duration: 800, delay: 0, rest: 0.5 },
+  { duration: 650, delay: 200, rest: 1 },
+  { duration: 750, delay: 100, rest: 0.7 },
+] as const;
+const BAR_WIDTH = 3;
 
-const Bar: React.FC<{
+export interface AnimatedEqualizerProps {
+  /** Paused, or under Reduce Motion, the bars stand still. */
+  playing: boolean;
+  color?: string;
+  height?: number;
+}
+
+function Bar({
+  bar,
+  moving,
+  color,
+  height,
+}: {
+  bar: (typeof BARS)[number];
+  moving: boolean;
   color: string;
-  barWidth: number;
   height: number;
-  duration: number;
-  delay: number;
-}> = ({ color, barWidth, height, duration, delay }) => {
-  const progress = useSharedValue(0);
+}) {
+  const progress = useSharedValue<number>(bar.rest);
 
   useEffect(() => {
+    if (!moving) {
+      cancelAnimation(progress);
+      progress.value = withTiming(bar.rest);
+      return;
+    }
+    progress.value = 0;
     progress.value = withDelay(
-      delay,
+      bar.delay,
       withRepeat(
-        withTiming(1, { duration, easing: Easing.inOut(Easing.ease) }),
+        withTiming(1, {
+          duration: bar.duration,
+          easing: Easing.inOut(Easing.ease),
+        }),
         -1,
         true,
       ),
     );
-  }, []);
+    return () => cancelAnimation(progress);
+  }, [bar, moving, progress]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
+  const style = useAnimatedStyle(() => ({
     transform: [
-      {
-        scaleY: interpolate(progress.value, [0, 1], [MIN_SCALE, MAX_SCALE]),
-      },
+      { scaleY: interpolate(progress.value, [0, 1], [MIN_SCALE, 1]) },
     ],
   }));
 
   return (
     <Animated.View
-      style={[
-        {
-          width: barWidth,
-          height,
-          backgroundColor: color,
-          borderRadius: 1,
-        },
-        animatedStyle,
-      ]}
+      style={[styles.bar, { height, backgroundColor: color }, style]}
     />
   );
-};
+}
 
-export const AnimatedEqualizer: React.FC<Props> = ({
-  color = Colors.primary,
-  barWidth = 3,
-  barCount = 3,
-  height = 12,
-  gap = 2,
-}) => {
+/** Three bars beside the song that plays. */
+export function AnimatedEqualizer({
+  playing,
+  color = tide.accentText,
+  height = 14,
+}: AnimatedEqualizerProps) {
+  const reduceMotion = useReduceMotion();
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-end",
-        height,
-        gap,
-        marginRight: 6,
-      }}
-    >
-      {Array.from({ length: barCount }).map((_, index) => (
+    <View style={[styles.bars, { height }]}>
+      {BARS.map((bar) => (
         <Bar
-          key={index}
+          key={bar.duration}
+          bar={bar}
+          moving={playing && !reduceMotion}
           color={color}
-          barWidth={barWidth}
           height={height}
-          duration={DURATIONS[index % DURATIONS.length]}
-          delay={DELAYS[index % DELAYS.length]}
         />
       ))}
     </View>
   );
-};
+}
+
+const styles = StyleSheet.create({
+  bars: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
+  bar: { width: BAR_WIDTH, borderRadius: 1, transformOrigin: "bottom" },
+});

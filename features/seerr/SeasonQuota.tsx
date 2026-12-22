@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { Text } from "@/components/common/Text";
-import { Colors, SeerrStatusColors, SheetColors } from "@/constants/Colors";
+import { SeerrStatusColors, SheetColors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { quotaFill, seasonQuotaText } from "@/features/seerr/quota";
 
 interface Props {
@@ -22,7 +23,7 @@ export const SeasonQuota: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const spent = remaining <= 0 || restricted || overLimit !== undefined;
-  const tint = spent ? SeerrStatusColors.pending : Colors.primary;
+  const tint = spent ? SeerrStatusColors.pending : tide.accentText;
   const words = seasonQuotaText(t, { remaining, limit, days, overLimit });
 
   return (

@@ -21,6 +21,8 @@ export interface AndroidTabSceneProps {
   children: ReactNode;
   tabs: FloatingTab[];
   search: FloatingTab;
+  /** Drawn over the page and under the bar. */
+  underBar?: ReactNode;
 }
 
 /**
@@ -33,6 +35,7 @@ export function AndroidTabScene({
   children,
   tabs,
   search,
+  underBar,
 }: AndroidTabSceneProps) {
   const target = useRef<ComponentRef<typeof View>>(null);
   const navigation = useNavigation();
@@ -74,6 +77,7 @@ export function AndroidTabScene({
       <BlurTargetView ref={target} style={styles.scene}>
         {children}
       </BlurTargetView>
+      {underBar}
       <FloatingTabBar
         tabs={tabs}
         search={search}

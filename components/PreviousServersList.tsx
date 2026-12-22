@@ -7,7 +7,7 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useMMKVString } from "react-native-mmkv";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
   deleteAccountCredential,
@@ -406,7 +406,7 @@ const ServerItem: React.FC<ServerItemProps> = ({
         disabled={loadingServer === server.address}
       >
         {loadingServer === server.address ? (
-          <ActivityIndicator size='small' color={Colors.primary} />
+          <ActivityIndicator size='small' color={tide.accentText} />
         ) : hasAccounts && securityIcon ? (
           <TouchableOpacity
             onPress={(e) => {
@@ -416,7 +416,7 @@ const ServerItem: React.FC<ServerItemProps> = ({
             className='p-1'
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name={securityIcon} size={16} color={Colors.primary} />
+            <Ionicons name={securityIcon} size={16} color={tide.accentText} />
           </TouchableOpacity>
         ) : null}
       </ListItem>

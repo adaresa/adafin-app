@@ -1,21 +1,19 @@
 import { getArtistApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import {
-  MusicScreenLoader,
-  musicLibraryGate,
-} from "@/components/music/MusicDetail";
-import { Colors } from "@/constants/Colors";
+import { StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
 import { MusicArtistCard } from "@/features/music/MusicArtistCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
-import { PullRefreshControl } from "@/modules/pull-refresh";
+import { MusicPagedList } from "@/features/music/MusicPagedList";
+import {
+  MusicLoadFailed,
+  MusicMessage,
+  MusicRowsSkeleton,
+  musicLibraryGate,
+} from "@/features/music/MusicStates";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 // Web uses Limit=100
@@ -23,18 +21,16 @@ const ITEMS_PER_PAGE = 100;
 
 export default function ArtistsScreen() {
   const libraryId = useMusicLibraryId();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { t } = useTranslation();
 
   const isReady = Boolean(api && user?.Id && libraryId);
 
   const {
     data,
-    isLoading,
     isError,
-    error,
+    isPending,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -71,67 +67,34 @@ export default function ArtistsScreen() {
     return data?.pages.flatMap((page) => page.items) || [];
   }, [data]);
 
-  const handleEndReached = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
   const gate = musicLibraryGate(!!api && !!user?.Id, libraryId, t);
   if (gate) return gate;
 
-  // Only show loading if we have no cached data to display
-  if (isLoading && artists.length === 0) return <MusicScreenLoader />;
-
-  // Cached data wins over an error, so the list works offline.
-  if (isError && artists.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black px-6'>
-        <Text className='text-neutral-500 text-center'>
-          Failed to load artists: {(error as Error)?.message || "Unknown error"}
-        </Text>
-      </View>
-    );
-  }
-
   if (artists.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500'>{t("music.no_artists")}</Text>
-      </View>
-    );
+    // Saved artists win over an error, so the list works offline.
+    if (isError) return <MusicLoadFailed onRetry={() => void refetch()} />;
+    if (isPending) {
+      return (
+        <View style={styles.page}>
+          <MusicRowsSkeleton round />
+        </View>
+      );
+    }
+    return <MusicMessage title={t("music.no_artists")} />;
   }
 
   return (
-    <View className='flex-1 bg-black'>
-      <FlashList
-        data={artists}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
-          paddingTop: 8,
-          paddingHorizontal: 16,
-        }}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={false}
-            onRefresh={() => {
-              refetch();
-            }}
-            tintColor={Colors.primary}
-          />
-        }
-        onEndReached={handleEndReached}
-        onEndReachedThreshold={0.5}
-        renderItem={({ item }) => <MusicArtistCard artist={item} />}
-        keyExtractor={(item) => item.Id!}
-        ListFooterComponent={
-          isFetchingNextPage ? (
-            <View className='py-4'>
-              <Loader />
-            </View>
-          ) : null
-        }
-      />
-    </View>
+    <MusicPagedList
+      items={artists}
+      refetch={refetch}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      fetchNextPage={fetchNextPage}
+      renderItem={(artist) => <MusicArtistCard artist={artist} />}
+    />
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+});

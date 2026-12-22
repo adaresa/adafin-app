@@ -13,6 +13,7 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SheetModal } from "@/components/common/SheetModal";
 import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import {
   deleteAccountCredential,
@@ -200,8 +201,8 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
             color='purple'
           >
             <View className='flex-row items-center justify-center'>
-              <Ionicons name='add' size={20} color='white' />
-              <Text className='text-white font-semibold ml-2'>
+              <Ionicons name='add' size={20} color={tide.onAccent} />
+              <Text className='text-on-accent font-semibold ml-2'>
                 {t("server.add_account")}
               </Text>
             </View>
