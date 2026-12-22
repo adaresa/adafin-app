@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { Card } from "./Card";
 import {
   CARD_LAYOUTS,
@@ -197,7 +197,7 @@ export const CardRow: React.FC<Props> = ({
                     justifyContent: "center",
                   }}
                 >
-                  <ActivityIndicator size='small' color={Colors.primary} />
+                  <ActivityIndicator size='small' color={tide.accentText} />
                 </View>
               ) : null
             }

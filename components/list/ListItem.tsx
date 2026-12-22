@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { PropsWithChildren, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View, type ViewProps } from "react-native";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { Text } from "../common/Text";
 
 interface Props extends ViewProps {
@@ -101,7 +101,7 @@ const ListItemContent = ({
       <View className='flex flex-row items-center w-full'>
         {icon && (
           <View className='mr-3'>
-            <Ionicons name={icon} size={20} color={Colors.primary} />
+            <Ionicons name={icon} size={20} color={tide.accentText} />
           </View>
         )}
         {/* The label shrinks only if it alone overflows; the value column takes the rest. */}

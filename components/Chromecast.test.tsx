@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import {
   type CastDoubleState,
   createCastDoubleState,
@@ -43,7 +43,7 @@ test("a connected session shows the connected glyph in the app's purple", async 
   await render(<Chromecast />);
   expect(mockIcons.at(-1)).toEqual({
     name: "castConnected",
-    tintColor: Colors.primary,
+    tintColor: tide.accentText,
   });
   expect(
     screen.getByLabelText("accessibility.cast_button").props.accessibilityValue,

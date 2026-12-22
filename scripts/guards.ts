@@ -31,8 +31,8 @@ const NAVIGATION_IMPORT =
 const UNSTYLED = /^design\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
-// The accent is set once, in design/tailwind-colors.json; a copy of its hex, or
-// of a purple from before that, would keep the old colour when it changes.
+// The accent is set once, in design/tailwind-colors.json; a copy of it as hex or
+// rgb, or of a purple from before that, would keep the old colour when it changes.
 const PALETTE_USER =
   /^(app|components|constants|design|features|hooks|providers|utils)\/(?!.*\.test\.).*\.tsx?$/;
 const OLD_ACCENTS = [
@@ -43,13 +43,18 @@ const OLD_ACCENTS = [
   "8B5CF6",
   "A78BFA",
 ];
-const ACCENT_HEX = new RegExp(
-  `#(${[
-    ...Object.values<string>(
-      readJson("design/tailwind-colors.json").accent,
-    ).map((hex) => hex.slice(1)),
-    ...OLD_ACCENTS,
-  ].join("|")})`,
+const ACCENTS = [
+  ...Object.values<string>(readJson("design/tailwind-colors.json").accent).map(
+    (hex) => hex.slice(1),
+  ),
+  ...OLD_ACCENTS,
+];
+const rgbPattern = (hex: string) =>
+  [0, 2, 4]
+    .map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
+    .join("\\s*,\\s*");
+const ACCENT_COPY = new RegExp(
+  `#(${ACCENTS.join("|")})|rgba?\\(\\s*(${ACCENTS.map(rgbPattern).join("|")})\\b`,
   "i",
 );
 
@@ -109,7 +114,7 @@ for (const file of files) {
     if (SENTRY_IMPORT.test(line)) {
       problems.push(`${file}:${index + 1}: imports @sentry`);
     }
-    if (PALETTE_USER.test(file) && ACCENT_HEX.test(line)) {
+    if (PALETTE_USER.test(file) && ACCENT_COPY.test(line)) {
       problems.push(
         `${file}:${index + 1}: a copy of the accent; use tide.accent, tide.accentText or an accent-* class`,
       );
