@@ -203,7 +203,8 @@ fun GesturePlane(
 
                     } while (event.changes.any { it.pressed })
 
-                    if (dragAxis == DragAxis.HORIZONTAL) {
+                    // A second finger made it a pinch: no skip on top of the zoom.
+                    if (dragAxis == DragAxis.HORIZONTAL && !dragSuppressed) {
                         swipeSkipsForward(down.position.x, width, totalPanX, edgeDeadZonePx, swipeMinTravelPx)
                             ?.let { viewModel.surfaceSkip(it) }
                     } else if (dragAxis == DragAxis.VERTICAL) {

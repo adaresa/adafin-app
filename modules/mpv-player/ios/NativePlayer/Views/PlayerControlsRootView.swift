@@ -95,6 +95,10 @@ struct PlayerControlsRootView: View {
 					.zIndex(1)
 			}
 
+			if viewModel.panel != nil {
+				PlayerPanelDim(viewModel: viewModel)
+					.zIndex(3)
+			}
 			if let panel = viewModel.panel {
 				PlayerPanel(viewModel: viewModel, kind: panel, size: size, insets: insets)
 					.zIndex(3)

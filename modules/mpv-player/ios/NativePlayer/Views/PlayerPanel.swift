@@ -15,6 +15,27 @@ enum PlayerPanelKind: Hashable {
 	}
 }
 
+extension PlayerViewModel {
+	func closePanel() {
+		withAnimation(PlayerTheme.fade) { panel = nil }
+		scheduleAutoHide()
+	}
+}
+
+/// Behind the panel, and a view of its own: inside it, only the outermost view would get a transition.
+struct PlayerPanelDim: View {
+	@ObservedObject var viewModel: PlayerViewModel
+
+	var body: some View {
+		Color.black.opacity(0.4)
+			.ignoresSafeArea()
+			.contentShape(Rectangle())
+			.onTapGesture { viewModel.closePanel() }
+			.accessibilityHidden(true)
+			.transition(.opacity)
+	}
+}
+
 /// Beside the video in landscape and under it in portrait: the picture stays in view.
 struct PlayerPanel: View {
 	@ObservedObject var viewModel: PlayerViewModel
@@ -36,37 +57,28 @@ struct PlayerPanel: View {
 	}
 
 	var body: some View {
-		ZStack(alignment: beside ? .trailing : .bottom) {
-			Color.black.opacity(0.4)
-				.contentShape(Rectangle())
-				.onTapGesture(perform: close)
-				.accessibilityHidden(true)
-
-			VStack(spacing: 0) {
-				header
-				content
-			}
-			.padding(.top, beside ? insets.top : 0)
-			.padding(.trailing, beside ? insets.trailing : 0)
-			.frame(width: width, height: height, alignment: .top)
-			.background(PlayerTheme.sheet)
-			.clipShape(PanelShape(beside: beside))
-			.offset(x: beside ? drag : 0, y: beside ? 0 : drag)
-			.transition(
-				reduceMotion ? .opacity : .move(edge: beside ? .trailing : .bottom)
-			)
-			.accessibilityElement(children: .contain)
-			.accessibilityAddTraits(.isModal)
-			.accessibilityAction(.escape, close)
+		VStack(spacing: 0) {
+			header
+			content
 		}
+		.padding(.top, beside ? insets.top : 0)
+		.padding(.trailing, beside ? insets.trailing : 0)
+		.frame(width: width, height: height, alignment: .top)
+		.background(PlayerTheme.sheet)
+		.clipShape(PanelShape(beside: beside))
+		.offset(x: beside ? drag : 0, y: beside ? 0 : drag)
+		.accessibilityElement(children: .contain)
+		.accessibilityAddTraits(.isModal)
+		.accessibilityAction(.escape, close)
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: beside ? .trailing : .bottom)
 		.ignoresSafeArea()
 		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+		.transition(
+			reduceMotion ? .opacity : .offset(x: beside ? width : 0, y: beside ? 0 : height)
+		)
 	}
 
-	private func close() {
-		withAnimation(PlayerTheme.fade) { viewModel.panel = nil }
-		viewModel.scheduleAutoHide()
-	}
+	private func close() { viewModel.closePanel() }
 
 	private var header: some View {
 		VStack(spacing: 0) {
@@ -400,7 +412,7 @@ private struct PlayerTracksPanel: View {
 					viewModel: viewModel, label: viewModel.str("subtitleSize", "Subtitle size"),
 					value: String(format: "%.1f×", viewModel.subtitleScale), opensPage: true
 				) {
-					viewModel.panel = nil
+					viewModel.closePanel()
 					viewModel.showSubtitleScaleControl = true
 				}
 				.disabled(viewModel.subtitleScaleLocked)
@@ -415,7 +427,7 @@ private struct PlayerTracksPanel: View {
 					viewModel: viewModel, label: viewModel.str("searchSubtitles", "Search subtitles"),
 					opensPage: true
 				) {
-					viewModel.panel = nil
+					viewModel.closePanel()
 					viewModel.openSubtitleSearch()
 				}
 			}
@@ -446,7 +458,7 @@ private struct PlayerChaptersPanel: View {
 							selected: index == current
 						) {
 							viewModel.seek(to: chapter.startSec)
-							withAnimation(PlayerTheme.fade) { viewModel.panel = nil }
+							viewModel.closePanel()
 						}
 						.id(index)
 					}
@@ -501,7 +513,7 @@ private struct PlayerMorePanel: View {
 				viewModel: viewModel, icon: "backward.end",
 				label: viewModel.str("previousEpisode", "Previous episode")
 			) {
-				viewModel.panel = nil
+				viewModel.closePanel()
 				viewModel.playPreviousEpisode()
 			}
 			.disabled(viewModel.isSyncPlayActive && viewModel.syncPlay?.hasPrevious != true)
@@ -515,7 +527,7 @@ private struct PlayerMorePanel: View {
 		PlayerOptionRow(
 			viewModel: viewModel, icon: "lock", label: viewModel.str("lockControls", "Lock controls")
 		) {
-			viewModel.panel = nil
+			viewModel.closePanel()
 			viewModel.lockControls()
 		}
 		if viewModel.capabilities.technicalInfo {

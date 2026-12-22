@@ -12,7 +12,7 @@ struct EpisodeListView: View {
 				LazyVStack(spacing: 0) {
 					ForEach(viewModel.episodeList, id: \.itemId) { episode in
 						Button {
-							viewModel.panel = nil
+							viewModel.closePanel()
 							viewModel.selectEpisode(episode)
 						} label: {
 							row(for: episode)
