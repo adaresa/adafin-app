@@ -26,10 +26,10 @@ jobs:
         include:
           - part: c
             areas: signin detail
-            app: 7c267f3050897705a6e366d80e85295277cd6bce # the code to walk
+            app: 6b6ad74215343010920229e185b3aab5099e03eb # the code to walk
           - part: m
             areas: signin music musicplay
-            app: 7c267f3050897705a6e366d80e85295277cd6bce
+            app: 6b6ad74215343010920229e185b3aab5099e03eb
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

@@ -28,7 +28,7 @@ jobs:
             areas: signin musiclock
             user: alex # administrator
             gpu: swangle
-            app: 7c267f3050897705a6e366d80e85295277cd6bce # the code to walk
+            app: 6b6ad74215343010920229e185b3aab5099e03eb # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
