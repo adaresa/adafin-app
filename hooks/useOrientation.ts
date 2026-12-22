@@ -2,7 +2,10 @@ import * as Device from "expo-device";
 import type { OrientationChangeEvent } from "expo-screen-orientation";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Dimensions, Platform } from "react-native";
-import { TABLET_MIN_SHORT_SIDE } from "@/constants/Values";
+import {
+  ORIENTATION_COVER_DRAW_MS,
+  TABLET_MIN_SHORT_SIDE,
+} from "@/constants/Values";
 import {
   addOrientationChangeListener,
   getOrientationAsync,
@@ -11,6 +14,8 @@ import {
   OrientationLock,
   unlockAsync,
 } from "@/packages/expo-screen-orientation";
+import { orientationCoverAtom } from "@/utils/atoms/orientationCover";
+import { store } from "@/utils/store";
 import { Orientation } from "../packages/expo-screen-orientation.tv";
 
 /**
@@ -57,6 +62,34 @@ const applyAppOrientation = async () => {
   else await lockAsync(OrientationLock.PORTRAIT_UP);
 };
 
+/** Hides a sideways page from the moment its video closes until it is upright. */
+const coverUntilUpright = () => {
+  if (Platform.isTV || isTablet()) return;
+  // biome-ignore lint/plugin/no-dimensions-window-in-ui: read as the video closes
+  const page = Dimensions.get("window");
+  // Half of an upright split screen is wide too, and never turns.
+  const screen = Platform.OS === "android" ? Dimensions.get("screen") : page;
+  if (page.width > page.height && screen.width > screen.height) {
+    store.set(orientationCoverAtom, true);
+  }
+};
+
+/** Locks taken by players, to tell whether one came during a wait. */
+let playerLocks = 0;
+
+/** Back from the player, once a cover over the page has been drawn. */
+const restoreAppOrientation = async () => {
+  if (store.get(orientationCoverAtom)) {
+    const locksBefore = playerLocks;
+    await new Promise((resolve) =>
+      setTimeout(resolve, ORIENTATION_COVER_DRAW_MS),
+    );
+    // The next video opened meanwhile, and holds its own lock.
+    if (playerLocks !== locksBefore) return;
+  }
+  await applyAppOrientation();
+};
+
 /** For the root layout: holds the app's orientation from the first render. */
 export const useAppOrientation = () => {
   // A layout effect, so a player opened by the launch link locks after it, not before.
@@ -97,6 +130,9 @@ export const useOrientation = () => {
     async (lock: (typeof OrientationLock)[keyof typeof OrientationLock]) => {
       if (Platform.isTV) return;
 
+      playerLocks += 1;
+      // The next video has opened: it must not start under the last one's cover.
+      store.set(orientationCoverAtom, false);
       if (lock === OrientationLock.DEFAULT) {
         await unlockAsync();
       } else {
@@ -107,12 +143,13 @@ export const useOrientation = () => {
   );
 
   /** Back from the player to the app's own orientation. */
-  const restoreOrientation = useCallback(applyAppOrientation, []);
+  const restoreOrientation = useCallback(restoreAppOrientation, []);
 
   return {
     orientation,
     setOrientation,
     lockOrientation,
     restoreOrientation,
+    coverUntilUpright,
   };
 };

@@ -154,7 +154,8 @@ export default function DirectPlayerPage() {
     DirectPlayerRoute & Record<string, string>
   >();
   const { itemId, mediaSourceId } = route;
-  const { lockOrientation, restoreOrientation } = useOrientation();
+  const { lockOrientation, restoreOrientation, coverUntilUpright } =
+    useOrientation();
   // The music player reads it to leave a remote's command to the video.
   useVideoSession();
 
@@ -335,6 +336,7 @@ export default function DirectPlayerPage() {
   // Expo Router has no `beforeRemove`: the removal is held long enough to stop.
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(!leaving, ({ repeat }) => {
+    coverUntilUpright();
     stopRef.current();
     setLeaving(true);
     repeat();
