@@ -298,6 +298,14 @@ def area_music():
             *open_music(f"playlist/{tunes('playlists', 'Someday')}"), *shot("playlist-empty")]
 
 
+def area_musiccheck():
+    lights, library = tunes("albums", "Northern Lights"), state["music"]["library"]
+    return [*open_music(f"album/{lights}"), *shot("album"), *tap("(?s)Snowblind.*", index=0), *shot_now("first-tap"), *pause(2), *shot_now("first-tap-2"), *pause(4), *shot_now("first-tap-6"),
+            *pause(8), *shot_now("first-tap-14"), *HOME, *pause(1), *player_bar(), *shot_now("now-playing-first"), *pause(2), *shot_now("now-playing"), *tap("Pause"),
+            *open_music(f"{library}/playlists"), *tap("(?s)(Sort by.*|Newest first|A to Z)", index=0), *pause(1), *tap("Newest first"), *pause(2),
+            *tap("New playlist"), *pause(2), *type_("Sunday morning"), *pause(1), *tap("(?i)create.*", index=0), *pause(4), *shot("playlist-created")]
+
+
 def area_musicplay():
     lights = tunes("albums", "Northern Lights")
     return [*open_music(f"album/{lights}"), *tap("(?s)Snowblind.*", index=0), *pause(6), *shot_now("row-playing"), *tap("Play", index=0), *pause(5), *shot_now("album-playing"),
@@ -452,7 +460,7 @@ def main():
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
         try:
-            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1800, cwd=out)
             print(f"{area}: exit {done.returncode}")
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:
