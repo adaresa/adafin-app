@@ -1,36 +1,52 @@
 #!/usr/bin/env bash
-# Moves secrets to and results from a test machine through a draft release, which only people who can push see:
-#   exchange.sh login <name>      shows a one-off public key and waits for the sign-in, encrypted to it
-#   exchange.sh results <folder>  leaves the folder there, encrypted to results.pub
-# Nothing about the server or its library is printed: this repository's logs are public.
+# Moves the sign-in to a test machine and the results back, both encrypted:
+#   exchange.sh key <name>        makes a one-off key pair and pushes its public half to e2e/real/keys/<run>-<name>
+#   exchange.sh login <name>      waits for e2e/real/keys/<run>-<name>.sealed, the sign-in encrypted to that key
+#   exchange.sh results <folder>  prints the folder, encrypted to results.pub, into the log
+# Nothing about the server or its library is ever readable here: this repository and its logs are public.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-api="repos/$GITHUB_REPOSITORY/releases"
-login="$RUNNER_TEMP/login.json"
+login="$RUNNER_TEMP/login.json" key="$RUNNER_TEMP/key.pem"
+remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+file="e2e/real/keys/$GITHUB_RUN_ID-${2:-}"
 
-if [ "$1" = login ]; then
+case $1 in
+key)
   umask 077
-  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/key.pem" 2> /dev/null
-  public=$(openssl pkey -in "$RUNNER_TEMP/key.pem" -pubout -outform DER | openssl base64 -A)
-  id=$(gh api "$api" -F draft=true -f tag_name="walk-$GITHUB_RUN_ID-$2" -f name="walk $2" -f body="key: $public" --jq .id)
-  echo "$id" > "$RUNNER_TEMP/release"
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$key" 2> /dev/null
+  git config user.name "app walk" && git config user.email "noreply@github.com"
+  for _ in 1 2 3 4 5; do
+    git fetch -q "$remote" "$GITHUB_REF_NAME" && rm -rf "$RUNNER_TEMP/tree" && git worktree prune
+    git worktree add -q --detach "$RUNNER_TEMP/tree" FETCH_HEAD
+    mkdir -p "$RUNNER_TEMP/tree/e2e/real/keys"
+    openssl pkey -in "$key" -pubout -outform DER | openssl base64 -A > "$RUNNER_TEMP/tree/$file"
+    git -C "$RUNNER_TEMP/tree" add -f "$file"
+    git -C "$RUNNER_TEMP/tree" -c core.hooksPath=/dev/null commit -qm "Public key of a test machine"
+    git -C "$RUNNER_TEMP/tree" push -q "$remote" "HEAD:$GITHUB_REF_NAME" && exit 0
+    sleep $((RANDOM % 8 + 2))
+  done
+  exit 1 ;;
+login)
+  umask 077
   for _ in $(seq 240); do
-    body=$(gh api "$api/$id" --jq .body 2> /dev/null || true)
-    case $body in sealed:*) break ;; esac
+    git fetch -q "$remote" "$GITHUB_REF_NAME" && git cat-file -e "FETCH_HEAD:$file.sealed" 2> /dev/null && break
     sleep 15
   done
-  printf %s "${body#sealed: }" | openssl base64 -d -A | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/key.pem" \
+  git show "FETCH_HEAD:$file.sealed" | openssl base64 -d -A | openssl pkeyutl -decrypt -inkey "$key" \
     -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 > "$login"
-  rm "$RUNNER_TEMP/key.pem"
+  rm "$key"
   for value in $(python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print(d["password"], d["server"], d["server"].split("//")[1])' "$login"); do
     echo "::add-mask::$value"
-  done
-  gh api -X PATCH "$api/$id" -f body="signed in" > /dev/null
-else
-  python3 "$here/scrub.py" "$login" "$2"
-  tar czf - -C "$2" . | age -R "$here/results.pub" -o "$RUNNER_TEMP/results.age"
-  curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
-    --data-binary @"$RUNNER_TEMP/results.age" -o /dev/null \
-    "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$(cat "$RUNNER_TEMP/release")/assets?name=results.age"
+  done ;;
+results)
+  [ ! -s "$login" ] || python3 "$here/scrub.py" "$login" "$2"
   rm -f "$login"
-fi
+  # Small pictures: a log is no place for a hundred megabytes.
+  find "$2" -name '*.png' | while read -r shot; do
+    ffmpeg -nostdin -loglevel error -y -i "$shot" -vf scale=540:-2 -q:v 5 "${shot%.png}.jpg" && rm "$shot"
+  done
+  rm -rf "$2/private/maestro"
+  echo "results begin"
+  tar czf - -C "$2" . | age -R "$here/results.pub" | openssl base64
+  echo "results end" ;;
+esac
