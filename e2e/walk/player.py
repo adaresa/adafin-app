@@ -94,12 +94,10 @@ def pause_with_controls():
         time.sleep(0.6)
     tap_at(0.5, 0.5)
     time.sleep(1.2)
-    if find("Pause"):
-        tap("Pause")
 
 
 def scrub(name):
-    box = find("Position")
+    box = find("Position.*")
     if not box:
         return
     y = (box[1] + box[3]) // 2
@@ -130,7 +128,7 @@ def panels(prefix, episode=False):
         tap("Episodes", 4)
         shot(f"{prefix}-episodes")
     else:
-        tap("Open chapters")
+        tap("Open chapters.*")
         shot(f"{prefix}-chapters")
     sh("input keyevent 4")
     time.sleep(1)
@@ -182,7 +180,8 @@ def buffering():
     play(FILM, 60, "", 12)
     tap_at(0.2, 0.42)
     subprocess.run(["docker", "pause", "adafin-flows-front-1"], check=False)
-    box = find("Position") or (300, 800, 2000, 900)
+    time.sleep(1)
+    box = find("Position.*") or (300, 800, 2000, 900)
     sh(f"input tap {int(box[0] + (box[2] - box[0]) * .8)} {(box[1] + box[3]) // 2}")
     time.sleep(2)
     shot("buffering-controls")

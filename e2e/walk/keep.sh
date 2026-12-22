@@ -6,7 +6,7 @@ rm -rf keep && mkdir -p "keep/$name"
 find "$out" -name '*.png' | sort | while read -r shot; do
   # Only the walk's own shots, not the ones Maestro takes of its steps.
 
-  ffmpeg -nostdin -loglevel error -y -i "$shot" -vf scale='if(gt(iw,ih),1300,620)':-2 -q:v 4 "keep/$name/$(basename "$shot" .png).jpg"
+  ffmpeg -nostdin -loglevel error -y -i "$shot" -vf "scale='if(gt(iw,ih),1300,620)':-2" -q:v 4 "keep/$name/$(basename "$shot" .png).jpg"
 done
 cp "$out"/*.txt "keep/$name/" 2> /dev/null || true
 git config user.name "app walk" && git config user.email "noreply@github.com"

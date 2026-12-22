@@ -24,7 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: film, areas: signin, states: port land, user: alex, gpu: swangle }
+          - { part: port, areas: signin, states: port, user: alex, gpu: swangle }
+          - { part: land, areas: signin, states: land, user: alex, gpu: swangle }
           - { part: episode, areas: signin, states: episode, user: alex, gpu: swangle }
           - { part: rest, areas: signin, states: gestures buffering error large, user: alex, gpu: swangle }
     env:
