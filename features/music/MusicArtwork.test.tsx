@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react-native";
 import { MusicArtwork } from "./MusicArtwork";
 
@@ -31,5 +32,17 @@ test("a cover that does not load gives way to the stand-in, until the next one",
   await screen.rerender(
     <MusicArtwork size={42} kind='track' uri='https://a/2' />,
   );
+  expect(standIn()).toBeNull();
+});
+
+test("a cover is tried again when the connection returns", async () => {
+  await render(<MusicArtwork size={42} kind='track' uri='https://a/1' />);
+  await act(async () => {
+    onlineManager.setOnline(false);
+    mockImage?.onError?.();
+  });
+  expect(standIn()).not.toBeNull();
+
+  await act(async () => onlineManager.setOnline(true));
   expect(standIn()).toBeNull();
 });

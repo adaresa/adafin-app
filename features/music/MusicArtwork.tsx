@@ -1,5 +1,6 @@
+import { onlineManager } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { MUSIC_MOSAIC_TILES } from "@/constants/Music";
 import { tide } from "@/design/colors";
@@ -43,6 +44,12 @@ export function MusicArtwork({
   // Offline, a cover that was never seen does not load.
   const [failed, setFailed] = useState<string>();
   const missing = !uri || failed === uri;
+  useEffect(() => {
+    if (!failed) return;
+    return onlineManager.subscribe((online) => {
+      if (online) setFailed(undefined);
+    });
+  }, [failed]);
   const transition = reduceMotion ? 0 : duration.base;
   const shape = {
     width: size,
