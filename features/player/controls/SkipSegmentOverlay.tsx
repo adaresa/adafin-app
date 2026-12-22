@@ -35,6 +35,8 @@ interface Props {
   onNextEpisodePress: () => void;
   /** The height of the controls at the bottom, 0 while they are away. */
   controlsHeight: number;
+  /** How much of the screen's foot a button here takes, 0 without one. */
+  onCoverChange: (height: number) => void;
 }
 
 /** Over the safe area while the controls are away. */
@@ -76,6 +78,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
   onNextEpisodeFinish,
   onNextEpisodePress,
   controlsHeight,
+  onCoverChange,
 }) => {
   const insets = useControlsSafeAreaInsets();
   const { t } = useTranslation();
@@ -117,6 +120,10 @@ export const SkipSegmentOverlay: FC<Props> = ({
         );
   }, [overControls, place, bottom]);
 
+  const [height, setHeight] = useState(0);
+  const covered = visible && height > 0 ? place + height : 0;
+  useEffect(() => onCoverChange(covered), [covered, onCoverChange]);
+
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     bottom: bottom.value,
@@ -126,6 +133,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
     <Animated.View
       style={[styles.container, { right }, animatedStyle]}
       pointerEvents={visible ? "box-none" : "none"}
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
     >
       <SkipButton
         showButton={renderSkip}

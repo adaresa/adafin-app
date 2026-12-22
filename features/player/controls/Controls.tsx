@@ -202,6 +202,7 @@ export const Controls: FC<Props> = ({
   const controlsShown = showControls && !panel && !stillWatchingVisible;
   const [topHeight, setTopHeight] = useState(0);
   const [bottomHeight, setBottomHeight] = useState(0);
+  const [skipCover, setSkipCover] = useState(0);
   const measureTop = useCallback(
     (event: LayoutChangeEvent) => setTopHeight(event.nativeEvent.layout.height),
     [],
@@ -562,7 +563,11 @@ export const Controls: FC<Props> = ({
     onHide: () => setShowControls(false, { quiet: true }),
   });
 
-  useRaisedSubtitles(controlsShown ? bottomHeight / windowHeight : 0);
+  // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
+  useRaisedSubtitles(
+    Math.max(controlsShown ? bottomHeight : 0, wide ? 0 : skipCover) /
+      windowHeight,
+  );
 
   // Held while the episodes are looked through, and only then let go again if
   // it was this that stopped it.
@@ -775,6 +780,7 @@ export const Controls: FC<Props> = ({
         onNextEpisodeFinish={handleNextEpisodeAutoPlay}
         onNextEpisodePress={handleNextEpisodeManual}
         controlsHeight={controlsShown ? bottomHeight : 0}
+        onCoverChange={setSkipCover}
       />
       <SegmentSkippedNotice
         segment={skippedNotice}

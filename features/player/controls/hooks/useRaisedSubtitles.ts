@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { PLAYER_CHROME } from "../constants";
 import { usePlayerContext } from "../contexts/PlayerContext";
 
@@ -17,14 +17,16 @@ export const subtitlePosition = (covered: number): number =>
 export const useRaisedSubtitles = (covered: number): void => {
   const { playerRef, tracksReady } = usePlayerContext();
   const position = subtitlePosition(covered);
+  const lastPosition = useRef(RESTING_POSITION);
 
   useEffect(() => {
     if (!tracksReady) return;
     const move = () => {
+      lastPosition.current = position;
       void playerRef.current?.setSubtitlePosition?.(position);
     };
     // Up at once, down only when the controls have faded.
-    if (position < RESTING_POSITION) {
+    if (position <= lastPosition.current) {
       move();
       return;
     }

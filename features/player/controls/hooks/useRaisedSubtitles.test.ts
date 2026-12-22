@@ -23,6 +23,7 @@ test("lifts the subtitles over the controls and lets them down again", async () 
   );
   expect(last()).toBe(70);
 
+  await rerender(0.1);
   await rerender(0);
   // Not through controls that are still fading.
   expect(last()).toBe(70);
