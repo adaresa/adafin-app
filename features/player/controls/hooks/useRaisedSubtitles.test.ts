@@ -18,7 +18,7 @@ const last = () => mockSetPosition.mock.calls.at(-1)?.[0];
 
 test("lifts the subtitles over the controls and lets them down again", async () => {
   const { rerender, unmount } = await renderHook(
-    (covered: number) => useRaisedSubtitles(covered),
+    (covered: number) => useRaisedSubtitles({ covered }),
     { initialProps: 0.3 },
   );
   expect(last()).toBe(70);
@@ -39,6 +39,16 @@ test("lifts the subtitles over the controls and lets them down again", async () 
 });
 
 test("keeps them below the middle, however tall the controls", async () => {
-  await renderHook(() => useRaisedSubtitles(0.8));
+  await renderHook(() => useRaisedSubtitles({ covered: 0.8 }));
   expect(last()).toBe(50);
+});
+
+test("takes them out of sight while scrubbing", async () => {
+  const { rerender } = await renderHook(
+    (hidden: boolean) => useRaisedSubtitles({ covered: 0.3, hidden }),
+    { initialProps: true },
+  );
+  expect(last()).toBeGreaterThan(100);
+  await rerender(false);
+  expect(last()).toBe(70);
 });

@@ -8,6 +8,10 @@ import useRouter from "@/hooks/useAppRouter";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { playerQualityOptions } from "@/utils/bitrate";
+import {
+  simpleTrackLabels,
+  tagOriginalAudioTrack,
+} from "@/utils/jellyfin/trackLabel";
 import { usePlayerContext } from "../contexts/PlayerContext";
 import { useVideoContext } from "../contexts/VideoContext";
 
@@ -41,9 +45,30 @@ export const usePlayerMenus = () => {
     downloaded: downloadedItem?.userData,
   });
 
+  // By language, as before playing; the server's full title only tells two alike apart.
+  const labels = useMemo(() => {
+    const named = new Map<number, string>();
+    const streams = mediaSource?.MediaStreams ?? [];
+    for (const type of ["Audio", "Subtitle"] as const) {
+      const ofType = streams.filter((stream) => stream.Type === type);
+      const simple = simpleTrackLabels(ofType);
+      for (const stream of ofType) {
+        const label = simple.get(stream.Index ?? -1);
+        if (stream.Index === undefined || !label) continue;
+        named.set(
+          stream.Index,
+          type === "Audio"
+            ? tagOriginalAudioTrack(label, stream, t("common.original_audio"))
+            : label,
+        );
+      }
+    }
+    return named;
+  }, [mediaSource?.MediaStreams, t]);
+
   const audio: MenuOption[] = (audioTracks ?? []).map((track) => ({
     key: track.index.toString(),
-    label: track.name,
+    label: labels.get(track.index) ?? track.name,
     selected: selected.audioIndex === track.index,
     onPress: () => track.setTrack(),
   }));
@@ -51,7 +76,9 @@ export const usePlayerMenus = () => {
   const subtitles: MenuOption[] = (subtitleTracks ?? []).map((track) => ({
     key: track.index.toString(),
     label:
-      track.index === SUBTITLES_OFF ? t("player.subtitles_off") : track.name,
+      track.index === SUBTITLES_OFF
+        ? t("player.subtitles_off")
+        : (labels.get(track.index) ?? track.name),
     selected: selected.subtitleIndex === track.index,
     onPress: () => track.setTrack(),
   }));

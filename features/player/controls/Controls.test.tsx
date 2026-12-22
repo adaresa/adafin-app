@@ -323,3 +323,21 @@ test("no end time before the player knows where it is", async () => {
   expect(screen.queryByText(/ends_at/)).toBeNull();
   time.mockRestore();
 });
+
+test("the next episode can be turned down, and stays down", async () => {
+  mockNext = { Id: "episode-6", Name: "Slack Water", Type: "Episode" };
+  const time = jest
+    .spyOn(videoTime, "useVideoTime")
+    .mockReturnValue({ currentTime: 100_000, remainingTime: 5_000 });
+  const { rerender } = await open();
+  expect(screen.getByLabelText("player.keep_watching")).toBeTruthy();
+  await press("player.keep_watching");
+  expect(screen.queryByLabelText("player.keep_watching")).toBeNull();
+
+  time.mockReturnValue({ currentTime: 105_000, remainingTime: 0 });
+  await rerender(<Player isPlaying={false} />);
+  expect(screen.queryByLabelText("player.keep_watching")).toBeNull();
+  expect(mockRouter.setParams).not.toHaveBeenCalled();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  time.mockRestore();
+});

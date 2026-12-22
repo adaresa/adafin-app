@@ -21,10 +21,13 @@ import { hairline, radii, sizes } from "@/design/space";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { episodePosition } from "@/utils/media/format";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
+import { PlayerIconButton } from "./PlayerIconButton";
 
 interface NextEpisodeCountDownButtonProps {
   onFinish?: () => void;
   onPress?: () => void;
+  /** Stays with this episode: the card goes and nothing plays by itself. */
+  onDecline?: () => void;
   show: boolean;
   // False: a plain tap target that never advances, for an unreliable trigger
   // (credits metadata).
@@ -44,6 +47,7 @@ const SAMPLE_MS = 1000;
 const NextEpisodeCountDownButton: React.FC<NextEpisodeCountDownButtonProps> = ({
   onFinish,
   onPress,
+  onDecline,
   show,
   autoAdvance = true,
   remainingMs,
@@ -137,45 +141,55 @@ const NextEpisodeCountDownButton: React.FC<NextEpisodeCountDownButtonProps> = ({
     .join(" · ");
 
   return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityRole='button'
-      accessibilityLabel={[heading, title].filter(Boolean).join(", ")}
-      style={styles.card}
-    >
-      {card ? (
-        <View style={styles.thumb}>
-          <CardImage image={card.wide} radius={radii.imageSmall}>
-            <View style={styles.play}>
-              <TideIcon name='play' size={22} color={tide.text} />
-            </View>
-          </CardImage>
-        </View>
-      ) : null}
-      <View style={styles.text}>
-        <TideText
-          variant='eyebrow'
-          color='textBody'
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.4}
-        >
-          {heading}
-        </TideText>
-        <TideText
-          variant='rowTitle'
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.4}
-          style={styles.title}
-        >
-          {title}
-        </TideText>
-        {/* Under the words, not behind them: a label over a moving fill is
+    <View style={styles.card}>
+      <PressableScale
+        onPress={onPress}
+        accessibilityRole='button'
+        accessibilityLabel={[heading, title].filter(Boolean).join(", ")}
+        style={styles.next}
+      >
+        {card ? (
+          <View style={styles.thumb}>
+            <CardImage image={card.wide} radius={radii.imageSmall}>
+              <View style={styles.play}>
+                <TideIcon name='play' size={22} color={tide.text} />
+              </View>
+            </CardImage>
+          </View>
+        ) : null}
+        <View style={styles.text}>
+          <TideText
+            variant='eyebrow'
+            color='textBody'
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.4}
+          >
+            {heading}
+          </TideText>
+          <TideText
+            variant='rowTitle'
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.4}
+            style={styles.title}
+          >
+            {title}
+          </TideText>
+          {/* Under the words, not behind them: a label over a moving fill is
             read on two colors at once. */}
-        <View style={styles.track}>
-          <Animated.View style={[styles.fill, fillStyle]} />
+          <View style={styles.track}>
+            <Animated.View style={[styles.fill, fillStyle]} />
+          </View>
         </View>
-      </View>
-    </PressableScale>
+      </PressableScale>
+      {onDecline ? (
+        <PlayerIconButton
+          icon='close'
+          size={18}
+          accessibilityLabel={t("player.keep_watching")}
+          onPress={onDecline}
+        />
+      ) : null}
+    </View>
   );
 };
 
@@ -183,13 +197,20 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    width: 296,
-    padding: 10,
+    width: 336,
+    paddingRight: 2,
     borderRadius: radii.group,
     borderWidth: hairline.width,
     borderColor: tide.outline,
     backgroundColor: withAlpha(tide.sheet, 0.92),
+  },
+  next: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 10,
+    paddingRight: 0,
   },
   thumb: { width: 108 },
   play: {

@@ -24,17 +24,20 @@ export const PLAYER_CHROME = {
   SEEK_TARGET: 64,
   PLAY_TARGET: 76,
   /** Under the center controls, so white glyphs hold on a white frame. */
-  DISC_OPACITY: 0.38,
+  DISC_OPACITY: 0.5,
   /**
-   * The whole frame's dim while the controls show. With SHADE_AT_TEXT it keeps
+   * The whole frame's dim while the controls show, light because the engine
+   * draws the subtitles into the frame and they dim with it. With SHADE_AT_TEXT it keeps
    * the smallest caption (`textBody`) at 4.5:1 on a white frame.
    */
-  DIM_OPACITY: 0.45,
+  DIM_OPACITY: 0.12,
   /** The gradients' strength where the controls end, and at the screen's edge. */
-  SHADE_AT_TEXT: 0.36,
-  SHADE_AT_EDGE: 0.7,
+  SHADE_AT_TEXT: 0.6,
+  SHADE_AT_EDGE: 0.78,
   /** How far a gradient runs past the controls it is under. */
-  SHADE_FADE: 96,
+  SHADE_FADE: 72,
+  /** Lifts the subtitles past the thick of that gradient, which dims them too. */
+  SUBTITLE_GAP: 20,
   /** Wider than this the panel slides in from the right, not from the bottom. */
   PANEL_WIDTH: 400,
   PANEL_WIDE_WIDTH: 620,

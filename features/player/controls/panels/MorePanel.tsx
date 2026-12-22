@@ -1,6 +1,6 @@
-import type { FC } from "react";
+import { type ComponentRef, type FC, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import { Chip } from "@/design/components/Chip";
 import { TideText } from "@/design/components/TideText";
@@ -10,8 +10,8 @@ import { OptionRow } from "./OptionRow";
 import { usePanelEndPadding } from "./PlayerPanel";
 import { usePlayerMenus } from "./usePlayerMenus";
 
-/** Chips wide enough for the chosen speed to show without a scroll. */
-const SPEED_CHIP_WIDTH = 68;
+/** This many speeds show without a scroll, however narrow the panel. */
+const SPEEDS_IN_VIEW = 4;
 
 interface MorePanelProps {
   playbackSpeed: number;
@@ -44,6 +44,11 @@ export const MorePanel: FC<MorePanelProps> = ({
     (speed) => speed.value === playbackSpeed,
   );
 
+  const speeds = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Opens on the chosen speed, with half a chip ahead of it to say there is more.
+  const firstSpeed =
+    speedIndex < SPEEDS_IN_VIEW ? -1 : speedIndex - (SPEEDS_IN_VIEW - 2);
+
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: end }}>
       {setPlaybackSpeed ? (
@@ -57,23 +62,32 @@ export const MorePanel: FC<MorePanelProps> = ({
             {t("player.menu.speed")}
           </TideText>
           <ScrollView
+            ref={speeds}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.speeds}
-            contentOffset={{
-              x: Math.max(0, speedIndex - 2) * SPEED_CHIP_WIDTH,
-              y: 0,
-            }}
           >
-            {PLAYBACK_SPEEDS.map((speed) => (
-              <Chip
+            {PLAYBACK_SPEEDS.map((speed, index) => (
+              <View
                 key={speed.value}
-                label={speed.label}
-                selected={speed.value === playbackSpeed}
-                onPress={() =>
-                  setPlaybackSpeed(speed.value, PlaybackSpeedScope.All)
+                onLayout={
+                  index === firstSpeed
+                    ? ({ nativeEvent: { layout: chip } }) =>
+                        speeds.current?.scrollTo({
+                          x: chip.x + chip.width / 2,
+                          animated: false,
+                        })
+                    : undefined
                 }
-              />
+              >
+                <Chip
+                  label={speed.label}
+                  selected={speed.value === playbackSpeed}
+                  onPress={() =>
+                    setPlaybackSpeed(speed.value, PlaybackSpeedScope.All)
+                  }
+                />
+              </View>
             ))}
           </ScrollView>
         </>

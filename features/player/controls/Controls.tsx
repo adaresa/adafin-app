@@ -66,7 +66,6 @@ import { usePlayerContext } from "./contexts/PlayerContext";
 import { EpisodeList } from "./EpisodeList";
 import { GestureOverlay } from "./GestureOverlay";
 import { useAutoHide } from "./hooks/useAutoHide";
-import { useChapterNavigation } from "./hooks/useChapterNavigation";
 import {
   usePlayerTimeline,
   usePlayingRuntime,
@@ -318,18 +317,6 @@ export const Controls: FC<Props> = ({
     isSeeking,
   });
 
-  const {
-    hasPreviousChapter,
-    hasNextChapter,
-    goToPreviousChapter,
-    goToNextChapter,
-  } = useChapterNavigation({
-    chapters: item.Chapters,
-    progress,
-    maxMs,
-    seek,
-  });
-
   const toggleControls = useCallback(() => {
     setShowControls(!showControls);
   }, [showControls, setShowControls]);
@@ -436,8 +423,11 @@ export const Controls: FC<Props> = ({
   const showNextEpisodeFromRemainingTime =
     willShowNextEpisode && inCountdownWindow;
 
+  // Whoever turned the next episode down watches this one out.
+  const [declinedNextFor, setDeclinedNextFor] = useState<string | null>(null);
   const showNextEpisode =
-    showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime;
+    (showNextEpisodeFromCredits || showNextEpisodeFromRemainingTime) &&
+    declinedNextFor !== item.Id;
   const autoAdvanceNextEpisode = showNextEpisodeFromRemainingTime;
 
   useEffect(() => {
@@ -564,10 +554,15 @@ export const Controls: FC<Props> = ({
   });
 
   // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
-  useRaisedSubtitles(
-    Math.max(controlsShown ? bottomHeight : 0, wide ? 0 : skipCover) /
-      windowHeight,
+  const covered = Math.max(
+    controlsShown ? bottomHeight : 0,
+    wide ? 0 : skipCover,
   );
+  useRaisedSubtitles({
+    covered:
+      covered > 0 ? (covered + PLAYER_CHROME.SUBTITLE_GAP) / windowHeight : 0,
+    hidden: isSliding,
+  });
 
   // Held while the episodes are looked through, and only then let go again if
   // it was this that stopped it.
@@ -751,10 +746,6 @@ export const Controls: FC<Props> = ({
           handleSliderCancel={handleSliderCancel}
           handleSliderChange={handleSliderChange}
           seekTo={seekTo}
-          hasPreviousChapter={hasPreviousChapter}
-          hasNextChapter={hasNextChapter}
-          goToPreviousChapter={goToPreviousChapter}
-          goToNextChapter={goToNextChapter}
           onOpenChapters={() => setPanel("chapters")}
           trickPlayUrl={trickPlayUrl}
           trickplayInfo={trickplayInfo}
@@ -779,6 +770,7 @@ export const Controls: FC<Props> = ({
         skipCredit={onSkipOutro}
         onNextEpisodeFinish={handleNextEpisodeAutoPlay}
         onNextEpisodePress={handleNextEpisodeManual}
+        onNextEpisodeDecline={() => setDeclinedNextFor(item.Id ?? null)}
         controlsHeight={controlsShown ? bottomHeight : 0}
         onCoverChange={setSkipCover}
       />

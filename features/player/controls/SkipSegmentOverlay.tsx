@@ -33,6 +33,7 @@ interface Props {
   skipCredit: () => void;
   onNextEpisodeFinish: () => void;
   onNextEpisodePress: () => void;
+  onNextEpisodeDecline: () => void;
   /** The height of the controls at the bottom, 0 while they are away. */
   controlsHeight: number;
   /** How much of the screen's foot a button here takes, 0 without one. */
@@ -77,6 +78,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
   skipCredit,
   onNextEpisodeFinish,
   onNextEpisodePress,
+  onNextEpisodeDecline,
   controlsHeight,
   onCoverChange,
 }) => {
@@ -155,6 +157,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
         nextItem={nextItem}
         onFinish={onNextEpisodeFinish}
         onPress={onNextEpisodePress}
+        onDecline={onNextEpisodeDecline}
       />
     </Animated.View>
   );

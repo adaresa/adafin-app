@@ -20,7 +20,6 @@ import {
 } from "@/utils/chapters";
 import { PLAYER_CHROME } from "./constants";
 import { type PlayerAction, PlayerActions } from "./PlayerActions";
-import { PlayerIconButton } from "./PlayerIconButton";
 import { Scrubber } from "./Scrubber";
 import {
   ScrubPreview,
@@ -49,10 +48,6 @@ interface BottomControlsProps {
   handleSliderChange: (value: number) => void;
   seekTo: (value: number) => void;
 
-  hasPreviousChapter: boolean;
-  hasNextChapter: boolean;
-  goToPreviousChapter: () => void;
-  goToNextChapter: () => void;
   onOpenChapters: () => void;
 
   trickPlayUrl: TrickplayTile | null;
@@ -87,10 +82,6 @@ export const BottomControls: FC<BottomControlsProps> = ({
   handleSliderCancel,
   handleSliderChange,
   seekTo,
-  hasPreviousChapter,
-  hasNextChapter,
-  goToPreviousChapter,
-  goToNextChapter,
   onOpenChapters,
   trickPlayUrl,
   trickplayInfo,
@@ -183,41 +174,23 @@ export const BottomControls: FC<BottomControlsProps> = ({
         style={[styles.info, wide && styles.infoWide, asideStyle]}
       >
         {hasChapters ? (
-          <>
-            <PressableScale
-              onPress={onOpenChapters}
-              accessibilityRole='button'
-              accessibilityLabel={t("chapters.open")}
-              accessibilityValue={
-                chapterName ? { text: chapterName } : undefined
-              }
-              style={styles.chapter}
+          <PressableScale
+            onPress={onOpenChapters}
+            accessibilityRole='button'
+            accessibilityLabel={t("chapters.open")}
+            accessibilityValue={chapterName ? { text: chapterName } : undefined}
+            style={styles.chapter}
+          >
+            <TideText
+              variant='caption'
+              color='textBody'
+              numberOfLines={1}
+              style={styles.chapterName}
             >
-              <TideText
-                variant='caption'
-                color='textBody'
-                numberOfLines={1}
-                style={styles.chapterName}
-              >
-                {chapterName ?? t("chapters.title")}
-              </TideText>
-              <TideIcon name='chevronRight' size={12} color={tide.textBody} />
-            </PressableScale>
-            <PlayerIconButton
-              icon='backward'
-              size={18}
-              accessibilityLabel={t("player.previous_chapter")}
-              onPress={goToPreviousChapter}
-              disabled={!hasPreviousChapter}
-            />
-            <PlayerIconButton
-              icon='forward'
-              size={18}
-              accessibilityLabel={t("player.next_chapter")}
-              onPress={goToNextChapter}
-              disabled={!hasNextChapter}
-            />
-          </>
+              {chapterName ?? t("chapters.title")}
+            </TideText>
+            <TideIcon name='chevronRight' size={12} color={tide.textBody} />
+          </PressableScale>
         ) : null}
         <View style={styles.spacer} pointerEvents='none' />
         {seekable && clockStarted ? (

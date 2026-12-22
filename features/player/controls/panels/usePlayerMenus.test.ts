@@ -3,6 +3,7 @@ import { type MenuOption, usePlayerMenus } from "./usePlayerMenus";
 
 let mockParams: Record<string, string> = {};
 let mockOffline = false;
+let mockStreams: object[] = [];
 const mockReplace = jest.fn();
 const mockUpdateSettings = jest.fn();
 
@@ -21,7 +22,7 @@ jest.mock("../contexts/VideoContext", () => ({
 jest.mock("../contexts/PlayerContext", () => ({
   usePlayerContext: () => ({
     item: { Id: "item-1" },
-    mediaSource: { Id: "source-1" },
+    mediaSource: { Id: "source-1", MediaStreams: mockStreams },
     downloadedItem: {
       userData: {
         audioStreamIndex: 1,
@@ -73,6 +74,33 @@ test("checks the tracks the route asks for", async () => {
 
   expect(checked(current.audio)).toEqual(["AAC"]);
   expect(checked(current.subtitles)).toEqual(["player.subtitles_off"]);
+});
+
+test("names tracks by language, without the codec", async () => {
+  mockOffline = false;
+  mockStreams = [
+    {
+      Type: "Audio",
+      Index: 1,
+      Codec: "aac",
+      ChannelLayout: "stereo",
+      DisplayTitle: "Japanese - AAC - Stereo - Default",
+    },
+    {
+      Type: "Subtitle",
+      Index: 2,
+      Codec: "ass",
+      DisplayTitle: "French - ASS",
+    },
+  ];
+  const { current } = await menus();
+  mockStreams = [];
+
+  expect(current.audio.map(({ label }) => label)).toEqual(["Japanese"]);
+  expect(current.subtitles.map(({ label }) => label)).toEqual([
+    "player.subtitles_off",
+    "French",
+  ]);
 });
 
 test("a new quality plays the same tracks on from the same place", async () => {
