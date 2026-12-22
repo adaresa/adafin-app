@@ -50,6 +50,12 @@ const fadeLocations = (statusBar: number, height: number) => {
 /** The blurred cover is darkened a little so the title reads on any art. */
 const BLUR_DIM = "rgba(7, 6, 10, 0.25)";
 
+/** The longest value kept on one line: "1 h 36 min", "2 seasons". A longer name may need to wrap. */
+const UNBROKEN_LENGTH = 12;
+
+const unbroken = (value: string) =>
+  value.length > UNBROKEN_LENGTH ? value : value.replaceAll(" ", "\u00a0");
+
 export interface DetailHeroProps {
   /** Landscape artwork; absent, the poster is blurred behind. */
   backdrop?: CardImageModel;
@@ -93,7 +99,7 @@ export function DetailHero({
     DETAIL_HERO_MIN_HEIGHT,
     Math.round((width * 9) / 16) + insets.top,
   );
-  const metaLine = meta.filter(Boolean).join(" · ");
+  const metaLine = meta.filter(Boolean).map(unbroken).join(" · ");
 
   return (
     <View>
