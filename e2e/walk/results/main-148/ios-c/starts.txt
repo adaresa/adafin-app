@@ -14,3 +14,5 @@ start 13: light 255
 start 14: light 255
 start 15: light 255
 start 16: light 255
+start 17: light 255
+start 18: light 255
