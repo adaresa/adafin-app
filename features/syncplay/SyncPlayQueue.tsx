@@ -83,7 +83,7 @@ export function SyncPlayQueue({
             (entry) => entry.PlaylistItemId === currentPlaylistItemId,
           )}
           artwork='poster'
-          icon='film'
+          icon='movie'
           emptyText={t("syncplay.empty_queue")}
           // The sheet around this scrolls.
           scrollable={false}

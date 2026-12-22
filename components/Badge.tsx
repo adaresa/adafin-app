@@ -1,6 +1,7 @@
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View, type ViewProps } from "react-native";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
 import { GlassSurface } from "./common/GlassSurface";
 import { Text } from "./common/Text";
 
@@ -92,7 +93,7 @@ export const Badge: React.FC<Props> = ({
           alignSelf: "flex-start",
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: variant === "purple" ? "#9333ea" : "#262626",
+          backgroundColor: variant === "purple" ? tide.accent : "#262626",
         },
         props.style,
       ]}
@@ -101,7 +102,7 @@ export const Badge: React.FC<Props> = ({
       <Text
         style={{
           fontSize: 12,
-          color: "#fff",
+          color: variant === "purple" ? tide.onAccent : "#fff",
         }}
       >
         {text}

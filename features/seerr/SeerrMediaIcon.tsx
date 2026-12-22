@@ -1,5 +1,4 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useMemo } from "react";
 import { View, type ViewProps } from "react-native";
 import { MediaType } from "@/features/seerr/types";
 
@@ -9,17 +8,10 @@ const SeerrMediaIcon: React.FC<
     small?: boolean;
   } & ViewProps
 > = ({ mediaType, small = false, className, ...props }) => {
-  const style = useMemo(
-    () =>
-      mediaType === MediaType.MOVIE
-        ? "bg-blue-600/90 border-blue-400/40"
-        : "bg-purple-600/90 border-purple-400/40",
-    [mediaType],
-  );
   return (
     mediaType && (
       <View
-        className={`${className} border ${style} rounded-full p-1`}
+        className={`${className} border bg-neutral-900/80 border-white/20 rounded-full p-1`}
         {...props}
       >
         {mediaType === MediaType.MOVIE ? (

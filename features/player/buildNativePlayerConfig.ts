@@ -121,7 +121,7 @@ export const buildNativePlayerStrings = (
   reset: t("library.filters.reset"),
   off: t("common.none"),
   quality: t("player.menu.quality"),
-  subtitleSize: t("player.menu.subtitle_scale"),
+  subtitleSize: t("player.menu.subtitle_size"),
   zoomToFill: t("player.zoom_to_fill"),
   subtitleSync: t("player.subtitle_sync"),
   audioSync: t("player.audio_sync"),

@@ -31,6 +31,9 @@ import {
 const MiniPlayerBar = Platform.isTV
   ? () => null
   : require("@/features/music/MiniPlayerBar").MiniPlayerBar;
+const MiniPlayerScrim = Platform.isTV
+  ? () => null
+  : require("@/features/music/MiniPlayerScrim").MiniPlayerScrim;
 const MusicPlaybackEngine = Platform.isTV
   ? () => null
   : require("@/features/music/MusicPlaybackEngine").MusicPlaybackEngine;
@@ -300,11 +303,18 @@ export default function TabLayout() {
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
       {FLOATING_BAR ? (
-        <AndroidTabScene tabs={floatingTabs} search={floatingSearch}>
+        <AndroidTabScene
+          tabs={floatingTabs}
+          search={floatingSearch}
+          underBar={<MiniPlayerScrim />}
+        >
           {nativeTabs}
         </AndroidTabScene>
       ) : (
-        nativeTabs
+        <>
+          {nativeTabs}
+          <MiniPlayerScrim />
+        </>
       )}
       <MiniPlayerBar />
       <MusicPlaybackEngine />

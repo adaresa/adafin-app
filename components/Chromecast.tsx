@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useCastOffered } from "@/features/casting/useCastOffered";
 import {
   CastState,
@@ -41,7 +41,7 @@ export function Chromecast(props: Props) {
     >
       <HeaderIcon
         name={connected ? "castConnected" : "cast"}
-        tintColor={connected ? Colors.primary : undefined}
+        tintColor={connected ? tide.accentText : undefined}
       />
     </HeaderButton>
   );

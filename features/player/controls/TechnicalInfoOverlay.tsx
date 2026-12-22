@@ -24,12 +24,14 @@ import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useTranscodingProgress } from "@/hooks/useTranscodingProgress";
 import type { TechnicalInfo } from "@/modules/mpv-player";
 import { getStreamFrameRate } from "@/utils/jellyfin/media/getStreamFrameRate";
-import { HEADER_LAYOUT } from "./constants";
+import { TECHNICAL_INFO_OFFSET } from "./constants";
 
 type PlayMethod = "DirectPlay" | "DirectStream" | "Transcode";
 
 interface TechnicalInfoOverlayProps {
   showControls: boolean;
+  /** The height of the controls above it, while they show. */
+  topOffset?: number;
   visible: boolean;
   getTechnicalInfo: () => Promise<TechnicalInfo>;
   playMethod?: PlayMethod;
@@ -206,6 +208,7 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
     item,
     currentSubtitleIndex,
     currentAudioIndex,
+    topOffset = 0,
   }) => {
     const typography = useScaledTVTypography();
     const { t } = useTranslation();
@@ -291,8 +294,8 @@ export const TechnicalInfoOverlay: FC<TechnicalInfoOverlayProps> = memo(
           left: Math.max(insets.left, 48) + 20,
         }
       : {
-          top: safeInsets.top + HEADER_LAYOUT.CONTAINER_PADDING + 4,
-          left: safeInsets.left + HEADER_LAYOUT.CONTAINER_PADDING + 20,
+          top: safeInsets.top + TECHNICAL_INFO_OFFSET.TOP + topOffset,
+          left: safeInsets.left + TECHNICAL_INFO_OFFSET.LEFT,
         };
 
     const textStyle = Platform.isTV

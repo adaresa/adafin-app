@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
 import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { SyncPlayOptions, SyncPlayPlayback } from "./SyncPlayControls";
@@ -17,7 +18,7 @@ interface Props {
   onQueueDragChange?: (dragging: boolean) => void;
 }
 
-const PLAYING = "#c084fc";
+const PLAYING = tide.accentText;
 const SECONDARY = "#9899A1";
 
 /** SyncPlay outside the player, on phones and tablets: groups to join or start, or the current one. TV: TVSyncPlaySheet. */
@@ -227,7 +228,7 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
             style={{ gap: 12, opacity: !available || busy ? 0.5 : 1 }}
           >
             <View className='w-12 h-12 rounded bg-purple-600 items-center justify-center'>
-              <Ionicons name='add' size={26} color='white' />
+              <Ionicons name='add' size={26} color={tide.onAccent} />
             </View>
             <View className='flex-1'>
               <Text className='text-white font-semibold text-base'>

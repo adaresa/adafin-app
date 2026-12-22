@@ -2,39 +2,43 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
+import { EmptyState } from "@/design/components/EmptyState";
+import { DetailPage } from "@/features/detail/DetailPage";
 import {
-  MusicArtwork,
-  MusicPlayActions,
-  MusicScreenLoader,
-  useMusicDetailHeader,
-  useTrackSheets,
-} from "@/components/music/MusicDetail";
+  MusicDetailHero,
+  useDetailCoverSize,
+} from "@/features/music/MusicDetailHero";
+import { MusicPlayActions } from "@/features/music/MusicPlayActions";
+import {
+  MusicDetailSkeleton,
+  MusicLoadFailed,
+} from "@/features/music/MusicStates";
 import { MusicTrackItem } from "@/features/music/MusicTrackItem";
 import { PlaylistOptionsSheet } from "@/features/music/PlaylistOptionsSheet";
+import { mosaicCovers, totalRuntime } from "@/features/music/trackList";
+import { useMusicBottomPadding } from "@/features/music/useMusicBottomPadding";
+import { useMusicHeader } from "@/features/music/useMusicHeader";
+import { useTrackSheets } from "@/features/music/useTrackSheets";
 import { useRemoveFromPlaylist } from "@/hooks/usePlaylistMutations";
 import { getLocalPath } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { runtimeTicksToMinutes } from "@/utils/time";
-
-const ARTWORK_SIZE = 120;
 
 const hasLocalCopy = (itemId: string | undefined) => !!getLocalPath(itemId);
 
 export default function PlaylistDetailScreen() {
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { t } = useTranslation();
+  const coverSize = useDetailCoverSize();
+  const paddingBottom = useMusicBottomPadding();
   const { selectedTrack, onTrackOptionsPress, renderSheets } = useTrackSheets();
-  const [playlistOptionsOpen, setPlaylistOptionsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const openOptions = useCallback(() => setOptionsOpen(true), []);
 
   const removeFromPlaylist = useRemoveFromPlaylist();
 
@@ -47,7 +51,7 @@ export default function PlaylistDetailScreen() {
     }
   }, [selectedTrack, playlistId, removeFromPlaylist]);
 
-  const { data: playlist, isLoading: loadingPlaylist } = useQuery({
+  const playlistQuery = useQuery({
     queryKey: ["music-playlist", playlistId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItem({
@@ -59,7 +63,7 @@ export default function PlaylistDetailScreen() {
     enabled: !!api && !!user?.Id && !!playlistId,
   });
 
-  const { data: tracks, isLoading: loadingTracks } = useQuery({
+  const tracksQuery = useQuery({
     queryKey: ["music-playlist-tracks", playlistId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItems({
@@ -71,82 +75,96 @@ export default function PlaylistDetailScreen() {
     enabled: !!api && !!user?.Id && !!playlistId,
   });
 
-  useMusicDetailHeader(playlist?.Name ?? "", setPlaylistOptionsOpen);
-
+  const playlist = playlistQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(
+    playlist?.Name,
+    openOptions,
+  );
+  const tracks = tracksQuery.data;
   const imageUrl = useMemo(
-    () => getItemImageUrl(api, playlist, "primary", { width: ARTWORK_SIZE }),
-    [api, playlist],
+    () => getItemImageUrl(api, playlist, "primary", { width: coverSize }),
+    [api, playlist, coverSize],
+  );
+  const mosaic = useMemo(
+    () => mosaicCovers(api, tracks, coverSize / 2),
+    [api, tracks, coverSize],
   );
 
-  const totalDuration = useMemo(() => {
-    if (!tracks) return "";
-    const totalTicks = tracks.reduce(
-      (acc, track) => acc + (track.RunTimeTicks || 0),
-      0,
-    );
-    return runtimeTicksToMinutes(totalTicks);
-  }, [tracks]);
-
-  const isLoading = loadingPlaylist || loadingTracks;
-
-  // Only show loading if we have no cached data to display
-  if (isLoading && !playlist) {
-    return <MusicScreenLoader />;
-  }
-
-  if (!playlist) {
+  const failed = !playlist
+    ? !playlistQuery.isPending || playlistQuery.isError
+    : !tracks && tracksQuery.isError;
+  if (failed) {
     return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500'>
-          {t("music.playlist_not_found")}
-        </Text>
-      </View>
+      <MusicLoadFailed
+        onRetry={() => {
+          void playlistQuery.refetch();
+          void tracksQuery.refetch();
+        }}
+      />
     );
   }
+  if (!playlist || !tracks) return <MusicDetailSkeleton />;
 
   return (
-    <FlashList
-      data={tracks || []}
-      contentContainerStyle={{
-        paddingBottom: insets.bottom + 100,
-      }}
-      ListHeaderComponent={
-        <View
-          className='items-center px-4 pb-6 bg-black'
-          style={{ paddingTop: insets.top + 50 }}
-        >
-          <MusicArtwork size={ARTWORK_SIZE} imageUrl={imageUrl} icon='list' />
-          <Text className='text-white text-xl font-bold mt-4 text-center'>
-            {playlist.Name}
-          </Text>
-          <Text className='text-neutral-500 text-sm mt-1'>
-            {tracks?.length} tracks • {totalDuration}
-          </Text>
-          <MusicPlayActions tracks={tracks} isDownloaded={hasLocalCopy} />
-        </View>
-      }
-      renderItem={({ item, index }) => (
-        <MusicTrackItem
-          track={item}
-          index={index + 1}
-          queue={tracks}
-          onOptionsPress={onTrackOptionsPress}
-        />
-      )}
-      keyExtractor={(item) => item.Id!}
-      ListFooterComponent={
-        <>
-          {renderSheets({
-            playlistId,
-            onRemoveFromPlaylist: handleRemoveFromPlaylist,
-          })}
-          <PlaylistOptionsSheet
-            open={playlistOptionsOpen}
-            setOpen={setPlaylistOptionsOpen}
-            playlist={playlist}
+    <DetailPage>
+      <FlashList
+        data={tracks}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom }}
+        ListHeaderComponent={
+          <MusicDetailHero
+            kind='playlist'
+            eyebrow={t("adafin.search.kind_playlist")}
+            title={playlist.Name ?? ""}
+            onTitleLayout={onTitleLayout}
+            // An empty one says so below.
+            meta={
+              tracks.length > 0
+                ? [
+                    t("music.song_count", { count: tracks.length }),
+                    totalRuntime(t, tracks),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : ""
+            }
+            uri={imageUrl}
+            mosaic={mosaic}
+            actions={
+              tracks.length > 0 ? (
+                <MusicPlayActions tracks={tracks} isDownloaded={hasLocalCopy} />
+              ) : null
+            }
           />
-        </>
-      }
-    />
+        }
+        ListEmptyComponent={
+          <EmptyState
+            title={t("music.playlist_empty")}
+            message={t("music.playlist_empty_message")}
+          />
+        }
+        renderItem={({ item }) => (
+          <MusicTrackItem
+            track={item}
+            queue={tracks}
+            onOptionsPress={onTrackOptionsPress}
+          />
+        )}
+        // A song can be in a playlist twice.
+        keyExtractor={(item, index) =>
+          item.PlaylistItemId ?? `${item.Id}-${index}`
+        }
+      />
+      {renderSheets({
+        playlistId,
+        onRemoveFromPlaylist: handleRemoveFromPlaylist,
+      })}
+      <PlaylistOptionsSheet
+        open={optionsOpen}
+        setOpen={setOptionsOpen}
+        playlist={playlist}
+      />
+    </DetailPage>
   );
 }

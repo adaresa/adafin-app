@@ -222,7 +222,7 @@ export const CompanionLoginScreen: React.FC = () => {
               onPress={() => Linking.openSettings()}
               className='mt-4 rounded-lg bg-purple-600 px-6 py-3'
             >
-              <Text className='text-base font-semibold text-white'>
+              <Text className='text-base font-semibold text-on-accent'>
                 {t("companion_login.open_settings")}
               </Text>
             </TouchableOpacity>

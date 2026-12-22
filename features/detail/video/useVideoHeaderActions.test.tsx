@@ -16,7 +16,7 @@ jest.mock("@/providers/SyncPlayProvider", () => ({
   useSyncPlay: () => ({ available: true, group: mockGroup }),
 }));
 jest.mock("../useDetailHeader", () => ({
-  useDetailHeader: (header: unknown) => mockHeader(header),
+  useDetailHeader: (_title: unknown, header: unknown) => mockHeader(header),
 }));
 
 const header = async (options = { cast: true, syncPlay: true }) => {

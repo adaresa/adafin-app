@@ -2,38 +2,46 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { DetailPage } from "@/features/detail/DetailPage";
 import {
-  MusicArtwork,
-  MusicPlayActions,
-  MusicScreenLoader,
-  useMusicDetailHeader,
-  useTrackSheets,
-} from "@/components/music/MusicDetail";
+  MusicDetailHero,
+  useDetailCoverSize,
+} from "@/features/music/MusicDetailHero";
+import { MusicPlayActions } from "@/features/music/MusicPlayActions";
+import {
+  MusicDetailSkeleton,
+  MusicLoadFailed,
+} from "@/features/music/MusicStates";
 import { MusicTrackItem } from "@/features/music/MusicTrackItem";
+import {
+  albumArtistLine,
+  albumRows,
+  artistLine,
+  totalRuntime,
+} from "@/features/music/trackList";
+import { useMusicBottomPadding } from "@/features/music/useMusicBottomPadding";
+import { useMusicHeader } from "@/features/music/useMusicHeader";
+import { useTrackSheets } from "@/features/music/useTrackSheets";
+import useRouter from "@/hooks/useAppRouter";
 import { isPermanentlyDownloaded } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { squareArtworkSide } from "@/utils/artworkSize";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { runtimeTicksToMinutes } from "@/utils/time";
 
 export default function AlbumDetailScreen() {
   const { albumId } = useLocalSearchParams<{ albumId: string }>();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
+  const router = useRouter();
   const { t } = useTranslation();
-  const windowSize = useWindowDimensions();
-  // The square follows the window's short side, see utils/artworkSize.ts.
-  const artworkSize = squareArtworkSide(windowSize, { ratio: 0.5 });
+  const coverSize = useDetailCoverSize();
+  const paddingBottom = useMusicBottomPadding();
   const { onTrackOptionsPress, renderSheets } = useTrackSheets();
 
-  const { data: album, isLoading: loadingAlbum } = useQuery({
+  const albumQuery = useQuery({
     queryKey: ["music-album", albumId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItem({
@@ -45,13 +53,14 @@ export default function AlbumDetailScreen() {
     enabled: !!api && !!user?.Id && !!albumId,
   });
 
-  const { data: tracks, isLoading: loadingTracks } = useQuery({
+  const tracksQuery = useQuery({
     queryKey: ["music-album-tracks", albumId, user?.Id],
     queryFn: async () => {
       const response = await getLibraryApi(api!).getItems({
         userId: user?.Id,
         parentId: albumId,
-        sortBy: ["IndexNumber"],
+        // By disc first: every disc's songs count from one.
+        sortBy: ["ParentIndexNumber", "IndexNumber", "SortName"],
         sortOrder: ["Ascending"],
       });
       return response.data.Items || [];
@@ -59,76 +68,96 @@ export default function AlbumDetailScreen() {
     enabled: !!api && !!user?.Id && !!albumId,
   });
 
-  useMusicDetailHeader(album?.Name ?? "");
-
+  const album = albumQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(album?.Name);
+  const tracks = tracksQuery.data;
   const imageUrl = useMemo(
-    () => getItemImageUrl(api, album, "primary", { width: artworkSize }),
-    [api, album, artworkSize],
+    () => getItemImageUrl(api, album, "primary", { width: coverSize }),
+    [api, album, coverSize],
   );
+  const rows = useMemo(() => albumRows(tracks), [tracks]);
 
-  const totalDuration = useMemo(() => {
-    if (!tracks) return "";
-    const totalTicks = tracks.reduce(
-      (acc, track) => acc + (track.RunTimeTicks || 0),
-      0,
-    );
-    return runtimeTicksToMinutes(totalTicks);
-  }, [tracks]);
-
-  const isLoading = loadingAlbum || loadingTracks;
-
-  // Only show loading if we have no cached data to display
-  if (isLoading && !album) {
-    return <MusicScreenLoader />;
-  }
-
-  if (!album) {
+  const failed = !album
+    ? !albumQuery.isPending || albumQuery.isError
+    : !tracks && tracksQuery.isError;
+  if (failed) {
     return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500'>{t("music.album_not_found")}</Text>
-      </View>
+      <MusicLoadFailed
+        onRetry={() => {
+          void albumQuery.refetch();
+          void tracksQuery.refetch();
+        }}
+      />
     );
   }
+  if (!album || !tracks) return <MusicDetailSkeleton />;
+
+  const artist = albumArtistLine(album);
+  const artistId = (album.AlbumArtists?.[0] ?? album.ArtistItems?.[0])?.Id;
 
   return (
-    <FlashList
-      data={tracks || []}
-      contentContainerStyle={{
-        paddingBottom: insets.bottom + 100,
-      }}
-      ListHeaderComponent={
-        <View
-          className='items-center px-4 pb-6 bg-black'
-          style={{ paddingTop: insets.top + 60 }}
-        >
-          <MusicArtwork size={artworkSize} imageUrl={imageUrl} icon='disc' />
-          <Text className='text-white text-xl font-bold mt-4 text-center'>
-            {album.Name}
-          </Text>
-          <Text className='text-purple-400 text-base mt-1'>
-            {album.AlbumArtist || album.Artists?.join(", ")}
-          </Text>
-          <Text className='text-neutral-500 text-sm mt-1'>
-            {album.ProductionYear && `${album.ProductionYear} • `}
-            {tracks?.length} tracks • {totalDuration}
-          </Text>
-          <MusicPlayActions
-            tracks={tracks}
-            isDownloaded={isPermanentlyDownloaded}
+    <DetailPage>
+      <FlashList
+        data={rows}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom }}
+        ListHeaderComponent={
+          <MusicDetailHero
+            kind='album'
+            eyebrow={[t("adafin.search.kind_album"), album.ProductionYear]
+              .filter(Boolean)
+              .join(" · ")}
+            title={album.Name ?? ""}
+            onTitleLayout={onTitleLayout}
+            artist={artist}
+            onArtistPress={
+              artistId
+                ? () =>
+                    router.push({
+                      pathname: "/music/artist/[artistId]",
+                      params: { artistId },
+                    })
+                : undefined
+            }
+            meta={[
+              t("music.song_count", { count: tracks.length }),
+              totalRuntime(t, tracks),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            uri={imageUrl}
+            actions={
+              <MusicPlayActions
+                tracks={tracks}
+                isDownloaded={isPermanentlyDownloaded}
+              />
+            }
           />
-        </View>
-      }
-      renderItem={({ item, index }) => (
-        <MusicTrackItem
-          track={item}
-          index={index + 1}
-          queue={tracks}
-          showArtwork={false}
-          onOptionsPress={onTrackOptionsPress}
-        />
-      )}
-      keyExtractor={(item) => item.Id!}
-      ListFooterComponent={renderSheets()}
-    />
+        }
+        getItemType={(row) => row.type}
+        renderItem={({ item: row }) => {
+          if (row.type === "disc") {
+            return (
+              <SectionHeader title={t("music.disc", { number: row.disc })} />
+            );
+          }
+          const by = artistLine(row.track);
+          return (
+            <MusicTrackItem
+              track={row.track}
+              index={row.number}
+              queue={tracks}
+              showArtwork={false}
+              // The album's own artist stands above; only a guest is news.
+              detail={by === artist ? null : by}
+              onOptionsPress={onTrackOptionsPress}
+            />
+          );
+        }}
+        keyExtractor={(row) => row.key}
+      />
+      {renderSheets()}
+    </DetailPage>
   );
 }

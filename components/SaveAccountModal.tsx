@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
+import { tide } from "@/design/colors";
 import type { AccountSecurityType } from "@/utils/secureCredentials";
 import { Button } from "./Button";
 import { Text } from "./common/Text";
@@ -183,12 +184,16 @@ export const SaveAccountModal: React.FC<SaveAccountModalProps> = ({
                   <View
                     className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
                       selectedType === option.type
-                        ? "border-purple-500 bg-purple-500"
+                        ? "border-purple-600 bg-purple-600"
                         : "border-neutral-500"
                     }`}
                   >
                     {selectedType === option.type && (
-                      <Ionicons name='checkmark' size={14} color='white' />
+                      <Ionicons
+                        name='checkmark'
+                        size={14}
+                        color={tide.onAccent}
+                      />
                     )}
                   </View>
                 </TouchableOpacity>

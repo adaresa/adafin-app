@@ -1,13 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
-import { Text } from "@/components/common/Text";
-import { ListGroup } from "@/components/list/ListGroup";
-import { ListItem } from "@/components/list/ListItem";
+import { MenuDivider, MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
 import { FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS } from "@/constants/Values";
 import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
 import {
   naturalSortOrder,
   sortOrdersFor,
@@ -26,10 +23,6 @@ export interface SortSheetContentProps {
   onChange: (sortBy: SortByOption, sortOrder: SortOrderOption) => void;
   onClose: () => void;
 }
-
-const Check = () => (
-  <Ionicons name='checkmark' size={20} color={tide.accentText} />
-);
 
 /**
  * What to sort by and which way, in one sheet. A new sort starts in its
@@ -58,49 +51,42 @@ export const SortSheetContent = ({
 
   return (
     <SheetScrollView>
-      <Text className='font-bold text-2xl mb-3'>
-        {t("library.filters.sort_by")}
-      </Text>
-      <ListGroup>
-        {(showAll ? [...everyday, ...more] : everyday).map(({ key, value }) => (
-          <ListItem
-            key={key}
-            title={value}
-            onPress={() =>
-              key === chosen.sortBy
-                ? onClose()
-                : choose(key, naturalSortOrder(key))
-            }
-            accessibilityState={{ selected: key === chosen.sortBy }}
-          >
-            {key === chosen.sortBy ? <Check /> : null}
-          </ListItem>
-        ))}
-      </ListGroup>
+      <MenuTitle>{t("library.filters.sort_by")}</MenuTitle>
+      {(showAll ? [...everyday, ...more] : everyday).map(({ key, value }) => (
+        <MenuRow
+          key={key}
+          label={value}
+          selected={key === chosen.sortBy}
+          onPress={() =>
+            key === chosen.sortBy
+              ? onClose()
+              : choose(key, naturalSortOrder(key))
+          }
+        />
+      ))}
       {!showAll && more.length > 0 ? (
-        <TouchableOpacity
+        <MenuRow
+          label={t("library.filters.more_sorts")}
           onPress={() => setShowAll(true)}
-          accessibilityRole='button'
-          className='py-3 px-4'
-        >
-          <Text className='text-neutral-400'>
-            {t("library.filters.more_sorts")}
-          </Text>
-        </TouchableOpacity>
+          trailing={
+            <TideIcon name='chevronDown' size={20} color={tide.text3} />
+          }
+        />
       ) : null}
       {orders.length > 0 ? (
-        <ListGroup className='mt-3' title={t("library.filters.sort_order")}>
+        <>
+          <MenuDivider />
           {orders.map(({ order, labelKey }) => (
-            <ListItem
+            <MenuRow
               key={order}
-              title={t(labelKey)}
+              label={t(labelKey)}
+              // Two sets of choices with only a line between them.
+              accessibilityLabel={`${t("library.filters.sort_order")}: ${t(labelKey)}`}
+              selected={order === chosen.sortOrder}
               onPress={() => chosen.sortBy && choose(chosen.sortBy, order)}
-              accessibilityState={{ selected: order === chosen.sortOrder }}
-            >
-              {order === chosen.sortOrder ? <Check /> : null}
-            </ListItem>
+            />
           ))}
-        </ListGroup>
+        </>
       ) : null}
     </SheetScrollView>
   );

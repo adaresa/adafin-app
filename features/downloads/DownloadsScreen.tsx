@@ -458,6 +458,11 @@ export function DownloadsScreen() {
           ),
       });
     }
+    // A menu of one row would only be a tap in the way.
+    if (options.length === 1) {
+      options[0].run();
+      return;
+    }
     showActionSheetWithOptions(
       {
         options: [...options.map((o) => o.label), t("adafin.downloads.cancel")],
