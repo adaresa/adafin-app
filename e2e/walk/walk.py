@@ -226,7 +226,7 @@ def area_read():
             *start(), *link(f"manhwa/series/{manhwa('The Long Tower')}"), *pause(3), *shot("series"), *down(), *shot("series-chapters"),
             *down(6), *shot("series-far"), *up(9), *hold("(?s)Chapter 9[0-9].*", index=0), *pause(1), *shot("chapter-menu"), *dismiss(),
             *start(), *link(f"manhwa/series/{manhwa('Pepper&Carrot')}"), *pause(3), *shot("comic"),
-            *tap("(?s)(Resume|Start reading|Read).*", index=0), *pause(5), *shot("reader"), *point(50, 50), *pause(1), *shot("reader-controls"),
+            *tap("(?s)(Resume|Start reading|Read).*", index=0), *pause(4), *tap("Got it"), *pause(2), *shot("reader"), *point(50, 50), *pause(1), *shot("reader-controls"),
             *tap("Chapters"), *pause(1), *shot("reader-chapters"), *dismiss(), *down(14), *pause(2), *shot("reader-end"),
             *leave(), *pause(2), *shot("reader-left")]
 
@@ -310,6 +310,18 @@ def area_people():
                   *start(), *link("settings"), *pause(2), *down(6), *shot(f"settings-end-{user}"),
                   *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4), *shot(f"people-{turn + 1}")]
     return steps
+
+
+def area_pages():
+    """The settings pages whose bar title, switches or lists changed."""
+    nudge = ['- swipe:\n    start: "50%,60%"\n    end: "50%,57%"\n    duration: 400']
+    return [*start(), *link("settings/advanced/player/page"), *pause(1), *shot("switches"), *nudge, *pause(1), *shot("switches-nudged"),
+            *down(), *shot("switches-scrolled"), *up(3), *pause(1), *shot("switches-top"),
+            *tap("(?s)Hide volume slider.*"), *pause(1), *shot("switch-row-tapped"),
+            *start(), *link("settings/audio-subtitles/page"), *pause(2), *nudge, *pause(1), *shot("audio-nudged"), *down(2), *shot("audio-scrolled"),
+            *start(), *link("sessions"), *pause(3), *shot("sessions"),
+            *start(), *link("settings/logs/page"), *pause(2), *shot("logs"), *tap("Newest first"), *tap("INFO"), *pause(1), *shot("logs-filtered"), *down(2), *shot("logs-scrolled"),
+            *start(), *DOWNLOADS, *pause(2), *shot("downloads-switch")]
 
 
 def area_text13():

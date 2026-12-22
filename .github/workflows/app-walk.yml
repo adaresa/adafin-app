@@ -25,15 +25,15 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin popups
+            areas: signin pages
             user: alex # administrator
             gpu: swiftshader_indirect
           - part: b
-            areas: signin account
+            areas: signin text13 account
             user: alex
             gpu: swiftshader_indirect
           - part: c
-            areas: signin people home
+            areas: signin settings
             user: alex
             gpu: swiftshader_indirect
     env:
