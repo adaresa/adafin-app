@@ -28,3 +28,13 @@ package=com.android.server.telecom
 package=com.kvaus.adafin
 state=PlaybackState {state=PLAYING(3), position=75969, buffered position=216000, speed=1.0, updated=735008, actions=262067, custom actions=[], active item id=1, error=null}
 metadata: size=13, description=Aurora, Halden Wave, Northern Lights
+== a downloaded song without a network
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PLAYING(3), position=3533, buffered position=278047, speed=1.0, updated=825692, actions=262067, custom actions=[], active item id=1, error=null}
+metadata: size=13, description=Tangerine, Mira Solen, Paper Boats
+== 8 s later
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PLAYING(3), position=13441, buffered position=278047, speed=1.0, updated=835826, actions=262067, custom actions=[], active item id=1, error=null}
+metadata: size=13, description=Tangerine, Mira Solen, Paper Boats
