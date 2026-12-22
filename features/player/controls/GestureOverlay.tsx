@@ -47,6 +47,9 @@ interface Props {
   isPlaying?: boolean;
   /** Where the picture starts, under a letterbox bar. */
   videoTopOffset?: number;
+  /** What the controls cover at each end: the level bars keep between them. */
+  coveredTop?: number;
+  coveredBottom?: number;
 }
 
 type Side = "left" | "right";
@@ -110,6 +113,8 @@ export const GestureOverlay = ({
   onHoldSpeedEnd,
   isPlaying = true,
   videoTopOffset = 0,
+  coveredTop = 0,
+  coveredBottom = 0,
 }: Props) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -138,6 +143,7 @@ export const GestureOverlay = ({
   } = useFlash();
   const isHoldSpeedActiveRef = useRef(false);
   const isVolumeDragRef = useRef(false);
+  const isBrightnessDragRef = useRef(false);
 
   // The volume keys: this bar in place of the system's, which covers the
   // picture. Not with the player's volume bar turned off in Settings.
@@ -171,12 +177,17 @@ export const GestureOverlay = ({
       volume.value = percent / 100;
       setMuted(percent === 0);
       showVolume();
-      hideVolumeIn(PLAYER_CHROME.LEVEL_LINGER_MS);
+      // While the finger is down the bar stays, moving or not.
+      if (!isVolumeDragRef.current) {
+        hideVolumeIn(PLAYER_CHROME.LEVEL_LINGER_MS);
+      }
     },
     onBrightnessChange: (percent: number) => {
       brightness.value = percent / 100;
       showBrightness();
-      hideBrightnessIn(PLAYER_CHROME.LEVEL_LINGER_MS);
+      if (!isBrightnessDragRef.current) {
+        hideBrightnessIn(PLAYER_CHROME.LEVEL_LINGER_MS);
+      }
     },
   });
 
@@ -245,6 +256,7 @@ export const GestureOverlay = ({
     (side: Side, startY: number) => {
       if (side === "left" && settings.enableLeftSideBrightnessSwipe) {
         lightHaptic();
+        isBrightnessDragRef.current = true;
         startBrightnessDrag(startY);
       } else if (side === "right" && settings.enableRightSideVolumeSwipe) {
         lightHaptic();
@@ -280,13 +292,16 @@ export const GestureOverlay = ({
   const handleVerticalDragEnd = useCallback(
     (side: Side) => {
       if (side === "left") {
+        isBrightnessDragRef.current = false;
         endBrightnessDrag();
+        hideBrightnessIn(PLAYER_CHROME.LEVEL_LINGER_MS);
         return;
       }
       isVolumeDragRef.current = false;
       endVolumeDrag();
+      hideVolumeIn(PLAYER_CHROME.LEVEL_LINGER_MS);
     },
-    [endBrightnessDrag, endVolumeDrag],
+    [endBrightnessDrag, endVolumeDrag, hideBrightnessIn, hideVolumeIn],
   );
 
   // Wired only while enabled: a disabled one would swallow the other gestures.
@@ -348,13 +363,21 @@ export const GestureOverlay = ({
       </Flash>
       <Flash
         opacity={brightnessOpacity}
-        style={{ top: 0, bottom: 0, left: insets.left + LEVEL_EDGE }}
+        style={{
+          top: coveredTop,
+          bottom: coveredBottom,
+          left: insets.left + LEVEL_EDGE,
+        }}
       >
         <LevelIndicator level={brightness} icon='brightness' />
       </Flash>
       <Flash
         opacity={volumeOpacity}
-        style={{ top: 0, bottom: 0, right: insets.right + LEVEL_EDGE }}
+        style={{
+          top: coveredTop,
+          bottom: coveredBottom,
+          right: insets.right + LEVEL_EDGE,
+        }}
       >
         <LevelIndicator level={volume} icon={muted ? "muted" : "volume"} />
       </Flash>

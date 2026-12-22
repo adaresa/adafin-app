@@ -4,11 +4,17 @@ import { tide, withAlpha } from "@/design/colors";
 import { PLAYER_CHROME } from "./constants";
 
 const CLEAR = withAlpha(tide.reader, 0);
-const SHADE = withAlpha(tide.reader, PLAYER_CHROME.GRADIENT_OPACITY);
+const TEXT_SHADE = withAlpha(tide.reader, PLAYER_CHROME.SHADE_AT_TEXT);
+const EDGE_SHADE = withAlpha(tide.reader, PLAYER_CHROME.SHADE_AT_EDGE);
+const HALF_SHADE = withAlpha(tide.reader, PLAYER_CHROME.SHADE_AT_TEXT * 0.4);
+
+/** How far along a gradient the controls end, for controls this tall. */
+const share = (height: number) => height / (height + PLAYER_CHROME.SHADE_FADE);
 
 /**
- * What the controls stand on: a light dim over the picture and a gradient at
- * each end, as tall as the controls there, so white text reads on a white frame.
+ * What the controls stand on: a dim over the picture and a gradient at each
+ * end, so white text reads on a white frame. It is still deep enough where the
+ * controls end, and fades out past them without an edge.
  */
 export const PlayerScrim = ({
   topHeight,
@@ -17,20 +23,23 @@ export const PlayerScrim = ({
   topHeight: number;
   bottomHeight: number;
 }) => {
-  const top = topHeight + PLAYER_CHROME.GRADIENT_FADE;
-  const bottom = bottomHeight + PLAYER_CHROME.GRADIENT_FADE;
+  const top = share(topHeight);
+  const bottom = share(bottomHeight);
   return (
     <View pointerEvents='none' style={StyleSheet.absoluteFill}>
       <View style={styles.dim} />
       <LinearGradient
-        colors={[SHADE, SHADE, CLEAR]}
-        locations={[0, topHeight / top, 1]}
-        style={[styles.top, { height: top }]}
+        colors={[EDGE_SHADE, TEXT_SHADE, HALF_SHADE, CLEAR]}
+        locations={[0, top, top + (1 - top) * 0.45, 1]}
+        style={[styles.top, { height: topHeight + PLAYER_CHROME.SHADE_FADE }]}
       />
       <LinearGradient
-        colors={[CLEAR, SHADE, SHADE]}
-        locations={[0, PLAYER_CHROME.GRADIENT_FADE / bottom, 1]}
-        style={[styles.bottom, { height: bottom }]}
+        colors={[CLEAR, HALF_SHADE, TEXT_SHADE, EDGE_SHADE]}
+        locations={[0, (1 - bottom) * 0.55, 1 - bottom, 1]}
+        style={[
+          styles.bottom,
+          { height: bottomHeight + PLAYER_CHROME.SHADE_FADE },
+        ]}
       />
     </View>
   );

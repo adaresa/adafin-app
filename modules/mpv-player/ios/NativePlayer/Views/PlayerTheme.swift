@@ -101,30 +101,41 @@ struct PlayerIconButton: View {
 	}
 }
 
-/// A light dim over the picture and a gradient at each end as tall as the controls
-/// there, so white text reads on a white frame.
+/// A dim over the picture and a gradient at each end, so white text reads on a white
+/// frame. Still deep enough where the controls end; past them it fades without an edge.
 struct PlayerScrim: View {
 	let topHeight: CGFloat
 	let bottomHeight: CGFloat
 
-	private static let shade = Color.black.opacity(0.8)
-	private static let fade: CGFloat = 72
+	private static let atText = 0.36
+	private static let atEdge = 0.7
+	private static let fade: CGFloat = 96
 
 	var body: some View {
 		ZStack {
-			Color.black.opacity(0.32)
+			Color.black.opacity(0.45)
 			VStack(spacing: 0) {
-				Self.shade.frame(height: topHeight)
-				LinearGradient(colors: [Self.shade, .clear], startPoint: .top, endPoint: .bottom)
-					.frame(height: Self.fade)
+				shade(over: topHeight, from: .top, to: .bottom)
 				Spacer(minLength: 0)
-				LinearGradient(colors: [.clear, Self.shade], startPoint: .top, endPoint: .bottom)
-					.frame(height: Self.fade)
-				Self.shade.frame(height: bottomHeight)
+				shade(over: bottomHeight, from: .bottom, to: .top)
 			}
 		}
 		.ignoresSafeArea()
 		.allowsHitTesting(false)
+	}
+
+	private func shade(over height: CGFloat, from start: UnitPoint, to end: UnitPoint) -> some View {
+		let share = height / (height + Self.fade)
+		return LinearGradient(
+			stops: [
+				.init(color: .black.opacity(Self.atEdge), location: 0),
+				.init(color: .black.opacity(Self.atText), location: share),
+				.init(color: .black.opacity(Self.atText * 0.4), location: share + (1 - share) * 0.45),
+				.init(color: .clear, location: 1),
+			],
+			startPoint: start, endPoint: end
+		)
+		.frame(height: height + Self.fade)
 	}
 }
 

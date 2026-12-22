@@ -8,6 +8,7 @@ import {
   sortedChapters,
 } from "@/utils/chapters";
 import { PLAYER_CHROME } from "../constants";
+import { listStart } from "./listStart";
 import { OptionRow } from "./OptionRow";
 import { usePanelEndPadding } from "./PlayerPanel";
 
@@ -18,7 +19,7 @@ export const ChaptersPanel: FC<{
 }> = ({ chapters, positionMs, onSeek }) => {
   const { t } = useTranslation();
   const end = usePanelEndPadding();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
   const entries = useMemo(() => sortedChapters(chapters), [chapters]);
   const current = currentChapterIndex(positionMs, chapters);
   const rowHeight = PLAYER_CHROME.TARGET * Math.max(1, fontScale);
@@ -28,7 +29,12 @@ export const ChaptersPanel: FC<{
       accessibilityRole='radiogroup'
       data={entries}
       keyExtractor={(entry, index) => `${entry.positionMs}-${index}`}
-      initialScrollIndex={Math.max(0, current - 1)}
+      {...listStart({
+        index: current - 1,
+        count: entries.length,
+        rowHeight,
+        windowHeight,
+      })}
       getItemLayout={(_, index) => ({
         length: rowHeight,
         offset: rowHeight * index,

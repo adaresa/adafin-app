@@ -74,15 +74,22 @@ def tap(label, wait=1.2):
     return box
 
 
-def play(item, seconds, subtitles="", wait=7):
+landscape_now = False
+
+
+def play(item, seconds, subtitles="", wait=7, audio=1):
     sh(f"am force-stop {APP}")
     time.sleep(1)
-    sh(f"am start -a android.intent.action.VIEW -d 'adafin://player/direct-player?itemId={item}&audioIndex=&subtitleIndex={subtitles}"
+    sh(f"am start -a android.intent.action.VIEW -d 'adafin://player/direct-player?itemId={item}&audioIndex={audio}&subtitleIndex={subtitles}"
        f"&mediaSourceId=&bitrateValue=&offline=false&playbackPosition={seconds * 10_000_000}' {APP}")
-    time.sleep(wait)
+    time.sleep(wait / 2)
+    sh(f"settings put system user_rotation {1 if landscape_now else 0}")
+    time.sleep(wait / 2)
 
 
 def turn(landscape):
+    global landscape_now
+    landscape_now = landscape
     sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {1 if landscape else 0}")
     time.sleep(3)
 
@@ -159,14 +166,17 @@ def gestures():
     sh("input keyevent 24")
     time.sleep(0.3)
     shot("volume-key")
+    time.sleep(5)
+    sh("input keyevent 25")
+    shot("volume-key-clean")
     time.sleep(2)
     sh(f"input motionevent DOWN {w // 5} {h * 6 // 10}; input motionevent MOVE {w // 5} {h * 5 // 10}; input motionevent MOVE {w // 5} {h * 4 // 10}")
     time.sleep(0.3)
     shot("brightness-drag")
     sh(f"input motionevent UP {w // 5} {h * 4 // 10}")
     time.sleep(2)
-    sh(f"input swipe {w * 4 // 10} {h // 2} {w * 7 // 10} {h // 2} 200")
-    time.sleep(0.1)
+    subprocess.Popen(["adb", "shell", f"sleep 0.9; input swipe {w * 4 // 10} {h // 2} {w * 7 // 10} {h // 2} 200"])
+    time.sleep(1.4)
     shot("swipe-skip")
     time.sleep(2)
     sh(f"input motionevent DOWN {w * 7 // 10} {h // 2}")
@@ -177,16 +187,15 @@ def gestures():
 
 def buffering():
     turn(True)
-    play(FILM, 60, "", 12)
-    tap_at(0.2, 0.42)
+    play(FILM, 100, "", 8)
     subprocess.run(["docker", "pause", "adafin-flows-front-1"], check=False)
-    time.sleep(1)
-    box = find("Position.*") or (300, 800, 2000, 900)
-    sh(f"input tap {int(box[0] + (box[2] - box[0]) * .8)} {(box[1] + box[3]) // 2}")
-    time.sleep(2)
-    shot("buffering-controls")
-    time.sleep(5)
-    shot("buffering")
+    w, h = size()
+    tap_at(0.2, 0.42)
+    time.sleep(0.5)
+    sh(f"input tap {int(w * .85)} {int(h * .795)}")
+    for step in range(4):
+        time.sleep(0.8)
+        shot(f"buffering-{step}")
     subprocess.run(["docker", "unpause", "adafin-flows-front-1"], check=False)
 
 

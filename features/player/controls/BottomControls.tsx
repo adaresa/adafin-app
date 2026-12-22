@@ -174,7 +174,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
     >
       <Animated.View
         pointerEvents={isSliding ? "none" : "box-none"}
-        style={[styles.info, asideStyle]}
+        style={[styles.info, wide && styles.infoWide, asideStyle]}
       >
         {hasChapters ? (
           <>
@@ -189,13 +189,13 @@ export const BottomControls: FC<BottomControlsProps> = ({
             >
               <TideText
                 variant='caption'
-                color='text2'
+                color='textBody'
                 numberOfLines={1}
                 style={styles.chapterName}
               >
                 {chapterName ?? t("chapters.title")}
               </TideText>
-              <TideIcon name='chevronRight' size={12} color={tide.text2} />
+              <TideIcon name='chevronRight' size={12} color={tide.textBody} />
             </PressableScale>
             <PlayerIconButton
               icon='backward'
@@ -215,7 +215,12 @@ export const BottomControls: FC<BottomControlsProps> = ({
         ) : null}
         <View style={styles.spacer} pointerEvents='none' />
         {seekable ? (
-          <TideText variant='caption' color='text2' numberOfLines={1} tabular>
+          <TideText
+            variant='caption'
+            color='textBody'
+            numberOfLines={1}
+            tabular
+          >
             {t("player.ends_at", { time: finishTime(remainingTime) })}
           </TideText>
         ) : null}
@@ -239,7 +244,7 @@ export const BottomControls: FC<BottomControlsProps> = ({
 
       <Animated.View
         pointerEvents={isSliding ? "none" : "box-none"}
-        style={[styles.actions, asideStyle]}
+        style={[wide ? styles.actionsWide : styles.actions, asideStyle]}
       >
         <PlayerActions actions={actions} wide={wide} />
       </Animated.View>
@@ -272,4 +277,7 @@ const styles = StyleSheet.create({
   },
   time: { fontWeight: "500" },
   actions: { marginTop: 2 },
+  // Low screens: the targets keep their height and share the empty part of it.
+  infoWide: { marginBottom: -12 },
+  actionsWide: { marginTop: -6 },
 });

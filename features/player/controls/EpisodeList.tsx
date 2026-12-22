@@ -30,6 +30,7 @@ import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { unitFromJellyfin } from "@/utils/media/fromJellyfin";
 import { seasonLabel } from "@/utils/seasonLabel";
+import { listStart } from "./panels/listStart";
 import { usePanelEndPadding } from "./panels/PlayerPanel";
 
 type Props = {
@@ -52,7 +53,7 @@ export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
   const [seasonIndexState, setSeasonIndexState] = useAtom(seasonIndexAtom);
   const isOffline = useOfflineMode();
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
   const end = usePanelEndPadding();
 
   const pickSeason = useCallback(
@@ -217,7 +218,12 @@ export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
           data={episodes}
           keyExtractor={(episode) => episode.Id ?? ""}
           initialNumToRender={6}
-          initialScrollIndex={currentIndex}
+          {...listStart({
+            index: currentIndex,
+            count: episodes.length,
+            rowHeight,
+            windowHeight,
+          })}
           getItemLayout={(_, index) => ({
             length: rowHeight,
             offset: rowHeight * index,

@@ -15,7 +15,7 @@ export interface PlayerAction {
 }
 
 /** Past this the longest label would be cut off on a narrow phone. */
-const LABEL_MAX_FONT_SCALE = 1.3;
+const LABEL_MAX_FONT_SCALE = 1.15;
 
 /** The named actions under the scrubber: labels beside the icons in landscape, below them in portrait. */
 export const PlayerActions: FC<{
@@ -57,5 +57,11 @@ const styles = StyleSheet.create({
   },
   actionWide: { flexDirection: "row", gap: 8, paddingHorizontal: 12 },
   // Two actions keep to the middle rather than to the edges.
-  actionNarrow: { flex: 1, maxWidth: 132, gap: 5, paddingVertical: 6 },
+  actionNarrow: {
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: 132,
+    gap: 5,
+    paddingVertical: 6,
+  },
 });

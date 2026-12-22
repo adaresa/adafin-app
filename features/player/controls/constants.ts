@@ -25,12 +25,16 @@ export const PLAYER_CHROME = {
   PLAY_TARGET: 76,
   /** Under the center controls, so white glyphs hold on a white frame. */
   DISC_OPACITY: 0.38,
-  /** The whole frame's dim while the controls show; the gradients add theirs. */
-  DIM_OPACITY: 0.32,
-  /** The gradients reach this strength where the text starts. */
-  GRADIENT_OPACITY: 0.8,
+  /**
+   * The whole frame's dim while the controls show. With SHADE_AT_TEXT it keeps
+   * the smallest caption (`textBody`) at 4.5:1 on a white frame.
+   */
+  DIM_OPACITY: 0.45,
+  /** The gradients' strength where the controls end, and at the screen's edge. */
+  SHADE_AT_TEXT: 0.36,
+  SHADE_AT_EDGE: 0.7,
   /** How far a gradient runs past the controls it is under. */
-  GRADIENT_FADE: 72,
+  SHADE_FADE: 96,
   /** Wider than this the panel slides in from the right, not from the bottom. */
   PANEL_WIDTH: 400,
   PANEL_WIDE_WIDTH: 620,

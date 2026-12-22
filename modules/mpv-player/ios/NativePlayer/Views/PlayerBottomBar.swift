@@ -23,7 +23,8 @@ struct PlayerBottomBar: View {
 
 	var body: some View {
 		VStack(spacing: 0) {
-			info.opacity(aside)
+			// Low screens: the targets keep their height and share the empty part of it.
+			info.opacity(aside).padding(.bottom, wide ? -12 : 0)
 			if wide {
 				HStack(spacing: 14) {
 					timeLabel(formatTime(position))
@@ -40,7 +41,7 @@ struct PlayerBottomBar: View {
 				.padding(.top, -6)
 			}
 			actions
-				.padding(.top, 2)
+				.padding(.top, wide ? -6 : 2)
 				.opacity(aside)
 		}
 		.animation(.easeOut(duration: 0.16), value: viewModel.isScrubbing)
@@ -71,7 +72,7 @@ struct PlayerBottomBar: View {
 						Image(systemName: "chevron.forward").font(.system(size: 10, weight: .semibold))
 					}
 					.font(PlayerTheme.caption)
-					.foregroundStyle(PlayerTheme.text2)
+					.foregroundStyle(PlayerTheme.textBody)
 					.frame(minHeight: PlayerTheme.target)
 					.padding(.trailing, 8)
 					.contentShape(Rectangle())
@@ -107,7 +108,7 @@ struct PlayerBottomBar: View {
 			}
 		}
 		.font(PlayerTheme.caption.monospacedDigit())
-		.foregroundStyle(PlayerTheme.text2)
+		.foregroundStyle(PlayerTheme.textBody)
 		.frame(minHeight: 24)
 	}
 

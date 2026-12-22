@@ -15,11 +15,11 @@ struct SkipSegmentButton: View {
 				Image(systemName: "forward.end.fill").font(.system(size: 12, weight: .bold))
 			}
 			.font(.system(.subheadline).weight(.semibold))
-			.foregroundStyle(PlayerTheme.background)
+			.foregroundStyle(PlayerTheme.text)
 			.padding(.horizontal, 20)
 			.frame(minHeight: 46)
-			.background(PlayerTheme.text, in: Capsule())
-			.shadow(color: .black.opacity(0.35), radius: 10, y: 3)
+			.background(PlayerTheme.sheet.opacity(0.85), in: Capsule())
+			.overlay(Capsule().strokeBorder(PlayerTheme.text.opacity(0.4), lineWidth: 1))
 		}
 		.buttonStyle(PlayerPressStyle())
 	}

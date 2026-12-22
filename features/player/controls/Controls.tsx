@@ -664,6 +664,8 @@ export const Controls: FC<Props> = ({
         onHoldSpeedEnd={handleHoldSpeedEnd}
         isPlaying={isPlaying}
         videoTopOffset={controlsShown ? topHeight : videoTopOffset}
+        coveredTop={controlsShown ? topHeight : 0}
+        coveredBottom={controlsShown ? bottomHeight : 0}
       />
       {/* Outside the animated views, so it stays visible. */}
       {getTechnicalInfo && (
