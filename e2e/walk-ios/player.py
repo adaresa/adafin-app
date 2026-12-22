@@ -14,8 +14,12 @@ def play(item, seconds=9):
 
 
 def shown():
-    """Shows the controls and stops the video, so they stay. Once it is stopped neither label is there, so a second go does nothing."""
-    return [*tap("Show controls"), *tap("Pause")] * 3
+    """Stops the video with the controls up (this build hides them after 90 s, not 4)."""
+    return [*tap("Show controls"), *tap("Pause")]
+
+
+def clean():
+    return [*tap("Hide controls"), *pause(1)]
 
 
 def panel(button, name, *more):
@@ -34,22 +38,24 @@ def scrub(name):
 
 
 def area_film():
-    return [*play(FILM, 1), *shot_now("loading"), *pause(8), *shot_now("playing"), *tap("Show controls"), *shot_now("controls"), *shown(), *controls("port"),
-            *panel("Chapters", "port-chapters"), *scrub("port"), *shown(),
-            *tap("Rotate"), *pause(3), *shot_now("land"), *shown(), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land"), *pause(2), *shown(),
-            *tap("More"), *tap("Technical info"), *tap("Close"), *pause(2), *shot_now("land-info"), *tap("More"), *tap("Technical info"), *tap("Lock controls"), *pause(1), *shot_now("land-locked"),
-            *tap("Unlock"), *tap("Audio & subtitles"), *tap("Subtitle size"), *pause(1), *shot_now("land-size")]
+    return [*play(FILM, 1), *shot_now("loading"), *pause(12), *shot_now("controls"), *shown(), *controls("port"),
+            *panel("Chapters", "port-chapters"), *scrub("port"), *shown(), *shot_now("port-after-scrub"),
+            *tap("Rotate"), *pause(3), *shown(), *shot_now("land"), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land"), *shown(), *shot_now("land-after-scrub"),
+            *clean(), *shot_now("land-clean"), *shown(),
+            *tap("Audio & subtitles"), *tap("Subtitle size"), *pause(1), *shot_now("land-size"), *tap("Close"), *shown(),
+            *tap("More"), *tap("Technical info"), *tap("Close"), *pause(2), *shot_now("land-info"), *tap("More"), *tap("Technical info"), *tap("Lock controls"), *pause(1), *shot_now("land-locked")]
 
 
 def area_show():
-    return [*play(EPISODE, 6), *shot_now("skip-intro"), *shown(), *shot_now("port-white"), *panel("Episodes", "port-episodes"),
-            *tap("Rotate"), *pause(3), *shown(), *shot_now("land-white"), *panel("Episodes", "land-episodes"),
-            *tap("Next episode"), *pause(8), *shot_now("next-started")]
+    return [*play(EPISODE, 12), *shown(), *shot_now("port"), *panel("Episodes", "port-episodes"),
+            *tap("Rotate"), *pause(3), *shown(), *shot_now("land"), *panel("Episodes", "land-episodes"),
+            *clean(), *shot_now("land-clean"), *tap("Show controls"), *tap("Play"), *tap("Hide controls"), *pause(4), *shot_now("land-next")]
 
 
 def area_ending():
-    # Its last seconds, where the next episode's card is.
-    return [*play(state["episodes"]["1x6"], 7), *shot_now("next"), *tap("Show controls"), *shot_now("next-controls"), *pause(12), *shot_now("after")]
+    # Its last seconds, where the next episode's card is, over a white frame.
+    return [*play(state["episodes"]["1x6"], 12), *shown(), *shot_now("white-port"), *tap("Rotate"), *pause(3), *shot_now("white-land"),
+            *tap("Play"), *pause(4), *shot_now("white-next-controls"), *tap("Watch the credits"), *pause(2), *shot_now("white-next-closed")]
 
 
 def area_largeplayer():
