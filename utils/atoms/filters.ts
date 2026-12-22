@@ -5,6 +5,7 @@ import {
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { storage } from "../mmkv";
 import { useSettings } from "./settings";
 
@@ -55,20 +56,20 @@ export type SortOption = {
 export const sortOptions: SortOption[] = [
   { key: SortByOption.Default, value: "Default" },
   { key: SortByOption.SortName, value: "Name" },
-  { key: SortByOption.CommunityRating, value: "Community Rating" },
-  { key: SortByOption.CriticRating, value: "Critics Rating" },
-  { key: SortByOption.DateCreated, value: "Date Added" },
-  { key: SortByOption.DatePlayed, value: "Date Played" },
-  { key: SortByOption.PlayCount, value: "Play Count" },
-  { key: SortByOption.ProductionYear, value: "Production Year" },
-  { key: SortByOption.Runtime, value: "Runtime" },
-  { key: SortByOption.OfficialRating, value: "Official Rating" },
-  { key: SortByOption.PremiereDate, value: "Premiere Date" },
-  { key: SortByOption.StartDate, value: "Start Date" },
+  { key: SortByOption.CommunityRating, value: "Rating" },
+  { key: SortByOption.CriticRating, value: "Critics' rating" },
+  { key: SortByOption.DateCreated, value: "Date added" },
+  { key: SortByOption.DatePlayed, value: "Date watched" },
+  { key: SortByOption.PlayCount, value: "Times watched" },
+  { key: SortByOption.ProductionYear, value: "Year" },
+  { key: SortByOption.Runtime, value: "Length" },
+  { key: SortByOption.OfficialRating, value: "Age rating" },
+  { key: SortByOption.PremiereDate, value: "Release date" },
+  { key: SortByOption.StartDate, value: "Start date" },
 
-  { key: SortByOption.AirTime, value: "Air Time" },
+  { key: SortByOption.AirTime, value: "Air time" },
   { key: SortByOption.Studio, value: "Studio" },
-  { key: SortByOption.IndexNumber, value: "Index Number" },
+  { key: SortByOption.IndexNumber, value: "Number" },
 
   { key: SortByOption.Random, value: "Random" },
 ];
@@ -88,10 +89,10 @@ const withDateLastContentAdded = (
       : [option],
   );
 
-const playlistSortOptions = withDateLastContentAdded("Date Playlist Updated");
+const playlistSortOptions = withDateLastContentAdded("Date playlist updated");
 const tvShowSortOptions = withDateLastContentAdded(
-  "Date Episode Added",
-  "Date Show Added",
+  "Latest episode added",
+  "Date show added",
 );
 
 // Every list is built once, so the result is a stable hook dependency.
@@ -103,35 +104,40 @@ export const sortOptionsFor = (
   return sortOptions;
 };
 
-export const useFilterOptions = () => {
+/**
+ * What a library can be narrowed to. The app has hearts and no "likes", so
+ * "favorite or liked" is offered only where it was picked before.
+ */
+export const useFilterOptions = (selected: readonly FilterByOption[] = []) => {
   const { settings } = useSettings();
+  const { t } = useTranslation();
+  const keepsLiked = selected.includes(FilterByOption.IsFavoriteOrLikes);
   // Stable identity: a fresh array rebuilds the library's whole filter bar.
-  return useMemo(
-    (): { key: FilterByOption; value: string }[] =>
-      settings?.useKefinTweaks
-        ? [
-            {
-              key: FilterByOption.IsFavoriteOrLikes,
-              value: "Is Favorite Or Liked",
-            },
-            { key: FilterByOption.IsUnplayed, value: "Is Unplayed" },
-            { key: FilterByOption.IsPlayed, value: "Is Played" },
-            { key: FilterByOption.IsFavorite, value: "Is Favorite" },
-            { key: FilterByOption.IsResumable, value: "Is Resumable" },
-            { key: FilterByOption.Likes, value: "Watchlist" },
-          ]
-        : [
-            {
-              key: FilterByOption.IsFavoriteOrLikes,
-              value: "Is Favorite Or Liked",
-            },
-            { key: FilterByOption.IsUnplayed, value: "Is Unplayed" },
-            { key: FilterByOption.IsPlayed, value: "Is Played" },
-            { key: FilterByOption.IsFavorite, value: "Is Favorite" },
-            { key: FilterByOption.IsResumable, value: "Is Resumable" },
-          ],
-    [settings?.useKefinTweaks],
-  );
+  return useMemo((): { key: FilterByOption; value: string }[] => {
+    const options: { key: FilterByOption; value: string }[] = [
+      {
+        key: FilterByOption.IsUnplayed,
+        value: t("library.filters.not_watched"),
+      },
+      {
+        key: FilterByOption.IsResumable,
+        value: t("library.filters.in_progress"),
+      },
+      { key: FilterByOption.IsPlayed, value: t("library.filters.watched") },
+      { key: FilterByOption.IsFavorite, value: t("library.filters.favorites") },
+    ];
+    if (keepsLiked)
+      options.push({
+        key: FilterByOption.IsFavoriteOrLikes,
+        value: t("library.filters.favorites_or_liked"),
+      });
+    if (settings?.useKefinTweaks)
+      options.push({
+        key: FilterByOption.Likes,
+        value: t("library.filters.watchlist"),
+      });
+    return options;
+  }, [settings?.useKefinTweaks, keepsLiked, t]);
 };
 
 export const sortOrderOptions: {

@@ -29,7 +29,7 @@ import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import {
   FilterChipBar,
   parentFilterChips,
-  sortChips,
+  sortChip,
 } from "@/features/watch/LibraryFilterChips";
 import { useTVFilterValues } from "@/features/watch/library/filterValues";
 import { serverSortBy } from "@/features/watch/library/libraryItemsQuery";
@@ -294,10 +294,7 @@ const page: React.FC = () => {
             years: { values: selectedYears, set: setSelectedYears },
             tags: { values: selectedTags, set: setSelectedTags },
           }),
-          ...sortChips({
-            id: collectionId,
-            t,
-            collectionType: collection?.CollectionType,
+          sortChip({
             sortOptions,
             sortBy: activeSortByValues,
             setSortBy,

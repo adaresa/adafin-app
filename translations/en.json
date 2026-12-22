@@ -765,7 +765,6 @@
   },
   "search": {
     "search": "Search...",
-    "x_items": "{{count}} items",
     "library": "Library",
     "discover": "Discover",
     "no_results": "No results",
@@ -834,7 +833,7 @@
       "years": "Years",
       "sort_by": "Sort by",
       "filter_by": "Filter by",
-      "sort_order": "Sort order",
+      "sort_order": "Order",
       "tags": "Tags",
       "official_ratings": "Official ratings",
       "audio_languages": "Audio languages",
@@ -845,7 +844,22 @@
       "title_count": "Filters · {{count}}",
       "reset": "Reset",
       "asc": "Ascending",
-      "desc": "Descending"
+      "desc": "Descending",
+      "more_sorts": "More options",
+      "order_a_to_z": "A to Z",
+      "order_z_to_a": "Z to A",
+      "order_newest": "Newest first",
+      "order_oldest": "Oldest first",
+      "order_highest": "Highest first",
+      "order_lowest": "Lowest first",
+      "order_shortest": "Shortest first",
+      "order_longest": "Longest first",
+      "not_watched": "Not watched",
+      "in_progress": "In progress",
+      "watched": "Watched",
+      "favorites": "Favorites",
+      "favorites_or_liked": "Favorites or liked",
+      "watchlist": "Watchlist"
     }
   },
   "upcoming": {
