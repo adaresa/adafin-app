@@ -242,6 +242,6 @@ function VideoItemBody({
 }
 
 const styles = StyleSheet.create({
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

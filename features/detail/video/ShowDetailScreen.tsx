@@ -433,7 +433,7 @@ function ShowDetail({
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   unitsLoading: {
     minHeight: (sizes.unitThumbWidth / aspect.landscape) * 3,
     alignItems: "center",

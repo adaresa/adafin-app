@@ -247,7 +247,9 @@ export function DownloadControl({
   const { t } = useTranslation();
   const startHaptic = useTideHaptic("start");
   const shown = useShownStatus(status, progress);
-  const color = COLORS[shown.status];
+  // In an action row the untouched glyph is as bright as the ones beside it: grey reads as disabled.
+  const color =
+    cell && shown.status === "none" ? tide.text : COLORS[shown.status];
   const a11y = downloadAccessibility(t, status, progress);
   // A new state pops in over the old; progress moves the ring only.
   const glyph = (
