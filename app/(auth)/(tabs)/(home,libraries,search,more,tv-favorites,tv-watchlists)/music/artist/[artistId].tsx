@@ -4,9 +4,9 @@ import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { tide } from "@/design/colors";
+import { ScrollView } from "react-native";
 import { EmptyState } from "@/design/components/EmptyState";
+import { DetailPage } from "@/features/detail/DetailPage";
 import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
 import {
   MusicArtistHero,
@@ -111,7 +111,7 @@ export default function ArtistDetailScreen() {
   const empty = settled && albums.length === 0 && tracks.length === 0;
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <ScrollView
         // The picture runs under the bar.
         contentInsetAdjustmentBehavior='never'
@@ -156,10 +156,6 @@ export default function ArtistDetailScreen() {
         {empty ? <EmptyState title={t("music.artist_empty")} /> : null}
       </ScrollView>
       {renderSheets()}
-    </View>
+    </DetailPage>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: tide.bg },
-});

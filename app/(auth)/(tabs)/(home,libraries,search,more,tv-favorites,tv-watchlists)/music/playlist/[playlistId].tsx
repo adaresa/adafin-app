@@ -5,9 +5,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
+import { DetailPage } from "@/features/detail/DetailPage";
 import {
   MusicDetailHero,
   useDetailCoverSize,
@@ -107,7 +106,7 @@ export default function PlaylistDetailScreen() {
   if (!playlist || !tracks) return <MusicDetailSkeleton />;
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <FlashList
         data={tracks}
         onScroll={onScroll}
@@ -166,10 +165,6 @@ export default function PlaylistDetailScreen() {
         setOpen={setOptionsOpen}
         playlist={playlist}
       />
-    </View>
+    </DetailPage>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: tide.bg },
-});

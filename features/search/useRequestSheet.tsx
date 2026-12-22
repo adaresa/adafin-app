@@ -84,6 +84,8 @@ function RequestSheetModal({
 
   return (
     <BottomSheetModal
+      // VoiceOver reads the sheet as one element otherwise, its rows out of reach.
+      accessible={false}
       ref={ref}
       enableDynamicSizing
       maxDynamicContentSize={height * SHEET_MAX_HEIGHT_RATIO}

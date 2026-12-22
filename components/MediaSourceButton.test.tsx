@@ -9,10 +9,14 @@ import { render } from "@testing-library/react-native";
 import type React from "react";
 import { View } from "react-native";
 import { MediaSourceButton } from "@/components/MediaSourceButton";
+import type { OptionGroup } from "@/components/PlatformDropdown";
 import { stubReactNative } from "@/test-utils/reactNative";
 
 // What the button hands the dropdown: the native label is the part under test.
-let mockDropdownProps: { nativeLabel?: React.ReactNode } = {};
+let mockDropdownProps: {
+  nativeLabel?: React.ReactNode;
+  groups?: OptionGroup[];
+} = {};
 jest.mock("./PlatformDropdown", () => ({
   PlatformDropdown: (props: { nativeLabel?: React.ReactNode }) => {
     mockDropdownProps = props;
@@ -92,5 +96,45 @@ describe("MediaSourceButton", () => {
     await renderButton(MOVIE);
 
     expect(mockDropdownProps.nativeLabel).toBeUndefined();
+  });
+
+  // "English - AAC - Mono - Default" was cut off beside its row.
+  test("names tracks by language, and in full only to tell two apart", async () => {
+    const mediaSource = {
+      Id: "source-1",
+      MediaStreams: [
+        ["Audio", "aac", "English - AAC - Mono - Default"],
+        ["Audio", "aac", "Japanese - AAC - Mono"],
+        ["Subtitle", "subrip", "English - Default - SUBRIP"],
+        ["Subtitle", "subrip", "French - SUBRIP"],
+        ["Subtitle", "ass", "French - ASS"],
+      ].map(([Type, Codec, DisplayTitle], Index) => ({
+        Type,
+        Codec,
+        DisplayTitle,
+        Index,
+        ChannelLayout: Type === "Audio" ? "mono" : undefined,
+      })),
+    };
+    await render(
+      <MediaSourceButton
+        item={MOVIE}
+        selectedOptions={{ mediaSource } as never}
+        setSelectedOptions={jest.fn()}
+        colors={COLORS}
+      />,
+    );
+    const labels = (title: string) =>
+      mockDropdownProps.groups
+        ?.find((group) => group.title === title)
+        ?.options.map((option) => option.label);
+
+    expect(labels("item_card.audio")).toEqual(["English", "Japanese"]);
+    expect(labels("item_card.subtitles.label")).toEqual([
+      "common.none",
+      "English",
+      "French - SUBRIP",
+      "French - ASS",
+    ]);
   });
 });
