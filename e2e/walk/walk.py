@@ -326,15 +326,16 @@ def area_headfade():
             '- tapOn:\n    point: "360,84"', *pause(3), *shot("tap-account-back")]
 
 
+def drag(points, y=1490):
+    """Held still before it lets go, so the page doesn't run on."""
+    far = round((abs(points) + 8) * 2.625) * (1 if points > 0 else -1)
+    moves = "; ".join(f"input motionevent MOVE 540 {y - far * n // 8}" for n in range(1, 9))
+    adb("shell", f"input motionevent DOWN 540 {y}; {moves}; sleep 0.4; input motionevent UP 540 {y - far}")
+    time.sleep(1)
+
+
 def adb_headfade():
     adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
-
-    def drag(points, y=1490):
-        """Held still before it lets go, so the page doesn't run on."""
-        far = round((abs(points) + 8) * 2.625) * (1 if points > 0 else -1)
-        moves = "; ".join(f"input motionevent MOVE 540 {y - far * n // 8}" for n in range(1, 9))
-        adb("shell", f"input motionevent DOWN 540 {y}; {moves}; sleep 0.4; input motionevent UP 540 {y - far}")
-        time.sleep(1)
 
     for name in ("read-white", "home-white", "home-normal"):
         fresh_home()
@@ -365,6 +366,31 @@ def adb_headfade():
     adb("shell", "input", "tap", "966", "194")
     time.sleep(4)
     snap("tap-account-back")
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
+
+
+def adb_headback():
+    """Home and Read, scrolled a little, lose the server and get it back: each must return with its header."""
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
+    for name in ("home", "read"):
+        fresh_home()
+        if name == "read":
+            adb("shell", "input", "tap", "548", "2235")
+            time.sleep(4)
+        snap(f"{name}-first")
+        drag(40)
+        snap(f"{name}-scrolled-40")
+        adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+        for wait_for in (6, 12, 20):
+            time.sleep(wait_for)
+            snap(f"{name}-offline")
+        adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+        for wait_for in (6, 12, 20):
+            time.sleep(wait_for)
+            snap(f"{name}-online")
+        adb("shell", "input", "tap", "966", "194")
+        time.sleep(4)
+        snap(f"{name}-account")
     adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
 
 

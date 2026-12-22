@@ -24,11 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: x
-            areas: signin headfade homeswipes
+          - part: y
+            areas: signin headback
             user: alex # administrator
             gpu: swangle
-            app: 34336a98529289c0d72faf6555f4fc584bb0c529 # the code to walk
+            app: 03b1e8d1a77a192ddf40969063334e6c2d9f9af7 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
