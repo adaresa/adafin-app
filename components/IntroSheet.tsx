@@ -1,18 +1,24 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
-import { Image } from "expo-image";
-import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+import { useAtomValue } from "jotai";
+import {
+  type ComponentProps,
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Platform, TouchableOpacity, View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
-import useRouter from "@/hooks/useAppRouter";
+import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { storage } from "@/utils/mmkv";
 
 export interface IntroSheetRef {
@@ -20,11 +26,25 @@ export interface IntroSheetRef {
   dismiss: () => void;
 }
 
+/** One thing the app does, in one line. */
+const Feature = ({
+  icon,
+  text,
+}: {
+  icon: ComponentProps<typeof Ionicons>["name"];
+  text: string;
+}) => (
+  <View className='flex flex-row items-center'>
+    <Ionicons name={icon} size={28} color='white' />
+    <Text className='shrink ml-4'>{text}</Text>
+  </View>
+);
+
 export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const canRead = useAtomValue(manhwaTabVisibleAtom);
 
   useImperativeHandle(ref, () => ({
     present: () => {
@@ -51,11 +71,6 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
     bottomSheetRef.current?.dismiss();
   }, []);
 
-  const handleGoToSettings = useCallback(() => {
-    bottomSheetRef.current?.dismiss();
-    router.push("/settings");
-  }, []);
-
   // iOS groups the sheet by default, hiding its controls from the accessibility tree.
   return (
     <BottomSheetModal
@@ -73,139 +88,27 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
         }}
       >
         <View className={Platform.isTV ? "py-5 space-y-4" : "py-4 space-y-6"}>
-          <View>
-            <Text className='text-3xl font-bold text-center mb-2'>
-              {t("home.intro.welcome")}
-            </Text>
-            <Text className='text-center'>
-              {t("home.intro.a_free_and_open_source_client_for_jellyfin")}
-            </Text>
-          </View>
+          <Text className='text-3xl font-bold text-center'>
+            {t("home.intro.welcome")}
+          </Text>
 
-          <View>
-            <Text className='text-lg font-bold'>
-              {t("home.intro.features_title")}
-            </Text>
-            <Text className='text-xs'>
-              {t("home.intro.features_description")}
-            </Text>
-            <View className='flex flex-row items-center mt-4'>
-              <View
-                style={{
-                  width: 50,
-                  height: 50,
-                }}
-                className='flex items-center justify-center'
-              >
-                <Image
-                  source={require("@/assets/icons/seerr-logo.svg")}
-                  style={{
-                    width: 30,
-                    height: 30,
-                  }}
-                />
-              </View>
-              <View className='shrink ml-2'>
-                <Text className='font-bold mb-1'>Seerr</Text>
-                <Text className='shrink text-xs'>
-                  {t("home.intro.seerr_feature_description")}
-                </Text>
-              </View>
-            </View>
-            {!Platform.isTV && (
-              <>
-                <View className='flex flex-row items-center mt-4'>
-                  <View
-                    style={{
-                      width: 50,
-                      height: 50,
-                    }}
-                    className='flex items-center justify-center'
-                  >
-                    <Ionicons
-                      name='cloud-download-outline'
-                      size={32}
-                      color='white'
-                    />
-                  </View>
-                  <View className='shrink ml-2'>
-                    <Text className='font-bold mb-1'>
-                      {t("home.intro.downloads_feature_title")}
-                    </Text>
-                    <Text className='shrink text-xs'>
-                      {t("home.intro.downloads_feature_description")}
-                    </Text>
-                  </View>
-                </View>
-                <View className='flex flex-row items-center mt-4'>
-                  <View
-                    style={{
-                      width: 50,
-                      height: 50,
-                    }}
-                    className='flex items-center justify-center'
-                  >
-                    <Feather name='cast' size={28} color={"white"} />
-                  </View>
-                  <View className='shrink ml-2'>
-                    <Text className='font-bold mb-1'>Chromecast</Text>
-                    <Text className='shrink text-xs'>
-                      {t("home.intro.chromecast_feature_description")}
-                    </Text>
-                  </View>
-                </View>
-              </>
+          <View className='space-y-5'>
+            <Feature icon='play-circle-outline' text={t("home.intro.watch")} />
+            {/* The TV has no reader and keeps no downloads. */}
+            {!Platform.isTV && canRead && (
+              <Feature icon='book-outline' text={t("home.intro.read")} />
             )}
-            <View className='flex flex-row items-center mt-4'>
-              <View
-                style={{
-                  width: 50,
-                  height: 50,
-                }}
-                className='flex items-center justify-center'
-              >
-                <Feather name='settings' size={28} color={"white"} />
-              </View>
-              <View className='shrink ml-2'>
-                <Text className='font-bold mb-1'>
-                  {t("home.intro.centralised_settings_plugin_title")}
-                </Text>
-                <View className='flex-row flex-wrap items-baseline'>
-                  <Text className='shrink text-xs'>
-                    {t(
-                      "home.intro.centralised_settings_plugin_description",
-                    )}{" "}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => {
-                      Linking.openURL(
-                        "https://github.com/streamyfin/jellyfin-plugin-streamyfin",
-                      );
-                    }}
-                  >
-                    <Text className='text-xs text-purple-600 underline'>
-                      {t("home.intro.read_more")}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
+            {!Platform.isTV && (
+              <Feature
+                icon='cloud-download-outline'
+                text={t("home.intro.download")}
+              />
+            )}
           </View>
 
-          <View>
-            <Button
-              testID='intro-done'
-              onPress={handleDismiss}
-              className='mt-4'
-            >
-              {t("home.intro.done_button")}
-            </Button>
-            <TouchableOpacity onPress={handleGoToSettings} className='mt-4'>
-              <Text className='text-purple-600 text-center'>
-                {t("home.intro.go_to_settings_button")}
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <Button testID='intro-done' onPress={handleDismiss}>
+            {t("home.intro.done_button")}
+          </Button>
 
           <View style={{ height: insets.bottom }} />
         </View>

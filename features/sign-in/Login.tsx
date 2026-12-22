@@ -1,4 +1,3 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { t } from "i18next";
@@ -22,6 +21,8 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Input } from "@/components/common/Input";
 import { Text } from "@/components/common/Text";
 import JellyfinServerDiscovery from "@/components/JellyfinServerDiscovery";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
@@ -32,7 +33,9 @@ import {
   alertServerTooOld,
   alertServerUnreachable,
 } from "@/features/sign-in/loginAlerts";
+import { MoreWays } from "@/features/sign-in/MoreWays";
 import { QuickConnectCodeModal } from "@/features/sign-in/QuickConnectCodeModal";
+import { useQuickConnectOffered } from "@/features/sign-in/useQuickConnectOffered";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
   apiAtom,
@@ -135,6 +138,7 @@ export const Login: React.FC = () => {
     );
   }, [pendingHeaders, showModal, hideModal]);
 
+  const quickConnectOffered = useQuickConnectOffered(api);
   const [quickConnectCode, setQuickConnectCode] = useState<string | null>(null);
   const [quickConnectActive, setQuickConnectActive] = useState(false);
 
@@ -200,7 +204,8 @@ export const Login: React.FC = () => {
 
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: serverName,
+      // The page names the server right below.
+      headerTitle: "",
       headerLeft: () =>
         api?.basePath ? (
           <HeaderButton
@@ -216,7 +221,7 @@ export const Login: React.FC = () => {
           </HeaderButton>
         ) : null,
     });
-  }, [serverName, navigation, api?.basePath]);
+  }, [navigation, api?.basePath]);
 
   const handleLogin = async () => {
     Keyboard.dismiss();
@@ -446,46 +451,35 @@ export const Login: React.FC = () => {
                     {t("save_account.save_for_later")}
                   </Text>
                 </TouchableOpacity>
-                <View className='flex flex-row items-center justify-between'>
-                  <Button
-                    onPress={handleLogin}
-                    loading={loading}
-                    disabled={!credentials.username.trim()}
-                    className='flex-1 mr-2'
-                  >
-                    {t("login.login_button")}
-                  </Button>
-                  <TouchableOpacity
-                    onPress={() => handleQuickConnect("code")}
-                    className='p-2 bg-neutral-900 rounded-xl h-12 w-12 flex items-center justify-center'
-                  >
-                    <MaterialCommunityIcons
-                      name='cellphone-lock'
-                      size={24}
-                      color='white'
-                    />
-                  </TouchableOpacity>
-                </View>
-                {WebBrowser && (
-                  <TouchableOpacity
-                    onPress={() => handleQuickConnect("browser")}
-                    className='flex flex-row items-center justify-center py-3 mr-14'
-                    activeOpacity={0.7}
-                  >
-                    <MaterialCommunityIcons
-                      name='web'
-                      size={18}
-                      color={Colors.primary}
-                    />
-                    <Text className='ml-2 text-purple-600'>
-                      {t("login.login_with_browser")}
-                    </Text>
-                  </TouchableOpacity>
+                <Button
+                  onPress={handleLogin}
+                  loading={loading}
+                  disabled={!credentials.username.trim()}
+                >
+                  {t("login.login_button")}
+                </Button>
+                {quickConnectOffered && (
+                  <MoreWays label={t("login.more_ways")}>
+                    <ListGroup>
+                      {WebBrowser && (
+                        <ListItem
+                          onPress={() => handleQuickConnect("browser")}
+                          title={t("login.login_with_browser")}
+                          subtitle={t("login.login_with_browser_hint")}
+                          showArrow
+                        />
+                      )}
+                      <ListItem
+                        onPress={() => handleQuickConnect("code")}
+                        title={t("login.login_with_code")}
+                        subtitle={t("login.login_with_code_hint")}
+                        showArrow
+                      />
+                    </ListGroup>
+                  </MoreWays>
                 )}
               </View>
             </View>
-
-            <View className='absolute bottom-0 left-0 w-full px-4 mb-2' />
           </View>
         ) : (
           <View className='flex flex-col flex-1 items-center justify-center w-full'>
@@ -529,40 +523,6 @@ export const Login: React.FC = () => {
                 {t("server.connect_button")}
               </Button>
 
-              <TouchableOpacity
-                onPress={openHeaderSheet}
-                className='flex flex-row items-center justify-between py-3'
-                activeOpacity={0.7}
-              >
-                <Text className='text-purple-600'>
-                  {t("custom_headers.advanced_title")}
-                </Text>
-                <View className='flex flex-row items-center'>
-                  <Text className='text-xs text-neutral-400 mr-1'>
-                    {usableHeaders.length > 0
-                      ? t("custom_headers.header_count", {
-                          count: usableHeaders.length,
-                        })
-                      : t("custom_headers.source_none")}
-                  </Text>
-                  <Ionicons
-                    name='chevron-forward'
-                    size={18}
-                    color={Colors.primary}
-                  />
-                </View>
-              </TouchableOpacity>
-
-              {/* A listed server connects with its own saved headers. */}
-              <JellyfinServerDiscovery
-                onServerSelect={async (server) => {
-                  setServerURL(server.address);
-                  if (server.serverName) {
-                    setServerName(server.serverName);
-                  }
-                  await handleConnect(server.address);
-                }}
-              />
               <PreviousServersList
                 onServerSelect={async (s) => {
                   await handleConnect(s.address);
@@ -571,6 +531,32 @@ export const Login: React.FC = () => {
                 onPasswordLogin={loginWithPassword}
                 onAddAccount={handleAddAccount}
               />
+              <MoreWays label={t("server.more_ways")}>
+                {/* A listed server connects with its own saved headers. */}
+                <JellyfinServerDiscovery
+                  onServerSelect={async (server) => {
+                    setServerURL(server.address);
+                    if (server.serverName) {
+                      setServerName(server.serverName);
+                    }
+                    await handleConnect(server.address);
+                  }}
+                />
+                <ListGroup className='mt-4'>
+                  <ListItem
+                    onPress={openHeaderSheet}
+                    title={t("custom_headers.title")}
+                    value={
+                      usableHeaders.length > 0
+                        ? t("custom_headers.header_count", {
+                            count: usableHeaders.length,
+                          })
+                        : undefined
+                    }
+                    showArrow
+                  />
+                </ListGroup>
+              </MoreWays>
             </View>
           </View>
         )}
