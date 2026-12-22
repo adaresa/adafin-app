@@ -10,12 +10,6 @@ import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { MUSIC_GRID_MIN_CELL } from "@/constants/Music";
-import {
-  MINI_PLAYER_GAP,
-  MINI_PLAYER_TAB_BAR_TOP,
-  MUSIC_GRID_MIN_CELL,
-} from "@/constants/Music";
 import { MINI_PLAYER_GAP, MUSIC_GRID_MIN_CELL } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -343,7 +337,11 @@ function RemoveBar({
     >
       <View style={styles.removeButton}>
         <Button
-          label={t("adafin.hub.remove_selected", { count })}
+          label={
+            count > 0
+              ? t("adafin.hub.remove_selected", { count })
+              : t("adafin.downloads.remove")
+          }
           variant='quiet'
           onPress={onRemove}
           disabled={count === 0}

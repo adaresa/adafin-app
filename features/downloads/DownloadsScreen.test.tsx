@@ -174,7 +174,9 @@ describe("the Downloads page", () => {
     // Over the tab bar by the window's inset, not the page's own.
     expect(screen.getByTestId("remove-bar")).toHaveStyle({ bottom: 90 });
     const remover = () =>
-      screen.getByRole("button", { name: /adafin.hub.remove_selected/ });
+      screen.getByRole("button", {
+        name: /adafin.downloads.remove|adafin.hub.remove_selected/,
+      });
     expect(remover()).toBeDisabled();
     await fireEvent.press(screen.getByText("Northern Lights"));
     await fireEvent.press(screen.getAllByText("Film")[0]);
