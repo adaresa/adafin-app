@@ -118,6 +118,8 @@ def scrub(name):
     sh(f"input motionevent MOVE {at(.4)} {y}; input motionevent UP {at(.4)} {y}")
     time.sleep(2)
     shot(f"{name}-let-go")
+    tap("Position.*")
+    shot(f"{name}-bare-tap-middle")
 
 
 def back(label):
