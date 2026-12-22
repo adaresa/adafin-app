@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Drive the player with adb and screenshot every state of it: its controls leave too soon for Maestro.
+usage: player.py <output folder>, after walk.py signed in."""
+
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent
+out = Path(sys.argv[1]).resolve()
+state = json.loads((ROOT.parent / "flows" / ".state" / "server.json").read_text())
+APP = "com.kvaus.adafin"
+FILM = state["movies"]["Big Buck Bunny"]
+EPISODE = state["episodes"]["1x5"]
+count = 0
+
+
+def adb(*args, **more):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, **more).stdout
+
+
+def sh(command):
+    return adb("shell", command).decode(errors="replace")
+
+
+def shot(name):
+    global count
+    count += 1
+    (out / f"player-{count:02d}-{name}.png").write_bytes(adb("exec-out", "screencap -p"))
+    print("shot", name, flush=True)
+
+
+def size():
+    found = re.search(r"cur=(\d+)x(\d+)", sh("dumpsys window displays"))
+    return int(found[1]), int(found[2])
+
+
+def tap_at(x, y):
+    w, h = size()
+    sh(f"input tap {int(w * x)} {int(h * y)}")
+
+
+def nodes():
+    for _ in range(3):
+        sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+        text = sh("cat /sdcard/ui.xml")
+        if "<hierarchy" in text:
+            return list(ET.fromstring(text[text.index("<hierarchy"):]).iter("node"))
+    print("no hierarchy", flush=True)
+    return []
+
+
+def find(label):
+    for node in nodes():
+        for said in (node.get("content-desc", ""), node.get("text", "")):
+            if re.fullmatch(label, said):
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+                if x2 > x1 and y2 > y1:
+                    return x1, y1, x2, y2
+    print("missing", label, flush=True)
+    return None
+
+
+def tap(label, wait=1.2):
+    box = find(label)
+    if box:
+        sh(f"input tap {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}")
+        time.sleep(wait)
+    return box
+
+
+def play(item, seconds, subtitles="", wait=7):
+    sh(f"am force-stop {APP}")
+    time.sleep(1)
+    sh(f"am start -a android.intent.action.VIEW -d 'adafin://player/direct-player?itemId={item}\\&audioIndex=\\&subtitleIndex={subtitles}"
+       f"\\&mediaSourceId=\\&bitrateValue=\\&offline=false\\&playbackPosition={seconds * 10_000_000}' {APP}")
+    time.sleep(wait)
+
+
+def turn(landscape):
+    sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {1 if landscape else 0}")
+    time.sleep(3)
+
+
+def pause_with_controls():
+    """Off the middle first, which only shows the controls; then the play button."""
+    if not find("Pause|Play"):
+        tap_at(0.2, 0.42)
+        time.sleep(0.6)
+    tap_at(0.5, 0.5)
+    time.sleep(1.2)
+    if find("Pause"):
+        tap("Pause")
+
+
+def scrub(name):
+    box = find("Position")
+    if not box:
+        return
+    y = (box[1] + box[3]) // 2
+    at = lambda part: int(box[0] + (box[2] - box[0]) * part)
+    sh(f"input motionevent DOWN {at(.2)} {y}; input motionevent MOVE {at(.35)} {y}; input motionevent MOVE {at(.6)} {y}")
+    time.sleep(1.5)
+    shot(name)
+    sh(f"input motionevent MOVE {at(.03)} {y}")
+    time.sleep(1)
+    shot(f"{name}-edge")
+    sh(f"input motionevent MOVE {at(.4)} {y}; input motionevent UP {at(.4)} {y}")
+    time.sleep(2)
+    shot(f"{name}-let-go")
+
+
+def panels(prefix, episode=False):
+    tap("Audio & subtitles")
+    shot(f"{prefix}-tracks")
+    sh("input keyevent 4")
+    time.sleep(1)
+    tap("More")
+    shot(f"{prefix}-more")
+    tap("Quality")
+    shot(f"{prefix}-quality")
+    sh("input keyevent 4; sleep 1; input keyevent 4")
+    time.sleep(1)
+    if episode:
+        tap("Episodes", 4)
+        shot(f"{prefix}-episodes")
+    else:
+        tap("Open chapters")
+        shot(f"{prefix}-chapters")
+    sh("input keyevent 4")
+    time.sleep(1)
+
+
+def film(prefix, landscape):
+    turn(landscape)
+    sh("logcat -c")
+    play(FILM, 200, "3", 2)
+    for step in range(4):
+        shot(f"{prefix}-loading-{step}")
+        time.sleep(0.4)
+    time.sleep(9)
+    shot(f"{prefix}-playing")
+    tap_at(0.2, 0.42)
+    time.sleep(0.7)
+    shot(f"{prefix}-controls-playing")
+    pause_with_controls()
+    shot(f"{prefix}-controls-paused")
+    scrub(f"{prefix}-scrub")
+    panels(prefix)
+
+
+def gestures():
+    turn(True)
+    play(FILM, 230, "", 12)
+    w, h = size()
+    sh("input keyevent 24")
+    time.sleep(0.3)
+    shot("volume-key")
+    time.sleep(2)
+    sh(f"input motionevent DOWN {w // 5} {h * 6 // 10}; input motionevent MOVE {w // 5} {h * 5 // 10}; input motionevent MOVE {w // 5} {h * 4 // 10}")
+    time.sleep(0.3)
+    shot("brightness-drag")
+    sh(f"input motionevent UP {w // 5} {h * 4 // 10}")
+    time.sleep(2)
+    sh(f"input swipe {w * 4 // 10} {h // 2} {w * 7 // 10} {h // 2} 200")
+    time.sleep(0.1)
+    shot("swipe-skip")
+    time.sleep(2)
+    sh(f"input motionevent DOWN {w * 7 // 10} {h // 2}")
+    time.sleep(1.5)
+    shot("hold-speed")
+    sh(f"input motionevent UP {w * 7 // 10} {h // 2}")
+
+
+def buffering():
+    turn(True)
+    play(FILM, 60, "", 12)
+    tap_at(0.2, 0.42)
+    subprocess.run(["docker", "pause", "adafin-flows-front-1"], check=False)
+    box = find("Position") or (300, 800, 2000, 900)
+    sh(f"input tap {int(box[0] + (box[2] - box[0]) * .8)} {(box[1] + box[3]) // 2}")
+    time.sleep(2)
+    shot("buffering-controls")
+    time.sleep(5)
+    shot("buffering")
+    subprocess.run(["docker", "unpause", "adafin-flows-front-1"], check=False)
+
+
+def episode():
+    for landscape in (True, False):
+        prefix = "episode-land" if landscape else "episode-port"
+        turn(landscape)
+        play(EPISODE, 5, "2", 12)
+        shot(f"{prefix}-white-skip-intro")
+        tap_at(0.2, 0.42)
+        pause_with_controls()
+        shot(f"{prefix}-white-controls")
+        panels(prefix, True)
+        play(EPISODE, 283, "", 11)
+        shot(f"{prefix}-next")
+        tap_at(0.2, 0.42)
+        time.sleep(0.6)
+        shot(f"{prefix}-next-controls")
+        time.sleep(9)
+        shot(f"{prefix}-after-next")
+
+
+def error():
+    turn(False)
+    play("00000000000000000000000000000001", 0, "", 8)
+    shot("error-port")
+    turn(True)
+    shot("error-land")
+
+
+def large():
+    turn(False)
+    sh("wm density 480; settings put system font_scale 1.3")
+    play(EPISODE, 80, "2", 12)
+    pause_with_controls()
+    shot("narrow-large-text-episode")
+    play(FILM, 200, "", 12)
+    pause_with_controls()
+    shot("narrow-large-text-film")
+    tap("Audio & subtitles")
+    shot("narrow-large-text-tracks")
+    sh("wm density reset; settings put system font_scale 1.0")
+
+
+for part in (lambda: film("port", False), lambda: film("land", True), episode, gestures, buffering, error, large):
+    try:
+        part()
+    except Exception as problem:  # noqa: BLE001 - one broken part must not hide the rest
+        print("failed:", repr(problem), flush=True)
