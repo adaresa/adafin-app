@@ -553,9 +553,17 @@ export const Controls: FC<Props> = ({
     onHide: () => setShowControls(false, { quiet: true }),
   });
 
+  // The chapter name's target is taller than its text: neither the shade nor
+  // the subtitles need to clear the empty part above it.
+  const chapterRow = maxMs > 0 && (item.Chapters?.length ?? 0) > 1;
+  const textHeight = Math.max(
+    0,
+    bottomHeight - (chapterRow ? PLAYER_CHROME.CHAPTER_INSET : 0),
+  );
+
   // Upright, a skip button is in the subtitles' way too; sideways it stands beside them.
   const covered = Math.max(
-    controlsShown ? bottomHeight : 0,
+    controlsShown ? textHeight : 0,
     wide ? 0 : skipCover,
   );
   useRaisedSubtitles({
@@ -659,7 +667,7 @@ export const Controls: FC<Props> = ({
         pointerEvents='none'
         style={[StyleSheet.absoluteFill, scrimStyle]}
       >
-        <PlayerScrim topHeight={topHeight} bottomHeight={bottomHeight} />
+        <PlayerScrim topHeight={topHeight} bottomHeight={textHeight} />
       </Animated.View>
       <View
         style={StyleSheet.absoluteFill}

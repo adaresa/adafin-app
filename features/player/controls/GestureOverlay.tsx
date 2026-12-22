@@ -29,6 +29,7 @@ import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useHaptic } from "@/hooks/useHaptic";
 import {
   addSystemVolumeListener,
+  getSystemVolumeAsync,
   hideSystemVolumeIndicator,
 } from "@/modules/system-volume";
 import { useSettings } from "@/utils/atoms/settings";
@@ -143,6 +144,7 @@ export const GestureOverlay = ({
   } = useFlash();
   const isHoldSpeedActiveRef = useRef(false);
   const isVolumeDragRef = useRef(false);
+  const knownVolumeRef = useRef<number | null>(null);
   const isBrightnessDragRef = useRef(false);
 
   // The volume keys: this bar in place of the system's, which covers the
@@ -151,15 +153,24 @@ export const GestureOverlay = ({
   useEffect(() => {
     if (!drawsVolumeKeys) return;
     const release = hideSystemVolumeIndicator();
+    let active = true;
+    getSystemVolumeAsync().then((level) => {
+      if (active) knownVolumeRef.current ??= level;
+    });
     const subscription = addSystemVolumeListener((event) => {
       // A drag's own report, late: it would pull the bar back.
       if (isVolumeDragRef.current) return;
+      // Android also reports the level it already had as playback starts.
+      const changed = event.volume !== knownVolumeRef.current;
+      knownVolumeRef.current = event.volume;
+      if (!changed) return;
       volume.value = event.volume;
       setMuted(event.volume <= 0);
       showVolume();
       hideVolumeIn(PLAYER_CHROME.LEVEL_LINGER_MS);
     });
     return () => {
+      active = false;
       subscription.remove();
       release();
     };
