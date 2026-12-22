@@ -162,6 +162,17 @@ def area_detail():
             *start(), *link(f"series/{show('Bonanza')}"), *pause(3), *shot("show-bonanza")]
 
 
+def area_menus():
+    """A sheet opened from the More menu, over and over: it must outlast the menu's own way out."""
+    film = movie("Night of the Living Dead")
+    steps = []
+    for turn in range(1, 5):
+        for entry in ("Watch together", "File details"):
+            steps += [*start(), *link(f"items/page?id={film}"), *pause(3), *tap("More options|More"), *pause(1),
+                      *tap(entry), *pause(3), *shot(f"{entry.lower().replace(' ', '-')}-{turn}")]
+    return steps
+
+
 def area_large():
     """The poster cards again, for a run with larger system text."""
     return [*start(), *shot("home"), *down(2), *shot("home-rows"), *start(), *link("favorites"), *pause(2), *shot("favorites"),

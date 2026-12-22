@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin detail downloads
+            areas: signin menus detail
             user: alex # administrator
             gpu: swangle
     env:
