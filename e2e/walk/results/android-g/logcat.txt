@@ -1,0 +1,14 @@
+--------- beginning of main
+12-22 06:48:11.420  5771  5824 I ReactNativeJS: Running "main"
+12-22 06:48:11.910  5771  5824 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 06:48:14.164  5771  5824 I ReactNativeJS: Notification permissions granted.
+12-22 06:49:18.742  5771  5824 E ReactNativeJS: 'Login failed:', [Error: Invalid username or password]
+12-22 06:49:45.356  5771  5824 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 06:50:09.514  5771  5824 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6248, prevDt: 751, contentLength: 2468.571533203125 }
+12-22 06:50:52.877  6286  6320 I ReactNativeJS: Running "main"
+12-22 06:50:54.028  6286  6320 I ReactNativeJS: Background fetch sessions task already registered
+12-22 06:51:11.229  6286  6320 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 06:51:11.246  6286  6320 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 06:51:11.246  6286  6320 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 06:51:11.246  6286  6320 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 06:51:36.098  6286  6320 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 34388, prevDt: 7758, contentLength: 2468.571533203125 }
