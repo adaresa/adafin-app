@@ -25,11 +25,12 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin home watch detail
+            areas: signin sorts account people
           - part: b
-            areas: signin search colour player
-          - part: c
-            areas: signin music downloads read
+            areas: signin scrolls13 account13
+          - part: small
+            areas: signin account account13
+            phone: iPhone-SE-3rd-generation
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
