@@ -77,7 +77,7 @@ export default function TVIssueModal() {
     if (!submission.start()) return;
     setSending(true);
     try {
-      // submitIssue says "Issue submitted!" itself.
+      // submitIssue says "Report sent" itself.
       await seerrApi?.submitIssue(modalState.mediaId, issueType, message);
       if (submission.finish()) close();
     } catch (error) {

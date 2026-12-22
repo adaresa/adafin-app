@@ -2,6 +2,7 @@ import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { TouchableOpacity, View, type ViewProps } from "react-native";
 import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { FilterSheetContent } from "./FilterSheetContent";
 
@@ -78,7 +79,7 @@ export const FilterButton = <T,>({
       >
         <Text
           className={`
-            ${values.length > 0 ? "text-purple-100" : "text-neutral-100"}
+            ${values.length > 0 ? "text-on-accent" : "text-neutral-100"}
             text-xs font-semibold`}
         >
           {title}
@@ -87,14 +88,14 @@ export const FilterButton = <T,>({
           <Ionicons
             name='filter'
             size={14}
-            color='white'
+            color={values.length > 0 ? tide.onAccent : "white"}
             style={{ opacity: 0.5 }}
           />
         ) : (
           <FontAwesome
             name='sort'
             size={14}
-            color='white'
+            color={values.length > 0 ? tide.onAccent : "white"}
             style={{ opacity: 0.5 }}
           />
         )}

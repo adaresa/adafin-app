@@ -2,16 +2,16 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import AdvancedSettings from "@/app/(auth)/(account)/settings/advanced/page";
 
 jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
+jest.mock(
   "@/hooks/useAppRouter",
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
 const mockUpdateSettings = jest.fn();
 // The other sections of the screen have nothing to do with the switch.
-jest.mock("@/features/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
-jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 jest.mock("@/providers/SyncPlayProvider", () => ({
   useSyncPlay: () => ({ available: true }),
 }));

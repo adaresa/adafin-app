@@ -1,17 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   type CultureDto,
   SubtitlePlaybackMode,
 } from "@jellyfin/sdk/lib/generated-client";
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View, type ViewProps } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  type ViewProps,
+} from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Stepper } from "@/components/inputs/Stepper";
+import { SUBTITLE_SIZE_PRESETS } from "@/constants/Playback";
+import { tide } from "@/design/colors";
+import { layout, sizes } from "@/design/space";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { SubtitlePreview } from "@/features/settings/SubtitlePreview";
 import { useSettings } from "@/utils/atoms/settings";
 import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 import { PlatformDropdown } from "../../components/PlatformDropdown";
@@ -164,6 +171,39 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
     updateSettings,
   ]);
 
+  const sizeLabel = useCallback(
+    (size: number) => {
+      const preset = SUBTITLE_SIZE_PRESETS.find((entry) => entry.size === size);
+      return preset
+        ? t(preset.labelKey)
+        : t("home.settings.subtitles.sizes.custom", { size });
+    },
+    [t],
+  );
+  const sizeOptionGroups = useMemo(() => {
+    const current = settings?.subtitleSize ?? 1;
+    const presets: number[] = SUBTITLE_SIZE_PRESETS.map(({ size }) => size);
+    // A size set in the player or under Advanced stays, under its own name.
+    const sizes = presets.includes(current) ? presets : [...presets, current];
+    return [
+      {
+        options: sizes.map((size) => ({
+          type: "radio" as const,
+          label: sizeLabel(size),
+          value: String(size),
+          selected: size === current,
+          disabled: pluginSettings?.subtitleSize?.locked === true,
+          onPress: () => updateSettings({ subtitleSize: size }),
+        })),
+      },
+    ];
+  }, [
+    settings?.subtitleSize,
+    sizeLabel,
+    pluginSettings?.subtitleSize?.locked,
+    updateSettings,
+  ]);
+
   const subtitleColors = useMemo(
     () => [
       { name: t("home.settings.subtitles.colors.white"), hex: "#FFFFFF" },
@@ -180,20 +220,11 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
   if (!settings) return null;
 
   return (
-    <View {...props}>
+    <View style={styles.groups} {...props}>
       <ListGroup
-        className='mb-4'
         title={t("home.settings.subtitles.language_behavior_title")}
-        description={
-          <Text className='text-[#8E8D91] text-xs'>
-            {t("home.settings.subtitles.language_behavior_hint")}
-          </Text>
-        }
+        description={t("home.settings.subtitles.language_behavior_hint")}
       >
-        <Text className='px-4 pt-3 pb-1 text-[#8E8D91] text-xs uppercase'>
-          {t("home.settings.audio.audio_title")}
-        </Text>
-
         <ListItem
           title={t("home.settings.audio.audio_language")}
           disabled={pluginSettings?.defaultAudioLanguage?.locked || !isReady}
@@ -202,28 +233,19 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
             groups={audioLanguageOptionGroups}
             disabled={pluginSettings?.defaultAudioLanguage?.locked || !isReady}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {settings?.defaultAudioLanguage
-                    ?.ThreeLetterISOLanguageName === ORIGINAL_LANGUAGE
+              <SettingValue
+                label={
+                  settings?.defaultAudioLanguage?.ThreeLetterISOLanguageName ===
+                  ORIGINAL_LANGUAGE
                     ? t("home.settings.audio.original_language")
                     : settings?.defaultAudioLanguage?.DisplayName ||
-                      t("home.settings.audio.none")}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+                      t("home.settings.audio.none")
+                }
+              />
             }
             title={t("home.settings.audio.language")}
           />
         </ListItem>
-
-        <Text className='px-4 pt-3 pb-1 text-[#8E8D91] text-xs uppercase'>
-          {t("home.settings.subtitles.subtitle_title")}
-        </Text>
 
         <ListItem
           title={t("home.settings.subtitles.subtitle_language")}
@@ -233,17 +255,12 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
             groups={subtitleLanguageOptionGroups}
             disabled={pluginSettings?.defaultSubtitleLanguage?.locked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {settings?.defaultSubtitleLanguage?.DisplayName ||
-                    t("home.settings.subtitles.none")}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={
+                  settings?.defaultSubtitleLanguage?.DisplayName ||
+                  t("home.settings.subtitles.none")
+                }
+              />
             }
             title={t("home.settings.subtitles.language")}
           />
@@ -257,34 +274,19 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
             groups={subtitleModeOptionGroups}
             disabled={isSubtitleModeLocked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {t(
-                    subtitleModeKeys[settings?.subtitleMode] ??
-                      "home.settings.subtitles.modes.Default",
-                  )}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={t(
+                  subtitleModeKeys[settings?.subtitleMode] ??
+                    "home.settings.subtitles.modes.Default",
+                )}
+              />
             }
             title={t("home.settings.subtitles.subtitle_mode")}
           />
         </ListItem>
       </ListGroup>
 
-      <ListGroup
-        className='mb-4'
-        title={t("home.settings.subtitles.subtitle_appearance_title")}
-        description={
-          <Text className='text-[#8E8D91] text-xs'>
-            {t("home.settings.subtitles.subtitle_appearance_hint")}
-          </Text>
-        }
-      >
+      <ListGroup title={t("home.settings.subtitles.subtitle_appearance_title")}>
         <SubtitlePreview />
 
         <ListItem
@@ -295,17 +297,12 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
             groups={fontOptionGroups}
             disabled={pluginSettings?.subtitleFont?.locked}
             trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-1 text-[#8E8D91]'>
-                  {fontOptions.find((f) => f.value === settings?.subtitleFont)
-                    ?.label ?? t("home.settings.subtitles.fonts.system")}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+              <SettingValue
+                label={
+                  fontOptions.find((f) => f.value === settings?.subtitleFont)
+                    ?.label ?? t("home.settings.subtitles.fonts.system")
+                }
+              />
             }
             title={t("home.settings.subtitles.subtitle_font")}
           />
@@ -315,7 +312,7 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
           title={t("home.settings.subtitles.subtitle_color")}
           disabled={pluginSettings?.subtitleColor?.locked}
         >
-          <View className='flex flex-row items-center space-x-2'>
+          <View style={styles.colors}>
             {subtitleColors.map((color) => (
               <TouchableOpacity
                 key={color.hex}
@@ -329,21 +326,24 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
                   disabled: !!pluginSettings?.subtitleColor?.locked,
                   selected: settings.subtitleColor === color.hex,
                 }}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 onPress={() => {
                   if (!pluginSettings?.subtitleColor?.locked) {
                     updateSettings({ subtitleColor: color.hex });
                   }
                 }}
-                className='w-6 h-6 rounded-full border-2'
-                style={{
-                  backgroundColor: color.hex,
-                  borderColor:
-                    settings.subtitleColor === color.hex
-                      ? "white"
-                      : "transparent",
-                }}
-              />
+                style={styles.colorTarget}
+              >
+                <View
+                  style={[
+                    styles.ring,
+                    settings.subtitleColor === color.hex && styles.picked,
+                  ]}
+                >
+                  <View
+                    style={[styles.swatch, { backgroundColor: color.hex }]}
+                  />
+                </View>
+              </TouchableOpacity>
             ))}
           </View>
         </ListItem>
@@ -352,15 +352,13 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
           title={t("home.settings.subtitles.subtitle_size")}
           disabled={pluginSettings?.subtitleSize?.locked}
         >
-          <Stepper
-            value={settings.subtitleSize ?? 1.0}
+          <PlatformDropdown
+            groups={sizeOptionGroups}
             disabled={pluginSettings?.subtitleSize?.locked}
-            step={0.1}
-            min={0.1}
-            max={3.0}
-            onUpdate={(value) =>
-              updateSettings({ subtitleSize: Math.round(value * 10) / 10 })
+            trigger={
+              <SettingValue label={sizeLabel(settings.subtitleSize ?? 1)} />
             }
+            title={t("home.settings.subtitles.subtitle_size")}
           />
         </ListItem>
 
@@ -383,3 +381,23 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
 });
 
 SubtitleToggles.displayName = "SubtitleToggles";
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+  // Six targets have to fit beside the label on a small phone.
+  colors: { flexDirection: "row", marginRight: -5 },
+  colorTarget: {
+    width: 32,
+    height: sizes.minTarget,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ring: {
+    padding: 2,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  picked: { borderColor: tide.text },
+  swatch: { width: 18, height: 18, borderRadius: 9 },
+});

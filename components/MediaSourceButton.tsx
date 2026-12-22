@@ -16,11 +16,13 @@ import {
   MEDIA_OPTIONS_BUTTON_FILL_OPACITY,
   MEDIA_OPTIONS_BUTTON_SIZE,
 } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
 import { useSettings } from "@/utils/atoms/settings";
 import { withAlpha } from "@/utils/color";
+import { simpleTrackLabels } from "@/utils/jellyfin/trackLabel";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 import { bitrateOptions } from "./BitrateSelector";
 import type { SelectedOptions } from "./ItemContent";
@@ -74,10 +76,17 @@ export const useMediaOptionGroups = ({
     return `Source ${source.Id}`;
   }, []);
 
-  const trackLabel = useCallback(
-    (s: MediaStream) => s.DisplayTitle || `${t("common.track")} ${s.Index}`,
-    [t],
-  );
+  // Codec and channels stay in File details.
+  const trackLabel = useMemo(() => {
+    const streams = selectedOptions.mediaSource?.MediaStreams ?? [];
+    const labels = new Map(
+      (["Audio", "Subtitle"] as const).flatMap((type) => [
+        ...simpleTrackLabels(streams.filter((s) => s.Type === type)),
+      ]),
+    );
+    return (s: MediaStream) =>
+      labels.get(s.Index ?? -1) ?? `${t("common.track")} ${s.Index}`;
+  }, [selectedOptions.mediaSource, t]);
 
   const audioRows = useMemo(
     () =>
@@ -209,8 +218,8 @@ export const MediaSourceButton: React.FC<Props> = ({
   const [open, setOpen] = useState(false);
 
   const effectiveColors = colors || {
-    primary: "#7c3aed",
-    text: "#000000",
+    primary: tide.accent,
+    text: tide.onAccent,
   };
 
   const optionGroups = useMediaOptionGroups({

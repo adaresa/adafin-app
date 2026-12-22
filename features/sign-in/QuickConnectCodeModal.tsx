@@ -1,20 +1,19 @@
-import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
+import { KeyboardSheet } from "@/components/KeyboardSheet";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { radii } from "@/design/space";
+import { tabularNums } from "@/design/type";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
-import { Button } from "../../components/Button";
-import { Text } from "../../components/common/Text";
 
 interface Props {
   /** Null when hidden. */
@@ -34,9 +33,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
-  const snapPoints = useMemo(() => ["50%"], []);
   const isPresentedRef = useRef(false);
   // Stop resets the provider to idle; keep the message while dismissing or
   // while a new code is on its way.
@@ -52,6 +49,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   // So the dismiss animation doesn't flash empty.
   const lastCodeRef = useRef<string | null>(null);
   if (code) lastCodeRef.current = code;
+  const shownCode = code ?? lastCodeRef.current ?? "";
 
   useEffect(() => {
     if (code) {
@@ -74,17 +72,6 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
     [onClose],
   );
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
-  );
-
   const copyCode = useCallback(async () => {
     const value = code ?? lastCodeRef.current;
     if (!value) return;
@@ -96,73 +83,72 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   }, [code, t]);
 
   return (
-    <BottomSheetModal
-      ref={bottomSheetModalRef}
-      snapPoints={snapPoints}
+    <KeyboardSheet
+      sheetRef={bottomSheetModalRef}
+      title={t("login.login_with_code")}
+      subtitle={
+        showCode
+          ? t("login.quick_connect_instructions")
+          : disabled
+            ? t("companion_login.error_quick_connect_disabled", {
+                server: serverName,
+              })
+            : signingIn
+              ? t("common.loading")
+              : t("pairing.code_expired")
+      }
+      onClose={onClose}
       onChange={handleSheetChanges}
-      handleIndicatorStyle={{ backgroundColor: "white" }}
-      backgroundStyle={{ backgroundColor: "#171717" }}
-      backdropComponent={renderBackdrop}
+      typing={false}
     >
-      <BottomSheetView
-        style={{
-          flex: 1,
-          paddingLeft: Math.max(16, insets.left),
-          paddingRight: Math.max(16, insets.right),
-          paddingBottom: Math.max(16, insets.bottom),
-        }}
-      >
-        <View className='flex-1'>
-          <Text className='font-bold text-2xl text-neutral-100'>
-            {t("login.quick_connect")}
-          </Text>
-          {showCode ? (
-            <>
-              <TouchableOpacity
-                className='mt-6 p-6 border border-neutral-800 rounded-xl bg-neutral-900 flex flex-row items-center justify-center'
-                onPress={copyCode}
-              >
-                <Text
-                  className='text-center font-bold text-5xl text-neutral-100'
-                  style={{ letterSpacing: 10 }}
-                >
-                  {code ?? lastCodeRef.current}
-                </Text>
-                <Ionicons
-                  name='copy-outline'
-                  size={22}
-                  color='white'
-                  style={{ opacity: 0.4, marginLeft: 16 }}
-                />
-              </TouchableOpacity>
-              <Text className='mt-2 text-neutral-500 text-center text-xs'>
-                {t("login.tap_code_to_copy")}
-              </Text>
-              <Text className='mt-3 mb-5 text-neutral-400 text-center px-4'>
-                {t("login.quick_connect_instructions")}
-              </Text>
-            </>
-          ) : (
-            <Text className='mt-6 mb-5 text-neutral-400 text-center px-4'>
-              {disabled
-                ? t("companion_login.error_quick_connect_disabled", {
-                    server: serverName,
-                  })
-                : signingIn
-                  ? t("common.loading")
-                  : t("pairing.code_expired")}
-            </Text>
-          )}
-          {expired && (
-            <Button className='mb-3' color='purple' onPress={onNewCode}>
-              {t("pairing.get_new_code")}
-            </Button>
-          )}
-          <Button className='mt-auto' color='purple' onPress={onClose}>
-            {showCode ? t("login.got_it") : t("common.close")}
-          </Button>
-        </View>
-      </BottomSheetView>
-    </BottomSheetModal>
+      {showCode ? (
+        <PressableScale
+          onPress={copyCode}
+          style={styles.code}
+          accessibilityRole='button'
+          accessibilityLabel={[...shownCode].join(" ")}
+          accessibilityHint={t("login.tap_code_to_copy")}
+        >
+          <TideText
+            variant='largeTitle'
+            style={styles.digits}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {shownCode}
+          </TideText>
+          <View style={styles.copy}>
+            <TideIcon name='copy' size={14} color={tide.text2} />
+            <TideText variant='secondary' color='text2'>
+              {t("login.tap_code_to_copy")}
+            </TideText>
+          </View>
+        </PressableScale>
+      ) : null}
+      {expired ? (
+        <Button label={t("pairing.get_new_code")} onPress={onNewCode} />
+      ) : null}
+    </KeyboardSheet>
   );
 };
+
+const styles = StyleSheet.create({
+  code: {
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 28,
+    paddingHorizontal: 16,
+    borderRadius: radii.group,
+    backgroundColor: tide.surface2,
+  },
+  digits: {
+    fontFamily: undefined,
+    fontSize: 44,
+    lineHeight: 52,
+    letterSpacing: 8,
+    // The last digit's spacing would push the code off centre.
+    marginRight: -8,
+    ...tabularNums,
+  },
+  copy: { flexDirection: "row", alignItems: "center", gap: 6 },
+});

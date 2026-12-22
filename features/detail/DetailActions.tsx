@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { DETAIL_ACTIONS_LIST_SCALE } from "@/constants/Detail";
 import { tide } from "@/design/colors";
+import type { ControlCell } from "@/design/components/DownloadControl";
 import { PressableScale } from "@/design/components/PressableScale";
 import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
@@ -22,8 +23,11 @@ export interface DetailAction {
   haptic?: TideHapticEvent;
   /** What VoiceOver reads, when the label alone is not enough. */
   accessibilityLabel?: string;
-  /** Its own control in place of the glyph, with its own label and press. */
-  control?: ReactNode;
+  /**
+   * Its own button in place of the cell's, with its own label and press. It
+   * draws the word it is handed, so the glyph and the word are one target.
+   */
+  control?: (cell: ControlCell) => ReactNode;
   /** Wraps the whole cell, for a menu triggered by it (More, PlatformDropdown). */
   wrap?: (cell: ReactNode) => ReactNode;
 }
@@ -69,12 +73,10 @@ function ActionCell({
   );
 
   if (action.control) {
-    return (
-      <View style={asList ? styles.listCell : styles.cell}>
-        <View style={styles.controlBox}>{action.control}</View>
-        {word}
-      </View>
-    );
+    return action.control({
+      word,
+      style: asList ? styles.listCell : styles.cell,
+    });
   }
 
   const toggle = action.active !== undefined;

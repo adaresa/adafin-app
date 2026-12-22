@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { tide } from "@/design/colors";
 import type { ServerUrlResolverState } from "@/hooks/useServerUrlResolver";
 import { ServerUrlStatusText } from "./ServerUrlStatusText";
 
@@ -30,7 +31,7 @@ describe("ServerUrlStatusText", () => {
 
     const message = screen.getByText("server_url.unreachable");
     expect(StyleSheet.flatten(message.props.style)).toMatchObject({
-      color: "#ef4444",
+      color: tide.danger,
       marginTop: 8,
     });
   });

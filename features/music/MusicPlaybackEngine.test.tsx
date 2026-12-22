@@ -13,6 +13,9 @@ const mockContext = {
   trackLeftAt: jest.fn(),
 };
 
+const mockDeleteTrack = jest.fn(async (_id: string) => undefined);
+let mockActiveTrack: { id: string; url: string } | undefined;
+
 const mockHooks = {
   useProgress: jest.fn(() => ({ position: 0, duration: 0 })),
   usePlaybackState: jest.fn(() => ({ state: "none" })),
@@ -35,6 +38,8 @@ jest.mock(
     usePlaybackState: () => mockHooks.usePlaybackState(),
     useActiveTrack: () => mockHooks.useActiveTrack(),
     default: {
+      getActiveTrack: async () => mockActiveTrack,
+      skipToNext: async () => undefined,
       addEventListener: (
         event: string,
         handler: (event: unknown) => unknown,
@@ -49,8 +54,9 @@ jest.mock(
 );
 jest.mock("@/providers/AudioStorage", () => ({
   audioStorageEvents: { on: () => undefined, off: () => undefined },
-  deleteTrack: async () => undefined,
+  deleteTrack: (id: string) => mockDeleteTrack(id),
   getLocalPath: () => null,
+  isPermanentlyDownloaded: (id: string) => id === "downloaded",
 }));
 jest.mock("@/providers/MusicPlayerProvider", () => ({
   useMusicPlayer: () => mockContext,
@@ -134,5 +140,18 @@ describe("MusicPlaybackEngine", () => {
     });
 
     expect(mockContext.trackLeftAt).toHaveBeenCalledWith("t0", 24.6);
+  });
+
+  test("a song that fails to play is deleted from the cache, never from the downloads", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await render(<MusicPlaybackEngine />);
+
+    for (const id of ["cached", "downloaded"]) {
+      mockActiveTrack = { id, url: `file:///${id}.flac` };
+      await mockHooks.handlers.get("playback-error")?.({});
+    }
+
+    expect(mockDeleteTrack.mock.calls).toEqual([["cached"]]);
+    warn.mockRestore();
   });
 });

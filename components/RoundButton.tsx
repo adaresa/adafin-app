@@ -7,6 +7,7 @@ import { useHaptic } from "@/hooks/useHaptic";
 
 interface Props extends ViewProps {
   onPress?: () => void;
+  onLongPress?: () => void;
   background?: boolean;
   size?: "default" | "large";
   hapticFeedback?: boolean;
@@ -18,6 +19,7 @@ const LARGE_HIT_SLOP = 10;
 export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   background = true,
   onPress,
+  onLongPress,
   children,
   size = "default",
   hapticFeedback = true,
@@ -44,6 +46,7 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
     return (
       <Pressable
         onPress={handlePress}
+        onLongPress={onLongPress}
         onStartShouldSetResponder={claimResponder}
         hitSlop={isLarge ? LARGE_HIT_SLOP : undefined}
         className={`rounded-full ${buttonSize} flex items-center justify-center`}
@@ -57,6 +60,7 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   return (
     <Pressable
       onPress={handlePress}
+      onLongPress={onLongPress}
       onStartShouldSetResponder={claimResponder}
       hitSlop={isLarge ? LARGE_HIT_SLOP : undefined}
       {...(viewProps as any)}

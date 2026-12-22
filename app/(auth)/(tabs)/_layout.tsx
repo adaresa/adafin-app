@@ -10,6 +10,7 @@ import { TVNavBar } from "@/components/tv/TVNavBar";
 import { AndroidTabScene } from "@/features/shell/AndroidTabScene";
 import type { FloatingTab } from "@/features/shell/FloatingTabBar";
 import { useOfflineStart } from "@/features/shell/offlineStart";
+import { TabBarTopProvider } from "@/features/shell/TabBarTop";
 import { tabBarStyle } from "@/features/shell/tabBar";
 import { useAdaFinSession } from "@/hooks/useAdaFinSession";
 import useRouter from "@/hooks/useAppRouter";
@@ -31,6 +32,9 @@ import {
 const MiniPlayerBar = Platform.isTV
   ? () => null
   : require("@/features/music/MiniPlayerBar").MiniPlayerBar;
+const MiniPlayerScrim = Platform.isTV
+  ? () => null
+  : require("@/features/music/MiniPlayerScrim").MiniPlayerScrim;
 const MusicPlaybackEngine = Platform.isTV
   ? () => null
   : require("@/features/music/MusicPlaybackEngine").MusicPlaybackEngine;
@@ -297,17 +301,26 @@ export default function TabLayout() {
   );
 
   return (
-    <View style={{ flex: 1 }}>
-      <SystemBars hidden={false} style='light' />
-      {FLOATING_BAR ? (
-        <AndroidTabScene tabs={floatingTabs} search={floatingSearch}>
-          {nativeTabs}
-        </AndroidTabScene>
-      ) : (
-        nativeTabs
-      )}
-      <MiniPlayerBar />
-      <MusicPlaybackEngine />
-    </View>
+    <TabBarTopProvider>
+      <View style={{ flex: 1 }}>
+        <SystemBars hidden={false} style='light' />
+        {FLOATING_BAR ? (
+          <AndroidTabScene
+            tabs={floatingTabs}
+            search={floatingSearch}
+            underBar={<MiniPlayerScrim />}
+          >
+            {nativeTabs}
+          </AndroidTabScene>
+        ) : (
+          <>
+            {nativeTabs}
+            <MiniPlayerScrim />
+          </>
+        )}
+        <MiniPlayerBar />
+        <MusicPlaybackEngine />
+      </View>
+    </TabBarTopProvider>
   );
 }

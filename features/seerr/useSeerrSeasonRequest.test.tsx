@@ -86,6 +86,16 @@ describe("useSeerrSeasonRequest", () => {
     expect(result.current.blocked).toBe(true);
   });
 
+  test("starts with the season of a show that has only one", async () => {
+    const { result } = await render({
+      details: {
+        seasons: [{ seasonNumber: 1, episodeCount: 10 }],
+      } as unknown as TvDetails,
+    });
+    await waitFor(() => expect(result.current.selected).toEqual([1]));
+    expect(result.current.needsSeason).toBe(false);
+  });
+
   test("counts the seasons chosen in its button", async () => {
     const { result } = await render();
     await waitFor(() => expect(result.current.unrequested).toEqual([2]));

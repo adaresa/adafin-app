@@ -1,10 +1,15 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, View, type ViewProps } from "react-native";
+import {
+  ActivityIndicator,
+  useWindowDimensions,
+  View,
+  type ViewProps,
+} from "react-native";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { Card } from "./Card";
 import {
   CARD_LAYOUTS,
@@ -12,6 +17,7 @@ import {
   type CardKind,
   type CardSlots,
   cardRowHeight,
+  posterTextHeight,
 } from "./CardData";
 import { CardRowSkeleton } from "./CardRowSkeleton";
 import { useItemCardBehavior } from "./useItemCardBehavior";
@@ -34,7 +40,7 @@ interface Props extends ViewProps {
   textPlacement?: "over" | "below";
   /** Memoize at the call site. */
   slots?: Pick<CardSlots, "overlay" | "footer">;
-  /** Height under each card for text below the artwork and `slots.footer`; the row can't measure it. */
+  /** Height under each card for "below" text and `slots.footer`; the row can't measure it. A poster's own text is added. */
   footerHeight?: number;
 
   loading?: boolean;
@@ -64,7 +70,7 @@ export const CardRow: React.FC<Props> = ({
   showParentTitle = false,
   selectedId,
   scrollToId,
-  textPlacement = "over",
+  textPlacement,
   slots,
   footerHeight = 0,
   loading = false,
@@ -96,6 +102,9 @@ export const CardRow: React.FC<Props> = ({
     });
 
   const layout = CARD_LAYOUTS[kind];
+  const { fontScale } = useWindowDimensions();
+  const textHeight =
+    kind === "portrait" && !textPlacement ? posterTextHeight(fontScale) : 0;
   const listRef = useRef<FlashListRef<CardData>>(null);
   const stride = layout.cardWidth + layout.spacing;
 
@@ -151,7 +160,9 @@ export const CardRow: React.FC<Props> = ({
       )}
 
       {loading ? (
-        <CardRowSkeleton kind={kind} />
+        <View style={{ paddingBottom: textHeight }}>
+          <CardRowSkeleton kind={kind} />
+        </View>
       ) : isEmpty ? (
         emptyText ? (
           <View className='px-4'>
@@ -159,7 +170,9 @@ export const CardRow: React.FC<Props> = ({
           </View>
         ) : null
       ) : (
-        <View style={{ height: cardRowHeight(kind) + footerHeight }}>
+        <View
+          style={{ height: cardRowHeight(kind) + textHeight + footerHeight }}
+        >
           <FlashList
             ref={listRef}
             data={cards}
@@ -184,7 +197,7 @@ export const CardRow: React.FC<Props> = ({
                     justifyContent: "center",
                   }}
                 >
-                  <ActivityIndicator size='small' color={Colors.primary} />
+                  <ActivityIndicator size='small' color={tide.accentText} />
                 </View>
               ) : null
             }

@@ -121,7 +121,7 @@ export const buildNativePlayerStrings = (
   reset: t("library.filters.reset"),
   off: t("common.none"),
   quality: t("player.menu.quality"),
-  subtitleSize: t("player.menu.subtitle_scale"),
+  subtitleSize: t("player.menu.subtitle_size"),
   zoomToFill: t("player.zoom_to_fill"),
   subtitleSync: t("player.subtitle_sync"),
   audioSync: t("player.audio_sync"),
@@ -603,8 +603,9 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      horizontalSwipeSeekEnabled:
-        !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
+      // Off whatever is stored: the native swipe scrubs most or all of the video
+      // in one stroke, so one from the screen's edge could end a film.
+      horizontalSwipeSeekEnabled: false,
       brightnessSwipeEnabled:
         !Platform.isTV && settings.enableLeftSideBrightnessSwipe !== false,
       volumeSwipeEnabled:

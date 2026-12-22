@@ -1,72 +1,34 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useAtom } from "jotai";
-import React, { useCallback, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { POSTER_IMAGE_TRANSITION } from "@/constants/Values";
-import { ArtworkImage } from "@/features/music/ArtworkImage";
+import { useAtomValue } from "jotai";
+import { memo, useMemo } from "react";
+import { MUSIC_ROW_ARTWORK } from "@/constants/Music";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { MusicRow } from "./MusicRow";
 
-interface Props {
+export const MusicArtistCard = memo(function MusicArtistCard({
+  artist,
+}: {
   artist: BaseItemDto;
-  size?: number;
-}
-
-const IMAGE_SIZE = 48;
-
-export const MusicArtistCard: React.FC<Props> = ({ artist }) => {
-  const [api] = useAtom(apiAtom);
+}) {
+  const api = useAtomValue(apiAtom);
   const router = useRouter();
-
   const imageUrl = useMemo(
-    () => getItemImageUrl(api, artist, "primary", { width: IMAGE_SIZE }),
+    () => getItemImageUrl(api, artist, "primary", { width: MUSIC_ROW_ARTWORK }),
     [api, artist],
   );
-
-  const handlePress = useCallback(() => {
-    router.push({
-      pathname: "/music/artist/[artistId]",
-      params: { artistId: artist.Id! },
-    });
-  }, [router, artist.Id]);
-
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      className='flex-row items-center py-2'
-    >
-      <View
-        style={{
-          width: IMAGE_SIZE,
-          height: IMAGE_SIZE,
-          borderRadius: IMAGE_SIZE / 2,
-          overflow: "hidden",
-          backgroundColor: "#1a1a1a",
-        }}
-      >
-        {imageUrl ? (
-          <ArtworkImage
-            recyclingKey={artist.Id}
-            transition={POSTER_IMAGE_TRANSITION}
-            source={{ uri: imageUrl }}
-            style={{ width: "100%", height: "100%" }}
-            contentFit='cover'
-            cachePolicy='memory-disk'
-          />
-        ) : (
-          <View className='flex-1 items-center justify-center bg-neutral-800'>
-            <Text className='text-xl'>👤</Text>
-          </View>
-        )}
-      </View>
-      <Text
-        numberOfLines={1}
-        className='text-white text-base font-medium ml-3 flex-1'
-      >
-        {artist.Name}
-      </Text>
-    </TouchableOpacity>
+    <MusicRow
+      title={artist.Name ?? ""}
+      kind='artist'
+      uri={imageUrl}
+      onPress={() =>
+        router.push({
+          pathname: "/music/artist/[artistId]",
+          params: { artistId: artist.Id! },
+        })
+      }
+    />
   );
-};
+});

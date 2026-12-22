@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { getDefaultStore } from "jotai";
-import type React from "react";
 import { Alert } from "react-native";
 import { type ToastAction, toast } from "sonner-native";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
@@ -39,14 +38,6 @@ jest.mock("@/providers/JellyfinProvider", () => {
     useJellyfin: () => mockJellyfin,
   };
 });
-jest.mock("@expo/vector-icons", () => ({
-  Ionicons: () => null,
-  MaterialCommunityIcons: (props: { name: string }) => MockIcon(props),
-}));
-const MockIcon = ({ name }: { name: string }) => {
-  const { Text } = jest.requireActual("react-native");
-  return <Text>{name}</Text>;
-};
 type CodeModalProps = {
   code: string | null;
   onClose: () => void;
@@ -72,29 +63,6 @@ const MockCodeModal = (props: CodeModalProps) => {
     </>
   ) : null;
 };
-type ButtonProps = {
-  children: React.ReactNode;
-  onPress?: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-};
-jest.mock("@/components/Button", () => ({
-  // Presses are dropped while disabled or loading, as the real Button does.
-  Button: ({ children, onPress, disabled, loading }: ButtonProps) => {
-    const { Pressable, Text } = jest.requireActual("react-native");
-    return (
-      <Pressable onPress={() => !disabled && !loading && onPress?.()}>
-        <Text>{children}</Text>
-      </Pressable>
-    );
-  },
-}));
-jest.mock("@/components/common/Input", () => ({
-  Input: (props: object) => {
-    const { TextInput } = jest.requireActual("react-native");
-    return <TextInput {...props} />;
-  },
-}));
 jest.mock("@/components/JellyfinServerDiscovery", () => ({
   __esModule: true,
   default: () => null,
@@ -121,6 +89,18 @@ jest.mock("expo-web-browser", () => ({
   dismissBrowser: () => mockDismissBrowser(),
 }));
 
+const mockQuickConnectEnabled = jest.fn(async () => true);
+jest.mock("@/utils/jellyfin/quickConnect", () => ({
+  isQuickConnectEnabled: () => mockQuickConnectEnabled(),
+}));
+
+/** The login page with its folded ways in showing. */
+const renderWithMoreWays = async () => {
+  const view = await render(<Login />);
+  await fireEvent.press(screen.getByText("login.more_ways"));
+  return view;
+};
+
 describe("Login Quick Connect", () => {
   beforeEach(() => {
     mockJellyfin.quickConnectStatus = "waiting";
@@ -129,10 +109,10 @@ describe("Login Quick Connect", () => {
   });
 
   test("keeps polling after the code sheet is closed", async () => {
-    await render(<Login />);
+    await renderWithMoreWays();
     await fireEvent.press(screen.getByText("save_account.save_for_later"));
     await act(async () => {
-      await fireEvent.press(screen.getByText("cellphone-lock"));
+      await fireEvent.press(screen.getByText("login.login_with_code"));
     });
     mockStopPolling.mockClear();
 
@@ -151,10 +131,10 @@ describe("Login Quick Connect", () => {
   test.each(["expired", "disabled"] as const)(
     "forgets the Quick Connect save intent when the request is %s",
     async (status) => {
-      const view = await render(<Login />);
+      const view = await renderWithMoreWays();
       await fireEvent.press(screen.getByText("save_account.save_for_later"));
       await act(async () => {
-        await fireEvent.press(screen.getByText("cellphone-lock"));
+        await fireEvent.press(screen.getByText("login.login_with_code"));
       });
       mockJellyfin.quickConnectStatus = status;
       await view.rerender(<Login />);
@@ -170,9 +150,9 @@ describe("Login Quick Connect", () => {
   // The user walked away from that code: it must not reopen the sheet, keep
   // polling, or carry the save intent into a later sign-in.
   test("drops a new code asked for from a sheet closed before it arrived", async () => {
-    await render(<Login />);
+    await renderWithMoreWays();
     await act(async () => {
-      await fireEvent.press(screen.getByText("cellphone-lock"));
+      await fireEvent.press(screen.getByText("login.login_with_code"));
     });
     let resolveCode: (code: string) => void = () => {};
     mockJellyfin.initiateQuickConnect.mockImplementationOnce(
@@ -213,10 +193,10 @@ describe("Login Quick Connect", () => {
         { status: 401 } as AxiosResponse,
       ),
     );
-    await render(<Login />);
+    await renderWithMoreWays();
 
     await act(async () => {
-      await fireEvent.press(screen.getByText("cellphone-lock"));
+      await fireEvent.press(screen.getByText("login.login_with_code"));
     });
 
     expect(alert).toHaveBeenCalledWith(
@@ -253,7 +233,7 @@ describe("Login with browser", () => {
 
   test("opens the server's Quick Connect page with the code filled in", async () => {
     mockOpenBrowser.mockResolvedValueOnce({ type: "dismiss" });
-    await render(<Login />);
+    await renderWithMoreWays();
 
     await pressLoginWithBrowser();
 
@@ -269,7 +249,7 @@ describe("Login with browser", () => {
     mockOpenBrowser
       .mockResolvedValueOnce({ type: "cancel" })
       .mockResolvedValueOnce({ type: "dismiss" });
-    await render(<Login />);
+    await renderWithMoreWays();
     await pressLoginWithBrowser();
 
     // Not right away: iOS reports the close while the browser is still
@@ -283,7 +263,7 @@ describe("Login with browser", () => {
 
   // Closed again, the user may have given up, so it must not loop.
   test("asks before opening it again a second time", async () => {
-    await render(<Login />);
+    await renderWithMoreWays();
     await pressLoginWithBrowser();
     await waitBeforeReopening();
     await waitBeforeReopening();
@@ -302,7 +282,7 @@ describe("Login with browser", () => {
   });
 
   test("does not open it again when the code goes through during the wait", async () => {
-    const view = await render(<Login />);
+    const view = await renderWithMoreWays();
     await pressLoginWithBrowser();
 
     mockJellyfin.quickConnectStatus = "signed-in";
@@ -313,7 +293,7 @@ describe("Login with browser", () => {
   });
 
   test("does not open it again after leaving the login screen", async () => {
-    const view = await render(<Login />);
+    const view = await renderWithMoreWays();
     await pressLoginWithBrowser();
 
     await view.unmount();
@@ -323,7 +303,7 @@ describe("Login with browser", () => {
   });
 
   test("does not continue with a code that is no longer waiting", async () => {
-    const view = await render(<Login />);
+    const view = await renderWithMoreWays();
     await pressLoginWithBrowser();
     await waitBeforeReopening();
     await waitBeforeReopening();
@@ -341,7 +321,7 @@ describe("Login with browser", () => {
 
   test("closes the browser once the code signed the user in", async () => {
     mockOpenBrowser.mockReturnValueOnce(new Promise(() => {}));
-    await render(<Login />);
+    await renderWithMoreWays();
     await pressLoginWithBrowser();
 
     await act(async () => {
@@ -370,7 +350,7 @@ describe("Login with browser", () => {
     });
 
     test("opens the code page again when the app comes back before the approval", async () => {
-      await render(<Login />);
+      await renderWithMoreWays();
       await pressLoginWithBrowser();
 
       await leaveAndComeBack();
@@ -389,7 +369,7 @@ describe("Login with browser", () => {
           answer = resolve;
         }),
       );
-      await render(<Login />);
+      await renderWithMoreWays();
       await pressLoginWithBrowser();
 
       await leaveAndComeBack();
@@ -400,7 +380,7 @@ describe("Login with browser", () => {
     });
 
     test("reports a browser that fails to open from Continue", async () => {
-      await render(<Login />);
+      await renderWithMoreWays();
       await pressLoginWithBrowser();
       await leaveAndComeBack();
       await waitBeforeReopening();
@@ -422,7 +402,7 @@ describe("Login with browser", () => {
     });
 
     test("stops waiting for the app to come back once login is left", async () => {
-      const view = await render(<Login />);
+      const view = await renderWithMoreWays();
       await pressLoginWithBrowser();
 
       await view.unmount();
@@ -433,7 +413,7 @@ describe("Login with browser", () => {
     // Timers pause while the app is in the background, so the approval is
     // seen only after coming back, during the wait.
     test("does not open it again when the app comes back after the approval", async () => {
-      const view = await render(<Login />);
+      const view = await renderWithMoreWays();
       await pressLoginWithBrowser();
 
       await leaveAndComeBack();
@@ -443,6 +423,33 @@ describe("Login with browser", () => {
 
       expect(mockOpenBrowser).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("The first look at the login page", () => {
+  test("folds away the ways in that most people do not need", async () => {
+    await render(<Login />);
+
+    expect(screen.getByText("login.login_button")).toBeTruthy();
+    expect(screen.queryByText("login.login_with_browser")).toBeNull();
+    expect(screen.queryByText("login.login_with_code")).toBeNull();
+  });
+
+  // Both go through Quick Connect, so neither can work there.
+  test("offers no other way in on a server with Quick Connect off", async () => {
+    mockQuickConnectEnabled.mockResolvedValueOnce(false);
+    await render(<Login />);
+    await act(async () => {});
+
+    expect(screen.queryByText("login.more_ways")).toBeNull();
+  });
+
+  test("still offers them when the server does not say", async () => {
+    mockQuickConnectEnabled.mockRejectedValueOnce(new Error("offline"));
+    await render(<Login />);
+    await act(async () => {});
+
+    expect(screen.getByText("login.more_ways")).toBeTruthy();
   });
 });
 
@@ -474,6 +481,34 @@ describe("Login with a password", () => {
       "alice",
       "secret",
     ]);
+  });
+
+  // The server answered, so "Connection failed" sent people looking at their network.
+  test("says what was refused under the password, without an alert", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockJellyfin.login.mockRejectedValueOnce(
+      new Error("login.invalid_username_or_password"),
+    );
+    await render(<Login />);
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("login.username_placeholder"),
+      "alice",
+    );
+    await act(async () => {
+      await fireEvent.press(screen.getByText("login.login_button"));
+    });
+
+    const refused = "login.invalid_username_or_password";
+    expect(screen.getByText(refused)).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
+
+    // Gone at the next keystroke.
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("login.password_placeholder"),
+      "s",
+    );
+    expect(screen.queryByText(refused)).toBeNull();
+    alert.mockRestore();
   });
 
   test("does not sign in with a username made of spaces", async () => {

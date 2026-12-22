@@ -8,6 +8,7 @@ import type {
   Blocker,
   DownloadProgress,
 } from "@/features/manhwa/downloads/engine";
+import type { KeptSong } from "@/providers/AudioStorage/types";
 import type { DownloadedItem, JobStatus } from "@/providers/Downloads/types";
 
 export type HubEngine = "video" | "chapter";
@@ -335,17 +336,17 @@ export const queueRows = (jobs: readonly HubJob[]): QueueRow[] => {
 export const pendingJobs = (jobs: readonly HubJob[]) =>
   jobs.filter((job) => job.state !== "done");
 
-export type StoredKind = "movie" | "show" | "manhwa" | "other";
+export type StoredKind = "movie" | "show" | "manhwa" | "music" | "other";
 
 /** A downloaded title in Ready offline. */
 export interface StoredTitle {
-  /** Unique across both engines: `video:<id>`, `manhwa:<series id>`. */
+  /** Unique across the engines: `video:<id>`, `manhwa:<series id>`, `music:<album id>`. */
   key: string;
-  engine: HubEngine;
+  engine: HubEngine | "song";
   kind: StoredKind;
   titleId: string;
   title: string;
-  /** Downloaded episodes or chapters; 1 for a movie. */
+  /** Downloaded episodes, chapters or songs; 1 for a movie. */
   units: number;
   unitIds: string[];
   /** The watched or read ones among them. */
@@ -354,8 +355,12 @@ export interface StoredTitle {
   /** Downloaded units not started yet. */
   newCount: number;
   finished: boolean;
-  /** A movie or an episode of the show, for its artwork and its year. */
+  /** A movie, an episode of the show or a song of the album, for its artwork and its year. */
   item?: BaseItemDto;
+  /** Who made an album. */
+  artist?: string;
+  /** Some of an album's songs are still on their way. */
+  downloading?: boolean;
 }
 
 const itemBytes = (entry: DownloadedItem) =>
@@ -442,6 +447,64 @@ export const chapterTitles = (
   return [...titles.values()];
 };
 
+/** The album a song is listed under, or the song itself without one. */
+export const musicTitleId = (item: BaseItemDto): string | undefined =>
+  item.AlbumId ?? item.Id;
+
+/** Not a real id: the songs nothing is known of but their files. */
+const UNNAMED_SONGS = "";
+
+/**
+ * Downloaded songs under their albums. Those whose details are not known (from
+ * an older version, or gone from the server) are one title without a name or an
+ * item, so that they are counted and can be removed.
+ */
+export const songTitles = (songs: readonly KeptSong[]): StoredTitle[] => {
+  const titles = new Map<string, StoredTitle>();
+  for (const { itemId, item, size, downloading } of songs) {
+    const titleId = (item && musicTitleId(item)) ?? UNNAMED_SONGS;
+    const key = `music:${titleId}`;
+    const current = titles.get(key) ?? {
+      key,
+      engine: "song" as const,
+      kind: "music" as const,
+      titleId,
+      title: (item?.AlbumId && item.Album) || item?.Name || "",
+      units: 0,
+      unitIds: [],
+      finishedIds: [],
+      bytes: 0,
+      newCount: 0,
+      finished: false,
+      item,
+      artist: item?.AlbumArtist || item?.Artists?.join(", ") || undefined,
+      downloading: false,
+    };
+    current.unitIds.push(itemId);
+    current.bytes += size;
+    if (downloading) current.downloading = true;
+    else current.units += 1;
+    titles.set(key, current);
+  }
+  return [...titles.values()];
+};
+
+/** One downloaded album's songs, in its own order. */
+export const songsOfTitle = (
+  songs: readonly KeptSong[],
+  titleId: string,
+): BaseItemDto[] =>
+  songs
+    .flatMap(({ item }) =>
+      item && musicTitleId(item) === titleId ? [item] : [],
+    )
+    .sort(
+      (a, b) =>
+        (a.ParentIndexNumber ?? 1) - (b.ParentIndexNumber ?? 1) ||
+        (a.IndexNumber ?? 0) - (b.IndexNumber ?? 0) ||
+        (a.Name ?? "").localeCompare(b.Name ?? ""),
+    );
+
 /** Finished videos, split by whether their progress still waits to be sent. */
 export const splitUnsynced = (
   finishedIds: readonly string[],
@@ -451,13 +514,15 @@ export const splitUnsynced = (
   keep: finishedIds.filter((id) => id in unsent),
 });
 
-/** A to Z, as the Read tab sorts. */
+/** A to Z, as the Read tab sorts; what has no name comes last. */
 export const storedTitles = (
   video: readonly StoredTitle[],
   chapters: readonly StoredTitle[],
+  music: readonly StoredTitle[] = [],
 ): StoredTitle[] =>
-  [...video, ...chapters].sort(
+  [...video, ...chapters, ...music].sort(
     (a, b) =>
+      Number(!a.title) - Number(!b.title) ||
       a.title.localeCompare(b.title, undefined, { sensitivity: "base" }) ||
       a.key.localeCompare(b.key),
   );
@@ -465,6 +530,7 @@ export const storedTitles = (
 export interface StorageUse {
   videoBytes: number;
   chapterBytes: number;
+  musicBytes: number;
   usedBytes: number;
   freeBytes: number;
   /** Share of the device's space the downloads take (0–1). */
@@ -477,14 +543,17 @@ export const storageUse = (
 ): StorageUse => {
   let videoBytes = 0;
   let chapterBytes = 0;
+  let musicBytes = 0;
   for (const title of titles) {
     if (title.engine === "video") videoBytes += title.bytes;
+    else if (title.engine === "song") musicBytes += title.bytes;
     else chapterBytes += title.bytes;
   }
-  const usedBytes = videoBytes + chapterBytes;
+  const usedBytes = videoBytes + chapterBytes + musicBytes;
   return {
     videoBytes,
     chapterBytes,
+    musicBytes,
     usedBytes,
     freeBytes: Math.max(0, disk.freeBytes),
     fraction:

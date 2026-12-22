@@ -3,7 +3,7 @@ import type { FC } from "react";
 import { View, type ViewProps } from "react-native";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { RoundButton } from "@/components/RoundButton";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useFavorite } from "@/hooks/useFavorite";
 
 interface Props extends ViewProps {
@@ -18,7 +18,7 @@ export const AddToFavorites: FC<Props> = ({ item, ...props }) => {
       <RoundButton size='large' onPress={toggleFavorite}>
         <HeaderIcon
           name={isFavorite ? "favorited" : "favorite"}
-          tintColor={isFavorite ? Colors.primary : "white"}
+          tintColor={isFavorite ? tide.accentText : "white"}
         />
       </RoundButton>
     </View>

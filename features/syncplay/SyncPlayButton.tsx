@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { tide } from "@/design/colors";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
 import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
@@ -11,7 +12,7 @@ interface Props {
   /** What this page shows: a video, or the episodes of a season or show. */
   items?: (BaseItemDto | null | undefined)[];
   title?: string | null;
-  /** In a tab root's round disc; nothing at all while SyncPlay is off. */
+  /** In a tab root's round disc, and only in a group: a video's More menu starts one. */
   disc?: boolean;
 }
 
@@ -21,7 +22,7 @@ export function SyncPlayButton({ items, title, disc = false }: Props) {
   const openSyncPlay = useSyncPlaySheet();
   const { group, available } = useSyncPlay();
 
-  if (!available) return null;
+  if (!available || (disc && !group)) return null;
   const button = (
     <HeaderButton
       testID='syncplay-open'
@@ -36,7 +37,7 @@ export function SyncPlayButton({ items, title, disc = false }: Props) {
       <Ionicons
         name={group ? "people" : "people-outline"}
         size={24}
-        color={group ? "#c084fc" : "white"}
+        color={group ? tide.accentText : "white"}
       />
     </HeaderButton>
   );

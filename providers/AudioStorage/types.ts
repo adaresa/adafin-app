@@ -1,9 +1,21 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+
 export interface StoredTrackInfo {
   itemId: string;
   localPath: string;
   size: number;
   storedAt: number;
   permanent: boolean; // true = user download, false = cache
+  /** What the song is, to list and play it offline. Missing on downloads made before it was kept. */
+  item?: BaseItemDto;
+}
+
+/** A song the user downloaded, or one still on its way. */
+export interface KeptSong {
+  itemId: string;
+  size: number;
+  downloading: boolean;
+  item?: BaseItemDto;
 }
 
 export interface AudioStorageIndex {
@@ -17,6 +29,8 @@ export interface DownloadOptions {
   container?: string; // File extension/format (e.g., "mp3", "flac", "m4a")
   /** Custom proxy auth headers for a Jellyfin behind an access gateway. */
   headers?: Record<string, string>;
+  /** Kept with a permanent download. */
+  item?: BaseItemDto;
 }
 
 export interface DownloadCompleteEvent {

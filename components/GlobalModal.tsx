@@ -5,12 +5,18 @@ import {
 } from "@gorhom/bottom-sheet";
 import { useCallback, useEffect } from "react";
 import { useWindowDimensions } from "react-native";
-import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
+import {
+  SHEET_HANDLE_WIDTH,
+  SHEET_MAX_HEIGHT_RATIO,
+  SHEET_RADIUS,
+} from "@/constants/Values";
+import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // Mounted at the root, after BottomSheetModalProvider; driven by useGlobalModal.
 export const GlobalModal = () => {
-  const { hideModal, modalState, modalRef, isVisible } = useGlobalModal();
+  const { hideModal, onModalClosed, modalState, modalRef, isVisible } =
+    useGlobalModal();
   // Derived here rather than passed in by callers: this component re-renders on
   // rotation, so a sheet that is already open follows the new window height.
   const { height: windowHeight } = useWindowDimensions();
@@ -47,10 +53,12 @@ export const GlobalModal = () => {
     enablePanDownToClose: true,
     enableContentPanningGesture: true,
     backgroundStyle: {
-      backgroundColor: "#171717",
+      backgroundColor: tide.sheet,
+      borderRadius: SHEET_RADIUS,
     },
     handleIndicatorStyle: {
-      backgroundColor: "white",
+      backgroundColor: tide.trackOnImage,
+      width: SHEET_HANDLE_WIDTH,
     },
   };
 
@@ -58,10 +66,13 @@ export const GlobalModal = () => {
 
   return (
     <BottomSheetModal
+      // VoiceOver reads the sheet as one element otherwise, its rows out of reach.
+      accessible={false}
       ref={modalRef}
       enableDynamicSizing={modalOptions.enableDynamicSizing}
       maxDynamicContentSize={maxDynamicContentSize}
       onChange={handleSheetChanges}
+      onDismiss={onModalClosed}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={modalOptions.handleIndicatorStyle}
       backgroundStyle={modalOptions.backgroundStyle}

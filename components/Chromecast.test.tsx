@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import {
   type CastDoubleState,
   createCastDoubleState,
@@ -43,7 +43,7 @@ test("a connected session shows the connected glyph in the app's purple", async 
   await render(<Chromecast />);
   expect(mockIcons.at(-1)).toEqual({
     name: "castConnected",
-    tintColor: Colors.primary,
+    tintColor: tide.accentText,
   });
   expect(
     screen.getByLabelText("accessibility.cast_button").props.accessibilityValue,
@@ -102,6 +102,22 @@ test("the header button is named for assistive tech", async () => {
 test("mounting starts discovery, with no hidden Cast button", async () => {
   await render(<Chromecast />);
   await waitFor(() => expect(mockCast.discoveryCalls).toBe(1));
+});
+
+// It was always there, and with nothing to cast to it opened an empty list.
+test("the button waits for a device to cast to", async () => {
+  mockCast.castState = "noDevicesAvailable";
+  setCastSession(mockCast, null);
+  await render(<Chromecast />);
+  expect(screen.queryByLabelText("accessibility.cast_button")).toBeNull();
+
+  // Hidden, it still looks for one.
+  await waitFor(() => expect(mockCast.discoveryCalls).toBe(1));
+  await act(async () => {
+    mockCast.castState = "notConnected";
+    emitCastEvent(mockCast, "onCastStateChanged", { state: "notConnected" });
+  });
+  expect(screen.getByLabelText("accessibility.cast_button")).toBeTruthy();
 });
 
 test("a press opens the Cast dialog while nothing plays", async () => {

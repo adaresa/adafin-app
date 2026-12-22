@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -21,8 +21,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { watchlistTypeLabel } from "@/components/watchlists/watchlistOptions";
+import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import {
   useAddToWatchlist,
@@ -88,9 +90,9 @@ export const WatchlistRow: React.FC<WatchlistRowProps> = ({
       </View>
       <View className='w-8 h-8 items-center justify-center'>
         {isLoading ? (
-          <ActivityIndicator size='small' color='#a78bfa' />
+          <ActivityIndicator size='small' color={tide.accentText} />
         ) : isInWatchlist ? (
-          <Ionicons name='checkmark-circle' size={26} color='#a78bfa' />
+          <Ionicons name='checkmark-circle' size={26} color={tide.accentText} />
         ) : isCompatible ? (
           <Ionicons name='add-circle-outline' size={26} color='#9ca3af' />
         ) : (
@@ -184,7 +186,7 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
   if (isLoading) {
     return (
       <View className='py-12 items-center justify-center'>
-        <ActivityIndicator size='large' color='#a78bfa' />
+        <ActivityIndicator size='large' color={tide.accentText} />
         <Text className='text-neutral-400 mt-4'>{t("watchlists.loading")}</Text>
       </View>
     );
@@ -248,7 +250,7 @@ const WatchlistSheetContent: React.FC<WatchlistSheetContentProps> = ({
         className='flex-row items-center justify-center py-4 bg-neutral-800 rounded-xl'
         activeOpacity={0.7}
       >
-        <Ionicons name='add' size={20} color='#a78bfa' />
+        <Ionicons name='add' size={20} color={tide.accentText} />
         <Text className='text-purple-400 font-medium'>
           {t("watchlists.create_new")}
         </Text>
@@ -291,7 +293,7 @@ export const WatchlistSheet = forwardRef<WatchlistSheetRef, object>(
     );
 
     return (
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
         maxDynamicContentSize={600}
@@ -312,7 +314,7 @@ export const WatchlistSheet = forwardRef<WatchlistSheetRef, object>(
             <WatchlistSheetContent item={currentItem} onClose={handleClose} />
           )}
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </SheetModal>
     );
   },
 );

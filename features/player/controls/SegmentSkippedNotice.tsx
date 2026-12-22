@@ -17,6 +17,8 @@ import { SEGMENT_SKIPPED_KEY } from "@/utils/segments";
 
 interface Props {
   segment: SegmentType | null;
+  /** The height of the controls above it, while they show. */
+  topOffset?: number;
 }
 
 const ANIM_DURATION = 200;
@@ -24,7 +26,7 @@ const ANIM_DURATION = 200;
 const TOP_OFFSET = 16;
 
 /** "Intro skipped", briefly: a silent auto-skip reads as the video jumping. */
-export const SegmentSkippedNotice: FC<Props> = ({ segment }) => {
+export const SegmentSkippedNotice: FC<Props> = ({ segment, topOffset = 0 }) => {
   const { t } = useTranslation();
   const insets = useControlsSafeAreaInsets();
   const typography = useScaledTVTypography();
@@ -57,7 +59,7 @@ export const SegmentSkippedNotice: FC<Props> = ({ segment }) => {
       pointerEvents='none'
       style={[
         styles.container,
-        { top: insets.top + TOP_OFFSET },
+        { top: Math.max(insets.top, topOffset) + TOP_OFFSET },
         animatedStyle,
       ]}
     >

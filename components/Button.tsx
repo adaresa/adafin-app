@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { tide } from "@/design/colors";
 import { useHaptic } from "@/hooks/useHaptic";
 import { scaleSize } from "@/utils/scaleSize";
 import { Loader } from "./Loader";
@@ -114,8 +115,19 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
 
   const lightHapticFeedback = useHaptic("light");
 
-  const textColorClass =
-    color === "white" && variant === "solid" ? "text-black" : "text-white";
+  // Off, an accent button turns neutral: a dark label sinks into a dimmed accent.
+  const neutralOff =
+    color === "purple" &&
+    variant === "solid" &&
+    disabled &&
+    !loading &&
+    !Platform.isTV;
+  const onAccentFill = color === "purple" && variant === "solid" && !neutralOff;
+  const textColorClass = onAccentFill
+    ? "text-on-accent"
+    : color === "white" && variant === "solid"
+      ? "text-black"
+      : "text-white";
 
   return Platform.isTV ? (
     <Pressable
@@ -165,8 +177,8 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
     <TouchableOpacity
       className={`
         p-3 rounded-xl items-center justify-center
-        ${(loading || disabled) && "opacity-50"}
-        ${colorClasses}
+        ${(loading || disabled) && !neutralOff && "opacity-50"}
+        ${neutralOff ? "bg-neutral-800 border border-neutral-800" : colorClasses}
         ${className}
       `}
       onPress={() => {
@@ -180,7 +192,7 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
     >
       {loading ? (
         <View className='p-0.5'>
-          <Loader />
+          <Loader {...(onAccentFill && { color: tide.onAccent })} />
         </View>
       ) : (
         // Styles, not classes: with both justify classes, which won differed between builds.
@@ -196,7 +208,7 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
           <Text
             className={`
           ${textColorClass} font-bold text-base
-          ${disabled ? "text-gray-300" : ""}
+          ${neutralOff ? "text-neutral-400" : disabled && !onAccentFill ? "text-gray-300" : ""}
           ${textClassName}
           ${iconRight ? "mr-2" : ""}
           ${iconLeft ? "ml-2" : ""}

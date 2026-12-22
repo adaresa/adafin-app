@@ -9,7 +9,10 @@ import {
   type DownloadItemsTrigger,
   DownloadSingleItem,
 } from "@/components/DownloadItem";
-import { DownloadControl } from "@/design/components/DownloadControl";
+import {
+  type ControlCell,
+  DownloadControl,
+} from "@/design/components/DownloadControl";
 
 /** States whose tap opens Downloads, not the action their glyph names. */
 const OPENS_DOWNLOADS: ReadonlySet<DownloadItemsTrigger["status"]> = new Set([
@@ -20,22 +23,33 @@ const OPENS_DOWNLOADS: ReadonlySet<DownloadItemsTrigger["status"]> = new Set([
 ]);
 
 /** A download trigger's state, drawn as Tide's one download control. */
-const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
-  <DownloadControl
-    status={trigger.status}
-    progress={trigger.progress}
-    onPress={trigger.onPress}
-    hint={
-      OPENS_DOWNLOADS.has(trigger.status)
-        ? t("adafin.design.open_downloads")
-        : undefined
-    }
-  />
-);
+const downloadControlIn =
+  (cell?: ControlCell) => (trigger: DownloadItemsTrigger) => (
+    <DownloadControl
+      cell={cell}
+      status={trigger.status}
+      progress={trigger.progress}
+      onPress={trigger.onPress}
+      onLongPress={trigger.onLongPress}
+      hint={
+        OPENS_DOWNLOADS.has(trigger.status)
+          ? t("adafin.design.open_downloads")
+          : trigger.onLongPress
+            ? t("adafin.design.download_hint_choose")
+            : undefined
+      }
+    />
+  );
 
-export function VideoDownloadControl({ item }: { item: BaseItemDto }) {
+export function VideoDownloadControl({
+  item,
+  cell,
+}: {
+  item: BaseItemDto;
+  cell?: ControlCell;
+}) {
   return (
-    <DownloadSingleItem item={item} renderTrigger={renderDownloadControl} />
+    <DownloadSingleItem item={item} renderTrigger={downloadControlIn(cell)} />
   );
 }
 
@@ -43,9 +57,11 @@ export function VideoDownloadControl({ item }: { item: BaseItemDto }) {
 export function VideoBatchDownloadControl({
   items,
   title,
+  cell,
 }: {
   items: BaseItemDto[];
   title: string;
+  cell?: ControlCell;
 }) {
   return (
     <DownloadItems
@@ -53,7 +69,7 @@ export function VideoBatchDownloadControl({
       title={title}
       MissingDownloadIconComponent={SeasonDownloadIcon}
       DownloadedIconComponent={SeasonDownloadedIcon}
-      renderTrigger={renderDownloadControl}
+      renderTrigger={downloadControlIn(cell)}
     />
   );
 }

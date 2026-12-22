@@ -1,46 +1,41 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
-import { useAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import {
-  MusicScreenLoader,
-  MusicSection,
-  musicLibraryGate,
-  useTrackSheets,
-} from "@/components/music/MusicDetail";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
+import { MusicAlbumCard } from "@/features/music/MusicAlbumCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
-import { PullRefreshControl } from "@/modules/pull-refresh";
+import { useMusicRefresh } from "@/features/music/MusicPagedList";
+import { MusicShelf, MusicTrackSection } from "@/features/music/MusicSections";
+import {
+  MusicHomeSkeleton,
+  MusicLoadFailed,
+  MusicMessage,
+  musicLibraryGate,
+} from "@/features/music/MusicStates";
+import { MusicTrackTile } from "@/features/music/MusicTrackTile";
+import { useMusicBottomPadding } from "@/features/music/useMusicBottomPadding";
+import { useTrackSheets } from "@/features/music/useTrackSheets";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { writeDebugLog } from "@/utils/log";
 
 export default function SuggestionsScreen() {
   const libraryId = useMusicLibraryId();
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
-  const insets = useSafeAreaInsets();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { t } = useTranslation();
+  const paddingBottom = useMusicBottomPadding();
 
   const { onTrackOptionsPress, renderSheets } = useTrackSheets();
 
   const isReady = Boolean(api && user?.Id && libraryId);
 
-  writeDebugLog("Music suggestions params", {
-    libraryId,
-    isReady,
-  });
-
   // Latest audio is grouped into the most recently added albums by Jellyfin.
   const {
     data: latestAlbums,
-    isLoading: loadingLatest,
+    isPending: loadingLatest,
     isError: isLatestError,
-    error: latestError,
     refetch: refetchLatest,
   } = useQuery({
     queryKey: ["music-latest", libraryId, user?.Id],
@@ -82,9 +77,8 @@ export default function SuggestionsScreen() {
   // Matches web: SortBy=DatePlayed, Filters=IsPlayed
   const {
     data: recentlyPlayed,
-    isLoading: loadingRecentlyPlayed,
+    isPending: loadingRecentlyPlayed,
     isError: isRecentlyPlayedError,
-    error: recentlyPlayedError,
     refetch: refetchRecentlyPlayed,
   } = useQuery({
     queryKey: ["music-recently-played", libraryId, user?.Id],
@@ -111,9 +105,8 @@ export default function SuggestionsScreen() {
   // Matches web: SortBy=PlayCount, Filters=IsPlayed
   const {
     data: frequentlyPlayed,
-    isLoading: loadingFrequent,
+    isPending: loadingFrequent,
     isError: isFrequentError,
-    error: frequentError,
     refetch: refetchFrequent,
   } = useQuery({
     queryKey: ["music-frequently-played", libraryId, user?.Id],
@@ -137,105 +130,85 @@ export default function SuggestionsScreen() {
     enabled: isReady,
   });
 
-  const isLoading = loadingLatest || loadingRecentlyPlayed || loadingFrequent;
-
-  const handleRefresh = useCallback(() => {
-    refetchLatest();
-    refetchRecentlyPlayed();
-    refetchFrequent();
-  }, [refetchLatest, refetchRecentlyPlayed, refetchFrequent]);
-
-  const sections = useMemo(() => {
-    const result: {
-      title: string;
-      data: BaseItemDto[];
-      type: "albums" | "tracks";
-    }[] = [];
-
-    if (latestAlbums && latestAlbums.length > 0) {
-      result.push({
-        title: t("music.recently_added"),
-        data: latestAlbums,
-        type: "albums",
-      });
-    }
-
-    if (recentlyPlayed && recentlyPlayed.length > 0) {
-      result.push({
-        title: t("music.recently_played"),
-        data: recentlyPlayed,
-        type: "tracks",
-      });
-    }
-
-    if (frequentlyPlayed && frequentlyPlayed.length > 0) {
-      result.push({
-        title: t("music.frequently_played"),
-        data: frequentlyPlayed,
-        type: "tracks",
-      });
-    }
-
-    return result;
-  }, [latestAlbums, frequentlyPlayed, recentlyPlayed, t]);
+  const refetchAll = useCallback(
+    () =>
+      Promise.all([
+        refetchLatest(),
+        refetchRecentlyPlayed(),
+        refetchFrequent(),
+      ]),
+    [refetchLatest, refetchRecentlyPlayed, refetchFrequent],
+  );
+  const refreshControl = useMusicRefresh(refetchAll);
 
   const gate = musicLibraryGate(!!api && !!user?.Id, libraryId, t);
   if (gate) return gate;
 
-  // Only show loading if we have no cached data to display
-  if (isLoading && sections.length === 0) return <MusicScreenLoader />;
+  const played = recentlyPlayed ?? [];
+  const added = latestAlbums ?? [];
+  const favorites = frequentlyPlayed ?? [];
 
-  // Cached data wins over an error, so the suggestions work offline.
-  if (
-    (isLatestError || isRecentlyPlayedError || isFrequentError) &&
-    sections.length === 0
-  ) {
-    const msg =
-      (latestError as Error | undefined)?.message ||
-      (recentlyPlayedError as Error | undefined)?.message ||
-      (frequentError as Error | undefined)?.message ||
-      "Unknown error";
+  if (played.length + added.length + favorites.length === 0) {
+    if (loadingLatest || loadingRecentlyPlayed || loadingFrequent) {
+      return (
+        <View style={styles.page}>
+          <MusicHomeSkeleton />
+        </View>
+      );
+    }
+    // Saved suggestions win over an error, so the page works offline.
+    if (isLatestError || isRecentlyPlayedError || isFrequentError) {
+      return <MusicLoadFailed onRetry={() => void refetchAll()} />;
+    }
     return (
-      <View className='flex-1 justify-center items-center bg-black px-6'>
-        <Text className='text-neutral-500 text-center'>
-          Failed to load music: {msg}
-        </Text>
-      </View>
-    );
-  }
-
-  if (sections.length === 0) {
-    return (
-      <View className='flex-1 justify-center items-center bg-black'>
-        <Text className='text-neutral-500'>{t("music.no_suggestions")}</Text>
-      </View>
+      <MusicMessage
+        title={t("music.no_suggestions")}
+        message={t("music.no_suggestions_message")}
+      />
     );
   }
 
   return (
-    <View className='flex-1 bg-black'>
-      <FlashList
-        data={sections}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
-          paddingTop: 16,
-        }}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={false}
-            onRefresh={handleRefresh}
-            tintColor='#9334E9'
+    <View style={styles.page}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom }}
+        refreshControl={refreshControl}
+      >
+        {played.length > 0 ? (
+          <MusicShelf
+            first
+            title={t("music.recently_played")}
+            items={played}
+            renderItem={(track) => (
+              <MusicTrackTile
+                track={track}
+                queue={played}
+                onOptionsPress={onTrackOptionsPress}
+              />
+            )}
           />
-        }
-        renderItem={({ item: section }) => (
-          <MusicSection
-            {...section}
-            onTrackOptionsPress={onTrackOptionsPress}
+        ) : null}
+        {added.length > 0 ? (
+          <MusicShelf
+            first={played.length === 0}
+            title={t("music.recently_added")}
+            items={added}
+            renderItem={(album) => <MusicAlbumCard album={album} />}
           />
-        )}
-        keyExtractor={(item) => item.title}
-      />
+        ) : null}
+        {favorites.length > 0 ? (
+          <MusicTrackSection
+            title={t("music.frequently_played")}
+            tracks={favorites}
+            onOptionsPress={onTrackOptionsPress}
+          />
+        ) : null}
+      </ScrollView>
       {renderSheets()}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+});

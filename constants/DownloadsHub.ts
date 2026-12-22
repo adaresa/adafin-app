@@ -18,6 +18,7 @@ export const WIFI_GUARD_SETTLE_MS = 3_000;
 /** The oldest go first. */
 export const FAILED_VIDEO_DOWNLOADS_LIMIT = 50;
 
+export const DOWNLOAD_QUALITY_STORAGE_KEY = "adafin.downloads.quality.v1";
 export const SMART_DOWNLOADS_STORAGE_KEY = "adafin.downloads.smart.v1";
 /** Taken off the network by the hub, waiting for Wi-Fi. */
 export const PARKED_VIDEO_DOWNLOADS_STORAGE_KEY = "adafin.downloads.parked.v1";

@@ -1,5 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import type React from "react";
+import { Alert, StyleSheet } from "react-native";
 import "@/augmentations";
 import Page from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/seerr/page";
 import { MediaType, type TvDetails } from "@/features/seerr/types";
@@ -18,11 +25,12 @@ const mockParams = {
   autoRequest: "true",
 };
 
+const mockSetOptions = jest.fn();
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   useSegments: () => mockSegments,
   useIsFocused: () => true,
-  useNavigation: () => ({ setOptions: () => {} }),
+  useNavigation: () => ({ setOptions: mockSetOptions }),
   useFocusEffect: (callback: () => undefined | (() => void)) => {
     jest.requireActual("react").useEffect(() => callback?.(), [callback]);
   },
@@ -32,9 +40,23 @@ jest.mock(
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
+const mockRefreshAfterRequest = () => {
+  const queryClient = jest
+    .requireActual<typeof import("@tanstack/react-query")>(
+      "@tanstack/react-query",
+    )
+    .useQueryClient();
+  const { touchedByRequest } =
+    jest.requireActual<typeof import("./queries")>("./queries");
+  return (title?: { mediaType: string; mediaId: number }) =>
+    queryClient.invalidateQueries({
+      predicate: (query) => touchedByRequest(title)(query.queryKey),
+    });
+};
 const mockSeerrApi = {
   tvDetails: jest.fn(),
   tvRatings: jest.fn(),
+  deleteRequest: jest.fn(),
   imageProxy: (path: string) => `proxy:${path}`,
 };
 jest.mock("@/features/seerr/useSeerr", () => ({
@@ -42,7 +64,8 @@ jest.mock("@/features/seerr/useSeerr", () => ({
     seerrApi: mockSeerrApi,
     seerrUser: { id: 7, permissions: 32 },
     requestMedia: jest.fn(),
-    refreshAfterRequest: jest.fn(),
+    // As the real one, so the page's own key is what is tested.
+    refreshAfterRequest: mockRefreshAfterRequest(),
     getTitle: jest.requireActual("@/features/seerr/media").titleOf,
     getYear: jest.requireActual("@/features/seerr/media").yearOf,
     getMediaType: jest.requireActual("@/features/seerr/media").mediaTypeOf,
@@ -61,8 +84,13 @@ jest.mock("@/features/seerr/useSeerrRequestOffer", () => ({
 
 // Everything around what is under test: the page chrome, the season table,
 // the modals. The overview and the ratings stay real — they are the test.
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  useAnimatedRef: () => ({ current: null }),
+  useScrollViewOffset: () => ({ value: 0 }),
+}));
 jest.mock("@/components/ParallaxPage", () => ({
-  ParallaxScrollView: ({ children }: { children: React.ReactNode }) => children,
+  ParallaxScrollContext: jest.requireActual("react").createContext(null),
 }));
 const mockPresentRequestModal = jest.fn();
 jest.mock("@/features/seerr/RequestModal", () => {
@@ -89,15 +117,11 @@ jest.mock("@/features/seerr/Cast", () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock("@/features/detail/SeriesActions", () => ({
-  ItemActions: () => null,
+jest.mock("@/features/seerr/useAwaitTitleAction", () => ({
+  useAwaitTitleAction: () => undefined,
 }));
-jest.mock("@/features/seerr/AwaitTitleButton", () => ({
-  AwaitTitleButton: () => null,
-}));
-jest.mock("@/components/GenreTags", () => ({ GenreTags: () => null }));
-jest.mock("@/components/PlatformDropdown", () => ({
-  PlatformDropdown: () => null,
+jest.mock("@/features/seerr/ReportIssueSheet", () => ({
+  ReportIssueSheet: () => null,
 }));
 // The TV page reaches native modules through the TV focus chain; this spec
 // renders the phone page only.
@@ -161,6 +185,26 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
     });
   });
 
+  // Without it the text scrolls under the clock on a clear bar.
+  test("shades the bar and names the title in it as the page scrolls", async () => {
+    await renderPage();
+    let page = await screen.findByText(
+      "Follows four boys in a small Colorado town.",
+    );
+    while (page.type !== "RCTScrollView" && page.parent) page = page.parent;
+
+    await fireEvent.scroll(page, {
+      nativeEvent: { contentOffset: { y: 200 } },
+    });
+
+    const bar = mockSetOptions.mock.lastCall[0];
+    expect(bar.title).toBe("South Park");
+    await render(bar.headerBackground());
+    expect(
+      StyleSheet.flatten(screen.getByTestId("header-shade").props.style),
+    ).toMatchObject({ opacity: 1 });
+  });
+
   // The provisional offer reads the specials off until /settings/public
   // answers; settling on it would latch a false and never open the picker.
   test("holds the auto request while the public settings answer is still out", async () => {
@@ -180,5 +224,67 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
     };
     await view.rerender(tree());
     expect(mockPresentRequestModal).toHaveBeenCalledTimes(1);
+  });
+
+  // A request could only be taken back from the sheet: the page showed none of it.
+  test("shows where the title stands, and lets the person take their request back", async () => {
+    mockOffer = { ...mockOffer, offersRequest: false };
+    mockSeerrApi.tvDetails.mockResolvedValue({
+      ...DETAILS,
+      mediaInfo: {
+        id: 44,
+        status: 2,
+        requests: [{ id: 9, status: 1, requestedBy: { id: 7 } }],
+      },
+    });
+    await renderPage();
+
+    expect(
+      await screen.findByText("adafin.search.status.requested"),
+    ).toBeTruthy();
+    expect(screen.getByText("adafin.search.cancel_request")).toBeTruthy();
+    // Not one who may answer requests.
+    expect(screen.queryByText("seerr.approve")).toBeNull();
+  });
+
+  test("shows the request gone once it is cancelled", async () => {
+    mockOffer = { ...mockOffer, offersRequest: false };
+    mockSeerrApi.tvDetails.mockResolvedValue({
+      ...DETAILS,
+      mediaInfo: {
+        id: 44,
+        status: 2,
+        requests: [{ id: 9, status: 1, requestedBy: { id: 7 } }],
+      },
+    });
+    mockSeerrApi.deleteRequest.mockImplementation(async () => {
+      mockSeerrApi.tvDetails.mockResolvedValue({
+        ...DETAILS,
+        mediaInfo: undefined,
+      });
+    });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await renderPage();
+
+    await fireEvent.press(
+      await screen.findByText("adafin.search.cancel_request"),
+    );
+    const confirm = alert.mock.calls[0][2]?.find(
+      (button) => button.style === "destructive",
+    );
+    await act(async () => confirm?.onPress?.());
+
+    expect(mockSeerrApi.deleteRequest).toHaveBeenCalledWith(9);
+    await waitFor(() =>
+      expect(screen.queryByText("adafin.search.status.requested")).toBeNull(),
+    );
+    expect(screen.queryByText("adafin.search.cancel_request")).toBeNull();
+  });
+
+  test("says so and offers to try again when the title cannot be read", async () => {
+    mockSeerrApi.tvDetails.mockRejectedValue(new Error("offline"));
+    await renderPage();
+
+    expect(await screen.findByText("home.retry")).toBeTruthy();
   });
 });

@@ -47,13 +47,14 @@ export const useSeerrSeasonRequest = ({
   const [selected, setSelected] = useState<number[]>([]);
 
   useEffect(() => {
-    const initial = opened?.seasons ?? [];
+    // A show of one season has nothing to choose.
+    const initial = opened?.seasons ?? (rows.length === 1 ? "all" : []);
     setSelected(
       initial === "all"
         ? unrequested
         : initial.filter((season) => unrequested.includes(season)),
     );
-  }, [opened, unrequested]);
+  }, [opened, rows, unrequested]);
 
   const { data: quota, isLoading: quotaLoading } = useQuery({
     queryKey: ["seerr", "quota", quotaUserId],
@@ -116,6 +117,8 @@ export const useSeerrSeasonRequest = ({
           : selected.length === 0
             ? t("seerr.select_seasons")
             : t("seerr.request_n_seasons", { count: selected.length }),
+    /** Only the choice of a season is missing. */
+    needsSeason: partial && unrequested.length > 0 && selected.length === 0,
     // Seerr would refuse a whole series the remaining quota cannot cover.
     blocked:
       quotaLoading ||

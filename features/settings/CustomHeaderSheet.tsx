@@ -1,14 +1,20 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, TouchableOpacity, View } from "react-native";
-import { Button } from "@/components/Button";
+import { Keyboard, StyleSheet, View } from "react-native";
 import {
   SheetScrollView,
   useSheetContentPadding,
 } from "@/components/common/SheetContent";
-import { Text } from "@/components/common/Text";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
+import { sizes } from "@/design/space";
 import {
   type CustomHeader,
   HEADER_PRESETS,
@@ -91,40 +97,42 @@ export function CustomHeaderSheet({
     >
       {showPresets ? (
         <>
-          <View className='flex-row items-center gap-x-2'>
-            <TouchableOpacity
+          <View style={styles.back}>
+            <PressableScale
               onPress={() => setShowPresets(false)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              scale={PRESS_SCALE_SMALL}
+              style={styles.backTarget}
+              accessibilityRole='button'
+              accessibilityLabel={t("common.back")}
             >
-              <Ionicons name='chevron-back' size={22} color='white' />
-            </TouchableOpacity>
-            <Text className='text-lg font-bold'>
+              <TideIcon name='back' size={18} />
+            </PressableScale>
+            <TideText variant='sectionTitle' accessibilityRole='header'>
               {t("custom_headers.presets_title")}
-            </Text>
+            </TideText>
           </View>
 
-          {HEADER_PRESETS.map((preset) => (
-            <TouchableOpacity
-              key={preset.id}
-              onPress={() => applyPreset(preset)}
-              className='bg-neutral-900 border border-neutral-700 rounded-xl p-4 flex-row items-center justify-between'
-            >
-              <View className='flex-1 pr-3'>
-                <Text className='font-semibold'>{preset.label}</Text>
-                <Text className='text-xs text-neutral-400 mt-0.5'>
-                  {preset.description}
-                </Text>
-              </View>
-              <Ionicons name='add-circle' size={22} color='#9333EA' />
-            </TouchableOpacity>
-          ))}
+          <ListGroup>
+            {HEADER_PRESETS.map((preset) => (
+              <ListItem
+                key={preset.id}
+                title={preset.label}
+                subtitle={preset.description}
+                onPress={() => applyPreset(preset)}
+              >
+                <TideIcon name='add' size={18} color={tide.accentText} />
+              </ListItem>
+            ))}
+          </ListGroup>
         </>
       ) : (
         <>
-          <Text className='text-lg font-bold'>{t("custom_headers.title")}</Text>
-          <Text className='text-xs text-neutral-400 -mt-2'>
+          <TideText variant='sectionTitle' accessibilityRole='header'>
+            {t("custom_headers.title")}
+          </TideText>
+          <TideText variant='bodySmall' color='text2'>
             {t("custom_headers.description")}
-          </Text>
+          </TideText>
 
           <CustomHeaderList
             headers={headers}
@@ -133,13 +141,24 @@ export function CustomHeaderSheet({
             onAddPreset={() => setShowPresets(true)}
           />
 
-          <Text className='text-xs text-neutral-500'>
+          <TideText variant='caption' color='text3'>
             {t("custom_headers.security_note")}
-          </Text>
+          </TideText>
 
-          <Button onPress={onClose}>{t("custom_headers.done")}</Button>
+          <Button label={t("custom_headers.done")} onPress={onClose} />
         </>
       )}
     </SheetScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  back: { flexDirection: "row", alignItems: "center", gap: 4 },
+  backTarget: {
+    width: sizes.minTarget,
+    height: sizes.minTarget,
+    marginLeft: -13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

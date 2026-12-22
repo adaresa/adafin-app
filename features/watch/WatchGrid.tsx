@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
+import { SortSheetContent } from "@/components/filters/SortSheetContent";
 import { WATCH_GRID_PAGE_SIZE } from "@/constants/Watch";
 import { tide } from "@/design/colors";
 import { Chip } from "@/design/components/Chip";
@@ -30,8 +31,6 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
   type FilterByOption,
-  type SortByOption,
-  SortOrderOption,
   sortOptionsFor,
   useFilterOptions,
 } from "@/utils/atoms/filters";
@@ -59,7 +58,6 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   const serverVersion = useServerVersion();
   const { showModal, hideModal } = useGlobalModal();
   const { downloadedItems } = useDownload();
-  const generalFilters = useFilterOptions();
   const grid = useGridLayout();
   const parentId = library.Id ?? "";
   const collectionType = library.CollectionType;
@@ -67,6 +65,7 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
   const [prefs, setPrefs] = useState<GridPrefs>(() =>
     readGridPrefs(storage, parentId),
   );
+  const generalFilters = useFilterOptions(prefs.filterBy);
 
   const update = useCallback(
     (change: Partial<GridPrefs>) => {
@@ -211,31 +210,17 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
         label={sortLabel || t("library.filters.sort_by")}
         icon='list'
         selected={false}
+        accessibilityHint={t("library.filters.sort_by")}
         onPress={() =>
-          openSheet<SortByOption>(
-            t("library.filters.sort_by"),
-            sortOptions.map((option) => option.key),
-            [prefs.sortBy],
-            (values) => values[0] && update({ sortBy: values[0] }),
-            (value) =>
-              sortOptions.find((option) => option.key === value)?.value ?? "",
+          showModal(
+            <SortSheetContent
+              options={sortOptions}
+              sortBy={prefs.sortBy}
+              sortOrder={prefs.sortOrder}
+              onChange={(sortBy, sortOrder) => update({ sortBy, sortOrder })}
+              onClose={hideModal}
+            />,
           )
-        }
-      />
-      <Chip
-        label={
-          prefs.sortOrder === SortOrderOption.Ascending
-            ? t("library.filters.asc")
-            : t("library.filters.desc")
-        }
-        accessibilityHint={t("library.filters.sort_order")}
-        onPress={() =>
-          update({
-            sortOrder:
-              prefs.sortOrder === SortOrderOption.Ascending
-                ? SortOrderOption.Descending
-                : SortOrderOption.Ascending,
-          })
         }
       />
       <Chip

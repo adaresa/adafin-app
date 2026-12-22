@@ -6,6 +6,7 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from "react-native";
+import { tailwindPalette } from "@/design/colors";
 
 export interface TVFocusablePosterProps {
   children: React.ReactNode;
@@ -48,7 +49,8 @@ export const TVFocusablePoster: React.FC<TVFocusablePosterProps> = ({
       useNativeDriver: true,
     }).start();
 
-  const shadowColor = glowColor === "white" ? "#ffffff" : "#a855f7";
+  const shadowColor =
+    glowColor === "white" ? "#ffffff" : tailwindPalette.accent["500"];
 
   return (
     <Pressable

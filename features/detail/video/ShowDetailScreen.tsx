@@ -6,14 +6,12 @@ import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { Loader } from "@/components/Loader";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { usePlayButtonPress } from "@/components/PlayButton";
@@ -27,7 +25,6 @@ import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
 import { useRequestSheet } from "@/features/search/useRequestSheet";
-import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -42,6 +39,7 @@ import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
 import { DetailLoadFailed } from "../DetailLoadFailed";
 import { DetailOverview } from "../DetailOverview";
+import { DetailPage } from "../DetailPage";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
@@ -57,11 +55,9 @@ import {
 import { showPlayTarget } from "./seasons";
 import { useSeasonEpisodes } from "./useSeasonEpisodes";
 import { useSeriesRequest } from "./useSeriesRequest";
+import { useVideoHeaderActions } from "./useVideoHeaderActions";
 import { useVideoMore } from "./useVideoMore";
 import { VideoBatchDownloadControl } from "./VideoDownload";
-
-// Cast is off on TV, and TV never draws this page.
-const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 /** Online, or from Downloads built from the downloaded episodes. TV has its own page. */
 export function ShowDetailScreen() {
@@ -82,7 +78,6 @@ export function ShowDetailScreen() {
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
-  useDetailHeader();
 
   const requested = useMemo(() => {
     if (seasonIndex === undefined) return undefined;
@@ -99,14 +94,27 @@ export function ShowDetailScreen() {
           requestedSeason={requested}
           offline={isOffline}
         />
-      ) : failed ? (
-        <DetailLoadFailed onRetry={retry} />
       ) : (
-        <View style={styles.loading}>
-          <Loader />
-        </View>
+        <ShowPending failed={failed} onRetry={retry} />
       )}
     </OfflineModeProvider>
+  );
+}
+
+/** Before the show is in. Sets the header itself: `ShowDetail` sets its own. */
+function ShowPending({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  useDetailHeader(null);
+  if (failed) return <DetailLoadFailed onRetry={onRetry} />;
+  return (
+    <View style={styles.loading}>
+      <Loader />
+    </View>
   );
 }
 
@@ -216,20 +224,17 @@ function ShowDetail({
         ? { name: seasonName, episodes }
         : undefined,
     allEpisodes,
+    groupItems: allEpisodes,
     onRequestMore: requestTarget ? requestMore : undefined,
   });
 
-  const headerRight = useCallback(
-    () =>
-      offline || !allEpisodes?.length ? null : (
-        <HeaderButtonGroup>
-          {Chromecast ? <Chromecast.Chromecast /> : null}
-          <SyncPlayButton items={allEpisodes} title={item.Name} />
-        </HeaderButtonGroup>
-      ),
-    [offline, allEpisodes, item.Name],
-  );
-  useDetailHeader(headerRight);
+  const hasEpisodes = !offline && Boolean(allEpisodes?.length);
+  const { onScroll, onTitleLayout } = useVideoHeaderActions({
+    items: allEpisodes,
+    title: item.Name,
+    cast: hasEpisodes,
+    syncPlay: hasEpisodes,
+  });
 
   const refreshControl = useDetailRefresh(
     ["series", "AllEpisodes", "nextUp", "seasons", "episodes"].map((name) => [
@@ -249,8 +254,9 @@ function ShowDetail({
     actions.push({
       key: "download",
       label: t("adafin.detail.download"),
-      control: (
+      control: (cell) => (
         <VideoBatchDownloadControl
+          cell={cell}
           items={allEpisodes}
           title={t("item_card.download.download_series")}
         />
@@ -303,9 +309,11 @@ function ShowDetail({
   const episodeCount = episodes?.length ?? 0;
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <ScrollView
         contentInsetAdjustmentBehavior='never'
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
@@ -319,6 +327,7 @@ function ShowDetail({
           kind='show'
           eyebrow={videoEyebrow(t, item)}
           title={item.Name ?? ""}
+          onTitleLayout={onTitleLayout}
           meta={videoMeta(t, item, seasons.length || undefined)}
         />
         <DetailPrimary
@@ -333,7 +342,7 @@ function ShowDetail({
         <DetailOverview text={item.Overview} />
         {!offline ? (
           <View style={styles.ratings}>
-            <Ratings item={item} />
+            <Ratings item={item} hideOfficialRating />
           </View>
         ) : null}
 
@@ -418,14 +427,13 @@ function ShowDetail({
       </ScrollView>
       {more.overlays}
       {requestSheet}
-    </View>
+    </DetailPage>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 4 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   unitsLoading: {
     minHeight: (sizes.unitThumbWidth / aspect.landscape) * 3,
     alignItems: "center",

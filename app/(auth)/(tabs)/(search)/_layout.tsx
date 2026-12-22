@@ -33,6 +33,8 @@ export default function SearchLayout() {
             ? {
                 headerShown: true,
                 headerTransparent: true,
+                // The stack's scrim would cover the title the page draws there.
+                headerBackground: undefined,
                 headerLargeTitle: false,
                 headerShadowVisible: false,
                 headerTitleStyle: {
@@ -67,8 +69,9 @@ export default function SearchLayout() {
         name='requests'
         options={{
           ...commonScreenOptions,
+          // The page draws its own; this one is for the pages opened from it.
           title: t("adafin.search.your_requests"),
-          headerTitleStyle: tabRootHeaderOptions.headerTitleStyle,
+          headerTitle: "",
         }}
       />
       {/* All of a Discover row, and the manhwa to request, by genre too. */}

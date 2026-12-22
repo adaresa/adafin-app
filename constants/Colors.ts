@@ -4,8 +4,6 @@ import type { SeerrStatusTone } from "@/features/seerr/statusBadge";
 
 export const Colors = {
   primary: tide.accent,
-  primaryRGB: "rgb(147 51 234)",
-  primaryLightRGB: "rgb(192 132 252)",
   text: tide.text,
   background: tide.bg,
   tint: "#fff",
@@ -84,18 +82,14 @@ export const SeerrStatusBadgeColors: Record<SeerrStatusTone, string> = {
   pending: "#eab308",
   processing: "#6366f1",
   partial: "#22c55e",
-  available: "#a855f7",
+  available: "#16a34a",
   blocklisted: "#ef4444",
-  request: "#16a34a",
+  // An action, not a state.
+  request: tide.accent,
 };
 
+/** The film or show glyph on a poster: neutral, as its kind is not an action or a status. */
 export const SeerrMediaBadgeColors = {
-  movie: {
-    background: "rgba(37, 99, 235, 0.9)",
-    border: "rgba(96, 165, 250, 0.4)",
-  },
-  tv: {
-    background: "rgba(147, 51, 234, 0.9)",
-    border: "rgba(192, 132, 252, 0.4)",
-  },
+  background: withAlpha(tide.surface, 0.8),
+  border: "rgba(255, 255, 255, 0.2)",
 } as const;

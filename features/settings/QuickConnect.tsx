@@ -1,10 +1,4 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getAuthenticationApi, getUserApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
@@ -20,35 +14,35 @@ import {
   Keyboard,
   Platform,
   Pressable,
+  StyleSheet,
   View,
-  type ViewProps,
 } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
+import { KeyboardSheet } from "@/components/KeyboardSheet";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { isConnectivityError } from "@/utils/errors";
 import { supportsQuickConnectForOtherUsers } from "@/utils/jellyfin/serverVersion";
 import { isQuickConnectEnabled } from "@/utils/seerrQuickConnect";
-import { Button } from "../../components/Button";
-import { Text } from "../../components/common/Text";
 import { PinInput } from "../../components/inputs/PinInput";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 import { PlatformDropdown } from "../../components/PlatformDropdown";
 
-interface Props extends ViewProps {}
-
 const CODE_LENGTH = 6;
-
-// The admin's user row does not fit above the keyboard in a smaller sheet.
-const SHEET_SNAP_POINT = "40%";
-const SHEET_SNAP_POINT_WITH_USER_PICKER = "50%";
 
 // Stable reference so a pending users query does not churn the menu's groups.
 const EMPTY_USERS: UserDto[] = [];
 
-export const QuickConnect: React.FC<Props> = ({ ...props }) => {
+/** The row of Settings' list that signs another device in, and its sheet. */
+export const QuickConnect: React.FC = () => {
   const isTv = Platform.isTV;
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
@@ -114,13 +108,6 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
   // approved for the administrator first.
   const sendsOnLastDigit = sendsByItself && !showUserPicker;
 
-  const snapPoints = useMemo(() => {
-    if (Platform.OS === "android") return ["100%"];
-    return [
-      showUserPicker ? SHEET_SNAP_POINT_WITH_USER_PICKER : SHEET_SNAP_POINT,
-    ];
-  }, [showUserPicker]);
-
   // Memoized: PlatformDropdown compares its groups by reference.
   const userGroups = useMemo(
     () => [
@@ -139,26 +126,8 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
   );
 
   const userPickerTrigger = useMemo(
-    () => (
-      <View className='bg-neutral-900 h-10 rounded-xl border-neutral-800 border px-3 py-2 flex flex-row items-center justify-between'>
-        <Text numberOfLines={1} className='flex-1 mr-2'>
-          {targetUser?.Name}
-        </Text>
-        <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-      </View>
-    ),
+    () => <SettingValue label={targetUser?.Name ?? ""} />,
     [targetUser?.Name],
-  );
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-      />
-    ),
-    [],
   );
 
   const authorize = useCallback(
@@ -261,6 +230,11 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
     handleCodeChange(digits.slice(0, CODE_LENGTH), isCode && sendsOnLastDigit);
   }, [handleCodeChange, sendsOnLastDigit]);
 
+  const closeSheet = useCallback(
+    () => bottomSheetModalRef.current?.close(),
+    [],
+  );
+
   // Opening the sheet starts over, the picked user included.
   const openSheet = useCallback(() => {
     controllerRef.current?.abort();
@@ -277,107 +251,93 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
   if (isTv) return null;
 
   return (
-    <View {...props}>
-      <ListGroup title={t("home.settings.quick_connect.quick_connect_title")}>
-        <ListItem
-          onPress={openSheet}
-          title={t("home.settings.quick_connect.authorize_button")}
-          textColor='blue'
-        />
-      </ListGroup>
+    <>
+      <ListItem
+        icon='device'
+        onPress={openSheet}
+        title={t("home.settings.quick_connect.authorize_button")}
+        showArrow
+      />
 
-      <BottomSheetModal
-        ref={bottomSheetModalRef}
-        snapPoints={snapPoints}
-        handleIndicatorStyle={{
-          backgroundColor: "white",
-        }}
-        backgroundStyle={{
-          backgroundColor: "#171717",
-        }}
-        backdropComponent={renderBackdrop}
-        keyboardBehavior={isAndroid ? "fillParent" : "interactive"}
-        keyboardBlurBehavior='restore'
-        android_keyboardInputMode='adjustResize'
-        topInset={isAndroid ? 0 : undefined}
+      <KeyboardSheet
+        sheetRef={bottomSheetModalRef}
+        title={t("home.settings.quick_connect.quick_connect_title")}
+        subtitle={t("home.settings.quick_connect.enter_the_quick_connect_code")}
+        onClose={closeSheet}
       >
-        <BottomSheetView>
-          <DismissKeyboardArea>
-            <View className='flex flex-col space-y-4 px-4 pb-8 pt-2'>
-              <View>
-                <Text className='font-bold text-2xl text-neutral-100'>
-                  {t("home.settings.quick_connect.quick_connect_title")}
-                </Text>
-              </View>
-              {/* A release build drops the space-y classes. */}
-              <View style={{ gap: 16 }}>
-                {showUserPicker && (
-                  <View
-                    className='flex flex-col'
-                    // On Android the options open as a second sheet, which the code field's
-                    // keyboard would cover.
-                    onTouchStart={
-                      isAndroid ? () => Keyboard.dismiss() : undefined
-                    }
-                  >
-                    <Text className='opacity-50 mb-1 text-xs'>
-                      {t("home.settings.quick_connect.user")}
-                    </Text>
-                    <PlatformDropdown
-                      groups={userGroups}
-                      trigger={userPickerTrigger}
-                      title={t("home.settings.quick_connect.user")}
-                    />
-                  </View>
-                )}
-                <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 w-full space-y-4'>
-                  <Text className='text-neutral-400 text-center'>
-                    {t(
-                      "home.settings.quick_connect.enter_the_quick_connect_code",
-                    )}
-                  </Text>
-                  <PinInput
-                    testID='quick-connect-code'
-                    value={quickConnectCode}
-                    onChangeText={handleCodeChange}
-                    // Locked while the code shown is the one being checked.
-                    editable={!authorizing}
-                    length={CODE_LENGTH}
-                    style={{ paddingHorizontal: 16 }}
-                    autoFocus
+        <DismissKeyboardArea>
+          {showUserPicker && (
+            <View
+              style={styles.user}
+              // On Android the options open as a second sheet, which the code field's
+              // keyboard would cover.
+              onTouchStart={isAndroid ? () => Keyboard.dismiss() : undefined}
+            >
+              <ListGroup>
+                <ListItem title={t("home.settings.quick_connect.user")}>
+                  <PlatformDropdown
+                    groups={userGroups}
+                    trigger={userPickerTrigger}
+                    title={t("home.settings.quick_connect.user")}
                   />
-                  {error && (
-                    <Text
-                      className='text-red-500 text-center'
-                      accessibilityLiveRegion='polite'
-                    >
-                      {error}
-                    </Text>
-                  )}
-                  <Pressable
-                    onPress={pasteCode}
-                    className='flex-row items-center justify-center self-center'
-                  >
-                    <Feather name='clipboard' size={15} color='#a3a3a3' />
-                    <Text className='text-neutral-400 ml-2'>
-                      {t("home.settings.quick_connect.paste_code")}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-              <Button
-                className='mt-auto'
-                onPress={() => authorize(quickConnectCode)}
-                disabled={quickConnectCode.length !== CODE_LENGTH}
-                loading={authorizing}
-                color='purple'
-              >
-                {t("home.settings.quick_connect.authorize")}
-              </Button>
+                </ListItem>
+              </ListGroup>
             </View>
-          </DismissKeyboardArea>
-        </BottomSheetView>
-      </BottomSheetModal>
-    </View>
+          )}
+          <PinInput
+            testID='quick-connect-code'
+            value={quickConnectCode}
+            onChangeText={handleCodeChange}
+            // Locked while the code shown is the one being checked.
+            editable={!authorizing}
+            length={CODE_LENGTH}
+            accessibilityLabel={t(
+              "home.settings.quick_connect.enter_the_quick_connect_code",
+            )}
+            autoFocus
+          />
+          {error && (
+            <TideText
+              variant='secondary'
+              color='danger'
+              style={styles.error}
+              accessibilityLiveRegion='polite'
+            >
+              {error}
+            </TideText>
+          )}
+          <Pressable
+            onPress={pasteCode}
+            style={styles.paste}
+            accessibilityRole='button'
+          >
+            <TideIcon name='copy' size={14} color={tide.text2} />
+            <TideText variant='rowTitle' color='text2'>
+              {t("home.settings.quick_connect.paste_code")}
+            </TideText>
+          </Pressable>
+          <Button
+            label={t("home.settings.quick_connect.authorize")}
+            onPress={() => authorize(quickConnectCode)}
+            disabled={quickConnectCode.length !== CODE_LENGTH}
+            loading={authorizing}
+          />
+        </DismissKeyboardArea>
+      </KeyboardSheet>
+    </>
   );
 };
+
+const styles = StyleSheet.create({
+  user: { marginBottom: 20 },
+  error: { textAlign: "center", marginTop: 12 },
+  paste: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 8,
+    minHeight: sizes.minTarget,
+    marginVertical: 8,
+    paddingHorizontal: 16,
+  },
+});

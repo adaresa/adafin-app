@@ -47,6 +47,7 @@ import type { ChapterFailure, PageFailure } from "./probe";
 import { chapterPagesQuery } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
 import { useReaderProgress } from "./useReaderProgress";
+import { useReaderStatusBar } from "./useReaderStatusBar";
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
@@ -157,6 +158,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const [position, setPosition] = useState(openedAt);
   const positionRef = useRef(openedAt);
   const [chromeVisible, setChromeVisible] = useState(true);
+  useReaderStatusBar(chromeVisible);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const [measured, setMeasured] = useState<Record<number, number>>({});
 

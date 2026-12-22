@@ -48,6 +48,12 @@ jest.mock("@/providers/DownloadProvider", () => ({
 jest.mock("@/components/PlayButton", () => ({
   usePlayButtonPress: () => () => {},
 }));
+jest.mock("@/features/detail/video/useVideoHeaderActions", () => ({
+  useVideoHeaderActions: () => ({
+    onScroll: () => {},
+    onTitleLayout: () => {},
+  }),
+}));
 jest.mock("@/features/detail/video/useVideoMore", () => ({
   useVideoMore: () => ({
     action: { key: "more", label: "More" },

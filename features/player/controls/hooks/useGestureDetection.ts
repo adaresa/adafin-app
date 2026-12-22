@@ -43,7 +43,9 @@ export const useGestureDetection = ({
   const dragSide = useRef<"left" | "right" | null>(null);
   const hasMovedEnough = useRef(false);
   const gestureType = useRef<"none" | "horizontal" | "vertical">("none");
-  const shouldIgnoreTouch = useRef(false);
+  // Near the top or bottom edge only a tap counts: a drag there is the
+  // system's.
+  const tapOnly = useRef(false);
   const longPressTimeout = useRef<number | null>(null);
   const isLongPressing = useRef(false);
 
@@ -67,12 +69,8 @@ export const useGestureDetection = ({
       const topExclusionZone = windowHeight * 0.15;
       const bottomExclusionZone = windowHeight * 0.85;
 
-      if (startY < topExclusionZone || startY > bottomExclusionZone) {
-        shouldIgnoreTouch.current = true;
-        return;
-      }
-
-      shouldIgnoreTouch.current = false;
+      tapOnly.current =
+        startY < topExclusionZone || startY > bottomExclusionZone;
       touchStartTime.current = Date.now();
       touchStartPosition.current = {
         x: event.nativeEvent.pageX,
@@ -89,7 +87,7 @@ export const useGestureDetection = ({
 
       cancelLongPressTimer();
       isLongPressing.current = false;
-      if (onLongPressStart) {
+      if (onLongPressStart && !tapOnly.current) {
         longPressTimeout.current = setTimeout(() => {
           longPressTimeout.current = null;
           isLongPressing.current = true;
@@ -102,10 +100,6 @@ export const useGestureDetection = ({
 
   const handleTouchMove = useCallback(
     (event: GestureResponderEvent) => {
-      if (shouldIgnoreTouch.current) {
-        return;
-      }
-
       if (isLongPressing.current) {
         return;
       }
@@ -125,7 +119,9 @@ export const useGestureDetection = ({
         hasMovedEnough.current = true;
         cancelLongPressTimer();
 
-        if (absY > absX && absY > 5) {
+        if (tapOnly.current) {
+          // Moved: no longer a tap, and nothing else either.
+        } else if (absY > absX && absY > 5) {
           gestureType.current = "vertical";
           const side =
             touchStartPosition.current.x < windowWidth / 2 ? "left" : "right";
@@ -162,11 +158,6 @@ export const useGestureDetection = ({
 
   const handleTouchEnd = useCallback(
     (event: GestureResponderEvent) => {
-      if (shouldIgnoreTouch.current) {
-        shouldIgnoreTouch.current = false;
-        return;
-      }
-
       cancelLongPressTimer();
 
       if (isLongPressing.current) {
@@ -257,7 +248,6 @@ export const useGestureDetection = ({
     dragSide.current = null;
     hasMovedEnough.current = false;
     gestureType.current = "none";
-    shouldIgnoreTouch.current = false;
   }, [cancelLongPressTimer, onLongPressEnd, onVerticalDragEnd]);
 
   return {

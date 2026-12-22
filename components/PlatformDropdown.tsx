@@ -1,10 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
-import { SheetScrollView } from "@/components/common/SheetContent";
 import { Text } from "@/components/common/Text";
+import { MenuSheet } from "@/components/menu/MenuSheet";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // ExpoUI doesn't exist in tvOS builds, and expo-router loads every route file, so a static import
@@ -67,130 +66,6 @@ interface PlatformDropdownProps {
   };
 }
 
-const ToggleSwitch: React.FC<{ value: boolean }> = ({ value }) => (
-  <View
-    className={`w-12 h-7 rounded-full ${value ? "bg-purple-600" : "bg-neutral-600"} flex-row items-center`}
-  >
-    <View
-      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${value ? "translate-x-6" : "translate-x-1"}`}
-    />
-  </View>
-);
-
-const OptionItem: React.FC<{ option: Option; isLast?: boolean }> = ({
-  option,
-  isLast,
-}) => {
-  const isToggle = option.type === "toggle";
-  const isAction = option.type === "action";
-  const handlePress = isToggle
-    ? option.onToggle
-    : (option as RadioOption | ActionOption).onPress;
-
-  return (
-    <>
-      <TouchableOpacity
-        onPress={handlePress}
-        disabled={option.disabled}
-        className={`px-4 py-3 flex flex-row items-center justify-between ${option.disabled ? "opacity-50" : ""}`}
-      >
-        <Text className='flex-1 text-white'>{option.label}</Text>
-        {isToggle ? (
-          <ToggleSwitch value={option.value} />
-        ) : isAction ? null : (option as RadioOption).selected ? (
-          <Ionicons name='checkmark-circle' size={24} color='#9333ea' />
-        ) : (
-          <Ionicons name='ellipse-outline' size={24} color='#6b7280' />
-        )}
-      </TouchableOpacity>
-      {!isLast && (
-        <View
-          style={{
-            height: StyleSheet.hairlineWidth,
-          }}
-          className='bg-neutral-700 mx-4'
-        />
-      )}
-    </>
-  );
-};
-
-const OptionGroupComponent: React.FC<{ group: OptionGroup }> = ({ group }) => (
-  <View className='mb-6'>
-    {group.title && (
-      <Text className='text-lg font-semibold mb-3 text-neutral-300'>
-        {group.title}
-      </Text>
-    )}
-    <View
-      style={{
-        borderRadius: 12,
-        overflow: "hidden",
-      }}
-      className='bg-neutral-800 rounded-xl overflow-hidden'
-    >
-      {group.options.map((option, index) => (
-        <OptionItem
-          key={index}
-          option={option}
-          isLast={index === group.options.length - 1}
-        />
-      ))}
-    </View>
-  </View>
-);
-
-const BottomSheetContent: React.FC<{
-  title?: string;
-  groups: OptionGroup[];
-  onOptionSelect?: (value?: any) => void;
-  onClose?: () => void;
-}> = ({ title, groups, onOptionSelect, onClose }) => {
-  const wrappedGroups = groups.map((group) => ({
-    ...group,
-    options: group.options.map((option) => {
-      if (option.type === "radio") {
-        return {
-          ...option,
-          onPress: () => {
-            option.onPress();
-            onOptionSelect?.(option.value);
-            onClose?.();
-          },
-        };
-      }
-      if (option.type === "toggle") {
-        return {
-          ...option,
-          onToggle: () => {
-            option.onToggle();
-            onOptionSelect?.(option.value);
-          },
-        };
-      }
-      if (option.type === "action") {
-        return {
-          ...option,
-          onPress: () => {
-            option.onPress();
-            onClose?.();
-          },
-        };
-      }
-      return option;
-    }),
-  }));
-
-  return (
-    <SheetScrollView>
-      {title && <Text className='font-bold text-2xl mb-6'>{title}</Text>}
-      {wrappedGroups.map((group, index) => (
-        <OptionGroupComponent key={index} group={group} />
-      ))}
-    </SheetScrollView>
-  );
-};
-
 const PlatformDropdownComponent = ({
   trigger,
   nativeLabel,
@@ -209,7 +84,7 @@ const PlatformDropdownComponent = ({
   useEffect(() => {
     if (Platform.OS === "android" && controlledOpen === true && !isDisabled) {
       showModal(
-        <BottomSheetContent
+        <MenuSheet
           title={title}
           groups={groups}
           onOptionSelect={onOptionSelect}
@@ -356,7 +231,7 @@ const PlatformDropdownComponent = ({
 
   const handlePress = () => {
     showModal(
-      <BottomSheetContent
+      <MenuSheet
         title={title}
         groups={groups}
         onOptionSelect={onOptionSelect}

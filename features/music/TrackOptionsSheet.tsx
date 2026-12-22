@@ -1,47 +1,27 @@
-import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useAtom } from "jotai";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import type { Href } from "expo-router";
+import { useAtomValue } from "jotai";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import { ArtworkImage } from "@/features/music/ArtworkImage";
-import {
-  renderSheetBackdrop,
-  useCloseOnSheetDismiss,
-} from "@/features/music/sheet";
+import { StyleSheet, View } from "react-native";
+import { MUSIC_ROW_ARTWORK } from "@/constants/Music";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
-import { useSheetOpenState } from "@/hooks/useSheetOpenState";
-import {
-  audioStorageEvents,
-  deleteTrack,
-  downloadTrack,
-  isCached,
-  isPermanentDownloading,
-  isPermanentlyDownloaded,
-} from "@/providers/AudioStorage";
+import { deleteTrack, downloadTrack, isCached } from "@/providers/AudioStorage";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import { MusicArtwork } from "./MusicArtwork";
+import { MusicSheet, SheetAction, SheetDivider } from "./MusicSheet";
+import { musicCover } from "./musicCover";
+import { artistLine } from "./trackList";
+import { useTrackStorage } from "./useTrackStorage";
 
-// Layout points, shared by the box and the image request sized from it.
-const ARTWORK_SIZE = 56;
+/** One sheet has to be gone before the next can come up. */
+const NEXT_SHEET_DELAY_MS = 300;
 
 interface Props {
   open: boolean;
@@ -50,391 +30,249 @@ interface Props {
   onAddToPlaylist: () => void;
   playlistId?: string;
   onRemoveFromPlaylist?: () => void;
+  /** Now playing only: ends playback and empties the queue. */
+  onStop?: () => void;
+  /** Now playing only: how the song is stored and sent, for who wants to know. */
+  fileDetails?: string;
+  /** Opens the artist or album in place of a push: Now playing leaves first, or the page would open under it. */
+  onNavigate?: (href: Href) => void;
 }
 
-export const TrackOptionsSheet: React.FC<Props> = ({
-  open,
-  setOpen,
+/** What can be done with a song. */
+export function TrackOptionsSheet({ open, setOpen, track, ...props }: Props) {
+  if (!track) return null;
+  return (
+    <MusicSheet open={open} setOpen={setOpen}>
+      <TrackOptions track={track} close={() => setOpen(false)} {...props} />
+    </MusicSheet>
+  );
+}
+
+function TrackOptions({
   track,
+  close,
   onAddToPlaylist,
   playlistId,
   onRemoveFromPlaylist,
-}) => {
-  const bottomSheetModalRef = useRef<BottomSheetModal>(null);
-  const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
+  onStop,
+  fileDetails,
+  onNavigate,
+}: Omit<Props, "open" | "setOpen" | "track"> & {
+  track: BaseItemDto;
+  close: () => void;
+}) {
+  const { t } = useTranslation();
+  const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const router = useRouter();
   const { playNext, addToQueue } = useMusicPlayer();
-  const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
-  const [isDownloadingTrack, setIsDownloadingTrack] = useState(false);
-  const [storageUpdateCounter, setStorageUpdateCounter] = useState(0);
-
-  useEffect(() => {
-    const handleComplete = (event: { itemId: string }) => {
-      if (event.itemId === track?.Id) {
-        setStorageUpdateCounter((c) => c + 1);
-      }
-    };
-
-    audioStorageEvents.on("complete", handleComplete);
-    return () => {
-      audioStorageEvents.off("complete", handleComplete);
-    };
-  }, [track?.Id]);
-
-  useEffect(() => {
-    setStorageUpdateCounter((c) => c + 1);
-  }, [track?.Id]);
-
-  // Use a placeholder item for useFavorite when track is null
-  const { isFavorite, toggleFavorite } = useFavorite(
-    track ?? ({ Id: "", UserData: { IsFavorite: false } } as BaseItemDto),
-  );
-
-  const isAlreadyDownloaded = useMemo(
-    () => isPermanentlyDownloaded(track?.Id),
-    [track?.Id, storageUpdateCounter],
-  );
-  const isOnlyCached = useMemo(
-    () => isCached(track?.Id),
-    [track?.Id, storageUpdateCounter],
-  );
-  const isCurrentlyDownloading = useMemo(
-    () => isPermanentDownloading(track?.Id),
-    [track?.Id, storageUpdateCounter],
-  );
+  const { isFavorite, toggleFavorite } = useFavorite(track);
+  const storage = useTrackStorage(track.Id);
+  const [preparing, setPreparing] = useState(false);
+  const downloading = preparing || storage === "downloading";
+  const kept = storage === "downloaded";
 
   const imageUrl = useMemo(
-    () =>
-      getItemImageUrl(api, track, "album", {
-        width: ARTWORK_SIZE,
-        height: ARTWORK_SIZE,
-      }),
+    () => musicCover(api, track, MUSIC_ROW_ARTWORK),
     [api, track],
   );
 
-  const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
-
-  const handleSheetChanges = useCloseOnSheetDismiss(setOpen);
-
-  const handlePlayNext = useCallback(() => {
-    if (track) {
-      playNext(track);
-      setOpen(false);
-    }
-  }, [track, playNext, setOpen]);
-
-  const handleAddToQueue = useCallback(() => {
-    if (track) {
-      addToQueue(track);
-      setOpen(false);
-    }
-  }, [track, addToQueue, setOpen]);
-
-  const handleAddToPlaylist = useCallback(() => {
-    setOpen(false);
-    setTimeout(() => {
-      onAddToPlaylist();
-    }, 300);
-  }, [onAddToPlaylist, setOpen]);
-
-  const handleRemoveFromPlaylist = useCallback(() => {
-    if (onRemoveFromPlaylist) {
-      onRemoveFromPlaylist();
-      setOpen(false);
-    }
-  }, [onRemoveFromPlaylist, setOpen]);
-
-  const handleDownload = useCallback(async () => {
-    if (!track?.Id || !api || !user?.Id || isAlreadyDownloaded) return;
-
-    setIsDownloadingTrack(true);
+  const download = useCallback(async () => {
+    if (!track.Id || !api || !user?.Id) return;
+    setPreparing(true);
     try {
       const result = await getAudioStreamUrl(api, user.Id, track.Id);
       if (result?.url && !result.isTranscoding) {
         await downloadTrack(track.Id, result.url, {
           permanent: true,
           container: result.mediaSource?.Container || undefined,
+          item: track,
           headers: getJellyfinHeadersForUrl(result.url, api?.basePath),
         });
       }
     } catch {
-      // Silent fail
+      // The row goes back to Download.
     }
-    setIsDownloadingTrack(false);
-    setOpen(false);
-  }, [track?.Id, api, user?.Id, isAlreadyDownloaded, setOpen]);
+    setPreparing(false);
+    close();
+  }, [track.Id, api, user?.Id, close]);
 
-  const handleDelete = useCallback(async () => {
-    if (!track?.Id) return;
-    await deleteTrack(track.Id);
-    setStorageUpdateCounter((c) => c + 1);
-    setOpen(false);
-  }, [track?.Id, setOpen]);
+  const then = (action: () => void) => () => {
+    action();
+    close();
+  };
+  const leaveFor = (href: Href) => () => {
+    close();
+    (onNavigate ?? router.push)(href);
+  };
 
-  const handleGoToArtist = useCallback(() => {
-    const artistId = track?.ArtistItems?.[0]?.Id;
-    if (artistId) {
-      setOpen(false);
-      router.push({
-        pathname: "/music/artist/[artistId]",
-        params: { artistId },
-      });
-    }
-  }, [track?.ArtistItems, router, setOpen]);
-
-  const handleGoToAlbum = useCallback(() => {
-    const albumId = track?.AlbumId || track?.ParentId;
-    if (albumId) {
-      setOpen(false);
-      router.push({
-        pathname: "/music/album/[albumId]",
-        params: { albumId },
-      });
-    }
-  }, [track?.AlbumId, track?.ParentId, router, setOpen]);
-
-  const handleToggleFavorite = useCallback(() => {
-    if (track) {
-      toggleFavorite();
-      setOpen(false);
-    }
-  }, [track, toggleFavorite, setOpen]);
-
-  const hasArtist = !!track?.ArtistItems?.[0]?.Id;
-  const hasAlbum = !!(track?.AlbumId || track?.ParentId);
-
-  if (!track) return null;
+  const artistId = track.ArtistItems?.[0]?.Id;
+  const albumId = track.AlbumId || track.ParentId;
+  const artist = artistLine(track);
 
   return (
-    <BottomSheetModal
-      ref={bottomSheetModalRef}
-      onDismiss={handleDismissed}
-      enableDynamicSizing
-      onChange={handleSheetChanges}
-      backdropComponent={renderSheetBackdrop}
-      handleIndicatorStyle={{
-        backgroundColor: "white",
-      }}
-      backgroundStyle={{
-        backgroundColor: "#171717",
-      }}
-    >
-      <BottomSheetView
-        style={{
-          flex: 1,
-          paddingLeft: Math.max(16, insets.left),
-          paddingRight: Math.max(16, insets.right),
-          paddingBottom: insets.bottom,
-        }}
-      >
-        <View className='flex-row items-center mb-6 px-2'>
-          <View
-            style={{
-              width: ARTWORK_SIZE,
-              height: ARTWORK_SIZE,
-              borderRadius: 6,
-              overflow: "hidden",
-              backgroundColor: "#1a1a1a",
-              marginRight: 12,
-            }}
-          >
-            {imageUrl ? (
-              <ArtworkImage
-                source={{ uri: imageUrl }}
-                style={{ width: "100%", height: "100%" }}
-                contentFit='cover'
-                cachePolicy='memory-disk'
-              />
-            ) : (
-              <View className='flex-1 items-center justify-center bg-neutral-800'>
-                <Ionicons name='musical-note' size={24} color='#737373' />
-              </View>
-            )}
-          </View>
-          <View className='flex-1'>
-            <Text
+    <>
+      <View style={styles.header} accessible accessibilityRole='header'>
+        <MusicArtwork size={MUSIC_ROW_ARTWORK} kind='track' uri={imageUrl} />
+        <View style={styles.names}>
+          <TideText variant='barTitle' numberOfLines={2}>
+            {track.Name}
+          </TideText>
+          {artist ? (
+            <TideText
+              variant='secondary'
+              color='text2'
               numberOfLines={1}
-              className='text-white font-semibold text-base'
+              style={styles.artist}
             >
-              {track.Name}
-            </Text>
-            <Text numberOfLines={1} className='text-neutral-400 text-sm mt-0.5'>
-              {track.Artists?.join(", ") || track.AlbumArtist}
-            </Text>
-          </View>
+              {artist}
+            </TideText>
+          ) : null}
         </View>
+      </View>
 
-        <View className='flex-col rounded-xl overflow-hidden bg-neutral-800'>
-          <TouchableOpacity
-            onPress={handlePlayNext}
-            className='flex-row items-center px-4 py-3.5'
-          >
-            <Ionicons name='play-forward' size={22} color='white' />
-            <Text className='text-white ml-4 text-base'>
-              {t("music.track_options.play_next")}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.separator} />
-
-          <TouchableOpacity
-            onPress={handleAddToQueue}
-            className='flex-row items-center px-4 py-3.5'
-          >
-            <Ionicons name='list' size={22} color='white' />
-            <Text className='text-white ml-4 text-base'>
-              {t("music.track_options.add_to_queue")}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View className='flex-col rounded-xl overflow-hidden bg-neutral-800 mt-3'>
-          <TouchableOpacity
-            onPress={handleToggleFavorite}
-            className='flex-row items-center px-4 py-3.5'
-          >
-            <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
-              size={22}
-              color={isFavorite ? "#ec4899" : "white"}
-            />
-            <Text className='text-white ml-4 text-base'>
-              {isFavorite
-                ? t("music.track_options.remove_from_favorites")
-                : t("music.track_options.add_to_favorites")}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.separator} />
-
-          <TouchableOpacity
-            onPress={handleAddToPlaylist}
-            className='flex-row items-center px-4 py-3.5'
-          >
-            <Ionicons name='albums-outline' size={22} color='white' />
-            <Text className='text-white ml-4 text-base'>
-              {t("music.track_options.add_to_playlist")}
-            </Text>
-          </TouchableOpacity>
-
-          {playlistId && (
-            <>
-              <View style={styles.separator} />
-              <TouchableOpacity
-                onPress={handleRemoveFromPlaylist}
-                className='flex-row items-center px-4 py-3.5'
-              >
-                <Ionicons name='trash-outline' size={22} color='#ef4444' />
-                <Text className='text-red-500 ml-4 text-base'>
-                  {t("music.track_options.remove_from_playlist")}
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-
-          <View style={styles.separator} />
-
-          <TouchableOpacity
-            onPress={handleDownload}
-            disabled={
-              isAlreadyDownloaded ||
-              isCurrentlyDownloading ||
-              isDownloadingTrack
-            }
-            className='flex-row items-center px-4 py-3.5'
-          >
-            {isCurrentlyDownloading || isDownloadingTrack ? (
-              <ActivityIndicator size={22} color='white' />
-            ) : (
-              <Ionicons
-                name={
-                  isAlreadyDownloaded ? "checkmark-circle" : "download-outline"
-                }
-                size={22}
-                color={isAlreadyDownloaded ? "#22c55e" : "white"}
-              />
-            )}
-            <Text
-              className={`ml-4 text-base ${isAlreadyDownloaded ? "text-green-500" : "text-white"}`}
-            >
-              {isCurrentlyDownloading || isDownloadingTrack
-                ? t("music.track_options.downloading")
-                : isAlreadyDownloaded
-                  ? t("music.track_options.downloaded")
-                  : t("music.track_options.download")}
-            </Text>
-          </TouchableOpacity>
-
-          {isOnlyCached && !isAlreadyDownloaded && (
-            <>
-              <View style={styles.separator} />
-              <View className='flex-row items-center px-4 py-3.5'>
-                <Ionicons name='cloud-done-outline' size={22} color='#737373' />
-                <Text className='text-neutral-500 ml-4 text-base'>
-                  {t("music.track_options.cached")}
-                </Text>
-              </View>
-            </>
-          )}
-
-          {(isAlreadyDownloaded || isOnlyCached) && (
-            <>
-              <View style={styles.separator} />
-              <TouchableOpacity
-                onPress={handleDelete}
-                className='flex-row items-center px-4 py-3.5'
-              >
-                <Ionicons name='trash-outline' size={22} color='#ef4444' />
-                <Text className='text-red-500 ml-4 text-base'>
-                  {isAlreadyDownloaded
-                    ? t("music.track_options.delete_download")
-                    : t("music.track_options.delete_cache")}
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-
-        {(hasArtist || hasAlbum) && (
-          <View className='flex-col rounded-xl overflow-hidden bg-neutral-800 mt-3'>
-            {hasArtist && (
-              <>
-                <TouchableOpacity
-                  onPress={handleGoToArtist}
-                  className='flex-row items-center px-4 py-3.5'
-                >
-                  <Ionicons name='person-outline' size={22} color='white' />
-                  <Text className='text-white ml-4 text-base'>
-                    {t("music.track_options.go_to_artist")}
-                  </Text>
-                </TouchableOpacity>
-                {hasAlbum && <View style={styles.separator} />}
-              </>
-            )}
-
-            {hasAlbum && (
-              <TouchableOpacity
-                onPress={handleGoToAlbum}
-                className='flex-row items-center px-4 py-3.5'
-              >
-                <Ionicons name='disc-outline' size={22} color='white' />
-                <Text className='text-white ml-4 text-base'>
-                  {t("music.track_options.go_to_album")}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-      </BottomSheetView>
-    </BottomSheetModal>
+      <SheetAction
+        icon='playNext'
+        label={t("music.track_options.play_next")}
+        onPress={then(() => playNext(track))}
+      />
+      <SheetAction
+        icon='addToQueue'
+        label={t("music.track_options.add_to_queue")}
+        onPress={then(() => addToQueue(track))}
+      />
+      <SheetDivider />
+      <SheetAction
+        icon={isFavorite ? "favoriteFilled" : "favorite"}
+        active={isFavorite}
+        label={
+          isFavorite
+            ? t("music.track_options.remove_from_favorites")
+            : t("music.track_options.add_to_favorites")
+        }
+        onPress={then(toggleFavorite)}
+      />
+      <SheetAction
+        icon='addToPlaylist'
+        label={t("music.track_options.add_to_playlist")}
+        onPress={() => {
+          close();
+          setTimeout(onAddToPlaylist, NEXT_SHEET_DELAY_MS);
+        }}
+      />
+      {kept ? null : (
+        <SheetAction
+          icon='download'
+          busy={downloading}
+          label={
+            downloading
+              ? t("music.track_options.downloading")
+              : t("music.track_options.download")
+          }
+          onPress={download}
+        />
+      )}
+      {artistId || albumId ? <SheetDivider /> : null}
+      {artistId ? (
+        <SheetAction
+          icon='person'
+          label={t("music.track_options.go_to_artist")}
+          onPress={leaveFor({
+            pathname: "/music/artist/[artistId]",
+            params: { artistId },
+          })}
+        />
+      ) : null}
+      {albumId ? (
+        <SheetAction
+          icon='album'
+          label={t("music.track_options.go_to_album")}
+          onPress={leaveFor({
+            pathname: "/music/album/[albumId]",
+            params: { albumId },
+          })}
+        />
+      ) : null}
+      {onStop ? (
+        <SheetAction
+          icon='stop'
+          label={t("music.track_options.stop")}
+          onPress={then(onStop)}
+        />
+      ) : null}
+      <Removals
+        track={track}
+        kept={kept}
+        onRemoveFromPlaylist={playlistId ? onRemoveFromPlaylist : undefined}
+        close={close}
+      />
+      {fileDetails ? (
+        <TideText variant='caption' color='text3' tabular style={styles.file}>
+          {fileDetails}
+        </TideText>
+      ) : null}
+    </>
   );
-};
+}
+
+/** What takes something away, last and in red. */
+function Removals({
+  track,
+  kept,
+  onRemoveFromPlaylist,
+  close,
+}: {
+  track: BaseItemDto;
+  kept: boolean;
+  onRemoveFromPlaylist?: () => void;
+  close: () => void;
+}) {
+  const { t } = useTranslation();
+  const cached = !kept && isCached(track.Id);
+  if (!onRemoveFromPlaylist && !kept && !cached) return null;
+  return (
+    <>
+      <SheetDivider />
+      {onRemoveFromPlaylist ? (
+        <SheetAction
+          icon='close'
+          danger
+          label={t("music.track_options.remove_from_playlist")}
+          onPress={() => {
+            onRemoveFromPlaylist();
+            close();
+          }}
+        />
+      ) : null}
+      {kept || cached ? (
+        <SheetAction
+          icon='trash'
+          danger
+          label={
+            kept
+              ? t("music.track_options.delete_download")
+              : t("music.track_options.delete_cache")
+          }
+          onPress={() => {
+            if (track.Id) void deleteTrack(track.Id);
+            close();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
 
 const styles = StyleSheet.create({
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "#404040",
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: 4,
+    paddingBottom: 14,
   },
+  names: { flex: 1, minWidth: 0 },
+  artist: { marginTop: 3 },
+  file: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
 });

@@ -1,16 +1,13 @@
-import { useNavigation } from "expo-router";
-import { t } from "i18next";
-import { useEffect } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { Text } from "@/components/common/Text";
+import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
+import { AccountHeader } from "@/features/settings/AccountHeader";
 import { AppLanguageSelector } from "@/features/settings/AppLanguageSelector";
 import { QuickConnect } from "@/features/settings/QuickConnect";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import {
   ABOUT_HREF,
   ADVANCED_SETTINGS_HREF,
@@ -23,107 +20,92 @@ import { useMyNotifications } from "@/hooks/useMyNotifications";
 const SettingsTV = Platform.isTV ? require("./settings.tv").default : null;
 
 function SettingsMobile() {
+  const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { supported: notificationsSupported, mine: notifications } =
     useMyNotifications();
   const confirmLogOut = useConfirmLogOut();
 
-  const navigation = useNavigation();
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <HeaderButton variant='text' onPress={confirmLogOut}>
-          <Text className='text-red-600'>
-            {t("home.settings.log_out_button")}
-          </Text>
-        </HeaderButton>
-      ),
-    });
-  }, [navigation, confirmLogOut]);
-
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-        // About, the last row, clears the home indicator.
-        paddingBottom: insets.bottom + 24,
-      }}
-    >
-      <View
-        className='p-4 flex flex-col'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
-      >
-        {/* What most people change. The rest works as it ships and sits under
-            Advanced; a new power-user option belongs there. */}
-        <ListGroup className='mb-4'>
-          <ListItem
-            onPress={() => router.push("/settings/playback-controls/page")}
-            showArrow
-            title={t("home.settings.playback_controls.title")}
-          />
-          <ListItem
-            onPress={() => router.push("/settings/audio-subtitles/page")}
-            showArrow
-            title={t("home.settings.audio_subtitles.title")}
-          />
-          <ListItem
-            onPress={() => router.push(DOWNLOAD_SETTINGS_HREF)}
-            showArrow
-            title={t("adafin.shell.download_settings")}
-          />
-          {/* Only once the server's plugin answered: an older one has no such screen. */}
-          {notificationsSupported && notifications !== undefined && (
-            <ListItem
-              onPress={() => router.push(NOTIFICATIONS_SETTINGS_ROUTE)}
-              showArrow
-              title={t("home.settings.notifications.title")}
-            />
-          )}
-          <ListItem
-            onPress={() =>
-              router.push("/settings/appearance/hide-libraries/page")
-            }
-            showArrow
-            title={t("home.settings.other.hide_libraries")}
-          />
-        </ListGroup>
+    <SettingsPage title={t("home.settings.settings_title")}>
+      <AccountHeader />
 
-        <View className='mb-4'>
-          <AppLanguageSelector />
-        </View>
+      {/* What most people change. The rest works as it ships and sits under
+          Advanced; a new power-user option belongs there. */}
+      <ListGroup>
+        <ListItem
+          icon='playback'
+          onPress={() => router.push("/settings/playback-controls/page")}
+          showArrow
+          title={t("home.settings.playback_controls.title")}
+        />
+        <ListItem
+          icon='subtitles'
+          onPress={() => router.push("/settings/audio-subtitles/page")}
+          showArrow
+          title={t("home.settings.audio_subtitles.title")}
+        />
+        <ListItem
+          icon='download'
+          onPress={() => router.push(DOWNLOAD_SETTINGS_HREF)}
+          showArrow
+          title={t("adafin.shell.downloads")}
+        />
+        {/* Only once the server's plugin answered: an older one has no such screen. */}
+        {notificationsSupported && notifications !== undefined && (
+          <ListItem
+            icon='notifications'
+            onPress={() => router.push(NOTIFICATIONS_SETTINGS_ROUTE)}
+            showArrow
+            title={t("home.settings.notifications.title")}
+          />
+        )}
+        <ListItem
+          icon='hidden'
+          onPress={() => router.push("/settings/hide-libraries/page")}
+          showArrow
+          title={t("home.settings.other.hide_libraries")}
+        />
+      </ListGroup>
 
-        <QuickConnect className='mb-4' />
-
+      <ListGroup>
+        <AppLanguageSelector />
+        <QuickConnect />
         {/* Quick Connect needs no local network access, so on every phone. */}
         {ADAFIN_FEATURES.tvQrSignIn && (
-          <View className='mb-4'>
-            <ListGroup title={t("pairing.pair_with_phone_title")}>
-              <ListItem
-                onPress={() => router.push("/companion-login")}
-                title={t("pairing.pair_with_phone")}
-                textColor='blue'
-              />
-            </ListGroup>
-          </View>
+          <ListItem
+            icon='show'
+            onPress={() => router.push("/companion-login")}
+            title={t("pairing.pair_with_phone")}
+            showArrow
+          />
         )}
+      </ListGroup>
 
-        <ListGroup>
-          <ListItem
-            onPress={() => router.push(ADVANCED_SETTINGS_HREF)}
-            showArrow
-            title={t("home.settings.advanced.title")}
-          />
-          <ListItem
-            onPress={() => router.push(ABOUT_HREF)}
-            showArrow
-            title={t("adafin.about.title")}
-          />
-        </ListGroup>
-      </View>
-    </ScrollView>
+      <ListGroup>
+        <ListItem
+          icon='advanced'
+          onPress={() => router.push(ADVANCED_SETTINGS_HREF)}
+          showArrow
+          title={t("home.settings.advanced.title")}
+        />
+        <ListItem
+          icon='about'
+          onPress={() => router.push(ABOUT_HREF)}
+          showArrow
+          title={t("adafin.about.title")}
+        />
+      </ListGroup>
+
+      <ListGroup>
+        <ListItem
+          icon='signOut'
+          onPress={confirmLogOut}
+          textColor='red'
+          title={t("home.settings.log_out_button")}
+        />
+      </ListGroup>
+    </SettingsPage>
   );
 }
 

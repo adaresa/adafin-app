@@ -7,18 +7,19 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Switch,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import {
   watchlistItemTypes,
   watchlistSortOptions,
 } from "@/components/watchlists/watchlistOptions";
+import { tide } from "@/design/colors";
 import type {
   StreamystatsWatchlist,
   StreamystatsWatchlistAllowedItemType,
@@ -152,11 +153,10 @@ export function WatchlistForm({
               {t("watchlists.is_public_description")}
             </Text>
           </View>
-          <Switch
+          <SettingSwitch
             value={isPublic}
             onValueChange={setIsPublic}
-            trackColor={{ false: "#374151", true: "#7c3aed" }}
-            thumbColor={isPublic ? "#a78bfa" : "#9ca3af"}
+            accessibilityLabel={t("watchlists.is_public_label")}
           />
         </View>
 
@@ -174,7 +174,7 @@ export function WatchlistForm({
                 <Text
                   className={
                     allowedItemType === type.value
-                      ? "text-white font-medium"
+                      ? "text-on-accent font-medium"
                       : "text-neutral-300"
                   }
                 >
@@ -199,7 +199,7 @@ export function WatchlistForm({
                 <Text
                   className={
                     defaultSortOrder === sort.value
-                      ? "text-white font-medium"
+                      ? "text-on-accent font-medium"
                       : "text-neutral-300"
                   }
                 >
@@ -214,14 +214,20 @@ export function WatchlistForm({
           <Button
             onPress={onSubmit}
             disabled={!name.trim() || pending}
-            className={`py-3 ${!name.trim() ? "opacity-50" : ""}`}
+            className='py-3'
           >
             {pending ? (
-              <ActivityIndicator color='white' />
+              <ActivityIndicator color={tide.text2} />
             ) : (
               <View className='flex-row items-center'>
-                <Ionicons name={submitIcon} size={20} color='white' />
-                <Text className='text-white font-semibold text-base'>
+                <Ionicons
+                  name={submitIcon}
+                  size={20}
+                  color={name.trim() ? tide.onAccent : tide.text2}
+                />
+                <Text
+                  className={`${name.trim() ? "text-on-accent" : "text-neutral-400"} font-semibold text-base`}
+                >
                   {submitLabel}
                 </Text>
               </View>

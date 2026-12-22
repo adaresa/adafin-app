@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedProps,
   useSharedValue,
@@ -218,6 +218,12 @@ const useShownStatus = (
     : { status, progress };
 };
 
+/** An action cell's layout and its word, for a button that fills the cell. */
+export interface ControlCell {
+  word: ReactNode;
+  style: StyleProp<ViewStyle>;
+}
+
 export interface DownloadControlProps {
   status: DownloadStatus;
   /** 0–1 while downloading. */
@@ -226,6 +232,8 @@ export interface DownloadControlProps {
   onLongPress?: () => void;
   /** For VoiceOver, where the caller's tap differs from the state's usual one. */
   hint?: string;
+  /** Fills a detail page's action cell, its word pressable with the glyph. */
+  cell?: ControlCell;
 }
 
 export function DownloadControl({
@@ -234,12 +242,33 @@ export function DownloadControl({
   onPress,
   onLongPress,
   hint,
+  cell,
 }: DownloadControlProps) {
   const { t } = useTranslation();
   const startHaptic = useTideHaptic("start");
   const shown = useShownStatus(status, progress);
   const color = COLORS[shown.status];
   const a11y = downloadAccessibility(t, status, progress);
+  // A new state pops in over the old; progress moves the ring only.
+  const glyph = (
+    <StateTransition
+      stateKey={shown.status}
+      popFrom={popFrom.glyph}
+      // The label changing is not read unless the control has focus.
+      announce={
+        shown.status === "done" ? t("adafin.design.download_done") : undefined
+      }
+    >
+      <Svg
+        width={sizes.downloadGlyph}
+        height={sizes.downloadGlyph}
+        viewBox='0 0 24 24'
+        fill='none'
+      >
+        <Glyph status={shown.status} progress={shown.progress} color={color} />
+      </Svg>
+    </StateTransition>
+  );
 
   return (
     <PressableScale
@@ -255,34 +284,20 @@ export function DownloadControl({
       disabled={!onPress && !onLongPress}
       hitSlop={0}
       scale={PRESS_SCALE_SMALL}
-      style={styles.target}
+      style={cell ? cell.style : styles.target}
       accessibilityRole='button'
       accessibilityLabel={a11y.label}
       accessibilityHint={hint ?? a11y.hint}
       accessibilityValue={a11y.value}
     >
-      {/* A new state pops in over the old; progress moves the ring only. */}
-      <StateTransition
-        stateKey={shown.status}
-        popFrom={popFrom.glyph}
-        // The label changing is not read unless the control has focus.
-        announce={
-          shown.status === "done" ? t("adafin.design.download_done") : undefined
-        }
-      >
-        <Svg
-          width={sizes.downloadGlyph}
-          height={sizes.downloadGlyph}
-          viewBox='0 0 24 24'
-          fill='none'
-        >
-          <Glyph
-            status={shown.status}
-            progress={shown.progress}
-            color={color}
-          />
-        </Svg>
-      </StateTransition>
+      {cell ? (
+        <>
+          <View style={styles.target}>{glyph}</View>
+          {cell.word}
+        </>
+      ) : (
+        glyph
+      )}
     </PressableScale>
   );
 }

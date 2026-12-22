@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { reflowLicenseText, resolveLicense } from "./licenseData";
 
 /** One licence text: Adafin's own ("app") or a component's, by index. */
@@ -75,6 +76,6 @@ export function LicenseTextScreen() {
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   detail: { fontSize: 13, color: "#a3a3a3", marginTop: 8 },
-  link: { fontSize: 13, color: "#9333EA", marginTop: 8 },
+  link: { fontSize: 13, color: Colors.primary, marginTop: 8 },
   text: { marginTop: 16, fontSize: 13, lineHeight: 19 },
 });

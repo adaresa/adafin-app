@@ -1,31 +1,26 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
+import { useCastOffered } from "@/features/casting/useCastOffered";
 import {
   CastState,
   showCastDialog,
   showExpandedControls,
-  startCastDiscovery,
   useCastMediaStatus,
   useCastState,
 } from "@/modules/mpv-player/src/cast";
-import { writeErrorLog } from "@/utils/log";
 import { HeaderButton, type HeaderButtonProps } from "./common/HeaderButton";
 import { HeaderIcon } from "./common/HeaderIcon";
 
 type Props = Omit<HeaderButtonProps, "onPress" | "children">;
 
-/** Header cast button; `HeaderButtonGroup` owns its spacing, so no margins here. */
+/** Header cast button, only while there is something to cast to; `HeaderButtonGroup` owns its spacing, so no margins here. */
 export function Chromecast(props: Props) {
   const { t } = useTranslation();
   const mediaStatus = useCastMediaStatus();
   const connected = useCastState() === CastState.CONNECTED;
 
-  useEffect(() => {
-    startCastDiscovery().catch((error) => {
-      writeErrorLog("Chromecast discovery failed to start", error);
-    });
-  }, []);
+  const offered = useCastOffered();
+  if (!offered) return null;
 
   return (
     <HeaderButton
@@ -46,7 +41,7 @@ export function Chromecast(props: Props) {
     >
       <HeaderIcon
         name={connected ? "castConnected" : "cast"}
-        tintColor={connected ? Colors.primary : undefined}
+        tintColor={connected ? tide.accentText : undefined}
       />
     </HeaderButton>
   );
