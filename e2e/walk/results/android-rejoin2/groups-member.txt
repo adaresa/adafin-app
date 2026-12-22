@@ -1,0 +1,6 @@
+19:03:30 groups [('f1165e83', "alex's group", 'Idle', ['alex'])] playing []
+19:03:32 groups [('f1165e83', "alex's group", 'Idle', ['alex', 'sam'])] playing []
+19:03:38 groups [('f1165e83', "alex's group", 'Idle', ['sam'])] playing []
+19:04:39 groups [('f1165e83', "alex's group", 'Idle', ['sam']), ('5a32eafa', "alex's group", 'Idle', ['alex'])] playing []
+19:05:06 groups [('f1165e83', "alex's group", 'Idle', ['sam'])] playing []
+19:05:37 groups [('f1165e83', "alex's group", 'Idle', ['sam']), ('9829727a', "alex's group", 'Idle', ['alex'])] playing []
