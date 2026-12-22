@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AccessibilityInfo,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -101,6 +102,12 @@ export const CompanionLoginScreen: React.FC = () => {
   );
   const [code, setCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Android reads the live region under the code by itself.
+  useEffect(() => {
+    if (errorMessage && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(errorMessage);
+    }
+  }, [errorMessage]);
   const [authorizing, setAuthorizing] = useState(false);
   const authorizingRef = useRef(false);
   // Fabric reuses a text input's native view and sets the id again only

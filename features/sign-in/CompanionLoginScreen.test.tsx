@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, Text } from "react-native";
 import { CompanionLoginScreen } from "@/features/sign-in/CompanionLoginScreen";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 
@@ -318,6 +318,8 @@ describe("CompanionLoginScreen", () => {
     mockAuthorize.mockImplementationOnce(async () => {
       throw httpError(404);
     });
+    // The page doesn't change, so VoiceOver has to be told.
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     await render(<CompanionLoginScreen />);
     await fireEvent.press(
       screen.getByText("companion_login.enter_code_manually"),
@@ -325,6 +327,9 @@ describe("CompanionLoginScreen", () => {
     const input = () => screen.getByTestId("pairing-code");
     await fireEvent.changeText(input(), "042118");
     await pressAuthorize();
+    expect(announce).toHaveBeenCalledWith(
+      expect.stringContaining("error_code_not_waiting"),
+    );
     expect(input().props.value).toBe("042118");
     expect(screen.getByText(/error_code_not_waiting/)).toBeTruthy();
 
