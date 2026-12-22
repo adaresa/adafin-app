@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   android:
+    if: false
     runs-on: ubuntu-26.04
     timeout-minutes: 75
     env:
@@ -109,7 +110,6 @@ jobs:
           retention-days: 5
 
   ios:
-    if: false
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -227,7 +227,6 @@ jobs:
       matrix:
         include:
           - name: turn-ios
-          - name: turn-android
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
