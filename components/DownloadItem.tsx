@@ -566,6 +566,8 @@ export const DownloadItems: React.FC<DownloadProps> = ({
                   <Switch
                     onValueChange={setDownloadUnwatchedOnly}
                     value={downloadUnwatchedOnly}
+                    trackColor={{ true: tide.accent, false: tide.switchOff }}
+                    thumbColor={tide.text}
                   />
                 </View>
               )}

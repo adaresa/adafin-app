@@ -19,12 +19,6 @@ export const TVSeerrBadges: React.FC<{
   const size = scaleSize(SEERR_TV_BADGE_SIZE);
   const inset = scaleSize(SEERR_TV_BADGE_INSET);
   const badge = seerrStatusBadge(status, canRequest);
-  const type =
-    mediaType === MediaType.MOVIE
-      ? SeerrMediaBadgeColors.movie
-      : mediaType === MediaType.TV
-        ? SeerrMediaBadgeColors.tv
-        : undefined;
   const circle = {
     position: "absolute",
     top: inset,
@@ -37,16 +31,16 @@ export const TVSeerrBadges: React.FC<{
 
   return (
     <>
-      {type && (
+      {mediaType && (
         <View
           pointerEvents='none'
           style={[
             circle,
             {
               left: inset,
-              backgroundColor: type.background,
+              backgroundColor: SeerrMediaBadgeColors.background,
               borderWidth: 1,
-              borderColor: type.border,
+              borderColor: SeerrMediaBadgeColors.border,
             },
           ]}
         >
