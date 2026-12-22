@@ -1,0 +1,24 @@
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { Platform, useWindowDimensions } from "react-native";
+
+/**
+ * A symbol at `size`, whatever the text size. Android draws the glyph as text
+ * that grows with the font size until it is cut off, so there it is asked for
+ * at size / fontScale, in a box that keeps `size`.
+ */
+export function SizedSymbol({
+  size,
+  style,
+  ...props
+}: SymbolViewProps & { size: number }) {
+  const { fontScale } = useWindowDimensions();
+  const android = Platform.OS === "android" && fontScale > 0;
+  return (
+    <SymbolView
+      {...props}
+      size={android ? size / fontScale : size}
+      resizeMode='scaleAspectFit'
+      style={android ? [{ width: size, height: size }, style] : style}
+    />
+  );
+}

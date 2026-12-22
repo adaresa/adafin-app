@@ -99,7 +99,8 @@ export function DetailHero({
     DETAIL_HERO_MIN_HEIGHT,
     Math.round((width * 9) / 16) + insets.top,
   );
-  const metaLine = meta.filter(Boolean).map(unbroken).join(" · ");
+  // The dot stays with the value before it: a line never starts with one.
+  const metaLine = meta.filter(Boolean).map(unbroken).join("\u00a0· ");
 
   return (
     <View>

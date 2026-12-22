@@ -4,6 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useMemo } from "react";
 import { View, type ViewProps } from "react-native";
+import {
+  DETAIL_FACTS_MAX_FONT_SCALE,
+  useTextScale,
+} from "@/design/useTextScale";
 import type {
   MovieDetails,
   MovieResult,
@@ -27,6 +31,7 @@ export const Ratings: React.FC<Props> = ({
   className,
   ...props
 }) => {
+  const iconSize = 14 * useTextScale(DETAIL_FACTS_MAX_FONT_SCALE);
   if (!item) return null;
   return (
     // Appended, not spread last: spreading props replaces this className and drops the row's layout.
@@ -35,19 +40,25 @@ export const Ratings: React.FC<Props> = ({
       className={`flex flex-row flex-wrap items-center mt-2 gap-2 ${className ?? ""}`}
     >
       {item.OfficialRating && !hideOfficialRating && (
-        <Badge text={item.OfficialRating} variant='gray' />
+        <Badge
+          text={item.OfficialRating}
+          variant='gray'
+          maxFontScale={DETAIL_FACTS_MAX_FONT_SCALE}
+        />
       )}
       {item.CommunityRating && (
         <Badge
           text={item.CommunityRating.toFixed(1)}
           variant='gray'
-          iconLeft={<Ionicons name='star' size={14} color='gold' />}
+          maxFontScale={DETAIL_FACTS_MAX_FONT_SCALE}
+          iconLeft={<Ionicons name='star' size={iconSize} color='gold' />}
         />
       )}
       {item.CriticRating && (
         <Badge
           text={item.CriticRating}
           variant='gray'
+          maxFontScale={DETAIL_FACTS_MAX_FONT_SCALE}
           iconLeft={
             <Image
               source={
@@ -56,8 +67,8 @@ export const Ratings: React.FC<Props> = ({
                   : require("@/assets/images/rt_fresh.svg")
               }
               style={{
-                width: 14,
-                height: 14,
+                width: iconSize,
+                height: iconSize,
               }}
             />
           }

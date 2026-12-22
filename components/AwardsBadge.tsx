@@ -3,6 +3,10 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, type ViewProps } from "react-native";
+import {
+  DETAIL_FACTS_MAX_FONT_SCALE,
+  useTextScale,
+} from "@/design/useTextScale";
 import { useWikidataAwards } from "@/hooks/useWikidataAwards";
 import { Badge } from "./Badge";
 
@@ -12,6 +16,7 @@ export const AwardsBadge: React.FC<
 > = ({ item, ...props }) => {
   const { t } = useTranslation();
   const awards = useWikidataAwards(item);
+  const textScale = useTextScale(DETAIL_FACTS_MAX_FONT_SCALE);
 
   if (!awards) return null;
 
@@ -58,11 +63,12 @@ export const AwardsBadge: React.FC<
       {...props}
       text={text}
       variant='gray'
+      maxFontScale={DETAIL_FACTS_MAX_FONT_SCALE}
       iconLeft={
         // Match the star on the rating badge sitting next to it.
         <Ionicons
           name='trophy'
-          size={Platform.isTV ? 16 : 13}
+          size={Platform.isTV ? 16 : 13 * textScale}
           color='#e0b34a'
         />
       }

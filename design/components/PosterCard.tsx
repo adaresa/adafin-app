@@ -16,6 +16,9 @@ export interface PosterCardProps {
   onLongPress?: (card: CardModel) => void;
 }
 
+// A space, or Japanese, Chinese and Korean letters, which wrap anywhere.
+const BREAKS = /[\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
 /**
  * The poster card: 2:3 art with its overlays, the title (two lines with
  * larger text), then the subtitle or the kind marker.
@@ -35,7 +38,8 @@ export const PosterCard = memo(function PosterCard({
       </CardImage>
       <TideText
         variant='cardTitle'
-        numberOfLines={fontScale > 1 ? 2 : 1}
+        // One long word ends in "…": on two lines it would break in its middle.
+        numberOfLines={fontScale > 1 && BREAKS.test(card.title) ? 2 : 1}
         style={styles.title}
       >
         {card.title}
