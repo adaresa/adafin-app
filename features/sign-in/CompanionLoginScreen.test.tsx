@@ -313,6 +313,28 @@ describe("CompanionLoginScreen", () => {
     ).toBeTruthy();
   });
 
+  // A mistyped digit is mended where it was typed, not on a page of its own.
+  test("keeps a refused code on screen to correct and send again", async () => {
+    mockAuthorize.mockImplementationOnce(async () => {
+      throw httpError(404);
+    });
+    await render(<CompanionLoginScreen />);
+    await fireEvent.press(
+      screen.getByText("companion_login.enter_code_manually"),
+    );
+    const input = () => screen.getByTestId("pairing-code");
+    await fireEvent.changeText(input(), "042118");
+    await pressAuthorize();
+    expect(input().props.value).toBe("042118");
+    expect(screen.getByText(/error_code_not_waiting/)).toBeTruthy();
+
+    await fireEvent.changeText(input(), "042117");
+    expect(screen.queryByText(/error_code_not_waiting/)).toBeNull();
+    await pressAuthorize();
+    expect(mockAuthorize).toHaveBeenLastCalledWith({ code: "042117" });
+    expect(screen.getByText("companion_login.success_title")).toBeTruthy();
+  });
+
   test("says something went wrong when the server does not approve the code", async () => {
     mockAuthorize.mockImplementation(async () => ({
       status: 200,

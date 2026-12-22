@@ -3,6 +3,7 @@ import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useAtomValue } from "jotai";
 import type React from "react";
 import {
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -16,14 +17,16 @@ import {
   Linking,
   Platform,
   ScrollView,
-  TouchableOpacity,
+  StyleSheet,
   View,
 } from "react-native";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
 import { PinInput } from "@/components/inputs/PinInput";
 import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NO_KEYBOARD_TOOLBAR } from "@/constants/Keyboard";
+import { tide, withAlpha } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideText } from "@/design/components/TideText";
+import { layout, radii } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
@@ -41,7 +44,6 @@ type ScreenState =
   | "no-permission"
   | "manual"
   | "confirm"
-  | "authorizing"
   | "success"
   | "error";
 
@@ -58,6 +60,35 @@ const serverLabel = (url: string) =>
 const sameServerId = (a: string, b: string) =>
   a.replace(/-/g, "").toLowerCase() === b.replace(/-/g, "").toLowerCase();
 
+/** A step with nothing to fill in: what happened, and what to do next. */
+function PairingMessage({
+  title,
+  message,
+  children,
+}: {
+  title: string;
+  message?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <View style={[styles.page, styles.message]}>
+      <TideText
+        variant='detailTitle'
+        accessibilityRole='header'
+        style={styles.centered}
+      >
+        {title}
+      </TideText>
+      {message ? (
+        <TideText variant='bodySmall' color='text2' style={styles.centered}>
+          {message}
+        </TideText>
+      ) : null}
+      <View style={styles.actions}>{children}</View>
+    </View>
+  );
+}
+
 /** Approves a TV's Quick Connect code with this phone's session. */
 export const CompanionLoginScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -70,6 +101,7 @@ export const CompanionLoginScreen: React.FC = () => {
   );
   const [code, setCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authorizing, setAuthorizing] = useState(false);
   const authorizingRef = useRef(false);
   // Fabric reuses a text input's native view and sets the id again only
   // when it changed.
@@ -106,7 +138,8 @@ export const CompanionLoginScreen: React.FC = () => {
     });
   }, [cameraAllowed]);
 
-  const showError = useCallback((message: string) => {
+  /** The scan did not give a code to approve: only another scan helps. */
+  const showScanError = useCallback((message: string) => {
     setErrorMessage(message);
     setScreenState("error");
   }, []);
@@ -117,12 +150,12 @@ export const CompanionLoginScreen: React.FC = () => {
 
       const scanned = parsePairingCode(data);
       if (!scanned) {
-        showError(t("companion_login.error_invalid_qr"));
+        showScanError(t("companion_login.error_invalid_qr"));
         return;
       }
       // An older TV waits for a password over the network, which is never sent.
       if (scanned.kind === "legacy") {
-        showError(t("companion_login.error_old_tv"));
+        showScanError(t("companion_login.error_old_tv"));
         return;
       }
       // Only the id: the TV may reach the server through another address,
@@ -132,7 +165,7 @@ export const CompanionLoginScreen: React.FC = () => {
         user?.ServerId &&
         !sameServerId(scanned.serverId, user.ServerId)
       ) {
-        showError(
+        showScanError(
           t("companion_login.error_other_server", {
             server: serverLabel(scanned.serverUrl),
           }),
@@ -140,27 +173,29 @@ export const CompanionLoginScreen: React.FC = () => {
         return;
       }
       setCode(scanned.code);
+      setErrorMessage(null);
       setScreenState("confirm");
     },
-    [screenState, showError, t, user?.ServerId],
+    [screenState, showScanError, t, user?.ServerId],
   );
 
   const handleAuthorize = useCallback(async () => {
     const trimmed = code.replace(/\s/g, "");
     if (!api || !trimmed) {
-      showError(t("companion_login.error_generic"));
+      setErrorMessage(t("companion_login.error_generic"));
       return;
     }
 
     // A second approval of the same code answers 500.
     if (authorizingRef.current) return;
     authorizingRef.current = true;
-    setScreenState("authorizing");
+    setAuthorizing(true);
+    setErrorMessage(null);
     try {
       // With Quick Connect off the approval answers 401, which the session
       // handling takes for an expired token.
       if (!(await isQuickConnectEnabled(api))) {
-        showError(
+        setErrorMessage(
           t("companion_login.error_quick_connect_disabled", { server }),
         );
         return;
@@ -170,7 +205,7 @@ export const CompanionLoginScreen: React.FC = () => {
         setScreenState("success");
         return;
       }
-      showError(
+      setErrorMessage(
         result === "unknown-code"
           ? t("companion_login.error_code_not_waiting", { server })
           : t("companion_login.error_generic"),
@@ -179,15 +214,16 @@ export const CompanionLoginScreen: React.FC = () => {
       writeErrorLog(
         `Quick Connect approval failed: ${error instanceof Error ? error.message : error}`,
       );
-      showError(
+      setErrorMessage(
         axios.isAxiosError(error) && !error.response
           ? t("home.server_unreachable_message")
           : t("companion_login.error_generic"),
       );
     } finally {
       authorizingRef.current = false;
+      setAuthorizing(false);
     }
-  }, [api, code, server, showError, t]);
+  }, [api, code, server, t]);
 
   // Through the permission again, so a refused one never shows a black camera.
   const handleScanAgain = useCallback(async () => {
@@ -206,242 +242,199 @@ export const CompanionLoginScreen: React.FC = () => {
 
   const handleEnterCodeManually = useCallback(() => {
     setCode("");
+    setErrorMessage(null);
     setScreenState("manual");
   }, []);
 
   if (screenState === "no-permission") {
     return (
-      <View className='flex-1 bg-black'>
-        <View className='flex-1 items-center justify-center p-8'>
-          <Text className='mb-3 text-center text-3xl font-bold text-white'>
-            {t("companion_login.error_permission_denied")}
-          </Text>
-
-          {Platform.OS === "ios" && (
-            <TouchableOpacity
-              onPress={() => Linking.openSettings()}
-              className='mt-4 rounded-lg bg-purple-600 px-6 py-3'
-            >
-              <Text className='text-base font-semibold text-on-accent'>
-                {t("companion_login.open_settings")}
-              </Text>
-            </TouchableOpacity>
-          )}
-
+      <PairingMessage
+        title={t("companion_login.error_permission_denied")}
+        message={t("companion_login.error_permission_message")}
+      >
+        <Button
+          label={t("companion_login.enter_code_manually")}
+          onPress={handleEnterCodeManually}
+        />
+        {Platform.OS === "ios" ? (
           <Button
-            onPress={handleEnterCodeManually}
-            color='purple'
-            className='mt-4'
-            textClassName='flex-1 text-center'
-          >
-            {t("companion_login.enter_code_manually")}
-          </Button>
-
-          <Button
-            onPress={handleDone}
-            color='white'
-            className='mt-4'
-            textClassName='flex-1 text-center'
-          >
-            {t("companion_login.done")}
-          </Button>
-        </View>
-      </View>
+            variant='quiet'
+            label={t("companion_login.open_settings")}
+            onPress={() => Linking.openSettings()}
+          />
+        ) : null}
+      </PairingMessage>
     );
   }
 
   if (screenState === "success") {
     return (
-      <View className='flex-1 bg-black'>
-        <View className='flex-1 items-center justify-center p-8'>
-          <Text className='mb-3 text-center text-3xl font-bold text-white'>
-            {t("companion_login.success_title")}
-          </Text>
-
-          <Text className='mb-8 text-center text-base text-gray-400'>
-            {t("companion_login.pairing_tv_connecting")}
-          </Text>
-
-          <Button
-            onPress={handleDone}
-            color='purple'
-            textClassName='flex-1 text-center'
-          >
-            {t("companion_login.done")}
-          </Button>
-        </View>
-      </View>
+      <PairingMessage
+        title={t("companion_login.success_title")}
+        message={t("companion_login.pairing_tv_connecting")}
+      >
+        <Button label={t("companion_login.done")} onPress={handleDone} />
+      </PairingMessage>
     );
   }
 
   if (screenState === "error") {
     return (
-      <View className='flex-1 bg-black'>
-        <View className='flex-1 items-center justify-center p-8'>
-          <Text className='mb-3 text-center text-3xl font-bold text-white'>
-            {t("companion_login.error_title")}
-          </Text>
-
-          <Text className='mb-8 text-center text-base text-gray-400'>
-            {errorMessage}
-          </Text>
-
-          <View className='mt-4 flex-row gap-3'>
-            <Button
-              onPress={handleScanAgain}
-              color='purple'
-              textClassName='flex-1 text-center'
-            >
-              {t("companion_login.scan_again")}
-            </Button>
-
-            <Button
-              onPress={handleDone}
-              color='white'
-              textClassName='flex-1 text-center'
-            >
-              {t("companion_login.done")}
-            </Button>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (screenState === "authorizing") {
-    return (
-      <View className='flex-1 bg-black'>
-        <View className='flex-1 items-center justify-center p-8'>
-          <Text className='text-xl text-white'>
-            {t("companion_login.authorizing")}
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (screenState === "confirm" || screenState === "manual") {
-    const typed = screenState === "manual";
-    return (
-      <KeyboardAvoidingView
-        className='flex-1 bg-black'
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <PairingMessage
+        title={t("companion_login.error_title")}
+        message={errorMessage}
       >
-        <ScrollView
-          testID='pairing-approval'
-          // The header's height on both sides keeps the card mid-screen and
-          // the title below the header with the keyboard up.
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: "center",
-            paddingHorizontal: 24,
-            paddingVertical: 24 + headerInset,
-          }}
-          keyboardShouldPersistTaps='handled'
-        >
-          <Text className='mb-2 text-center text-2xl font-bold text-white'>
-            {t("companion_login.login_as", { username: user?.Name ?? "" })}
-          </Text>
-
-          <Text className='mb-6 text-center text-base text-gray-400'>
-            {t("companion_login.on_server", { server })}
-          </Text>
-
-          <View className='mb-6 items-center'>
-            <Text className='mb-2 text-sm text-gray-400'>
-              {t("companion_login.pairing_code_label")}
-            </Text>
-
-            {typed ? (
-              <PinInput
-                testID='pairing-code'
-                value={code}
-                onChangeText={setCode}
-                inBottomSheet={false}
-                inputAccessoryViewID={toolbarId}
-                onSubmitEditing={handleAuthorize}
-                autoFocus
-              />
-            ) : (
-              <Text className='text-center text-4xl font-bold tracking-[6px] text-white'>
-                {code}
-              </Text>
-            )}
-          </View>
-
-          <Button
-            onPress={handleAuthorize}
-            disabled={!code.trim()}
-            color='purple'
-            textClassName='flex-1 text-center'
-          >
-            {t("companion_login.authorize_button")}
-          </Button>
-
-          {ExpoCamera && (
-            <View className='mt-3 items-center'>
-              <TouchableOpacity onPress={handleScanAgain} className='py-2'>
-                <Text className='text-sm text-gray-500 underline'>
-                  {t("companion_login.scan_again")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <Button
+          label={t("companion_login.scan_again")}
+          onPress={handleScanAgain}
+        />
+        <Button
+          variant='quiet'
+          label={t("companion_login.enter_code_manually")}
+          onPress={handleEnterCodeManually}
+        />
+      </PairingMessage>
     );
   }
 
   const CameraView = ExpoCamera?.CameraView;
 
-  if (!CameraView) {
+  if (screenState === "scanning" && CameraView) {
     return (
-      <View className='flex-1 bg-black items-center justify-center p-8'>
+      <View style={[styles.page, styles.scanner]}>
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          onBarcodeScanned={handleBarCodeScanned}
+          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+        />
+        <View
+          pointerEvents='none'
+          style={[StyleSheet.absoluteFill, styles.dim]}
+        />
+        <View pointerEvents='none' style={styles.frame} />
+        <TideText variant='body' style={styles.centered}>
+          {t("companion_login.align_qr")}
+        </TideText>
         <Button
+          variant='quiet'
+          label={t("companion_login.enter_code_manually")}
           onPress={handleEnterCodeManually}
-          color='purple'
-          textClassName='flex-1 text-center'
-        >
-          {t("companion_login.enter_code_manually")}
-        </Button>
+        />
       </View>
     );
   }
 
   return (
-    <View className='flex-1 bg-black items-center justify-center'>
-      <CameraView
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-        onBarcodeScanned={handleBarCodeScanned}
-        barcodeScannerSettings={{
-          barcodeTypes: ["qr"],
-        }}
-      />
-
-      <View className='absolute inset-0 bg-black/60' />
-
-      <View className='items-center'>
-        <View className='h-[250px] w-[250px] rounded-2xl border-2 border-white/80' />
-
-        <Text className='mt-6 text-center text-base text-white'>
-          {t("companion_login.align_qr")}
-        </Text>
-
-        <TouchableOpacity
-          onPress={handleEnterCodeManually}
-          className='mt-4 px-5 py-2'
+    <KeyboardAvoidingView
+      style={styles.page}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        testID='pairing-approval'
+        // The header's height on both sides keeps the card mid-screen and
+        // the title below the header with the keyboard up.
+        contentContainerStyle={[
+          styles.approval,
+          { paddingVertical: 24 + headerInset },
+        ]}
+        keyboardShouldPersistTaps='handled'
+      >
+        <TideText
+          variant='detailTitle'
+          accessibilityRole='header'
+          style={styles.centered}
         >
-          <Text className='text-sm text-gray-400 underline'>
-            {t("companion_login.enter_code_manually")}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          {t("companion_login.login_as", { username: user?.Name ?? "" })}
+        </TideText>
+        <TideText variant='bodySmall' color='text2' style={styles.server}>
+          {t("companion_login.on_server", { server })}
+        </TideText>
+        <TideText variant='secondary' color='text2' style={styles.centered}>
+          {t("companion_login.pairing_code_label")}
+        </TideText>
+        {screenState === "manual" ? (
+          <PinInput
+            testID='pairing-code'
+            value={code}
+            onChangeText={(next) => {
+              setCode(next);
+              setErrorMessage(null);
+            }}
+            inBottomSheet={false}
+            inputAccessoryViewID={toolbarId}
+            onSubmitEditing={handleAuthorize}
+            editable={!authorizing}
+            accessibilityLabel={t("companion_login.pairing_code_label")}
+            autoFocus
+          />
+        ) : (
+          <TideText variant='largeTitle' tabular style={styles.code}>
+            {code}
+          </TideText>
+        )}
+        {/* Always there: Android reads out a change in a live region, not a new one. */}
+        <View accessibilityLiveRegion='polite'>
+          {errorMessage ? (
+            <TideText
+              variant='secondary'
+              color='danger'
+              style={styles.centered}
+            >
+              {errorMessage}
+            </TideText>
+          ) : null}
+        </View>
+        <View style={styles.actions}>
+          <Button
+            label={t("companion_login.authorize_button")}
+            onPress={handleAuthorize}
+            disabled={!code.trim()}
+            loading={authorizing}
+          />
+          {ExpoCamera ? (
+            <Button
+              variant='quiet'
+              label={t("companion_login.scan_again")}
+              onPress={handleScanAgain}
+              disabled={authorizing}
+            />
+          ) : null}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+  message: {
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: layout.screenMargin,
+  },
+  centered: { textAlign: "center" },
+  actions: { alignSelf: "stretch", gap: 10, marginTop: 18 },
+  approval: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: layout.screenMargin,
+  },
+  server: { textAlign: "center", marginBottom: 18 },
+  code: { textAlign: "center", letterSpacing: 6 },
+  scanner: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 24,
+    paddingHorizontal: layout.screenMargin,
+  },
+  // Over a live picture, whatever is in front of the camera.
+  dim: { backgroundColor: withAlpha(tide.bg, 0.6) },
+  frame: {
+    width: 250,
+    height: 250,
+    borderRadius: radii.group,
+    borderWidth: 2,
+    borderColor: tide.text,
+  },
+});

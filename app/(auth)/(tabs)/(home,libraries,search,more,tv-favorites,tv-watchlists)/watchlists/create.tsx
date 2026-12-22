@@ -48,7 +48,6 @@ export default function CreateWatchlistScreen() {
       autoFocus
       onSubmit={handleCreate}
       pending={createWatchlist.isPending}
-      submitIcon='add'
       submitLabel={t("watchlists.create_button")}
     />
   );
