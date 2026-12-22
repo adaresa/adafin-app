@@ -33,6 +33,8 @@ export default function SearchLayout() {
             ? {
                 headerShown: true,
                 headerTransparent: true,
+                // The stack's scrim would cover the title the page draws there.
+                headerBackground: undefined,
                 headerLargeTitle: false,
                 headerShadowVisible: false,
                 headerTitleStyle: {
