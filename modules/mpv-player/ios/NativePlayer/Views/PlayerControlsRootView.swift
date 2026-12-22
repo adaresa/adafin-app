@@ -358,7 +358,8 @@ struct PlayerControlsRootView: View {
 		ZStack {
 			PlayerCenterControls(viewModel: viewModel)
 				.offset(y: -centerLift(wide: wide))
-				.opacity(viewModel.isScrubbing ? 0 : 1)
+				// Sideways the subtitle size slider reaches over them.
+				.opacity(viewModel.isScrubbing || (wide && viewModel.showSubtitleScaleControl) ? 0 : 1)
 			VStack(spacing: 0) {
 				PlayerTopBar(viewModel: viewModel)
 					.padding(.horizontal, Self.side - 13)
