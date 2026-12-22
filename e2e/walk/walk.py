@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 APP = "com.kvaus.adafin"
@@ -182,6 +183,29 @@ def area_menus():
             steps += [*start(), *link(f"items/page?id={film}"), *pause(3), *tap("More options|More"), *pause(1),
                       *tap(entry), *pause(3), *shot(f"{entry.lower().replace(' ', '-')}-{turn}")]
     return steps
+
+
+def play_elsewhere():
+    return [*start(), *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap("More options|More"), *pause(1),
+            *shot("more"), *tap("Play on another device"), *pause(4), *shot("devices")]
+
+
+def area_alone():
+    """Play on another device, with none there."""
+    return play_elsewhere()
+
+
+def area_remote():
+    """The same with a second device on the server, which main() starts; then the film is sent to it."""
+    return [*play_elsewhere(), *tap("(?s)Living room TV.*"), *pause(3), *shot("sent")]
+
+
+def area_fresh():
+    """Signed in from nothing, up to Home and no further: starts.py takes over."""
+    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
+            *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *tap_id("login-connect"), *wait("Username", 25),
+            *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]),
+            *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *tap_id("intro-done"), *pause(5), *shot("home")]
 
 
 def area_popups():
@@ -456,6 +480,9 @@ def main():
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
+        other = subprocess.Popen([sys.executable, str(ROOT / "remote.py"), str(out)]) if area == "remote" else None
+        if other:
+            time.sleep(8)
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
@@ -463,6 +490,8 @@ def main():
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")
             failed = True
+        if other:
+            other.terminate()
         if os.environ.get("WALK_KEEP"):
             # Each area is there to look at as soon as it is walked.
             subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])

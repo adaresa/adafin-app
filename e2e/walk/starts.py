@@ -1,5 +1,7 @@
 """Starts the signed-in app again and again, and keeps what looks wrong: a black screen, or on
-Android a window that sits low. starts.py <android|ios> <folder> <times>"""
+Android a window that sits low. starts.py <android|ios> <folder> <times> [first number]
+On an iPhone a black start is looked into: what the app says is on the screen, whether it takes a
+tap, and whether leaving the app and coming back brings the picture back."""
 
 import os
 import re
@@ -11,7 +13,8 @@ from pathlib import Path
 phone, out, times = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3])
 APP = "com.kvaus.adafin"
 device = os.environ.get("DEVICE", "")
-notes = []
+first = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+notes = (out / "starts.txt").read_text().splitlines() if first > 1 else []
 
 
 def run(*command, **more):
@@ -62,8 +65,37 @@ def frames():
     return own.group(0) if own else windows, *(found.group(1) if found else "?" for found in (frame, root, tab))
 
 
+def maestro(*command):
+    try:
+        return subprocess.run([str(Path.home() / ".maestro/bin/maestro"), *command], capture_output=True, timeout=240).stdout
+    except subprocess.TimeoutExpired:
+        return b"timed out"
+
+
+def look_into(turn):
+    """What a black iPhone app is doing."""
+    name = f"starts-{turn:02d}"
+    (out / f"{name}-tree.txt").write_bytes(maestro("hierarchy"))
+    flow = out / f"{name}-tap.yml"
+    flow.write_text(f'appId: {APP}\n---\n- tapOn:\n    text: "Search"\n    optional: true\n')
+    maestro("test", str(flow))
+    (out / f"{name}-tree-after-search.txt").write_bytes(maestro("hierarchy"))
+    shoot(out / f"{name}-tapped.png")
+    run("xcrun", "simctl", "launch", device, "com.apple.Preferences")
+    time.sleep(4)
+    shoot(out / f"{name}-settings-app.png")
+    run("xcrun", "simctl", "launch", device, APP)
+    time.sleep(5)
+    back = out / f"{name}-back.png"
+    shoot(back)
+    log = subprocess.run(["xcrun", "simctl", "spawn", device, "log", "show", "--last", "6m", "--info", "--style", "compact", "--predicate",
+                          'process == "Adafin" OR process == "backboardd" OR process == "SpringBoard"'], capture_output=True, timeout=240).stdout
+    (out / f"{name}-log.txt").write_bytes(b"\n".join(log.splitlines()[-15000:]))
+    return f" back from another app: {light(back)}"
+
+
 usual = None
-for turn in range(1, times + 1):
+for turn in range(first, first + times):
     link = phone == "android" and turn % 2 == 0
     start(link)
     time.sleep(9)
@@ -86,4 +118,6 @@ for turn in range(1, times + 1):
             again = out / f"starts-{turn:02d}-after-{wait}.png"
             shoot(again)
             line += f" after {wait} more s: {light(again)}"
+        if phone == "ios":
+            line += look_into(turn)
     note(f"start {turn}: light {bright}{line}{'  <-- odd' if odd else ''}")

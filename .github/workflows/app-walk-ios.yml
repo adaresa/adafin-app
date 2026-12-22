@@ -25,12 +25,17 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin search
+            areas: signin alone remote
+            user: alex # administrator
+          - part: b
+            areas: fresh
+            user: sam
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
       # No containers on this runner: Jellyfin runs beside the simulator, without Seerr.
       WALK_DOCKER: "0"
+      WALK_USER: ${{ matrix.user }}
       WALK_HOST: 127.0.0.1
       FLOWS_PORT: "8096"
       FLOWS_JELLYFIN_PORT: "8096"
@@ -109,8 +114,15 @@ jobs:
       - name: Walk
         run: |
           export WALK_KEEP="$(cat e2e/walk/label)/ios-${{ matrix.part }}"
-          python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
-          python3 e2e/walk/starts.py ios walk-out 40
+          if [ "${{ matrix.areas }}" = fresh ]; then
+            # Signed in from nothing each time, then started twice.
+            for round in $(seq 0 9); do
+              python3 e2e/walk/walk.py ios walk-out fresh
+              python3 e2e/walk/starts.py ios walk-out 2 $((round * 2 + 1))
+            done
+          else
+            python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
+          fi
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch
