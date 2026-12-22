@@ -15,7 +15,6 @@ concurrency:
 
 jobs:
   android:
-    if: false
     runs-on: ubuntu-26.04
     timeout-minutes: 75
     env:
@@ -92,7 +91,7 @@ jobs:
           "$adb" shell cmd uimode night yes
           "$adb" install -r app/aligned.apk
           "$adb" logcat -c
-          python3 e2e/turn/turn.py android walk-out signin button landscape
+          python3 e2e/turn/turn.py android walk-out signin button
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
@@ -110,6 +109,7 @@ jobs:
           retention-days: 5
 
   ios:
+    if: false
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -226,7 +226,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: turn-ios
+          - name: turn-android
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
