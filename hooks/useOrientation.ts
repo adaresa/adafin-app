@@ -74,14 +74,18 @@ const coverUntilUpright = () => {
   }
 };
 
+/** Locks taken by players, to tell whether one came during a wait. */
+let playerLocks = 0;
+
 /** Back from the player, once a cover over the page has been drawn. */
 const restoreAppOrientation = async () => {
   if (store.get(orientationCoverAtom)) {
+    const locksBefore = playerLocks;
     await new Promise((resolve) =>
       setTimeout(resolve, ORIENTATION_COVER_DRAW_MS),
     );
     // The next video opened meanwhile, and holds its own lock.
-    if (!store.get(orientationCoverAtom)) return;
+    if (playerLocks !== locksBefore) return;
   }
   await applyAppOrientation();
 };
@@ -126,6 +130,7 @@ export const useOrientation = () => {
     async (lock: (typeof OrientationLock)[keyof typeof OrientationLock]) => {
       if (Platform.isTV) return;
 
+      playerLocks += 1;
       // The next video has opened: it must not start under the last one's cover.
       store.set(orientationCoverAtom, false);
       if (lock === OrientationLock.DEFAULT) {

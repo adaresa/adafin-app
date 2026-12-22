@@ -140,6 +140,17 @@ test("does not turn the next video that opens before the cover is drawn", async 
   expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.LANDSCAPE]]);
 });
 
+// JavaScript held up past the limit hears of the lift before its own timer.
+test("still turns the page when the cover lifted meanwhile", async () => {
+  const { player } = await closeVideo();
+
+  await act(async () => void player.restoreOrientation());
+  await act(async () => store.set(orientationCoverAtom, false));
+  await pass(ORIENTATION_COVER_DRAW_MS);
+
+  expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.PORTRAIT_UP]]);
+});
+
 test("leaves an upright page alone", async () => {
   mockSizes.window = UPRIGHT;
   mockSizes.screen = UPRIGHT;
