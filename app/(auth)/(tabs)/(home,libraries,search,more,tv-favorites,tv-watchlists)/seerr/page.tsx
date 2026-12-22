@@ -35,6 +35,7 @@ import {
   BACKGROUND_IMAGE_TRANSITION,
   POSTER_ASPECT_RATIO,
 } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import SeerrSeasons from "@/features/detail/SeerrSeasons";
 import { ItemActions } from "@/features/detail/SeriesActions";
 import { AwaitTitleButton } from "@/features/seerr/AwaitTitleButton";
@@ -429,9 +430,9 @@ const MobilePage: React.FC = () => {
                         color='purple'
                         className='flex-1'
                         onPress={request}
-                        iconLeft={<SeerrRequestIcon />}
+                        iconLeft={<SeerrRequestIcon color={tide.onAccent} />}
                       >
-                        <Text className='text-sm'>
+                        <Text className='text-on-accent text-sm'>
                           {requestMore
                             ? t("seerr.request_more")
                             : t("seerr.request_button")}

@@ -218,11 +218,11 @@ export function WatchlistForm({
             className={`py-3 ${!name.trim() ? "opacity-50" : ""}`}
           >
             {pending ? (
-              <ActivityIndicator color='white' />
+              <ActivityIndicator color={tide.onAccent} />
             ) : (
               <View className='flex-row items-center'>
-                <Ionicons name={submitIcon} size={20} color='white' />
-                <Text className='text-white font-semibold text-base'>
+                <Ionicons name={submitIcon} size={20} color={tide.onAccent} />
+                <Text className='text-on-accent font-semibold text-base'>
                   {submitLabel}
                 </Text>
               </View>

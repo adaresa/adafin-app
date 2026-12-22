@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import {
   type ChapterEntry,
@@ -132,7 +133,7 @@ function ChapterListComponent({
                   <Text
                     style={[
                       styles.rowText,
-                      { color: isActive ? Colors.primary : Colors.text },
+                      { color: isActive ? tide.accentText : Colors.text },
                     ]}
                     numberOfLines={1}
                   >

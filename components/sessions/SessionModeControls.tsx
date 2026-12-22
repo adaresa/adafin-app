@@ -11,8 +11,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
 import { REMOTE_MODE_CONFIRM_TIMEOUT } from "@/constants/Playback";
+import { tide } from "@/design/colors";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import {
   nextRepeatMode,
@@ -132,7 +132,7 @@ export const SessionModeControls = ({ session }: Props) => {
           <Ionicons
             name='shuffle'
             size={24}
-            color={shuffled ? Colors.primary : "white"}
+            color={shuffled ? tide.accentText : "white"}
           />
         </TouchableOpacity>
       )}
@@ -146,7 +146,7 @@ export const SessionModeControls = ({ session }: Props) => {
           <Ionicons
             name='repeat'
             size={24}
-            color={repeating ? Colors.primary : "white"}
+            color={repeating ? tide.accentText : "white"}
           />
           {repeat.mode === RepeatMode.RepeatOne && (
             <View className='absolute -right-2 -top-1 bg-purple-600 rounded-full w-4 h-4 items-center justify-center'>

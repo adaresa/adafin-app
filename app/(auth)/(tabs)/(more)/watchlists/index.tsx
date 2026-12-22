@@ -118,7 +118,9 @@ const NotConfiguredState: React.FC = () => {
         onPress={() => router.push("/settings/plugins/streamystats/page")}
         className='px-6'
       >
-        <Text className='font-semibold'>{t("watchlists.go_to_settings")}</Text>
+        <Text className='text-on-accent font-semibold'>
+          {t("watchlists.go_to_settings")}
+        </Text>
       </Button>
     </View>
   );
