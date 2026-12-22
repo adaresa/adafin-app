@@ -134,7 +134,9 @@ function VideoItemBody({
     actions.push({
       key: "download",
       label: t("adafin.detail.download"),
-      control: <VideoDownloadControl item={itemWithSources} />,
+      control: (cell) => (
+        <VideoDownloadControl item={itemWithSources} cell={cell} />
+      ),
     });
   }
   if (item.Type !== "Program") {

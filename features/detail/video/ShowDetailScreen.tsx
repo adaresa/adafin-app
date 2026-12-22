@@ -249,8 +249,9 @@ function ShowDetail({
     actions.push({
       key: "download",
       label: t("adafin.detail.download"),
-      control: (
+      control: (cell) => (
         <VideoBatchDownloadControl
+          cell={cell}
           items={allEpisodes}
           title={t("item_card.download.download_series")}
         />
