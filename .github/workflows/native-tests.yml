@@ -98,6 +98,15 @@ jobs:
 
       - name: 🧪 Run the module unit tests
         working-directory: android
+        env:
+          # Maven Central turns busy runners away (HTTP 429), and Robolectric fetches its Android jars
+          # from there while the tests run, without a second try: it takes Google's mirror instead, and
+          # Gradle asks again for longer. The tests run in their own JVM, which reads this variable too.
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.id=google-mirror
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+            -Dorg.gradle.internal.repository.max.retries=6
+            -Dorg.gradle.internal.repository.initial.backoff=1000
         run: |
           ./gradlew \
             :mpv-player:testDebugUnitTest \
