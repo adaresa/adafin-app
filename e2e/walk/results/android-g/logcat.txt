@@ -1,0 +1,30 @@
+--------- beginning of main
+12-22 08:38:27.257  6621  6655 I ReactNativeJS: Running "main"
+12-22 08:38:28.530  6621  6655 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:38:42.354  6621  6655 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5598, prevDt: 8113, contentLength: 2468.571533203125 }
+12-22 08:39:13.197  6975  7053 I ReactNativeJS: Running "main"
+12-22 08:39:14.536  6975  7053 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:39:28.323  6975  7053 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5896, prevDt: 7737, contentLength: 2468.571533203125 }
+12-22 08:40:15.587  7374  7405 I ReactNativeJS: Running "main"
+12-22 08:40:17.725  7374  7405 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:40:30.970  7374  7405 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5854, prevDt: 7287, contentLength: 2468.571533203125 }
+12-22 08:41:10.244  7681  7722 I ReactNativeJS: Running "main"
+12-22 08:41:13.639  7681  7722 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:42:02.928  8030  8062 I ReactNativeJS: Running "main"
+12-22 08:42:07.045  8030  8062 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:42:31.359  8349  8382 I ReactNativeJS: Running "main"
+12-22 08:42:33.457  8349  8382 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:42:46.299  8349  8382 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5737, prevDt: 7804, contentLength: 2468.571533203125 }
+12-22 08:43:05.089  8673  8709 I ReactNativeJS: Running "main"
+12-22 08:43:07.809  8673  8709 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:43:14.680  8673  8709 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 1183, prevDt: 6682, contentLength: 2468.571533203125 }
+12-22 08:43:33.265  8989  9020 I ReactNativeJS: Running "main"
+12-22 08:43:36.583  8989  9020 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:43:45.020  8989  9020 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 876, prevDt: 8565, contentLength: 2468.571533203125 }
+12-22 08:44:27.393  9291  9324 I ReactNativeJS: Running "main"
+12-22 08:44:30.172  9291  9324 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:45:59.969  9642  9678 I ReactNativeJS: Running "main"
+12-22 08:46:02.092  9642  9678 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:46:35.708  9983 10016 I ReactNativeJS: Running "main"
+12-22 08:46:37.353  9983 10016 I ReactNativeJS: Background fetch sessions task already registered
+12-22 08:46:51.171  9983 10016 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5512, prevDt: 8155, contentLength: 2468.571533203125 }
