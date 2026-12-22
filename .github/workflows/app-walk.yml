@@ -25,7 +25,11 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin music musicplay musiclarge
+            areas: signin music
+            user: alex # administrator
+            gpu: swangle
+          - part: g
+            areas: signin musicplay musiclarge musicplaylarge
             user: alex # administrator
             gpu: swangle
     env:

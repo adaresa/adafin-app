@@ -7,11 +7,14 @@ and its titles come from seed.py.
 usage: walk.py android|ios <output folder> [area ...]
 """
 
+import html
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 APP = "com.kvaus.adafin"
@@ -278,8 +281,98 @@ def area_musiclarge():
             *open_music(f"album/{lights}"), *shot("album"), *down(), *shot("album-lower"),
             *hold("(?s)(Aurora|Snowblind|Lantern).*", index=0), *pause(2), *shot("options"),
             *open_music(f"artist/{tunes('artists', 'Halden')}"), *shot("artist"),
-            *open_music(f"album/{lights}"), *tap("Play", index=0), *pause(5), *shot_now("mini"),
-            *player_bar(), *pause(3), *shot_now("now-playing"), *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue")]
+            *([*open_music(f"album/{lights}"), *tap("Play", index=0), *pause(5), *shot_now("mini"),
+               *player_bar(), *pause(3), *shot_now("now-playing"), *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue")] if ios else [])]
+
+
+# While a song plays its bars never stand still, and Maestro waits minutes for them to at every step. So on
+# Android the player is walked with adb: the song is paused to read what is on the screen, and plays on for the tap.
+def adb(*args, **more):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **more).stdout
+
+
+def snap(name):
+    global shot_number
+    shot_number += 1
+    (out / f"{area_name}-{shot_number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def press(pattern, playing=True, long=False, index=0):
+    """Tap what the screen reader would call `pattern`."""
+    if playing:
+        adb("shell", "input", "keyevent", "127")
+        time.sleep(1.5)
+    found = []
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        nodes = re.findall(r"<node [^>]*>", adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore"))
+        for node in nodes:
+            told = html.unescape(" ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))).strip()
+            if re.fullmatch(pattern, told, re.S):
+                found.append([int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()])
+        if found:
+            break
+        time.sleep(1)
+    if playing:
+        adb("shell", "input", "keyevent", "126")
+        time.sleep(1)
+    print(f"press {pattern}: {found[index:index + 1]}", flush=True)
+    if len(found) > index:
+        x1, y1, x2, y2 = found[index]
+        x, y = str((x1 + x2) // 2), str((y1 + y2) // 2)
+        adb("shell", "input", *(["swipe", x, y, x, y, "700"] if long else ["tap", x, y]))
+    time.sleep(2.5)
+
+
+def visit(path):
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://music/{path}", APP)
+    time.sleep(6)
+
+
+def adb_musicplay():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Snowblind.*", playing=False)
+    time.sleep(3)
+    snap("row-playing")
+    press("Home.*")
+    snap("mini-home")
+    press("Downloads.*")
+    snap("mini-downloads")
+    press("Home.*")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(1)
+    snap("paused")
+    adb("shell", "input", "keyevent", "126")
+    press("Shuffle")
+    press("Repeat is off")
+    snap("modes")
+    press("Queue, .*")
+    snap("queue")
+    press("Queue, .*")
+    press("Options for .*")
+    snap("options")
+    adb("shell", "input", "swipe", "540", "1800", "540", "900", "400")
+    time.sleep(2)
+    snap("options-lower")
+    press("Go to artist")
+    time.sleep(3)
+    snap("artist-from-player")
+
+
+def adb_musicplaylarge():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Play", playing=False)
+    time.sleep(3)
+    snap("mini")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    press("Queue, .*")
+    snap("queue")
 
 
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
@@ -313,6 +406,14 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
+        by_hand = None if ios else globals().get(f"adb_{area}")
+        if by_hand:
+            print(f"::group::{area}", flush=True)
+            by_hand()
+            if os.environ.get("WALK_KEEP"):
+                subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+            print("::endgroup::", flush=True)
+            continue
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
