@@ -246,6 +246,26 @@ def area_prefs():
             *start(), *link("settings/playback-controls/page"), *pause(2), *shot("playback"), *tap("1(.0)?[x×]|(?s)Default playback speed.*", index=0), *pause(1), *shot("playback-choice")]
 
 
+def area_favorites():
+    """Favorites with titles in it, a little scrolled, then with none left."""
+    names = ("Charade", "The Lucy Show")
+    steps = [*start(), *link("favorites"), *pause(4), *shot("full"), *little(), *shot("full-little"), *down(), *shot("full-scrolled"),
+             *start(), *WATCH, *pause(2), *tap("Favorites"), *pause(3), *shot("from-watch")]
+    for page in (f"items/page?id={movie(names[0])}", f"series/{show(names[1])}"):
+        steps += [*start(), *link(page), *pause(4), *tap("Favorite", index=0), *pause(3)]
+    return [*steps, *start(), *link("favorites"), *pause(4), *shot("empty")]
+
+
+def area_reenter():
+    """Signing in with the account kept behind its password."""
+    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
+            *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *tap_id("login-connect"), *wait("Username", 25),
+            *tap("(?i)save (this )?account.*"), *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]),
+            *close_keyboard(), *submit_login(), *pause(6), *password_offer(), *tap("(?s)Re-enter password.*"), *pause(1), *shot("chosen"), *tap("Save"), *pause(4), *shot("after"),
+            *tap_id("intro-done"), *pause(3), *start(), *link("settings"), *pause(2), *down(4), *tap("(?i)log ?out"), *pause(1), *confirm_log_out(), *pause(4),
+            *tap("(?i).*alex.*", index=0), *pause(3), *shot("ask"), *tap("Password"), *type_("wrong"), *pause(1), *shot("typed"), *close_keyboard(), *pause(2), *shot("wrong")]
+
+
 def area_popups():
     """Android's menus: submenus, back out of them, and a delete question."""
     film = f"items/page?id={movie('Night of the Living Dead')}"

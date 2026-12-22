@@ -25,17 +25,12 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin tabs titles
+            areas: account reenter
             low: ""
             user: alex # administrator
             gpu: swangle
           - part: b
-            areas: signin sound prefs search player
-            low: ""
-            user: alex # administrator
-            gpu: swangle
-          - part: c
-            areas: account signin popups
+            areas: signin favorites remote
             low: ""
             user: alex # administrator
             gpu: swangle
