@@ -379,8 +379,13 @@ final class NativePlayerViewController: UIViewController {
 
 	/// An overlay left out here leaves the arrows seeking under it.
 	private var keyboardState: PlayerKeyboardState {
-		PlayerKeyboardState(
-			overlayOwnsInput: viewModel.showStillWatching || viewModel.showEpisodeList
+		#if os(iOS)
+		let panelShown = viewModel.panel != nil
+		#else
+		let panelShown = false
+		#endif
+		return PlayerKeyboardState(
+			overlayOwnsInput: panelShown || viewModel.showStillWatching || viewModel.showEpisodeList
 				|| viewModel.showSubtitleSearch || viewModel.showSyncPlayQueue
 				|| viewModel.controlsLocked || viewModel.errorMessage != nil,
 			subtitleScaleShown: viewModel.showSubtitleScaleControl,

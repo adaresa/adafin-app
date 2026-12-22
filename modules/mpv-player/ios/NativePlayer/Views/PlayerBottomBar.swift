@@ -1,0 +1,182 @@
+#if os(iOS)
+import SwiftUI
+
+/// Chapter and end time, the scrubber, and the named actions. While scrubbing only the
+/// scrubber and its preview stay.
+struct PlayerBottomBar: View {
+	@ObservedObject var viewModel: PlayerViewModel
+	@ObservedObject var time: PlaybackTimeModel
+	let wide: Bool
+
+	private static let endsAtFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		// 24h, as the JS player.
+		formatter.dateFormat = "HH:mm"
+		return formatter
+	}()
+
+	private var position: Double {
+		viewModel.isScrubbing ? viewModel.scrubPosition : time.displayPosition
+	}
+	private var remaining: Double { max(0, viewModel.duration - position) }
+	private var aside: Double { viewModel.isScrubbing ? 0 : 1 }
+
+	var body: some View {
+		VStack(spacing: 0) {
+			info.opacity(aside)
+			if wide {
+				HStack(spacing: 14) {
+					timeLabel(formatTime(position))
+					scrubber
+					timeLabel("-" + formatTime(remaining))
+				}
+			} else {
+				scrubber
+				HStack {
+					timeLabel(formatTime(position))
+					Spacer()
+					timeLabel("-" + formatTime(remaining))
+				}
+				.padding(.top, -6)
+			}
+			actions
+				.padding(.top, 2)
+				.opacity(aside)
+		}
+		.animation(.easeOut(duration: 0.16), value: viewModel.isScrubbing)
+	}
+
+	private var scrubber: some View {
+		ScrubberView(viewModel: viewModel, time: time)
+			.disabled(viewModel.duration <= 0)
+	}
+
+	private func timeLabel(_ text: String) -> some View {
+		Text(text)
+			.font(PlayerTheme.label.monospacedDigit())
+			.foregroundStyle(PlayerTheme.text)
+			.fixedSize()
+			.accessibilityHidden(true)
+	}
+
+	// MARK: - Above the scrubber
+
+	private var info: some View {
+		HStack(spacing: 0) {
+			if viewModel.chapters.count > 1 {
+				Button { open(.chapters) } label: {
+					HStack(spacing: 4) {
+						Text(viewModel.chapterName(at: position) ?? viewModel.str("chapters", "Chapters"))
+							.lineLimit(1)
+						Image(systemName: "chevron.forward").font(.system(size: 10, weight: .semibold))
+					}
+					.font(PlayerTheme.caption)
+					.foregroundStyle(PlayerTheme.text2)
+					.frame(minHeight: PlayerTheme.target)
+					.padding(.trailing, 8)
+					.contentShape(Rectangle())
+				}
+				.buttonStyle(PlayerPressStyle())
+				.accessibilityLabel(viewModel.str("chapters", "Chapters"))
+				.accessibilityValue(viewModel.chapterName(at: position) ?? "")
+				PlayerIconButton(
+					systemName: "backward.fill",
+					label: viewModel.str("previousChapter", "Previous chapter"), size: 14
+				) { viewModel.goToPreviousChapter() }
+				.disabled(!viewModel.hasPreviousChapter)
+				PlayerIconButton(
+					systemName: "forward.fill",
+					label: viewModel.str("nextChapter", "Next chapter"), size: 14
+				) { viewModel.goToNextChapter() }
+				.disabled(!viewModel.hasNextChapter)
+			}
+			Spacer(minLength: 12)
+			if viewModel.sleepTimerMinutes != nil, let end = viewModel.sleepTimerEndDate {
+				// Its own tick: the display-link clock stops while paused.
+				TimelineView(.periodic(from: .now, by: 1)) { context in
+					HStack(spacing: 4) {
+						Image(systemName: "moon.zzz.fill")
+							.accessibilityLabel(viewModel.str("sleepTimer", "Sleep timer"))
+						Text(formatTime(max(0, end.timeIntervalSince(context.date))))
+					}
+				}
+				.padding(.trailing, 14)
+			}
+			if viewModel.duration > 0 {
+				Text(endsAtLabel).lineLimit(1)
+			}
+		}
+		.font(PlayerTheme.caption.monospacedDigit())
+		.foregroundStyle(PlayerTheme.text2)
+		.frame(minHeight: 24)
+	}
+
+	/// A translation without %TIME% gets the time appended. Not speed-adjusted, as in JS.
+	private var endsAtLabel: String {
+		let time = Self.endsAtFormatter.string(from: Date().addingTimeInterval(remaining))
+		let template = viewModel.str("endsAt", "Ends at %TIME%")
+		if template.contains("%TIME%") {
+			return template.replacingOccurrences(of: "%TIME%", with: time)
+		}
+		return "\(template) \(time)"
+	}
+
+	// MARK: - Actions
+
+	private var hasNext: Bool {
+		viewModel.isSyncPlayActive ? viewModel.syncPlay?.hasNext == true : viewModel.nextEpisode != nil
+	}
+
+	private var actions: some View {
+		HStack(alignment: .top, spacing: 0) {
+			if !viewModel.isSyncPlayActive && !viewModel.episodeList.isEmpty {
+				action("rectangle.stack", viewModel.str("episodes", "Episodes")) { open(.episodes) }
+			}
+			if !viewModel.audioMenu.isEmpty || !viewModel.subtitleMenu.isEmpty {
+				action("captions.bubble", viewModel.str("audioAndSubtitles", "Audio & subtitles")) {
+					open(.tracks)
+				}
+			}
+			if hasNext {
+				action("forward.end", viewModel.str("nextEpisode", "Next episode")) {
+					viewModel.playNextEpisode()
+				}
+			}
+			action("ellipsis", viewModel.str("more", "More")) { open(.more) }
+		}
+		.frame(maxWidth: .infinity)
+	}
+
+	private func open(_ kind: PlayerPanelKind) {
+		viewModel.haptic()
+		withAnimation(PlayerTheme.fade) { viewModel.panel = kind }
+	}
+
+	private func action(
+		_ systemName: String, _ label: String, perform: @escaping () -> Void
+	) -> some View {
+		Button(action: perform) {
+			Group {
+				if wide {
+					HStack(spacing: 8) {
+						Image(systemName: systemName).font(.system(size: 18, weight: .medium))
+						Text(label).font(PlayerTheme.label).lineLimit(1)
+					}
+				} else {
+					VStack(spacing: 5) {
+						Image(systemName: systemName)
+							.font(.system(size: 20, weight: .medium))
+							.frame(height: 24)
+						Text(label).font(PlayerTheme.caption).lineLimit(1).minimumScaleFactor(0.8)
+					}
+				}
+			}
+			.foregroundStyle(PlayerTheme.text)
+			.frame(maxWidth: wide ? .infinity : 132, minHeight: 48)
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(PlayerPressStyle())
+		.accessibilityLabel(label)
+	}
+}
+#endif

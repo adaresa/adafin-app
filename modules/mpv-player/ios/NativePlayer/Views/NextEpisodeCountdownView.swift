@@ -8,72 +8,89 @@ struct NextEpisodeCountdownView: View {
 	let remaining: Double
 
 	var body: some View {
-		HStack(spacing: 12) {
-			thumbnail
-
-			VStack(alignment: .leading, spacing: 2) {
-				if let subtitle = next.subtitle {
-					Text(subtitle)
-						.font(.caption2)
-						.foregroundStyle(.white.opacity(0.7))
-						.lineLimit(1)
-				}
-				Text(next.title)
-					.font(.footnote.weight(.semibold))
-					.foregroundStyle(.white)
-					.lineLimit(2)
-			}
-			.frame(maxWidth: 160, alignment: .leading)
-
+		HStack(spacing: 0) {
 			Button {
 				viewModel.playNextEpisode()
 			} label: {
-				ZStack {
-					Circle()
-						.stroke(.white.opacity(0.3), lineWidth: 3)
-					Circle()
-						.trim(from: 0, to: countdownFraction)
-						.stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-						.rotationEffect(.degrees(-90))
-						.animation(.linear(duration: 1), value: remaining)
-					Image(systemName: "play.fill")
-						.font(.system(size: 16, weight: .bold))
-						.foregroundStyle(.white)
+				HStack(spacing: 14) {
+					thumbnail
+					VStack(alignment: .leading, spacing: 4) {
+						Text(eyebrow)
+							.font(PlayerTheme.eyebrow)
+							.textCase(.uppercase)
+							.kerning(0.6)
+							.foregroundStyle(PlayerTheme.text2)
+							.lineLimit(1)
+						Text(next.title)
+							.font(PlayerTheme.row.weight(.semibold))
+							.foregroundStyle(PlayerTheme.text)
+							.multilineTextAlignment(.leading)
+							.lineLimit(2)
+					}
+					.frame(width: 150, alignment: .leading)
 				}
-				.frame(width: 44, height: 44)
+				.contentShape(Rectangle())
 			}
-			.accessibilityLabel(viewModel.str("playNow", "Play now"))
+			.buttonStyle(PlayerPressStyle())
+			.accessibilityElement(children: .ignore)
+			.accessibilityAddTraits(.isButton)
+			.accessibilityLabel("\(viewModel.str("nextEpisode", "Next episode")), \(next.title)")
 
-			Button {
+			PlayerIconButton(systemName: "xmark", label: viewModel.str("cancel", "Cancel"), size: 13) {
 				viewModel.cancelCountdown()
-			} label: {
-				Image(systemName: "xmark")
-					.font(.system(size: 14, weight: .semibold))
-					.foregroundStyle(.white.opacity(0.8))
-					.frame(width: 36, height: 36)
-					.contentShape(Rectangle())
 			}
-			.accessibilityLabel(viewModel.str("cancel", "Cancel"))
+			.frame(maxHeight: .infinity, alignment: .top)
 		}
-		.padding(12)
-		.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-		.overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.2), lineWidth: 1))
+		.padding(.leading, 10)
+		.padding(.vertical, 10)
+		.fixedSize()
+		.overlay(alignment: .bottomLeading) {
+			GeometryReader { geometry in
+				viewModel.accent.fill
+					.frame(width: geometry.size.width * elapsed, height: 3)
+					.frame(maxHeight: .infinity, alignment: .bottom)
+					.animation(.linear(duration: 1), value: remaining)
+			}
+			.allowsHitTesting(false)
+		}
+		.background(PlayerTheme.sheet)
+		.clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+		.overlay(
+			RoundedRectangle(cornerRadius: 16, style: .continuous)
+				.strokeBorder(PlayerTheme.imageEdge, lineWidth: 1)
+		)
+		.shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+		.dynamicTypeSize(...DynamicTypeSize.xLarge)
 	}
 
-	private var countdownFraction: CGFloat {
+	private var eyebrow: String {
+		[viewModel.str("nextEpisode", "Next episode"), next.subtitle]
+			.compactMap { $0 }
+			.filter { !$0.isEmpty }
+			.joined(separator: " · ")
+	}
+
+	/// Fills towards the moment the episode starts.
+	private var elapsed: CGFloat {
 		guard next.countdownSeconds > 0 else { return 0 }
-		return CGFloat(min(max(remaining / next.countdownSeconds, 0), 1))
+		return CGFloat(1 - min(max(remaining / next.countdownSeconds, 0), 1))
 	}
 
-	@ViewBuilder
 	private var thumbnail: some View {
-		if let imageUrl = next.imageUrl, let url = URL(string: imageUrl) {
-			RemoteImage(url: url, headers: viewModel.imageHeaders) {
-				Color.black.opacity(0.4)
+		ZStack {
+			if let imageUrl = next.imageUrl, let url = URL(string: imageUrl) {
+				RemoteImage(url: url, headers: viewModel.imageHeaders) { PlayerTheme.surface2 }
+			} else {
+				PlayerTheme.surface2
 			}
-			.frame(width: 92, height: 52)
-			.clipShape(RoundedRectangle(cornerRadius: 8))
+			Image(systemName: "play.fill")
+				.font(.system(size: 14, weight: .bold))
+				.foregroundStyle(PlayerTheme.text)
+				.frame(width: 34, height: 34)
+				.background(PlayerTheme.pill, in: Circle())
 		}
+		.frame(width: 112, height: 63)
+		.clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
 	}
 }
 #endif

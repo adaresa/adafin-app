@@ -87,6 +87,11 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	@Published var scrubPosition: Double = 0
 	@Published var showTechnicalInfo = false
 	@Published var showEpisodeList = false
+	#if os(iOS)
+	/// The panel over the video, which keeps the controls up and playback going.
+	@Published var panel: PlayerPanelKind?
+	private(set) var accent = PlayerAccent()
+	#endif
 	@Published var syncPlay: SyncPlayStateRecord?
 	@Published var showSyncPlayQueue = false
 	let syncPlayScheduler = SyncPlayCommandScheduler()
@@ -366,6 +371,9 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		subtitleScaleLocked = config.subtitleStyle?.scaleLocked ?? false
 		subtitlesAtTop = config.subtitleStyle?.alignY == "top"
 		uiStrings = config.ui.strings
+		#if os(iOS)
+		accent = PlayerAccent(config.ui.colors)
+		#endif
 		updateSyncPlay(config.syncPlay)
 		position = config.stream.startPositionSec ?? 0
 		displayPosition = position
@@ -391,6 +399,9 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		countdownRemaining = nil
 		showStillWatching = false
 		showEpisodeList = false
+		#if os(iOS)
+		panel = nil
+		#endif
 		// A subtitle download lands through this reload, so the sheet is done.
 		showSubtitleSearch = false
 		downloadingResultId = nil
@@ -476,7 +487,11 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	private var canAutoHide: Bool {
-		isPlaying && !isScrubbing && !isBuffering && !showEpisodeList
+		#if os(iOS)
+		// Controls that leave mid-read take the reader's place on the screen with them.
+		if panel != nil || UIAccessibility.isVoiceOverRunning { return false }
+		#endif
+		return isPlaying && !isScrubbing && !isBuffering && !showEpisodeList
 			&& !showSyncPlayQueue && !showSubtitleScaleControl && !showTechnicalInfo && errorMessage == nil
 	}
 
@@ -626,7 +641,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 
 	/// The hidden MPVolumeView suppresses the system HUD, so this is the only feedback.
 	func revealVolumeSliderTransiently() {
-		guard showVolumeSlider, !controlsVisible, !isTearingDown else { return }
+		guard showVolumeSlider, !isTearingDown else { return }
 		volumeSliderRevealed = true
 		volumeRevealTask?.cancel()
 		volumeRevealTask = Task { [weak self] in
@@ -637,7 +652,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	}
 
 	func revealBrightnessSliderTransiently() {
-		guard showBrightnessSlider, capabilities.brightness, !controlsVisible, !isTearingDown else { return }
+		guard showBrightnessSlider, capabilities.brightness, !isTearingDown else { return }
 		brightnessSliderRevealed = true
 		brightnessRevealTask?.cancel()
 		brightnessRevealTask = Task { [weak self] in
