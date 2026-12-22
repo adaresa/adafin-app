@@ -14,6 +14,7 @@ import {
 } from "react-native-drax";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 
 export interface QueueRow {
@@ -151,9 +152,7 @@ export const DraggableQueueList: React.FC<Props> = ({
             className='flex-row items-center'
             style={{
               opacity: isPast ? 0.5 : 1,
-              backgroundColor: isCurrent
-                ? "rgba(147, 52, 233, 0.3)"
-                : "#121212",
+              backgroundColor: isCurrent ? tide.accentSoft : "#121212",
             }}
           >
             {editable && <QueueHandle />}
