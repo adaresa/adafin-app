@@ -366,6 +366,7 @@ def area_fixes():
     row = lambda value: tap(f"(?s)([A-Z][a-z]+[:, ]*)?{value}", index=0)
     return [*start(), *link("companion-login"), *pause(2), *shot("pair-empty"), *type_("123456"), *pause(1), *shot("pair-typed"), *tap("Connect TV"), *pause(4), *shot("pair-wrong-code"),
             *start(), *link("watchlists/create"), *pause(2), *shot("watchlist-empty"),
+            *type_("Friday films"), *tap("(?i)description.*", index=0), *tap("(?i)description.*", index=1), *type_("Something short for the end of the week"), *shot("watchlist-both-fields"),
             '- swipe:\n    start: "50%,55%"\n    end: "50%,18%"\n    duration: 600', *pause(1), *shot("watchlist-end-keyboard"),
             *(tap("Close") if ios else ["- back", "- back"]), *pause(2), *shot("watchlist-closed"),
             *film, *hold("Download", index=0), *pause(2), *shot("film-download"), *row("Max"), *pause(1), *shot("quality-menu"), *tap("4 Mb/s"), *pause(1), *shot("quality-picked"),

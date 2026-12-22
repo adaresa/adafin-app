@@ -28,7 +28,7 @@ jobs:
             areas: signin fixes
             user: alex # administrator
             gpu: swangle
-            app: 22428d3d6bbdff9755b9e0a903232534de588ca0 # the code to walk
+            app: 67fd421ddb312fe11ca73c861aa776e4ef06573f # the code to walk
           - part: group
             areas: signin group
             user: alex # administrator
