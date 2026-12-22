@@ -306,6 +306,29 @@ def adb_homeswipes():
 HEAD_STEPS = ((15, 15), (40, 25), (100, 60), (220, 120), (300, 80))
 
 
+def area_forms():
+    """The restyled forms: Create watchlist and Pair with TV, with and without the keyboard."""
+    return [*start(), *link("watchlists/create"), *pause(2), *shot("watchlist-empty"), *type_("Friday films"), *shot("watchlist-typed"),
+            *close_keyboard(), *pause(1), *shot("watchlist-no-keyboard"), *tap("Movies only"), *down(2), *shot("watchlist-end"),
+            *start(), *link("companion-login"), *pause(2), *shot("pair-empty"), *type_("123456"), *pause(1), *shot("pair-typed"),
+            *tap("Connect TV"), *pause(1), *shot("pair-sent"), *pause(4), *shot("pair-wrong-code")]
+
+
+def area_sheets():
+    """The restyled sheets: Download for a film and a season, and Watch together before and after a group."""
+    film = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3)]
+    quality = tap("(?s)(Quality.*)?Max.*", index=0)
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
+    return [*film, *hold("Download", index=0), *pause(2), *shot("film-download"), *quality, *pause(1), *shot("film-quality"),
+            *start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *down(), *tap("(?i)download.*", rightOf="[0-9]+ episodes"), *pause(2),
+            *shot("season-download"), *quality, *pause(1), *shot("season-quality"),
+            *film, *together, *shot("together-none"), *tap("New group"), *shot_now("together-starting"), *pause(6), *shot("together-queue"),
+            *down(), *pause(1), *shot("together-queue-end"),
+            *dismiss(), *pause(1), *link(f"items/page?id={movie('Charade')}"), *pause(3), *together, *shot("together-other-film"),
+            *down(), *pause(1), *tap("Switch to another group"), *pause(2), *shot("together-switch"),
+            *film, *together, *shot("together-restarted"), *down(), *tap("Leave group"), *pause(3), *shot("together-left")]
+
+
 def area_headfade():
     """The header over a white and a normal picture as the page scrolls. main() turns Reduce Motion on, so slides stay put."""
     drag = lambda points: [f'- swipe:\n    start: "200,560"\n    end: "200,{560 - points}"\n    duration: 1500']

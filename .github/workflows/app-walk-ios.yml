@@ -24,9 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: g
-            areas: signin headfade
-            app: 34336a98529289c0d72faf6555f4fc584bb0c529 # the code to walk
+          - part: forms
+            areas: signin forms sheets
+            app: 6333d02b6b3894a94c34ac126f774835c5ec0204 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
