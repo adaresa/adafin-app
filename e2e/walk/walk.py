@@ -482,6 +482,14 @@ def area_tailslargest():
     return area_tailslarge()
 
 
+def area_about():
+    """Settings, About; the open-source licences; and the licence that their first row opens."""
+    lift = ['- swipe:\n    start: "50%,75%"\n    end: "50%,40%"\n    duration: 1000']
+    return [*start(), *link("settings/about/page"), *pause(3), *shot("top"), *lift, *shot("lower"), *lift, *shot("end"),
+            *start(), *link("settings/about/page"), *pause(3), *tap("Open-source licences"), *pause(3), *shot("licences"),
+            *tap("(?s).*Streamyfin.*", index=0), *pause(3), *shot("streamyfin"), *lift, *shot("streamyfin-lower")]
+
+
 def groups_log(area, stop):
     """Writes down each change of the server's groups and of what alex plays. In `member`, sam joins the first group."""
     server = f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}"
