@@ -410,15 +410,15 @@ def area_lone():
 def area_join():
     """Joining the group that sam has started from outside the phone, with three films in its queue."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *shot("groups"), *tap("(?s).*Film night.*", index=0), *pause(3), *tap("Join"), *pause(6), *shot("joined"),
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *shot("groups"), *tap("Join Film night"), *pause(8), *shot("joined"),
             *tap("Play for everyone"), *pause(15), *shot_now("playing"), *pause(15), *shot_now("playing-later")]
 
 
 def area_pausedvideo():
-    """A paused video of a group through the background. On an iPhone the second tap in the middle is the pause button."""
+    """A paused video of a group through the background."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
     return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6), *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8),
-            *(point(50, 50) * 2 if ios else ["- pressKey: Remote Media Play Pause"]), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later"), *pause(15), *shot_now("settled")]
+            *([*point(50, 50), *tap("(?i)pause.*", index=0)] if ios else ["- pressKey: Remote Media Play Pause"]), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later"), *pause(15), *shot_now("settled")]
 
 
 def area_headings():
