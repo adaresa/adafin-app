@@ -1,8 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import type React from "react";
 import { useCallback, useMemo, useRef } from "react";
-import { TouchableOpacity, View, type ViewInstance } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import {
   DraxHandle,
   DraxProvider,
@@ -12,9 +12,11 @@ import {
   useDraxContext,
   useSortableList,
 } from "react-native-drax";
-import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
-import { tide } from "@/design/colors";
+import { tide, withAlpha } from "@/design/colors";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii } from "@/design/space";
+import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 
 export interface QueueRow {
@@ -29,7 +31,8 @@ interface Props {
   rows: QueueRow[];
   currentIndex: number;
   artwork?: "square" | "poster";
-  icon: keyof typeof Ionicons.glyphMap;
+  /** In place of a missing picture. */
+  icon: TideIconName;
   header?: string;
   emptyText: string;
   /** Off inside a parent that scrolls: every row is laid out and the parent scrolls,
@@ -40,6 +43,8 @@ interface Props {
   canRemoveCurrent?: boolean;
   /** Off while rows cannot change, as while a Cast receiver plays the music queue. */
   editable?: boolean;
+  /** Whether the current row plays, for its bars. */
+  playing?: boolean;
   testID?: string;
   onPressRow: (index: number) => void;
   onRemoveRow: (index: number) => void;
@@ -48,7 +53,8 @@ interface Props {
   onDragActiveChange?: (active: boolean) => void;
 }
 
-const ACCENT = Colors.primary;
+/** Rows are rounded, so they stand off the edge. */
+const ROW_MARGIN = 8;
 /** The drag starts on the handle at once, so the rest of the row stays free to scroll and press. */
 const HANDLE_DRAG_DELAY_MS = 0;
 
@@ -68,11 +74,8 @@ const QueueHandle: React.FC = () => {
 
   return (
     <DraxHandle style={{ alignSelf: "stretch" }}>
-      <View
-        onTouchStart={measureRoot}
-        className='flex-1 justify-center pl-4 pr-2'
-      >
-        <Ionicons name='reorder-three' size={20} color='#666' />
+      <View onTouchStart={measureRoot} style={styles.handle}>
+        <TideIcon name='reorder' size={19} color={tide.text3} />
       </View>
     </DraxHandle>
   );
@@ -90,12 +93,14 @@ export const DraggableQueueList: React.FC<Props> = ({
   disabled = false,
   canRemoveCurrent = false,
   editable = true,
+  playing = false,
   testID,
   onPressRow,
   onRemoveRow,
   onMoveRow,
   onDragActiveChange,
 }) => {
+  const { t } = useTranslation();
   const listRef = useRef<FlashListRef<QueueRow>>(null);
   const columnRef = useRef<ViewInstance>(null);
   const draggingRef = useRef(false);
@@ -144,73 +149,83 @@ export const DraggableQueueList: React.FC<Props> = ({
           index={slot}
           dragHandle
           draggable={!disabled && editable}
-          hoverDraggingStyle={{ backgroundColor: "#2a2a2a" }}
+          hoverDraggingStyle={styles.lifted}
           onDragEnd={endDrag}
           onDragDrop={endDrag}
         >
           <View
-            className='flex-row items-center'
-            style={{
-              opacity: isPast ? 0.5 : 1,
-              backgroundColor: isCurrent ? tide.accentSoft : "#121212",
-            }}
+            style={[
+              styles.row,
+              isPast && styles.past,
+              isCurrent && styles.current,
+            ]}
           >
-            {editable && <QueueHandle />}
-
-            <TouchableOpacity
+            <Pressable
               testID={testID ? `${testID}-row-${item.key}` : undefined}
               onPress={() => index >= 0 && onPressRow(index)}
               disabled={disabled}
-              className={`flex-1 flex-row items-center py-3 pr-4 ${editable ? "" : "pl-4"}`}
+              accessibilityRole='button'
+              accessibilityState={{ selected: isCurrent, disabled }}
+              style={({ pressed }) => [styles.main, pressed && styles.pressed]}
             >
               <View
-                className={`rounded overflow-hidden bg-neutral-800 mr-3 ${
-                  artwork === "poster" ? "w-10 h-[60px]" : "w-12 h-12"
-                }`}
+                style={[
+                  styles.artwork,
+                  artwork === "poster" ? styles.poster : styles.square,
+                ]}
               >
                 {item.imageUrl ? (
                   // A recycled row keeps its cover, the previous queue's after a cast hands it back.
                   <ArtworkImage
                     source={{ uri: item.imageUrl }}
-                    style={{ width: "100%", height: "100%" }}
+                    style={StyleSheet.absoluteFill}
                     contentFit='cover'
                     cachePolicy='memory-disk'
                   />
                 ) : (
-                  <View className='flex-1 items-center justify-center'>
-                    <Ionicons name={icon} size={16} color='#666' />
-                  </View>
+                  <TideIcon name={icon} size={18} color={tide.text3} />
                 )}
               </View>
-
-              <View className='flex-1 mr-2'>
-                <Text
+              <View style={styles.text}>
+                <TideText
+                  variant='rowTitle'
+                  color={isCurrent ? "accentText" : "text"}
                   numberOfLines={1}
-                  className={`text-base ${isCurrent ? "text-purple-400 font-semibold" : "text-white"}`}
                 >
                   {item.title}
-                </Text>
-                {!!item.subtitle && (
-                  <Text numberOfLines={1} className='text-neutral-500 text-sm'>
+                </TideText>
+                {item.subtitle ? (
+                  <TideText
+                    variant='secondary'
+                    color='text2'
+                    numberOfLines={1}
+                    style={styles.subtitle}
+                  >
                     {item.subtitle}
-                  </Text>
-                )}
+                  </TideText>
+                ) : null}
               </View>
+              {isCurrent ? <AnimatedEqualizer playing={playing} /> : null}
+            </Pressable>
 
-              {isCurrent && <Ionicons name={icon} size={16} color={ACCENT} />}
-
-              {editable && (!isCurrent || canRemoveCurrent) && (
-                <TouchableOpacity
-                  testID={testID ? `${testID}-remove-${item.key}` : undefined}
-                  onPress={() => index >= 0 && onRemoveRow(index)}
-                  disabled={disabled}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  className='p-2'
-                >
-                  <Ionicons name='close' size={20} color='#666' />
-                </TouchableOpacity>
-              )}
-            </TouchableOpacity>
+            {editable && (!isCurrent || canRemoveCurrent) ? (
+              <Pressable
+                testID={testID ? `${testID}-remove-${item.key}` : undefined}
+                onPress={() => index >= 0 && onRemoveRow(index)}
+                disabled={disabled}
+                accessibilityRole='button'
+                accessibilityLabel={t("music.remove_from_queue", {
+                  name: item.title,
+                })}
+                style={({ pressed }) => [
+                  styles.remove,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <TideIcon name='close' size={16} color={tide.text3} />
+              </Pressable>
+            ) : null}
+            {editable ? <QueueHandle /> : null}
           </View>
         </SortableItem>
       );
@@ -225,6 +240,8 @@ export const DraggableQueueList: React.FC<Props> = ({
       editable,
       icon,
       artwork,
+      playing,
+      t,
       testID,
       onPressRow,
       onRemoveRow,
@@ -233,18 +250,14 @@ export const DraggableQueueList: React.FC<Props> = ({
   );
 
   const headerView = header ? (
-    <View className='px-4 py-2'>
-      <Text className='text-neutral-400 text-xs uppercase tracking-wider'>
-        {header}
-      </Text>
-    </View>
+    <TideText variant='eyebrow' color='text2' style={styles.header}>
+      {header}
+    </TideText>
   ) : undefined;
   const emptyView = (
-    <View
-      className={`items-center justify-center ${scrollable ? "flex-1 py-20" : "py-8"}`}
-    >
-      <Text className='text-neutral-500'>{emptyText}</Text>
-    </View>
+    <TideText variant='bodySmall' color='text2' style={styles.empty}>
+      {emptyText}
+    </TideText>
   );
 
   if (!scrollable) {
@@ -282,6 +295,7 @@ export const DraggableQueueList: React.FC<Props> = ({
           onContentSizeChange={sortable.onContentSizeChange}
           renderItem={({ item, index }) => row(item, index)}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.list}
           ListHeaderComponent={headerView}
           ListEmptyComponent={emptyView}
         />
@@ -289,3 +303,58 @@ export const DraggableQueueList: React.FC<Props> = ({
     </DraxProvider>
   );
 };
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radii.group,
+    marginHorizontal: ROW_MARGIN,
+  },
+  past: { opacity: 0.5 },
+  current: { backgroundColor: withAlpha(tide.text, 0.07) },
+  /** The row under the finger, over the others: not see-through. */
+  lifted: { backgroundColor: tide.surface2, borderRadius: radii.group },
+  main: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 60,
+    paddingVertical: 7,
+    paddingHorizontal: layout.screenMargin - ROW_MARGIN,
+  },
+  pressed: { opacity: 0.6 },
+  artwork: {
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radii.imageSmall,
+    borderWidth: hairline.width,
+    borderColor: tide.imageEdge,
+    backgroundColor: tide.surface2,
+  },
+  square: { width: 46, height: 46 },
+  poster: { width: 40, height: 60 },
+  text: { flex: 1, minWidth: 0 },
+  subtitle: { marginTop: 1 },
+  remove: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  handle: {
+    flex: 1,
+    width: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  header: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: 8,
+    paddingBottom: 10,
+  },
+  empty: { textAlign: "center", padding: 32 },
+  list: { paddingBottom: 16 },
+});

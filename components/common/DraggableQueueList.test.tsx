@@ -10,6 +10,10 @@ import {
 import { DraggableQueueList, type QueueRow } from "./DraggableQueueList";
 
 jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+jest.mock(
   "react-native-drax",
   () => jest.requireActual("@/test-utils/drax").draxModule,
 );
@@ -60,7 +64,7 @@ const Queue = ({
       testID='queue'
       rows={queueRows}
       currentIndex={queue.findIndex((row) => row.title === current)}
-      icon='musical-note'
+      icon='music'
       emptyText='Nothing queued'
       scrollable={scrollable}
       {...on}
@@ -97,7 +101,7 @@ test("keys each artwork to its source, so a recycled row starts from blank", asy
     <DraggableQueueList
       rows={withArtwork("aurore")}
       currentIndex={0}
-      icon='musical-note'
+      icon='music'
       emptyText='Nothing queued'
       {...handlers()}
     />,
@@ -107,7 +111,7 @@ test("keys each artwork to its source, so a recycled row starts from blank", asy
     <DraggableQueueList
       rows={withArtwork("compresse")}
       currentIndex={0}
-      icon='musical-note'
+      icon='music'
       emptyText='Nothing queued'
       {...handlers()}
     />,
@@ -133,7 +137,7 @@ describe.each([
         testID='queue'
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -152,7 +156,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -171,7 +175,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -232,7 +236,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -253,7 +257,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -266,7 +270,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -284,7 +288,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...on}
@@ -303,7 +307,7 @@ describe.each([
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...handlers()}
@@ -323,7 +327,7 @@ describe.each([
       <DraggableQueueList
         rows={[]}
         currentIndex={-1}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         scrollable={scrollable}
         {...handlers()}
@@ -342,7 +346,7 @@ describe("DraggableQueueList rows", () => {
       <DraggableQueueList
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         {...handlers()}
       />,
@@ -360,7 +364,7 @@ describe("DraggableQueueList rows", () => {
         testID='queue'
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         disabled
         {...on}
@@ -384,7 +388,7 @@ describe("DraggableQueueList rows", () => {
         testID='queue'
         rows={rows}
         currentIndex={0}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         editable={false}
         {...on}
@@ -407,7 +411,7 @@ describe("DraggableQueueList rows", () => {
         testID='queue'
         rows={rows}
         currentIndex={1}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         {...on}
       />,
@@ -422,7 +426,7 @@ describe("DraggableQueueList rows", () => {
         testID='queue'
         rows={rows}
         currentIndex={1}
-        icon='musical-note'
+        icon='music'
         emptyText='Nothing queued'
         canRemoveCurrent
         {...on}

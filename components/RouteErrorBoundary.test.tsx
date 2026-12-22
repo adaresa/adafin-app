@@ -14,6 +14,9 @@ jest.mock("@/utils/atoms/settings", () => ({
 jest.mock("@/features/music/MiniPlayerBar", () => ({
   MiniPlayerBar: () => null,
 }));
+jest.mock("@/features/music/MiniPlayerScrim", () => ({
+  MiniPlayerScrim: () => null,
+}));
 jest.mock("@/features/music/MusicPlaybackEngine", () => ({
   MusicPlaybackEngine: () => null,
 }));

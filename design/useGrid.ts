@@ -15,11 +15,12 @@ const gridLayout = (
   contentWidth: number,
   fontScale: number,
   gap: number = layout.cardGap,
+  smallestCell: number = GRID_MIN_CELL,
 ): { columns: number; cellWidth: number } => {
   const minCell =
     fontScale >= GRID_LARGE_TEXT_SCALE
-      ? GRID_MIN_CELL_LARGE_TEXT
-      : GRID_MIN_CELL;
+      ? Math.max(smallestCell, GRID_MIN_CELL_LARGE_TEXT)
+      : smallestCell;
   const columns = Math.max(
     2,
     Math.floor((contentWidth + gap) / (minCell + gap)),
@@ -28,10 +29,14 @@ const gridLayout = (
   return { columns, cellWidth };
 };
 
-export const useGridLayout = (gap: number = layout.cardGap) => {
+/** `smallestCell` for cells wider than a poster's (an album's square cover). */
+export const useGridLayout = (
+  gap: number = layout.cardGap,
+  smallestCell?: number,
+) => {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const contentWidth =
     windowWidth - insets.left - insets.right - layout.screenMargin * 2;
-  return { ...gridLayout(contentWidth, fontScale, gap), gap };
+  return { ...gridLayout(contentWidth, fontScale, gap, smallestCell), gap };
 };

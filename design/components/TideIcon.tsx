@@ -54,7 +54,30 @@ const ICONS = {
   chevronLeft: { ios: "chevron.left", android: "chevron_left" },
   chapters: { ios: "list.bullet.rectangle", android: "view_list" },
   restart: { ios: "arrow.clockwise", android: "refresh" },
-  // The video player's.
+  // The music player's.
+  shuffle: { ios: "shuffle", android: "shuffle" },
+  repeat: { ios: "repeat", android: "repeat" },
+  repeatOne: { ios: "repeat.1", android: "repeat_one" },
+  stop: { ios: "stop.circle", android: "stop_circle" },
+  // A music queue and what goes in it.
+  queue: { ios: "list.triangle", android: "queue_music" },
+  playNext: { ios: "text.insert", android: "playlist_play" },
+  addToQueue: { ios: "text.append", android: "add_to_queue" },
+  addToPlaylist: { ios: "text.badge.plus", android: "playlist_add" },
+  album: { ios: "opticaldisc", android: "album" },
+  reorder: { ios: "line.3.horizontal", android: "drag_handle" },
+  downloaded: {
+    ios: "arrow.down.circle.fill",
+    android: "download_for_offline",
+  },
+  sort: { ios: "arrow.up.arrow.down", android: "swap_vert" },
+  trash: { ios: "trash", android: "delete" },
+  // A title to request.
+  trailer: { ios: "play.rectangle", android: "smart_display" },
+  bell: { ios: "bell", android: "notifications" },
+  bellFilled: { ios: "bell.fill", android: "notifications_active" },
+  issue: { ios: "exclamationmark.bubble", android: "feedback" },
+  // The video player's; music shares pause, nextItem and previousItem.
   pause: { ios: "pause.fill", android: "pause" },
   episodes: { ios: "rectangle.stack", android: "video_library" },
   subtitles: { ios: "captions.bubble", android: "subtitles" },

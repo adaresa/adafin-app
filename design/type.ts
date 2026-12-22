@@ -27,6 +27,10 @@ export const tabularNums: TextStyle = { fontVariant: ["tabular-nums"] };
 const tracking = (size: number, em: number) =>
   Math.round(size * em * 100) / 100;
 
+// Android cuts a last line's glyphs at its line height, and Source Serif's
+// "y" and "g" need this much of it: tighter, and they lose their tails.
+const ANDROID_SERIF_LINE = 1.21;
+
 const serif = (
   fontSize: number,
   lineHeight: number,
@@ -34,7 +38,10 @@ const serif = (
 ): TextStyle => ({
   fontFamily: fontFamily.serif,
   fontSize,
-  lineHeight,
+  lineHeight:
+    Platform.OS === "android" && !Platform.isTV
+      ? Math.max(lineHeight, Math.ceil(fontSize * ANDROID_SERIF_LINE))
+      : lineHeight,
   fontWeight: "600",
   letterSpacing: tracking(fontSize, em),
 });
