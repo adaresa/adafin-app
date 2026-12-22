@@ -358,6 +358,17 @@ def area_group():
             *shut_sheet(), *pause(4), *shot("sheet-shut"), *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("other-page"), *together, *shot("other-sheet")]
 
 
+def area_away():
+    """A Watch together group with one member, after the app has been in the background."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
+    steps = []
+    for seconds in (20, 5):
+        steps += [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group"), *pause(6), *shot(f"{seconds}s-started"),
+                  *shut_sheet(), *pause(2), "- pressKey: Home", *pause(seconds), *shot(f"{seconds}s-away"),
+                  "- launchApp:\n    stopApp: false", *pause(6), *shot(f"{seconds}s-back"), *together, *shot(f"{seconds}s-sheet")]
+    return steps
+
+
 def area_fixes():
     """Pair with TV, Create watchlist, Download and Watch together once more, and the bar's title in Settings."""
     lift = ['- swipe:\n    start: "50%,75%"\n    end: "50%,48%"\n    duration: 1200']
