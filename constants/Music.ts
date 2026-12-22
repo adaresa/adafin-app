@@ -15,3 +15,25 @@ export const MUSIC_NORMALIZATION_MAX_VOLUME = 1;
 export const AUDIO_STORAGE_INDEX_KEY = "audio_storage.v1.json";
 
 export const MUSIC_LOOKAHEAD_COUNTS = [1, 2, 3, 5] as const;
+
+/** An album's cover on a shelf: wider than a poster, since it is square. */
+export const MUSIC_COVER_WIDTH = 144;
+/** The narrowest cover in the albums grid: two columns on a phone. */
+export const MUSIC_GRID_MIN_CELL = 148;
+/** A track's cover in a row. */
+export const MUSIC_TRACK_ARTWORK = 46;
+/** An artist's or playlist's picture in a list. */
+export const MUSIC_ROW_ARTWORK = 56;
+/** The cover at the top of an album or playlist, as a share of the window's short side. */
+export const MUSIC_DETAIL_COVER_RATIO = 0.56;
+/** Tracks a section shows before "Show all". */
+export const MUSIC_SECTION_TRACKS = 5;
+/** Covers a playlist without a picture of its own is drawn from. */
+export const MUSIC_MOSAIC_TILES = 4;
+
+export const MINI_PLAYER_HEIGHT = 58;
+/** Between the mini player and the tab bar under it. */
+export const MINI_PLAYER_GAP = 8;
+
+/** Seconds a screen reader's swipe moves the song. */
+export const MUSIC_SEEK_STEP = 10;

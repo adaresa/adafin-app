@@ -223,6 +223,8 @@ export const reanimatedModule = {
   withRepeat: (animation: unknown) => animation,
   cancelAnimation: () => {},
   // A layout transition is a native frame move: nothing to see in a spec.
+  FadeIn: layoutTransition(),
+  FadeInDown: layoutTransition(),
   LinearTransition: layoutTransition(),
   useReducedMotion: () => false,
   interpolate,
