@@ -5,7 +5,7 @@ import { emitAppState, stubReactNative } from "@/test-utils/reactNative";
 import {
   HERO_END_SETTLE_MS,
   heroMayAdvance,
-  heroRestJump,
+  heroRest,
   nextHeroPage,
   useHeroAutoAdvance,
 } from "./useHeroAutoAdvance";
@@ -102,17 +102,41 @@ describe("nextHeroPage", () => {
   });
 });
 
-describe("heroRestJump", () => {
+describe("heroRest", () => {
   // [copy of C] A B C [copy of A]: page p in slot p + 1.
   it("takes a list resting on a copy to the page it shows", () => {
-    expect(heroRestJump(0, WIDTH, 3, true)).toBe(WIDTH * 3);
-    expect(heroRestJump(WIDTH * 4, WIDTH, 3, true)).toBe(WIDTH);
+    const jump = (to: number) => ({ jump: to, slide: null });
+    expect(heroRest(0, WIDTH, 3, true)).toEqual(jump(WIDTH * 3));
+    expect(heroRest(WIDTH * 4, WIDTH, 3, true)).toEqual(jump(WIDTH));
   });
 
-  it("leaves a page's own slot, a list between slots and a plain list", () => {
-    expect(heroRestJump(WIDTH * 2, WIDTH, 3, true)).toBeNull();
-    expect(heroRestJump(WIDTH * 0.5, WIDTH, 3, true)).toBeNull();
-    expect(heroRestJump(0, WIDTH, 3, false)).toBeNull();
+  it("leaves a list on a page's own slot", () => {
+    expect(heroRest(WIDTH * 2, WIDTH, 3, true)).toBeNull();
+    expect(heroRest(WIDTH * 2 + 0.4, WIDTH, 3, true)).toBeNull();
+    expect(heroRest(0, WIDTH, 3, false)).toBeNull();
+  });
+
+  // Quick swipes on Android left the picture between two slides.
+  it("slides a list that stopped between two pages to the nearer one", () => {
+    expect(heroRest(WIDTH * 1.8, WIDTH, 3, true)).toEqual({
+      jump: null,
+      slide: WIDTH * 2,
+    });
+    expect(heroRest(WIDTH * 1.2, WIDTH, 3, false)).toEqual({
+      jump: null,
+      slide: WIDTH,
+    });
+  });
+
+  it("near a copy, jumps to the same picture first and slides there", () => {
+    expect(heroRest(20, WIDTH, 3, true)).toEqual({
+      jump: WIDTH * 3 + 20,
+      slide: WIDTH * 3,
+    });
+    expect(heroRest(WIDTH * 4 - 20, WIDTH, 3, true)).toEqual({
+      jump: WIDTH - 20,
+      slide: WIDTH,
+    });
   });
 });
 

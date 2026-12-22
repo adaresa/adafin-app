@@ -44,9 +44,14 @@ import { TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
-import { heroRestJump, useHeroAutoAdvance } from "./useHeroAutoAdvance";
+import { heroRest, useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
+
+/** How long after a touch a list that was caught mid-slide is checked. */
+const TOUCH_SETTLE_MS = 300;
+/** A list that hasn't moved for this long stands still. */
+const STILL_MS = 100;
 
 // Cast and SyncPlay (while it is on) left of the account disc.
 function HomeActions() {
@@ -243,16 +248,21 @@ export const HomeHero = memo(function HomeHero({
   const dragging = useSharedValue(false);
   const sliding = useSharedValue(false);
   const loopedNow = useSharedValue(false);
+  const movedAt = useSharedValue(0);
   const count = pages.length;
 
-  /** Takes a list resting on a copy on to the page it shows; where it rests. */
-  const restOffCopy = (x: number): number => {
+  /** Takes a resting list off a copy, and on to a page if it stopped between two; where it ends up. */
+  const settleOnPage = (x: number): number => {
     "worklet";
-    const jump = heroRestJump(x, windowWidth, count, loopedNow.value);
-    if (jump === null) return x;
-    scrollOnUI(listRef, jump, 0, false);
-    offset.value = jump;
-    return jump;
+    const todo = heroRest(x, windowWidth, count, loopedNow.value);
+    if (todo === null) return x;
+    const { jump, slide } = todo;
+    if (jump !== null) {
+      scrollOnUI(listRef, jump, 0, false);
+      offset.value = jump;
+    }
+    if (slide !== null) scrollOnUI(listRef, slide, 0, true);
+    return slide ?? jump ?? x;
   };
 
   const settledRef = useRef<(x: number, move: number) => void>(() => {});
@@ -261,13 +271,39 @@ export const HomeHero = memo(function HomeHero({
     [],
   );
   // A drag ended and nothing followed: check on the UI thread that the list
-  // still rests, then take it off a copy.
+  // still rests, then settle it.
   const rest = (move: number) =>
     runOnUI((seen: number) => {
       "worklet";
       if (dragging.value || sliding.value) return;
-      runOnJS(settled)(restOffCopy(offset.value), seen);
+      runOnJS(settled)(settleOnPage(offset.value), seen);
     })(move);
+
+  // On Android a touch that catches a slide without dragging stops it for good
+  // and sends no event to say so.
+  const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropTouch = () => {
+    if (touchTimer.current !== null) clearTimeout(touchTimer.current);
+    touchTimer.current = null;
+  };
+  useEffect(() => dropTouch, []);
+  const touched = () => {
+    dropTouch();
+    touchTimer.current = setTimeout(
+      () =>
+        runOnUI(() => {
+          "worklet";
+          // Not scrolled yet: `offset` doesn't know where the list starts.
+          if (dragging.value || movedAt.value === 0) return;
+          if (Date.now() - movedAt.value < STILL_MS) return;
+          sliding.value = false;
+          const was = offset.value;
+          const x = settleOnPage(was);
+          if (x !== was) runOnJS(settled)(x, moves.value);
+        })(),
+      TOUCH_SETTLE_MS,
+    );
+  };
 
   const { index, handlers, scroll, select, looped, listKey } =
     useHeroAutoAdvance({
@@ -302,6 +338,7 @@ export const HomeHero = memo(function HomeHero({
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       offset.value = event.contentOffset.x;
+      movedAt.value = Date.now();
       if (windowWidth <= 0) return;
       const slot = event.contentOffset.x / windowWidth;
       position.value = looped ? slot - 1 : slot;
@@ -324,15 +361,17 @@ export const HomeHero = memo(function HomeHero({
       // A finger that caught the slide carries on from here instead.
       const x = dragging.value
         ? event.contentOffset.x
-        : restOffCopy(event.contentOffset.x);
+        : settleOnPage(event.contentOffset.x);
       runOnJS(scroll.settled)(x, moves.value);
     },
   });
   // A new set of pages starts at the first one, and its new list sends no
   // scroll event to say so.
   useEffect(() => {
-    if (listKey) position.value = 0;
-  }, [listKey, position]);
+    if (!listKey) return;
+    position.value = 0;
+    movedAt.value = 0;
+  }, [listKey, position, movedAt]);
 
   return (
     // The pages are the backdrop of one glass scene, and the header and the
@@ -347,7 +386,18 @@ export const HomeHero = memo(function HomeHero({
           // first page.
           key={listKey}
           data={slots}
-          {...handlers}
+          onTouchStart={() => {
+            dropTouch();
+            handlers.onTouchStart();
+          }}
+          onTouchEnd={() => {
+            touched();
+            handlers.onTouchEnd();
+          }}
+          onTouchCancel={() => {
+            touched();
+            handlers.onTouchCancel();
+          }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           keyExtractor={(slot) => slot.key}
