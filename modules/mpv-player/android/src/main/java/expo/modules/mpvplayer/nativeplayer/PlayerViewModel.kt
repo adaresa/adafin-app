@@ -341,11 +341,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
 
     fun doubleTapSeek(forward: Boolean) {
         if (!uiOptions.doubleTapToSeekEnabled) return
-        surfaceSkip(forward)
-    }
-
-    /** One skip, for a double tap or a sideways swipe. */
-    fun surfaceSkip(forward: Boolean) {
         val delta = if (forward) uiOptions.seekForwardSec else -uiOptions.seekBackwardSec
         seekBy(delta)
         doubleTapSeekForward = forward

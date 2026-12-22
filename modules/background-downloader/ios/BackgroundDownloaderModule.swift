@@ -380,7 +380,7 @@ public class BackgroundDownloaderModule: Module {
       if !ids.isEmpty {
         persistTasksLocked()
       }
-      return (self.session, ids)
+      return (session, ids)
     }
     session?.getAllTasks { tasks in
       // Untracked tasks are matched without info: a newer task of the same URL is not one of them.

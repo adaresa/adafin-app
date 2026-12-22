@@ -27,8 +27,7 @@ extension MPVLayerRenderer {
             else { break }
             if event.error < 0 {
                 // mpv refused the file: nothing will start for this load.
-                let refused = pendingLoads.remove(at: index)
-                reportFailure(event.error, loadGeneration: refused.generation)
+                pendingLoads.remove(at: index)
             } else if let reply = event.data?.assumingMemoryBound(to: mpv_event_command.self).pointee {
                 pendingLoads[index].entryId = Self.playlistEntryId(in: reply.result)
             }
@@ -137,16 +136,13 @@ extension MPVLayerRenderer {
                 }
             }
         case MPV_EVENT_END_FILE:
-            guard let endFile = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee else { break }
-            // The other reasons fire on teardown and replacement.
-            if endFile.reason == MPV_END_FILE_REASON_EOF {
+            // Only a real EOF: the other reasons fire on teardown and replacement.
+            if let endFile = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
+               endFile.reason == MPV_END_FILE_REASON_EOF {
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
                     self.delegate?.rendererDidReachEnd(self)
                 }
-            } else if endFile.reason == MPV_END_FILE_REASON_ERROR {
-                // Names the file that started last; the engine drops it once another was asked for.
-                reportFailure(endFile.error, loadGeneration: activeLoadGeneration)
             }
 
         case MPV_EVENT_PROPERTY_CHANGE:
@@ -176,16 +172,6 @@ extension MPVLayerRenderer {
             }
         default:
             break
-        }
-    }
-
-    /// Without this a file that will not open leaves the player on its spinner.
-    func reportFailure(_ code: Int32, loadGeneration: UInt) {
-        let message = String(cString: mpv_error_string(code))
-        Logger.shared.log("Playback failed: \(message) (\(code))", type: "Error")
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.delegate?.renderer(self, didFailWithError: message, loadGeneration: loadGeneration)
         }
     }
 

@@ -9,7 +9,6 @@ import type { OrientationLock as OrientationLockType } from "expo-screen-orienta
 import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import type { Bitrate } from "@/constants/Playback";
-import { tide } from "@/design/colors";
 import { buildSubtitleStyle } from "@/features/player/subtitleStyle";
 import {
   buildAudioMenu,
@@ -137,26 +136,6 @@ export const buildNativePlayerStrings = (
   searchFailed: t("player.search_failed"),
   noSubtitlesFound: t("player.no_subtitles_found"),
   nowPlaying: t("player.now_playing"),
-  audioAndSubtitles: t("player.audio_and_subtitles"),
-  back: t("common.back"),
-  brightness: t("player.brightness"),
-  closePlayer: t("player.close_player"),
-  errorTitle: t("player.error_title"),
-  hideControls: t("player.hide_controls"),
-  more: t("player.more"),
-  nextChapter: t("player.next_chapter"),
-  pause: t("player.pause"),
-  pictureInPicture: t("player.picture_in_picture"),
-  play: t("player.play"),
-  position: t("player.position"),
-  previousChapter: t("player.previous_chapter"),
-  previousEpisode: t("player.previous_episode"),
-  showControls: t("player.show_controls"),
-  // The native side fills in the setting's own seconds.
-  skipBack: t("player.skip_back", { seconds: "%SECONDS%" }),
-  skipForward: t("player.skip_forward", { seconds: "%SECONDS%" }),
-  technicalInfoRow: t("player.menu.technical_info"),
-  volume: t("player.volume"),
   unlock: t("player.unlock"),
   stillWatching: t("player.still_watching"),
   continueWatching: t("player.continue_watching"),
@@ -614,11 +593,6 @@ export async function buildNativePlayerConfig(params: {
           : undefined,
     },
     ui: {
-      colors: {
-        accent: tide.accent,
-        onAccent: tide.onAccent,
-        accentText: tide.accentText,
-      },
       orientationLock: Platform.isTV
         ? "none"
         : mapOrientationLock(settings.defaultVideoOrientation),
@@ -629,8 +603,9 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      horizontalSwipeSeekEnabled:
-        !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
+      // Off whatever is stored: the native swipe scrubs most or all of the video
+      // in one stroke, so one from the screen's edge could end a film.
+      horizontalSwipeSeekEnabled: false,
       brightnessSwipeEnabled:
         !Platform.isTV && settings.enableLeftSideBrightnessSwipe !== false,
       volumeSwipeEnabled:

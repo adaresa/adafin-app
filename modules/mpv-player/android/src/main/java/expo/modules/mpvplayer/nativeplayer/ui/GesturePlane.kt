@@ -29,13 +29,6 @@ private enum class DragAxis { HORIZONTAL, VERTICAL }
 internal fun startsAtScreenEdge(y: Float, height: Float, edgePx: Float): Boolean =
     y < edgePx || y >= height - edgePx
 
-/**
- * Whether a sideways swipe skips forward or back, or null for none. One from a side edge is the
- * system's back gesture, and a short one nothing at all.
- */
-internal fun swipeSkipsForward(startX: Float, width: Float, travel: Float, edgePx: Float, minTravelPx: Float): Boolean? =
-    if (startX < edgePx || startX >= width - edgePx || abs(travel) < minTravelPx) null else travel > 0
-
 @Composable
 fun GesturePlane(
     viewModel: PlayerViewModel,
@@ -45,10 +38,9 @@ fun GesturePlane(
     val verticalTravelPx = with(density) { PlayerConstants.VERTICAL_DRAG_RANGE_DP.dp.toPx() }
     val edgeDeadZonePx = with(density) { PlayerConstants.EDGE_DRAG_DEAD_ZONE_DP.dp.toPx() }
 
-    val swipeMinTravelPx = with(density) { PlayerConstants.SWIPE_SKIP_MIN_TRAVEL_DP.dp.toPx() }
-
     var dragAxis by remember { mutableStateOf<DragAxis?>(null) }
     var dragOnLeftHalf by remember { mutableStateOf(false) }
+    var dragStartFraction by remember { mutableStateOf(0.0) }
     var dragStartLevel by remember { mutableStateOf(0f) }
     var dragSuppressed by remember { mutableStateOf(false) }
     var pinchFlipped by remember { mutableStateOf(false) }
@@ -90,7 +82,7 @@ fun GesturePlane(
                     }
                 }
             }
-            .pointerInput(verticalTravelPx, edgeDeadZonePx, swipeMinTravelPx, viewModel.controlsLocked) {
+            .pointerInput(verticalTravelPx, edgeDeadZonePx, viewModel.controlsLocked) {
                 if (viewModel.controlsLocked) return@pointerInput
 
                 awaitEachGesture {
@@ -101,6 +93,7 @@ fun GesturePlane(
 
                     dragAxis = null
                     dragOnLeftHalf = down.position.x < (width / 2)
+                    dragStartFraction = if (viewModel.duration > 0) (viewModel.displayPosition / viewModel.duration) else 0.0
                     dragStartLevel = if (dragOnLeftHalf) {
                         viewModel.brightnessController?.brightness ?: 0.5f
                     } else {
@@ -164,7 +157,9 @@ fun GesturePlane(
                                 if (!allowed) {
                                     dragAxis = null
                                     dragSuppressed = true
-                                } else if (dragAxis == DragAxis.VERTICAL) {
+                                } else if (dragAxis == DragAxis.HORIZONTAL) {
+                                    viewModel.startScrubbing()
+                                } else {
                                     if (dragOnLeftHalf) {
                                         // An engine with no screen here leaves no brightness to drive.
                                         if (viewModel.capabilities.brightness) {
@@ -181,7 +176,9 @@ fun GesturePlane(
 
                         when (dragAxis) {
                             DragAxis.HORIZONTAL -> {
-                                // Skips once, when the finger lifts.
+                                val deltaFraction = (totalPanX / width) * 0.8f
+                                val newPos = ((dragStartFraction + deltaFraction).coerceIn(0.0, 1.0)) * viewModel.duration
+                                viewModel.updateScrub(newPos)
                                 pointers.forEach { it.consume() }
                             }
                             DragAxis.VERTICAL -> {
@@ -204,8 +201,7 @@ fun GesturePlane(
                     } while (event.changes.any { it.pressed })
 
                     if (dragAxis == DragAxis.HORIZONTAL) {
-                        swipeSkipsForward(down.position.x, width, totalPanX, edgeDeadZonePx, swipeMinTravelPx)
-                            ?.let { viewModel.surfaceSkip(it) }
+                        viewModel.finishScrubbing(viewModel.scrubPosition)
                     } else if (dragAxis == DragAxis.VERTICAL) {
                         viewModel.brightnessController?.isUserInteracting = false
                         viewModel.volumeController?.isUserInteracting = false

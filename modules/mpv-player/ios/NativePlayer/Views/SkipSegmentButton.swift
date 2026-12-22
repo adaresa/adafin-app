@@ -10,18 +10,22 @@ struct SkipSegmentButton: View {
 		Button {
 			viewModel.skipActiveSegment()
 		} label: {
-			HStack(spacing: 8) {
-				Text(viewModel.skipLabel(for: segment.type))
-				Image(systemName: "forward.end.fill").font(.system(size: 12, weight: .bold))
+			HStack(spacing: 6) {
+				Text(label)
+					.font(.subheadline.weight(.semibold))
+				Image(systemName: "forward.fill")
+					.font(.system(size: 12, weight: .semibold))
 			}
-			.font(.system(.subheadline).weight(.semibold))
-			.foregroundStyle(PlayerTheme.text)
-			.padding(.horizontal, 20)
-			.frame(minHeight: 46)
-			.background(PlayerTheme.sheet.opacity(0.85), in: Capsule())
-			.overlay(Capsule().strokeBorder(PlayerTheme.text.opacity(0.4), lineWidth: 1))
+			.foregroundStyle(.white)
+			.padding(.horizontal, 18)
+			.padding(.vertical, 10)
+			.background(.ultraThinMaterial, in: Capsule())
+			.overlay(Capsule().stroke(.white.opacity(0.25), lineWidth: 1))
 		}
-		.buttonStyle(PlayerPressStyle())
+	}
+
+	private var label: String {
+		viewModel.skipLabel(for: segment.type)
 	}
 }
 #endif

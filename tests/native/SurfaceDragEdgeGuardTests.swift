@@ -66,20 +66,6 @@ enum SurfaceDragEdgeGuardTests {
             surfaceDragStartsAtScreenEdge(startY: 40, surfaceHeight: 80),
             "a surface shorter than both strips ignores every drag"
         )
-
-        // One swipe from the left edge scrubbed a film to its end and marked it watched.
-        let width: CGFloat = 812
-        func skips(from startX: CGFloat, by travel: CGFloat) -> Bool? {
-            surfaceSwipeSkipsForward(startX: startX, surfaceWidth: width, travel: travel)
-        }
-        expect(skips(from: 0, by: 700) == nil, "a swipe from the left edge does nothing")
-        expect(skips(from: width - 1, by: -700) == nil, "nor does one from the right edge")
-        expect(skips(from: 400, by: 300) == true, "a swipe to the right skips forward")
-        expect(skips(from: 400, by: -300) == false, "a swipe to the left skips back")
-        expect(
-            skips(from: 400, by: surfaceSwipeMinTravel - 1) == nil,
-            "a short drag does nothing"
-        )
         print("SurfaceDragEdgeGuard tests passed")
     }
 }

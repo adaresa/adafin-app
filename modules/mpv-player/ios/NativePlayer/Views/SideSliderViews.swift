@@ -1,10 +1,9 @@
 #if os(iOS)
 import SwiftUI
 
-/// A level at the side of the video: drag anywhere on it to set the value.
+/// Drag anywhere on the pill to set the value.
 struct VerticalSliderPill: View {
 	let systemImage: String
-	let label: String
 	/// 0–1.
 	let value: Double
 	let onChanged: (Double) -> Void
@@ -21,15 +20,15 @@ struct VerticalSliderPill: View {
 				let height = geometry.size.height
 				ZStack(alignment: .bottom) {
 					Capsule()
-						.fill(.white.opacity(0.28))
+						.fill(.white.opacity(0.3))
 					Capsule()
-						.fill(PlayerTheme.text)
+						.fill(.white)
 						.frame(height: max(Self.trackWidth, height * value))
 				}
 				.frame(width: Self.trackWidth)
 				.frame(maxWidth: .infinity)
 			}
-			.frame(width: 44, height: Self.trackHeight)
+			.frame(width: 34, height: Self.trackHeight)
 			.contentShape(Rectangle())
 			.gesture(
 				DragGesture(minimumDistance: 0)
@@ -49,16 +48,7 @@ struct VerticalSliderPill: View {
 
 			Image(systemName: systemImage)
 				.font(.system(size: 14, weight: .semibold))
-				.foregroundStyle(PlayerTheme.text)
-		}
-		.padding(.vertical, 14)
-		.frame(width: 44)
-		.background(PlayerTheme.pill, in: Capsule())
-		.accessibilityElement(children: .ignore)
-		.accessibilityLabel(label)
-		.accessibilityValue("\(Int((value * 100).rounded())) %")
-		.accessibilityAdjustableAction { direction in
-			onChanged(min(max(value + (direction == .increment ? 0.1 : -0.1), 0), 1))
+				.foregroundStyle(.white)
 		}
 	}
 }
@@ -70,7 +60,6 @@ struct VolumeSliderView: View {
 	var body: some View {
 		VerticalSliderPill(
 			systemImage: volumeSymbol,
-			label: viewModel.str("volume", "Volume"),
 			value: controller.volume,
 			onChanged: { newValue in
 				controller.setVolume(newValue)
@@ -100,7 +89,6 @@ struct BrightnessSliderView: View {
 	var body: some View {
 		VerticalSliderPill(
 			systemImage: controller.brightness < 0.4 ? "sun.min.fill" : "sun.max.fill",
-			label: viewModel.str("brightness", "Brightness"),
 			value: controller.brightness,
 			onChanged: { controller.setBrightness($0) },
 			onEditingChanged: { editing in
