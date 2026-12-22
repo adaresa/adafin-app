@@ -7,6 +7,11 @@ import { router } from "@/test-utils/expoRouter";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { CurrentSeries } from "./CurrentSeries";
 
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+  useReducedMotion: () => false,
+  __esModule: true,
+}));
 // The session is the real atoms, seeded: the card's image is built from the
 // api's base path.
 jest.mock("@/providers/JellyfinProvider", () =>
