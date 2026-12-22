@@ -158,12 +158,12 @@ export const GestureOverlay = ({
       if (active) knownVolumeRef.current ??= level;
     });
     const subscription = addSystemVolumeListener((event) => {
-      // A drag's own report, late: it would pull the bar back.
-      if (isVolumeDragRef.current) return;
-      // Android also reports the level it already had as playback starts.
+      // Android also reports the level it already had as playback starts. Kept
+      // through a drag too: a key may bring back the level from before it.
       const changed = event.volume !== knownVolumeRef.current;
       knownVolumeRef.current = event.volume;
-      if (!changed) return;
+      // A drag's own report, late: it would pull the bar back.
+      if (isVolumeDragRef.current || !changed) return;
       volume.value = event.volume;
       setMuted(event.volume <= 0);
       showVolume();
