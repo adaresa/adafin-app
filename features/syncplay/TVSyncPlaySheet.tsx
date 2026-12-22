@@ -17,6 +17,7 @@ import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
+import { syncPlayQueueTitle } from "./queueDisplay";
 import { syncPlayGroupIsPlaying, useSyncPlayPanel } from "./useSyncPlayPanel";
 import { useSyncPlayQueueItems } from "./useSyncPlayQueueItems";
 
@@ -265,7 +266,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
             {t("syncplay.now_playing")}
             {"  "}
             <Text style={{ fontSize: typography.callout, color: "#fff" }}>
-              {currentItem?.Name || t("syncplay.unavailable_video")}
+              {syncPlayQueueTitle(t, currentItem)}
             </Text>
           </Text>
         )}

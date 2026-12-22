@@ -1,30 +1,34 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useCallback, useEffect, useState } from "react";
+import type { SyncPlayQueueItems } from "@/features/syncplay/queueDisplay";
 import { syncPlayLookupKey } from "@/features/syncplay/queueItems";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
 /** The queue's videos by media id: the queue carries only ids, titles and posters come from the library. */
 export function useSyncPlayQueueItems() {
   const { playlist, connected, resolveVideos } = useSyncPlay();
-  const [items, setItems] = useState<Record<string, BaseItemDto>>({});
+  const [items, setItems] = useState<SyncPlayQueueItems>({});
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ids = syncPlayLookupKey(playlist);
 
   useEffect(() => {
     let active = true;
-    if (!ids) setItems({});
     setFailed(false);
     if (ids && connected) {
-      void resolveVideos(ids.split(","))
+      const wanted = ids.split(",");
+      const missing = Object.fromEntries(wanted.map((id) => [id, null]));
+      void resolveVideos(wanted)
         .then((resolved) => {
           if (active)
-            setItems(
-              Object.fromEntries(resolved.map((item) => [item.Id, item])),
-            );
+            setItems({
+              ...missing,
+              ...Object.fromEntries(resolved.map((item) => [item.Id, item])),
+            });
         })
         .catch(() => {
-          if (active) setFailed(true);
+          if (!active) return;
+          setFailed(true);
+          setItems((known) => ({ ...missing, ...known }));
         });
     }
     return () => {

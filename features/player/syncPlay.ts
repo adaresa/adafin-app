@@ -6,9 +6,10 @@ import type {
 } from "@/modules/mpv-player";
 import type { useSyncPlay } from "@/providers/SyncPlayProvider";
 
+/** By media id: absent while being looked up, without a title when the library has none. */
 export type SyncPlayQueueDisplay = Record<
   string,
-  { title: string; subtitle?: string; imageUrl?: string }
+  { title?: string; subtitle?: string; imageUrl?: string }
 >;
 
 const labels = [
@@ -54,7 +55,9 @@ export function buildNativeSyncPlayState(
     playlist: sync.playlist.map((item) => ({
       itemId: item.ItemId,
       playlistItemId: item.PlaylistItemId,
-      title: display[item.ItemId]?.title || t("syncplay.unavailable_video"),
+      title: display[item.ItemId]
+        ? display[item.ItemId].title || t("syncplay.unavailable_video")
+        : t("common.loading"),
       subtitle: display[item.ItemId]?.subtitle || undefined,
       imageUrl: display[item.ItemId]?.imageUrl || undefined,
     })),
