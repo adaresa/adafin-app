@@ -1,0 +1,27 @@
+--------- beginning of main
+12-22 12:43:55.325  7415  7449 I ReactNativeJS: Running "main"
+12-22 12:43:56.531  7415  7449 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:44:48.006  7746  7781 I ReactNativeJS: Running "main"
+12-22 12:44:49.299  7746  7781 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:45:39.087  8059  8092 I ReactNativeJS: Running "main"
+12-22 12:45:40.847  8059  8092 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:46:29.427  8379  8421 I ReactNativeJS: Running "main"
+12-22 12:46:31.151  8379  8421 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:47:23.005  8696  8731 I ReactNativeJS: Running "main"
+12-22 12:47:23.948  8696  8731 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:47:32.421  8696  8731 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 503, prevDt: 7842, contentLength: 2468.571533203125 }
+12-22 12:48:27.960  9025  9059 I ReactNativeJS: Running "main"
+12-22 12:48:28.803  9025  9059 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:48:42.826  9025  9059 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5974, prevDt: 7947, contentLength: 2468.571533203125 }
+12-22 12:49:02.211  9025  9059 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6253, prevDt: 727, contentLength: 2057.142822265625 }
+12-22 12:49:16.454  9324  9359 I ReactNativeJS: Running "main"
+12-22 12:49:18.212  9324  9359 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:49:25.610  9324  9359 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 555, prevDt: 7528, contentLength: 2468.571533203125 }
+12-22 12:50:05.001  9629  9659 I ReactNativeJS: Running "main"
+12-22 12:50:07.024  9629  9659 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:50:20.160  9629  9659 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5861, prevDt: 7899, contentLength: 2468.571533203125 }
+12-22 12:51:39.996 10004 10039 I ReactNativeJS: Running "main"
+12-22 12:51:41.635 10004 10039 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:51:53.961 10004 10039 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
+12-22 12:51:53.961 10004 10039 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
+12-22 12:51:54.531 10004 10039 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
