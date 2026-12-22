@@ -129,8 +129,8 @@ describe("the Downloads page", () => {
     await render(<DownloadsScreen />);
 
     expect(screen.queryByText(EMPTY)).toBeNull();
-    expect(screen.queryByText(READY)).toBeNull();
-    expect(screen.getByText(MUSIC)).toBeTruthy();
+    expect(screen.getByText(READY)).toBeTruthy();
+    expect(screen.queryByText(MUSIC)).toBeNull();
     await fireEvent.press(screen.getByText("Northern Lights"));
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ params: { titleId: "lights" } }),
@@ -147,10 +147,15 @@ describe("the Downloads page", () => {
       );
     await render(<DownloadsScreen />);
 
-    // One Edit for both sections.
+    // One Edit, over both the films and the music.
+    expect(screen.getByText(MUSIC)).toBeTruthy();
     await fireEvent.press(screen.getByText("adafin.hub.edit"));
+    const remover = () =>
+      screen.getByRole("button", { name: /adafin.hub.remove_selected/ });
+    expect(remover()).toBeDisabled();
     await fireEvent.press(screen.getByText("Northern Lights"));
     await fireEvent.press(screen.getAllByText("Film")[0]);
+    expect(remover()).toBeEnabled();
     expect(mockPush).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByText(/adafin.hub.remove_selected/));
 

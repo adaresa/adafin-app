@@ -88,6 +88,7 @@ export function DownloadedAlbumScreen() {
               index={row.number}
               queue={tracks}
               showArtwork={false}
+              showDownloaded={false}
               // The album's own artist stands above; only a guest is news.
               detail={by === album.artist ? null : by}
               onOptionsPress={onTrackOptionsPress}

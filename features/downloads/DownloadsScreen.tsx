@@ -11,6 +11,11 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { MUSIC_GRID_MIN_CELL } from "@/constants/Music";
+import {
+  MINI_PLAYER_GAP,
+  MINI_PLAYER_TAB_BAR_TOP,
+  MUSIC_GRID_MIN_CELL,
+} from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -24,7 +29,7 @@ import { HeaderDisc } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
-import { layout } from "@/design/space";
+import { layout, radii, sizes } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
 import {
@@ -310,11 +315,41 @@ function QueueRowView({
 
 function SelectMark({ selected }: { selected: boolean }) {
   return (
+    <View pointerEvents='none' style={styles.selectRing}>
+      <View style={[styles.selectMark, selected && styles.selectMarkOn]}>
+        {selected ? <TideIcon name='check' size={12} color={tide.bg} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Stays over the tab bar, and over the mini player while something plays, for as long as Edit is on. */
+function RemoveBar({
+  count,
+  onRemove,
+}: {
+  count: number;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  return (
     <View
-      pointerEvents='none'
-      style={[styles.selectMark, selected && styles.selectMarkOn]}
+      pointerEvents='box-none'
+      style={[
+        styles.removeBar,
+        { bottom: insets.bottom + MINI_PLAYER_TAB_BAR_TOP + MINI_PLAYER_GAP },
+      ]}
     >
-      {selected ? <TideIcon name='check' size={12} color={tide.bg} /> : null}
+      <View style={styles.removeButton}>
+        <Button
+          label={t("adafin.hub.remove_selected", { count })}
+          variant='quiet'
+          onPress={onRemove}
+          disabled={count === 0}
+        />
+      </View>
+      <MiniPlayerSpace />
     </View>
   );
 }
@@ -518,11 +553,6 @@ export function DownloadsScreen() {
     );
   };
 
-  const editAction = {
-    actionLabel: editing ? t("adafin.hub.done") : t("adafin.hub.edit"),
-    actionIcon: null,
-    onSeeAll: toggleEdit,
-  };
   const selectedLabel = (title: StoredTitle) =>
     selected.has(title.key)
       ? t("adafin.hub.selected")
@@ -609,43 +639,52 @@ export function DownloadsScreen() {
             </>
           ) : null}
 
+          {cards.length > 0 ? (
+            // Over everything on the phone, so its Edit is the whole page's.
+            <SectionHeader
+              title={t("adafin.hub.ready_offline")}
+              actionLabel={
+                editing ? t("adafin.hub.done") : t("adafin.hub.edit")
+              }
+              actionIcon={null}
+              onSeeAll={toggleEdit}
+            />
+          ) : null}
           {posters.length > 0 ? (
-            <>
-              <SectionHeader
-                title={t("adafin.hub.ready_offline")}
-                {...editAction}
-              />
-              <View style={[styles.grid, { gap: grid.gap }]}>
-                {posters.map(({ title, card }) => (
-                  <View key={card.id} style={{ width: grid.cellWidth }}>
-                    <PosterCard
-                      card={
-                        editing
-                          ? {
-                              ...card,
-                              accessibilityLabel: `${card.accessibilityLabel}, ${selectedLabel(title)}`,
-                            }
-                          : card
-                      }
-                      width={grid.cellWidth}
-                      {...pressTitle(title)}
-                    />
-                    {editing ? (
-                      <SelectMark selected={selected.has(title.key)} />
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-            </>
+            <View style={[styles.grid, { gap: grid.gap }]}>
+              {posters.map(({ title, card }) => (
+                <View key={card.id} style={{ width: grid.cellWidth }}>
+                  <PosterCard
+                    card={
+                      editing
+                        ? {
+                            ...card,
+                            accessibilityLabel: `${card.accessibilityLabel}, ${selectedLabel(title)}`,
+                          }
+                        : card
+                    }
+                    width={grid.cellWidth}
+                    {...pressTitle(title)}
+                  />
+                  {editing ? (
+                    <SelectMark selected={selected.has(title.key)} />
+                  ) : null}
+                </View>
+              ))}
+            </View>
           ) : null}
 
           {albums.length > 0 ? (
             <>
-              <SectionHeader
-                title={t("music.title")}
-                // One Edit for the page, on its first section.
-                {...(posters.length > 0 ? {} : editAction)}
-              />
+              {posters.length > 0 ? (
+                <TideText
+                  variant='barTitle'
+                  accessibilityRole='header'
+                  style={styles.groupTitle}
+                >
+                  {t("music.title")}
+                </TideText>
+              ) : null}
               <View
                 style={[
                   styles.grid,
@@ -676,21 +715,13 @@ export function DownloadsScreen() {
               </View>
             </>
           ) : null}
-          {editing ? (
-            <View style={styles.editBar}>
-              <Button
-                label={t("adafin.hub.remove_selected", {
-                  count: selected.size,
-                })}
-                variant='secondary'
-                onPress={removeSelected}
-                disabled={selected.size === 0}
-              />
-            </View>
-          ) : null}
+          {editing ? <View style={styles.editSpace} /> : null}
           <MiniPlayerSpace />
         </Animated.ScrollView>
         <StatusBackdrop scrollY={scrollY} />
+        {editing ? (
+          <RemoveBar count={selected.size} onRemove={removeSelected} />
+        ) : null}
       </GlassScene>
     </OfflineModeProvider>
   );
@@ -706,16 +737,26 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     paddingHorizontal: layout.screenMargin,
   },
-  selectMark: {
+  groupTitle: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: layout.sectionGapAbove,
+    paddingBottom: layout.sectionGapBelow,
+  },
+  // Dark around the light ring, so an empty mark shows on a pale cover too.
+  selectRing: {
     position: "absolute",
-    top: 7,
-    left: 7,
+    top: 5,
+    left: 5,
+    padding: 2,
+    borderRadius: 13,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  selectMark: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
     borderColor: tide.text,
-    backgroundColor: "rgba(0,0,0,0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -723,8 +764,13 @@ const styles = StyleSheet.create({
     backgroundColor: tide.accentText,
     borderColor: tide.accentText,
   },
-  editBar: {
+  removeBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
     paddingHorizontal: layout.screenMargin,
-    paddingTop: 20,
   },
+  // The page's colour under the button, which is see-through while disabled.
+  removeButton: { borderRadius: radii.capsule, backgroundColor: tide.bg },
+  editSpace: { height: sizes.buttonHeight + 20 },
 });

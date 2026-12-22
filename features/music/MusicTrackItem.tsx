@@ -38,6 +38,8 @@ export interface MusicTrackItemProps {
   showArtwork?: boolean;
   /** Under the title; the track's artists by default, null for nothing. */
   detail?: string | null;
+  /** Off where every song is on the phone, and the mark says nothing. */
+  showDownloaded?: boolean;
   onOptionsPress?: (track: BaseItemDto) => void;
 }
 
@@ -62,6 +64,7 @@ const TrackRow = memo(function TrackRow({
   queue,
   showArtwork = true,
   detail,
+  showDownloaded = true,
   onOptionsPress,
   playTrack,
   isCurrent,
@@ -71,6 +74,7 @@ const TrackRow = memo(function TrackRow({
   storage,
 }: MusicTrackItemProps & RowState & { storage: TrackStorage }) {
   const { t } = useTranslation();
+  const downloaded = showDownloaded && storage === "downloaded";
   const api = useAtomValue(apiAtom);
   const { fontScale } = useWindowDimensions();
   const haptic = useTideHaptic("select");
@@ -113,9 +117,7 @@ const TrackRow = memo(function TrackRow({
           track.Name,
           subtitle,
           length,
-          storage === "downloaded"
-            ? t("music.track_options.downloaded")
-            : undefined,
+          downloaded ? t("music.track_options.downloaded") : undefined,
         ]
           .filter(Boolean)
           .join(", ")}
@@ -175,7 +177,7 @@ const TrackRow = memo(function TrackRow({
 
         {storage === "downloading" ? (
           <ActivityIndicator size='small' color={tide.text2} />
-        ) : storage === "downloaded" ? (
+        ) : downloaded ? (
           <TideIcon name='downloaded' size={15} color={tide.text3} />
         ) : null}
         {length ? (
