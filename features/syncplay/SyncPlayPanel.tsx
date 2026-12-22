@@ -1,13 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
 import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideText } from "@/design/components/TideText";
 import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { SyncPlayOptions, SyncPlayPlayback } from "./SyncPlayControls";
 import { SyncPlayQueue } from "./SyncPlayQueue";
-import { SyncPlaySheetGroup, SyncPlaySheetRow } from "./SyncPlaySheetRow";
 import { syncPlayGroupIsPlaying, useSyncPlayPanel } from "./useSyncPlayPanel";
 import { useSyncPlayQueueItems } from "./useSyncPlayQueueItems";
 
@@ -17,9 +18,6 @@ interface Props {
   /** A queue entry is being dragged: whatever scrolls the panel should not. */
   onQueueDragChange?: (dragging: boolean) => void;
 }
-
-const PLAYING = tide.accentText;
-const SECONDARY = "#9899A1";
 
 /** SyncPlay outside the player, on phones and tablets: groups to join or start, or the current one. TV: TVSyncPlaySheet. */
 export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
@@ -40,213 +38,163 @@ export function SyncPlayPanel({ seed, onClose, onQueueDragChange }: Props) {
       .then(() => syncPlayGroupIsPlaying(entry) && onClose?.())
       .catch(() => {});
 
+  const blocked = !available || busy;
+
+  const heading = (title: string, line: string, testID?: string) => (
+    <View style={styles.heading}>
+      <View style={styles.titleRow}>
+        <TideText
+          testID={testID}
+          variant='sectionTitle'
+          accessibilityRole='header'
+          numberOfLines={2}
+          style={styles.title}
+        >
+          {title}
+        </TideText>
+        {busy && (
+          <ActivityIndicator testID='syncplay-loading' color={tide.text2} />
+        )}
+      </View>
+      <TideText variant='bodySmall' color='text2'>
+        {line}
+      </TideText>
+    </View>
+  );
+
   const notices = (
     <>
       {!available && (
-        <Text testID='syncplay-unavailable' className='text-amber-200'>
+        <TideText
+          testID='syncplay-unavailable'
+          variant='bodySmall'
+          color='text2'
+        >
           {sync.supported
             ? t("syncplay.disconnected")
             : t("syncplay.unavailable")}
-        </Text>
+        </TideText>
       )}
       {error && (
-        <SyncPlaySheetGroup>
-          <View testID='syncplay-error' className='px-4 py-3'>
-            <Text className='text-red-400 font-semibold'>
-              {t("syncplay.error")}
-            </Text>
-            <Text className='text-[#9899A1] mt-0.5'>{error}</Text>
-          </View>
-          <SyncPlaySheetRow
+        <View testID='syncplay-error' style={styles.error}>
+          <TideText variant='bodySmall' color='danger'>
+            {error}
+          </TideText>
+          <Button
             testID='syncplay-retry'
-            icon='refresh'
-            title={t("syncplay.retry")}
-            disabled={!available || busy}
+            variant='secondary'
+            label={t("syncplay.retry")}
+            disabled={blocked}
             onPress={panel.retry}
           />
-        </SyncPlaySheetGroup>
+        </View>
       )}
     </>
   );
 
-  const groupList = (
-    <View>
-      <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
-        {t("syncplay.groups_on_server")}
-      </Text>
-      {others.length === 0 && (
-        <Text testID='syncplay-empty' className='ml-4 text-[#9899A1]'>
-          {t("syncplay.no_groups")}
-        </Text>
-      )}
-      {others.map((entry) => (
-        <View
-          key={entry.GroupId}
-          className='flex-row items-center py-2.5'
-          style={{ gap: 12 }}
-        >
-          <View className='w-12 h-12 rounded bg-neutral-800 items-center justify-center'>
-            <Ionicons name='people' size={22} color={SECONDARY} />
-          </View>
-          <View className='flex-1'>
-            <Text numberOfLines={1} className='text-white text-base'>
-              {entry.GroupName}
-            </Text>
-            <Text
-              numberOfLines={1}
-              className='text-sm'
-              style={{
-                color: entry.State === "Playing" ? PLAYING : SECONDARY,
-              }}
-            >
-              {memberLine(entry, entry.State)}
-            </Text>
-          </View>
-          <TouchableOpacity
-            testID={`syncplay-join-${entry.GroupId}`}
-            accessibilityRole='button'
-            disabled={!available || busy}
-            onPress={() => join(entry)}
-            className='h-11 px-5 rounded-full border-2 border-purple-600 items-center justify-center'
-            style={{ opacity: !available || busy ? 0.5 : 1 }}
-          >
-            <Text className='text-white font-bold'>{t("syncplay.join")}</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-    </View>
-  );
-
   if (group && panel.showingGroup)
     return (
-      <View testID='syncplay-panel' style={{ gap: 14 }}>
-        <View className='flex-row items-center' style={{ gap: 12 }}>
-          <View className='w-12 h-12 rounded-[10px] bg-neutral-800 items-center justify-center'>
-            <Ionicons name='people' size={24} color={PLAYING} />
-          </View>
-          <View className='flex-1'>
-            <Text
-              testID='syncplay-current-group'
-              numberOfLines={1}
-              className='text-white font-semibold text-lg'
-            >
-              {group.GroupName}
-            </Text>
-            <Text
-              numberOfLines={1}
-              className='text-sm'
-              style={{ color: groupState === "Playing" ? PLAYING : SECONDARY }}
-            >
-              {memberLine(group, groupState)}
-            </Text>
-          </View>
-          {busy && <ActivityIndicator testID='syncplay-loading' />}
-        </View>
-
+      <View testID='syncplay-panel' style={styles.panel}>
+        {heading(
+          group.GroupName,
+          memberLine(group, groupState),
+          "syncplay-current-group",
+        )}
         {notices}
-
         <SyncPlayPlayback items={items} onClose={onClose} />
         {titlesFailed && (
-          <SyncPlaySheetGroup>
-            <SyncPlaySheetRow
-              testID='syncplay-queue-titles-retry'
-              icon='refresh'
-              title={t("syncplay.retry")}
-              onPress={retryTitles}
-            />
-          </SyncPlaySheetGroup>
+          <Button
+            testID='syncplay-queue-titles-retry'
+            variant='secondary'
+            label={t("syncplay.retry")}
+            onPress={retryTitles}
+          />
         )}
         <SyncPlayQueue items={items} onDragActiveChange={onQueueDragChange} />
         <SyncPlayOptions />
-
-        <SyncPlaySheetGroup>
-          <SyncPlaySheetRow
+        <ListGroup>
+          <ListItem
             testID='syncplay-controls-stop'
             icon='stop'
             title={t("syncplay.stop_for_everyone")}
             disabled={!connected || busy || idle}
             onPress={() => void sync.requestStop().catch(() => {})}
           />
-          <SyncPlaySheetRow
+          <ListItem
             testID='syncplay-switch'
-            icon='swap-horizontal'
+            icon='switchAccount'
             title={t("syncplay.switch_group")}
-            disabled={!available || busy}
+            disabled={blocked}
             onPress={panel.startSwitching}
           />
-          <SyncPlaySheetRow
+          <ListItem
             testID='syncplay-leave'
-            icon='log-out-outline'
+            icon='signOut'
             title={t("syncplay.leave")}
-            color='#f87171'
+            textColor='red'
             disabled={!connected || busy}
             onPress={() => void sync.leaveGroup().catch(() => {})}
           />
-        </SyncPlaySheetGroup>
+        </ListGroup>
       </View>
     );
 
   return (
-    <View testID='syncplay-panel' style={{ gap: 14 }}>
-      <View>
-        <View className='flex-row items-center' style={{ gap: 10 }}>
-          <Text className='text-2xl font-bold flex-1'>
-            {t("syncplay.title")}
-          </Text>
-          {busy && <ActivityIndicator testID='syncplay-loading' />}
-        </View>
-        <Text className='text-[#9899A1] mt-0.5'>
-          {t("syncplay.description")}
-        </Text>
-      </View>
-
+    <View testID='syncplay-panel' style={styles.panel}>
+      {heading(
+        t("adafin.detail.menu.watch_together"),
+        panel.seedLine ?? t("syncplay.how_to_play"),
+      )}
       {notices}
-
       {group ? (
-        <TouchableOpacity
+        <Button
           testID='syncplay-back'
-          accessibilityRole='button'
+          variant='quiet'
+          label={t("syncplay.back_to_group", { name: group.GroupName })}
           onPress={panel.stopSwitching}
-          className='flex-row items-center py-2.5'
-          style={{ gap: 12 }}
-        >
-          <View className='w-12 h-12 rounded bg-neutral-800 items-center justify-center'>
-            <Ionicons name='chevron-back' size={22} color='white' />
-          </View>
-          <Text className='text-white font-semibold text-base flex-1'>
-            {t("syncplay.back_to_group", { name: group.GroupName })}
-          </Text>
-        </TouchableOpacity>
+        />
       ) : (
         canCreate && (
-          <TouchableOpacity
+          <Button
             testID='syncplay-create'
-            accessibilityRole='button'
-            disabled={!available || busy}
+            label={t("syncplay.new_group")}
+            disabled={blocked}
             onPress={panel.create}
-            className='flex-row items-center py-2.5'
-            style={{ gap: 12, opacity: !available || busy ? 0.5 : 1 }}
-          >
-            <View className='w-12 h-12 rounded bg-purple-600 items-center justify-center'>
-              <Ionicons name='add' size={26} color={tide.onAccent} />
-            </View>
-            <View className='flex-1'>
-              <Text className='text-white font-semibold text-base'>
-                {t("syncplay.new_group")}
-              </Text>
-              <Text
-                testID='syncplay-how'
-                numberOfLines={2}
-                className='text-[#9899A1] text-sm'
-              >
-                {panel.seedLine ?? t("syncplay.how_to_play")}
-              </Text>
-            </View>
-          </TouchableOpacity>
+          />
         )
       )}
-
-      {groupList}
+      {others.length === 0 ? (
+        <TideText testID='syncplay-empty' variant='bodySmall' color='text2'>
+          {t("syncplay.no_groups")}
+        </TideText>
+      ) : (
+        <ListGroup title={t("syncplay.groups_on_server")}>
+          {others.map((entry) => (
+            <ListItem
+              key={entry.GroupId}
+              title={entry.GroupName}
+              subtitle={memberLine(entry, entry.State)}
+            >
+              <Button
+                testID={`syncplay-join-${entry.GroupId}`}
+                variant='secondary'
+                label={t("syncplay.join")}
+                accessibilityLabel={`${t("syncplay.join")} ${entry.GroupName}`}
+                disabled={blocked}
+                onPress={() => join(entry)}
+              />
+            </ListItem>
+          ))}
+        </ListGroup>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  panel: { gap: 20 },
+  heading: { gap: 4 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { flex: 1 },
+  error: { gap: 12 },
+});

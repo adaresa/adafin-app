@@ -1,12 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
-import { Button } from "@/components/Button";
+import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
+import { ListGroup } from "@/components/list/ListGroup";
+import { ListItem } from "@/components/list/ListItem";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, radii, sizes } from "@/design/space";
 import {
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
@@ -14,7 +19,6 @@ import {
 import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { SyncPlaySheetGroup, SyncPlaySheetRow } from "./SyncPlaySheetRow";
 
 interface Props {
   items: Record<string, BaseItemDto>;
@@ -45,74 +49,73 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
     return playlist.length > 0 ? (
       <Button
         testID='syncplay-controls-play-pause'
-        color='purple'
+        icon='play'
+        label={t("syncplay.play_for_everyone")}
         disabled={disabled}
         onPress={() => void sync.requestUnpause().catch(() => {})}
-      >
-        {t("syncplay.play_for_everyone")}
-      </Button>
+      />
     ) : (
-      <Text testID='syncplay-how' className='text-[#9899A1]'>
+      <TideText testID='syncplay-how' variant='bodySmall' color='text2'>
         {t("syncplay.how_to_play")}
-      </Text>
+      </TideText>
     );
 
   const transport = (
     testID: string,
-    icon: keyof typeof Ionicons.glyphMap,
+    icon: TideIconName,
     label: string,
     enabled: boolean,
     onPress: () => Promise<void>,
   ) => (
-    <TouchableOpacity
+    <PressableScale
       testID={testID}
       accessibilityRole='button'
       accessibilityLabel={label}
       disabled={!enabled}
       onPress={() => void onPress().catch(() => {})}
-      className='w-11 h-11 items-center justify-center'
-      style={{ opacity: enabled ? 1 : 0.35 }}
+      accessibilityState={{ disabled: !enabled }}
+      style={[styles.transport, !enabled && styles.off]}
     >
-      <Ionicons name={icon} size={24} color='white' />
-    </TouchableOpacity>
+      <TideIcon name={icon} size={24} color={tide.text} />
+    </PressableScale>
   );
 
   return (
-    <View className='rounded-xl bg-neutral-800 p-3' style={{ gap: 12 }}>
-      <View className='flex-row items-center'>
-        <View className='w-11 h-[66px] rounded overflow-hidden bg-neutral-700 mr-3 items-center justify-center'>
+    <View style={styles.card}>
+      <View style={styles.now}>
+        <View style={styles.poster}>
           {poster ? (
             <Image
               source={{ uri: poster }}
-              style={{ width: "100%", height: "100%" }}
+              style={StyleSheet.absoluteFill}
               contentFit='cover'
               cachePolicy='memory-disk'
             />
           ) : (
-            <Ionicons name='film' size={18} color='#9899A1' />
+            <TideIcon name='movie' size={18} color={tide.text2} />
           )}
         </View>
-        <View className='flex-1'>
-          <Text className='text-[#9899A1] text-sm'>
+        <View style={styles.names}>
+          <TideText variant='secondary' color='text2'>
             {t("syncplay.now_playing")}
-          </Text>
-          <Text numberOfLines={1} className='text-white font-semibold text-lg'>
+          </TideText>
+          <TideText variant='rowTitle' numberOfLines={2}>
             {item?.Name || t("syncplay.unavailable_video")}
-          </Text>
+          </TideText>
           {!!item && !!syncPlayQueueSubtitle(item) && (
-            <Text numberOfLines={1} className='text-[#9899A1] text-sm'>
+            <TideText variant='secondary' color='text2' numberOfLines={1}>
               {syncPlayQueueSubtitle(item)}
-            </Text>
+            </TideText>
           )}
         </View>
       </View>
-      <View className='flex-row items-center' style={{ gap: 6 }}>
+      <View style={styles.controls}>
         {/* Only while the player is closed: with it open it covers this. */}
         {!watching && (
           <Button
             testID='syncplay-watch'
-            color='purple'
-            className='flex-1'
+            label={t("syncplay.watch")}
+            style={styles.watch}
             disabled={disabled}
             onPress={() =>
               void sync
@@ -120,14 +123,12 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
                 .then(onClose)
                 .catch(() => {})
             }
-          >
-            {t("syncplay.watch")}
-          </Button>
+          />
         )}
-        {watching && <View className='flex-1' />}
+        {watching && <View style={styles.watch} />}
         {transport(
           "syncplay-controls-previous",
-          "play-skip-back",
+          "previousItem",
           t("live_tv.previous"),
           !disabled && sync.hasPrevious,
           sync.requestPrevious,
@@ -141,7 +142,7 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
         )}
         {transport(
           "syncplay-controls-next",
-          "play-skip-forward",
+          "nextItem",
           t("live_tv.next"),
           !disabled && sync.hasNext,
           sync.requestNext,
@@ -162,27 +163,26 @@ export function SyncPlayOptions() {
 
   const toggle = (
     testID: string,
-    icon: keyof typeof Ionicons.glyphMap,
     title: string,
     value: boolean,
     onChange: (next: boolean) => Promise<void>,
   ) => (
-    <SyncPlaySheetRow icon={icon} title={title} disabled={disabled}>
+    <ListItem title={title} disabled={disabled}>
       <SettingSwitch
         testID={testID}
+        accessibilityLabel={title}
         value={value}
         disabled={disabled}
         onValueChange={(next) => void onChange(next).catch(() => {})}
       />
-    </SyncPlaySheetRow>
+    </ListItem>
   );
 
   return (
-    <SyncPlaySheetGroup>
+    <ListGroup>
       {/* A press steps the mode: a menu would be a second sheet on Android. */}
-      <SyncPlaySheetRow
+      <ListItem
         testID='syncplay-repeat'
-        icon='repeat'
         title={t("syncplay.repeat")}
         value={t(`syncplay.repeat_modes.${repeatMode}`)}
         disabled={disabled}
@@ -192,20 +192,46 @@ export function SyncPlayOptions() {
             .catch(() => {})
         }
       />
-      {toggle(
-        "syncplay-shuffle",
-        "shuffle",
-        t("syncplay.shuffle"),
-        shuffled,
-        (on) => sync.setShuffleMode(on ? "Shuffle" : "Sorted"),
+      {toggle("syncplay-shuffle", t("syncplay.shuffle"), shuffled, (on) =>
+        sync.setShuffleMode(on ? "Shuffle" : "Sorted"),
       )}
       {toggle(
         "syncplay-ignore-wait",
-        "hourglass-outline",
         t("syncplay.ignore_wait"),
         ignoreWait,
         sync.setIgnoreWait,
       )}
-    </SyncPlaySheetGroup>
+    </ListGroup>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    gap: 14,
+    padding: 14,
+    borderRadius: radii.group,
+    borderWidth: hairline.width,
+    borderColor: hairline.color,
+    backgroundColor: tide.surface,
+  },
+  now: { flexDirection: "row", alignItems: "center", gap: 14 },
+  poster: {
+    width: 44,
+    height: 66,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radii.imageSmall,
+    backgroundColor: tide.surface2,
+  },
+  names: { flex: 1, gap: 2 },
+  controls: { flexDirection: "row", alignItems: "center", gap: 8 },
+  watch: { flex: 1 },
+  transport: {
+    width: sizes.minTarget,
+    height: sizes.minTarget,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  off: { opacity: 0.35 },
+});
