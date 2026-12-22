@@ -435,6 +435,35 @@ def adb_homeflicks():
         snap(f"tap-{turn}-after")
 
 
+def adb_homefingers():
+    """One finger at a time on Home's big picture, each from a fresh start that has had time to load."""
+    def ready(scale):
+        adb("shell", "settings", "put", "global", "transition_animation_scale", scale)
+        fresh_home()
+        time.sleep(8)
+
+    # Reduce Motion keeps the slides still, so only the finger can turn one. A slow
+    # emulator draws few frames: the shorter the swipe, the less of it the app sees.
+    for ms in (150, 300, 600, 1000):
+        for turn in range(1, 7):
+            ready("0")
+            finger(760, 670, 280, 670, ms)
+            time.sleep(1.5)
+            snap(f"swipe-{ms}-{turn}-soon")
+            time.sleep(2)
+            snap(f"swipe-{ms}-{turn}-later")
+    for name, scale in (("still", "0"), ("turning", "1")):
+        for turn in range(1, 11):
+            ready(scale)
+            snap(f"tap-{name}-{turn}-before")
+            adb("shell", "input", "tap", "540", "670")
+            time.sleep(5)
+            snap(f"tap-{name}-{turn}-after")
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
+    said = adb("shell", "dumpsys", "gfxinfo", APP).decode(errors="ignore")
+    print("\n".join(re.findall(r"(?:Total frames|Janky frames|\d+th percentile).*", said)), flush=True)
+
+
 def film_strip(folder, stop):
     """A picture of the simulator every second or so, until told to stop."""
     while not stop.is_set():
