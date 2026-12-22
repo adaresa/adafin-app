@@ -394,6 +394,33 @@ def adb_headback():
     adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
 
 
+def adb_homeflicks():
+    """Home's big picture after quick swipes, twice: a slide still on its way has moved by the second picture, a stuck one hasn't."""
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
+    for turn in range(1, 13):
+        fresh_home()
+        for _ in range(4):
+            finger(920, 670, 160, 670, 120 if turn > 8 else 300)
+            time.sleep(0.1)
+        time.sleep(2)
+        snap(f"four-{turn}-2s")
+        time.sleep(1.5)
+        snap(f"four-{turn}-4s")
+    # One short flick must turn one slide, not fall back.
+    fresh_home()
+    snap("short-0")
+    for turn in range(1, 17):
+        finger(700, 670, 380, 670, 90)
+        time.sleep(3)
+        snap(f"short-{turn}")
+    for turn in range(1, 9):
+        fresh_home()
+        snap(f"tap-{turn}-before")
+        adb("shell", "input", "tap", "540", "670")
+        time.sleep(5)
+        snap(f"tap-{turn}-after")
+
+
 def film_strip(folder, stop):
     """A picture of the simulator every second or so, until told to stop."""
     while not stop.is_set():
