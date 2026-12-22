@@ -336,6 +336,22 @@ def area_landscape():
             *tap("Name", index=0), *pause(1), *shot("sort"), "- back", "- setOrientation: PORTRAIT"]
 
 
+def area_holds():
+    """Holding posters, with time for the page to settle first: a busy emulator turns a hold into a tap."""
+    return [*start(), *WATCH, *tap("(?s)Movies, .*"), *pause(15), *point_hold(50, 60), *pause(2), *shot("poster"),
+            *tap("Mark as (played|watched)"), *pause(4), *shot("poster-marked"), *pause(8), *point_hold(50, 60), *pause(2), *shot("poster-again"),
+            *tap("Mark as (unplayed|unwatched|not watched)"), *pause(3),
+            *start(), *pause(8), *hold("(?s).*Beverly Hillbillies.*S2.*", index=0), *pause(2), *shot("continue"),
+            *start(), *READ, *pause(12), *point_hold(66, 78), *pause(2), *shot("read"),
+            *start(), *SEARCH, *pause(2), *search_for("charade"), *pause(8), *point_hold(25, 31), *pause(2), *shot("search"),
+            *tap("Mark as (played|watched)"), *pause(8), *point_hold(25, 31), *pause(2), *shot("search-again"),
+            *tap("Mark as (unplayed|unwatched|not watched)"), *pause(3)]
+
+
+def point_hold(x, y):
+    return [f'- longPressOn:\n    point: "{x}%,{y}%"']
+
+
 def area_toggles():
     """A switch turned on, still on after a restart, and off again."""
     page = [*start(), *link("settings/advanced/player/page"), *pause(2)]
