@@ -32,7 +32,7 @@ const SKELETON_ROWS = 6;
 const CAPTION: Record<RequestKinds, string> = {
   seerr: "adafin.search.requests_caption",
   manhwa: "adafin.search.requests_caption_manhwa",
-  both: "adafin.search.requests_caption_all",
+  both: "adafin.search.requests_caption",
 };
 const EMPTY_MESSAGE: Record<RequestKinds, string> = {
   seerr: "adafin.search.requests_empty_message",

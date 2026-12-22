@@ -10,7 +10,7 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { PRESS_SCALE_SMALL } from "@/design/motion";
-import { aspect, radii, sizes } from "@/design/space";
+import { aspect, sizes } from "@/design/space";
 import { hasPermission, Permission } from "@/features/seerr/permissions";
 import { RequestButton } from "@/features/seerr/RequestButton";
 import {
@@ -32,6 +32,7 @@ import { mediaLabel } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import { CancelRequest } from "./CancelRequest";
 import { RequestSheetHeader } from "./RequestSheetHeader";
+import { RequestStatusCard } from "./RequestStatusCard";
 import {
   cancellableRequests,
   type RequestState,
@@ -42,6 +43,8 @@ import { StatusPill, statusColor } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
 const OVERVIEW_LINES = 4;
+/** Over a show's seasons, which are what the sheet is opened for. */
+const OVERVIEW_LINES_WITH_SEASONS = 2;
 
 export interface RequestTarget {
   mediaType: MediaType;
@@ -200,7 +203,9 @@ export function RequestSheet({
         <TideText
           variant='bodySmall'
           color='textBody'
-          numberOfLines={OVERVIEW_LINES}
+          numberOfLines={
+            showSeasons ? OVERVIEW_LINES_WITH_SEASONS : OVERVIEW_LINES
+          }
           style={styles.overview}
         >
           {overview}
@@ -317,24 +322,14 @@ export function RequestSheet({
             onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
           />
         ) : details.data || justSent ? (
-          <View style={styles.statusCard}>
-            <View
-              style={[
-                styles.dot,
-                {
-                  backgroundColor:
-                    shownState === "none"
-                      ? tide.text3
-                      : statusColor(shownState),
-                },
-              ]}
-            />
-            <TideText variant='bodySmall' style={styles.statusText}>
-              {shownState === "none"
+          <RequestStatusCard
+            color={shownState === "none" ? tide.text3 : statusColor(shownState)}
+            text={
+              shownState === "none"
                 ? t("adafin.search.cannot_request")
-                : t(`adafin.search.status_line.${shownState}`)}
-            </TideText>
-          </View>
+                : t(`adafin.search.status_line.${shownState}`)
+            }
+          />
         ) : null}
 
         {outcome && outcome.kind !== "requested" ? (
@@ -443,14 +438,4 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
   },
   actions: { marginTop: 22, gap: 12 },
-  statusCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: radii.group,
-    backgroundColor: tide.surface,
-  },
-  statusText: { flex: 1 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
 });

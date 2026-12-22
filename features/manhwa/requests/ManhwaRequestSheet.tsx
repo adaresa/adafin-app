@@ -15,8 +15,9 @@ import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect } from "@/design/space";
 import { RequestSheetHeader } from "@/features/search/RequestSheetHeader";
+import { RequestStatusCard } from "@/features/search/RequestStatusCard";
 import { searchManhwaSeriesHref } from "@/features/search/routes";
-import { StatusPill } from "@/features/search/StatusPill";
+import { StatusPill, statusColor } from "@/features/search/StatusPill";
 import useRouter from "@/hooks/useAppRouter";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import type { RequestableTitle } from "./api";
@@ -233,15 +234,22 @@ export function ManhwaRequestSheet({
             })}
           />
         ) : null}
-        <TideText
-          variant='caption'
-          color={problem ? "danger" : "text2"}
-          style={styles.center}
-        >
-          {problem
-            ? t(`adafin.manhwa_requests.problem.${problem}`)
-            : t(`adafin.manhwa_requests.status_line.${state}`)}
-        </TideText>
+        {!problem && (state === "requested" || state === "adding") ? (
+          <RequestStatusCard
+            color={statusColor(PILL_TONE[state])}
+            text={t(`adafin.manhwa_requests.status_line.${state}`)}
+          />
+        ) : (
+          <TideText
+            variant='caption'
+            color={problem ? "danger" : "text2"}
+            style={styles.center}
+          >
+            {problem
+              ? t(`adafin.manhwa_requests.problem.${problem}`)
+              : t(`adafin.manhwa_requests.status_line.${state}`)}
+          </TideText>
+        )}
       </View>
     </SheetScrollView>
   );

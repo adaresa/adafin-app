@@ -412,7 +412,7 @@ const RequestModal = forwardRef<
                 {seasonTitle && !isSeries ? `${title}, ${seasonTitle}` : title}
               </TideText>
             </View>
-            {isSeries && partial && unrequested.length > 0 ? (
+            {isSeries && partial && unrequested.length > 1 ? (
               <PressableScale
                 accessibilityRole='button'
                 disabled={!canToggleAll}
