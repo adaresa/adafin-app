@@ -25,7 +25,11 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin account account13
+            areas: signin home watch detail colour player
+            user: alex # administrator
+            gpu: swangle
+          - part: b
+            areas: signin search requests music downloads
             user: alex # administrator
             gpu: swangle
     env:
