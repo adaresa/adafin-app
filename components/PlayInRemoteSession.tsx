@@ -61,7 +61,7 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
       session.DeviceId !== api?.deviceInfo.id,
   );
 
-  const playOn = async (sessionId: string) => {
+  const playOn = async (sessionId: string, device: string) => {
     if (!api || !item.Id) return;
     hideModal();
     try {
@@ -70,6 +70,7 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
         itemIds: [item.Id],
         playCommand: PlayCommand.PlayNow,
       });
+      toast.success(t("home.sessions.sent_to", { device }));
     } catch (error) {
       console.error("Error playing in remote session:", error);
       toast.error(t("common.something_went_wrong"));
@@ -90,14 +91,17 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
   return (
     <SheetScrollView>
       <MenuTitle>{t("adafin.detail.menu.remote_session")}</MenuTitle>
-      {devices.map((session) => (
-        <MenuRow
-          key={session.Id}
-          label={session.DeviceName || session.Client || ""}
-          details={details(session)}
-          onPress={() => void playOn(session.Id ?? "")}
-        />
-      ))}
+      {devices.map((session) => {
+        const name = session.DeviceName || session.Client || "";
+        return (
+          <MenuRow
+            key={session.Id}
+            label={name}
+            details={details(session)}
+            onPress={() => void playOn(session.Id ?? "", name)}
+          />
+        );
+      })}
       {devices.length > 0 ? null : isLoading ? (
         <View style={styles.loading}>
           <Loader />
