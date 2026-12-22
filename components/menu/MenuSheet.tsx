@@ -275,11 +275,11 @@ export function MenuSheet({
 }
 
 const styles = StyleSheet.create({
-  title: { paddingHorizontal: space.xs, paddingBottom: space.s },
+  title: { paddingHorizontal: space.xs, paddingBottom: space.m },
   submenuHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingBottom: space.s,
+    paddingBottom: space.m,
   },
   back: {
     width: sizes.minTarget,
