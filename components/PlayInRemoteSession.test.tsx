@@ -49,6 +49,7 @@ const open = () =>
   render(<PlayInRemoteSessionSheet item={{ Id: "film", Name: "Charade" }} />);
 
 test("says who uses a device and what it plays, and plays there", async () => {
+  const success = jest.spyOn(toast, "success");
   await open();
   expect(screen.getByText("sam · Jellyfin Web")).toBeTruthy();
   expect(screen.getByText(/Severance: Hide and Seek/)).toBeTruthy();
@@ -59,6 +60,7 @@ test("says who uses a device and what it plays, and plays there", async () => {
     playCommand: "PlayNow",
   });
   expect(mockHide).toHaveBeenCalledTimes(1);
+  expect(success).toHaveBeenCalledWith("home.sessions.sent_to");
 });
 
 test("leaves out this phone and devices that can't be told to play", async () => {
@@ -86,10 +88,12 @@ test("doesn't claim there are no devices while loading or after an error", async
 test("says so when the device doesn't take it", async () => {
   jest.spyOn(console, "error").mockImplementation(() => {});
   const error = jest.spyOn(toast, "error");
+  const success = jest.spyOn(toast, "success").mockClear();
   mockPlay.mockRejectedValue(new Error("gone"));
   await open();
   await act(async () => {
     await fireEvent.press(screen.getByText("Living room"));
   });
   expect(error).toHaveBeenCalledWith("common.something_went_wrong");
+  expect(success).not.toHaveBeenCalled();
 });

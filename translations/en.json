@@ -668,6 +668,7 @@
     "sessions": {
       "title": "Sessions",
       "no_active_sessions": "No active sessions",
+      "sent_to": "Sent to {{device}}",
       "no_other_devices": "No other devices are connected to this server right now.",
       "no_active_sessions_hint": "What others are watching on this server shows here.",
       "now_playing": "Now playing:",
