@@ -9,20 +9,27 @@ interface Props extends ViewProps {
   text?: string | number | null;
   variant?: "gray" | "purple";
   iconLeft?: React.ReactNode;
+  /** Grow with the text size, up to this multiplier. TV never does. */
+  maxFontScale?: number;
 }
 
 export const Badge: React.FC<Props> = ({
   iconLeft,
   text,
   variant = "purple",
+  maxFontScale,
   ...props
 }) => {
   const typography = useScaledTVTypography();
+  const scaling = maxFontScale
+    ? { allowFontScaling: true, maxFontSizeMultiplier: maxFontScale }
+    : undefined;
 
   const content = (
     <View style={styles.content}>
       {iconLeft && <View style={styles.iconLeft}>{iconLeft}</View>}
       <Text
+        {...scaling}
         className={`
           text-xs
           ${variant === "purple" && "text-white"}
@@ -100,6 +107,7 @@ export const Badge: React.FC<Props> = ({
     >
       {iconLeft && <View style={{ marginRight: 4 }}>{iconLeft}</View>}
       <Text
+        {...scaling}
         style={{
           fontSize: 12,
           color: variant === "purple" ? tide.onAccent : "#fff",

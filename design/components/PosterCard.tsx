@@ -35,7 +35,8 @@ export const PosterCard = memo(function PosterCard({
       </CardImage>
       <TideText
         variant='cardTitle'
-        numberOfLines={fontScale > 1 ? 2 : 1}
+        // One long word ends in "…": on two lines it would break in its middle.
+        numberOfLines={fontScale > 1 && /\s/.test(card.title) ? 2 : 1}
         style={styles.title}
       >
         {card.title}
