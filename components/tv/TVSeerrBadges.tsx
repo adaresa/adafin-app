@@ -6,6 +6,7 @@ import {
   SeerrStatusBadgeColors,
 } from "@/constants/Colors";
 import { SEERR_TV_BADGE_INSET, SEERR_TV_BADGE_SIZE } from "@/constants/Seerr";
+import { tide } from "@/design/colors";
 import { seerrStatusBadge } from "@/features/seerr/statusBadge";
 import { type MediaStatus, MediaType } from "@/features/seerr/types";
 import { scaleSize } from "@/utils/scaleSize";
@@ -69,7 +70,7 @@ export const TVSeerrBadges: React.FC<{
           <MaterialCommunityIcons
             name={badge.icon}
             size={size * 0.62}
-            color='white'
+            color={badge.tone === "request" ? tide.onAccent : "white"}
           />
         </View>
       )}

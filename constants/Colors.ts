@@ -84,7 +84,8 @@ export const SeerrStatusBadgeColors: Record<SeerrStatusTone, string> = {
   partial: "#22c55e",
   available: "#16a34a",
   blocklisted: "#ef4444",
-  request: "#16a34a",
+  // An action, not a state.
+  request: tide.accent,
 };
 
 /** The film or show glyph on a poster: neutral, as its kind is not an action or a status. */
