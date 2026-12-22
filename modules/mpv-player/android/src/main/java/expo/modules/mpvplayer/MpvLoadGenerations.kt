@@ -21,6 +21,13 @@ internal class MpvLoadGenerations {
 
     fun begin(): Long = synchronized(lock) { ++requested }
 
+    /** [begin], unless a load has begun since [generation] was the latest: then null. */
+    fun beginAfter(generation: Long): Long? =
+        synchronized(lock) { if (generation == requested) ++requested else null }
+
+    val latest: Long
+        get() = requested
+
     fun queue(generation: Long, entryId: Long?) {
         synchronized(lock) {
             pending.addLast(entryId to generation)

@@ -413,14 +413,15 @@ class ExoPlayerEngine(private val context: Context) : PlayerEngine {
         )
     }
 
-    override fun isVideoOutputBroken(): Boolean {
+    private fun isVideoOutputBroken(): Boolean {
         val p = player ?: return false
         return p.playbackState == Player.STATE_IDLE || p.playerError != null
     }
 
-    override fun recoverVideoOutput(surface: Surface?) {
+    override fun recoverAfterResume(surface: Surface?) {
         if (currentUrl == null) return
-        Log.w(TAG, "recoverVideoOutput: reloading current item at " + cachedPositionSec + "s")
+        if (playbackResumeIntent && !isVideoOutputBroken()) return
+        Log.w(TAG, "recoverAfterResume: reloading current item at " + cachedPositionSec + "s")
         reloadCurrent(retry = false)
         if (playbackResumeIntent) play() else pause()
     }

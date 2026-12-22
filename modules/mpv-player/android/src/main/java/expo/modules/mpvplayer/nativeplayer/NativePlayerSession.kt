@@ -88,7 +88,7 @@ class NativePlayerSession(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // A surface lost to the screensaver or the background leaves the decoder bound to dead
-    // buffers; only a reload rebuilds it (see MPVLayerRenderer.recoverVideoOutput).
+    // buffers; only a reload rebuilds it (see MPVLayerRenderer.recoverAfterResume).
     private var lifecycleCallbacks: android.app.Application.ActivityLifecycleCallbacks? = null
     private var lifecycleRegistered = false
     private val recoverResumeRunnable = Runnable { runResumeRecovery() }
@@ -358,23 +358,14 @@ class NativePlayerSession(
         }
     }
 
-    /** Reloads after a resume only when the video output is broken or playback is paused. */
     private fun runResumeRecovery() {
         if (!rendererStarted) return
         if (viewModel.isPipActive) return
         val surface = surfaceView?.holder?.surface?.takeIf { it.isValid }
-        val videoBroken = rendering?.isVideoOutputBroken() ?: false
         val playing = viewModel.isPlaying
-        if (playing && !videoBroken) {
-            Log.i(TAG, "[Recover] onResume recovery — playing and pipeline healthy, skipping")
-            return
-        }
-        Log.i(
-            TAG,
-            "[Recover] onResume recovery — paused=${!playing}, videoBroken=$videoBroken, surfaceValid=${surface != null}"
-        )
+        Log.i(TAG, "[Recover] onResume recovery — paused=${!playing}, surfaceValid=${surface != null}")
         engine?.playbackResumeIntent = playing
-        rendering?.recoverVideoOutput(surface)
+        rendering?.recoverAfterResume(surface)
     }
 
     private fun registerLifecycleCallbacks() {
