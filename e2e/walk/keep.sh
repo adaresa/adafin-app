@@ -8,6 +8,7 @@ find "$out" -name '*.png' | sort | while read -r shot; do
 
   ffmpeg -nostdin -loglevel error -y -i "$shot" -vf "scale='if(gt(iw,ih),1300,620)':-2" -q:v 4 "keep/$name/$(basename "$shot" .png).jpg"
 done
+cp "$out"/live-*.jpg "keep/$name/" 2> /dev/null || true
 cp "$out"/*.txt "keep/$name/" 2> /dev/null || true
 git config user.name "app walk" && git config user.email "noreply@github.com"
 for _ in 1 2 3 4 5 6; do

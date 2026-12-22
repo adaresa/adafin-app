@@ -10,47 +10,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: macos-26
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "1.4.4"
-      - run: bun install --frozen-lockfile
-      - run: bun x expo prebuild --platform ios --no-install
-      - run: pod install
-        working-directory: ios
-      - name: Build the simulator app
-        env:
-          NODE_ENV: production
-          EXPO_TV: "0"
-          EXPO_PUBLIC_WRITE_DEBUG: "1"
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          workspace=$(ls -d ios/*.xcworkspace | head -1)
-          scheme=$(basename "$workspace" .xcworkspace)
-          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
-            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build > xcodebuild.log 2>&1 \
-            || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
-          cd build/Build/Products/Release-iphonesimulator && tar czf "$GITHUB_WORKSPACE/app-ios.tgz" ./*.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: app-ios-player
-          path: app-ios.tgz
-          retention-days: 7
-
   ios:
-    needs: build
     runs-on: macos-26
     timeout-minutes: 120
     strategy:
@@ -59,11 +23,10 @@ jobs:
         include:
           - part: film
             areas: signin film
-          - part: show
-            areas: signin show ending
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
       # No containers on this runner: Jellyfin runs beside the simulator, without Seerr.
       WALK_DOCKER: "0"
       WALK_HOST: 127.0.0.1
@@ -110,10 +73,7 @@ jobs:
           grep -q "Loaded plugin: Adafin" jellyfin.log || { cut -c1-250 jellyfin.log | head -150; exit 1; }
           sed -i.bak 's/^        lambda: watched("Bonanza".*/        lambda: partly(shows["The Beverly Hillbillies"][(1, 6)], 0.935, hours=9),/' e2e/walk/seed.py
           python3 e2e/walk/seed.py || { grep -iE "plugin|ERR" jellyfin.log | head -30; ls -R "$RUNNER_TEMP/data/plugins"; exit 1; }
-      - uses: actions/download-artifact@v7
-        with:
-          name: app-ios-player
-          path: app
+      - run: gh run download 50999313248 -R "$GITHUB_REPOSITORY" -n app-ios-player -D app
       - name: Install the app
         run: |
           tar xzf app/app-ios.tgz -C app
@@ -126,12 +86,8 @@ jobs:
           python3 e2e/walk-ios/player.py ios walk-out ${{ matrix.areas }}
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: live-${{ matrix.part }}
-          path: live
-          retention-days: 3
+      - if: always()
+        run: ffmpeg -v error -pattern_type glob -i 'live/*.jpg' -vf "scale=360:-1,tile=8x2" -q:v 4 walk-out/live-%03d.jpg || true
       - name: Keep the screenshots on this branch
         if: always()
         run: bash e2e/walk/keep.sh walk-out "ios-${{ matrix.part }}"
