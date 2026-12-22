@@ -36,6 +36,7 @@ jobs:
       FLOWS_PORT: "8096"
       FLOWS_JELLYFIN_PORT: "8096"
       JELLYFIN_VERSION: "12.4"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
