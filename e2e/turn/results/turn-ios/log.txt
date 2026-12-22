@@ -1,0 +1,998 @@
+26-12-22 14:35:13.421 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> resuming
+2026-12-22 14:35:13.421 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> now using Connection 70
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> has not requested a begin delay
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> skipping delayed request callback - delegate not implemented
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> will begin
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1e103] [com.apple.network:activity] [C70] event: client:start_activity @10.922s, activity <nw_activity 0:0 [1354AA41-8DD3-4CC8-9CEC-F15C9437E852] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> resuming, timeouts(60.0, 1800.0) qos(0x11) voucher(<OS_voucher: 0x1039487d0>) activity(3A3D776E-2160-4BB0-8E7A-73BD1CD9FFD5)
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1e103] [com.apple.cfnetwork:h3stream] 0x107474fd8 ID=556 Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> sent request, body N 0
+2026-12-22 14:35:13.422 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> TAKING power assertion.
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> for client com.apple.amsengagementd _willSendRequestForEstablishedConnection
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Client does not implement _willSendRequestForEstablishedConnection, so using proposed request
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> downloadTaskWithRequest: <NSMutableURLRequest: 0x107636260> { URL: https://images-mercury.mzstatic.com/image/thumb/7dFwOSHdHweXh6IjHJ6ZYA/1680x3636.heic } [allowsCellularAccess: 1, allowsExpensiveAccess: 1, allowsConstrainedAccess: 1]
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.423 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> now using Connection 70
+2026-12-22 14:35:13.424 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <?>.<0> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.424 Df nsurlsessiond[5517:1dc91] [com.apple.network:activity] [C70] event: client:start_activity @10.924s, activity <nw_activity 0:0 [3A3D776E-2160-4BB0-8E7A-73BD1CD9FFD5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.424 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> is for <com.apple.amsengagementd>.<com.apple.amsengagementd.onTimeout>.<169>
+2026-12-22 14:35:13.424 Df nsurlsessiond[5517:1dc91] [com.apple.cfnetwork:h3stream] 0x1074748d8 ID=560 Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> sent request, body N 0
+2026-12-22 14:35:13.424 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> enqueueing
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> resumeTaskWithIdentifier, props {
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> resuming, QOS(0x11)
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] Create activity <nw_activity [91493174-CBCD-4B36-842A-14BDDA6DB450] (lightweight)>
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> resuming
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> has not requested a begin delay
+2026-12-22 14:35:13.425 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> skipping delayed request callback - delegate not implemented
+2026-12-22 14:35:13.426 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> will begin
+2026-12-22 14:35:13.426 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <64174930-5A74-498E-8124-A3CF0152845A>.<80> RELEASING power assertion.
+2026-12-22 14:35:13.426 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.426 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> resuming, timeouts(60.0, 1800.0) qos(0x11) voucher(<OS_voucher: 0x1039487d0>) activity(91493174-CBCD-4B36-842A-14BDDA6DB450)
+2026-12-22 14:35:13.427 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> TAKING power assertion.
+2026-12-22 14:35:13.427 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.427 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> for client com.apple.amsengagementd _willSendRequestForEstablishedConnection
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Client does not implement _willSendRequestForEstablishedConnection, so using proposed request
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> downloadTaskWithRequest: <NSMutableURLRequest: 0x107636fc0> { URL: https://images-mercury.mzstatic.com/image/thumb/8UGV3jKBxmjZEfzg8XRT5Q/1680x3636.heic } [allowsCellularAccess: 1, allowsExpensiveAccess: 1, allowsConstrainedAccess: 1]
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <?>.<0> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.428 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> now using Connection 70
+2026-12-22 14:35:13.429 Df nsurlsessiond[5517:1d2fd] [com.apple.network:activity] [C70] event: client:start_activity @10.929s, activity <nw_activity 0:0 [91493174-CBCD-4B36-842A-14BDDA6DB450] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.429 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> is for <com.apple.amsengagementd>.<com.apple.amsengagementd.onTimeout>.<170>
+2026-12-22 14:35:13.429 Df nsurlsessiond[5517:1d2fd] [com.apple.cfnetwork:h3stream] 0x107475dd8 ID=564 Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> sent request, body N 0
+2026-12-22 14:35:13.429 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> enqueueing
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> resumeTaskWithIdentifier, props {
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> resuming, QOS(0x11)
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] Create activity <nw_activity [711F4D05-1F2E-4F55-AD68-FA4FD61EF0A5] (lightweight)>
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> resuming
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> has not requested a begin delay
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> skipping delayed request callback - delegate not implemented
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> will begin
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:13.430 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> resuming, timeouts(60.0, 1800.0) qos(0x11) voucher(<OS_voucher: 0x1039487d0>) activity(711F4D05-1F2E-4F55-AD68-FA4FD61EF0A5)
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> TAKING power assertion.
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> for client com.apple.amsengagementd _willSendRequestForEstablishedConnection
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Client does not implement _willSendRequestForEstablishedConnection, so using proposed request
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Connection 70: working for activity {
+2026-12-22 14:35:13.432 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> now using Connection 70
+2026-12-22 14:35:13.433 Df nsurlsessiond[5517:1e103] [com.apple.network:activity] [C70] event: client:start_activity @10.933s, activity <nw_activity 0:0 [711F4D05-1F2E-4F55-AD68-FA4FD61EF0A5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.433 Df nsurlsessiond[5517:1e103] [com.apple.cfnetwork:h3stream] 0x107476858 ID=568 Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> sent request, body N 0
+2026-12-22 14:35:13.453 Df nsurlsessiond[5517:1e103] [com.apple.cfnetwork:h3stream] 0x107477498 ID=548 Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> received response, status 200 content K
+2026-12-22 14:35:13.453 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> response ended
+2026-12-22 14:35:13.453 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> done using Connection 70
+2026-12-22 14:35:13.453 Df nsurlsessiond[5517:1e103] [com.apple.network:activity] [C70] event: client:end_activity @10.954s, activity <nw_activity 0:0 [304135BC-5B3C-4AD2-81F4-0AE8F47DBEF5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.454 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.454 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Summary] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> summary for task success {transaction_duration_ms=48, response_status=200, connection=70, reused=1, reused_after_ms=1, request_start_ms=5, request_duration_ms=0, response_start_ms=47, response_duration_ms=0, request_bytes=164, request_throughput_kbps=5936, response_bytes=15091, response_throughput_kbps=264215, cache_hit=false}
+2026-12-22 14:35:13.454 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_1DvX09.tmp
+2026-12-22 14:35:13.455 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> finished successfully
+2026-12-22 14:35:13.455 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.455 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.456 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 5 outstanding tasks
+2026-12-22 14:35:13.456 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> client acknowledged file download
+2026-12-22 14:35:13.457 Df nsurlsessiond[5517:1d2fd] [com.apple.cfnetwork:h3stream] 0x107475898 ID=552 Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> received response, status 200 content K
+2026-12-22 14:35:13.457 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> response ended
+2026-12-22 14:35:13.457 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> done using Connection 70
+2026-12-22 14:35:13.457 Df nsurlsessiond[5517:1d2fd] [com.apple.network:activity] [C70] event: client:end_activity @10.958s, activity <nw_activity 0:0 [D368A8DB-8AB9-445B-A8AE-5179509136B5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.459 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.460 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> client acknowledged completion
+2026-12-22 14:35:13.460 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 5 outstanding tasks
+2026-12-22 14:35:13.461 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <334DD781-1AB7-45A8-86C3-5573D00B0E6F>.<81> RELEASING power assertion.
+2026-12-22 14:35:13.461 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Summary] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> summary for task success {transaction_duration_ms=46, response_status=200, connection=70, reused=1, reused_after_ms=0, request_start_ms=1, request_duration_ms=0, response_start_ms=41, response_duration_ms=0, request_bytes=164, request_throughput_kbps=3215, response_bytes=13275, response_throughput_kbps=336050, cache_hit=false}
+2026-12-22 14:35:13.462 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_pXNT6C.tmp
+2026-12-22 14:35:13.462 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> finished successfully
+2026-12-22 14:35:13.462 Df nsurlsessiond[5517:1dc27] [com.apple.cfnetwork:h3stream] 0x107474fd8 ID=556 Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> received response, status 200 content K
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> response ended
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> done using Connection 70
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] [C70] event: client:end_activity @10.963s, activity <nw_activity 0:0 [1354AA41-8DD3-4CC8-9CEC-F15C9437E852] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 4 outstanding tasks
+2026-12-22 14:35:13.463 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Summary] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> summary for task success {transaction_duration_ms=44, response_status=200, connection=70, reused=1, reused_after_ms=0, request_start_ms=2, request_duration_ms=0, response_start_ms=43, response_duration_ms=0, request_bytes=163, request_throughput_kbps=2209, response_bytes=15087, response_throughput_kbps=304777, cache_hit=false}
+2026-12-22 14:35:13.464 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.464 Df nsurlsessiond[5517:1dc27] [com.apple.cfnetwork:h3stream] 0x1074748d8 ID=560 Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> received response, status 200 content K
+2026-12-22 14:35:13.464 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> response ended
+2026-12-22 14:35:13.464 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> done using Connection 70
+2026-12-22 14:35:13.464 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] [C70] event: client:end_activity @10.965s, activity <nw_activity 0:0 [3A3D776E-2160-4BB0-8E7A-73BD1CD9FFD5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.465 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> client acknowledged file download
+2026-12-22 14:35:13.465 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.466 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> client acknowledged completion
+2026-12-22 14:35:13.466 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 4 outstanding tasks
+2026-12-22 14:35:13.467 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Summary] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> summary for task success {transaction_duration_ms=44, response_status=200, connection=70, reused=1, reused_after_ms=0, request_start_ms=1, request_duration_ms=0, response_start_ms=41, response_duration_ms=0, request_bytes=163, request_throughput_kbps=2232, response_bytes=13279, response_throughput_kbps=367479, cache_hit=false}
+2026-12-22 14:35:13.468 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_uNLSUQ.tmp
+2026-12-22 14:35:13.469 Df nsurlsessiond[5517:1dc91] [com.apple.cfnetwork:h3stream] 0x107475dd8 ID=564 Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> received response, status 200 content K
+2026-12-22 14:35:13.470 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> response ended
+2026-12-22 14:35:13.470 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> finished successfully
+2026-12-22 14:35:13.470 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> done using Connection 70
+2026-12-22 14:35:13.470 Df nsurlsessiond[5517:1dc91] [com.apple.network:activity] [C70] event: client:end_activity @10.970s, activity <nw_activity 0:0 [91493174-CBCD-4B36-842A-14BDDA6DB450] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.470 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_Vodcvt.tmp
+2026-12-22 14:35:13.471 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.471 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.471 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> finished successfully
+2026-12-22 14:35:13.471 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Summary] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> summary for task success {transaction_duration_ms=44, response_status=200, connection=70, reused=1, reused_after_ms=0, request_start_ms=1, request_duration_ms=0, response_start_ms=42, response_duration_ms=0, request_bytes=165, request_throughput_kbps=2715, response_bytes=15089, response_throughput_kbps=414832, cache_hit=false}
+2026-12-22 14:35:13.472 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 3 outstanding tasks
+2026-12-22 14:35:13.472 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.473 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> client acknowledged file download
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1e103] [com.apple.cfnetwork:h3stream] 0x107476858 ID=568 Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> received response, status 200 content K
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> response ended
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1e103] [com.apple.network:connection] [C70] event: client:connection_idle @10.974s
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1e103] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> done using Connection 70
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1e103] [com.apple.network:activity] [C70] event: client:end_activity @10.975s, activity <nw_activity 0:0 [711F4D05-1F2E-4F55-AD68-FA4FD61EF0A5] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.474 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.475 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 2 outstanding tasks
+2026-12-22 14:35:13.475 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_KGv8Kt.tmp
+2026-12-22 14:35:13.475 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> client acknowledged file download
+2026-12-22 14:35:13.477 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:13.478 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> finished successfully
+2026-12-22 14:35:13.478 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Summary] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> summary for task success {transaction_duration_ms=46, response_status=200, connection=70, reused=1, reused_after_ms=0, request_start_ms=1, request_duration_ms=0, response_start_ms=42, response_duration_ms=0, request_bytes=165, request_throughput_kbps=2666, response_bytes=33109, response_throughput_kbps=636649, cache_hit=false}
+2026-12-22 14:35:13.479 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> client acknowledged completion
+2026-12-22 14:35:13.479 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> client acknowledged completion
+2026-12-22 14:35:13.479 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> client acknowledged file download
+2026-12-22 14:35:13.479 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.479 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.480 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 1 outstanding tasks
+2026-12-22 14:35:13.480 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_OG3ZbQ.tmp
+2026-12-22 14:35:13.482 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> finished successfully
+2026-12-22 14:35:13.483 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> completed with error (null) [0]. C(N)
+2026-12-22 14:35:13.483 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:13.483 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 0 outstanding tasks
+2026-12-22 14:35:13.483 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> client com.apple.amsengagementd is active result (Y), XPC(Y) proxy(Y) for com.apple.amsengagementd.onTimeout
+2026-12-22 14:35:13.484 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> client acknowledged completion
+2026-12-22 14:35:13.484 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> client acknowledged file download
+2026-12-22 14:35:13.485 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> client acknowledged completion
+2026-12-22 14:35:13.485 Df nsurlsessiond[5517:1d2fd] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 0 outstanding tasks
+2026-12-22 14:35:13.684 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <33092A77-A9A2-4057-A5F2-23E44EE84A34>.<82> RELEASING power assertion.
+2026-12-22 14:35:13.684 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <FD8882B1-6B45-4C95-8C09-9FEC496F396A>.<83> RELEASING power assertion.
+2026-12-22 14:35:13.898 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <E87AC4E5-8901-4E4B-833F-AC451BEF96DC>.<84> RELEASING power assertion.
+)} (error: (null))
+2026-12-22 14:35:14.179 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <35FA30AB-9140-4290-AF51-FC3D9D5751C1>.<85> RELEASING power assertion.
+2026-12-22 14:35:14.179 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <8AD3E12F-C69B-4530-8E48-EB42D3746049>.<86> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <F144B40F-604F-433D-9651-CA6087790ADF>.<88> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <2C1090BC-D13D-4AB8-A218-F568AA7A2E5F>.<87> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <3E15E287-BE50-436B-BE55-DD9AFA8B4322>.<89> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <B700A733-FC63-44F3-8B4D-C58A2B26F4EB>.<90> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <D3468D68-EE9E-4E45-B82A-0642B6C38CDA>.<91> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <A52C5EED-6CBC-4DE7-A976-C0A64DE827AF>.<92> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <4FB4828C-7DE2-493C-BF80-970D10D21ED6>.<93> RELEASING power assertion.
+2026-12-22 14:35:14.663 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <17D3EC89-09B7-4367-8E35-1658D6263409>.<94> RELEASING power assertion.
+2026-12-22 14:35:14.665 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <8F4216F3-D1E6-42BD-B469-5334547FE6AD>.<89> RELEASING power assertion.
+2026-12-22 14:35:14.997 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BD33E4C5-8CAD-4C9C-AB3B-1E380BFC3FE1>.<95> RELEASING power assertion.
+2026-12-22 14:35:14.997 Df nsurlsessiond[5517:1dc91] [com.apple.network:quic] quic_frame_write_CONNECTION_CLOSE [C70.1.1.1:2] [-4e1f8a13332d0990186c6f7e62ae12e20c42a493] sending APPLICATION_CLOSE, code 0x100, reason <null>
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] [C71 F4AC6FBA-BBE4-48ED-BF01-E5EC8B3E5E7A IPv4#ea4eab13:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/G9Y7yIhHIaC473CJdK21wQ/1680x3636.heic, traffic class: 100, tls, definite, attribution: developer] cancel
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] [C71 F4AC6FBA-BBE4-48ED-BF01-E5EC8B3E5E7A IPv4#ea4eab13:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/G9Y7yIhHIaC473CJdK21wQ/1680x3636.heic, traffic class: 100, tls, definite, attribution: developer] cancelled
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C71] reporting state cancelled
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:quic] quic_conn_log_summary [C70.1.1.1:2] [-4e1f8a13332d0990186c6f7e62ae12e20c42a493] 
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Connection 70: cleaning up
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] [C70 BD9733DB-87A4-43F5-8D27-FAE84745213D Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/G9Y7yIhHIaC473CJdK21wQ/1680x3636.heic, traffic class: 100, attribution: developer] cancel
+2026-12-22 14:35:14.998 E  nsurlsessiond[5517:1dc91] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C70] Connection has no local endpoint
+2026-12-22 14:35:14.998 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] [C70 BD9733DB-87A4-43F5-8D27-FAE84745213D Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/G9Y7yIhHIaC473CJdK21wQ/1680x3636.heic, traffic class: 100, attribution: developer] cancelled
+2026-12-22 14:35:14.999 Df nsurlsessiond[5517:1dc91] [com.apple.network:quic] quic_path_destroy [C70.1.1.1:2] [-4e1f8a13332d0990186c6f7e62ae12e20c42a493] destroying path 0x10742af40
+2026-12-22 14:35:14.999 Df nsurlsessiond[5517:1dc91] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C70] reporting state cancelled
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <660A501C-7CFB-497E-9D2D-3E415FB219FC>.<96> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <32670977-6C63-4187-80A4-725A38293CFC>.<97> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <1B6FD259-BBA9-4889-A30E-ED363CA07327>.<98> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <6BEE1BC8-ECCB-4804-A39A-A67536AF2C09>.<99> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <EF3A6184-7000-4E07-92B3-983FAF8FAD9F>.<100> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <113ED35B-B3D1-47FE-B71E-4BA47C248FCF>.<101> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <E3CF5B90-3AFE-455F-B1B1-9545AB280D23>.<102> RELEASING power assertion.
+2026-12-22 14:35:15.181 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <DEB2B9CD-5CE5-4A2F-90EC-DAFB8F38CBED>.<103> RELEASING power assertion.
+2026-12-22 14:35:15.182 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <D586B0D2-709A-46F8-A944-650A07E5C59C>.<104> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <2C5F070D-EE4F-491C-97F0-3672FC361D2F>.<105> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <87AE1DBF-544B-495D-ACD8-A0F90C5CB5E8>.<106> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <1547052E-15E5-41DC-ACE5-3F3C571535C3>.<107> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <E3625427-18A2-4286-A814-64248E71808F>.<108> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <7EFCE96B-A874-45AF-AC76-6D5686E62BCD>.<109> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <70DA2224-FC0F-46CD-A33C-0C892B6476AA>.<110> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <65A14A72-D674-4FDF-BAAB-C875A720AE03>.<111> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <C6D75B99-41E9-4704-9225-65D033716F56>.<112> RELEASING power assertion.
+2026-12-22 14:35:15.418 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <F8E7A684-C9C5-4178-BFEA-28E5CF454C03>.<113> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <5A89BE21-ACB2-436F-A26F-6D3751C12716>.<114> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <62EF72DF-DDB1-4FBA-B7F0-65C205747797>.<115> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <16076652-E521-481B-9D9C-EA5794262ECE>.<116> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <3F93902B-D2FD-4072-8E71-A6FF304A9856>.<117> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <178A9F9C-ED40-4AB9-8142-2052FC46BD77>.<118> RELEASING power assertion.
+2026-12-22 14:35:15.419 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <5540241A-092F-4403-A135-C32E5E036BB5>.<119> RELEASING power assertion.
+2026-12-22 14:35:15.617 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <74B31567-2CD6-4A47-84E6-FDD25ACF48A0>.<120> RELEASING power assertion.
+2026-12-22 14:35:15.617 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BD3AD408-D74C-4BA0-9B71-C32DFE953B05>.<122> RELEASING power assertion.
+2026-12-22 14:35:15.617 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <08603766-BE2D-4E19-BCA6-A0AF3CD579EA>.<121> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <61A42686-52E8-44A2-A0E3-B36848057E45>.<123> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <3CBA1259-E440-471D-B8D1-E889B3E941DE>.<124> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <826BC3EB-16BA-4F76-A251-7F801A9740E4>.<125> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <92F34C93-904E-4081-9501-8A5D68C91150>.<126> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <D05BBB12-ECAE-4D61-9FEE-AF1E7A966B3F>.<127> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <877576D8-DD47-4498-8AD5-B0FC290C56EF>.<128> RELEASING power assertion.
+2026-12-22 14:35:15.891 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <68517599-ED55-4E08-90F0-8433BC8EDEE0>.<129> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <849D73B1-DFE4-4435-A305-027EDFDB1EDA>.<130> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <6AA7E3AD-D509-46B8-9B09-A7A4DC68A5F7>.<131> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <26002FA1-8F4F-499A-8AF7-529B48A0D324>.<132> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <E6DA26BB-1180-41DA-BFBA-E94A72D0C23B>.<133> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <381E7F8B-D778-4A97-99CA-784751A2B90A>.<135> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <60652AEB-E2B9-404C-8F19-F21D44F42A50>.<134> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <09275F83-1E4A-4721-BBBC-10FD951A229C>.<136> RELEASING power assertion.
+2026-12-22 14:35:15.892 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <D296E8A3-7943-48C2-85EF-D92C2D34FB59>.<137> RELEASING power assertion.
+2026-12-22 14:35:16.096 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <B16144E3-FD96-42DF-9256-498D575C8FF1>.<139> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <AD520E98-7AE9-4E54-B6AA-5007EA4DB821>.<138> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <ED488662-C7A8-4CCB-B550-C47164D897BD>.<141> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <3F4C1449-551D-47D0-AA51-DF5BB758D665>.<140> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <AE010B82-0CFF-4EF9-8418-C0F550DD0CD8>.<142> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <D2F7D100-B51C-4B85-AEAF-5CEE58CF9D4A>.<143> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <0BCACD39-19B5-402A-85A4-2A7C9FBA44CE>.<144> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <885E06B0-350F-4C6B-88A7-2E401A17EFEE>.<145> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <EDA1CFAF-8610-4078-A123-FC21A186AB7D>.<146> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <5DED5964-A21F-4672-8361-5C7F21DD8A33>.<147> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <6DB6D93C-D9FC-4A44-A1F9-46C58B73DC3A>.<151> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <A91B8950-A104-49C0-A8DC-C4F9E9990D79>.<148> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <F667BA6F-B09D-4B3E-AC1B-9FD08DADFD1E>.<149> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <EBF79049-DF63-435C-A731-B567EF9111A6>.<150> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <6B60B087-C6D9-4965-A38B-C977F7BE3257>.<153> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <69A5FCA4-595C-4D41-8512-4541E1D87597>.<152> RELEASING power assertion.
+2026-12-22 14:35:16.097 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <81098812-7EF3-4A4B-95FB-705F23BE82BE>.<154> RELEASING power assertion.
+2026-12-22 14:35:16.282 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <F54FD4BA-8EBF-4032-B4D0-91B60AF0AF71>.<155> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <D066DAF5-69C4-478A-BEB6-24EE3E3EA686>.<156> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <D282839B-4A5B-472E-9F22-87590D598252>.<157> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <1778DA7F-DE12-4261-A000-850C0CB495B2>.<158> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <7D016BE5-94FA-44AF-A5E9-4314145BF4ED>.<159> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <4D579C49-1B32-4AF7-B8B4-634DBBCDC23E>.<160> RELEASING power assertion.
+2026-12-22 14:35:16.283 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <76559696-3BBC-4921-BA44-8459FD20208E>.<161> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <60383C75-4808-492B-A4CA-01473854A55D>.<162> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <5521002E-1EF7-49E5-A158-292FA4FB1862>.<163> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <70C50B63-1E92-44F2-94DC-7C9D1318D61C>.<164> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <C4029300-1D7F-44BF-9C33-DD97B01E7E72>.<165> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <95440A01-463F-46C0-9317-4202D3458B3A>.<166> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <942C7649-74D6-4E41-90C9-7CD570969B9A>.<168> RELEASING power assertion.
+2026-12-22 14:35:16.480 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <4257FCFE-48DB-46C0-9B65-20E00A54CAD8>.<167> RELEASING power assertion.
+2026-12-22 14:35:16.740 E  nsurlsessiond[5517:1dc91] [com.apple.nsurlsessiond:background] NDNWSession <1CC33D26-E8EE-4651-BCE7-1937518594F7> setTLSSessionCachePrefix not supported
+2026-12-22 14:35:16.786 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <90817E34-9EE4-4EFB-B1E3-2D06701E7171>.<169> RELEASING power assertion.
+2026-12-22 14:35:16.786 Df nsurlsessiond[5517:1dc91] [com.apple.CFNetwork:Default] Task <6AEC82C7-F7B9-4E08-804F-919CC12316D6>.<170> RELEASING power assertion.
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:35:29.085 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> downloadTaskWithRequest: <NSMutableURLRequest: 0x1076342c0> { URL: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic } [allowsCellularAccess: 1, allowsExpensiveAccess: 1, allowsConstrainedAccess: 1]
+2026-12-22 14:35:29.086 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <?>.<0> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.086 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> is for <com.apple.amsengagementd>.<com.apple.amsengagementd.onTimeout>.<171>
+2026-12-22 14:35:29.087 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> enqueueing
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> resumeTaskWithIdentifier, props {
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> resuming, QOS(0x19)
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] Create activity <nw_activity [3E072070-05A7-4321-B110-97C0C2848875] (lightweight)>
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> resuming
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> has not requested a begin delay
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> skipping delayed request callback - delegate not implemented
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> will begin
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.088 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> resuming, timeouts(60.0, 1800.0) qos(0x19) voucher(<OS_voucher: 0x1039487d0>) activity(3E072070-05A7-4321-B110-97C0C2848875)
+2026-12-22 14:35:29.090 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Connection 0: working for activity {
+2026-12-22 14:35:29.090 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Connection 0: creating secure tcp or quic connection
+2026-12-22 14:35:29.090 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Connection 84: enabling TLS
+2026-12-22 14:35:29.090 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Connection 84: setting up SIM scheduler
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> setting up Connection 84
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:activity] [C84] event: client:start_activity @1551.644s, activity <nw_activity 0:0 [3E072070-05A7-4321-B110-97C0C2848875] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Connection 84: starting, TC(0x64)
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84 5F423FFD-9D1E-40FA-904D-F077E1403216 Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{794594E5-502A-4DB2-BB76-1DE75B996E4D}{(null)}{Y}{2}{0x0} (private), proc: 2CA0416C-117A-37AC-9CB1-771FB56D8EFE, delegated upid: 0, traffic class: 100] start
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84 Hostname#6d0b7e4d:443 initial parent-flow ((null))] event: path:start @0.000s
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84 Hostname#6d0b7e4d:443 waiting parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.000s, uuid: 6963CF96-CE99-4C25-BA7B-3E23F362A402
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84 Hostname#6d0b7e4d:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.000s
+2026-12-22 14:35:29.091 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C84] reporting state preparing
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84 Hostname#6d0b7e4d:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_child @0.001s
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1 Hostname#6d0b7e4d:443 initial path ((null))] event: path:start @0.001s
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> downloadTaskWithRequest: <NSMutableURLRequest: 0x1076345c0> { URL: https://images-mercury.mzstatic.com/image/thumb/2JpeStPqTIoaVZc92o-S0g/1680x3636.heic } [allowsCellularAccess: 1, allowsExpensiveAccess: 1, allowsConstrainedAccess: 1]
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1 Hostname#6d0b7e4d:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.001s, uuid: 6963CF96-CE99-4C25-BA7B-3E23F362A402
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1 Hostname#6d0b7e4d:443 in_progress transform (satisfied (Path is satisfied), interface: en0)] event: transform:start @0.001s
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <?>.<0> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 initial path ((null))] event: path:start @0.001s
+2026-12-22 14:35:29.092 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> is for <com.apple.amsengagementd>.<com.apple.amsengagementd.onTimeout>.<172>
+2026-12-22 14:35:29.093 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> enqueueing
+2026-12-22 14:35:29.093 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.001s, uuid: 4D00C986-2AB8-4824-AC46-EEF86479B0D5
+2026-12-22 14:35:29.093 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:start_dns @0.002s
+2026-12-22 14:35:29.093 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> resumeTaskWithIdentifier, props {
+2026-12-22 14:35:29.093 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> resuming, QOS(0x19)
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] Create activity <nw_activity [2312A1EB-AE08-437C-8A32-9C8D0D171E7C] (lightweight)>
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> resuming
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> has not requested a begin delay
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> skipping delayed request callback - delegate not implemented
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> will begin
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> current discretionary status for com.apple.amsengagementd is discretionary (opt-in: 1)
+2026-12-22 14:35:29.094 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> resuming, timeouts(60.0, 1800.0) qos(0x19) voucher(<OS_voucher: 0x1039487d0>) activity(2312A1EB-AE08-437C-8A32-9C8D0D171E7C)
+2026-12-22 14:35:29.096 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> waiting for setup of Connection 84
+2026-12-22 14:35:29.098 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> TAKING power assertion.
+2026-12-22 14:35:29.102 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_endpoint_resolver_update [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#8fc1c57f:443
+2026-12-22 14:35:29.102 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_endpoint_resolver_update [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#67d70c9b:443
+2026-12-22 14:35:29.103 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_endpoint_resolver_update [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#bf7c76bf:443
+2026-12-22 14:35:29.103 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_endpoint_resolver_update [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] Adding endpoint handler for IPv4#1d76df4d:443
+2026-12-22 14:35:29.103 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 in_progress resolver (satisfied (Path is satisfied), interface: en0)] event: resolver:receive_dns @0.012s
+2026-12-22 14:35:29.104 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 initial path ((null))] event: path:start @0.012s
+2026-12-22 14:35:29.104 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 waiting path (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.013s, uuid: 17438563-06CA-4E15-8673-B7E26401F23F
+2026-12-22 14:35:29.111 Df nsurlsessiond[5517:1da8f] [com.apple.network:quic] quic_conn_initialize_inner [C84.1.1.1:2] [-b6e45c74fc3634c3] created QUIC connection (spin bit enabled)
+2026-12-22 14:35:29.112 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.021s
+2026-12-22 14:35:29.114 Df nsurlsessiond[5517:1da8f] [com.apple.network:quic] quic_crypto_new_flow [C84.1.1.1:2] [-b6e45c74fc3634c3] TLS stream is: [C85]
+2026-12-22 14:35:29.115 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C85 6D8028A2-D89D-4B05-9AC9-C8213B110A8B IPv4#8fc1c57f:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, tls, definite, attribution: developer, context: com.apple.CFNetwork.NSURLSession.{794594E5-502A-4DB2-BB76-1DE75B996E4D}{(null)}{Y}{2}{0x0} (private), proc: 2CA0416C-117A-37AC-9CB1-771FB56D8EFE, delegated upid: 0, traffic class: 100] start
+2026-12-22 14:35:29.115 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 initial socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:start @0.000s
+2026-12-22 14:35:29.115 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 waiting socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:satisfied @0.000s, uuid: 17438563-06CA-4E15-8673-B7E26401F23F
+2026-12-22 14:35:29.117 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:start_connect @0.001s
+2026-12-22 14:35:29.118 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C85] reporting state preparing
+2026-12-22 14:35:29.118 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_flow_connected [C85 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (quic-connection)
+2026-12-22 14:35:29.118 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.003s
+2026-12-22 14:35:29.119 Df nsurlsessiond[5517:1da8f] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2367) [C85:1][0x103a3dbe0] TLS configured [server(0) min_version(0x0304) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false) ats_non_pfs_ciphersuite_allowed(false) cc_mode_enforced(false) ech(false) pqtls(true), pake(false) skip_ats_trust(false)]
+2026-12-22 14:35:29.120 Df nsurlsessiond[5517:1da8f] [com.apple.network:boringssl] boringssl_context_info_handler(2806) [C85:1][0x103a3dbe0] Client handshake started
+2026-12-22 14:35:29.120 Df nsurlsessiond[5517:1da8f] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS client enter_early_data
+2026-12-22 14:35:29.120 Df nsurlsessiond[5517:1da8f] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS client read_server_hello
+2026-12-22 14:35:29.120 Df nsurlsessiond[5517:1da8f] [com.apple.network:connection] nw_socket_handle_socket_event [C84.1.1.1:2] Socket received CONNECTED event
+2026-12-22 14:35:29.172 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_hello_retry_request
+2026-12-22 14:35:29.172 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_server_hello
+2026-12-22 14:35:29.172 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_encrypted_extensions
+2026-12-22 14:35:29.172 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_certificate_request
+2026-12-22 14:35:29.173 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_server_certificate
+2026-12-22 14:35:29.173 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_server_certificate_verify
+2026-12-22 14:35:29.173 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async(2249) [C85:1][0x103a3dbe0] Performing external trust evaluation
+2026-12-22 14:35:29.173 A  nsurlsessiond[5517:1d2fd] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.173 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external(2234) [C85:1][0x103a3dbe0] Asyncing for external verify block
+2026-12-22 14:35:29.174 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: asked to evaluate TLS Trust
+2026-12-22 14:35:29.198 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> didReceiveChallenge: <NSURLAuthenticationChallenge: 0x10394c440> protection space: <NSURLProtectionSpace: 0x10394c9d0>: Host:images-mercury.mzstatic.com, Server:https, Auth-Scheme:NSURLAuthenticationMethodServerTrust, Realm:(null), Port:443, Proxy:NO, Proxy-Type:(null) for client com.apple.amsengagementd received auth challenge with type NSURLAuthenticationMethodServerTrust
+2026-12-22 14:35:29.198 Df nsurlsessiond[5517:1dc27] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> client doesn't implement session-level or task-level auth challenge delegate, performing default handling for auth challenge
+2026-12-22 14:35:29.198 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> auth completion disp=1 cred=0x0
+2026-12-22 14:35:29.198 Df nsurlsessiond[5517:1dc27] [com.apple.securityd:trust] (Trust 0x1039fa880) No pending evals, starting
+2026-12-22 14:35:29.198 A  nsurlsessiond[5517:1dc27] (Security) SecTrustEvaluateIfNecessaryFastAsync
+2026-12-22 14:35:29.198 Df nsurlsessiond[5517:1dc27] [com.apple.xpc:connection] [0x10764e1c0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-22 14:35:29.199 Df nsurlsessiond[5517:1dc27] [com.apple.securityd:trust] (Trust 0x1039fa880) Completed async eval kickoff
+2026-12-22 14:35:29.202 Df nsurlsessiond[5517:1d2fd] [com.apple.securityd:trust] (Trust 0x1039fa880) trustd returned 4
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: TLS Trust result 0
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external_block_invoke_3(2148) [C85:1][0x103a3dbe0] Returning from external verify block with result: true
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_certificate_verify_callback(2430) [C85:1][0x103a3dbe0] Certificate verification result: OK
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client read_server_finished
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client send_end_of_early_data
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client send_client_certificate
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client complete_second_flight
+2026-12-22 14:35:29.203 A  nsurlsessiond[5517:1d2fd] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.203 A  nsurlsessiond[5517:1d2fd] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS 1.3 client done
+2026-12-22 14:35:29.203 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS client finish_client_handshake
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C85:1][0x103a3dbe0] Client handshake state: TLS client done
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] boringssl_context_info_handler(2812) [C85:1][0x103a3dbe0] Client handshake done
+2026-12-22 14:35:29.204 A  nsurlsessiond[5517:1d2fd] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C85:1][0x103a3dbe0] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0804) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_time(84ms) flight_time(52ms) rtt(52ms) write_stalls(0) read_stalls(7) pake(0x0000)]
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_flow_connected [C85 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (tls)
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.088s
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C85] reporting state ready
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.xpc:connection] [0x10764e1c0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_pmtud_restart [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] PMTUD enabled, max PMTU: 1500, header size: 28, current PMTU 1228
+2026-12-22 14:35:29.204 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_crypto_tls_ready_inner [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] QUIC connection established in 91.353 ms, RTT 51.608 ms
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_flow_connected [C84.1.1.1 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Transport protocol connected (quic-connection)
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_transport @0.113s
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_flow_connected [C84.1.1.1 IPv4#8fc1c57f:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (CFNetworkConnection-1153476634)
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.114s
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.114s
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1 Hostname#6d0b7e4d:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.114s
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_flow_connected [C84 IPv4#8fc1c57f:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (endpoint_flow)
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84 IPv4#8fc1c57f:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.114s
+2026-12-22 14:35:29.205 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C84] reporting state ready
+2026-12-22 14:35:29.205 E  nsurlsessiond[5517:1d2fd] [com.apple.network:] nw_protocol_instance_set_output_handler Not calling remove_input_handler on 0x103b7b800:socket
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_migration_path_event_block_invoke [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] path 46ddb003301500d2 over en0 received event established
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_migration_evaluate_primary [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] promoted path 0x1074779c0 over en0 to primary
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:] nw_protocol_instance_report_ready [C84.1.1.1:2] Calling notify with interface en0 for flow_registration 8BADDE56-B46A-47A9-AD7A-767E7C614254
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1.1.1 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.115s, uuid: 17438563-06CA-4E15-8673-B7E26401F23F
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1.1 Hostname#6d0b7e4d:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.115s, uuid: 4D00C986-2AB8-4824-AC46-EEF86479B0D5
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84.1 Hostname#6d0b7e4d:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.115s, uuid: 6963CF96-CE99-4C25-BA7B-3E23F362A402
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84 IPv4#8fc1c57f:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: path:migrated @0.115s, uuid: 6963CF96-CE99-4C25-BA7B-3E23F362A402
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_migration_evaluate [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] evaluating path migration
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_migration_evaluate_block_invoke [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] path 46ddb003301500d2 state validated (0), ifname en0, primary? 1, initial? 1, fallback? 0, preferred? 0 lossy? 0
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.network:quic] quic_migration_evaluate [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] current path is usable, no strong fallback or we are probing
+2026-12-22 14:35:29.206 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: connected successfully
+2026-12-22 14:35:29.206 E  nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C84] Connection has no local endpoint
+2026-12-22 14:35:29.207 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: TLS handshake complete
+2026-12-22 14:35:29.207 E  nsurlsessiond[5517:1d2fd] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C84] Connection has no local endpoint
+2026-12-22 14:35:29.207 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: ready C(N) E(N)
+2026-12-22 14:35:29.207 Df nsurlsessiond[5517:1d2fd] [com.apple.network:activity] [C84] event: client:end_activity @0.116s, activity <nw_activity 0:0 [3E072070-05A7-4321-B110-97C0C2848875] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84] event: client:connection_reused @0.116s
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> TAKING power assertion.
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.208 Df nsurlsessiond[5517:1d2fd] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1d2fd] [com.apple.network:connection] [C84] event: client:connection_idle @0.117s
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> for client com.apple.amsengagementd _willSendRequestForEstablishedConnection
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Client does not implement _willSendRequestForEstablishedConnection, so using proposed request
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> for client com.apple.amsengagementd _willSendRequestForEstablishedConnection
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Client does not implement _willSendRequestForEstablishedConnection, so using proposed request
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1ea0c] [com.apple.network:connection] [C84] event: client:connection_reused @0.118s
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.209 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.210 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> now using Connection 84
+2026-12-22 14:35:29.210 Df nsurlsessiond[5517:1ea0c] [com.apple.network:activity] [C84] event: client:start_activity @0.118s, activity <nw_activity 0:0 [3E072070-05A7-4321-B110-97C0C2848875] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.211 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.211 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Connection 84: working for activity {
+2026-12-22 14:35:29.211 Df nsurlsessiond[5517:1ea0c] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> now using Connection 84
+2026-12-22 14:35:29.211 Df nsurlsessiond[5517:1ea0c] [com.apple.network:activity] [C84] event: client:start_activity @0.120s, activity <nw_activity 0:0 [2312A1EB-AE08-437C-8A32-9C8D0D171E7C] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.212 Df nsurlsessiond[5517:1ea0c] [com.apple.cfnetwork:h3stream] 0x107474398 ID=0 Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> sent request, body N 0
+2026-12-22 14:35:29.212 Df nsurlsessiond[5517:1ea0c] [com.apple.cfnetwork:h3stream] 0x1074748d8 ID=4 Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> sent request, body N 0
+2026-12-22 14:35:29.254 A  nsurlsessiond[5517:1ea0c] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:boringssl] boringssl_context_new_session_handler(1771) [C85:1][0x103a3dbe0] Asyncing for session update block
+2026-12-22 14:35:29.255 A  nsurlsessiond[5517:1ea0c] (Security) SecKeyCopyPublicBytes
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:boringssl] boringssl_context_new_session_handler(1771) [C85:1][0x103a3dbe0] Asyncing for session update block
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C85:1][0x103a3dbe0] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0804) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_time(84ms) flight_time(52ms) rtt(52ms) write_stalls(0) read_stalls(7) pake(0x0000)]
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:connection] nw_flow_connected [C85 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (tls)
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:quic] quic_stream_create_inbound [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] creating inbound stream 3
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:quic] quic_stream_create_inbound [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] creating inbound stream 7
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:quic] quic_stream_create_inbound [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] creating inbound stream 11
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1774) [C85:1][0x103a3dbe0] Returning from session update block
+2026-12-22 14:35:29.255 Df nsurlsessiond[5517:1ea0c] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1774) [C85:1][0x103a3dbe0] Returning from session update block
+2026-12-22 14:35:29.256 Df nsurlsessiond[5517:1ea0c] [com.apple.cfnetwork:h3stream] 0x107474398 ID=0 Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> received response, status 200 content K
+2026-12-22 14:35:29.256 A  nsurlsessiond[5517:1ea0c] (Security) SecTrustEvaluateIfNecessary
+2026-12-22 14:35:29.257 Df nsurlsessiond[5517:1ea0c] [com.apple.xpc:connection] [0x10764e1c0] activating connection: mach=true listener=false peer=false name=com.apple.trustd
+2026-12-22 14:35:29.266 Df nsurlsessiond[5517:1ea0c] [com.apple.xpc:connection] [0x10764e1c0] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-22 14:35:29.267 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:29.267 Df nsurlsessiond[5517:1ea0c] [com.apple.cfnetwork:h3stream] 0x1074748d8 ID=4 Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> received response, status 200 content K
+2026-12-22 14:35:29.268 Df nsurlsessiond[5517:1da8f] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> download for client com.apple.amsengagementd received response, status code: 200
+2026-12-22 14:35:29.300 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> response ended
+2026-12-22 14:35:29.300 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> done using Connection 84
+2026-12-22 14:35:29.300 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] [C84] event: client:end_activity @0.209s, activity <nw_activity 0:0 [3E072070-05A7-4321-B110-97C0C2848875] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.300 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> response ended
+2026-12-22 14:35:29.300 Df nsurlsessiond[5517:1dc27] [com.apple.network:connection] [C84] event: client:connection_idle @0.209s
+2026-12-22 14:35:29.301 Df nsurlsessiond[5517:1ea20] [com.apple.CFNetwork:Summary] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> summary for task success {transaction_duration_ms=212, response_status=200, connection=84, protocol="h3", domain_lookup_duration_ms=10, connect_duration_ms=93, secure_connection_duration_ms=91, private_relay=false, request_start_ms=120, request_duration_ms=1, response_start_ms=166, response_duration_ms=44, request_bytes=164, request_throughput_kbps=661, response_bytes=13280, response_throughput_kbps=2402, cache_hit=false}
+2026-12-22 14:35:29.301 I  nsurlsessiond[5517:1dc27] [com.apple.network:connection] nw_flow_notify [C84.1.1.1 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] received notification connection_idle
+2026-12-22 14:35:29.301 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_zYbQhq.tmp
+2026-12-22 14:35:29.302 I  nsurlsessiond[5517:1dc27] [com.apple.network:quic] quic_conn_keepalive_configure [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] stopped keep-alive timer
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> done using Connection 84
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1dc27] [com.apple.network:activity] [C84] event: client:end_activity @0.211s, activity <nw_activity 0:0 [2312A1EB-AE08-437C-8A32-9C8D0D171E7C] (lightweight) (reporting strategy default)>
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1ea20] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> finished successfully
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> completed with error (null) [0]. C(N)
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:29.302 Df nsurlsessiond[5517:1da8f] [com.apple.CFNetwork:Summary] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> summary for task success {transaction_duration_ms=207, response_status=200, connection=84, reused=1, reused_after_ms=0, request_start_ms=116, request_duration_ms=0, response_start_ms=171, response_duration_ms=35, request_bytes=163, request_throughput_kbps=2312, response_bytes=15092, response_throughput_kbps=3425, cache_hit=false}
+2026-12-22 14:35:29.303 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 1 outstanding tasks
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> finished downloading to file:///.nofollow/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Library/Caches/com.apple.nsurlsessiond/Downloads/com.apple.amsengagementd/CFNetworkDownload_PyB8K9.tmp
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> finished successfully
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> client acknowledged file download
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> client acknowledged completion
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> completed with error (null) [0]. C(N)
+2026-12-22 14:35:29.310 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> for client com.apple.amsengagementd completed successfully
+2026-12-22 14:35:29.311 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 0 outstanding tasks
+2026-12-22 14:35:29.311 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> client com.apple.amsengagementd is active result (Y), XPC(Y) proxy(Y) for com.apple.amsengagementd.onTimeout
+2026-12-22 14:35:29.312 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> client acknowledged file download
+2026-12-22 14:35:29.312 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> client acknowledged completion
+2026-12-22 14:35:29.312 Df nsurlsessiond[5517:1ea20] [com.apple.nsurlsessiond:background] NDSession <510E1D0C-7FBA-4976-9831-55C3FB4A1D46> has 0 outstanding tasks
+2026-12-22 14:35:30.307 Df nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_frame_write_CONNECTION_CLOSE [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] sending APPLICATION_CLOSE, code 0x100, reason <null>
+2026-12-22 14:35:30.307 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C85 6D8028A2-D89D-4B05-9AC9-C8213B110A8B IPv4#8fc1c57f:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, tls, definite, attribution: developer] cancel
+2026-12-22 14:35:30.307 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C85 6D8028A2-D89D-4B05-9AC9-C8213B110A8B IPv4#8fc1c57f:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, tls, definite, attribution: developer] cancelled
+2026-12-22 14:35:30.307 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C85 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)]
+2026-12-22 14:35:30.307 I  nsurlsessiond[5517:1ea20] [com.apple.network:boringssl] boringssl_context_handle_warning_alert(2764) [C85:1][0x103a3dbe0] write alert, level: warning, description: close notify
+2026-12-22 14:35:30.307 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C85] reporting state cancelled
+2026-12-22 14:35:30.307 I  nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_timer_stop stopping timer
+2026-12-22 14:35:30.308 Df nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_conn_log_summary [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] 
+2026-12-22 14:35:30.308 Df nsurlsessiond[5517:1ea20] [com.apple.CFNetwork:Default] Connection 84: cleaning up
+2026-12-22 14:35:30.308 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C84 5F423FFD-9D1E-40FA-904D-F077E1403216 Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, attribution: developer] cancel
+2026-12-22 14:35:30.308 E  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_connection_copy_connected_local_endpoint_block_invoke [C84] Connection has no local endpoint
+2026-12-22 14:35:30.308 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C84 5F423FFD-9D1E-40FA-904D-F077E1403216 Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, attribution: developer] cancelled
+2026-12-22 14:35:30.308 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84 IPv4#8fc1c57f:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)]
+2026-12-22 14:35:30.308 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1 Hostname#6d0b7e4d:443 ready transform (satisfied (Path is satisfied), interface: en0)]
+2026-12-22 14:35:30.308 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association Hostname#6d0b7e4d:443> will become dormant after 10000ms of inactivity
+2026-12-22 14:35:30.308 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.1 Hostname#6d0b7e4d:443 ready resolver (satisfied (Path is satisfied), interface: en0)]
+2026-12-22 14:35:30.308 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association Hostname#6d0b7e4d:443> will become dormant after 10000ms of inactivity
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.1.1 IPv4#8fc1c57f:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)]
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association IPv4#8fc1c57f:443> will become dormant after 10000ms of inactivity
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_read_request_report [C84] Receive cancelled
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_timer_stop stopping timer
+2026-12-22 14:35:30.309 Df nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_path_destroy [C84.1.1.1:2] [-2958c95725e72a679918cc13c938d9cfd6f3ac8b] destroying path 0x1074779c0
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.1.2 IPv4#67d70c9b:443 cancelled path ((null))]
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.1.3 IPv4#bf7c76bf:443 cancelled path ((null))]
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.1.4 IPv4#1d76df4d:443 cancelled path ((null))]
+2026-12-22 14:35:30.309 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_endpoint_handler_cancel [C84.1.2 Hostname#6d0b7e4d:443 initial path ((null))]
+2026-12-22 14:35:30.309 Df nsurlsessiond[5517:1ea20] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C84] reporting state cancelled
+2026-12-22 14:35:30.310 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C85 IPv4#8fc1c57f:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, tls, definite, attribution: developer] dealloc
+2026-12-22 14:35:30.310 I  nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_timer_destroy destroying timer
+2026-12-22 14:35:30.310 I  nsurlsessiond[5517:1ea20] [com.apple.network:quic] quic_timer_stop stopping timer
+2026-12-22 14:35:30.310 I  nsurlsessiond[5517:1ea20] [com.apple.network:connection] [C84 Hostname#6d0b7e4d:443 quic-connection, url: https://images-mercury.mzstatic.com/image/thumb/4lRoG7lBX3tpl38fxrh3lQ/1680x3636.heic, traffic class: 100, attribution: developer] dealloc
+2026-12-22 14:35:32.405 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <DD925B87-4A44-45CE-979C-B1DE1B90B866>.<171> RELEASING power assertion.
+2026-12-22 14:35:32.405 Df nsurlsessiond[5517:1dc27] [com.apple.CFNetwork:Default] Task <BED4166D-9BC8-4A4E-B8DB-BAD2565A350F>.<172> RELEASING power assertion.
+2026-12-22 14:35:39.354 I  nsurlsessiond[5517:1ea0c] [com.apple.network:] nw_context_purge_endpoints Context <nw_context com.apple.CFNetwork.NSURLSession.{794594E5-502A-4DB2-BB76-1DE75B996E4D}{(null)}{Y}{2}{0x0} (private)> has more than 20 idle cache entries, purging 7 from 27 down to 20
+2026-12-22 14:35:40.252 Df Adafin[43923:1ed72] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-22 14:35:40.817 E  Adafin[43923:1ece8] [com.apple.dt.xctest:Default] Error kAXErrorNoValue getting main window for element <AXUIElementRef 0x10dcf60d0> {pid=43923} {uid=[ID:1 hash:0x0]}, not raising, just returning nil.
+)} (error: (null))
+2026-12-22 14:35:40.860 Df Adafin[43923:1ece8] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-22 14:35:41.536 Df Adafin[43923:1eda4] [com.apple.containermanager:xpc] Requesting app group container lookup; identifier = group.com.kvaus.adafin.downloads, euid = 501, uid = 501, platform = 7
+2026-12-22 14:35:41.684 Df Adafin[43923:1ed7a] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = com.apple.nsurlsessiond, group_identifier = systemgroup.com.apple.nsurlstoragedresources, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-22 14:35:41.684 Df Adafin[43923:1ed7a] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [com.apple.nsurlsessiond](1), flags = 900000003
+2026-12-22 14:35:41.918 Df Adafin[43923:1eda4] [com.kvaus.adafin:BackgroundDownloader] Module created: restored 0 task(s), 0 waiting transcode(s)
+2026-12-22 14:35:41.975 Df Adafin[43923:1eda4] [com.apple.xpc:connection] [0x10dfe1900] activating connection: mach=true listener=false peer=false name=com.apple.nsurlsessiond
+2026-12-22 14:35:41.976 Df Adafin[43923:1eda4] [com.apple.CFNetwork:Default] BackgroundSession <BFE3C6B3-8D24-4C3B-90CC-5B461565C6E3> background session setup will wait for reply: session <__NSURLBackgroundSession: 0x10dfe1400> with identifier com.kvaus.adafin.backgrounddownloader
+2026-12-22 14:35:41.977 Df nsurlsessiond[5517:1ea0c] [com.apple.nsurlsessiond:background] Evaluating new XPC connection <NSXPCConnection: 0x106ff1540> connection from pid 43923 on mach service named com.apple.nsurlsessiond with client bundle identifier (null)
+2026-12-22 14:35:41.982 E  nsurlsessiond[5517:1ea0c] [com.apple.nsurlsessiond:background] Process with pid 43923 does not have a bundle ID, rejecting connection
+2026-12-22 14:35:41.982 Df nsurlsessiond[5517:1ea0c] [com.apple.xpc:connection] [0x107731980] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-22 14:35:41.982 E  nsurlsessiond[5517:0] (libxpc.dylib) Peer connection was rejected by the listener (xpc_connection_cancel())
+2026-12-22 14:35:41.982 Df nsurlsessiond[5517:1ea0c] [com.apple.xpc:connection] [0x107731980] activating connection: mach=false listener=false peer=true name=com.apple.nsurlsessiond.peer[43923].0x107731980
+2026-12-22 14:35:41.982 Df Adafin[43923:1ed7c] [com.apple.xpc:connection] [0x10dfe1900] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-22 14:35:41.999 E  Adafin[43923:1eda4] [com.apple.CFNetwork:Default] BackgroundSession <BFE3C6B3-8D24-4C3B-90CC-5B461565C6E3> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-22 14:35:41.999 Df Adafin[43923:1eda4] [com.kvaus.adafin:BackgroundDownloader] Background URLSession initialized
+2026-12-22 14:35:42.015 Df Adafin[43923:1edaa] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.sessionservices
+2026-12-22 14:35:43.173 Df Adafin[43923:1ed7c] [com.apple.CFNetwork:Default] Task <3DEBFD57-3A94-4461-92F3-021DC1286B8B>.<1> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=https://clients3.google.com/generate_204, NSErrorFailingURLKey=https://clients3.google.com/generate_204, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3DEBFD57-3A94-4461-92F3-021DC1286B8B>.<1>, NSLocalizedDescription=cancelled}
+)} (error: (null))
+2026-12-22 14:35:43.616 Df Adafin[43923:1edaa] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:43.617 Df Adafin[43923:1edaa] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:43.653 Df Adafin[43923:1edaa] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:43.654 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:43.657 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:43.659 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.038 Df Adafin[43923:1ed7c] [com.apple.network:quic] quic_frame_write_CONNECTION_CLOSE [C2.1.1.9:2] [-ea7689ba2dec4c92] sending CONNECTION_CLOSE, code NO_ERROR, type UNKNOWN, reason <null>
+2026-12-22 14:35:44.148 Df Adafin[43923:1ed7c] [com.apple.network:quic] quic_frame_write_CONNECTION_CLOSE [C2.1.1.10:2] [-f196153e401bc825] sending CONNECTION_CLOSE, code NO_ERROR, type UNKNOWN, reason <null>
+2026-12-22 14:35:44.167 Df Adafin[43923:1edaf] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.175 Df Adafin[43923:1edaf] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.176 Df Adafin[43923:1edaf] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.186 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.191 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.194 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.199 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.200 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.202 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.202 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.202 Df Adafin[43923:1ed79] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:44.441 Df Adafin[43923:1ed7c] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:45.481 Df Adafin[43923:1ed72] [com.apple.CFNetwork:Default] Task <A211A8A1-B38A-4361-B392-388C81C770C5>.<5> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/continue, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/continue, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <A211A8A1-B38A-4361-B392-388C81C770C5>.<5>, NSLocalizedDescription=cancelled}
+2026-12-22 14:35:45.481 Df Adafin[43923:1ed72] [com.apple.CFNetwork:Default] Task <7ACE5E65-8C4A-446F-B02C-CA66F31578ED>.<6> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/new, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/new, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <7ACE5E65-8C4A-446F-B02C-CA66F31578ED>.<6>, NSLocalizedDescription=cancelled}
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:35:52.392 Df Adafin[43923:1ed5c] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:35:52.393 Df Adafin[43923:1ed5c] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+}: (no error) for children using XC_kAXXCAttributeChildren
+)} (error: (null))
+2026-12-22 14:36:13.367 Df Adafin[43923:1edb0] [com.apple.BoardServices:XPCErrors] [C:4] Alloc com.apple.PointerUI.pointeruid.service
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:36:41.048 Df nsurlsessiond[5517:1f027] [com.apple.xpc:connection] [0x1039e1e00] invalidated because the client process (pid 22310) either cancelled the connection or exited
+2026-12-22 14:36:41.058 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A>.<com.apple.bird>.<fetch-configuration> Lost connection to app -- connection invalidated
+2026-12-22 14:36:41.063 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A> client com.apple.bird disconnected, XPC(Y) proxy(Y) for fetch-configuration
+2026-12-22 14:36:41.063 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A> has 0 outstanding tasks
+2026-12-22 14:36:41.063 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A> Cleaning up
+2026-12-22 14:36:41.078 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A>.<com.apple.bird>.<fetch-configuration>: removing session
+2026-12-22 14:36:41.080 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A> Session <__NSURLSessionLocal: 0x106c34c40> didBecomeInvalidWithError: (null) [0]
+2026-12-22 14:36:41.080 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] NDSession <D1498884-5280-4D9A-AA64-D0599F86885A> Session <__NSURLSessionLocal: 0x106c372c0> didBecomeInvalidWithError: (null) [0]
+2026-12-22 14:36:41.080 I  nsurlsessiond[5517:1f027] [com.apple.network:] nw_context_dealloc Deallocating context <nw_context (null) (private)>
+2026-12-22 14:36:41.080 Df nsurlsessiond[5517:1f027] [com.apple.nsurlsessiond:background] Ending boost activity from com.apple.bird
+2026-12-22 14:36:41.085 I  nsurlsessiond[5517:1f027] [com.apple.network:] nw_context_dealloc Deallocating context <nw_context (null) (private)>
+2026-12-22 14:36:41.085 I  nsurlsessiond[5517:1f027] [com.apple.network:] nw_context_dealloc Deallocating context <nw_context (null) (private)>
+2026-12-22 14:36:41.085 I  nsurlsessiond[5517:1f027] [com.apple.network:] nw_context_purge_endpoints Context <nw_context com.apple.CFNetwork.NSURLSession.{CF4B2018-AA30-4EBF-9B90-B6A5ABA33BB6}{(null)}{Y}{2}{0x0} (private)> has more than 0 cache entries, purging 1 from 1 down to 0
+2026-12-22 14:36:41.087 I  nsurlsessiond[5517:1f027] [com.apple.network:] nw_context_dealloc Deallocating context <nw_context (null) (private)>
+2026-12-22 14:36:43.294 Df Adafin[45466:1fe0e] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-22 14:36:43.800 E  Adafin[45466:1fdec] [com.apple.dt.xctest:Default] Error kAXErrorNoValue getting main window for element <AXUIElementRef 0x10bd80180> {pid=45466} {uid=[ID:1 hash:0x0]}, not raising, just returning nil.
+)} (error: (null))
+2026-12-22 14:36:43.835 Df Adafin[45466:1fdec] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-22 14:36:44.283 Df Adafin[45466:1fe46] [com.apple.containermanager:xpc] Requesting app group container lookup; identifier = group.com.kvaus.adafin.downloads, euid = 501, uid = 501, platform = 7
+2026-12-22 14:36:44.368 Df Adafin[45466:1fe0c] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = com.apple.nsurlsessiond, group_identifier = systemgroup.com.apple.nsurlstoragedresources, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-22 14:36:44.368 Df Adafin[45466:1fe0c] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [com.apple.nsurlsessiond](1), flags = 900000003
+2026-12-22 14:36:44.554 Df Adafin[45466:1fe46] [com.kvaus.adafin:BackgroundDownloader] Module created: restored 0 task(s), 0 waiting transcode(s)
+2026-12-22 14:36:44.613 Df Adafin[45466:1fe46] [com.apple.xpc:connection] [0x10bff4780] activating connection: mach=true listener=false peer=false name=com.apple.nsurlsessiond
+2026-12-22 14:36:44.614 Df Adafin[45466:1fe46] [com.apple.CFNetwork:Default] BackgroundSession <22B6E7CA-FA5C-493B-B193-7CC23EFAA050> background session setup will wait for reply: session <__NSURLBackgroundSession: 0x10bff4000> with identifier com.kvaus.adafin.backgrounddownloader
+2026-12-22 14:36:44.615 Df nsurlsessiond[5517:1fd41] [com.apple.nsurlsessiond:background] Evaluating new XPC connection <NSXPCConnection: 0x106ff1540> connection from pid 45466 on mach service named com.apple.nsurlsessiond with client bundle identifier (null)
+2026-12-22 14:36:44.619 E  nsurlsessiond[5517:1fd41] [com.apple.nsurlsessiond:background] Process with pid 45466 does not have a bundle ID, rejecting connection
+2026-12-22 14:36:44.620 Df nsurlsessiond[5517:1fd41] [com.apple.xpc:connection] [0x107731980] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-22 14:36:44.620 E  nsurlsessiond[5517:0] (libxpc.dylib) Peer connection was rejected by the listener (xpc_connection_cancel())
+2026-12-22 14:36:44.620 Df nsurlsessiond[5517:1fd41] [com.apple.xpc:connection] [0x107731980] activating connection: mach=false listener=false peer=true name=com.apple.nsurlsessiond.peer[45466].0x107731980
+2026-12-22 14:36:44.620 Df Adafin[45466:1fe16] [com.apple.xpc:connection] [0x10bff4780] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-22 14:36:44.620 E  Adafin[45466:1fe46] [com.apple.CFNetwork:Default] BackgroundSession <22B6E7CA-FA5C-493B-B193-7CC23EFAA050> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-22 14:36:44.620 Df Adafin[45466:1fe46] [com.kvaus.adafin:BackgroundDownloader] Background URLSession initialized
+2026-12-22 14:36:44.633 Df Adafin[45466:1fe0d] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.sessionservices
+)} (error: (null))
+2026-12-22 14:36:45.454 Df Adafin[45466:1fe52] [com.apple.CFNetwork:Default] Task <EEDBE588-CA80-4BF8-8008-06C98B99CB53>.<1> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=https://clients3.google.com/generate_204, NSErrorFailingURLKey=https://clients3.google.com/generate_204, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EEDBE588-CA80-4BF8-8008-06C98B99CB53>.<1>, NSLocalizedDescription=cancelled}
+)} (error: (null))
+2026-12-22 14:36:45.657 Df Adafin[45466:1fe16] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.658 Df Adafin[45466:1fe16] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.692 Df Adafin[45466:1fe0f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.698 Df Adafin[45466:1fe0f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.698 Df Adafin[45466:1fe0f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.700 Df Adafin[45466:1fe0f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.954 Df Adafin[45466:1fe11] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.955 Df Adafin[45466:1fe11] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.975 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.976 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.977 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.977 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.978 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.978 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.978 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.978 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.979 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:45.979 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+2026-12-22 14:36:47.406 Df Adafin[45466:1fe0f] [com.apple.CFNetwork:Default] Task <3E76B6E0-9FD2-4793-9DD8-FCA4051884CA>.<5> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/continue, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/continue, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E76B6E0-9FD2-4793-9DD8-FCA4051884CA>.<5>, NSLocalizedDescription=cancelled}
+2026-12-22 14:36:47.407 Df Adafin[45466:1fe0f] [com.apple.CFNetwork:Default] Task <57E4C677-959C-40B2-BD2D-7824F56BD835>.<6> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/new, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/new, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <57E4C677-959C-40B2-BD2D-7824F56BD835>.<6>, NSLocalizedDescription=cancelled}
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:36:50.285 Df Adafin[45466:1fe52] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:50.287 Df Adafin[45466:1fe52] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:52.295 Df Adafin[45466:1fe17] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:52.296 Df Adafin[45466:1fe17] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:52.300 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:52.301 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:36:52.301 Df Adafin[45466:1fe7f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:06.623 Df Adafin[45466:1fe0f] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.864 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.867 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.871 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.872 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.875 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.876 Df Adafin[45466:2064a] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.907 Df Adafin[45466:1fe16] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:09.908 Df Adafin[45466:1fe16] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:11.318 Df Adafin[45466:206bb] [com.apple.coremedia:] <<<< AVSampleBufferVideoRenderer >>>> -[AVSampleBufferVideoRenderer _setStatus:error:]_block_invoke: <VR/OOW|0x130318480> Change status from Unknown to Rendering with success
+)} (error: (null))
+2026-12-22 14:37:12.253 Df Adafin[45466:2068d] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:12.799 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.831 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.865 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.899 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.933 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.965 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:12.999 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:13.045 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.051 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.082 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.134 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.165 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.202 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.266 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:13.298 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:13.818 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:14.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:14.983 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+2026-12-22 14:37:15.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:15.347 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:16.014 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+2026-12-22 14:37:16.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:17.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:18.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:19.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:20.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:21.237 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:21.615 Df Adafin[45466:20649] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:22.215 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:23.241 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:24.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:25.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:26.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:27.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:28.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:29.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:30.234 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:31.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:32.127 Df Adafin[45466:20649] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:32.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:33.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:34.252 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:35.235 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:36.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:37.237 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:38.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:39.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:40.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:41.234 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:42.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:42.826 Df Adafin[45466:2062b] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:43.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:44.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:45.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:46.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:47.267 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:48.235 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:49.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+2026-12-22 14:37:50.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:37:51.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:52.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:53.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:53.419 Df Adafin[45466:1fe52] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:37:54.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:55.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:56.232 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:57.238 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:58.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:37:59.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:00.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:01.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:02.234 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:03.233 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:03.842 Df Adafin[45466:2068e] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:04.236 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Post notification failed. notification:  (1005) error:-25201 data:<private>
+2026-12-22 14:38:05.051 Df Adafin[45466:20649] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:05.203 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1055) error:0 data:<private>
+2026-12-22 14:38:05.203 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.212 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:05.212 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.422 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.569 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.615 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.839 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.840 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.842 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.842 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.842 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.842 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:05.843 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1000) error:0 data:<private>
+2026-12-22 14:38:05.886 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:05.889 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.071 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:06.188 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.200 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.355 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.397 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.622 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:06.698 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:06.757 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.079 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.532 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.553 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:07.554 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.556 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.665 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.705 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.748 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:07.918 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:08.071 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:08.472 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+2026-12-22 14:38:09.460 Df Adafin[45466:1fe52] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+2026-12-22 14:38:09.707 Df Adafin[45466:214a8] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.715 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.716 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.717 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.717 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.718 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.718 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.718 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.719 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.719 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.719 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.719 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.719 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:09.720 Df Adafin[45466:214bd] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:38:21.372 Df Adafin[45466:2062b] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-22 14:38:21.390 Df Adafin[45466:2062b] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+)} (error: (null))
+2026-12-22 14:38:22.157 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1000) error:0 data:<private>
+2026-12-22 14:38:22.509 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:22.511 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1055) error:0 data:<private>
+2026-12-22 14:38:22.513 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1000) error:0 data:<private>
+2026-12-22 14:38:22.517 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:22.517 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:22.628 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1001) error:0 data:<private>
+2026-12-22 14:38:22.915 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:23.064 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+2026-12-22 14:38:23.065 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:23.065 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:23.065 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:23.065 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (4002) error:0 data:<private>
+2026-12-22 14:38:23.065 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1000) error:0 data:<private>
+)} (error: (null))
+2026-12-22 14:38:23.405 I  Adafin[45466:1fdec] [com.apple.Accessibility:AXRuntimeNotifications] Did post notification. notification:  (1025) error:0 data:<private>
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+)} (error: (null))
+2026-12-22 14:38:43.575 A  nsurlsessiond[5517:21b5e] (RunningBoardServices) observedPreventLaunchPredicatesUpdate
+2026-12-22 14:38:43.835 Df nsurlsessiond[5517:219f5] [com.apple.launchservices:appinstallation] LaunchServices observer: Will uninstall (
+2026-12-22 14:38:44.057 Df nsurlsessiond[5517:21b5f] [com.apple.launchservices:db] NotifyToken::RegisterDispatch(com.apple.LaunchServices.database) fired for session key LSSessionKey(system: 0 uid: 501)
+2026-12-22 14:38:44.144 Df nsurlsessiond[5517:21b5f] [com.apple.launchservices:appinstallation] LaunchServices observer: Uninstalled (
+2026-12-22 14:38:44.177 A  nsurlsessiond[5517:21b5e] (RunningBoardServices) observedPreventLaunchPredicatesUpdate
