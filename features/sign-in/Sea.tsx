@@ -8,18 +8,21 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
-import { tide, withAlpha } from "@/design/colors";
+import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import { tide } from "@/design/colors";
 import { useReduceMotion } from "@/design/useReduceMotion";
 
 /** How much of the screen the water takes, from the bottom. */
 const SEA_SHARE = 0.24;
 
-/** From the back wave to the front one: each nearer, lower, lighter and quicker. */
+/** The water's tint at the bottom of the screen, where every wave ends. */
+const DEEP_TINT = 0.09;
+
+/** From the back wave to the front one: each nearer, lower and quicker, with a clearer crest. */
 const SWELLS = [
-  { top: 0, height: 15, length: 420, tint: 0.05, crossMs: 46_000 },
-  { top: 0.24, height: 12, length: 330, tint: 0.06, crossMs: 34_000 },
-  { top: 0.5, height: 9, length: 260, tint: 0.07, crossMs: 24_000 },
+  { top: 0, height: 15, length: 420, tint: 0.015, crossMs: 46_000 },
+  { top: 0.24, height: 12, length: 330, tint: 0.03, crossMs: 34_000 },
+  { top: 0.5, height: 9, length: 260, tint: 0.045, crossMs: 24_000 },
 ] as const;
 
 /** A wave's crest line repeated past both edges, closed along the bottom. */
@@ -68,9 +71,16 @@ function Swell({
   return (
     <Animated.View style={[styles.swell, drift]}>
       <Svg width={drawn} height={height}>
+        {/* Faint at the crest, so the bands rise out of the page without an edge. */}
+        <Defs>
+          <LinearGradient id={`swell-${length}`} x1='0' y1='0' x2='0' y2='1'>
+            <Stop offset='0' stopColor={tide.accent} stopOpacity={tint} />
+            <Stop offset='1' stopColor={tide.accent} stopOpacity={DEEP_TINT} />
+          </LinearGradient>
+        </Defs>
         <Path
           d={swellPath(width, height, length, crest)}
-          fill={withAlpha(tide.accent, tint)}
+          fill={`url(#swell-${length})`}
         />
       </Svg>
     </Animated.View>

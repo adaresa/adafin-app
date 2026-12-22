@@ -52,7 +52,6 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
 
   return (
     <ListGroup
-      title={t("home.settings.video_player.title")}
       description={t("home.settings.video_player.native_note")}
       {...props}
     >
