@@ -234,6 +234,7 @@ def large():
 
 PARTS = {"port": lambda: film("port", False), "land": lambda: film("land", True), "episode": episode,
          "gestures": gestures, "buffering": buffering, "error": error, "large": large}
+sh("settings put secure immersive_mode_confirmations confirmed")
 for name in sys.argv[2:]:
     try:
         PARTS[name]()
