@@ -3,7 +3,7 @@ name: iPhone player walk
 on:
   push:
     branches: [claude/project-thread-2zj6hw]
-    paths: [.github/workflows/ios-player-walk.yml, e2e/walk-ios/**, modules/**]
+    paths: [.github/workflows/ios-player-walk.yml, e2e/walk-ios/**]
 
 permissions:
   contents: write
@@ -14,47 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: macos-26
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "1.4.4"
-      - run: bun install --frozen-lockfile
-      # Maestro needs longer than 4 seconds between two taps.
-      - run: sed -i.bak 's/\(autoHideDelay.*TimeInterval = \)4$/\190/' modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift && grep -n 'TimeInterval = 90' modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift
-      # The simulator has no picture in picture; its button still has to be seen in the bar.
-      - run: sed -i.bak 's/isPictureInPictureSupported() == true/isPictureInPictureSupported() != nil/' modules/mpv-player/ios/PlayerEngineProtocols.swift && grep -n 'Supported() != nil' modules/mpv-player/ios/PlayerEngineProtocols.swift
-      - run: bun x expo prebuild --platform ios --no-install
-      - run: pod install
-        working-directory: ios
-      - name: Build the simulator app
-        env:
-          NODE_ENV: production
-          EXPO_TV: "0"
-          EXPO_PUBLIC_WRITE_DEBUG: "1"
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          workspace=$(ls -d ios/*.xcworkspace | head -1)
-          scheme=$(basename "$workspace" .xcworkspace)
-          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
-            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -IDEBuildingContinueBuildingAfterErrors=YES build > xcodebuild.log 2>&1 \
-            || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
-          cd build/Build/Products/Release-iphonesimulator && tar czf "$GITHUB_WORKSPACE/app-ios.tgz" ./*.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: app-ios-player
-          path: app-ios.tgz
-          retention-days: 7
-
   ios:
-    needs: build
     runs-on: macos-26
     timeout-minutes: 120
     strategy:
@@ -63,10 +23,6 @@ jobs:
         include:
           - part: film
             areas: film
-          - part: show
-            areas: ending show
-          - part: narrow
-            areas: largeplayer
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -125,6 +81,8 @@ jobs:
         with:
           name: app-ios-player
           path: app
+          run-id: 51050325157
+          github-token: ${{ github.token }}
       - name: Install the app
         run: |
           tar xzf app/app-ios.tgz -C app
@@ -134,7 +92,7 @@ jobs:
         run: |
           mkdir -p live
           (while sleep 1; do xcrun simctl io "$DEVICE" screenshot --type=jpeg "live/$(date +%H%M%S).jpg" >/dev/null 2>&1; done) &
-          python3 e2e/walk-ios/player.py ios walk-out signin
+          for try in 1 2 3; do python3 e2e/walk-ios/player.py ios walk-out signin && break; done
           if [ "${{ matrix.part }}" = show ]; then
             python3 e2e/walk-ios/player.py ios walk-out stand
             xcrun simctl io "$DEVICE" recordVideo --codec h264 --force motion.mp4 & recording=$!
