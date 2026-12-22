@@ -13,14 +13,14 @@ test("puts what is known about the file on one line", () => {
           {
             Type: "Audio",
             Codec: "flac",
-            BitRate: 912_000,
+            BitRate: 912_020,
             SampleRate: 44_100,
           },
         ],
       },
       false,
     ),
-  ).toBe("FLAC · 912 Kbps · 44.1 kHz · 32.0 MB · music.file.original");
+  ).toBe("music.file.original · FLAC · 912 kbps · 44.1 kHz · 32.0 MB");
 });
 
 test("says nothing when the server said nothing", () => {
