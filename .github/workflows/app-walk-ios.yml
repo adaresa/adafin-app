@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin requests requestpages requestslarge
+            areas: signin musiccheck requests requestpages requestslarge
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
