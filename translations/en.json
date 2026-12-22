@@ -1244,6 +1244,7 @@
     },
     "issue_send_failed": "Couldn't send the report. Try again.",
     "trailer": "Trailer",
+    "person_failed": "Couldn't load this person.",
     "person_empty": "No titles to show"
   },
   "awards": {

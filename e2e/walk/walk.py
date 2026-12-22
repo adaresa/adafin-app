@@ -263,7 +263,7 @@ def area_requestagain():
     yes = tap("(?i)cancel request", index=1)
     return [*title("tv", 95396), *tap("(?i)cancel request.*", index=0), *pause(2), *yes, *pause(4), *shot("page-cancelled"),
             *start(), *SEARCH, *link("requests"), *pause(4), *tap("(?s)The Holdovers.*", index=0), *pause(3),
-            *tap("(?i)cancel request.*", index=0), *pause(2), *shot("sheet-confirm"), *yes, *pause(4), *shot("sheet-cancelled")]
+            *tap("(?i)cancel request.*", index=0), *pause(2), *shot("sheet-confirm"), *tap("(?i)cancel request", index=0), *pause(4), *shot("sheet-cancelled")]
 
 
 def area_requestpages():

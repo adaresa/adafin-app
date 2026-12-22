@@ -59,7 +59,7 @@ export function SeerrPersonScreen({ personId }: { personId: string }) {
       cards={cards}
       onPress={onPress}
       loading={isLoading}
-      failedText={failed ? t("adafin.search.titles_failed") : undefined}
+      failedText={failed ? t("seerr.person_failed") : undefined}
       empty={{ title: t("seerr.person_empty") }}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
