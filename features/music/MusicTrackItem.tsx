@@ -29,7 +29,6 @@ import { type TrackStorage, useTrackStorage } from "./useTrackStorage";
 
 /** From this text size a long title gets a second line. */
 const TWO_LINE_SCALE = 1.2;
-const LONG_PRESS_MS = 300;
 
 export interface MusicTrackItemProps {
   track: BaseItemDto;
@@ -105,7 +104,6 @@ const TrackRow = memo(function TrackRow({
       <Pressable
         onPress={() => playTrack(track, queue)}
         onLongPress={openOptions}
-        delayLongPress={LONG_PRESS_MS}
         onPressIn={feedback.pressIn}
         onPressOut={feedback.pressOut}
         disabled={unavailable}
