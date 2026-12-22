@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { requireOptionalNativeModule } from "expo-modules-core";
@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
+import { SheetModal } from "@/components/common/SheetModal";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import { Button } from "../../components/Button";
 import { Text } from "../../components/common/Text";
@@ -96,7 +97,7 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
   }, [code, t]);
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       snapPoints={snapPoints}
       onChange={handleSheetChanges}
@@ -163,6 +164,6 @@ export const QuickConnectCodeModal: React.FC<Props> = ({
           </Button>
         </View>
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };

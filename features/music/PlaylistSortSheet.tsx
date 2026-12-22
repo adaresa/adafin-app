@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
+import { type BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import {
   renderSheetBackdrop,
@@ -72,7 +73,7 @@ export const PlaylistSortSheet: React.FC<Props> = ({
   );
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       index={0}
@@ -140,7 +141,7 @@ export const PlaylistSortSheet: React.FC<Props> = ({
           })}
         </View>
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };
 

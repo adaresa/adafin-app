@@ -1,5 +1,5 @@
 import {
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetTextInput,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { renderSheetBackdrop } from "@/features/music/sheet";
 import { useCreatePlaylist } from "@/hooks/usePlaylistMutations";
@@ -72,7 +73,7 @@ export const CreatePlaylistModal: React.FC<Props> = ({
   const isValid = name.trim().length > 0;
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       index={0}
@@ -138,6 +139,6 @@ export const CreatePlaylistModal: React.FC<Props> = ({
           )}
         </Button>
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };

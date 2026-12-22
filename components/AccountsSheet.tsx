@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type React from "react";
@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Platform, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Colors } from "@/constants/Colors";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import {
@@ -115,7 +116,7 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
   if (!server) return null;
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       snapPoints={snapPoints}
@@ -207,6 +208,6 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
           </Button>
         </View>
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };
