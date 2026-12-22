@@ -1093,6 +1093,148 @@ describe("SyncPlay server-coordinated playback", () => {
       expect(transport.joinGroup).toHaveBeenCalledTimes(joins);
     });
 
+    describe("as the only member, whose group the server removes", () => {
+      const remade: SyncPlayGroup = { ...group, GroupId: "group-2" };
+      const comeBack = async () => {
+        transport.listGroups.mockResolvedValue([]);
+        transport.createGroup.mockResolvedValue(remade);
+        await controller.resumeGroup();
+        await settle();
+      };
+
+      test("the group is made again with its queue, and nothing starts", async () => {
+        await join();
+        controller.handleGroupUpdate({
+          GroupId: group.GroupId,
+          Type: "PlayQueue",
+          Data: {
+            LastUpdate: iso(),
+            Playlist: [
+              { ItemId: "episode-1", PlaylistItemId: "playlist-1" },
+              { ItemId: "episode-2", PlaylistItemId: "playlist-2" },
+            ],
+            PlayingItemIndex: -1,
+            StartPositionTicks: 0,
+            RepeatMode: "RepeatAll",
+            Reason: "Queue",
+          },
+        });
+        controller.setConnected(false);
+        controller.setConnected(true);
+        await comeBack();
+        expect(joinedAgain()).toBe(1);
+        expect(transport.createGroup).toHaveBeenCalledWith("Watch party");
+        expect(controller.getSnapshot().group?.GroupId).toBe("group-2");
+        expect(controller.getSnapshot().error).toBeNull();
+        expect(transport.queueItems).toHaveBeenCalledWith(
+          ["episode-1", "episode-2"],
+          "Queue",
+        );
+        expect(transport.setRepeatMode).toHaveBeenCalledWith("RepeatAll");
+        expect(transport.playItems).not.toHaveBeenCalled();
+      });
+
+      test("a video that was on carries on where it was", async () => {
+        await join();
+        queue();
+        await ready();
+        command("Unpause", 0, 50_000_000);
+        await tick(4000);
+        await controller.suspendGroup();
+        await tick(60_000);
+        await comeBack();
+        expect(transport.playItems).toHaveBeenCalledWith(
+          ["movie-1"],
+          0,
+          90_000_000,
+        );
+        expect(transport.pause).not.toHaveBeenCalled();
+      });
+
+      test("a paused video comes back paused", async () => {
+        await join();
+        queue(30_000_000);
+        controller.handleGroupUpdate({
+          GroupId: group.GroupId,
+          Type: "StateUpdate",
+          Data: { State: "Paused" },
+        });
+        await controller.suspendGroup();
+        await comeBack();
+        expect(transport.playItems).toHaveBeenCalledWith(
+          ["movie-1"],
+          0,
+          30_000_000,
+        );
+        expect(transport.pause.mock.invocationCallOrder[0]).toBeGreaterThan(
+          transport.playItems.mock.invocationCallOrder[0],
+        );
+      });
+
+      test("a video whose player was closed does not open again", async () => {
+        await join();
+        queue();
+        await ready();
+        await controller.stopWatching();
+        await controller.suspendGroup();
+        await comeBack();
+        expect(transport.playItems).not.toHaveBeenCalled();
+        expect(transport.queueItems).toHaveBeenCalledWith(["movie-1"], "Queue");
+      });
+
+      test("a connection lost again on the way back leaves it for the next return", async () => {
+        await join();
+        await controller.suspendGroup();
+        transport.listGroups.mockImplementationOnce(async () => {
+          controller.setConnected(false);
+          return [];
+        });
+        await controller.resumeGroup();
+        expect(transport.createGroup).not.toHaveBeenCalled();
+        controller.setConnected(true);
+        await comeBack();
+        expect(transport.createGroup).toHaveBeenCalledTimes(1);
+      });
+
+      test("a group chosen while the list is on its way is kept", async () => {
+        await join();
+        await controller.suspendGroup();
+        transport.listGroups.mockImplementationOnce(async () => {
+          await controller.joinGroup("group-3");
+          return [];
+        });
+        await controller.resumeGroup();
+        expect(transport.createGroup).not.toHaveBeenCalled();
+      });
+
+      test("the next group made by hand starts empty", async () => {
+        await join();
+        queue();
+        await controller.suspendGroup();
+        transport.createGroup.mockRejectedValueOnce(new Error("refused"));
+        transport.listGroups.mockResolvedValue([]);
+        await controller.resumeGroup();
+        transport.createGroup.mockResolvedValue(remade);
+        await controller.createGroup("Another");
+        await settle();
+        expect(transport.playItems).not.toHaveBeenCalled();
+      });
+    });
+
+    test("a group with others in it is only ever rejoined", async () => {
+      await join();
+      controller.handleGroupUpdate({
+        GroupId: group.GroupId,
+        Type: "UserJoined",
+        Data: "Bob",
+      });
+      await controller.suspendGroup();
+      transport.listGroups.mockResolvedValue([]);
+      await controller.resumeGroup();
+      expect(joinedAgain()).toBe(2);
+      expect(transport.createGroup).not.toHaveBeenCalled();
+    });
+
     test("suspending outside a group is a no-op", async () => {
       await controller.suspendGroup();
       expect(transport.leaveGroup).not.toHaveBeenCalled();

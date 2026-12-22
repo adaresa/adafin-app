@@ -100,7 +100,11 @@ next seek, so it leaves when it is backgrounded without Picture in Picture, when
 window is closed, and when the socket is lost. The native players report the first two
 as `suspend`, not `leave`. The group is remembered and joined again once the app is in
 front and connected, landing wherever the group is by then. One attempt per return, and
-not after `SYNCPLAY_RESUME_WINDOW_MS`. A failure to play is never walked back into.
+not after `SYNCPLAY_RESUME_WINDOW_MS`. The server removes a group with its last member,
+so somebody alone in one, who went to a chat app to invite the others, would come back to
+nothing. Their group is made again instead, with its name, queue and repeat mode, and
+carries on where it was if a video was on. It is a new group to the server, and nobody
+can join it until its member is back. A failure to play is never walked back into.
 
 **Closing the player** is not leaving either. The member stays, the server is told not to
 wait for it, and the group's playback no longer loads anything here: `watching` is false

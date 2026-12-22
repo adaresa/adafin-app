@@ -2,8 +2,10 @@ import {
   SYNCPLAY_JOIN_TIMEOUT_MS,
   SYNCPLAY_RESUME_WINDOW_MS,
 } from "@/constants/SyncPlay";
+import type { SyncPlayRebuild } from "./controllerState";
 import { SyncPlayPlaybackSync } from "./playbackSync";
 import {
+  estimatePosition,
   GROUP_ERRORS,
   isUnscopedGroupId,
   isValidQueue,
@@ -83,7 +85,10 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     }, SYNCPLAY_JOIN_TIMEOUT_MS);
   }
 
-  createGroup = async (name: string) => {
+  createGroup = async (
+    name: string,
+    rebuild: SyncPlayRebuild | null = null,
+  ) => {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 64) {
       this.fail("invalid_name");
@@ -93,6 +98,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
       await this.settleLeave();
       this.assertConnected();
       this.beginJoin("*");
+      this.rebuilding = rebuild;
       const generation = this.generation;
       try {
         const group = await this.transport.createGroup(trimmed);
@@ -135,9 +141,50 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
   };
 
   private rememberForResume() {
-    const groupId = this.snapshot.group?.GroupId;
-    if (groupId)
-      this.resumable = { groupId, leftAt: Date.now(), away: this.away };
+    const group = this.snapshot.group;
+    if (!group) return;
+    this.resumable = {
+      groupId: group.GroupId,
+      leftAt: Date.now(),
+      away: this.away,
+      rebuild:
+        group.Participants.length > 1 ? null : this.describeForRebuild(group),
+    };
+  }
+
+  private describeForRebuild(group: SyncPlayGroup): SyncPlayRebuild {
+    const { groupState, clockOffsetMs, repeatMode } = this.snapshot;
+    const playing = !!this.currentItem() && !this.stopped && !this.away;
+    return {
+      name: group.GroupName,
+      itemIds: this.queue?.Playlist.map((item) => item.ItemId) ?? [],
+      repeatMode,
+      playback:
+        playing && this.queue
+          ? {
+              index: this.queue.PlayingItemIndex,
+              positionTicks: this.command
+                ? estimatePosition(this.command, clockOffsetMs)
+                : ticks(this.queue.StartPositionTicks),
+              paused: groupState === "Paused",
+            }
+          : null,
+    };
+  }
+
+  /** The new group gets the old one's queue, and carries on where it was if something was on. */
+  private async refill({ itemIds, repeatMode, playback }: SyncPlayRebuild) {
+    if (!itemIds.length) return;
+    const send = (request: () => Promise<void>) =>
+      this.playbackRequest(request).catch(() => {});
+    if (playback) {
+      const { index, positionTicks, paused } = playback;
+      await send(() => this.transport.playItems(itemIds, index, positionTicks));
+      // A new queue plays once everyone is ready, unless told otherwise before that.
+      if (paused) await send(() => this.transport.pause());
+    } else await send(() => this.transport.queueItems(itemIds, "Queue"));
+    if (repeatMode !== "RepeatNone")
+      await send(() => this.transport.setRepeatMode(repeatMode));
   }
 
   /** Not the user's Leave: a backgrounded app would hold everyone at the next seek. */
@@ -165,8 +212,27 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
     // One attempt per return: a group that is gone must not be retried on every foregrounding.
     this.resumable = null;
     if (Date.now() - resumable.leftAt > SYNCPLAY_RESUME_WINDOW_MS) return;
-    await this.joinGroup(resumable.groupId, resumable.away).catch(() => {});
+    const { groupId, away, rebuild } = resumable;
+    try {
+      if (rebuild && !(await this.groupStillExists(groupId))) {
+        // The socket dropped again meanwhile: this return did not count.
+        if (!this.connected) this.resumable ??= resumable;
+        else if (!this.snapshot.group && !this.expectedGroupId)
+          await this.createGroup(rebuild.name, rebuild);
+        return;
+      }
+      await this.joinGroup(groupId, away);
+    } catch {}
   };
+
+  /** Asked after the leave is settled: until then the server may still list the group. */
+  private groupStillExists(groupId: string) {
+    return this.operation(async () => {
+      await this.settleLeave();
+      const groups = await this.transport.listGroups();
+      return groups.some((group) => group.GroupId === groupId);
+    });
+  }
 
   /** The player closed: still a member until Leave, but the server stops waiting for this session. */
   stopWatching = async () => {
@@ -284,6 +350,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
       // Membership never lapsed on a restore, so the server still has the user's ignore wait.
       const ignoreWait = restoring && this.snapshot.ignoreWait;
       const away = this.resumingAway;
+      const rebuild = this.rebuilding;
       this.resetGroup(false);
       // The server took the session out of its last group to put it here.
       this.leaveOwed = false;
@@ -297,6 +364,7 @@ export abstract class SyncPlayGroupSync extends SyncPlayPlaybackSync {
       });
       // Rejoined after a lost socket by someone who had closed the player: still not watching.
       if (away) void this.stopWatching();
+      if (rebuild) void this.refill(rebuild);
       // Watching again: the server was told not to wait while away.
       if (restoring) void this.ignoreWaitOnServer(ignoreWait);
       void this.syncClock();

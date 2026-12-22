@@ -9,6 +9,15 @@ import type {
   SyncPlayTransport,
 } from "./types";
 
+/** What it takes to make a group again as it was. */
+export interface SyncPlayRebuild {
+  name: string;
+  itemIds: string[];
+  repeatMode: SyncPlaySnapshot["repeatMode"];
+  /** What was on, or null for a group that only had a queue. */
+  playback: { index: number; positionTicks: number; paused: boolean } | null;
+}
+
 /** State and plumbing shared by every layer: this, playbackSync.ts, groupSync.ts, controller.ts. */
 export abstract class SyncPlayControllerState {
   protected snapshot = initialSyncPlaySnapshot();
@@ -57,12 +66,16 @@ export abstract class SyncPlayControllerState {
     groupId: string;
     leftAt: number;
     away: boolean;
+    /** Set for the only member: the server removes a group with its last one. */
+    rebuild: SyncPlayRebuild | null;
   } | null = null;
   /** Closed the player but stayed: the server does not wait for it, nothing loads or reports. */
   protected away = false;
   protected restoring: string | null = null;
   /** The rejoin in flight is for a member who was not watching. */
   protected resumingAway = false;
+  /** The group being created replaces one that ended while its only member was away. */
+  protected rebuilding: SyncPlayRebuild | null = null;
   /** The Unpause this client buffered under: no longer a basis for drift. */
   protected staleDriftCommand: SyncPlayCommand | null = null;
 
@@ -155,6 +168,7 @@ export abstract class SyncPlayControllerState {
   protected cancelJoin() {
     this.expectedGroupId = null;
     this.resumingAway = false;
+    this.rebuilding = null;
     if (this.joinTimer) clearTimeout(this.joinTimer);
     this.joinTimer = null;
     this.update({ busy: this.pendingOperations > 0 });
