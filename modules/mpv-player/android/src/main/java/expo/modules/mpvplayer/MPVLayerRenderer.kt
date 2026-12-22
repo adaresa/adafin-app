@@ -34,6 +34,8 @@ class MPVLayerRenderer(
 
         // Well under the 5 s after which Android calls the app hung.
         private const val SURFACE_RELEASE_TIMEOUT_MS = 2000L
+
+        private const val LOAD_FAILED_ERROR = "mpv could not open the video"
     }
 
     override var delegate: TransportEngine.Delegate? = null
@@ -125,7 +127,14 @@ class MPVLayerRenderer(
             )
             mpv.addObserver(this)
             mpv.applyStartOptions(context, voDriver, isTv)
+            checkMpvCertificates(mpv::setOptionString) { Log.w(TAG, it) }
+            val caExport = MpvTrustAnchors.export(context)
             mpv.initialize()
+            // First on the queue, so before any load.
+            queue.run {
+                val caFile = MpvTrustAnchors.await(caExport) { Log.w(TAG, it) }
+                trustMpvCas(caFile?.path, mpv::setOptionString) { Log.w(TAG, it) }
+            }
 
             // A fresh instance starts audible, which would contradict JS.
             if (isMuted) mpv.setPropertyBoolean("mute", true)
@@ -382,6 +391,7 @@ class MPVLayerRenderer(
         config.initialAudioId?.takeIf { it > 0 }?.let { m.applyAudioTrack(it) }
         m.applySubtitleTrack(if (config.externalSubtitles.isNullOrEmpty()) config.initialSubtitleId else null)
 
+        loadGenerations.loading(generation)
         m.command(arrayOf("loadfile", config.url, "replace"))
         // The playlist's only entry now; its START_FILE is matched by this id.
         val entryId = m.getPropertyInt("playlist/0/id")?.toLong()
@@ -791,6 +801,18 @@ class MPVLayerRenderer(
                 val eof = mpv?.getPropertyBoolean("eof-reached") ?: false
                 if (eof) {
                     notifyPlaybackEnd()
+                }
+            }
+            MPVLib.MPV_EVENT_IDLE -> {
+                // Without this a file that will not open leaves the player on its spinner.
+                val idleNow = mpv?.getPropertyBoolean("idle-active") ?: false
+                val generation = loadGenerations.onIdle(idleNow) ?: return
+                Log.w(TAG, "mpv gave up the file it was loading")
+                mainHandler.post {
+                    if (!isRunning || !loadGenerations.isLatest(generation)) return@post
+                    _isLoading = false
+                    delegate?.onLoadingChanged(false)
+                    delegate?.onError(LOAD_FAILED_ERROR)
                 }
             }
             MPVLib.MPV_EVENT_SHUTDOWN -> {

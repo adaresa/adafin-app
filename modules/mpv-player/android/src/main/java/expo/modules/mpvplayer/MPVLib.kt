@@ -126,6 +126,7 @@ class MPVLib private constructor(private val instance: LibMPV) {
         const val MPV_EVENT_START_FILE = 6
         const val MPV_EVENT_END_FILE = 7
         const val MPV_EVENT_FILE_LOADED = 8
+        const val MPV_EVENT_IDLE = 11
         const val MPV_EVENT_SEEK = 20
         const val MPV_EVENT_PLAYBACK_RESTART = 21
     }

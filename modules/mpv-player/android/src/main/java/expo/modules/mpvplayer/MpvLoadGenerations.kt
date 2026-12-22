@@ -14,8 +14,10 @@ internal class MpvLoadGenerations {
     private val lock = Any()
     // Loads whose file mpv has not started yet, oldest first: entry id (null if unread) to generation.
     private val pending = ArrayDeque<Pair<Long?, Long>>()
-    // The entry mpv last started, for a start that beats load() to recording its entry.
-    private var startedEntryId: Long? = null
+    // The load between its loadfile and [queue]; 0 for none. A server that refuses at once can beat it there.
+    private var underWay = 0L
+    // The load whose file mpv started and has not given up since; 0 for none.
+    private var started = 0L
     @Volatile private var requested = 0L
     @Volatile private var active = 0L
 
@@ -28,27 +30,73 @@ internal class MpvLoadGenerations {
     val latest: Long
         get() = requested
 
+    /** Just before the loadfile of [generation]. */
+    fun loading(generation: Long) {
+        synchronized(lock) { underWay = generation }
+    }
+
+    /** Once that loadfile has made its playlist entry. */
     fun queue(generation: Long, entryId: Long?) {
         synchronized(lock) {
+            underWay = 0L
+            // Its file already started.
+            if (generation == active) return@synchronized
             pending.addLast(entryId to generation)
-            if (entryId != null && entryId == startedEntryId) activateAt(pending.lastIndex)
         }
     }
 
-    /** Event thread, at MPV_EVENT_START_FILE. Returns whether a load became current. */
+    /**
+     * Event thread, at MPV_EVENT_START_FILE, with the entry mpv is playing: null when a newer load
+     * took the file out, or when mpv gave it up before this could be read. Returns whether a load
+     * became current.
+     */
     fun onStartFile(entryId: Long?): Boolean = synchronized(lock) {
-        startedEntryId = entryId
-        if (entryId == null) return@synchronized false
+        // Nothing else was waiting to start, so this is the file of the load on its way to queue().
+        if (pending.isEmpty() && underWay != 0L) return@synchronized activateUnderWay()
+        if (entryId == null) {
+            // Only when the latest load is the only one waiting can the file have been no other's.
+            if (pending.size != 1 || pending.first().second != requested) return@synchronized false
+            activateAt(0)
+            return@synchronized true
+        }
         // A load whose entry id could not be read falls back to order, or it holds every position back.
         val index = pending.indexOfFirst { it.first == entryId }.takeIf { it >= 0 }
             ?: pending.indexOfFirst { it.first == null }
-        if (index < 0) return@synchronized false
-        activateAt(index)
-        true
+        if (index >= 0) {
+            activateAt(index)
+            return@synchronized true
+        }
+        if (underWay == 0L) return@synchronized false
+        activateUnderWay()
+    }
+
+    /**
+     * Event thread, at MPV_EVENT_IDLE: the latest load, once, when mpv gave its file up; else null.
+     * mpv goes idle when nothing is left to play. The end of a file pauses instead (keep-open), and
+     * the idle of the stop before a load comes before the new file starts, so an idle after that
+     * start means the file did not open. libmpv 1.0 passes no reason with MPV_EVENT_END_FILE.
+     *
+     * [idleNow] is mpv's idle-active: false when a later loadfile has run, whose file the entry read at
+     * an earlier start may have named, so this idle is only the stop between the two.
+     */
+    fun onIdle(idleNow: Boolean): Long? = synchronized(lock) {
+        if (!idleNow) return@synchronized null
+        val failed = started.takeIf { it != 0L && it == requested }
+        started = 0L
+        failed
+    }
+
+    private fun activateUnderWay(): Boolean {
+        active = underWay
+        started = underWay
+        // Every load still waiting was replaced by it.
+        pending.clear()
+        return true
     }
 
     private fun activateAt(index: Int) {
         active = pending[index].second
+        started = active
         // The loads queued before it were replaced before mpv got to their file.
         repeat(index + 1) { pending.removeFirst() }
     }
@@ -56,7 +104,8 @@ internal class MpvLoadGenerations {
     fun reset() {
         synchronized(lock) {
             pending.clear()
-            startedEntryId = null
+            underWay = 0L
+            started = 0L
             active = 0
         }
     }
