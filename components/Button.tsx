@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { tide } from "@/design/colors";
 import { useHaptic } from "@/hooks/useHaptic";
 import { scaleSize } from "@/utils/scaleSize";
 import { Loader } from "./Loader";
@@ -114,8 +115,12 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
 
   const lightHapticFeedback = useHaptic("light");
 
-  const textColorClass =
-    color === "white" && variant === "solid" ? "text-black" : "text-white";
+  const onAccentFill = color === "purple" && variant === "solid";
+  const textColorClass = onAccentFill
+    ? "text-on-accent"
+    : color === "white" && variant === "solid"
+      ? "text-black"
+      : "text-white";
 
   return Platform.isTV ? (
     <Pressable
@@ -180,7 +185,7 @@ export const Button: React.FC<PropsWithChildren<ButtonProps>> = ({
     >
       {loading ? (
         <View className='p-0.5'>
-          <Loader />
+          <Loader {...(onAccentFill && { color: tide.onAccent })} />
         </View>
       ) : (
         // Styles, not classes: with both justify classes, which won differed between builds.

@@ -12,6 +12,7 @@ import {
   MusicScreenLoader,
   musicLibraryGate,
 } from "@/components/music/MusicDetail";
+import { Colors } from "@/constants/Colors";
 import { MusicArtistCard } from "@/features/music/MusicArtistCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { PullRefreshControl } from "@/modules/pull-refresh";
@@ -116,7 +117,7 @@ export default function ArtistsScreen() {
             onRefresh={() => {
               refetch();
             }}
-            tintColor='#9334E9'
+            tintColor={Colors.primary}
           />
         }
         onEndReached={handleEndReached}

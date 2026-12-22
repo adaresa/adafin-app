@@ -13,6 +13,7 @@ import {
   useSortableList,
 } from "react-native-drax";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 
 export interface QueueRow {
@@ -46,7 +47,7 @@ interface Props {
   onDragActiveChange?: (active: boolean) => void;
 }
 
-const ACCENT = "#9334E9";
+const ACCENT = Colors.primary;
 /** The drag starts on the handle at once, so the rest of the row stays free to scroll and press. */
 const HANDLE_DRAG_DELAY_MS = 0;
 

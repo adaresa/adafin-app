@@ -4,6 +4,7 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { POSTER_IMAGE_TRANSITION } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import type { CardData } from "./CardData";
 
 const ARTWORK_PLACEHOLDER_COLOR = "#1a1a1a";
@@ -100,7 +101,15 @@ export const CardArtwork: React.FC<Props> = ({
             backgroundColor: card.live ? Colors.live : Colors.primary,
           }}
         >
-          <Text style={{ fontSize: 11, fontWeight: "700" }}>{badgeLabel}</Text>
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: "700",
+              color: card.live ? Colors.text : tide.onAccent,
+            }}
+          >
+            {badgeLabel}
+          </Text>
         </View>
       ) : (
         card.unwatched && (

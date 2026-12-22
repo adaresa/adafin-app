@@ -18,6 +18,7 @@ import { WatchedIndicator } from "@/components/WatchedIndicator";
 import { Colors } from "@/constants/Colors";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tailwindPalette } from "@/design/colors";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
@@ -168,7 +169,8 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     onBlurProp?.(item);
   }, [animateTo, onBlurProp, item]);
 
-  const shadowColor = glowColor === "white" ? "#ffffff" : "#a855f7";
+  const shadowColor =
+    glowColor === "white" ? "#ffffff" : tailwindPalette.accent["500"];
 
   const renderSubtitle = () => {
     if (!showText) return null;

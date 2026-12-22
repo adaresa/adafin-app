@@ -2,6 +2,7 @@
 
 // Adafin: Tide's palette (design/colors.ts). Upstream's neutral, gray
 // and purple classes resolve to it, so their screens follow without edits.
+// New code writes accent-*; purple-* is the same scale under its old name.
 const tide = require("./design/tailwind-colors.json");
 
 module.exports = {
@@ -16,7 +17,9 @@ module.exports = {
       colors: {
         neutral: tide.neutral,
         gray: tide.neutral,
-        purple: tide.purple,
+        accent: tide.accent,
+        "on-accent": tide.onAccent,
+        purple: tide.accent,
       },
     },
   },

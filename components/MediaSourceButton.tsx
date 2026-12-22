@@ -16,6 +16,7 @@ import {
   MEDIA_OPTIONS_BUTTON_FILL_OPACITY,
   MEDIA_OPTIONS_BUTTON_SIZE,
 } from "@/constants/Values";
+import { tide } from "@/design/colors";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
@@ -209,8 +210,8 @@ export const MediaSourceButton: React.FC<Props> = ({
   const [open, setOpen] = useState(false);
 
   const effectiveColors = colors || {
-    primary: "#7c3aed",
-    text: "#000000",
+    primary: tide.accent,
+    text: tide.onAccent,
   };
 
   const optionGroups = useMediaOptionGroups({

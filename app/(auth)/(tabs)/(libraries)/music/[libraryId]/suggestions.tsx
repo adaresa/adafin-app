@@ -14,6 +14,7 @@ import {
   musicLibraryGate,
   useTrackSheets,
 } from "@/components/music/MusicDetail";
+import { Colors } from "@/constants/Colors";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -224,7 +225,7 @@ export default function SuggestionsScreen() {
           <PullRefreshControl
             refreshing={false}
             onRefresh={handleRefresh}
-            tintColor='#9334E9'
+            tintColor={Colors.primary}
           />
         }
         renderItem={({ item: section }) => (

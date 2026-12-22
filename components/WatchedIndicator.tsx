@@ -3,6 +3,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React from "react";
 import { Platform, View, type ViewStyle } from "react-native";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
 
 const isAggregateType = (item: BaseItemDto) =>
@@ -26,7 +28,7 @@ const mobileBadgeBase: ViewStyle = {
   right: 4,
   height: 20,
   borderRadius: 10,
-  backgroundColor: "#9333ea",
+  backgroundColor: Colors.primary,
   alignItems: "center",
   justifyContent: "center",
 };
@@ -97,7 +99,7 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
 
       {isAggregate && isPlayed && (
         <View style={[mobileBadgeBase, { width: 20 }]}>
-          <Ionicons name='checkmark' size={13} color='white' />
+          <Ionicons name='checkmark' size={13} color={tide.onAccent} />
         </View>
       )}
 
