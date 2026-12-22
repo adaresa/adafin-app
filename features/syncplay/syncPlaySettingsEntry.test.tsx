@@ -8,9 +8,6 @@ jest.mock(
 
 const mockUpdateSettings = jest.fn();
 // The other sections of the screen have nothing to do with the switch.
-jest.mock("@/features/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
 jest.mock("@/features/settings/UserInfo", () => ({ UserInfo: () => null }));
 jest.mock("@/providers/SyncPlayProvider", () => ({
   useSyncPlay: () => ({ available: true }),

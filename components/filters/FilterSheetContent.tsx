@@ -23,7 +23,7 @@ const SEARCH_THRESHOLD = 15;
 const ROW_RADIUS = 20;
 
 // GlobalModal keeps its content as a static snapshot, so the selection lives here and goes back
-// through `set`. The sheet measures the scrollable's content, not the view tree, so the title, count
+// through `set`. The sheet measures the scrollable's content, not the view tree, so the title
 // and search box are the list's header (beside it, the sheet opened too short).
 export const FilterSheetContent = <T,>({
   title,
@@ -76,10 +76,7 @@ export const FilterSheetContent = <T,>({
       contentContainerStyle={padding}
       ListHeaderComponent={
         <>
-          <Text className='font-bold text-2xl'>{title}</Text>
-          <Text className='mb-2 text-neutral-500'>
-            {t("search.x_items", { count: data.length })}
-          </Text>
+          <Text className='font-bold text-2xl mb-3'>{title}</Text>
           {showSearch && (
             <Input
               placeholder={t("search.search")}

@@ -15,7 +15,7 @@ import { getLanguageFilterLabel } from "@/utils/jellyfin/languageFilters";
 import {
   FilterChipBar,
   parentFilterChips,
-  sortChips,
+  sortChip,
 } from "./LibraryFilterChips";
 import type { LanguageFilterEntry } from "./library/useLanguageFilterEntries";
 
@@ -116,10 +116,7 @@ export const LibraryFilterBar = ({
           />
         ),
       })),
-      ...sortChips({
-        id: libraryId,
-        t,
-        collectionType,
+      sortChip({
         sortOptions,
         sortBy,
         setSortBy,

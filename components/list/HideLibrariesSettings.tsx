@@ -1,7 +1,6 @@
 import { getUserViewApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
@@ -13,16 +12,8 @@ import DisabledSetting from "@/features/settings/DisabledSetting";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 
-/** A switch per library to hide it; `wrap` encloses the loaded list only. */
-export function HideLibrariesSettings({
-  title,
-  className,
-  wrap = (content) => content,
-}: {
-  title?: string;
-  className: string;
-  wrap?: (content: ReactElement) => ReactNode;
-}) {
+/** A switch per library to hide it. The page around it sets the margins. */
+export function HideLibrariesSettings() {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const user = useAtomValue(userAtom);
   const api = useAtomValue(apiAtom);
@@ -52,15 +43,15 @@ export function HideLibrariesSettings({
       </View>
     );
 
-  return wrap(
+  return (
     <DisabledSetting
       disabled={pluginSettings?.hiddenLibraries?.locked === true}
-      className={className}
     >
-      <ListGroup title={title}>
+      <ListGroup>
         {data?.map((view) => (
-          <ListItem key={view.Id} title={view.Name} onPress={() => {}}>
+          <ListItem key={view.Id} title={view.Name}>
             <SettingSwitch
+              accessibilityLabel={view.Name ?? undefined}
               value={settings.hiddenLibraries?.includes(view.Id!) || false}
               onValueChange={(value) => {
                 updateSettings({
@@ -76,6 +67,6 @@ export function HideLibrariesSettings({
       <Text className='px-4 text-xs text-neutral-500 mt-1'>
         {t("home.settings.other.select_libraries_you_want_to_hide")}
       </Text>
-    </DisabledSetting>,
+    </DisabledSetting>
   );
 }

@@ -1,13 +1,20 @@
+import { FontAwesome } from "@expo/vector-icons";
 import type { Api } from "@jellyfin/sdk";
 import type { TFunction } from "i18next";
 import type { ReactElement } from "react";
-import { FlatList } from "react-native";
+import { useTranslation } from "react-i18next";
+import { FlatList, TouchableOpacity } from "react-native";
+import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
 import {
-  type SortByOption,
-  type SortOrderOption,
+  SortSheetContent,
+  type SortSheetContentProps,
+} from "@/components/filters/SortSheetContent";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import type {
+  SortByOption,
+  SortOrderOption,
   sortOptionsFor,
-  sortOrderOptions,
 } from "@/utils/atoms/filters";
 import { fetchFilterValues } from "./library/filterValues";
 
@@ -120,59 +127,68 @@ export const parentFilterChips = ({
   },
 ];
 
-export const sortChips = ({
-  id,
-  t,
-  collectionType,
+const SortButton = ({
+  options,
+  sortBy,
+  sortOrder,
+  onChange,
+}: Omit<SortSheetContentProps, "onClose">) => {
+  const { t } = useTranslation();
+  const { showModal, hideModal } = useGlobalModal();
+  return (
+    <TouchableOpacity
+      onPress={() =>
+        showModal(
+          <SortSheetContent
+            options={options}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onChange={onChange}
+            onClose={hideModal}
+          />,
+        )
+      }
+      accessibilityRole='button'
+      accessibilityHint={t("library.filters.sort_by")}
+      className='mr-1 px-3 py-1.5 rounded-full flex flex-row items-center space-x-1 bg-neutral-900 border border-neutral-900'
+    >
+      <Text className='text-neutral-100 text-xs font-semibold'>
+        {options.find((option) => option.key === sortBy)?.value ??
+          t("library.filters.sort_by")}
+      </Text>
+      <FontAwesome
+        name='sort'
+        size={14}
+        color='white'
+        style={{ opacity: 0.5 }}
+      />
+    </TouchableOpacity>
+  );
+};
+
+export const sortChip = ({
   sortOptions,
   sortBy,
   setSortBy,
   sortOrder,
   setSortOrder,
 }: {
-  id: string;
-  t: TFunction;
-  collectionType: string | null | undefined;
   sortOptions: ReturnType<typeof sortOptionsFor>;
   sortBy: SortByOption[];
   setSortBy: (sortBy: SortByOption[]) => void;
   sortOrder: SortOrderOption[];
   setSortOrder: (sortOrder: SortOrderOption[]) => void;
-}): FilterChip[] => [
-  {
-    key: "sortBy",
-    component: (
-      <FilterButton
-        className='mr-1'
-        id={id}
-        // The options depend on the type, which can arrive after the button
-        // has cached the list for this id.
-        queryKey={`sortBy:${collectionType ?? ""}`}
-        queryFn={async () => sortOptions.map((s) => s.key)}
-        set={setSortBy}
-        values={sortBy}
-        title={t("library.filters.sort_by")}
-        renderItemLabel={(item) =>
-          sortOptions.find((i) => i.key === item)?.value || ""
-        }
-      />
-    ),
-  },
-  {
-    key: "sortOrder",
-    component: (
-      <FilterButton
-        className='mr-1'
-        id={id}
-        queryKey='sortOrder'
-        queryFn={async () => sortOrderOptions.map((s) => s.key)}
-        set={setSortOrder}
-        values={sortOrder}
-        title={t("library.filters.sort_order")}
-        renderItemLabel={(item) =>
-          sortOrderOptions.find((i) => i.key === item)?.value || ""
-        }
-      />
-    ),
-  },
-];
+}): FilterChip => ({
+  key: "sort",
+  component: (
+    <SortButton
+      options={sortOptions}
+      sortBy={sortBy[0]}
+      sortOrder={sortOrder[0]}
+      onChange={(by, order) => {
+        setSortBy([by]);
+        setSortOrder([order]);
+      }}
+    />
+  ),
+});
