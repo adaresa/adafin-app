@@ -129,8 +129,8 @@ export function SeerrTitleScreen() {
   const media = details?.mediaInfo;
   // Read here, not in the press handler, to keep the check the button is drawn behind.
   const jellyfinMediaId = media?.jellyfinMediaId;
-  const state =
-    endedRequestState(media, seerrUser?.id) ?? titleRequestState(media);
+  const ended = endedRequestState(media, seerrUser?.id);
+  const state = ended ?? titleRequestState(media);
   const canManageRequests =
     !!seerrUser &&
     hasPermission(Permission.MANAGE_REQUESTS, seerrUser.permissions);
@@ -204,7 +204,9 @@ export function SeerrTitleScreen() {
 
   const requestLabel = requestMore
     ? t("seerr.request_more")
-    : t("seerr.request_button");
+    : ended
+      ? t("adafin.search.request_again")
+      : t("seerr.request_button");
   // While the answer is read again the buttons stay, but a press waits for it.
   const pressRequest = isFetching ? undefined : request;
   const play = () =>
