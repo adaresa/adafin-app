@@ -25,11 +25,11 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin requests
-            user: alex # administrator
+            areas: signin requests requestslarge
+            user: sam
             gpu: swangle
           - part: g
-            areas: signin requestpages requestslarge
+            areas: signin requestpages
             user: alex # administrator
             gpu: swangle
     env:
