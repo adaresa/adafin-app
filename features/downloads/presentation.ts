@@ -1,7 +1,12 @@
 import type { TFunction } from "i18next";
 import type { DownloadStatus } from "@/design/components/downloadAccessibility";
 import { formatBytes } from "@/features/manhwa/downloads/selection";
-import type { CardImage, CardModel } from "@/utils/media/cardModel";
+import type {
+  CardImage,
+  CardKind,
+  CardModel,
+  MediaKind,
+} from "@/utils/media/cardModel";
 import {
   chapterLabel,
   episodePosition,
@@ -246,6 +251,10 @@ const titleSubtitle = (t: TFunction, title: StoredTitle): string => {
       return t("adafin.hub.chapters_size", { count: title.units, size });
     case "movie":
       return t("adafin.hub.movie_size", { size });
+    case "music":
+      return title.downloading
+        ? t("adafin.downloads.status.downloading")
+        : t("adafin.hub.songs_size", { count: title.units, size });
     default:
       return size;
   }
@@ -255,27 +264,33 @@ export interface TitleImages {
   poster?: Pick<CardImage, "uri" | "headers" | "blurhash">;
 }
 
+const CARD_KIND: Record<MediaKind, CardKind> = {
+  movie: "movie",
+  show: "series",
+  manhwa: "manhwa",
+  music: "album",
+};
+
 export const titleCard = (
   t: TFunction,
   title: StoredTitle,
   images: TitleImages,
 ): CardModel => {
-  const media =
-    title.kind === "manhwa"
-      ? "manhwa"
-      : title.kind === "show"
-        ? "show"
-        : "movie";
+  const media: MediaKind =
+    title.kind === "manhwa" || title.kind === "show" || title.kind === "music"
+      ? title.kind
+      : "movie";
   const subtitle = titleSubtitle(t, title);
   const newLabel = newBadgeLabel(t, title.newCount);
   const image = (aspect: number): CardImage => ({
     ...images.poster,
     aspect,
-    fit: aspect < 1 ? "fill" : "inset",
+    // A cover is square: whole on its blurred copy in either shape.
+    fit: aspect < 1 && media !== "music" ? "fill" : "inset",
   });
   return {
     id: title.key,
-    kind: media === "manhwa" ? "manhwa" : media === "show" ? "series" : "movie",
+    kind: CARD_KIND[media],
     mediaKind: media,
     mediaLabel: mediaLabel(t, media),
     title: title.title,
@@ -290,6 +305,7 @@ export const titleCard = (
     },
     accessibilityLabel: spoken(
       title.title,
+      title.artist,
       mediaLabel(t, media),
       subtitle,
       newLabel,
@@ -304,22 +320,31 @@ export const storageText = (
   storage: StorageUse,
   withChapters: boolean,
 ) => {
+  const { videoBytes, chapterBytes, musicBytes } = storage;
   const used = formatBytes(storage.usedBytes);
-  const video = formatBytes(storage.videoBytes);
-  const chapters = formatBytes(storage.chapterBytes);
   const free = formatBytes(storage.freeBytes);
+  const chapters = withChapters || chapterBytes > 0;
+  const parts = [
+    // Someone who only keeps music needs no "Video 0 KB".
+    videoBytes > 0 || musicBytes === 0
+      ? t("adafin.hub.storage_video", { size: formatBytes(videoBytes) })
+      : undefined,
+    chapters && (chapterBytes > 0 || musicBytes === 0)
+      ? t("adafin.hub.storage_chapters", { size: formatBytes(chapterBytes) })
+      : undefined,
+    musicBytes > 0
+      ? t("adafin.hub.storage_music", { size: formatBytes(musicBytes) })
+      : undefined,
+  ].filter((part) => part !== undefined);
   return {
     used,
     lines: [
-      withChapters || storage.chapterBytes > 0
-        ? t("adafin.hub.storage_split", { video, chapters })
-        : t("adafin.hub.storage_video", { video }),
+      parts.join(" · "),
       t("adafin.downloads.space_free", { size: free }),
     ],
     accessibilityLabel: t("adafin.hub.storage_spoken", {
       used,
-      video,
-      chapters,
+      parts: parts.join(", "),
       free,
     }),
   };

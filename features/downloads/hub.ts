@@ -1,4 +1,4 @@
-// The facade Downloads is built on: reads both engines' state, sends each
+// The facade Downloads is built on: reads the engines' state, sends each
 // command to the engine that owns the job.
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Paths } from "expo-file-system";
@@ -18,6 +18,10 @@ import {
 } from "@/features/manhwa/downloads/downloads";
 import { useDownloadRecords } from "@/features/manhwa/downloads/useDownloads";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
+import {
+  cancelDownload as cancelSong,
+  deleteTrack,
+} from "@/providers/AudioStorage";
 import { processesAtom, useDownload } from "@/providers/DownloadProvider";
 import { removeDownloadedItem } from "@/providers/Downloads/database";
 import { deleteAllAssociatedFiles } from "@/providers/Downloads/fileOperations";
@@ -35,6 +39,7 @@ import {
   pendingJobs,
   type StorageUse,
   type StoredTitle,
+  songTitles,
   splitUnsynced,
   storageUse,
   storedTitles,
@@ -50,6 +55,7 @@ import {
 } from "./parked";
 import { resumeJobs } from "./resume";
 import { hubSettingsAtom, setHubSettings } from "./settings";
+import { useKeptSongs } from "./songs";
 import { useVideoRetry } from "./useVideoRetry";
 import {
   useAtomValueWhileFocused,
@@ -130,6 +136,7 @@ export const useDownloadsHub = (): DownloadsHub => {
   const { downloadedItems, cancelDownload, triggerRefresh } = useDownload();
   const processes = useAtomValueWhileFocused(processesAtom);
   const records = useDownloadRecords();
+  const songs = useKeptSongs();
   const engine = useEngineStateWhileFocused();
   const settings = useAtomValue(hubSettingsAtom);
   const network = useNetInfo();
@@ -160,8 +167,9 @@ export const useDownloadsHub = (): DownloadsHub => {
       storedTitles(
         videoTitles(downloadedItems ?? []),
         chapterTitles(records, isRecordRead, isRecordStarted),
+        songTitles(songs),
       ),
-    [downloadedItems, records],
+    [downloadedItems, records, songs],
   );
 
   // Free space is read again whenever the lists change.
@@ -244,6 +252,13 @@ export const useDownloadsHub = (): DownloadsHub => {
     async (title: StoredTitle) => {
       if (title.engine === "chapter") {
         await removeDownloads((record) => record.seriesId === title.titleId);
+        return;
+      }
+      if (title.engine === "song") {
+        for (const id of title.unitIds) {
+          cancelSong(id);
+          await deleteTrack(id);
+        }
         return;
       }
       removeVideos(title.unitIds);

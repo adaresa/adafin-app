@@ -10,6 +10,7 @@ import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
+import { MUSIC_GRID_MIN_CELL } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -30,6 +31,8 @@ import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
+import { MusicTile } from "@/features/music/MusicTile";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import {
   StatusBackdrop,
@@ -39,6 +42,7 @@ import {
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useAppActive } from "@/hooks/useAppActive";
 import useRouter from "@/hooks/useAppRouter";
+import { keptCoverUri } from "@/providers/AudioStorage/covers";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import {
@@ -68,9 +72,12 @@ import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
-/** Image widths: the queue's thumbnail, a grid poster. */
+/** Image widths: the queue's thumbnail, a grid poster, an album's cover. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
+const COVER_WIDTH = 180;
+/** Between rows of covers, as in the albums grid. */
+const COVER_ROW_GAP = 20;
 
 /** Downloaded artwork the video engine keeps in MMKV, keyed by item id. */
 const localArtwork = (id?: string | null): string | undefined => {
@@ -81,7 +88,8 @@ const localArtwork = (id?: string | null): string | undefined => {
 
 type Images = {
   videoWide: (item: BaseItemDto | undefined) => string | undefined;
-  videoPoster: (title: StoredTitle) => string | undefined;
+  /** A downloaded title's poster or cover. */
+  title: (title: StoredTitle) => Pick<CardImage, "uri" | "headers">;
   chapter: (
     seriesId: string,
     coverUrl?: string,
@@ -92,9 +100,35 @@ type Images = {
 export const useDownloadImages = (): Images => {
   const api = useAtomValue(apiAtom);
   const session = useAtomValue(manhwaSessionAtom);
-  return useMemo(
-    () => ({
-      // What the download kept comes first: it is there offline.
+  return useMemo(() => {
+    const chapter: Images["chapter"] = (seriesId, coverUrl) => {
+      const saved = savedCoverUri(seriesId);
+      if (saved) return { uri: saved };
+      return coverUrl
+        ? { uri: coverUrl, headers: session?.imageHeaders(coverUrl) }
+        : {};
+    };
+    // What the download kept comes first: it is there offline.
+    const videoPoster = (title: StoredTitle) =>
+      localArtwork(title.titleId) ??
+      (title.item
+        ? title.kind === "show"
+          ? getRelatedPosterUrl(api, title.item, "seriesPrimary", {
+              width: POSTER_WIDTH,
+            })
+          : getItemImageUrl(api, title.item, "poster", {
+              width: POSTER_WIDTH,
+            })
+        : null) ??
+      undefined;
+    const cover = (title: StoredTitle) =>
+      keptCoverUri(title.titleId) ??
+      getItemImageUrl(api, title.item, "album", {
+        width: COVER_WIDTH,
+        height: COVER_WIDTH,
+      }) ??
+      undefined;
+    return {
       videoWide: (item) =>
         localArtwork(item?.Id) ??
         getItemImageUrl(api, item, "wide", {
@@ -102,28 +136,15 @@ export const useDownloadImages = (): Images => {
           preferEpisodeImage: true,
         }) ??
         undefined,
-      videoPoster: (title) =>
-        localArtwork(title.titleId) ??
-        (title.item
-          ? title.kind === "show"
-            ? getRelatedPosterUrl(api, title.item, "seriesPrimary", {
-                width: POSTER_WIDTH,
-              })
-            : getItemImageUrl(api, title.item, "poster", {
-                width: POSTER_WIDTH,
-              })
-          : null) ??
-        undefined,
-      chapter: (seriesId, coverUrl) => {
-        const saved = savedCoverUri(seriesId);
-        if (saved) return { uri: saved };
-        return coverUrl
-          ? { uri: coverUrl, headers: session?.imageHeaders(coverUrl) }
-          : {};
-      },
-    }),
-    [api, session],
-  );
+      title: (title) =>
+        title.engine === "chapter"
+          ? chapter(title.titleId)
+          : {
+              uri: title.engine === "song" ? cover(title) : videoPoster(title),
+            },
+      chapter,
+    };
+  }, [api, session]);
 };
 
 const jobCard = (job: HubJob, images: Images): CardModel => {
@@ -313,6 +334,7 @@ export function DownloadsScreen() {
   const images = useDownloadImages();
   const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
+  const coverGrid = useGridLayout(layout.landscapeGap, MUSIC_GRID_MIN_CELL);
   const [editing, setEditing] = useState(false);
   const focused = useIsFocused();
   const appActive = useAppActive();
@@ -342,15 +364,12 @@ export function DownloadsScreen() {
     () =>
       hub.titles.map((title) => ({
         title,
-        card: titleCard(t, title, {
-          poster:
-            title.engine === "chapter"
-              ? images.chapter(title.titleId)
-              : { uri: images.videoPoster(title) },
-        }),
+        card: titleCard(t, title, { poster: images.title(title) }),
       })),
     [hub.titles, images, t],
   );
+  const posters = cards.filter(({ title }) => title.engine !== "song");
+  const albums = cards.filter(({ title }) => title.engine === "song");
 
   const openTitle = useCallback(
     (title: StoredTitle) => router.push(downloadsTitleHref(title)),
@@ -504,6 +523,26 @@ export function DownloadsScreen() {
     );
   };
 
+  const editAction = {
+    actionLabel: editing ? t("adafin.hub.done") : t("adafin.hub.edit"),
+    actionIcon: null,
+    onSeeAll: toggleEdit,
+  };
+  const selectedLabel = (title: StoredTitle) =>
+    selected.has(title.key)
+      ? t("adafin.hub.selected")
+      : t("adafin.hub.not_selected");
+  const pressTitle = (title: StoredTitle) => ({
+    onPress: () => (editing ? toggleSelected(title.key) : openTitle(title)),
+    onLongPress: editing
+      ? undefined
+      : () =>
+          confirm(
+            t("adafin.hub.remove_one_confirm", { title: title.title }),
+            () => void removeTitles([title]),
+          ),
+  });
+
   return (
     <OfflineModeProvider isOffline={true}>
       {/* No wash; the scene still gives Android's glass its blur target. */}
@@ -575,52 +614,69 @@ export function DownloadsScreen() {
             </>
           ) : null}
 
-          {cards.length > 0 ? (
+          {posters.length > 0 ? (
             <>
               <SectionHeader
                 title={t("adafin.hub.ready_offline")}
-                actionLabel={
-                  editing ? t("adafin.hub.done") : t("adafin.hub.edit")
-                }
-                actionIcon={null}
-                onSeeAll={toggleEdit}
+                {...editAction}
               />
               <View style={[styles.grid, { gap: grid.gap }]}>
-                {cards.map(({ title, card }) => (
+                {posters.map(({ title, card }) => (
                   <View key={card.id} style={{ width: grid.cellWidth }}>
                     <PosterCard
                       card={
                         editing
                           ? {
                               ...card,
-                              accessibilityLabel: `${card.accessibilityLabel}, ${
-                                selected.has(title.key)
-                                  ? t("adafin.hub.selected")
-                                  : t("adafin.hub.not_selected")
-                              }`,
+                              accessibilityLabel: `${card.accessibilityLabel}, ${selectedLabel(title)}`,
                             }
                           : card
                       }
                       width={grid.cellWidth}
-                      onPress={() =>
-                        editing ? toggleSelected(title.key) : openTitle(title)
-                      }
-                      onLongPress={
-                        editing
-                          ? undefined
-                          : () =>
-                              confirm(
-                                t("adafin.hub.remove_one_confirm", {
-                                  title: title.title,
-                                }),
-                                () => void removeTitles([title]),
-                              )
-                      }
+                      {...pressTitle(title)}
                     />
                     {editing ? (
                       <SelectMark selected={selected.has(title.key)} />
                     ) : null}
                   </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          {albums.length > 0 ? (
+            <>
+              <SectionHeader
+                title={t("music.title")}
+                // One Edit for the page, on its first section.
+                {...(posters.length > 0 ? {} : editAction)}
+              />
+              <View
+                style={[
+                  styles.grid,
+                  { columnGap: coverGrid.gap, rowGap: COVER_ROW_GAP },
+                ]}
+              >
+                {albums.map(({ title, card }) => (
+                  <MusicTile
+                    key={card.id}
+                    kind={title.item?.AlbumId ? "album" : "track"}
+                    width={coverGrid.cellWidth}
+                    title={card.title}
+                    detail={card.subtitle}
+                    uri={card.poster.uri}
+                    accessibilityLabel={
+                      editing
+                        ? `${card.accessibilityLabel}, ${selectedLabel(title)}`
+                        : card.accessibilityLabel
+                    }
+                    overlay={
+                      editing ? (
+                        <SelectMark selected={selected.has(title.key)} />
+                      ) : null
+                    }
+                    {...pressTitle(title)}
+                  />
                 ))}
               </View>
             </>
@@ -637,6 +693,7 @@ export function DownloadsScreen() {
               />
             </View>
           ) : null}
+          <MiniPlayerSpace />
         </Animated.ScrollView>
         <StatusBackdrop scrollY={scrollY} />
       </GlassScene>

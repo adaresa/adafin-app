@@ -218,8 +218,7 @@ describe("a track stored before an iOS update moved the app's container", () => 
     );
   });
 
-  // Native reports a finished file without file://, and the app opens a stored track to delete it
-  // by that path as it is, so the fake disk holds these files as plain paths.
+  // Native reports a finished file without file://, which opening it to delete needs.
   it("deletes a downloaded track from the current container, and saves the others' new paths", async () => {
     storeIndex({
       "track-1": track(
@@ -233,12 +232,12 @@ describe("a track stored before an iOS update moved the app's container", () => 
         true,
       ),
     });
-    files.add(`${now}/Documents/streamyfin-audio/track-1.flac`);
+    files.add(`file://${now}/Documents/streamyfin-audio/track-1.flac`);
 
     await audio.deleteTrack("track-1");
 
     expect(files.deleted()).toEqual([
-      `${now}/Documents/streamyfin-audio/track-1.flac`,
+      `file://${now}/Documents/streamyfin-audio/track-1.flac`,
     ]);
     expect(storedIndex().tracks).toEqual({
       "track-2": track(
@@ -257,12 +256,14 @@ describe("a track stored before an iOS update moved the app's container", () => 
         false,
       ),
     });
-    files.add(`${now}/Library/Caches/streamyfin-audio-cache/track-2.mp3`);
+    files.add(
+      `file://${now}/Library/Caches/streamyfin-audio-cache/track-2.mp3`,
+    );
 
     await audio.clearCache();
 
     expect(files.deleted()).toEqual([
-      `${now}/Library/Caches/streamyfin-audio-cache/track-2.mp3`,
+      `file://${now}/Library/Caches/streamyfin-audio-cache/track-2.mp3`,
     ]);
   });
 
@@ -281,7 +282,9 @@ describe("a track stored before an iOS update moved the app's container", () => 
         ]),
       ),
     );
-    files.add(...Array.from({ length: 10 }, (_, i) => `${now}${cached(i)}`));
+    files.add(
+      ...Array.from({ length: 10 }, (_, i) => `file://${now}${cached(i)}`),
+    );
 
     await audio.downloadTrack(
       "cached-10",
@@ -294,7 +297,7 @@ describe("a track stored before an iOS update moved the app's container", () => 
     mockCompleteListener?.({ taskId: 1, filePath: `${now}${cached(10)}` });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(files.deleted()).toEqual([`${now}${cached(0)}`]);
+    expect(files.deleted()).toEqual([`file://${now}${cached(0)}`]);
   });
 
   // A damaged entry must not break a walk over the index: the storage stats would throw on it,
@@ -448,5 +451,92 @@ describe("a track stored before an iOS update moved the app's container", () => 
     } finally {
       stubReactNative({ OS: "ios" });
     }
+  });
+});
+
+// Without what a song is, Downloads can neither list a downloaded album nor open it offline.
+describe("what is kept with a downloaded song", () => {
+  const SONG = {
+    Id: "song-1",
+    Name: "Aurora",
+    Type: "Audio" as const,
+    AlbumId: "album-1",
+    Album: "Northern Lights",
+    Overview: "Long, and not needed offline",
+    UserData: { IsFavorite: true } as never,
+  };
+  let audio: typeof import("./index");
+  let changes: string[];
+
+  beforeEach(() => {
+    jest.resetModules();
+    require("@/utils/mmkv").storage.remove(AUDIO_STORAGE_INDEX_KEY);
+    audio = require("./index");
+    changes = [];
+    audio.audioStorageEvents.on("change", ({ itemId }) => changes.push(itemId));
+  });
+
+  const download = async (options: { permanent: boolean; item?: object }) => {
+    await audio.downloadTrack("song-1", "https://jellyfin.example/stream", {
+      container: "flac",
+      ...options,
+    });
+  };
+  const finish = () =>
+    mockCompleteListener?.({
+      taskId: 1,
+      filePath: "/documents/streamyfin-audio/song-1.flac",
+    });
+
+  it("lists it while it downloads and once it is there, across a restart", async () => {
+    await download({ permanent: true, item: SONG });
+    expect(audio.keptSongs()).toMatchObject([
+      { itemId: "song-1", downloading: true, item: { Name: "Aurora" } },
+    ]);
+
+    finish();
+    expect(audio.keptSongs()).toMatchObject([
+      { itemId: "song-1", downloading: false, item: { Name: "Aurora" } },
+    ]);
+
+    const saved = require("@/utils/mmkv").storage.getString(
+      AUDIO_STORAGE_INDEX_KEY,
+    );
+    jest.resetModules();
+    require("@/utils/mmkv").storage.set(AUDIO_STORAGE_INDEX_KEY, saved);
+    const [song] = (require("./index") as typeof audio).keptSongs();
+    expect(song.item).toMatchObject({ Name: "Aurora", AlbumId: "album-1" });
+    // An old heart would overwrite the real one, and the rest is only weight.
+    expect(song.item).not.toHaveProperty("UserData");
+    expect(song.item).not.toHaveProperty("Overview");
+  });
+
+  it("leaves out what the look-ahead cache holds", async () => {
+    await download({ permanent: false, item: SONG });
+    finish();
+    expect(audio.keptSongs()).toEqual([]);
+  });
+
+  it("describes a song downloaded before that was kept", async () => {
+    await download({ permanent: true });
+    finish();
+    expect(audio.keptSongs()[0].item).toBeUndefined();
+    changes = [];
+
+    audio.describeKeptSongs([SONG, { Id: "someone-elses" }]);
+
+    expect(audio.keptSongs()).toMatchObject([{ item: { Name: "Aurora" } }]);
+    expect(changes).toEqual(["song-1"]);
+  });
+
+  it("tells who lists them when every download is deleted", async () => {
+    await download({ permanent: true, item: SONG });
+    finish();
+    changes = [];
+
+    await audio.clearPermanentDownloads();
+
+    expect(audio.keptSongs()).toEqual([]);
+    expect(changes).toEqual(["song-1"]);
   });
 });

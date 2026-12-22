@@ -89,6 +89,7 @@ function DownloadAll({
           await downloadTrack(track.Id, result.url, {
             permanent: true,
             container: result.mediaSource?.Container || undefined,
+            item: track,
             headers: getJellyfinHeadersForUrl(result.url, api?.basePath),
           });
         }

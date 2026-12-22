@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { DownloadsScreen } from "./DownloadsScreen";
 import type { DownloadsHub } from "./hub";
 import type { StoredTitle } from "./model";
@@ -19,9 +25,16 @@ jest.mock("./useDownloadRates", () => ({
 }));
 jest.mock("./settings", () => ({ setHubSettings: jest.fn() }));
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+const mockPush = jest.fn();
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
   default: () => ({ push: mockPush }),
+}));
+jest.mock("@/providers/AudioStorage/covers", () => ({
+  keptCoverUri: () => undefined,
+}));
+jest.mock("@/providers/MusicPlayerProvider", () => ({
+  useMusicPlayer: () => ({ currentTrack: null }),
 }));
 jest.mock("@/hooks/useAppActive", () => ({ useAppActive: () => true }));
 jest.mock("@/hooks/useActionSheet", () => ({
@@ -61,7 +74,20 @@ const FILM = {
   finishedIds: [],
 } as unknown as StoredTitle;
 
+const ALBUM = {
+  key: "music:lights",
+  engine: "song",
+  kind: "music",
+  titleId: "lights",
+  title: "Northern Lights",
+  units: 9,
+  bytes: 1_000,
+  finishedIds: [],
+  item: { Id: "aurora", AlbumId: "lights" },
+} as unknown as StoredTitle;
+
 const EMPTY = "adafin.hub.empty_title";
+const MUSIC = "music.title";
 const READY = "adafin.hub.ready_offline";
 const MOBILE_DATA = "adafin.hub.cellular";
 
@@ -96,6 +122,40 @@ describe("the Downloads page", () => {
     await render(<DownloadsScreen />);
     await fireEvent.press(screen.getByLabelText("adafin.hub.more"));
     expect(mockShowSheet).toHaveBeenCalledTimes(1);
+  });
+
+  test("shows downloaded music alone, and opens it from the phone", async () => {
+    mockHub = hub([ALBUM]);
+    await render(<DownloadsScreen />);
+
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(screen.queryByText(READY)).toBeNull();
+    expect(screen.getByText(MUSIC)).toBeTruthy();
+    await fireEvent.press(screen.getByText("Northern Lights"));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({ params: { titleId: "lights" } }),
+    );
+  });
+
+  test("picks music and films together to remove", async () => {
+    const remove = jest.fn(async () => {});
+    mockHub = { ...hub([FILM, ALBUM]), remove };
+    const alert = jest
+      .spyOn(Alert, "alert")
+      .mockImplementation((_title, _message, buttons) =>
+        buttons?.[1].onPress?.(),
+      );
+    await render(<DownloadsScreen />);
+
+    // One Edit for both sections.
+    await fireEvent.press(screen.getByText("adafin.hub.edit"));
+    await fireEvent.press(screen.getByText("Northern Lights"));
+    await fireEvent.press(screen.getAllByText("Film")[0]);
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText(/adafin.hub.remove_selected/));
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
   });
 
   // The words used to say the state, "Wi-Fi only" beside a switch that is off.

@@ -16,6 +16,8 @@ export interface MusicTileProps {
   playing?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
+  /** The name and detail without it. */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
 }
 
@@ -30,6 +32,7 @@ export function MusicTile({
   playing,
   onPress,
   onLongPress,
+  accessibilityLabel,
   accessibilityHint,
 }: MusicTileProps) {
   const { fontScale } = useWindowDimensions();
@@ -38,7 +41,9 @@ export function MusicTile({
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole='button'
-      accessibilityLabel={[title, detail].filter(Boolean).join(", ")}
+      accessibilityLabel={
+        accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")
+      }
       accessibilityHint={accessibilityHint}
       accessibilityState={playing ? { selected: true } : undefined}
       style={{ width }}

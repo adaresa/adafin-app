@@ -1,5 +1,6 @@
 // The look-ahead cache (cache directory) and permanent music downloads (Documents).
 
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { EventEmitter } from "eventemitter3";
 import { Directory, File, Paths } from "expo-file-system";
 import type { EventSubscription } from "expo-modules-core";
@@ -17,6 +18,7 @@ import type {
   DownloadCompleteEvent,
   DownloadErrorEvent,
   DownloadOptions,
+  KeptSong,
   StoredTrackInfo,
 } from "./types";
 
@@ -31,7 +33,7 @@ let configuredMaxCacheSizeBytes = DEFAULT_MAX_CACHE_SIZE_BYTES;
 class AudioStorageEventEmitter extends EventEmitter<{
   complete: (event: DownloadCompleteEvent) => void;
   error: (event: DownloadErrorEvent) => void;
-  /** A download began or was called off, or a stored track was deleted. */
+  /** A download began or was called off, or a stored track was deleted or got its details. */
   change: (event: { itemId: string }) => void;
 }> {}
 
@@ -39,13 +41,13 @@ export const audioStorageEvents = new AudioStorageEventEmitter();
 
 const activeDownloads = new Map<
   number,
-  { itemId: string; permanent: boolean }
+  { itemId: string; permanent: boolean; item?: BaseItemDto }
 >();
 
 const downloadingItems = new Set<string>();
 
 // User downloads only: the UI shows no spinner for the look-ahead cache.
-const permanentDownloadingItems = new Set<string>();
+const permanentDownloadingItems = new Map<string, BaseItemDto | undefined>();
 
 let storageIndex: AudioStorageIndex | null = null;
 
@@ -89,6 +91,29 @@ const sizeOrZero = (value: unknown) =>
 // TrackPlayer and the File constructor take a file:// URI.
 const fileUriOf = (localPath: string) =>
   localPath.startsWith("file://") ? localPath : `file://${localPath}`;
+
+/** What listing, playing and levelling a song offline needs; the rest of an item is large, or goes stale. */
+const keptItem = (item: BaseItemDto): BaseItemDto => ({
+  Id: item.Id,
+  Name: item.Name,
+  Type: item.Type,
+  MediaType: item.MediaType,
+  Album: item.Album,
+  AlbumId: item.AlbumId,
+  AlbumArtist: item.AlbumArtist,
+  AlbumArtists: item.AlbumArtists,
+  AlbumPrimaryImageTag: item.AlbumPrimaryImageTag,
+  Artists: item.Artists,
+  ArtistItems: item.ArtistItems,
+  ImageTags: item.ImageTags,
+  IndexNumber: item.IndexNumber,
+  ParentIndexNumber: item.ParentIndexNumber,
+  ParentId: item.ParentId,
+  ProductionYear: item.ProductionYear,
+  RunTimeTicks: item.RunTimeTicks,
+  NormalizationGain: item.NormalizationGain,
+  AlbumNormalizationGain: item.AlbumNormalizationGain,
+});
 
 const stopTrackingItem = (itemId: string) => {
   downloadingItems.delete(itemId);
@@ -245,9 +270,9 @@ function setupEventListeners(): void {
 
 async function handleDownloadComplete(
   event: BGDownloadCompleteEvent,
-  downloadInfo: { itemId: string; permanent: boolean },
+  downloadInfo: { itemId: string; permanent: boolean; item?: BaseItemDto },
 ): Promise<void> {
-  const { itemId, permanent } = downloadInfo;
+  const { itemId, permanent, item } = downloadInfo;
 
   try {
     const file = new File(`file://${event.filePath}`);
@@ -262,6 +287,7 @@ async function handleDownloadComplete(
       size,
       storedAt: Date.now(),
       permanent,
+      ...(item ? { item } : {}),
     };
 
     index.tracks[itemId] = trackInfo;
@@ -463,10 +489,11 @@ export async function downloadTrack(
     `[AudioStorage] Starting download: ${itemId} (permanent=${permanent})`,
   );
 
+  const item = permanent && options.item ? keptItem(options.item) : undefined;
   try {
     downloadingItems.add(itemId);
     if (permanent) {
-      permanentDownloadingItems.add(itemId);
+      permanentDownloadingItems.set(itemId, item);
     }
     audioStorageEvents.emit("change", { itemId });
     const taskId = await BackgroundDownloader.startDownload(
@@ -475,7 +502,7 @@ export async function downloadTrack(
       undefined,
       options.headers,
     );
-    activeDownloads.set(taskId, { itemId, permanent });
+    activeDownloads.set(taskId, { itemId, permanent, item });
     console.log(
       `[AudioStorage] Download started with taskId=${taskId}, tracking ${activeDownloads.size} downloads`,
     );
@@ -503,6 +530,34 @@ export function cancelDownload(itemId: string): void {
   }
 }
 
+/** Every song downloaded to keep, and the ones on their way. */
+export function keptSongs(): KeptSong[] {
+  const songs: KeptSong[] = [];
+  const { tracks } = getStorageIndex();
+  for (const { itemId, size, permanent, item } of Object.values(tracks)) {
+    if (permanent) songs.push({ itemId, size, downloading: false, item });
+  }
+  for (const [itemId, item] of permanentDownloadingItems) {
+    if (tracks[itemId]?.permanent) continue;
+    songs.push({ itemId, size: 0, downloading: true, item });
+  }
+  return songs;
+}
+
+/** Adds what the songs are to downloads made before it was kept with them. */
+export function describeKeptSongs(items: readonly BaseItemDto[]): void {
+  const { tracks } = getStorageIndex();
+  const described = items.filter((item) => {
+    const track = item.Id ? tracks[item.Id] : undefined;
+    if (!track?.permanent) return false;
+    track.item = keptItem(item);
+    return true;
+  });
+  if (described.length === 0) return;
+  saveStorageIndex();
+  audioStorageEvents.emit("change", { itemId: described[0].Id as string });
+}
+
 export async function deleteTrack(itemId: string): Promise<void> {
   const index = getStorageIndex();
   const info = index.tracks[itemId];
@@ -510,7 +565,7 @@ export async function deleteTrack(itemId: string): Promise<void> {
   if (!info) return;
 
   try {
-    const file = new File(info.localPath);
+    const file = new File(fileUriOf(info.localPath));
     if (file.exists) {
       await file.delete();
     }
@@ -552,7 +607,7 @@ async function evictCacheIfNeeded(
     );
 
     try {
-      const file = new File(oldest.localPath);
+      const file = new File(fileUriOf(oldest.localPath));
       if (file.exists) {
         await file.delete();
       }
@@ -574,7 +629,7 @@ export async function clearCache(): Promise<void> {
 
   for (const entry of cacheEntries) {
     try {
-      const file = new File(entry.localPath);
+      const file = new File(fileUriOf(entry.localPath));
       if (file.exists) {
         await file.delete();
       }
@@ -611,6 +666,9 @@ export async function clearPermanentDownloads(): Promise<void> {
 
   index.totalPermanentSize = 0;
   saveStorageIndex();
+  for (const { itemId } of permanentEntries) {
+    audioStorageEvents.emit("change", { itemId });
+  }
 
   console.log(`[AudioStorage] Permanent downloads cleared`);
 }
