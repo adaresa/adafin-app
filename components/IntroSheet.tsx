@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { useAtomValue } from "jotai";
@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { storage } from "@/utils/mmkv";
@@ -73,7 +74,7 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
 
   // iOS groups the sheet by default, hiding its controls from the accessibility tree.
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetRef}
       accessible={Platform.OS === "ios" && !Platform.isTV ? false : undefined}
       enableDynamicSizing
@@ -113,7 +114,7 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
           <View style={{ height: insets.bottom }} />
         </View>
       </BottomSheetScrollView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 });
 

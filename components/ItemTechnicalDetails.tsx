@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import type {
@@ -13,6 +13,7 @@ import type React from "react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
+import { SheetModal } from "@/components/common/SheetModal";
 import { formatBitrate } from "@/utils/bitrate";
 import { getStreamFrameRate } from "@/utils/jellyfin/media/getStreamFrameRate";
 import { Badge } from "./Badge";
@@ -35,7 +36,7 @@ export const ItemTechnicalDetails: React.FC<Props> = ({ source }) => {
         </View>
         <Text className='text-purple-600'>{t("item_card.more_details")}</Text>
       </TouchableOpacity>
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         snapPoints={["80%"]}
         handleIndicatorStyle={{
@@ -90,7 +91,7 @@ export const ItemTechnicalDetails: React.FC<Props> = ({ source }) => {
             </View>
           </View>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </SheetModal>
     </View>
   );
 };

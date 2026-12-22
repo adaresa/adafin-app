@@ -1,5 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import {
+  type BottomSheetModal,
+  BottomSheetScrollView,
+} from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +23,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Input } from "@/components/common/Input";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import {
@@ -116,7 +120,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
   }, [onCreateNew, setOpen]);
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       index={0}
@@ -237,7 +241,7 @@ export const PlaylistPickerSheet: React.FC<Props> = ({
           </View>
         )}
       </BottomSheetScrollView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };
 
