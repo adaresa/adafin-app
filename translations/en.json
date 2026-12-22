@@ -1749,8 +1749,8 @@
       "not_enough_space_message": "These chapters need about {{size}}, and Adafin keeps 500 MB free. Free up space on this device and try again.",
       "nothing_to_download": "These chapters are already downloaded or waiting to download.",
       "wifi_title": "Waiting for Wi-Fi",
-      "wifi_message": "Downloading on cellular is off, so these chapters start when you're on Wi-Fi.",
-      "allow_cellular": "Download on cellular",
+      "wifi_message": "Downloads don't use mobile data, so these chapters start when you're on Wi-Fi.",
+      "allow_cellular": "Use mobile data",
       "blocker": {
         "offline": "Waiting for a connection",
         "wifi_only": "Waiting for Wi-Fi",
@@ -1959,9 +1959,7 @@
       "ready_offline": "Ready offline",
       "edit": "Edit",
       "done": "Done",
-      "cellular": "Use cellular data",
-      "cellular_off": "Wi-Fi only",
-      "cellular_on": "Wi-Fi and cellular",
+      "cellular": "Use mobile data",
       "smart": "Smart downloads",
       "smart_hint": "When you finish an episode or chapter you downloaded, it's removed and the next ones download: 2 episodes, 5 chapters.",
       "storage_split": "Video {{video}} · Chapters {{chapters}}",
@@ -2006,7 +2004,7 @@
         "no_space": "Not enough space on this device",
         "connection": "The connection to your server dropped"
       },
-      "video_waits_for_wifi": "Downloading on cellular is off, so this starts when you're on Wi-Fi.",
+      "video_waits_for_wifi": "Downloads don't use mobile data, so this starts when you're on Wi-Fi.",
       "downloaded_banner": "Showing your downloaded chapters.",
       "speed": "{{size}}/s"
     },

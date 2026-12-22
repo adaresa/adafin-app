@@ -4,7 +4,6 @@ import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
 import { toast } from "sonner-native";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
-import { RollingText } from "@/design/components/RollingText";
 import { StorageSummary } from "@/design/components/StorageSummary";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
@@ -15,42 +14,26 @@ import {
 } from "@/features/manhwa/downloads/downloads";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { useDownloadsHub } from "./hub";
-import { cellularLabel, storageText } from "./presentation";
+import { storageText } from "./presentation";
 import { setHubSettings } from "./settings";
 
 function SettingRow({
   title,
   hint,
-  switchLabel = title,
   value,
   onChange,
 }: {
   title: string;
   hint?: string;
-  /**
-   * When the title says the state, a fixed name for the switch; the title
-   * then rolls to its new words as the switch moves.
-   */
-  switchLabel?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
   // iOS's switch ticks by itself; Android's is silent.
   const tick = useTideHaptic("select");
-  const saysState = switchLabel !== title;
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
-        {saysState ? (
-          <RollingText
-            variant='rowTitle'
-            text={title}
-            // Up when it turns on, down when it turns off.
-            direction={value ? 1 : -1}
-          />
-        ) : (
-          <TideText variant='rowTitle'>{title}</TideText>
-        )}
+        <TideText variant='rowTitle'>{title}</TideText>
         {hint ? (
           <TideText variant='caption' color='text2' style={styles.hint}>
             {hint}
@@ -65,7 +48,7 @@ function SettingRow({
         }}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        accessibilityLabel={switchLabel}
+        accessibilityLabel={title}
       />
     </View>
   );
@@ -106,8 +89,7 @@ export function DownloadSettings() {
       />
       <View style={styles.group}>
         <SettingRow
-          title={cellularLabel(t, hub.settings.allowCellular)}
-          switchLabel={t("adafin.hub.cellular")}
+          title={t("adafin.hub.cellular")}
           value={hub.settings.allowCellular}
           onChange={(value) => setHubSettings({ allowCellular: value })}
         />

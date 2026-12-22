@@ -16,11 +16,11 @@ import { EmptyState } from "@/design/components/EmptyState";
 import { EntranceScreen } from "@/design/components/Entrance";
 import { GlassScene } from "@/design/components/GlassScene";
 import { PosterCard } from "@/design/components/PosterCard";
-import { RollingText } from "@/design/components/RollingText";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { StorageSummary } from "@/design/components/StorageSummary";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
@@ -54,7 +54,6 @@ import {
   type StoredTitle,
 } from "./model";
 import {
-  cellularLabel,
   downloadingCaption,
   jobLabel,
   queueRowText,
@@ -188,13 +187,9 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
   const tick = useTideHaptic("select");
   return (
     <View style={styles.setting}>
-      <RollingText
-        variant='rowTitle'
-        text={cellularLabel(t, allowCellular)}
-        // Up when it turns on, down when it turns off.
-        direction={allowCellular ? 1 : -1}
-        style={styles.settingText}
-      />
+      <TideText variant='rowTitle' style={styles.settingText}>
+        {t("adafin.hub.cellular")}
+      </TideText>
       <Switch
         value={allowCellular}
         onValueChange={(value) => {
@@ -203,7 +198,6 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
         }}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        // Fixed, so VoiceOver reads "Use cellular data, off", not "Wi-Fi only, off".
         accessibilityLabel={t("adafin.hub.cellular")}
       />
     </View>
@@ -337,6 +331,8 @@ export function DownloadsScreen() {
       return next;
     });
   const rates = useDownloadRates(hub.jobs);
+  // Nothing here or on its way: the page says only that. Settings stay in the menu.
+  const empty = rows.length === 0 && hub.titles.length === 0;
   const storageLines = storageText(t, hub.storage, manhwa);
   const allPaused =
     hub.settings.paused ||
@@ -524,14 +520,23 @@ export function DownloadsScreen() {
         >
           <TopBar onMore={openMore} />
           <EntranceScreen focused={focused}>
-            <StorageSummary
-              used={storageLines.used}
-              lines={storageLines.lines}
-              fraction={hub.storage.fraction}
-              accessibilityLabel={storageLines.accessibilityLabel}
-            >
-              <CellularSwitch hub={hub} />
-            </StorageSummary>
+            {empty ? (
+              <EmptyState
+                title={t("adafin.hub.empty_title")}
+                message={t("adafin.hub.empty_message")}
+                // A calm swell while someone is looking at it.
+                drift={focused && appActive}
+              />
+            ) : (
+              <StorageSummary
+                used={storageLines.used}
+                lines={storageLines.lines}
+                fraction={hub.storage.fraction}
+                accessibilityLabel={storageLines.accessibilityLabel}
+              >
+                <CellularSwitch hub={hub} />
+              </StorageSummary>
+            )}
           </EntranceScreen>
 
           {rows.length > 0 ? (
@@ -566,65 +571,56 @@ export function DownloadsScreen() {
             </>
           ) : null}
 
-          <SectionHeader
-            title={t("adafin.hub.ready_offline")}
-            actionLabel={
-              hub.titles.length > 0
-                ? editing
-                  ? t("adafin.hub.done")
-                  : t("adafin.hub.edit")
-                : undefined
-            }
-            actionIcon={null}
-            onSeeAll={hub.titles.length > 0 ? toggleEdit : undefined}
-          />
-          {cards.length === 0 ? (
-            <EmptyState
-              title={t("adafin.hub.empty_title")}
-              message={t("adafin.hub.empty_message")}
-              // A calm swell while someone is looking at it.
-              drift={focused && appActive}
-            />
-          ) : (
-            <View style={[styles.grid, { gap: grid.gap }]}>
-              {cards.map(({ title, card }) => (
-                <View key={card.id} style={{ width: grid.cellWidth }}>
-                  <PosterCard
-                    card={
-                      editing
-                        ? {
-                            ...card,
-                            accessibilityLabel: `${card.accessibilityLabel}, ${
-                              selected.has(title.key)
-                                ? t("adafin.hub.selected")
-                                : t("adafin.hub.not_selected")
-                            }`,
-                          }
-                        : card
-                    }
-                    width={grid.cellWidth}
-                    onPress={() =>
-                      editing ? toggleSelected(title.key) : openTitle(title)
-                    }
-                    onLongPress={
-                      editing
-                        ? undefined
-                        : () =>
-                            confirm(
-                              t("adafin.hub.remove_one_confirm", {
-                                title: title.title,
-                              }),
-                              () => void removeTitles([title]),
-                            )
-                    }
-                  />
-                  {editing ? (
-                    <SelectMark selected={selected.has(title.key)} />
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          )}
+          {cards.length > 0 ? (
+            <>
+              <SectionHeader
+                title={t("adafin.hub.ready_offline")}
+                actionLabel={
+                  editing ? t("adafin.hub.done") : t("adafin.hub.edit")
+                }
+                actionIcon={null}
+                onSeeAll={toggleEdit}
+              />
+              <View style={[styles.grid, { gap: grid.gap }]}>
+                {cards.map(({ title, card }) => (
+                  <View key={card.id} style={{ width: grid.cellWidth }}>
+                    <PosterCard
+                      card={
+                        editing
+                          ? {
+                              ...card,
+                              accessibilityLabel: `${card.accessibilityLabel}, ${
+                                selected.has(title.key)
+                                  ? t("adafin.hub.selected")
+                                  : t("adafin.hub.not_selected")
+                              }`,
+                            }
+                          : card
+                      }
+                      width={grid.cellWidth}
+                      onPress={() =>
+                        editing ? toggleSelected(title.key) : openTitle(title)
+                      }
+                      onLongPress={
+                        editing
+                          ? undefined
+                          : () =>
+                              confirm(
+                                t("adafin.hub.remove_one_confirm", {
+                                  title: title.title,
+                                }),
+                                () => void removeTitles([title]),
+                              )
+                      }
+                    />
+                    {editing ? (
+                      <SelectMark selected={selected.has(title.key)} />
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
           {editing ? (
             <View style={styles.editBar}>
               <Button
