@@ -7,7 +7,13 @@ import {
   useContext,
   useRef,
 } from "react";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewProps,
+  type ViewStyle,
+} from "react-native";
 
 type BlurTarget = RefObject<ComponentRef<typeof View> | null>;
 
@@ -26,6 +32,7 @@ export interface GlassSceneProps {
   style?: StyleProp<ViewStyle>;
   /** Top-lit sheen (`glass.sheen`), for a plain backdrop where the blur has nothing to show. */
   sheen?: boolean;
+  onTouchStart?: ViewProps["onTouchStart"];
 }
 
 /**
@@ -38,10 +45,11 @@ export function GlassScene({
   children,
   style,
   sheen = false,
+  onTouchStart,
 }: GlassSceneProps) {
   const target = useRef<ComponentRef<typeof View>>(null);
   return (
-    <View style={[styles.scene, style]}>
+    <View style={[styles.scene, style]} onTouchStart={onTouchStart}>
       <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
         {backdrop}
       </BlurTargetView>

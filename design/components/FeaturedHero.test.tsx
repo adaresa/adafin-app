@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { FeaturedHero } from "./FeaturedHero";
 import { TAB_HEADER_DISC } from "./TabHeader";
 
@@ -50,4 +50,37 @@ test("the tab's header stays readable over a white picture", async () => {
   expect(locations[1] * (520 + 59)).toBeCloseTo(59 + TAB_HEADER_DISC);
   expect(whiteContrast(colors[0])).toBeGreaterThan(3);
   expect(whiteContrast(colors[1])).toBeGreaterThan(3);
+});
+
+// A quick flick on Android reached the picture as a press and opened the title.
+test("a swipe opens nothing, a tap does", async () => {
+  const open = jest.fn();
+  const resume = jest.fn();
+  await render(
+    <FeaturedHero
+      image={{ aspect: 2 / 3, fit: "fill" }}
+      eyebrow='New episodes'
+      title='One Step Beyond'
+      kind='show'
+      meta='S2'
+      action={{ label: "Resume", onPress: resume }}
+      onPress={open}
+    />,
+  );
+  const picture = screen.getByLabelText("New episodes, One Step Beyond, S2");
+  const button = screen.getByLabelText("Resume");
+  const at = (pageX: number) => ({ nativeEvent: { pageX, pageY: 200 } });
+
+  for (const [target, onPress] of [
+    [picture, open],
+    [button, resume],
+  ] as const) {
+    await fireEvent(target, "touchStart", at(300));
+    await fireEvent.press(target, at(120));
+    expect(onPress).not.toHaveBeenCalled();
+
+    await fireEvent(target, "touchStart", at(300));
+    await fireEvent.press(target, at(304));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  }
 });
