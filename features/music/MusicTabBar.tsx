@@ -30,6 +30,7 @@ export function MusicTabBar({
   // Chosen or swiped to, a chip off the edge comes into view.
   useEffect(() => {
     const x = offsets.current.get(focused ?? "");
+    console.log("tabbar", x, content.current, viewport.current);
     if (x === undefined) return;
     // Android scrolls to what it is told, also past the end.
     const end = Math.max(0, content.current - viewport.current);
