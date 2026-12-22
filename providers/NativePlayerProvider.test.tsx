@@ -625,6 +625,24 @@ describe("the app's orientation after the player", () => {
     expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
   });
 
+  // Locking the phone mid-fade suspends the app while the clock runs on.
+  test("still waits when the close outlasts the wait for a new play", async () => {
+    await mount();
+    await open("item-1");
+    await startClosing();
+
+    const later = Date.now() + 60_000;
+    const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+    await waitForClosedPlayer();
+    clock.mockReturnValue(later + 60_000);
+    await waitForClosedPlayer();
+    expect(mockOrientation.restoreOrientation).not.toHaveBeenCalled();
+
+    finishClosing();
+    await waitForClosedPlayer();
+    expect(mockOrientation.restoreOrientation).toHaveBeenCalledTimes(1);
+  });
+
   test("does not wait for a server that never answers the stop report", async () => {
     await mount();
     await open("item-1");

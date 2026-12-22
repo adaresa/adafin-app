@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import { Platform } from "react-native";
 import {
   buildNativePlayerConfig,
   buildNativePlayerStrings,
@@ -352,12 +353,14 @@ export const playAdjacentItem = async (
 };
 
 const restoreAppOrientation = async (core: NativePlayerCore) => {
-  // Upright under a player that is still closing sideways can crash iOS.
-  await waitForClosingNativePlayer();
-  // A play that landed meanwhile holds its own orientation lock.
-  if (core.sessionRef.current === null) {
-    await core.env.current.restoreOrientation();
-  }
+  do {
+    await waitForClosingNativePlayer();
+    // A play that landed meanwhile holds its own orientation lock.
+    if (core.sessionRef.current !== null) return;
+    // Upright under a player still closing sideways can crash iOS, and the wait
+    // above also runs out while the app is suspended. Android may never let go.
+  } while (Platform.OS === "ios" && isNativePlayerPresented());
+  await core.env.current.restoreOrientation();
 };
 
 export const teardownSession = async (
