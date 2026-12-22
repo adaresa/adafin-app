@@ -83,9 +83,7 @@ function SettingsMobile() {
             />
           )}
           <ListItem
-            onPress={() =>
-              router.push("/settings/appearance/hide-libraries/page")
-            }
+            onPress={() => router.push("/settings/hide-libraries/page")}
             showArrow
             title={t("home.settings.other.hide_libraries")}
           />

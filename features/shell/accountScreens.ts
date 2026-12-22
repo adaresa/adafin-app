@@ -34,9 +34,6 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
     key: "home.settings.audio_subtitles.title",
   },
   "settings/appearance/page": { key: "home.settings.appearance.title" },
-  "settings/appearance/hide-libraries/page": {
-    key: "home.settings.other.hide_libraries",
-  },
   "settings/hide-libraries/page": { key: "home.settings.other.hide_libraries" },
   "settings/music/page": { key: "home.settings.music.title" },
   "settings/plugins/page": { key: "home.settings.plugins.plugins_title" },
@@ -44,7 +41,6 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
   "settings/plugins/seerr/page": { text: "Seerr" },
   "settings/plugins/streamystats/page": { text: "Streamystats" },
   "settings/plugins/kefinTweaks/page": { text: "KefinTweaks" },
-  "settings/intro/page": { key: "home.settings.intro.title" },
   "settings/logs/page": { key: "home.settings.logs.logs_title" },
   "settings/network/page": { key: "home.settings.network.title" },
   "settings/notifications/page": {

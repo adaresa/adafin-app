@@ -143,7 +143,7 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
-        name='settings/appearance/hide-libraries/page'
+        name='settings/hide-libraries/page'
         options={{
           title: t("home.settings.other.hide_libraries"),
           headerShown: !Platform.isTV,
@@ -196,16 +196,6 @@ export default function MoreLayout() {
         name='settings/plugins/kefinTweaks/page'
         options={{
           title: "KefinTweaks",
-          headerShown: !Platform.isTV,
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
-        }}
-      />
-      <Stack.Screen
-        name='settings/intro/page'
-        options={{
-          title: t("home.settings.intro.title"),
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
