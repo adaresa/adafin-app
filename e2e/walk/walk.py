@@ -1086,6 +1086,21 @@ def adb_musicplaylarge():
     snap("queue")
 
 
+def adb_nowplayinglarge():
+    """Now Playing with larger system text and songs whose titles reach below the line."""
+    for album, song, artist in (("Paper Boats", "Tangerine", "Mira Solen"), ("Northern Lights", "Sleepwalking", "Halden Wave")):
+        visit(f"album/{tunes('albums', album)}")
+        snap(f"album-{song.lower()}")
+        press(f"{song}.*", playing=False)
+        time.sleep(3)
+        press(f".*, {artist}")
+        snap(song.lower())
+
+
+def adb_nowplayinglargest():
+    adb_nowplayinglarge()
+
+
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
             "segment-skip", "about"]

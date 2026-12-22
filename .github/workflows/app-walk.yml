@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: tails
-            areas: signin tailslarge tailslargest
+            areas: signin tailslarge nowplayinglarge tailslargest nowplayinglargest
             user: alex # administrator
             gpu: swangle
             app: 21b8db4694917ddd02711732373abd8ad8b7f1e2 # the code to walk
