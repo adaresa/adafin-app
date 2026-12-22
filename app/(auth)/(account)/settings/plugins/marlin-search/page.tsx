@@ -1,16 +1,15 @@
-import { useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, ScrollView, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Linking } from "react-native";
 import { toast } from "sonner-native";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { ServerUrlStatusText } from "@/components/common/ServerUrlStatusText";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { Button } from "@/design/components/Button";
 import { CustomHeaderSelector } from "@/features/settings/CustomHeaderSelector";
+import { MoreOptions } from "@/features/settings/MoreOptions";
+import { ServiceAddress } from "@/features/settings/ServiceAddress";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useIntegrationHeaders } from "@/hooks/useIntegrationHeaders";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
@@ -21,14 +20,13 @@ import { reachabilityProbe } from "@/utils/serverUrl/probes/reachability";
 
 export default function MarlinSearchPage() {
   useDismissKeyboardOnLeave();
-  const navigation = useNavigation();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { settings, updateSettings, pluginSettings } = useSettings();
   const queryClient = useNetworkAwareQueryClient();
 
   const [value, setValue] = useState<string>(settings?.marlinServerUrl || "");
-  const { resolveOptions } = useIntegrationHeaders("marlin");
+  const { headers, resolveOptions } = useIntegrationHeaders("marlin");
+  const hasHeaders = Object.keys(headers ?? {}).length > 0;
   const urlResolver = useServerUrlResolver(reachabilityProbe, resolveOptions);
 
   const searchEngineLocked = pluginSettings?.searchEngine?.locked === true;
@@ -55,103 +53,69 @@ export default function MarlinSearchPage() {
     Linking.openURL("https://github.com/fredrikburmester/marlin-search");
   };
 
-  useEffect(() => {
-    if (!marlinUrlLocked) {
-      navigation.setOptions({
-        headerRight: () => (
-          <HeaderButton variant='text' onPress={() => onSave(value)}>
-            <Text className='text-blue-500'>
-              {t("home.settings.plugins.marlin_search.save_button")}
-            </Text>
-          </HeaderButton>
-        ),
-      });
-    }
-  }, [navigation, value, marlinUrlLocked, t]);
-
   if (!settings) return null;
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      <View className='px-4 pt-4'>
-        <ListGroup>
-          <ListItem
-            title={t(
-              "home.settings.plugins.marlin_search.enable_marlin_search",
-            )}
-            disabledByAdmin={searchEngineLocked}
-            // While Streamystats answers searches the whole row is blocked, not just the Switch.
-            disabled={streamystatsSearch}
-            onPress={() => {
-              updateSettings({ searchEngine: "Jellyfin" });
+    <SettingsPage title='Marlin Search'>
+      <ListGroup>
+        <ListItem
+          title={t("home.settings.plugins.marlin_search.enable_marlin_search")}
+          disabledByAdmin={searchEngineLocked}
+          // While Streamystats answers searches the whole row is blocked, not just the Switch.
+          disabled={streamystatsSearch}
+          onPress={() => {
+            updateSettings({ searchEngine: "Jellyfin" });
+            queryClient.invalidateQueries({ queryKey: ["search"] });
+          }}
+        >
+          <SettingSwitch
+            value={settings.searchEngine === "Marlin"}
+            disabled={searchEngineLocked || streamystatsSearch}
+            onValueChange={(val) => {
+              updateSettings({ searchEngine: val ? "Marlin" : "Jellyfin" });
               queryClient.invalidateQueries({ queryKey: ["search"] });
             }}
-          >
-            <SettingSwitch
-              value={settings.searchEngine === "Marlin"}
-              disabled={searchEngineLocked || streamystatsSearch}
-              onValueChange={(val) => {
-                updateSettings({ searchEngine: val ? "Marlin" : "Jellyfin" });
-                queryClient.invalidateQueries({ queryKey: ["search"] });
-              }}
-            />
-          </ListItem>
-        </ListGroup>
-
-        <ListGroup className='mt-2'>
-          <ListItem
-            title={t("home.settings.plugins.marlin_search.url")}
-            disabledByAdmin={marlinUrlLocked}
-          >
-            <TextInput
-              editable={!marlinUrlLocked && settings.searchEngine === "Marlin"}
-              className='text-white text-right flex-1'
-              placeholder={t(
-                "home.settings.plugins.marlin_search.server_url_placeholder",
-              )}
-              value={value}
-              keyboardType='url'
-              returnKeyType='done'
-              autoCapitalize='none'
-              textContentType='URL'
-              onChangeText={(text) => {
-                setValue(text);
-                urlResolver.reset();
-              }}
-              onBlur={() => {
-                const candidate = value.trim();
-                if (candidate) {
-                  urlResolver.resolve(candidate).then((r) => {
-                    if (r.ok) setValue(r.url);
-                  });
-                }
-              }}
-            />
-          </ListItem>
-        </ListGroup>
-        <ServerUrlStatusText state={urlResolver} className='mt-1 px-4' />
-
-        <Text className='px-4 text-xs text-neutral-500 mt-1'>
-          {t("home.settings.plugins.marlin_search.marlin_search_hint")}{" "}
-          <Text className='text-blue-500' onPress={handleOpenLink}>
-            {t("home.settings.plugins.marlin_search.read_more_about_marlin")}
-          </Text>
-        </Text>
-
-        <View className='px-4'>
-          <CustomHeaderSelector
-            integrationKey='marlin'
-            title={t("custom_headers.title")}
-            description={t("custom_headers.integration_description")}
           />
-        </View>
-      </View>
-    </ScrollView>
+        </ListItem>
+      </ListGroup>
+
+      <ServiceAddress
+        label={t("home.settings.plugins.marlin_search.url")}
+        example={t(
+          "home.settings.plugins.marlin_search.server_url_placeholder",
+        )}
+        hint={t("home.settings.plugins.marlin_search.marlin_search_hint")}
+        link={t("home.settings.plugins.marlin_search.read_more_about_marlin")}
+        onLink={handleOpenLink}
+        lockedByAdmin={marlinUrlLocked}
+        editable={!marlinUrlLocked && settings.searchEngine === "Marlin"}
+        value={value}
+        resolver={urlResolver}
+        onChangeText={(text) => {
+          setValue(text);
+          urlResolver.reset();
+        }}
+        onBlur={() => {
+          const candidate = value.trim();
+          if (candidate) {
+            urlResolver.resolve(candidate).then((r) => {
+              if (r.ok) setValue(r.url);
+            });
+          }
+        }}
+      />
+
+      {marlinUrlLocked ? null : (
+        <Button
+          label={t("home.settings.plugins.marlin_search.save_button")}
+          disabled={value.trim() === (settings.marlinServerUrl ?? "")}
+          onPress={() => onSave(value)}
+        />
+      )}
+
+      <MoreOptions label={t("custom_headers.title")} startsOpen={hasHeaders}>
+        <CustomHeaderSelector integrationKey='marlin' />
+      </MoreOptions>
+    </SettingsPage>
   );
 }

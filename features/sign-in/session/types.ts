@@ -8,6 +8,8 @@ import type { AccountSecurityType } from "@/utils/secureCredentials";
 
 export interface Server {
   address: string;
+  /** What the server calls itself, kept beside its address in the saved servers. */
+  name?: string;
 }
 
 export interface LoginOptions {

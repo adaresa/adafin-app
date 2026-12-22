@@ -1,25 +1,13 @@
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { AppearanceSettings } from "@/features/settings/AppearanceSettings";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 
 export default function AppearancePage() {
-  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      <View
-        className='p-4 flex flex-col'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
-      >
-        <AppearanceSettings />
-        <View className='h-24' />
-      </View>
-    </ScrollView>
+    <SettingsPage title={t("home.settings.appearance.title")}>
+      <AppearanceSettings />
+    </SettingsPage>
   );
 }

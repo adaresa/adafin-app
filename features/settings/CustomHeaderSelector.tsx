@@ -1,12 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useAtomValue } from "jotai";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
-import { tide } from "@/design/colors";
+import { StyleSheet, View } from "react-native";
+import { SegmentedControl } from "@/design/components/SegmentedControl";
+import { TideText } from "@/design/components/TideText";
 import {
   type CustomHeader,
   customHeadersVersionAtom,
@@ -20,16 +18,18 @@ import {
 import { storage } from "@/utils/mmkv";
 import { CustomHeaderList } from "./CustomHeaderList";
 
+const SOURCES = [
+  { value: "none", label: "custom_headers.source_none" },
+  { value: "jellyfin", label: "custom_headers.source_jellyfin" },
+  { value: "custom", label: "custom_headers.source_custom" },
+] as const satisfies readonly { value: HeaderSource; label: string }[];
+
 interface CustomHeaderSelectorProps {
   integrationKey: IntegrationKey;
-  title?: string;
-  description?: string;
 }
 
 export function CustomHeaderSelector({
   integrationKey,
-  title,
-  description,
 }: CustomHeaderSelectorProps): React.ReactElement {
   const { t } = useTranslation();
   const serverUrl = storage.getString("serverUrl");
@@ -71,63 +71,34 @@ export function CustomHeaderSelector({
   );
 
   return (
-    <View className='mt-4'>
-      {title ? (
-        <Text className='text-sm font-semibold text-neutral-300 mb-2'>
-          {title}
-        </Text>
-      ) : null}
-      {description ? (
-        <Text className='text-xs text-neutral-500 mb-3'>{description}</Text>
-      ) : null}
+    <View style={styles.block}>
+      <TideText variant='rowTitle' accessibilityRole='header'>
+        {t("custom_headers.title")}
+      </TideText>
+      <TideText variant='secondary' color='text2'>
+        {t("custom_headers.integration_description")}
+      </TideText>
 
-      {/* A release build drops the gap-2 class. */}
-      <View className='flex-row mb-2' style={{ gap: 8 }}>
-        <SourceButton
-          selected={config.source === "jellyfin"}
-          onPress={() => setSource("jellyfin")}
-          icon='link'
-          label={t("custom_headers.source_jellyfin")}
-          disabled={!serverUrl}
-        />
-        <SourceButton
-          selected={config.source === "custom"}
-          onPress={() => setSource("custom")}
-          icon='code-working'
-          label={t("custom_headers.source_custom")}
-        />
-        <SourceButton
-          selected={config.source === "none"}
-          onPress={() => setSource("none")}
-          icon='close-circle'
-          label={t("custom_headers.source_none")}
-        />
-      </View>
+      <SegmentedControl
+        fill
+        accessibilityLabel={t("custom_headers.title")}
+        value={config.source}
+        onChange={setSource}
+        segments={SOURCES.filter(
+          ({ value }) =>
+            value !== "jellyfin" || !!serverUrl || config.source === value,
+        ).map(({ value, label }) => ({ value, label: t(label) }))}
+      />
 
       {config.source === "jellyfin" ? (
-        <View className='bg-neutral-900 rounded-xl p-3'>
-          <Text className='text-xs text-neutral-500 mb-2'>
-            {t("custom_headers.using_jellyfin_headers")}
-          </Text>
-          {jellyfinHeaderNames.length === 0 ? (
-            <Text className='text-xs text-neutral-400 italic'>
-              {t("custom_headers.no_jellyfin_headers")}
-            </Text>
-          ) : (
-            jellyfinHeaderNames.map((name) => (
-              <View key={name} className='flex-row items-center gap-2 mb-1'>
-                <Ionicons
-                  name='checkmark-circle'
-                  size={14}
-                  color={Colors.primary}
-                />
-                <Text className='text-xs text-neutral-300'>{name}</Text>
-              </View>
-            ))
-          )}
-        </View>
+        <TideText variant='caption' color='text3'>
+          {jellyfinHeaderNames.length === 0
+            ? t("custom_headers.no_jellyfin_headers")
+            : t("custom_headers.using_these", {
+                names: jellyfinHeaderNames.join(", "),
+              })}
+        </TideText>
       ) : null}
-
       {config.source === "custom" ? (
         <CustomHeaderList
           headers={config.customHeaders}
@@ -135,63 +106,15 @@ export function CustomHeaderSelector({
           onCommit={commitHeaders}
         />
       ) : null}
-
       {config.source === "none" ? (
-        <View className='bg-neutral-900 rounded-xl p-3'>
-          <Text className='text-xs text-neutral-500'>
-            {t("custom_headers.integration_none")}
-          </Text>
-        </View>
+        <TideText variant='caption' color='text3'>
+          {t("custom_headers.integration_none")}
+        </TideText>
       ) : null}
     </View>
   );
 }
 
-interface SourceButtonProps {
-  selected: boolean;
-  onPress: () => void;
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  disabled?: boolean;
-}
-
-function SourceButton({
-  selected,
-  onPress,
-  icon,
-  label,
-  disabled,
-}: SourceButtonProps) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled}
-      className={`flex-1 rounded-lg py-2 px-1 items-center justify-center ${
-        selected
-          ? "bg-purple-600"
-          : disabled
-            ? "bg-neutral-800 opacity-50"
-            : "bg-neutral-800"
-      }`}
-    >
-      <Ionicons
-        name={icon}
-        size={16}
-        color={selected ? tide.onAccent : disabled ? "#666" : "#999"}
-      />
-      <Text
-        // A release build drops text-[10px].
-        style={{ fontSize: 10 }}
-        className={`mt-0.5 ${
-          selected
-            ? "text-on-accent"
-            : disabled
-              ? "text-neutral-500"
-              : "text-neutral-400"
-        }`}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
+const styles = StyleSheet.create({
+  block: { gap: 10 },
+});

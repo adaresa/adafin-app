@@ -15,7 +15,6 @@ jest.mock("@gorhom/bottom-sheet", () => {
     BottomSheetScrollView: Shown,
   };
 });
-jest.mock("@/components/Button", () => ({ Button: () => null }));
 
 const renderIntro = async (manhwa: boolean) => {
   const store = createStore();
@@ -37,6 +36,7 @@ test("welcomes with what the app does: watch, read and download", async () => {
     "home.intro.watch",
     "home.intro.read",
     "home.intro.download",
+    "home.intro.done_button",
   ]);
 });
 
