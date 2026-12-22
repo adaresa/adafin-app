@@ -11,6 +11,7 @@ import {
   audioStorageEvents,
   deleteTrack,
   getLocalPath,
+  isPermanentlyDownloaded,
 } from "@/providers/AudioStorage";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 
@@ -186,7 +187,8 @@ export const MusicPlaybackEngine: React.FC = () => {
           event,
         );
 
-        if (activeTrack.id) {
+        // A song someone downloaded stays theirs: one failed play may not be the file.
+        if (activeTrack.id && !isPermanentlyDownloaded(activeTrack.id)) {
           try {
             await deleteTrack(activeTrack.id);
             console.log(

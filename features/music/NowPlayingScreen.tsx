@@ -40,10 +40,10 @@ import { useFavorite } from "@/hooks/useFavorite";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { CreatePlaylistModal } from "./CreatePlaylistModal";
 import { musicFileDetails } from "./fileDetails";
 import { MusicArtwork } from "./MusicArtwork";
+import { musicCover } from "./musicCover";
 import {
   NowPlayingFooter,
   SongProgress,
@@ -86,18 +86,11 @@ function NowPlaying() {
 
   const imageUrl = useMemo(() => {
     const side = squareArtworkSide(window, { inset: 2 * MARGIN });
-    return getItemImageUrl(api, currentTrack, "album", {
-      width: side,
-      height: side,
-    });
+    return musicCover(api, currentTrack, side);
   }, [api, currentTrack, window]);
 
   const previewUrl = useMemo(
-    () =>
-      getItemImageUrl(api, currentTrack, "album", {
-        width: MINI_PLAYER_ARTWORK_SIZE,
-        height: MINI_PLAYER_ARTWORK_SIZE,
-      }),
+    () => musicCover(api, currentTrack, MINI_PLAYER_ARTWORK_SIZE),
     [api, currentTrack],
   );
 
@@ -380,10 +373,7 @@ function Queue() {
         key: `${item.Id}-${index}`,
         title: item.Name ?? "",
         subtitle: artistLine(item) || undefined,
-        imageUrl: getItemImageUrl(api, item, "album", {
-          width: QUEUE_ARTWORK,
-          height: QUEUE_ARTWORK,
-        }),
+        imageUrl: musicCover(api, item, QUEUE_ARTWORK),
       })),
     [api, queue],
   );

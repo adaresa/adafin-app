@@ -14,9 +14,9 @@ import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { getAudioStreamUrl } from "@/utils/jellyfin/audio/getAudioStreamUrl";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { MusicArtwork } from "./MusicArtwork";
 import { MusicSheet, SheetAction, SheetDivider } from "./MusicSheet";
+import { musicCover } from "./musicCover";
 import { artistLine } from "./trackList";
 import { useTrackStorage } from "./useTrackStorage";
 
@@ -73,11 +73,7 @@ function TrackOptions({
   const kept = storage === "downloaded";
 
   const imageUrl = useMemo(
-    () =>
-      getItemImageUrl(api, track, "album", {
-        width: MUSIC_ROW_ARTWORK,
-        height: MUSIC_ROW_ARTWORK,
-      }),
+    () => musicCover(api, track, MUSIC_ROW_ARTWORK),
     [api, track],
   );
 
@@ -90,6 +86,7 @@ function TrackOptions({
         await downloadTrack(track.Id, result.url, {
           permanent: true,
           container: result.mediaSource?.Container || undefined,
+          item: track,
           headers: getJellyfinHeadersForUrl(result.url, api?.basePath),
         });
       }

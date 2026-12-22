@@ -1,15 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Platform, StyleSheet } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  MINI_PLAYER_GAP,
-  MINI_PLAYER_HEIGHT,
-  MINI_PLAYER_TAB_BAR_TOP,
-} from "@/constants/Music";
+import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from "@/constants/Music";
 import { tide, withAlpha } from "@/design/colors";
 import { duration } from "@/design/motion";
 import { useReduceMotion } from "@/design/useReduceMotion";
+import { useTabBarTop } from "@/features/shell/TabBarTop";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 
 /** The fade above the mini player. */
@@ -26,11 +22,10 @@ const CLEAR = withAlpha(tide.bg, 0);
  */
 export function MiniPlayerScrim() {
   const { currentTrack } = useMusicPlayer();
-  const insets = useSafeAreaInsets();
+  const tabBarTop = useTabBarTop();
   const reduceMotion = useReduceMotion();
   if (!currentTrack) return null;
 
-  const tabBarTop = insets.bottom + MINI_PLAYER_TAB_BAR_TOP;
   const above = RISE + MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP;
   const ios = Platform.OS === "ios";
   const height = above + (ios ? IOS_OVERLAP : tabBarTop);
