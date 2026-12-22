@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parent
@@ -268,12 +269,20 @@ def area_reenter():
 
 
 def area_controls():
-    """The player with its controls up, upright and sideways, and its panels. The workflow keeps the controls up for longer."""
-    play = [*start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), "- setOrientation: PORTRAIT", *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(12), *tap("Got it")]
-    up = ["- runFlow:\n    when:\n      visible: 'Show controls'\n    commands:\n      - tapOn:\n          point: '50%,30%'\n          waitToSettleTimeoutMs: 300",
-          "- tapOn:\n    text: 'Pause'\n    optional: true\n    retryTapIfNoChange: false\n    waitToSettleTimeoutMs: 300"]
-    return [*play, *up, *shot_now("controls"), *tap("Audio & subtitles"), *pause(2), *shot_now("tracks"), *tap("Close"), *up, *tap("More"), *pause(2), *shot_now("more"), *tap("Close"),
-            "- setOrientation: LANDSCAPE_LEFT", *pause(3), *up, *shot_now("sideways"), *tap("Audio & subtitles"), *pause(2), *shot_now("sideways-tracks"), "- setOrientation: PORTRAIT"]
+    """The player with its controls up, upright and sideways, and its panels. By place on the screen: a playing film keeps Maestro from finding anything by its text."""
+    show_ = [*point(50, 30)]
+    play = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(4), *tap("(?s)(Resume|Play).*", index=0), *pause(9), *tap("Got it"), *pause(4)]
+    return [*play, *shot_now("playing"), *show_, *shot_now("controls"), *point(50, 50), *shot_now("paused"), *tap("Audio & subtitles"), *pause(1), *shot_now("tracks"), "- back", *pause(1), *shot_now("tracks-closed"),
+            *tap("More"), *pause(1), *shot_now("more"), "- back", *pause(1), "- setOrientation: LANDSCAPE_LEFT", *pause(3), *shot_now("sideways"), *tap("Audio & subtitles"), *pause(1), *shot_now("sideways-tracks"),
+            "- back", *pause(1), *tap("Close"), *pause(3), *shot_now("closed-sideways"), "- setOrientation: PORTRAIT"]
+
+
+def area_taps():
+    """Taps on a film's page soon after it opens, five times over: the heart turns each time and the menu opens."""
+    steps = []
+    for turn in range(1, 6):
+        steps += [*start(), *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap("Favorite", index=0), *pause(1), *shot(f"heart-{turn}"), *tap("More options|More"), *pause(1), *shot(f"more-{turn}")]
+    return steps
 
 
 def area_sideways():
@@ -545,6 +554,24 @@ AREAS = [
 ]
 
 
+def watch_for_play():
+    """The screen, over and over from the moment the other device is sent the film: its message is gone before Maestro's own picture."""
+    log = out / "remote.txt"
+    for _ in range(1200):
+        if log.exists() and '"Play"' in log.read_text(errors="replace"):
+            break
+        time.sleep(0.2)
+    else:
+        return
+    for turn in range(1, 13):
+        target = out / f"remote-{10 + turn}-after-play-{time.strftime('%H%M%S')}.png"
+        if ios:
+            subprocess.run(["xcrun", "simctl", "io", os.environ.get("DEVICE", "booted"), "screenshot", str(target)], capture_output=True)
+        else:
+            target.write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+        time.sleep(0.2)
+
+
 def main():
     global area_name, shot_number
     flows = out / "flows"
@@ -567,6 +594,7 @@ def main():
         other = subprocess.Popen([sys.executable, str(ROOT / "remote.py"), str(out)]) if area == "remote" else None
         if other:
             time.sleep(8)
+            threading.Thread(target=watch_for_play, daemon=True).start()
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
