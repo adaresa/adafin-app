@@ -24,11 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: forms
-            areas: signin forms sheets
+          - part: rows
+            areas: signin rows
             user: alex # administrator
             gpu: swangle
-            app: 6333d02b6b3894a94c34ac126f774835c5ec0204 # the code to walk
+            app: e300c6c677928366365c7bdd0b9895fff20c1b5b # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

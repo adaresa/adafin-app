@@ -329,6 +329,24 @@ def area_sheets():
             *film, *together, *shot("together-restarted"), *down(), *tap("Leave group"), *pause(3), *shot("together-left")]
 
 
+def area_rows():
+    """Every row of the Download sheet with its menu and a pick, the watchlist's button under a keyboard, and a group that outlives its sheet."""
+    lift = ['- swipe:\n    start: "50%,75%"\n    end: "50%,48%"\n    duration: 1200']
+    film = [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3)]
+    row = lambda value: tap(f"(?s)([A-Z][a-z]+[:, ]*)?{value}", index=0)
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(2)]
+    shut = ['- swipe:\n    start: "50%,27%"\n    end: "50%,95%"\n    duration: 250'] if ios else ["- back"]
+    return [*start(), *link("watchlists/create"), *pause(2), *type_("Friday films"), '- swipe:\n    start: "50%,55%"\n    end: "50%,18%"\n    duration: 600', *pause(1), *shot("watchlist-button"),
+            *film, *hold("Download", index=0), *pause(2), *row("Max"), *pause(1), *tap("4 Mb/s"), *pause(1), *shot("quality-picked"),
+            *row("360p.*"), *pause(1), *shot("video-menu"), *tap("360p.*", index=0), *pause(1),
+            *row("English - AAC.*"), *pause(1), *shot("audio-menu"), *tap("English - AAC.*", index=0), *pause(1),
+            *row("English - Default.*"), *pause(1), *shot("subtitle-menu"), *tap("(?i)none|off"), *pause(1), *shot("subtitle-picked"),
+            *start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *lift, *pause(1), *tap("(?i)download.*", rightOf="[0-9]+ episodes"), *pause(2),
+            *shot("season"), *row("Max"), *pause(1), *shot("season-menu"), *tap("4 Mb/s"), *pause(1), *tap("Unwatched only"), *shot("season-picked"),
+            *film, *together, *tap("New group"), *pause(5), *shot("group"), *shut, *pause(2), *shot("group-sheet-shut"),
+            *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("group-other-page"), *together, *shot("group-other-sheet")]
+
+
 def area_headfade():
     """The header over a white and a normal picture as the page scrolls. main() turns Reduce Motion on, so slides stay put."""
     drag = lambda points: [f'- swipe:\n    start: "200,560"\n    end: "200,{560 - points}"\n    duration: 1500']
