@@ -244,8 +244,8 @@ def area_requests():
             *tap("(?i)(yes.*|cancel request)", index=0), *pause(3), *shot("cancelled"),
             *title("tv", 95396), *shot("own-request"),
             *find("anora", "film"), *tap("Request"), *pause(4), *shot("film-sent"),
-            *find("shogun", "show", "(?s)Shōgun.*2024.*"), *down(), *shot("show-sheet-lower"), *tap("(?s)Season 1.*", index=0), *pause(1), *shot("show-season"), *tap("Request.*", index=0), *pause(4), *shot("show-sent"),
-            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request"), *pause(4), *shot("manhwa-sent")]
+            *find("shogun", "show", "(?s)Shōgun.*2024.*"), *tap("Request 1 season"), *pause(4), *shot("show-sent"),
+            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request The Lighthouse at the End.*", index=1), *pause(4), *shot("manhwa-sent")]
 
 
 def area_requestpages():
