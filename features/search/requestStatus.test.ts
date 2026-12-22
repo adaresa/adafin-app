@@ -66,6 +66,16 @@ describe("titleRequestState", () => {
     ).toBe("approved");
   });
 
+  // Seen after Approve: the card was gone, and the page still said "Requested".
+  test("a title left waiting says what became of its request", () => {
+    const { APPROVED, FAILED, PENDING } = MediaRequestStatus;
+    const waiting = (...requests: MediaRequestStatus[]) =>
+      titleRequestState(media(MediaStatus.PENDING, requests));
+    expect(waiting(APPROVED)).toBe("approved");
+    expect(waiting(FAILED)).toBe("failed");
+    expect(waiting(FAILED, PENDING)).toBe("requested");
+  });
+
   test("a deleted title can be asked for again unless a request is open", () => {
     expect(titleRequestState(media(MediaStatus.DELETED))).toBe("none");
     expect(

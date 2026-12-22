@@ -49,6 +49,11 @@ const fromMediaStatus = (
   }
 };
 
+const hasRequest = (
+  requests: MediaRequest[],
+  status: keyof typeof MediaRequestStatus,
+): boolean => requests.some((r) => r.status === MediaRequestStatus[status]);
+
 // The library's status comes first; with none (or deleted), the open
 // requests decide.
 export const titleRequestState = (
@@ -59,14 +64,15 @@ export const titleRequestState = (
     media.status === MediaStatus.DELETED
       ? undefined
       : fromMediaStatus(media.status);
-  if (known) return known;
   const requests = media.requests ?? [];
-  if (requests.some((r) => r.status === MediaRequestStatus.APPROVED)) {
-    return "approved";
+  // Seerr can leave a title waiting after its request was approved or failed.
+  if (known === "requested" && !hasRequest(requests, "PENDING")) {
+    if (hasRequest(requests, "APPROVED")) return "approved";
+    if (hasRequest(requests, "FAILED")) return "failed";
   }
-  if (requests.some((r) => r.status === MediaRequestStatus.PENDING)) {
-    return "requested";
-  }
+  if (known) return known;
+  if (hasRequest(requests, "APPROVED")) return "approved";
+  if (hasRequest(requests, "PENDING")) return "requested";
   return "none";
 };
 
