@@ -47,13 +47,14 @@ export const useSeerrSeasonRequest = ({
   const [selected, setSelected] = useState<number[]>([]);
 
   useEffect(() => {
-    const initial = opened?.seasons ?? [];
+    // A show of one season has nothing to choose.
+    const initial = opened?.seasons ?? (rows.length === 1 ? "all" : []);
     setSelected(
       initial === "all"
         ? unrequested
         : initial.filter((season) => unrequested.includes(season)),
     );
-  }, [opened, unrequested]);
+  }, [opened, rows, unrequested]);
 
   const { data: quota, isLoading: quotaLoading } = useQuery({
     queryKey: ["seerr", "quota", quotaUserId],

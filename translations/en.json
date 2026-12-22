@@ -2207,9 +2207,8 @@
         "failed": "Your server couldn't fetch it",
         "blocked": "Your server keeps this title out"
       },
-      "requests_caption": "Newest first. Films and shows appear in your library when they're ready.",
-      "requests_caption_manhwa": "Newest first. Manhwa appear in Read when they're ready.",
-      "requests_caption_all": "Newest first. Films, shows and manhwa appear in your library when they're ready.",
+      "requests_caption": "Each one appears in your library when it's ready.",
+      "requests_caption_manhwa": "Each one appears in Read when it's ready.",
       "requests_failed": "Couldn't load your requests.",
       "requests_seerr_failed": "Couldn't load your film and show requests.",
       "requests_empty_title": "No requests yet",
