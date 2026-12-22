@@ -125,7 +125,7 @@ export function SavedProfiles({
         <View style={[styles.avatar, styles.add]}>
           <TideIcon name='add' size={28} color={tide.text2} />
         </View>
-        <TideText variant='rowTitle' color='text2' style={styles.nameLine}>
+        <TideText variant='rowTitle' color='text2' style={styles.addLabel}>
           {t("server.add_account")}
         </TideText>
       </PressableScale>
@@ -173,4 +173,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   name: { flexShrink: 1 },
+  // Large text wraps it.
+  addLabel: { marginTop: 10, textAlign: "center" },
 });

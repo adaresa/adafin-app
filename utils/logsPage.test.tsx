@@ -9,6 +9,10 @@ const mockLogs = [
     data: { code: "E_DECODER" },
   },
 ];
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("@/utils/log", () => ({
   useLog: () => ({ logs: mockLogs }),
   writeErrorLog: jest.fn(),

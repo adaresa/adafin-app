@@ -2,6 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import AdvancedSettings from "@/app/(auth)/(account)/settings/advanced/page";
 
 jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
+jest.mock(
   "@/hooks/useAppRouter",
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );

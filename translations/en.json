@@ -91,7 +91,7 @@
     "enter_pin": "Enter PIN",
     "enter_pin_for": "Enter the PIN for {{username}}",
     "enter_4_digits": "Enter 4 digits",
-    "invalid_pin": "Wrong PIN",
+    "invalid_pin": "That PIN isn't right",
     "setup_pin": "Set up PIN",
     "confirm_pin": "Confirm PIN",
     "pins_dont_match": "PINs don't match",

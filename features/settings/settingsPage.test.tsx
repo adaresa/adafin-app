@@ -6,6 +6,10 @@ import Settings from "@/app/(auth)/(account)/settings";
 
 const mockLogout = jest.fn();
 const mockPush = jest.fn();
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("@/providers/JellyfinProvider", () => ({
   useJellyfin: () => ({ logout: mockLogout }),
 }));

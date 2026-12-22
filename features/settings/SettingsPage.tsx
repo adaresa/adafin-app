@@ -1,4 +1,5 @@
 import { useNavigation } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useLayoutEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
@@ -12,7 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tide } from "@/design/colors";
 import { TideText } from "@/design/components/TideText";
 import { duration } from "@/design/motion";
-import { layout, sizes } from "@/design/space";
+import { layout } from "@/design/space";
 
 /** The column's width on a tablet. */
 const MAX_WIDTH = 640;
@@ -59,7 +60,10 @@ function BarTitle({
 export function SettingsPage({ title, hint, children }: SettingsPageProps) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  // Measured, because in the account sheet the bar leaves out the status bar.
+  const headerHeight = useHeaderHeight();
   const shown = useSharedValue(0);
+  const titleGone = useSharedValue(false);
   useLayoutEffect(() => {
     if (Platform.isTV) return;
     navigation.setOptions({
@@ -68,10 +72,13 @@ export function SettingsPage({ title, hint, children }: SettingsPageProps) {
   }, [navigation, title, shown]);
 
   // On iOS the page starts under the see-through bar, at minus its height.
-  const start = Platform.OS === "ios" ? -(insets.top + sizes.minTarget) : 0;
+  const start = Platform.OS === "ios" ? -headerHeight : 0;
   const onScroll = useAnimatedScrollHandler((event) => {
-    const gone = event.contentOffset.y > start + TITLE_GONE ? 1 : 0;
-    shown.value = withTiming(gone, { duration: duration.fast });
+    const gone = event.contentOffset.y > start + TITLE_GONE;
+    // A fade started again on every frame would drag until the scroll ends.
+    if (gone === titleGone.value) return;
+    titleGone.value = gone;
+    shown.value = withTiming(gone ? 1 : 0, { duration: duration.fast });
   });
   return (
     <Animated.ScrollView

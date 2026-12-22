@@ -6,6 +6,10 @@ jest.unmock("@/constants/Features");
 
 // Neither module is linked into the app while its feature is off, so on a
 // device requiring its JS would throw: here it fails the spec instead.
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("expo-camera", () => {
   throw new Error("expo-camera was required with TV QR sign-in off");
 });
