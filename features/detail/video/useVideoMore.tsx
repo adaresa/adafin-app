@@ -5,7 +5,7 @@ import type {
 import { useAtomValue } from "jotai";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, Linking } from "react-native";
 import {
   type OptionGroup,
   PlatformDropdown,
@@ -15,7 +15,6 @@ import {
   WatchlistSheet,
   type WatchlistSheetRef,
 } from "@/components/watchlists/WatchlistSheet";
-import { MENU_SHEET_CLOSE_MS } from "@/constants/Detail";
 import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
 import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
@@ -34,11 +33,6 @@ import { trailerUrl, type VideoMenuEntry, videoMenuEntries } from "./menu";
 
 // Lets the menu close before its own sheet opens: on Android the menu is a bottom sheet.
 const afterMenu = (run: () => void) => setTimeout(run, 0);
-
-// For a sheet in the global modal, which on Android is the menu's own sheet:
-// shown before the menu has slid away, it would be closed along with it.
-const afterMenuSheet = (run: () => void) =>
-  setTimeout(run, Platform.OS === "android" ? MENU_SHEET_CLOSE_MS : 0);
 
 interface Options {
   item: BaseItemDto;
@@ -73,7 +67,7 @@ export function useVideoMore({
   const { settings } = useSettings();
   const streamystats = useStreamystatsEnabled();
   const { startShuffle } = useShuffleQueue();
-  const { showModal } = useGlobalModal();
+  const { showModal, afterModalClosed } = useGlobalModal();
   const { available: syncPlayAvailable } = useSyncPlay();
   const openSyncPlay = useSyncPlaySheet();
   const markSeason = useMarkAsPlayed(season?.episodes ?? []);
@@ -130,7 +124,7 @@ export function useVideoMore({
           if (onRequestMore) afterMenu(onRequestMore);
           return;
         case "watchTogether":
-          afterMenuSheet(() =>
+          afterModalClosed(() =>
             openSyncPlay({
               ids: syncPlayQueueIds(groupItems ?? []),
               title: item.Name ?? "",
@@ -145,7 +139,7 @@ export function useVideoMore({
           return;
         case "fileDetails":
           if (source) {
-            afterMenuSheet(() =>
+            afterModalClosed(() =>
               showModal(<FileDetailsSheet source={source} />),
             );
           }
@@ -165,6 +159,7 @@ export function useVideoMore({
       groupItems,
       openSyncPlay,
       showModal,
+      afterModalClosed,
     ],
   );
 
