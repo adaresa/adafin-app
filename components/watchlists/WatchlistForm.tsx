@@ -19,6 +19,7 @@ import {
   watchlistItemTypes,
   watchlistSortOptions,
 } from "@/components/watchlists/watchlistOptions";
+import { tide } from "@/design/colors";
 import type {
   StreamystatsWatchlist,
   StreamystatsWatchlistAllowedItemType,
@@ -155,8 +156,8 @@ export function WatchlistForm({
           <Switch
             value={isPublic}
             onValueChange={setIsPublic}
-            trackColor={{ false: "#374151", true: "#7c3aed" }}
-            thumbColor={isPublic ? "#a78bfa" : "#9ca3af"}
+            trackColor={{ false: "#374151", true: tide.accent }}
+            thumbColor={isPublic ? tide.accentText : "#9ca3af"}
           />
         </View>
 
@@ -174,7 +175,7 @@ export function WatchlistForm({
                 <Text
                   className={
                     allowedItemType === type.value
-                      ? "text-white font-medium"
+                      ? "text-on-accent font-medium"
                       : "text-neutral-300"
                   }
                 >
@@ -199,7 +200,7 @@ export function WatchlistForm({
                 <Text
                   className={
                     defaultSortOrder === sort.value
-                      ? "text-white font-medium"
+                      ? "text-on-accent font-medium"
                       : "text-neutral-300"
                   }
                 >

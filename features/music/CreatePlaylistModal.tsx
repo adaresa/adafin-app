@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
 import { renderSheetBackdrop } from "@/features/music/sheet";
 import { useCreatePlaylist } from "@/hooks/usePlaylistMutations";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
@@ -129,10 +130,10 @@ export const CreatePlaylistModal: React.FC<Props> = ({
           className={`py-4 rounded-xl ${isValid ? "bg-purple-600" : "bg-neutral-700"}`}
         >
           {createPlaylist.isPending ? (
-            <ActivityIndicator color='white' />
+            <ActivityIndicator color={tide.onAccent} />
           ) : (
             <Text
-              className={`text-center font-semibold ${isValid ? "text-white" : "text-neutral-500"}`}
+              className={`text-center font-semibold ${isValid ? "text-on-accent" : "text-neutral-500"}`}
             >
               {t("music.playlists.create")}
             </Text>

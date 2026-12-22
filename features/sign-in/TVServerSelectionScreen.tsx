@@ -1,10 +1,10 @@
-import { Image } from "expo-image";
 import { t } from "i18next";
 import React, { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
 import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { AdafinMark } from "@/design/components/AdafinMark";
 import { scaleSize } from "@/utils/scaleSize";
 import type { SavedServer } from "@/utils/secureCredentials";
 import { TVCircleIcon } from "./TVCircleIcon";
@@ -69,11 +69,7 @@ export const TVServerSelectionScreen: React.FC<
         }}
       >
         <View style={{ alignItems: "center", marginBottom: scaleSize(16) }}>
-          <Image
-            source={require("@/assets/images/adafin-mark.svg")}
-            style={{ width: scaleSize(110), height: scaleSize(110) }}
-            contentFit='contain'
-          />
+          <AdafinMark size={scaleSize(110)} />
         </View>
 
         <Text

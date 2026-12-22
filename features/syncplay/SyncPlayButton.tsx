@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useTranslation } from "react-i18next";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { tide } from "@/design/colors";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
 import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
@@ -36,7 +37,7 @@ export function SyncPlayButton({ items, title, disc = false }: Props) {
       <Ionicons
         name={group ? "people" : "people-outline"}
         size={24}
-        color={group ? "#c084fc" : "white"}
+        color={group ? tide.accentText : "white"}
       />
     </HeaderButton>
   );

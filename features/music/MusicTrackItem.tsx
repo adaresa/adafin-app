@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { AnimatedEqualizer } from "@/features/music/AnimatedEqualizer";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -191,7 +192,7 @@ export const MusicTrackItem: React.FC<Props> = ({
       {downloadStatus === "downloading" && (
         <ActivityIndicator
           size={14}
-          color='#9334E9'
+          color={Colors.primary}
           style={{ marginRight: 8 }}
         />
       )}

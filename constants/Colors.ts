@@ -1,11 +1,9 @@
 // Values from Tide's tokens (design/colors.ts).
-import { tide, withAlpha } from "@/design/colors";
+import { tailwindPalette, tide, withAlpha } from "@/design/colors";
 import type { SeerrStatusTone } from "@/features/seerr/statusBadge";
 
 export const Colors = {
   primary: tide.accent,
-  primaryRGB: "rgb(147 51 234)",
-  primaryLightRGB: "rgb(192 132 252)",
   text: tide.text,
   background: tide.bg,
   tint: "#fff",
@@ -84,7 +82,7 @@ export const SeerrStatusBadgeColors: Record<SeerrStatusTone, string> = {
   pending: "#eab308",
   processing: "#6366f1",
   partial: "#22c55e",
-  available: "#a855f7",
+  available: tailwindPalette.accent["500"],
   blocklisted: "#ef4444",
   request: "#16a34a",
 };
@@ -95,7 +93,7 @@ export const SeerrMediaBadgeColors = {
     border: "rgba(96, 165, 250, 0.4)",
   },
   tv: {
-    background: "rgba(147, 51, 234, 0.9)",
-    border: "rgba(192, 132, 252, 0.4)",
+    background: withAlpha(tide.accent, 0.9),
+    border: withAlpha(tide.accentText, 0.4),
   },
 } as const;

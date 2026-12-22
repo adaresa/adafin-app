@@ -8,6 +8,7 @@ import {
   SEERR_BLOCKED_OPACITY,
   SEERR_STATUS_TINT_ALPHA,
 } from "@/constants/Seerr";
+import { tide } from "@/design/colors";
 import {
   type SeasonBadge,
   type SeasonRow,
@@ -141,7 +142,7 @@ export const SeasonPicker: React.FC<Props> = ({
                     />
                   )
                 ) : chosen ? (
-                  <Ionicons name='checkmark' size={15} color='white' />
+                  <Ionicons name='checkmark' size={15} color={tide.onAccent} />
                 ) : null}
               </View>
               <View style={{ flex: 1 }}>

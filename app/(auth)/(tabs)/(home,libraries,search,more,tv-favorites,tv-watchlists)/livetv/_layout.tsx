@@ -1,6 +1,7 @@
 import { Slot, Stack } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { Platform } from "react-native";
+import { Colors } from "@/constants/Colors";
 
 // Opens on Programs; without an anchor the tabs open on the first by name, Channels.
 export const unstable_settings = { anchor: "programs" };
@@ -31,7 +32,7 @@ const Layout = () => {
           animationEnabled: true,
           lazy: true,
           swipeEnabled: true,
-          tabBarIndicatorStyle: { backgroundColor: "#9334E9" },
+          tabBarIndicatorStyle: { backgroundColor: Colors.primary },
           tabBarScrollEnabled: true,
         }}
       >

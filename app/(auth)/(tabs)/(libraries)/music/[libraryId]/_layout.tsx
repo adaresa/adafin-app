@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import TopTabs from "expo-router/js-top-tabs";
 import { useTranslation } from "react-i18next";
+import { Colors } from "@/constants/Colors";
 import { MusicLibraryIdContext } from "@/features/music/MusicLibraryContext";
 
 const TAB_LABEL_FONT_SIZE = 13;
@@ -42,7 +43,7 @@ const Layout = () => {
             animationEnabled: true,
             lazy: true,
             swipeEnabled: true,
-            tabBarIndicatorStyle: { backgroundColor: "#9334E9" },
+            tabBarIndicatorStyle: { backgroundColor: Colors.primary },
             tabBarScrollEnabled: true,
           }}
         >

@@ -26,6 +26,7 @@ import {
   type QueueRow,
 } from "@/components/common/DraggableQueueList";
 import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
 import { PlaylistPickerSheet } from "@/features/music/PlaylistPickerSheet";
@@ -548,7 +549,7 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           <Ionicons
             name='shuffle'
             size={24}
-            color={shuffleEnabled ? "#9334E9" : "#666"}
+            color={shuffleEnabled ? Colors.primary : "#666"}
           />
         </TouchableOpacity>
 
@@ -591,11 +592,11 @@ const PlayerView: React.FC<PlayerViewProps> = ({
           <Ionicons
             name={getRepeatIcon() as any}
             size={24}
-            color={repeatMode !== "off" ? "#9334E9" : "#666"}
+            color={repeatMode !== "off" ? Colors.primary : "#666"}
           />
           {repeatMode === "one" && (
             <View className='absolute right-0 top-1 bg-purple-600 rounded-full w-4 h-4 items-center justify-center'>
-              <Text className='text-white text-[10px] font-bold'>1</Text>
+              <Text className='text-on-accent text-[10px] font-bold'>1</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -639,12 +640,12 @@ const PlayerView: React.FC<PlayerViewProps> = ({
               <ExpoAvRoutePickerView
                 style={{ width: 24, height: 24 }}
                 tintColor='#666666'
-                activeTintColor='#9334E9'
+                activeTintColor={Colors.primary}
               />
             </View>
           )}
           <CastButton
-            tintColor={isCastConnected ? "#9334E9" : "#666"}
+            tintColor={isCastConnected ? Colors.primary : "#666"}
             style={{
               width: 24,
               height: 24,
