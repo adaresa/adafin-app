@@ -1,0 +1,55 @@
+name: 🔎 Native build status
+
+# Read-only: lists the newest EAS builds with their status, runtime and commit, so a cloud
+# session can follow a build without reaching expo.dev. Started by hand from the Actions tab or
+# `gh api`. Needs the EXPO_TOKEN repository secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: How many of the newest builds to list
+        required: true
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    name: 🔎 List builds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - name: 🔑 Check the Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is not set."
+            exit 1
+          fi
+
+      - name: 🛒 Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.4"
+
+      - name: 📦 Install dependencies (bun)
+        run: bun install --frozen-lockfile
+
+      - name: 📋 Newest builds
+        run: |
+          bunx eas-cli build:list --limit "$LIMIT" --non-interactive --json > builds.json
+          {
+            echo "| Build | Platform | Profile | Status | Version | Runtime | Commit | Error |"
+            echo "|---|---|---|---|---|---|---|---|"
+            jq -r '.[] | "| \(.id) | \(.platform) | \(.buildProfile) | \(.status) | \(.appVersion // "")(\(.appBuildVersion // "")) | \(.runtime.version // "" | .[0:8]) | \(.gitCommitHash // "" | .[0:8]) | \(.error.message // "" | gsub("\\|"; "/") | .[0:120]) |"' builds.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
