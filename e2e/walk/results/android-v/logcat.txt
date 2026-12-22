@@ -1,0 +1,14 @@
+--------- beginning of main
+12-22 07:35:28.115  5897  5932 I ReactNativeJS: Running "main"
+12-22 07:35:28.722  5897  5932 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 07:35:31.375  5897  5932 I ReactNativeJS: Notification permissions granted.
+12-22 07:36:55.366  5897  5932 E ReactNativeJS: 'Login failed:', [Error: Invalid username or password]
+12-22 07:37:30.187  5897  5932 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 07:37:48.667  5897  5932 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5638, prevDt: 7817, contentLength: 2468.571533203125 }
+12-22 07:38:41.807  6365  6397 I ReactNativeJS: Running "main"
+12-22 07:38:44.450  6365  6397 I ReactNativeJS: Background fetch sessions task already registered
+12-22 07:39:04.691  6365  6397 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 07:41:16.276  7069  7121 I ReactNativeJS: Running "main"
+12-22 07:41:17.835  7069  7121 I ReactNativeJS: Background fetch sessions task already registered
+12-22 07:41:25.877  7069  7121 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 776, prevDt: 7188, contentLength: 2468.571533203125 }
+12-22 07:41:40.395  7069  7121 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/709d25ad54d53f79a1953d1d0a04ccc0/stream?static=true&container=mkv&mediaSourceId=709d25ad54d53f79a1953d1d0a04ccc0&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=5254186000&maxStreamingBitrate=140000000&userId=[redacted]'
