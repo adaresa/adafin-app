@@ -1,5 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { useContext } from "react";
+import { Dimensions, Text } from "react-native";
+import { SheetMarginContext } from "@/components/common/SheetContent";
 import {
   type GlobalModalContextType,
   GlobalModalProvider,
@@ -10,6 +12,7 @@ import { GlobalModal } from "./GlobalModal";
 /** The library's sheet as far as closing goes: down only when `mockLand` says so. */
 let mockLand = () => {};
 let mockAccessible: boolean | undefined;
+let mockStyle: { marginHorizontal?: number } = {};
 jest.mock("@gorhom/bottom-sheet", () => {
   const React = jest.requireActual("react");
   return {
@@ -20,8 +23,10 @@ jest.mock("@gorhom/bottom-sheet", () => {
       onChange,
       onDismiss,
       accessible,
+      style,
     }: any) => {
       mockAccessible = accessible;
+      mockStyle = style;
       const [up, setUp] = React.useState(false);
       const closed = React.useRef(false);
       React.useImperativeHandle(ref, () => ({
@@ -93,4 +98,31 @@ test("with no sheet up there is nothing to wait for", async () => {
 test("what is in the sheet can be reached by a screen reader", async () => {
   await renderModal();
   expect(mockAccessible).toBe(false);
+});
+
+describe("on a wide window", () => {
+  const Margin = () => <Text>{useContext(SheetMarginContext)}</Text>;
+  const openAt = async (width: number) => {
+    const size = { width, height: 400, scale: 2, fontScale: 1 };
+    Dimensions.set({ window: size, screen: size });
+    await renderModal();
+    await act(async () => modal.showModal(<Margin />));
+  };
+  const before = {
+    window: Dimensions.get("window"),
+    screen: Dimensions.get("screen"),
+  };
+  afterEach(() => Dimensions.set(before));
+
+  test("the sheet stops at 640 and its content knows what is left beside it", async () => {
+    await openAt(900);
+    expect(mockStyle.marginHorizontal).toBe(130);
+    expect(screen.getByText("130")).toBeTruthy();
+  });
+
+  test("a phone held upright gets the whole width", async () => {
+    await openAt(400);
+    expect(mockStyle.marginHorizontal).toBe(0);
+    expect(screen.getByText("0")).toBeTruthy();
+  });
 });

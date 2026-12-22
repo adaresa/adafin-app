@@ -4,7 +4,7 @@ import {
   type QueryKey,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ViewProps } from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
@@ -19,6 +19,9 @@ interface Props extends ViewProps {
   hideIfEmpty?: boolean;
   pageSize?: number;
   onPressSeeAll?: () => void;
+  /** In place of the heading the title draws. */
+  header?: ReactNode;
+  contentInset?: number;
   /** Show a TV child's series name before its own name. */
   showParentTitle?: boolean;
   enabled?: boolean;

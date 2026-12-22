@@ -5,9 +5,11 @@ import {
 } from "@gorhom/bottom-sheet";
 import { useCallback, useEffect } from "react";
 import { useWindowDimensions } from "react-native";
+import { SheetMarginContext } from "@/components/common/SheetContent";
 import {
   SHEET_HANDLE_WIDTH,
   SHEET_MAX_HEIGHT_RATIO,
+  SHEET_MAX_WIDTH,
   SHEET_RADIUS,
 } from "@/constants/Values";
 import { tide } from "@/design/colors";
@@ -18,9 +20,10 @@ export const GlobalModal = () => {
   const { hideModal, onModalClosed, modalState, modalRef, isVisible } =
     useGlobalModal();
   // Derived here rather than passed in by callers: this component re-renders on
-  // rotation, so a sheet that is already open follows the new window height.
-  const { height: windowHeight } = useWindowDimensions();
+  // rotation, so a sheet that is already open follows the new window size.
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const maxDynamicContentSize = windowHeight * SHEET_MAX_HEIGHT_RATIO;
+  const margin = Math.max(0, (windowWidth - SHEET_MAX_WIDTH) / 2);
 
   useEffect(() => {
     if (isVisible && modalState.content) {
@@ -83,9 +86,11 @@ export const GlobalModal = () => {
       // keyboard and `adjustResize` pushed the sheet behind it. Sheets with inputs scroll their content.
       keyboardBlurBehavior='restore'
       stackBehavior='push'
-      style={{ zIndex: 1000 }}
+      style={{ zIndex: 1000, marginHorizontal: margin }}
     >
-      {modalState.content}
+      <SheetMarginContext value={margin}>
+        {modalState.content}
+      </SheetMarginContext>
     </BottomSheetModal>
   );
 };

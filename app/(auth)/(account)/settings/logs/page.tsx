@@ -26,6 +26,13 @@ export default function Page() {
   const { logs } = useLog();
   const { t } = useTranslation();
 
+  const levelNames: Record<LogLevel, string> = {
+    INFO: t("home.settings.logs.levels.info"),
+    WARN: t("home.settings.logs.levels.warn"),
+    ERROR: t("home.settings.logs.levels.error"),
+    DEBUG: t("home.settings.logs.levels.debug"),
+  };
+
   const codeBlockStyle = {
     backgroundColor: "#000",
     padding: 10,
@@ -117,7 +124,7 @@ export default function Page() {
         {LEVELS.map((level) => (
           <Chip
             key={level}
-            label={level}
+            label={levelNames[level]}
             selected={levels.includes(level)}
             onPress={() =>
               setLevels((shown) =>

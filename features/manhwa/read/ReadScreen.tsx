@@ -290,6 +290,7 @@ export function ReadScreen() {
     <View>
       {hero.length > 0 ? (
         <HomeHero
+          scrollY={scrollY}
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
@@ -416,6 +417,7 @@ export function ReadScreen() {
           }
         />
         <StatusBackdrop
+          key={grid.columns}
           scrollY={scrollY}
           from={hero.length > 0 ? FEATURED_HERO_TEXT_REACH : 0}
         />

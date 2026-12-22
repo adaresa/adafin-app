@@ -227,6 +227,7 @@ export const reanimatedModule = {
   FadeInDown: layoutTransition(),
   LinearTransition: layoutTransition(),
   useReducedMotion: () => false,
+  ReduceMotion: { System: "system", Always: "always", Never: "never" },
   interpolate,
   // Colors are not blended: the end one once the input reaches its end.
   interpolateColor: (

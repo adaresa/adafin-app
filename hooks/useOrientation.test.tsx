@@ -1,8 +1,17 @@
 import { renderHook, waitFor } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
-import { useOrientation } from "./useOrientation";
+import { useAppOrientation, useOrientation } from "./useOrientation";
 
 const mockGetOrientationAsync = jest.fn();
+const mockLockAsync = jest.fn(async (_lock: number) => {});
+const mockUnlockAsync = jest.fn(async () => {});
+const mockDevice = { modelId: "iPhone18,1" as string | null };
+
+jest.mock("expo-device", () => ({
+  get modelId() {
+    return mockDevice.modelId;
+  },
+}));
 
 jest.mock("@/packages/expo-screen-orientation", () => {
   const actual = jest.requireActual("expo-screen-orientation");
@@ -11,8 +20,8 @@ jest.mock("@/packages/expo-screen-orientation", () => {
     OrientationLock: actual.OrientationLock,
     getOrientationAsync: () => mockGetOrientationAsync(),
     addOrientationChangeListener: () => ({ remove: () => {} }),
-    lockAsync: async () => {},
-    unlockAsync: async () => {},
+    lockAsync: (lock: number) => mockLockAsync(lock),
+    unlockAsync: () => mockUnlockAsync(),
   };
 });
 
@@ -78,5 +87,65 @@ describe("useOrientation", () => {
     await waitFor(() =>
       expect(result.current.orientation).toBe(OrientationLock.LANDSCAPE_LEFT),
     );
+  });
+});
+
+describe("the app's own orientation", () => {
+  let screenSpy: jest.SpyInstance;
+  const onScreen = (width: number, height: number) =>
+    screenSpy.mockReturnValue({ width, height, scale: 3, fontScale: 1 });
+
+  beforeEach(() => {
+    mockGetOrientationAsync.mockReset();
+    mockGetOrientationAsync.mockResolvedValue(Orientation.PORTRAIT_UP);
+    mockLockAsync.mockClear();
+    mockUnlockAsync.mockClear();
+    mockDevice.modelId = "iPhone18,1";
+    screenSpy = jest.spyOn(Dimensions, "get");
+  });
+
+  afterEach(() => {
+    screenSpy.mockRestore();
+  });
+
+  test("holds a phone upright, even one opened sideways", async () => {
+    onScreen(956, 440);
+
+    await renderHook(() => useAppOrientation());
+
+    expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.PORTRAIT_UP]]);
+    expect(mockUnlockAsync).not.toHaveBeenCalled();
+  });
+
+  test("lets a tablet turn", async () => {
+    mockDevice.modelId = null;
+    onScreen(800, 1280);
+
+    await renderHook(() => useAppOrientation());
+
+    expect(mockUnlockAsync).toHaveBeenCalledTimes(1);
+    expect(mockLockAsync).not.toHaveBeenCalled();
+  });
+
+  // The app is an iPhone app, so an iPad gives it a phone's screen size.
+  test("lets an iPad turn, though it reports a phone's size", async () => {
+    mockDevice.modelId = "iPad16,3";
+    onScreen(440, 956);
+
+    await renderHook(() => useAppOrientation());
+
+    expect(mockUnlockAsync).toHaveBeenCalledTimes(1);
+    expect(mockLockAsync).not.toHaveBeenCalled();
+  });
+
+  test("a video set to follow the phone may turn, and closing it stands the app up again", async () => {
+    onScreen(440, 956);
+    const { result } = await renderHook(() => useOrientation());
+
+    await result.current.lockOrientation(OrientationLock.DEFAULT);
+    expect(mockUnlockAsync).toHaveBeenCalledTimes(1);
+
+    await result.current.restoreOrientation();
+    expect(mockLockAsync.mock.calls).toEqual([[OrientationLock.PORTRAIT_UP]]);
   });
 });

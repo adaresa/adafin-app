@@ -106,15 +106,13 @@ export const PlayerBehaviorSettings: React.FC = () => {
       </ListItem>
 
       <ListItem
-        title={t("home.settings.other.disable_haptic_feedback")}
+        title={t("home.settings.other.haptic_feedback")}
         disabled={pluginSettings?.disableHapticFeedback?.locked}
       >
         <SettingSwitch
-          value={settings.disableHapticFeedback}
+          value={!settings.disableHapticFeedback}
           disabled={pluginSettings?.disableHapticFeedback?.locked}
-          onValueChange={(disableHapticFeedback) =>
-            updateSettings({ disableHapticFeedback })
-          }
+          onValueChange={(on) => updateSettings({ disableHapticFeedback: !on })}
         />
       </ListItem>
     </ListGroup>
