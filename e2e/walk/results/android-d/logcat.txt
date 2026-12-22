@@ -1,0 +1,8 @@
+--------- beginning of main
+12-22 01:00:51.555  7666  7701 I ReactNativeJS: Running "main"
+12-22 01:00:52.627  7666  7701 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:01:00.990  7666  7701 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 858, prevDt: 7166, contentLength: 2468.571533203125 }
+12-22 01:01:20.860  7666  7701 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 01:03:51.599  8071  8105 I ReactNativeJS: Running "main"
+12-22 01:03:52.483  8071  8105 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:04:07.052  8071  8105 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6742, prevDt: 7297, contentLength: 2468.571533203125 }
