@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 
 ROOT = Path(__file__).resolve().parent
 APP = "com.kvaus.adafin"
@@ -367,6 +368,82 @@ def area_away():
                   *shut_sheet(), *pause(2), "- pressKey: Home", *pause(seconds), *shot(f"{seconds}s-away"),
                   "- launchApp:\n    stopApp: false", *pause(6), *shot(f"{seconds}s-back"), *together, *shot(f"{seconds}s-sheet")]
     return steps
+
+
+def area_rejoin():
+    """A group with one member through the background: only a queue, another page by a link, and a video that is on."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    away = lambda name: ["- pressKey: Home", *pause(20), *shot(f"{name}-away"), "- launchApp:\n    stopApp: false", *pause(8)]
+    begin = [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(6)]
+    return [*begin, *shot("started"), *shut_sheet(), *pause(2), *away("queue"), *shot("queue-back"), *together, *shot("queue-sheet"),
+            *shut_sheet(), *pause(2), *link(f"items/page?id={movie('Charade')}"), *pause(3), *shot("link-page"), *together, *shot("link-sheet"),
+            *begin, *tap("Play for everyone"), *pause(20), *shot_now("video-on"), *away("video"), *shot_now("video-back"), *pause(12), *shot_now("video-later"),
+            *point(50, 50), *shot_now("video-controls")]
+
+
+def area_member():
+    """The same with sam in the group too, who joins from outside the phone."""
+    together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *together, *tap("New group.*"), *pause(15), *shot("both"),
+            *shut_sheet(), *pause(2), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot("back"),
+            *together, *shot("sheet")]
+
+
+def groups_log(area, stop):
+    """Writes down each change of the server's groups and of what alex plays. In `member`, sam joins the first group."""
+    server = f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}"
+
+    def call(path, token="", body=None):
+        client = 'MediaBrowser Client="Walk", Device="Walk", DeviceId="walk-sam", Version="1"' + (f', Token="{token}"' if token else "")
+        request = urllib.request.Request(server + path, None if body is None else json.dumps(body).encode(),
+                                         {"Authorization": client, "Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=10) as answer:
+            text = answer.read()
+        return json.loads(text) if text else None
+
+    sam, last, joined = "", None, False
+    with (out / f"groups-{area}.txt").open("w") as log:
+        while not stop.wait(2):
+            try:
+                sam = sam or call("/Users/AuthenticateByName", body={"Username": state["secondUser"], "Pw": state["password"]})["AccessToken"]
+                groups = call("/SyncPlay/List", sam)
+                on = [(item["NowPlayingItem"]["Name"], item["PlayState"].get("IsPaused"), item["PlayState"].get("PositionTicks", 0) // 10_000_000)
+                      for item in call("/Sessions", state["token"]) if item.get("NowPlayingItem")]
+                seen = [(group["GroupId"][:8], group["GroupName"], group["State"], group["Participants"]) for group in groups]
+                if (seen, on) != last:
+                    last = (seen, on)
+                    log.write(f"{time.strftime('%H:%M:%S', time.gmtime())} groups {seen} playing {on}\n")
+                if area == "member" and groups and not joined:
+                    joined = True
+                    call("/SyncPlay/Join", sam, {"GroupId": groups[0]["GroupId"]})
+            except Exception as error:  # the walk goes on without the log
+                log.write(f"{time.strftime('%H:%M:%S', time.gmtime())} {error!r}\n")
+            log.flush()
+
+
+def overview_pages():
+    """A long description closed, open and closed again, on a film and a show."""
+    steps = []
+    for name, path, words in (("film", f"items/page?id={movie('Night of the Living Dead')}", "A ragtag group"), ("show", f"series/{show('The Beverly Hillbillies')}", "Jed Clampett")):
+        steps += [*start(), *link(path), *pause(3), *shot(name), *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-open"),
+                  *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-closed")]
+    return steps
+
+
+def area_overview():
+    """The description, then the pages whose card rows moved to the screen's margin."""
+    steps = overview_pages()
+    for name, path, screens in (("film", f"items/page?id={movie('Night of the Living Dead')}", 2), ("show", f"series/{show('The Beverly Hillbillies')}", 3),
+                                ("episode", f"items/page?id={state['episode']}", 2), ("coming-up", "upcoming", 1), ("favorites", "favorites", 1)):
+        steps += [*start(), *link(path), *pause(3), *shot(f"{name}-top")]
+        for number in range(1, screens + 1):
+            steps += [*down(), *shot(f"{name}-lower-{number}")]
+    return [*steps, *start(), *WATCH, *pause(3), *down(), *shot("watch-rows"), *start(), *READ, *pause(3), *down(), *shot("read-rows")]
+
+
+def area_overviewlarge():
+    """The description with larger system text."""
+    return overview_pages()
 
 
 def area_subtitle():
@@ -977,6 +1054,8 @@ def main():
         if ios and area == "heropull":
             strip.mkdir(exist_ok=True)
             threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
+        if area in ("rejoin", "member"):
+            threading.Thread(target=groups_log, args=(area, stop), daemon=True).start()
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
             print(f"{area}: exit {done.returncode}")
