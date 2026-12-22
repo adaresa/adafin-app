@@ -17,6 +17,15 @@ on:
       message:
         description: Update message shown on expo.dev
         required: true
+      platforms:
+        description: Which installed builds to update
+        required: true
+        default: ios
+        type: choice
+        options:
+          - ios
+          - android
+          - both
 
 permissions:
   contents: read
@@ -27,7 +36,7 @@ concurrency:
 
 jobs:
   publish:
-    name: 📲 Publish to production
+    name: 📲 Publish
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
@@ -57,6 +66,7 @@ jobs:
 
       - name: 🧬 Match the installed builds' runtime
         id: runtime
+        if: inputs.platforms != 'android'
         run: |
           fingerprint=$(bunx expo-updates fingerprint:generate --platform ios | jq -r .hash)
           build=$(bunx eas-cli build:list --platform ios --profile production --status finished \
@@ -99,6 +109,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 📲 Publish
+        if: inputs.platforms != 'android'
         env:
           MESSAGE: ${{ inputs.message }}
           EMBEDDED: ${{ steps.runtime.outputs.embedded }}
@@ -107,3 +118,30 @@ jobs:
           jq --arg runtime "$EMBEDDED" '.expo.ios.runtimeVersion = $runtime' app.json > app.json.tmp
           mv app.json.tmp app.json
           bun run update:production --message "$MESSAGE" --non-interactive
+
+      # Android phones run the preview profile (an APK on the preview channel), built by EAS's
+      # default steps, which record the same runtime the APK carries.
+      - name: 🤖 Match the Android build's runtime
+        if: inputs.platforms != 'ios'
+        run: |
+          fingerprint=$(bunx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          build=$(bunx eas-cli build:list --platform android --profile preview --status finished \
+            --limit 1 --json --non-interactive)
+          recorded=$(echo "$build" | jq -r '.[0].runtime.version // empty')
+          echo "Commit $(git rev-parse --short HEAD): Android fingerprint $fingerprint"
+          echo "Newest preview Android build $(echo "$build" | jq -r '.[0].id'): runtime ${recorded:-unknown}"
+          if [ "$fingerprint" != "$recorded" ]; then
+            echo "::error::This commit's native layer differs from the newest Android build, so the update would reach no phone. It needs a new build."
+            exit 1
+          fi
+          echo "Android: native layer matches runtime $recorded." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 🤖 Publish to Android
+        if: inputs.platforms != 'ios'
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          git checkout -- app.json
+          EXPO_PUBLIC_BUILD_PROFILE=preview EXPO_PUBLIC_WRITE_DEBUG=1 EXPO_PUBLIC_PERF_TRACE=1 \
+            bunx eas-cli update --channel preview --environment preview --platform android \
+            --message "$MESSAGE" --non-interactive
