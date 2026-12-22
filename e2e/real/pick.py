@@ -107,7 +107,9 @@ if library:
     series = max(library, key=lambda s: count(s) if isinstance(count(s), int) else 0)
     picks["manhwa"] = {"id": series["id"], "name": series.get("title") or series.get("name"), "type": "Manhwa"}
     report.append("pick manhwa: " + json.dumps(series)[:500])
-    call(f"/adafin/v1/manhwa/series/{series['id']}")
+    for one in [series, series, *[other for other in library if other is not series]]:
+        call(f"/adafin/v1/manhwa/series/{one['id']}")
+        report.append(f"        {one.get('title')}: {one.get('chapters')} chapters")
 
 report.append("video kinds: " + json.dumps(sorted({f"{video(i).get('Codec')} {video(i).get('VideoRangeType')} {video(i).get('BitDepth')}" for i in files})))
 report.append("subtitle kinds: " + json.dumps(sorted({str(s.get("Codec")) for i in files for s in streams(i, "Subtitle")})))

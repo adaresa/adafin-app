@@ -7,6 +7,7 @@ a request, and play() is the only thing that starts a video. Prints area names a
 public; what Maestro says goes to the output folder.
 """
 
+import html
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
+import time
 
 APP = "com.kvaus.adafin"
 platform, out = sys.argv[1], Path(sys.argv[2]).resolve()
@@ -80,13 +83,27 @@ def page(name):
     return [*start(), *link(path)]
 
 
+def fill(field, text):
+    """Types into a field, and once more when a slow phone dropped some of the letters."""
+    typed = [*tap_id(field), "- eraseText", *type_(text)]
+    again = "\n".join("    " + line for step in typed for line in step.split("\n"))
+    return [*typed, f"- runFlow:\n    when:\n      notVisible: {q(re.escape(text))}\n    commands:\n" + textwrap.indent(again, "  ")]
+
+
+def until_signed_in():
+    """Whatever still stands between the login page and Home: a lost press, the iPhone's late question about the
+    password, and the welcome page."""
+    steps = [*tap("Not Now"), *tap_id("intro-done"), *submit(), *pause(3)]
+    return ["- repeat:\n    times: 6\n    while:\n      notVisible: \"Watch\"\n    commands:\n" + textwrap.indent("\n".join(steps), "      ")]
+
+
 def area_signin():
     return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
-            *tap_id("login-server-url"), *type_(login["server"].removeprefix("https://")), *tap_id("login-connect"), *wait("Username"), *shot("login"),
+            *fill("login-server-url", login["server"].removeprefix("https://")), *tap_id("login-connect"), *wait("Username"), *shot("login"),
             *tap("Username"), *type_(login["user"]), *tap("Password"), *type_(login["password"]), *close_keyboard(), *submit(),
             *pause(8), *shot("after-login"), *tap("Not Now"), *tap("Save"), *pause(2), *shot("intro"), *tap_id("intro-done"),
             *now("home-0s"), *pause(2), *now("home-2s"), *pause(3), *now("home-5s"), *pause(5), *now("home-10s"),
-            "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000", *(link("settings") if ios else [])]
+            *until_signed_in(), "- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 20000", *(link("settings") if ios else [])]
 
 
 def area_home():
@@ -120,6 +137,69 @@ def play(name):
             *point(50, 30), *now(f"{name}-controls"), *point(50, 50), *pause(1), *now(f"{name}-paused"), *tap(tracks), *pause(2), *now(f"{name}-tracks"),
             *tap("(?i).*english.*", index=0), *pause(2), *now(f"{name}-picked"), *tap("Close", index=0), *pause(1), *point(50, 30), *pause(1),
             *tap("(?i)skip forward.*"), *tap("(?i)skip forward.*"), *point(50, 50), *pause(8), *now(f"{name}-later"), *point(50, 30), *tap("(?i)close player")]
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False).stdout
+
+
+def snap(name):
+    global number
+    number += 1
+    (out / f"{area_name}-{number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def press(pattern, index=0):
+    """Presses what the screen reader would call `pattern`; only on a still picture, as uiautomator needs one."""
+    for _ in range(3):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        found = []
+        for node in re.findall(r"<node [^>]*>", adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")):
+            told = html.unescape(" ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))).strip()
+            if re.fullmatch(pattern, told, re.S):
+                found.append([int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()])
+        if len(found) > index:
+            x1, y1, x2, y2 = found[index]
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            time.sleep(2.5)
+            return True
+        time.sleep(1)
+    return False
+
+
+def adb_play(name):
+    """A playing video keeps Maestro from finding anything, so Android's player is walked by adb: paused by its media key."""
+    path = f"items/page?id={picks[name]['id']}"
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://{path}", APP)
+    time.sleep(7)
+    press("(Resume|Play).*")
+    for second in range(4):
+        snap(f"start-{second}")
+        time.sleep(2)
+    press("Got it")
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(2)
+    press("Show controls")
+    snap("controls")
+    press("Audio & subtitles")
+    snap("tracks")
+    press("(?i).*english.*(sdh|forced|full|pgs|subrip|default|subtitle|ass).*") or press("(?i).*english.*", 1)
+    snap("picked")
+    press("Close")
+    for _ in range(12):
+        press("Skip forward.*")
+    snap("skipped")
+    adb("shell", "input", "keyevent", "126")
+    time.sleep(6)
+    for turn in range(4):
+        snap(f"later-{turn}")
+        time.sleep(3)
+    adb("shell", "input", "keyevent", "127")
+    press("Show controls")
+    press("Close player")
 
 
 area_playhdr = lambda: play("hdr")
@@ -173,6 +253,10 @@ def main():
             print(f"{area}: nothing like it in the library", flush=True)
             continue
         area_name, number = area, 0
+        if area.startswith("play") and not ios:
+            adb_play(area[4:])
+            print(f"{area}: {number} pictures", flush=True)
+            continue
         steps = globals()[f"area_{area}"]()
         if any(re.search(r"(?i)text: \"[^\"]*request", step) for step in steps):
             sys.exit(f"{area} would press a request button")
@@ -188,6 +272,9 @@ def main():
                                           stdout=log, stderr=subprocess.STDOUT).returncode
                 except subprocess.TimeoutExpired:
                     code = "timed out"
+            # Maestro leaves them in its own folder.
+            for picture in private.glob(f"maestro/**/{area}-[0-9][0-9]-*.png"):
+                picture.rename(out / picture.name)
             print(f"{area}: {code}, {len(list(out.glob(area + '-*.png')))} pictures", flush=True)
             if code == 0:
                 break

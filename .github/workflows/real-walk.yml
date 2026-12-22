@@ -19,6 +19,7 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
   MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
   NODE_ENV: production
   EXPO_TV: "0"
 
@@ -79,7 +80,7 @@ jobs:
           mkdir -p walk-out
           python3 e2e/real/pick.py "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" walk-out/report.txt 2> walk-out/pick-errors.txt
           adb logcat -G 16M; adb logcat -c
-          python3 e2e/real/walk.py android walk-out "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" 2> walk-out/walk-errors.txt
+          python3 e2e/real/walk.py android walk-out "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" $AREAS 2> walk-out/walk-errors.txt
       - name: Send the results
         if: always()
         run: |
@@ -89,12 +90,22 @@ jobs:
   ios:
     runs-on: macos-26
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: ios-a
+            areas: signin home watch details longshow settings
+          - part: ios-b
+            areas: signin playhdr playpicturesubs playasssubs playtextsubs playtenbit read search requests downloads
+    env:
+      AREAS: ${{ matrix.areas }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Make a one-off key
-        run: bash e2e/real/exchange.sh key ios
+        run: bash e2e/real/exchange.sh key ${{ matrix.part }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -127,12 +138,12 @@ jobs:
           xcrun simctl ui "$device" appearance dark
           xcrun simctl install "$device" app/*.app
       - name: Receive the sign-in
-        run: bash e2e/real/exchange.sh login ios
+        run: bash e2e/real/exchange.sh login ${{ matrix.part }}
       - name: Walk
         run: |
           mkdir -p walk-out
           python3 e2e/real/pick.py "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" walk-out/report.txt 2> walk-out/pick-errors.txt
-          python3 e2e/real/walk.py ios walk-out "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" 2> walk-out/walk-errors.txt
+          python3 e2e/real/walk.py ios walk-out "$RUNNER_TEMP/login.json" "$RUNNER_TEMP/picks.json" $AREAS 2> walk-out/walk-errors.txt
       - name: Send the results
         if: always()
         run: |
