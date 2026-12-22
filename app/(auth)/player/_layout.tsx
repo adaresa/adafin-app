@@ -15,12 +15,10 @@ export default function Layout() {
       lockOrientation(settings.defaultVideoOrientation);
     }
 
-    // iOS resets the lock in the background.
+    // iOS resets the lock in the background. Not for a video that follows the
+    // phone: that would undo a turn made with the player's own button.
     const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (
-        nextAppState === "active" &&
-        settings?.defaultVideoOrientation !== undefined
-      ) {
+      if (nextAppState === "active" && settings?.defaultVideoOrientation) {
         lockOrientation(settings.defaultVideoOrientation);
       }
     });
