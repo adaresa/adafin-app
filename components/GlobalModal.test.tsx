@@ -9,11 +9,19 @@ import { GlobalModal } from "./GlobalModal";
 
 /** The library's sheet as far as closing goes: down only when `mockLand` says so. */
 let mockLand = () => {};
+let mockAccessible: boolean | undefined;
 jest.mock("@gorhom/bottom-sheet", () => {
   const React = jest.requireActual("react");
   return {
     BottomSheetBackdrop: () => null,
-    BottomSheetModal: ({ ref, children, onChange, onDismiss }: any) => {
+    BottomSheetModal: ({
+      ref,
+      children,
+      onChange,
+      onDismiss,
+      accessible,
+    }: any) => {
+      mockAccessible = accessible;
       const [up, setUp] = React.useState(false);
       const closed = React.useRef(false);
       React.useImperativeHandle(ref, () => ({
@@ -79,4 +87,10 @@ test("with no sheet up there is nothing to wait for", async () => {
   const run = jest.fn();
   modal.afterModalClosed(run);
   expect(run).toHaveBeenCalledTimes(1);
+});
+
+// VoiceOver read a sheet as one element, with none of its rows in reach.
+test("what is in the sheet can be reached by a screen reader", async () => {
+  await renderModal();
+  expect(mockAccessible).toBe(false);
 });

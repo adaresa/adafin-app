@@ -1,14 +1,10 @@
 import {
+  type ActionSheetOptions,
   type ActionSheetProps,
   useActionSheet as useLibraryActionSheet,
 } from "@expo/react-native-action-sheet";
-import { useCallback, useEffect } from "react";
-import {
-  type EdgeInsets,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useCallback } from "react";
 import { tide } from "@/design/colors";
-import { sideInsetPadding } from "@/utils/sideInsetPadding";
 
 // The app is dark whatever mode the phone is in, and the library's own colours
 // are a white sheet. iOS draws the system sheet: it reads only the first line.
@@ -21,38 +17,47 @@ const DARK_SHEET = {
   destructiveColor: tide.danger,
 } as const;
 
-// Read when a sheet opens. Subscribed in the hook, every poster with an item
-// menu re-rendered each time the player toggled the system bars.
-let currentInsets: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+export interface AppActionSheetOptions extends ActionSheetOptions {
+  /** The choice in use, for a sheet of choices. Android marks it; the system's sheet can't. */
+  checkedButtonIndex?: number;
+}
 
-/** Rendered once in the root layout, under expo-router's safe area provider. */
-export const ActionSheetInsets = () => {
-  const insets = useSafeAreaInsets();
-  useEffect(() => {
-    currentInsets = insets;
-  }, [insets]);
-  return null;
+type Callback = Parameters<ActionSheetProps["showActionSheetWithOptions"]>[1];
+
+type Presenter = (options: AppActionSheetOptions, callback: Callback) => void;
+
+// Read when a sheet opens. From the modal's context, every poster with an item
+// menu would render again each time any sheet opens or closes.
+let presenter: Presenter | null = null;
+
+/** `ActionSheetHost`'s: draws the sheets on Android phones. */
+export const setActionSheetPresenter = (next: Presenter | null) => {
+  presenter = next;
 };
 
-/** The library's hook, in the app's dark look and padded clear of the Android navigation bar it ignores. */
-export const useActionSheet = (): ActionSheetProps => {
+/** The library's hook, in the app's dark look; on an Android phone, the app's own menu sheet. */
+export const useActionSheet = () => {
   const { showActionSheetWithOptions } = useLibraryActionSheet();
 
-  const show = useCallback<ActionSheetProps["showActionSheetWithOptions"]>(
-    (options, callback) =>
+  const show = useCallback(
+    (sheet: AppActionSheetOptions, callback: Callback) => {
+      if (presenter) {
+        presenter(sheet, callback);
+        return;
+      }
+      const { checkedButtonIndex: _, ...options } = sheet;
       showActionSheetWithOptions(
         {
           ...DARK_SHEET,
           ...options,
           containerStyle: {
             backgroundColor: tide.surface2,
-            paddingBottom: currentInsets.bottom,
-            ...sideInsetPadding(currentInsets),
             ...options.containerStyle,
           },
         },
         callback,
-      ),
+      );
+    },
     [showActionSheetWithOptions],
   );
 

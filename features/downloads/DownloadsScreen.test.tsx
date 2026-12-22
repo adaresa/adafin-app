@@ -5,6 +5,8 @@ import type { StoredTitle } from "./model";
 import { setHubSettings } from "./settings";
 
 let mockHub: Partial<DownloadsHub>;
+const mockPush = jest.fn();
+const mockShowSheet = jest.fn();
 
 // The real module needs the native worklets runtime.
 jest.mock("react-native-reanimated", () => ({
@@ -19,11 +21,11 @@ jest.mock("./settings", () => ({ setHubSettings: jest.fn() }));
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 jest.mock("@/hooks/useAppRouter", () => ({
   __esModule: true,
-  default: () => ({ push: jest.fn() }),
+  default: () => ({ push: mockPush }),
 }));
 jest.mock("@/hooks/useAppActive", () => ({ useAppActive: () => true }));
 jest.mock("@/hooks/useActionSheet", () => ({
-  useActionSheet: () => ({ showActionSheetWithOptions: jest.fn() }),
+  useActionSheet: () => ({ showActionSheetWithOptions: mockShowSheet }),
 }));
 jest.mock("@/utils/atoms/api", () => ({
   apiAtom: jest.requireActual("jotai").atom(null),
@@ -37,7 +39,7 @@ jest.mock("@/features/manhwa/session/state", () => {
 });
 jest.mock("@/features/shell/TabRootHeader", () => ({
   StatusBackdrop: () => null,
-  TabRootHeader: () => null,
+  TabRootHeader: ({ actions }: { actions: React.ReactNode }) => actions,
   useTabRootScroll: () => ({ scrollY: { value: 0 }, onScroll: undefined }),
 }));
 
@@ -79,6 +81,21 @@ describe("the Downloads page", () => {
 
     expect(screen.queryByText(EMPTY)).toBeNull();
     expect(screen.getByText(READY)).toBeTruthy();
+  });
+
+  test("More goes straight to the settings while they are all it holds", async () => {
+    mockHub = hub([]);
+    await render(<DownloadsScreen />);
+    await fireEvent.press(screen.getByLabelText("adafin.hub.more"));
+    expect(mockPush).toHaveBeenCalledWith("/download-settings");
+    expect(mockShowSheet).not.toHaveBeenCalled();
+  });
+
+  test("More is a menu once there are downloads to remove", async () => {
+    mockHub = hub([FILM]);
+    await render(<DownloadsScreen />);
+    await fireEvent.press(screen.getByLabelText("adafin.hub.more"));
+    expect(mockShowSheet).toHaveBeenCalledTimes(1);
   });
 
   // The words used to say the state, "Wi-Fi only" beside a switch that is off.

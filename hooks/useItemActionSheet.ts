@@ -9,6 +9,7 @@ import { useFavorite } from "@/hooks/useFavorite";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { playedActions } from "@/utils/playedActions";
 
 // Containers take the same played call: the server marks every child.
 const ACTION_SHEET_ITEM_TYPES: ReadonlySet<BaseItemKind> = new Set([
@@ -49,15 +50,24 @@ export function useItemActionSheet(
       return Promise.resolve();
     }
 
+    const { markPlayed, markUnplayed } = playedActions(item);
     const actions: { label: string; run: () => unknown }[] = [
-      {
-        label: t("item_card.mark_played"),
-        run: () => markAsPlayedStatus(true),
-      },
-      {
-        label: t("item_card.mark_unplayed"),
-        run: () => markAsPlayedStatus(false),
-      },
+      ...(markPlayed
+        ? [
+            {
+              label: t("item_card.mark_played"),
+              run: () => markAsPlayedStatus(true),
+            },
+          ]
+        : []),
+      ...(markUnplayed
+        ? [
+            {
+              label: t("item_card.mark_unplayed"),
+              run: () => markAsPlayedStatus(false),
+            },
+          ]
+        : []),
       ...(extraActions?.() ?? []),
       {
         label: isFavorite
@@ -78,6 +88,7 @@ export function useItemActionSheet(
     return new Promise<void>((resolve) => {
       showActionSheetWithOptions(
         {
+          title: item.Name ?? undefined,
           options: [...actions.map(({ label }) => label), t("common.cancel")],
           cancelButtonIndex: actions.length,
           destructiveButtonIndex: isOffline ? actions.length - 1 : undefined,
@@ -95,8 +106,7 @@ export function useItemActionSheet(
     toggleFavorite,
     isOffline,
     deleteFile,
-    item.Id,
-    item.Type,
+    item,
     extraActions,
     t,
   ]);

@@ -843,7 +843,7 @@
       "reset": "Reset",
       "asc": "Ascending",
       "desc": "Descending",
-      "more_sorts": "More options",
+      "more_sorts": "More ways to sort",
       "order_a_to_z": "A to Z",
       "order_z_to_a": "Z to A",
       "order_newest": "Newest first",
@@ -1040,7 +1040,7 @@
     "quality_auto": "Auto",
     "audio": "Audio",
     "subtitles": {
-      "label": "Subtitle",
+      "label": "Subtitles",
       "none": "None",
       "tracks": "Tracks"
     },

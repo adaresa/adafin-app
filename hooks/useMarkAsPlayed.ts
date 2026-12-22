@@ -2,6 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { writeErrorLog } from "@/utils/log";
+import { rememberPlayedMark } from "@/utils/playedActions";
 import { useHaptic } from "./useHaptic";
 import { usePlaybackManager } from "./usePlaybackManager";
 import { useInvalidatePlaybackProgressCache } from "./useRevalidatePlaybackProgressCache";
@@ -58,11 +59,10 @@ export const useMarkItemsPlayed = () => {
         // waiting past their timeout.
         for (let at = 0; at < itemIds.length; at += MARK_BATCH) {
           await Promise.all(
-            itemIds
-              .slice(at, at + MARK_BATCH)
-              .map((id) =>
-                played ? markItemPlayed(id) : markItemUnplayed(id),
-              ),
+            itemIds.slice(at, at + MARK_BATCH).map(async (id) => {
+              await (played ? markItemPlayed(id) : markItemUnplayed(id));
+              rememberPlayedMark(id, played);
+            }),
           );
         }
         return true;
