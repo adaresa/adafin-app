@@ -1,5 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
-import { FlashList } from "@shopify/flash-list";
 import {
   type QueryObserverResult,
   type RefetchOptions,
@@ -11,7 +9,7 @@ import { t } from "i18next";
 import orderBy from "lodash/orderBy";
 import type React from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   measure,
   scrollTo,
@@ -20,17 +18,23 @@ import Animated, {
   useDerivedValue,
 } from "react-native-reanimated";
 import { scheduleOnUI } from "react-native-worklets";
-import { Text } from "@/components/common/Text";
 import { ParallaxScrollContext } from "@/components/ParallaxPage";
-import { ParallaxPageColors, SheetColors } from "@/constants/Colors";
 import {
   SEERR_SEASON_BAND_FADE,
   SEERR_SEASON_FADE_HEIGHT,
   SEERR_SEASON_HEADER_HEIGHT,
 } from "@/constants/Seerr";
+import { tide, withAlpha } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { SectionHeader } from "@/design/components/SectionHeader";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { hairline, layout, radii, sizes } from "@/design/space";
 import { SeerrEpisodeRow } from "@/features/detail/SeerrEpisodeRow";
+import type { RequestState } from "@/features/search/requestStatus";
+import { StatusPill } from "@/features/search/StatusPill";
 import { formatSeerrDate, seerrLocaleTag } from "@/features/seerr/dates";
-import SeerrStatusIcon from "@/features/seerr/SeerrStatusIcon";
 import {
   seasonsWithStatus,
   unrequestedSeasons,
@@ -40,16 +44,23 @@ import type {
   MovieDetails,
   TvDetails,
 } from "@/features/seerr/types";
-import { MediaType } from "@/features/seerr/types";
+import { MediaStatus, MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrPublicSettings } from "@/features/seerr/useSeerrPublicSettings";
 import { stickyHeaderOffset } from "@/utils/stickyHeader";
-import { Loader } from "../../components/Loader";
 
 // The header of an open season while it is not pinned: one object, so the
 // style is not sent again on every frame of the scroll.
 const AT_REST = { transform: [{ translateY: 0 }] };
 const BAND_HIDDEN = { opacity: 0 };
+
+const SEASON_STATE: Partial<Record<MediaStatus, RequestState>> = {
+  [MediaStatus.PENDING]: "requested",
+  [MediaStatus.PROCESSING]: "approved",
+  [MediaStatus.PARTIALLY_AVAILABLE]: "partial",
+  [MediaStatus.AVAILABLE]: "available",
+  [MediaStatus.BLOCKLISTED]: "blocked",
+};
 
 /** A season's episodes, one under the other as on Seerr's site. */
 const SeasonEpisodes: React.FC<{
@@ -65,19 +76,23 @@ const SeasonEpisodes: React.FC<{
     enabled: !!seerrApi,
   });
 
-  if (isLoading) return <Loader />;
+  if (isLoading) {
+    return (
+      <View style={styles.episodes}>
+        {[0, 1, 2].map((slot) => (
+          <View key={slot} style={styles.episodeSkeleton} />
+        ))}
+      </View>
+    );
+  }
 
   const tag = seerrLocaleTag(locale, region);
 
   return (
-    <View style={{ paddingHorizontal: 16 }}>
+    <View style={styles.episodes}>
       {(seasonWithEpisodes?.episodes ?? []).map((episode, index) => (
         <View key={episode.id}>
-          {index > 0 && (
-            <View
-              style={{ height: 1, backgroundColor: SheetColors.separator }}
-            />
-          )}
+          {index > 0 ? <View style={styles.separator} /> : null}
           <SeerrEpisodeRow
             episode={episode}
             still={seerrApi?.episodeStill(episode.stillPath)}
@@ -93,23 +108,29 @@ const SeasonToggle: React.FC<{
   open: boolean;
   onPress: () => void;
   children: React.ReactNode;
-}> = ({ open, onPress, children }) => (
-  <TouchableOpacity
+  label: string;
+}> = ({ open, onPress, label, children }) => (
+  <PressableScale
     onPress={onPress}
+    style={styles.toggle}
+    accessibilityRole='button'
+    accessibilityLabel={label}
     accessibilityState={{ expanded: open }}
-    style={{ paddingHorizontal: 16 }}
   >
     {children}
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 // An open season. Its header follows the scroll under the navigation bar down to
 // the last episode; closing it there brings the season's top back under the bar.
 const OpenSeason: React.FC<{
   header: React.ReactNode;
+  /** Beside the header, over it: a button of its own. */
+  accessory: React.ReactNode;
+  label: string;
   onClose: () => void;
   children: React.ReactNode;
-}> = ({ header, onClose, children }) => {
+}> = ({ header, accessory, label, onClose, children }) => {
   const page = useContext(ParallaxScrollContext);
   const scroll = page?.offset;
   const scrollView = page?.view;
@@ -176,14 +197,15 @@ const OpenSeason: React.FC<{
               // Down behind the header: its rounded corners show the episodes under it.
               top: -top,
               bottom: 0,
-              backgroundColor: ParallaxPageColors.background,
+              backgroundColor: tide.bg,
             },
             bandStyle,
           ]}
         />
-        <SeasonToggle open onPress={close}>
+        <SeasonToggle open label={label} onPress={close}>
           {header}
         </SeasonToggle>
+        {accessory}
         <Animated.View
           pointerEvents='none'
           style={[
@@ -198,7 +220,7 @@ const OpenSeason: React.FC<{
           ]}
         >
           <LinearGradient
-            colors={[ParallaxPageColors.background, ParallaxPageColors.clear]}
+            colors={[tide.bg, withAlpha(tide.bg, 0)]}
             style={{ flex: 1 }}
           />
         </Animated.View>
@@ -268,118 +290,178 @@ const SeerrSeasons: React.FC<{
     [requestMedia, hasAdvancedRequest, onAdvancedRequest, refetch, details],
   );
 
-  if (!details) return null;
-
   // Asking for more seasons is the page's own button, as on Seerr's site.
-  const title = (
-    <View className='px-4'>
-      <Text className='text-lg font-bold mb-2'>{t("item_card.seasons")}</Text>
-    </View>
-  );
-
-  if (isLoading)
+  if (isLoading) {
     return (
       <View>
-        {title}
-        <Loader />
+        <SectionHeader title={t("item_card.seasons")} />
+        <View style={styles.list}>
+          {[0, 1, 2].map((slot) => (
+            <View key={slot} style={styles.skeleton} />
+          ))}
+        </View>
       </View>
     );
+  }
+  if (!details) return null;
+
+  const shown = orderBy(
+    // The specials only when the server shows them, and only with episodes.
+    seasons.filter(
+      (s) => s.seasonNumber !== 0 || (specials && s.episodeCount !== 0),
+    ),
+    "seasonNumber",
+    "desc",
+  );
+  if (shown.length === 0) return null;
 
   return (
-    <FlashList
-      data={orderBy(
-        // The specials only when the server shows them, and only with episodes.
-        seasons.filter(
-          (s) => s.seasonNumber !== 0 || (specials && s.episodeCount !== 0),
-        ),
-        "seasonNumber",
-        "desc",
-      )}
-      ListHeaderComponent={() => title}
-      ItemSeparatorComponent={() => <View className='h-2' />}
-      renderItem={({ item: season }) => {
-        const open = !!seasonStates?.[season.seasonNumber];
-        // A season at a time only where the server takes it; never without request
-        // rights or on a blocklisted series.
-        const canRequest =
-          offersRequest && partial && unrequested.includes(season.seasonNumber);
-        const toggle = () =>
-          setSeasonStates((prevState) => ({
-            ...prevState,
-            [season.seasonNumber]: !prevState?.[season.seasonNumber],
-          }));
-        const header = (
-          <View
-            style={{
-              height: SEERR_SEASON_HEADER_HEIGHT,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingHorizontal: 16,
-              borderRadius: 12,
-              // Opaque, so the episodes it passes over do not show through.
-              backgroundColor: SheetColors.group,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                flex: 1,
-              }}
-            >
-              <Ionicons
-                name={open ? "chevron-down" : "chevron-forward"}
-                size={16}
-                color={SheetColors.secondaryText}
+    <View>
+      <SectionHeader title={t("item_card.seasons")} />
+      <View style={styles.list}>
+        {shown.map((season) => {
+          const open = !!seasonStates[season.seasonNumber];
+          // A season at a time only where the server takes it; never without request
+          // rights or on a blocklisted series.
+          const canRequest =
+            offersRequest &&
+            partial &&
+            unrequested.includes(season.seasonNumber);
+          const state = SEASON_STATE[season.status];
+          const name =
+            season.seasonNumber === 0
+              ? t("seerr.specials")
+              : t("seerr.season_number", {
+                  season_number: season.seasonNumber,
+                });
+          const episodes = t("seerr.number_episodes", {
+            count: season.episodeCount,
+          });
+          const toggle = () =>
+            setSeasonStates((previous) => ({
+              ...previous,
+              [season.seasonNumber]: !previous[season.seasonNumber],
+            }));
+          const header = (
+            <View style={styles.header}>
+              <TideIcon
+                name={open ? "chevronDown" : "chevronRight"}
+                size={15}
+                color={tide.text3}
               />
-              {/* Text, not tags: the iOS glass behind a tag vanishes on reload. */}
-              <Text
-                style={{ fontSize: 16, fontWeight: "600" }}
-                numberOfLines={1}
-              >
-                {season.seasonNumber === 0
-                  ? t("seerr.specials")
-                  : t("seerr.season_number", {
-                      season_number: season.seasonNumber,
-                    })}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 13,
-                  color: SheetColors.secondaryText,
-                }}
-              >
-                {t("seerr.number_episodes", {
-                  count: season.episodeCount,
-                  episode_number: season.episodeCount,
-                })}
-              </Text>
+              <View style={styles.names}>
+                <TideText variant='rowTitle' numberOfLines={1}>
+                  {name}
+                </TideText>
+                <TideText
+                  variant='caption'
+                  color='text2'
+                  numberOfLines={1}
+                  tabular
+                >
+                  {episodes}
+                </TideText>
+              </View>
             </View>
-            <SeerrStatusIcon
-              onPress={() => requestSeason(canRequest, season.seasonNumber)}
-              quietRequest
-              mediaStatus={season.status}
-              showRequestIcon={canRequest}
-            />
-          </View>
-        );
-        return open ? (
-          <OpenSeason header={header} onClose={toggle}>
-            <SeasonEpisodes
-              details={details}
-              seasonNumber={season.seasonNumber}
-            />
-          </OpenSeason>
-        ) : (
-          <SeasonToggle open={false} onPress={toggle}>
-            {header}
-          </SeasonToggle>
-        );
-      }}
-    />
+          );
+          const label = [
+            name,
+            episodes,
+            state && t(`adafin.search.status.${state}`),
+          ]
+            .filter(Boolean)
+            .join(", ");
+          // Over the header's end, so asking for a season never opens it.
+          const accessory =
+            canRequest || state ? (
+              <View style={styles.accessory} pointerEvents='box-none'>
+                {canRequest ? (
+                  <Button
+                    variant='soft'
+                    label={t("seerr.request_button")}
+                    accessibilityLabel={t("adafin.search.request_title", {
+                      title: name,
+                    })}
+                    onPress={() =>
+                      void requestSeason(canRequest, season.seasonNumber)
+                    }
+                    style={styles.request}
+                  />
+                ) : state ? (
+                  <View pointerEvents='none'>
+                    <StatusPill state={state} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null;
+          return (
+            <View key={season.seasonNumber}>
+              {open ? (
+                <OpenSeason
+                  header={header}
+                  accessory={accessory}
+                  label={label}
+                  onClose={toggle}
+                >
+                  <SeasonEpisodes
+                    details={details}
+                    seasonNumber={season.seasonNumber}
+                  />
+                </OpenSeason>
+              ) : (
+                <View>
+                  <SeasonToggle open={false} label={label} onPress={toggle}>
+                    {header}
+                  </SeasonToggle>
+                  {accessory}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  list: { gap: 8 },
+  toggle: { marginHorizontal: layout.screenMargin },
+  header: {
+    height: SEERR_SEASON_HEADER_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingLeft: 14,
+    // Clear of what lies over its end.
+    paddingRight: 120,
+    borderRadius: radii.group,
+    // Opaque, so the episodes it passes over do not show through.
+    backgroundColor: tide.surface,
+  },
+  names: { flex: 1, minWidth: 0, gap: 1 },
+  accessory: {
+    position: "absolute",
+    right: layout.screenMargin + 10,
+    top: 0,
+    height: SEERR_SEASON_HEADER_HEIGHT,
+    justifyContent: "center",
+  },
+  request: { minHeight: sizes.minTarget, alignSelf: "center" },
+  episodes: { paddingHorizontal: layout.screenMargin },
+  episodeSkeleton: {
+    height: 70,
+    marginTop: 12,
+    borderRadius: radii.image,
+    backgroundColor: tide.surface,
+  },
+  separator: { height: hairline.width, backgroundColor: hairline.color },
+  skeleton: {
+    height: SEERR_SEASON_HEADER_HEIGHT,
+    marginHorizontal: layout.screenMargin,
+    borderRadius: radii.group,
+    backgroundColor: tide.surface,
+  },
+});
 
 export default SeerrSeasons;

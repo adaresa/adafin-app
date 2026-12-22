@@ -16,6 +16,8 @@ export const TAB_HEADER_DISC = sizes.minTarget;
 const DISC_GAP = 10;
 /** The mark stands where the title would, at about its cap height. */
 const MARK_SIZE = 30;
+/** How far a title too wide for its row may shrink before it is cut. */
+const MIN_TITLE_SCALE = 0.5;
 
 export interface TabHeaderProps {
   /** The tab's title; without one, the Adafin mark (Home). */
@@ -53,6 +55,9 @@ export function TabHeader({
             variant='largeTitle'
             accessibilityRole='header'
             numberOfLines={1}
+            // At the largest text sizes "Downloads" gets smaller, not cut.
+            adjustsFontSizeToFit
+            minimumFontScale={MIN_TITLE_SCALE}
             style={overArtwork && styles.shadow}
           >
             {title}

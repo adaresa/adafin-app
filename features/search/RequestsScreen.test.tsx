@@ -115,7 +115,7 @@ describe("RequestsScreen", () => {
   test("lists the user's manhwa requests beside Seerr's, newest first", async () => {
     await render(<RequestsScreen />);
     expect(shown()).toEqual(["A Series", "film 1"]);
-    expect(screen.getByText("adafin.search.requests_caption_all")).toBeTruthy();
+    expect(screen.getByText("adafin.search.requests_caption")).toBeTruthy();
     expect(
       screen.getByText("adafin.manhwa_requests.status.requested"),
     ).toBeTruthy();

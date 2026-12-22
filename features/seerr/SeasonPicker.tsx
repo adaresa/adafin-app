@@ -1,173 +1,146 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { Colors, SeerrStatusColors, SheetColors } from "@/constants/Colors";
-import {
-  SEERR_BLOCKED_OPACITY,
-  SEERR_STATUS_TINT_ALPHA,
-} from "@/constants/Seerr";
+import { StyleSheet, View } from "react-native";
 import { tide } from "@/design/colors";
-import {
-  type SeasonBadge,
-  type SeasonRow,
-  seasonRowStatus,
-} from "@/features/seerr/seasons";
-import { seerrStatusBadge } from "@/features/seerr/statusBadge";
-import { MediaStatus } from "@/features/seerr/types";
+import { PressableScale } from "@/design/components/PressableScale";
+import { StateTransition } from "@/design/components/StateTransition";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { popFrom } from "@/design/motion";
+import { hairline, radii } from "@/design/space";
+import type { RequestState } from "@/features/search/requestStatus";
+import { StatusPill } from "@/features/search/StatusPill";
+import type { SeasonBadge, SeasonRow } from "@/features/seerr/seasons";
 
-const STATUS_COLORS: Partial<Record<MediaStatus, string>> = {
-  [MediaStatus.PENDING]: SeerrStatusColors.pending,
-  [MediaStatus.PROCESSING]: SeerrStatusColors.requested,
-  [MediaStatus.PARTIALLY_AVAILABLE]: SeerrStatusColors.available,
-  [MediaStatus.AVAILABLE]: SeerrStatusColors.available,
+/** A season's standing in the words and tones of every other request. */
+export const SEASON_STATE: Partial<Record<SeasonBadge, RequestState>> = {
+  available: "available",
+  partially_available: "partial",
+  requested: "approved",
+  pending: "requested",
 };
 
-const CIRCLE = 24;
+const CHECK_SIZE = 24;
+const ROW_PADDING = 14;
 
-interface Props {
+export interface SeasonPickerProps {
   rows: SeasonRow[];
   selected: number[];
-  // False on a server that only takes whole series.
+  /** False on a server that only takes whole series. */
   choosable?: boolean;
+  /** False once the quota is used up: only a chosen season can still change. */
   roomForOneMore?: boolean;
   onToggle: (seasonNumber: number) => void;
 }
 
-export const SeasonPicker: React.FC<Props> = ({
+/** The seasons to request, those already asked for with where they stand. */
+export function SeasonPicker({
   rows,
   selected,
   choosable = true,
   roomForOneMore = true,
   onToggle,
-}) => {
+}: SeasonPickerProps) {
   const { t } = useTranslation();
-
-  // Written out rather than built, so each key reads as used.
-  const statusText: Record<SeasonBadge, string> = {
-    not_requested: t("seerr.season_badge.not_requested"),
-    pending: t("seerr.season_badge.pending"),
-    requested: t("seerr.season_badge.requested"),
-    partially_available: t("seerr.season_badge.partially_available"),
-    available: t("seerr.season_badge.available"),
-  };
-
   return (
-    <View
-      style={{
-        backgroundColor: SheetColors.group,
-        borderRadius: 14,
-        overflow: "hidden",
-      }}
-    >
+    <View style={styles.list}>
       {rows.map((row, index) => {
-        const chosen = !row.locked && selected.includes(row.seasonNumber);
-        const blocked = !row.locked && !chosen && !roomForOneMore;
-        const interactive = choosable && !row.locked && !blocked;
-        const status = seasonRowStatus(row);
-        const locked = row.locked
-          ? {
-              icon: seerrStatusBadge(status, false)?.icon,
-              color: STATUS_COLORS[status] ?? SheetColors.secondaryText,
-            }
-          : undefined;
+        const on = !row.locked && selected.includes(row.seasonNumber);
+        const blocked = !row.locked && !on && !roomForOneMore;
+        const disabled = !choosable || row.locked || blocked;
+        const state = row.badge ? SEASON_STATE[row.badge] : undefined;
         const name =
           row.seasonNumber === 0
             ? t("seerr.specials")
             : t("seerr.season_number", { season_number: row.seasonNumber });
         const episodes = t("seerr.number_episodes", {
           count: row.episodeCount,
-          episode_number: row.episodeCount,
         });
-
         return (
           <View key={row.seasonNumber}>
-            {index > 0 && (
-              <View
-                style={{
-                  height: 1,
-                  marginLeft: 14 + CIRCLE + 14,
-                  backgroundColor: SheetColors.separator,
-                }}
-              />
-            )}
-            <Pressable
-              disabled={!interactive}
+            {index > 0 ? <View style={styles.separator} /> : null}
+            <PressableScale
               onPress={() => onToggle(row.seasonNumber)}
+              disabled={disabled}
+              highlight={tide.surface2}
+              style={styles.row}
               accessibilityRole='checkbox'
+              accessibilityState={{ checked: on, disabled }}
               // The status too: a label replaces what the row says.
               accessibilityLabel={[
                 name,
                 episodes,
-                row.locked && row.badge ? statusText[row.badge] : undefined,
+                row.locked && state
+                  ? t(`adafin.search.status.${state}`)
+                  : undefined,
               ]
                 .filter(Boolean)
                 .join(", ")}
-              accessibilityState={{
-                checked: row.locked || chosen,
-                disabled: !interactive,
-              }}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 14,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                opacity: blocked ? SEERR_BLOCKED_OPACITY : 1,
-              }}
             >
-              <View
-                style={{
-                  width: CIRCLE,
-                  height: CIRCLE,
-                  borderRadius: CIRCLE / 2,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  ...(locked
-                    ? {
-                        backgroundColor: `${locked.color}${SEERR_STATUS_TINT_ALPHA}`,
-                      }
-                    : chosen
-                      ? { backgroundColor: Colors.primary }
-                      : { borderWidth: 2, borderColor: SheetColors.idle }),
-                }}
-              >
-                {locked ? (
-                  locked.icon && (
-                    <MaterialCommunityIcons
-                      name={locked.icon}
-                      size={15}
-                      color={locked.color}
-                    />
-                  )
-                ) : chosen ? (
-                  <Ionicons name='checkmark' size={15} color={tide.onAccent} />
-                ) : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 17 }} numberOfLines={1}>
-                  {name}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    marginTop: 1,
-                    color: SheetColors.secondaryText,
-                  }}
-                >
+              <View style={[styles.text, blocked && styles.dim]}>
+                <TideText variant='rowTitle'>{name}</TideText>
+                <TideText variant='caption' color='text2' tabular>
                   {episodes}
-                </Text>
+                </TideText>
               </View>
-              {locked && row.badge && (
-                <Text style={{ fontSize: 13, color: locked.color }}>
-                  {statusText[row.badge]}
-                </Text>
+              {row.locked ? (
+                state ? (
+                  <StatusPill state={state} />
+                ) : null
+              ) : (
+                <Check on={on} dim={disabled && !on} />
               )}
-            </Pressable>
+            </PressableScale>
           </View>
         );
       })}
     </View>
   );
-};
+}
+
+function Check({ on, dim }: { on: boolean; dim: boolean }) {
+  return (
+    <StateTransition stateKey={on ? "on" : "off"} popFrom={popFrom.glyph}>
+      <View
+        style={[
+          styles.check,
+          on ? styles.checkOn : styles.checkOff,
+          dim && styles.dim,
+        ]}
+      >
+        {on ? <TideIcon name='check' size={13} color={tide.onAccent} /> : null}
+      </View>
+    </StateTransition>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: {
+    backgroundColor: tide.surface,
+    borderRadius: radii.group,
+    overflow: "hidden",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: ROW_PADDING,
+    paddingVertical: 10,
+    minHeight: 54,
+  },
+  text: { flex: 1, gap: 1 },
+  separator: {
+    height: hairline.width,
+    backgroundColor: hairline.color,
+    marginLeft: ROW_PADDING,
+  },
+  check: {
+    width: CHECK_SIZE,
+    height: CHECK_SIZE,
+    borderRadius: CHECK_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkOn: { backgroundColor: tide.accent },
+  checkOff: { borderWidth: 1.5, borderColor: tide.text3 },
+  dim: { opacity: 0.4 },
+});
