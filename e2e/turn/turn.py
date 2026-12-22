@@ -8,7 +8,7 @@ exec(compile(text, str(source), "exec"))
 
 # The page's title says "Log in" too, and Maestro would tap that one.
 plain_tap = tap
-tap = lambda text, **more: plain_tap(text, **({"index": 1} if text == "Log in" else {}), **more)
+tap = lambda text, **more: plain_tap(text, **({"index": 1} if text == "Log in" and not ios else {}), **more)
 
 FILM = f"items/page?id={movie('Big Buck Bunny')}"
 SIDE, UP = ["- setOrientation: LANDSCAPE_LEFT", *pause(3)], ["- setOrientation: PORTRAIT", *pause(3)]
@@ -38,8 +38,8 @@ def area_button():
 
 def area_landscape():
     """The setting that always opens a video sideways."""
-    return [*UP, *start(), *link("settings/advanced/player/page"), *pause(2), *tap("(?s)Video orientation.*|Orientation.*"), *pause(1), *shot_now("setting"),
-            *tap("Landscape auto"), *pause(1), *shot_now("set"), *start(), *link(FILM), *pause(4), *PLAY, *shot_now("opened"),
+    return [*UP, *start(), *link("settings/advanced/player/page"), *pause(2), *down(), *tap("Follow device"), *pause(2), *shot_now("setting"),
+            *tap("Landscape auto"), *pause(2), *shot_now("set"), *start(), *link(FILM), *pause(4), *PLAY, *shot_now("opened"),
             *SIDE, *CLOSE, *shot_now("closed"), *UP, *link("settings"), *pause(2), *shot_now("after")]
 
 
@@ -71,13 +71,13 @@ def adb_play():
 def adb_follow():
     turn_to(0); adb_play(); snap("upright")
     turn_to(1); snap("turned")
-    controls(); press("Close player", playing=False); snap("closed-phone-sideways")
+    controls(); press("Close player", playing=False); snap("closing"); time.sleep(6); snap("closed-phone-sideways")
     turn_to(0); snap("closed-phone-upright")
 
 
 def adb_button():
     turn_to(0); adb_play(); controls()
-    press("Rotate", playing=False); time.sleep(2); snap("turned")
+    press("Rotate|Toggle screen orientation|Turn.*", playing=False); time.sleep(3); snap("turned")
     adb("shell", "input", "keyevent", "3"); time.sleep(4)
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); snap("back-from-home")
     controls(); press("Close player", playing=False); snap("closed")
@@ -85,7 +85,8 @@ def adb_button():
 
 def adb_landscape():
     turn_to(0); visit_link("settings/advanced/player/page")
-    press("Video orientation.*|Orientation.*", playing=False); snap("setting")
+    adb("shell", "input", "swipe", "540", "1700", "540", "700", "600"); time.sleep(2)
+    press("Follow device", playing=False); snap("setting")
     press("Landscape auto", playing=False); snap("set")
     adb_play(); snap("opened")
     controls(); press("Close player", playing=False); snap("closed")
