@@ -243,7 +243,7 @@ def player_bar():
 def area_music():
     library = state["music"]["library"]
     lights, signal = tunes("albums", "Northern Lights"), tunes("albums", "Slow Signal")
-    return [*start(), *WATCH, *pause(2), *shot("watch"), *tap("(?s)Music.*"), *pause(4), *shot("for-you"), *down(), *shot("for-you-lower"), *down(2), *shot("for-you-end"), *up(5),
+    return [*start(), *WATCH, *pause(2), *down(4), *shot("watch-end"), *tap("(?s)Music.*"), *pause(4), *shot("for-you"), *down(), *shot("for-you-lower"), *down(2), *shot("for-you-end"), *up(5),
             *tap("Albums"), *pause(3), *shot("albums"), *down(), *shot("albums-lower"), *up(2),
             *tap("Artists"), *pause(3), *shot("artists"), *down(), *shot("artists-lower"),
             *tap("Playlists"), *pause(3), *shot("playlists"), *tap("(?s)(Sort by.*|Newest first|A to Z)", index=0), *pause(1), *shot("playlists-sort"), *dismiss(),
@@ -263,7 +263,7 @@ def area_music():
 
 def area_musicplay():
     lights = tunes("albums", "Northern Lights")
-    return [*open_music(f"album/{lights}"), *tap("Play", index=0), *pause(6), *shot_now("album-playing"),
+    return [*open_music(f"album/{lights}"), *tap("(?s)Snowblind.*", index=0), *pause(6), *shot_now("row-playing"), *tap("Play", index=0), *pause(5), *shot_now("album-playing"),
             *HOME, *pause(3), *shot_now("mini-home"), *DOWNLOADS, *pause(2), *shot_now("mini-downloads"), *HOME, *pause(1),
             *player_bar(), *pause(3), *shot_now("now-playing"),
             *tap("Pause"), *pause(2), *shot_now("paused"), *tap("Play"), *tap("Shuffle"), *tap("Repeat is off"), *pause(1), *shot_now("modes"),
