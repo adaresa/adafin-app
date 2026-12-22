@@ -1,0 +1,17 @@
+--------- beginning of main
+12-22 17:23:54.371  6747  6782 I ReactNativeJS: Running "main"
+12-22 17:23:56.629  6747  6782 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:24:10.284  6747  6782 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5437, prevDt: 8124, contentLength: 2468.571533203125 }
+12-22 17:24:50.319  7068  7101 I ReactNativeJS: Running "main"
+12-22 17:24:52.178  7068  7101 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:26:45.015  7068  7101 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 105139, prevDt: 7958, contentLength: 2468.571533203125 }
+12-22 17:27:00.559  7430  7462 I ReactNativeJS: Running "main"
+12-22 17:27:02.206  7430  7462 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:27:16.004  7430  7462 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5718, prevDt: 7362, contentLength: 2468.571533203125 }
+12-22 17:29:18.667  7764  7816 I ReactNativeJS: Running "main"
+12-22 17:29:20.832  7764  7816 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:30:12.674  8105  8140 I ReactNativeJS: Running "main"
+12-22 17:30:15.481  8105  8140 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:30:28.017  8105  8140 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6485, prevDt: 7416, contentLength: 2468.571533203125 }
+12-22 17:32:54.414  8462  8509 I ReactNativeJS: Running "main"
+12-22 17:32:57.668  8462  8509 I ReactNativeJS: Background fetch sessions task already registered
