@@ -354,13 +354,13 @@ def seed():
 
 
 # TMDB titles the library does not have, one for each place a request can stand.
-ASKED = [  # who asks, kind, TMDB id, seasons, what becomes of the request, and of the title
-    (0, "movie", 976893, None, "decline", None),
-    (0, "tv", 136315, [1, 2], "approve", "partial"),
-    (0, "movie", 666277, None, "approve", "available"),
-    (0, "tv", 83867, [1], "approve", "processing"),
-    (0, "movie", 840430, None, "pending", None),
-    (0, "tv", 95396, [1], "pending", None),
+ASKED = [  # who asks (the second person, since the first's are approved at once), kind, TMDB id, seasons, what becomes of the request, and of the title
+    (1, "movie", 976893, None, "decline", None),
+    (1, "tv", 136315, [1, 2], "approve", "partial"),
+    (1, "movie", 666277, None, "approve", "available"),
+    (1, "tv", 83867, [1], "approve", "processing"),
+    (1, "movie", 840430, None, "pending", None),
+    (1, "tv", 95396, [1], "pending", None),
     (1, "movie", 438631, None, "pending", None),
 ]
 

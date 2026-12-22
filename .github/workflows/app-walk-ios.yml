@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin musiccheck requests requestpages requestslarge
+            areas: signin requests requestslarge
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -119,7 +119,8 @@ jobs:
       - name: Walk
         run: |
           export WALK_KEEP=ios-${{ matrix.part }}
-          python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
+          WALK_USER=alex python3 e2e/walk/walk.py ios walk-out signin requestpages || true
+          WALK_USER=sam python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch

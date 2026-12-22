@@ -223,10 +223,10 @@ def title(kind, tmdb):
     return [*start(), *link(f"seerr/page?id={tmdb}&mediaType={kind}"), *pause(5)]
 
 
-def find(text, name):
+def find(text, name, pattern=None):
     """Search, and open the request sheet of the title found."""
     return [*start(), *SEARCH, *pause(3), *search_for(text), *pause(6), *close_keyboard(), *shot(f"{name}-found"),
-            *tap(f"(?si){text}.*", index=1), *pause(4), *shot(f"{name}-sheet")]
+            *tap(pattern or f"(?si){text}.*", index=0 if pattern else 1), *pause(4), *shot(f"{name}-sheet")]
 
 
 def asked(name, shot_name):
@@ -242,9 +242,10 @@ def area_requests():
             *asked("Iron Orchid", "manhwa-waiting"), *asked("Night Shift.*", "manhwa-added"), *asked("Seventh Floor", "manhwa-failed"), *down(2), *shot("list-end"),
             *up(5), *tap("(?s)The Holdovers.*", index=0), *pause(3), *tap("(?i)cancel request.*", index=0), *pause(1), *shot("cancel-confirm"),
             *tap("(?i)(yes.*|cancel request)", index=0), *pause(3), *shot("cancelled"),
+            *title("tv", 95396), *shot("own-request"),
             *find("anora", "film"), *tap("Request"), *pause(4), *shot("film-sent"),
-            *find("shogun", "show"), *down(), *shot("show-sheet-lower"), *tap("(?s)Season 1.*", index=0), *pause(1), *shot("show-season"), *tap("Request.*", index=0), *pause(4), *shot("show-sent"),
-            *find("lighthouse at", "manhwa"), *tap("Request"), *pause(4), *shot("manhwa-sent")]
+            *find("shogun", "show", "(?s)Shōgun.*2024.*"), *down(), *shot("show-sheet-lower"), *tap("(?s)Season 1.*", index=0), *pause(1), *shot("show-season"), *tap("Request.*", index=0), *pause(4), *shot("show-sent"),
+            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request"), *pause(4), *shot("manhwa-sent")]
 
 
 def area_requestpages():
@@ -260,7 +261,7 @@ def area_requestpages():
 
 def area_requestslarge():
     return [*start(), *SEARCH, *link("requests"), *pause(4), *shot("list"), *asked("Severance", "status-waiting-show"),
-            *find("shogun", "show"), *title("tv", 126308), *shot("title"), *down(), *shot("title-lower")]
+            *find("shogun", "show", "(?s)Shōgun.*2024.*"), *title("tv", 126308), *shot("title"), *down(), *shot("title-lower")]
 
 
 def tunes(kind, name):
