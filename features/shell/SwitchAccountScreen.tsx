@@ -1,10 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert } from "react-native";
 import { PreviousServersList } from "@/components/PreviousServersList";
-import { tide } from "@/design/colors";
-import { TideText } from "@/design/components/TideText";
-import { layout } from "@/design/space";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import useRouter from "@/hooks/useAppRouter";
 import { useJellyfin } from "@/providers/JellyfinProvider";
 import type { SavedServer } from "@/utils/secureCredentials";
@@ -18,7 +15,6 @@ const HOME_HREF = "/(auth)/(tabs)/(home)" as const;
 export function SwitchAccountScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { loginWithSavedCredential, loginWithPassword, logout, setServer } =
     useJellyfin();
 
@@ -44,34 +40,22 @@ export function SwitchAccountScreen() {
     );
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+    <SettingsPage
+      title={t("adafin.shell.switch_account")}
+      hint={t("adafin.shell.switch_account_hint")}
     >
-      <View style={styles.body}>
-        <TideText variant='secondary' color='text2' style={styles.hint}>
-          {t("adafin.shell.switch_account_hint")}
-        </TideText>
-        <PreviousServersList
-          onServerSelect={signOutTo}
-          onQuickLogin={async (serverUrl, userId) => {
-            await loginWithSavedCredential(serverUrl, userId);
-            backHome();
-          }}
-          onPasswordLogin={async (serverUrl, username, password) => {
-            await loginWithPassword(serverUrl, username, password);
-            backHome();
-          }}
-          onAddAccount={signOutTo}
-        />
-      </View>
-    </ScrollView>
+      <PreviousServersList
+        onServerSelect={signOutTo}
+        onQuickLogin={async (serverUrl, userId) => {
+          await loginWithSavedCredential(serverUrl, userId);
+          backHome();
+        }}
+        onPasswordLogin={async (serverUrl, username, password) => {
+          await loginWithPassword(serverUrl, username, password);
+          backHome();
+        }}
+        onAddAccount={signOutTo}
+      />
+    </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tide.bg },
-  body: { paddingHorizontal: layout.screenMargin, paddingTop: 8 },
-  hint: { marginBottom: 12 },
-});

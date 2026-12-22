@@ -1,18 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View, type ViewProps } from "react-native";
+import { Platform, type ViewProps } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import DisabledSetting from "@/features/settings/DisabledSetting";
+import { SettingValue } from "@/features/settings/SettingValue";
 import {
   getActiveVideoPlayer,
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -116,9 +115,6 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
             }
           />
         </ListItem>
-
-        {/* Each item gated on its own: ListGroup clones its children, which a
-            Fragment can't take. */}
         {!Platform.isTV && (
           <ListItem
             title={t("home.settings.gesture_controls.hold_to_speed")}
@@ -152,18 +148,13 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
               <PlatformDropdown
                 groups={holdToSpeedRateOptions}
                 trigger={
-                  <View className='flex flex-row items-center justify-between pl-3 py-1.5'>
-                    <Text className='mr-1 text-[#8E8D91]'>
-                      {PLAYBACK_SPEEDS.find(
+                  <SettingValue
+                    label={
+                      PLAYBACK_SPEEDS.find(
                         (s) => s.value === settings.holdToSpeedRate,
-                      )?.label ?? "2x"}
-                    </Text>
-                    <Ionicons
-                      name='chevron-expand-sharp'
-                      size={18}
-                      color='#5A5960'
-                    />
-                  </View>
+                      )?.label ?? "2x"
+                    }
+                  />
                 }
                 title={t("home.settings.gesture_controls.hold_to_speed_rate")}
               />
@@ -209,9 +200,6 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
 
         <ListItem
           title={t("home.settings.gesture_controls.hide_volume_slider")}
-          subtitle={t(
-            "home.settings.gesture_controls.hide_volume_slider_description",
-          )}
           disabled={pluginSettings?.hideVolumeSlider?.locked}
         >
           <SettingSwitch
@@ -225,9 +213,6 @@ export const GestureControls: React.FC<Props> = ({ ...props }) => {
 
         <ListItem
           title={t("home.settings.gesture_controls.hide_brightness_slider")}
-          subtitle={t(
-            "home.settings.gesture_controls.hide_brightness_slider_description",
-          )}
           disabled={pluginSettings?.hideBrightnessSlider?.locked}
         >
           <SettingSwitch

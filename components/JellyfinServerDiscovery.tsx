@@ -1,8 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useJellyfinDiscovery } from "@/hooks/useJellyfinDiscovery";
-import { Button } from "./Button";
 import { ListGroup } from "./list/ListGroup";
 import { ListItem } from "./list/ListItem";
 
@@ -15,17 +14,21 @@ const JellyfinServerDiscovery: React.FC<Props> = ({ onServerSelect }) => {
   const { t } = useTranslation();
 
   return (
-    <View className='mt-2'>
-      <Button onPress={startDiscovery} color='black'>
-        <Text className='text-white text-center'>
-          {isSearching
-            ? t("server.searching")
-            : t("server.search_for_local_servers")}
-        </Text>
-      </Button>
+    <View style={styles.groups}>
+      <ListGroup>
+        <ListItem
+          onPress={startDiscovery}
+          title={t(
+            isSearching
+              ? "server.searching"
+              : "server.search_for_local_servers",
+          )}
+          showArrow={!isSearching}
+        />
+      </ListGroup>
 
       {servers.length ? (
-        <ListGroup title={t("server.servers")} className='mt-4'>
+        <ListGroup title={t("server.servers")}>
           {servers.map((server) => (
             <ListItem
               key={server.address}
@@ -35,7 +38,8 @@ const JellyfinServerDiscovery: React.FC<Props> = ({ onServerSelect }) => {
                   serverName: server.serverName,
                 })
               }
-              title={server.address}
+              title={server.serverName || server.address}
+              subtitle={server.serverName ? server.address : undefined}
               showArrow
             />
           ))}
@@ -44,5 +48,7 @@ const JellyfinServerDiscovery: React.FC<Props> = ({ onServerSelect }) => {
     </View>
   );
 };
+
+const styles = StyleSheet.create({ groups: { gap: 16 } });
 
 export default JellyfinServerDiscovery;

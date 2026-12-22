@@ -4,7 +4,6 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
@@ -47,7 +46,9 @@ export function HideLibrariesSettings() {
     <DisabledSetting
       disabled={pluginSettings?.hiddenLibraries?.locked === true}
     >
-      <ListGroup>
+      <ListGroup
+        description={t("home.settings.other.select_libraries_you_want_to_hide")}
+      >
         {data?.map((view) => (
           <ListItem key={view.Id} title={view.Name}>
             <SettingSwitch
@@ -64,9 +65,6 @@ export function HideLibrariesSettings() {
           </ListItem>
         ))}
       </ListGroup>
-      <Text className='px-4 text-xs text-neutral-500 mt-1'>
-        {t("home.settings.other.select_libraries_you_want_to_hide")}
-      </Text>
     </DisabledSetting>
   );
 }

@@ -32,6 +32,11 @@ jest.mock(
 jest.mock("expo-blur", () =>
   jest.requireActual("@/test-utils/stubModules").blurModule(),
 );
+// Every pressable of the design system animates through it.
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
 jest.mock(
   "react-native-qrcode-svg",
   () => jest.requireActual("@/test-utils/stubModules").qrCodeModule,

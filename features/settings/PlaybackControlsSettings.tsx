@@ -1,17 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import { STILL_WATCHING_PRESET_ORDER } from "@/constants/StillWatching";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { stillWatchingPresetLabel } from "@/features/settings/stillWatchingPresetLabel";
 import useRouter from "@/hooks/useAppRouter";
 import { useSettings } from "@/utils/atoms/settings";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -54,10 +52,7 @@ export const PlaybackControlsSettings: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <ListGroup
-      title={t("home.settings.playback_controls.watching")}
-      className='mb-4'
-    >
+    <ListGroup title={t("home.settings.playback_controls.watching")}>
       <ListItem
         title={t("home.settings.other.auto_play_next_episode")}
         disabled={pluginSettings?.autoPlayNextEpisode?.locked}
@@ -82,12 +77,9 @@ export const PlaybackControlsSettings: React.FC = () => {
         <PlatformDropdown
           groups={stillWatchingOptions}
           trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text className='mr-1 text-[#8E8D91]'>
-                {stillWatchingPresetLabel(t, settings.stillWatchingPreset)}
-              </Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
+            <SettingValue
+              label={stillWatchingPresetLabel(t, settings.stillWatchingPreset)}
+            />
           }
           title={t("home.settings.other.still_watching")}
         />
@@ -97,9 +89,8 @@ export const PlaybackControlsSettings: React.FC = () => {
         title={t("home.settings.other.segment_skip_settings")}
         subtitle={t("home.settings.other.segment_skip_settings_description")}
         onPress={() => router.push("/settings/segment-skip/page")}
-      >
-        <Ionicons name='chevron-forward' size={20} color='#8E8D91' />
-      </ListItem>
+        showArrow
+      />
 
       <ListItem
         title={t("home.settings.other.default_playback_speed")}
@@ -108,14 +99,13 @@ export const PlaybackControlsSettings: React.FC = () => {
         <PlatformDropdown
           groups={playbackSpeedOptions}
           trigger={
-            <View className='flex flex-row items-center justify-between pl-3 py-1.5'>
-              <Text className='mr-1 text-[#8E8D91]'>
-                {PLAYBACK_SPEEDS.find(
+            <SettingValue
+              label={
+                PLAYBACK_SPEEDS.find(
                   (s) => s.value === settings.defaultPlaybackSpeed,
-                )?.label ?? "1x"}
-              </Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
+                )?.label ?? "1x"
+              }
+            />
           }
           title={t("home.settings.other.default_playback_speed")}
         />

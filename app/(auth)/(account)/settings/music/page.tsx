@@ -1,12 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, View } from "react-native";
 import { toast } from "sonner-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -14,6 +11,8 @@ import {
   MUSIC_LOOKAHEAD_COUNTS,
   MUSIC_NORMALIZATION_MODES,
 } from "@/constants/Music";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import {
@@ -38,7 +37,6 @@ const NORMALIZATION_LABEL_KEYS = {
 } as const;
 
 export default function MusicSettingsPage() {
-  const insets = useSafeAreaInsets();
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { t } = useTranslation();
   const queryClient = useNetworkAwareQueryClient();
@@ -135,163 +133,107 @@ export default function MusicSettingsPage() {
   });
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      <View
-        className='p-4 flex flex-col'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
+    <SettingsPage title={t("home.settings.music.title")}>
+      <ListGroup
+        title={t("home.settings.music.playback_title")}
+        description={t("home.settings.music.playback_description")}
       >
+        <ListItem
+          title={t("home.settings.music.prefer_downloaded")}
+          disabled={pluginSettings?.preferLocalAudio?.locked}
+        >
+          <SettingSwitch
+            value={settings.preferLocalAudio}
+            disabled={pluginSettings?.preferLocalAudio?.locked}
+            onValueChange={(value) =>
+              updateSettings({ preferLocalAudio: value })
+            }
+          />
+        </ListItem>
+        <ListItem
+          title={t("home.settings.music.normalization")}
+          subtitle={t("home.settings.music.normalization_hint")}
+          disabled={pluginSettings?.musicNormalizationMode?.locked}
+        >
+          <PlatformDropdown
+            // A locked setting is not written, so don't offer choices.
+            disabled={pluginSettings?.musicNormalizationMode?.locked}
+            groups={normalizationOptions}
+            trigger={<SettingValue label={t(currentNormalizationLabelKey)} />}
+            title={t("home.settings.music.normalization")}
+          />
+        </ListItem>
+      </ListGroup>
+
+      <View className='mt-4'>
         <ListGroup
-          title={t("home.settings.music.playback_title")}
-          description={
-            <Text className='text-[#8E8D91] text-xs'>
-              {t("home.settings.music.playback_description")}
-            </Text>
-          }
+          title={t("home.settings.music.caching_title")}
+          description={t("home.settings.music.caching_description")}
         >
           <ListItem
-            title={t("home.settings.music.prefer_downloaded")}
-            disabled={pluginSettings?.preferLocalAudio?.locked}
+            title={t("home.settings.music.lookahead_enabled")}
+            disabled={pluginSettings?.audioLookaheadEnabled?.locked}
           >
             <SettingSwitch
-              value={settings.preferLocalAudio}
-              disabled={pluginSettings?.preferLocalAudio?.locked}
+              value={settings.audioLookaheadEnabled}
+              disabled={pluginSettings?.audioLookaheadEnabled?.locked}
               onValueChange={(value) =>
-                updateSettings({ preferLocalAudio: value })
+                updateSettings({ audioLookaheadEnabled: value })
               }
             />
           </ListItem>
           <ListItem
-            title={t("home.settings.music.normalization")}
-            subtitle={t("home.settings.music.normalization_hint")}
-            disabled={pluginSettings?.musicNormalizationMode?.locked}
+            title={t("home.settings.music.lookahead_count")}
+            disabled={
+              pluginSettings?.audioLookaheadCount?.locked ||
+              !settings.audioLookaheadEnabled
+            }
           >
             <PlatformDropdown
-              // A locked setting is not written, so don't offer choices.
-              disabled={pluginSettings?.musicNormalizationMode?.locked}
-              groups={normalizationOptions}
-              trigger={
-                <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                  <Text className='mr-1 text-[#8E8D91]'>
-                    {t(currentNormalizationLabelKey)}
-                  </Text>
-                  <Ionicons
-                    name='chevron-expand-sharp'
-                    size={18}
-                    color='#5A5960'
-                  />
-                </View>
-              }
-              title={t("home.settings.music.normalization")}
+              groups={lookaheadCountOptions}
+              trigger={<SettingValue label={currentLookaheadLabel} />}
+              title={t("home.settings.music.lookahead_count")}
+            />
+          </ListItem>
+          <ListItem
+            title={t("home.settings.music.max_cache_size")}
+            disabled={pluginSettings?.audioMaxCacheSizeMB?.locked}
+          >
+            <PlatformDropdown
+              groups={cacheSizeOptions}
+              trigger={<SettingValue label={currentCacheSizeLabel} />}
+              title={t("home.settings.music.max_cache_size")}
             />
           </ListItem>
         </ListGroup>
+      </View>
 
+      {!Platform.isTV && (
         <View className='mt-4'>
           <ListGroup
-            title={t("home.settings.music.caching_title")}
-            description={
-              <Text className='text-[#8E8D91] text-xs'>
-                {t("home.settings.music.caching_description")}
-              </Text>
-            }
+            title={t("home.settings.storage.music_cache_title")}
+            description={t("home.settings.storage.music_cache_description")}
           >
             <ListItem
-              title={t("home.settings.music.lookahead_enabled")}
-              disabled={pluginSettings?.audioLookaheadEnabled?.locked}
-            >
-              <SettingSwitch
-                value={settings.audioLookaheadEnabled}
-                disabled={pluginSettings?.audioLookaheadEnabled?.locked}
-                onValueChange={(value) =>
-                  updateSettings({ audioLookaheadEnabled: value })
-                }
-              />
-            </ListItem>
+              onPress={onClearMusicCacheClicked}
+              title={t("home.settings.storage.clear_music_cache")}
+              subtitle={t("home.settings.storage.music_cache_size", {
+                size: (musicCacheStats?.cacheSize ?? 0).bytesToReadable(),
+              })}
+            />
+          </ListGroup>
+          <ListGroup className='mt-4'>
             <ListItem
-              title={t("home.settings.music.lookahead_count")}
-              disabled={
-                pluginSettings?.audioLookaheadCount?.locked ||
-                !settings.audioLookaheadEnabled
-              }
-            >
-              <PlatformDropdown
-                groups={lookaheadCountOptions}
-                trigger={
-                  <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                    <Text className='mr-1 text-[#8E8D91]'>
-                      {currentLookaheadLabel}
-                    </Text>
-                    <Ionicons
-                      name='chevron-expand-sharp'
-                      size={18}
-                      color='#5A5960'
-                    />
-                  </View>
-                }
-                title={t("home.settings.music.lookahead_count")}
-              />
-            </ListItem>
-            <ListItem
-              title={t("home.settings.music.max_cache_size")}
-              disabled={pluginSettings?.audioMaxCacheSizeMB?.locked}
-            >
-              <PlatformDropdown
-                groups={cacheSizeOptions}
-                trigger={
-                  <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                    <Text className='mr-1 text-[#8E8D91]'>
-                      {currentCacheSizeLabel}
-                    </Text>
-                    <Ionicons
-                      name='chevron-expand-sharp'
-                      size={18}
-                      color='#5A5960'
-                    />
-                  </View>
-                }
-                title={t("home.settings.music.max_cache_size")}
-              />
-            </ListItem>
+              textColor='red'
+              onPress={onDeleteDownloadedSongsClicked}
+              title={t("home.settings.storage.delete_all_downloaded_songs")}
+              subtitle={t("home.settings.storage.downloaded_songs_size", {
+                size: (musicCacheStats?.permanentSize ?? 0).bytesToReadable(),
+              })}
+            />
           </ListGroup>
         </View>
-
-        {!Platform.isTV && (
-          <View className='mt-4'>
-            <ListGroup
-              title={t("home.settings.storage.music_cache_title")}
-              description={
-                <Text className='text-[#8E8D91] text-xs'>
-                  {t("home.settings.storage.music_cache_description")}
-                </Text>
-              }
-            >
-              <ListItem
-                onPress={onClearMusicCacheClicked}
-                title={t("home.settings.storage.clear_music_cache")}
-                subtitle={t("home.settings.storage.music_cache_size", {
-                  size: (musicCacheStats?.cacheSize ?? 0).bytesToReadable(),
-                })}
-              />
-            </ListGroup>
-            <ListGroup className='mt-4'>
-              <ListItem
-                textColor='red'
-                onPress={onDeleteDownloadedSongsClicked}
-                title={t("home.settings.storage.delete_all_downloaded_songs")}
-                subtitle={t("home.settings.storage.downloaded_songs_size", {
-                  size: (musicCacheStats?.permanentSize ?? 0).bytesToReadable(),
-                })}
-              />
-            </ListGroup>
-          </View>
-        )}
-      </View>
-    </ScrollView>
+      )}
+    </SettingsPage>
   );
 }

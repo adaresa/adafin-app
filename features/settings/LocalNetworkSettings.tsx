@@ -1,10 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
+import { layout, sizes } from "@/design/space";
 import { useWifiSSID } from "@/hooks/useWifiSSID";
 import { openLocationSettings } from "@/modules/wifi-ssid";
 import { useServerUrl } from "@/providers/ServerUrlProvider";
@@ -16,9 +22,7 @@ import {
 } from "@/utils/secureCredentials";
 import { getExplicitServerUrl, isHttpUrl } from "@/utils/serverUrl/candidates";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
-import { Button } from "../../components/Button";
 import { ServerUrlField } from "../../components/common/ServerUrlField";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -53,38 +57,30 @@ function StatusDisplay({
   const urlType = isUsingLocalUrl
     ? t("home.settings.network.local")
     : t("home.settings.network.remote");
-  const urlTypeColor = isUsingLocalUrl ? "text-green-500" : "text-blue-500";
 
   return (
-    <View className='px-4 py-2 bg-neutral-900 rounded-xl mt-4'>
-      <View className='flex-row justify-between items-center py-1'>
-        <Text className='text-neutral-400'>
-          {t("home.settings.network.current_wifi")}
-        </Text>
-        <Text>{wifiStatus}</Text>
-      </View>
-      <View className='flex-row justify-between items-center py-1'>
-        <Text className='text-neutral-400'>
-          {t("home.settings.network.using_url")}
-        </Text>
-        <Text className={urlTypeColor}>{urlType}</Text>
-      </View>
-
+    <View style={styles.block}>
+      <ListGroup>
+        <ListItem
+          title={t("home.settings.network.current_wifi")}
+          value={wifiStatus}
+        />
+        <ListItem
+          title={t("home.settings.network.using_url")}
+          value={urlType}
+        />
+      </ListGroup>
       {locationBlocked && (
-        <View className='mt-2 pt-2 border-t border-neutral-800'>
-          <Text className='text-xs text-amber-400'>
+        <>
+          <TideText variant='secondary' color='waiting' style={styles.text}>
             {t("home.settings.network.location_off_description")}
-          </Text>
-          <TouchableOpacity
+          </TideText>
+          <Button
+            label={t("home.settings.network.open_location_settings")}
+            variant='secondary'
             onPress={onOpenLocationSettings}
-            className='mt-2 self-start'
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text className='text-xs text-blue-400 font-semibold'>
-              {t("home.settings.network.open_location_settings")}
-            </Text>
-          </TouchableOpacity>
-        </View>
+          />
+        </>
       )}
     </View>
   );
@@ -214,13 +210,21 @@ export function LocalNetworkSettings(): React.ReactElement | null {
     : t("home.settings.network.not_connected_to_wifi");
 
   return (
-    <View>
-      <ListGroup title={t("home.settings.network.local_network")}>
+    <View style={styles.groups}>
+      <ListGroup
+        title={t("home.settings.network.local_network")}
+        description={
+          permissionStatus === "denied"
+            ? t("home.settings.network.permission_denied_explanation")
+            : undefined
+        }
+      >
         <ListItem
           title={t("home.settings.network.auto_switch_enabled")}
           subtitle={t("home.settings.network.auto_switch_description")}
         >
           <SettingSwitch
+            accessibilityLabel={t("home.settings.network.auto_switch_enabled")}
             value={config.enabled}
             onValueChange={handleToggleEnabled}
           />
@@ -228,41 +232,38 @@ export function LocalNetworkSettings(): React.ReactElement | null {
       </ListGroup>
 
       {config.enabled && (
-        <View className='pt-4'>
-          {/* Not a ListGroup: its card clips what sits under the input. */}
-          <View>
-            <Text className='ml-4 mb-1 uppercase text-[#8E8D91] text-xs'>
-              {t("home.settings.network.local_url")}
-            </Text>
+        <>
+          <View style={styles.block}>
             <ServerUrlField
               value={localUrlDraft}
               onChangeText={setLocalUrlDraft}
               onCommit={handleLocalUrlCommit}
               probe={jellyfinProbe}
+              label={t("home.settings.network.local_url")}
               placeholder={t("home.settings.network.local_url_placeholder")}
             />
             {localUrlUnusable && (
-              <Text className='text-xs text-amber-400 mt-2 px-4'>
+              <TideText variant='secondary' color='waiting' style={styles.text}>
                 {t("home.settings.network.local_url_unusable")}
-              </Text>
+              </TideText>
             )}
-            <Text className='text-[#8E8D91] text-xs mt-2 px-4'>
+            <TideText variant='caption' color='text3' style={styles.text}>
               {t("home.settings.network.local_url_hint")}
-            </Text>
+            </TideText>
           </View>
 
-          <ListGroup
-            title={t("home.settings.network.home_wifi_networks")}
-            className='mt-4'
-          >
+          <ListGroup title={t("home.settings.network.home_wifi_networks")}>
             {config.homeWifiSSIDs.map((wifiSSID) => (
               <ListItem key={wifiSSID} title={wifiSSID}>
-                <TouchableOpacity
+                <PressableScale
                   onPress={() => handleRemoveNetwork(wifiSSID)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  scale={PRESS_SCALE_SMALL}
+                  style={styles.remove}
+                  accessibilityRole='button'
+                  accessibilityLabel={`${t("common.remove")} ${wifiSSID}`}
                 >
-                  <Ionicons name='close-circle' size={22} color='#EF4444' />
-                </TouchableOpacity>
+                  <TideIcon name='close' size={14} color={tide.text2} />
+                </PressableScale>
               </ListItem>
             ))}
             {config.homeWifiSSIDs.length === 0 && (
@@ -271,18 +272,15 @@ export function LocalNetworkSettings(): React.ReactElement | null {
                 subtitle={t("home.settings.network.add_network_hint")}
               />
             )}
-          </ListGroup>
-
-          {!locationBlocked && (
-            <View className='py-2'>
-              <Button
+            {!locationBlocked && (
+              <ListItem
+                title={addNetworkButtonText}
+                textColor='accent'
                 onPress={handleAddCurrentNetwork}
                 disabled={!currentSSID || permissionStatus !== "granted"}
-              >
-                {addNetworkButtonText}
-              </Button>
-            </View>
-          )}
+              />
+            )}
+          </ListGroup>
 
           <StatusDisplay
             currentSSID={currentSSID}
@@ -292,16 +290,22 @@ export function LocalNetworkSettings(): React.ReactElement | null {
             onOpenLocationSettings={handleOpenLocationSettings}
             t={t}
           />
-        </View>
-      )}
-
-      {permissionStatus === "denied" && (
-        <View className='py-2'>
-          <Text className='text-xs text-red-500'>
-            {t("home.settings.network.permission_denied_explanation")}
-          </Text>
-        </View>
+        </>
       )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+  block: { gap: 8 },
+  text: { marginHorizontal: 4 },
+  remove: {
+    width: sizes.minTarget,
+    // The row's own padding makes up the rest of the target's height.
+    height: 32,
+    marginRight: -14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

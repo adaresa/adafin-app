@@ -1,30 +1,32 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useMMKVString } from "react-native-mmkv";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { useSavedAccountPrompts } from "@/features/sign-in/useSavedAccountPrompts";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
-  deleteAccountCredential,
   getPreviousServers,
   getServerCustomHeaders,
   removeServerFromList,
   type SavedServer,
-  type SavedServerAccount,
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
 import { CustomHeaderSheet } from "../features/settings/CustomHeaderSheet";
 import { AccountsSheet } from "./AccountsSheet";
-import { Text } from "./common/Text";
 import { ListGroup } from "./list/ListGroup";
 import { ListItem } from "./list/ListItem";
-import { PasswordEntryModal } from "./PasswordEntryModal";
-import { PINEntryModal } from "./PINEntryModal";
 
 interface PreviousServersListProps {
   onServerSelect: (server: SavedServer) => void;
@@ -45,16 +47,10 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
 }) => {
   const [_previousServers, setPreviousServers] =
     useMMKVString("previousServers");
-  const [loadingServer, setLoadingServer] = useState<string | null>(null);
-
   const [accountsSheetOpen, setAccountsSheetOpen] = useState(false);
   const [selectedServer, setSelectedServer] = useState<SavedServer | null>(
     null,
   );
-  const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  const [selectedAccount, setSelectedAccount] =
-    useState<SavedServerAccount | null>(null);
 
   const previousServers = useMemo(() => {
     return JSON.parse(_previousServers || "[]") as SavedServer[];
@@ -68,50 +64,13 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     setPreviousServers(JSON.stringify(servers));
   };
 
-  const handleAccountLogin = async (
-    server: SavedServer,
-    account: SavedServerAccount,
-  ) => {
-    switch (account.securityType) {
-      case "none":
-        if (onQuickLogin) {
-          setLoadingServer(server.address);
-          try {
-            await onQuickLogin(server.address, account.userId);
-          } catch (error) {
-            const errorMessage =
-              error instanceof Error
-                ? error.message
-                : t("server.session_expired");
-            const isSessionExpired = errorMessage.includes(
-              t("server.session_expired"),
-            );
-            Alert.alert(
-              isSessionExpired
-                ? t("server.session_expired")
-                : t("login.connection_failed"),
-              isSessionExpired ? t("server.please_login_again") : errorMessage,
-              [{ text: t("common.ok"), onPress: () => onServerSelect(server) }],
-            );
-          } finally {
-            setLoadingServer(null);
-          }
-        }
-        break;
-
-      case "pin":
-        setSelectedServer(server);
-        setSelectedAccount(account);
-        setPinModalVisible(true);
-        break;
-
-      case "password":
-        setSelectedServer(server);
-        setSelectedAccount(account);
-        setPasswordModalVisible(true);
-        break;
-    }
-  };
+  const { signIn, busy, prompts } = useSavedAccountPrompts({
+    onQuickLogin,
+    onPasswordLogin,
+    onServerSelect,
+    onForgotten: refreshServers,
+  });
+  const loadingServer = busy?.server.address ?? null;
 
   const handleServerPress = async (server: SavedServer) => {
     if (loadingServer) return; // Prevent double-tap
@@ -124,85 +83,6 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
       setSelectedServer(server);
       setAccountsSheetOpen(true);
     }
-  };
-
-  const handlePinSuccess = async () => {
-    setPinModalVisible(false);
-    if (selectedServer && selectedAccount && onQuickLogin) {
-      setLoadingServer(selectedServer.address);
-      try {
-        await onQuickLogin(selectedServer.address, selectedAccount.userId);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : t("server.session_expired");
-        const isSessionExpired = errorMessage.includes(
-          t("server.session_expired"),
-        );
-        Alert.alert(
-          isSessionExpired
-            ? t("server.session_expired")
-            : t("login.connection_failed"),
-          isSessionExpired ? t("server.please_login_again") : errorMessage,
-          [
-            {
-              text: t("common.ok"),
-              onPress: () => onServerSelect(selectedServer),
-            },
-          ],
-        );
-      } finally {
-        setLoadingServer(null);
-        setSelectedAccount(null);
-        setSelectedServer(null);
-      }
-    }
-  };
-
-  const handlePasswordSubmit = async (password: string) => {
-    if (selectedServer && selectedAccount && onPasswordLogin) {
-      await onPasswordLogin(
-        selectedServer.address,
-        selectedAccount.username,
-        password,
-      );
-      setPasswordModalVisible(false);
-      setSelectedAccount(null);
-      setSelectedServer(null);
-    }
-  };
-
-  const handleForgotPIN = async () => {
-    if (selectedServer && selectedAccount) {
-      await deleteAccountCredential(
-        selectedServer.address,
-        selectedAccount.userId,
-      );
-      refreshServers();
-      onServerSelect(selectedServer);
-      setSelectedAccount(null);
-      setSelectedServer(null);
-    }
-  };
-
-  const handleRemoveFirstCredential = async (serverUrl: string) => {
-    const server = previousServers.find((s) => s.address === serverUrl);
-    if (!server || server.accounts.length === 0) return;
-
-    Alert.alert(
-      t("server.remove_saved_login"),
-      t("server.remove_saved_login_description"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.remove"),
-          style: "destructive",
-          onPress: async () => {
-            await deleteAccountCredential(serverUrl, server.accounts[0].userId);
-            refreshServers();
-          },
-        },
-      ],
-    );
   };
 
   const handleRemoveServer = useCallback(
@@ -232,26 +112,26 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
       serverUrl: string,
       swipeableRef: React.RefObject<SwipeableMethods | null>,
     ) => (
-      <View className='flex-row'>
+      <View style={styles.actions}>
         <TouchableOpacity
           onPress={() => {
             swipeableRef.current?.close();
             handleEditHeaders(serverUrl);
           }}
-          className='bg-neutral-700 justify-center items-center px-5'
+          style={[styles.action, styles.edit]}
           accessibilityLabel={t("custom_headers.title")}
         >
-          <Ionicons name='key' size={20} color='white' />
+          <TideIcon name='key' size={20} />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
             swipeableRef.current?.close();
             handleRemoveServer(serverUrl);
           }}
-          className='bg-red-600 justify-center items-center px-5'
+          style={[styles.action, styles.remove]}
           accessibilityLabel={t("server.remove_server")}
         >
-          <Ionicons name='trash' size={20} color='white' />
+          <TideIcon name='trash' size={20} color={tide.bg} />
         </TouchableOpacity>
       </View>
     ),
@@ -270,14 +150,12 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
     return server.name ? server.address : undefined;
   };
 
-  const getSecurityIcon = (
-    server: SavedServer,
-  ): keyof typeof Ionicons.glyphMap | null => {
+  const getSecurityIcon = (server: SavedServer): TideIconName | null => {
     const accountCount = server.accounts?.length || 0;
     if (accountCount === 0) return null;
 
     if (accountCount > 1) {
-      return "people";
+      return "switchAccount";
     }
 
     const account = server.accounts[0];
@@ -285,9 +163,9 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
       case "pin":
         return "keypad";
       case "password":
-        return "lock-closed";
+        return "lock";
       default:
-        return "key";
+        return null;
     }
   };
 
@@ -295,14 +173,13 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
 
   return (
     <View>
-      <ListGroup title={t("server.previous_servers")} className='mt-4'>
+      <ListGroup title={t("server.previous_servers")} style={styles.list}>
         {previousServers.map((s) => (
           <ServerItem
             key={s.address}
             server={s}
             loadingServer={loadingServer}
             onPress={() => handleServerPress(s)}
-            onRemoveCredential={() => handleRemoveFirstCredential(s.address)}
             renderRightActions={renderRightActions}
             subtitle={getServerSubtitle(s)}
             securityIcon={getSecurityIcon(s)}
@@ -316,9 +193,9 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
           textColor='red'
         />
       </ListGroup>
-      <Text className='text-xs text-neutral-500 mt-2 ml-4'>
+      <TideText variant='caption' color='text3' style={styles.hint}>
         {t("server.swipe_for_options")}
-      </Text>
+      </TideText>
 
       <AccountsSheet
         open={accountsSheetOpen}
@@ -326,7 +203,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         server={selectedServer}
         onAccountSelect={(account) => {
           if (selectedServer) {
-            handleAccountLogin(selectedServer, account);
+            void signIn(selectedServer, account);
           }
         }}
         onAddAccount={() => {
@@ -337,30 +214,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
         onAccountDeleted={refreshServers}
       />
 
-      <PINEntryModal
-        visible={pinModalVisible}
-        onClose={() => {
-          setPinModalVisible(false);
-          setSelectedAccount(null);
-          setSelectedServer(null);
-        }}
-        onSuccess={handlePinSuccess}
-        onForgotPIN={handleForgotPIN}
-        serverUrl={selectedServer?.address || ""}
-        userId={selectedAccount?.userId || ""}
-        username={selectedAccount?.username || ""}
-      />
-
-      <PasswordEntryModal
-        visible={passwordModalVisible}
-        onClose={() => {
-          setPasswordModalVisible(false);
-          setSelectedAccount(null);
-          setSelectedServer(null);
-        }}
-        onSubmit={handlePasswordSubmit}
-        username={selectedAccount?.username || ""}
-      />
+      {prompts}
     </View>
   );
 };
@@ -369,20 +223,18 @@ interface ServerItemProps {
   server: SavedServer;
   loadingServer: string | null;
   onPress: () => void;
-  onRemoveCredential: () => void;
   renderRightActions: (
     serverUrl: string,
     swipeableRef: React.RefObject<SwipeableMethods | null>,
   ) => React.ReactNode;
   subtitle?: string;
-  securityIcon: keyof typeof Ionicons.glyphMap | null;
+  securityIcon: TideIconName | null;
 }
 
 const ServerItem: React.FC<ServerItemProps> = ({
   server,
   loadingServer,
   onPress,
-  onRemoveCredential,
   renderRightActions,
   subtitle,
   securityIcon,
@@ -398,28 +250,36 @@ const ServerItem: React.FC<ServerItemProps> = ({
       }
       overshootRight={false}
     >
-      <ListItem
-        onPress={onPress}
-        title={server.name || server.address}
-        subtitle={subtitle}
-        showArrow={loadingServer !== server.address}
-        disabled={loadingServer === server.address}
-      >
-        {loadingServer === server.address ? (
-          <ActivityIndicator size='small' color={Colors.primary} />
-        ) : hasAccounts && securityIcon ? (
-          <TouchableOpacity
-            onPress={(e) => {
-              e.stopPropagation();
-              onRemoveCredential();
-            }}
-            className='p-1'
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name={securityIcon} size={16} color={Colors.primary} />
-          </TouchableOpacity>
-        ) : null}
-      </ListItem>
+      {/* Opaque: the swipe's buttons wait behind the row. */}
+      <View style={styles.row}>
+        <ListItem
+          onPress={onPress}
+          title={server.name || server.address}
+          subtitle={subtitle}
+          showArrow={loadingServer !== server.address}
+          disabled={loadingServer === server.address}
+        >
+          {loadingServer === server.address ? (
+            <ActivityIndicator size='small' color={tide.text2} />
+          ) : hasAccounts && securityIcon ? (
+            <TideIcon name={securityIcon} size={16} color={tide.text2} />
+          ) : null}
+        </ListItem>
+      </View>
     </ReanimatedSwipeable>
   );
 };
+
+const styles = StyleSheet.create({
+  list: { marginTop: 28 },
+  hint: { marginTop: 8, marginLeft: 16 },
+  row: { backgroundColor: tide.surface },
+  actions: { flexDirection: "row" },
+  action: {
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  edit: { backgroundColor: tide.surface3 },
+  remove: { backgroundColor: tide.danger },
+});

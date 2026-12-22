@@ -11,6 +11,8 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
+import { radii } from "@/design/space";
 import { MpvPlayerView } from "@/modules/mpv-player";
 import type { MpvPlayerViewRef } from "@/modules/mpv-player/src/MpvPlayer.types";
 import { useSettings } from "@/utils/atoms/settings";
@@ -182,9 +184,6 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 16 / 9,
     backgroundColor: "black",
-    borderRadius: 8,
-    overflow: "hidden",
-    marginBottom: 16,
   },
   player: {
     flex: 1,
@@ -195,18 +194,18 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   errorText: {
-    color: "#FF453A",
+    color: tide.danger,
     marginBottom: 10,
     fontSize: 14,
   },
   retryButton: {
-    backgroundColor: "#333",
+    backgroundColor: tide.surface2,
     paddingVertical: 6,
     paddingHorizontal: 16,
-    borderRadius: 6,
+    borderRadius: radii.capsule,
   },
   retryText: {
-    color: "white",
+    color: tide.text,
     fontSize: 13,
     fontWeight: "600",
   },

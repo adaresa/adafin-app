@@ -150,9 +150,9 @@ export default function Page() {
               <View className='flex flex-row justify-between'>
                 <Text
                   className={`mb-1
-                      ${log.level === "INFO" && "text-blue-500"}
+                      ${log.level === "INFO" && "text-neutral-400"}
                       ${log.level === "ERROR" && "text-red-500"}
-                      ${log.level === "DEBUG" && "text-purple-500"}
+                      ${log.level === "DEBUG" && "text-neutral-500"}
                     `}
                 >
                   {log.level}

@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
@@ -6,19 +5,18 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { useAtomValue } from "jotai";
-import {
-  type ComponentProps,
-  forwardRef,
-  useCallback,
-  useImperativeHandle,
-  useRef,
-} from "react";
+import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "@/components/Button";
+import { Button as TVButton } from "@/components/Button";
 import { SheetModal } from "@/components/common/SheetModal";
-import { Text } from "@/components/common/Text";
+import { tide } from "@/design/colors";
+import { AdafinMark } from "@/design/components/AdafinMark";
+import { Button } from "@/design/components/Button";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
 import { storage } from "@/utils/mmkv";
 
@@ -28,16 +26,12 @@ export interface IntroSheetRef {
 }
 
 /** One thing the app does, in one line. */
-const Feature = ({
-  icon,
-  text,
-}: {
-  icon: ComponentProps<typeof Ionicons>["name"];
-  text: string;
-}) => (
-  <View className='flex flex-row items-center'>
-    <Ionicons name={icon} size={28} color='white' />
-    <Text className='shrink ml-4'>{text}</Text>
+const Feature = ({ icon, text }: { icon: TideIconName; text: string }) => (
+  <View style={styles.feature}>
+    <View style={styles.glyph}>
+      <TideIcon name={icon} size={24} color={tide.accentText} />
+    </View>
+    <TideText style={styles.featureText}>{text}</TideText>
   </View>
 );
 
@@ -79,39 +73,50 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
       accessible={Platform.OS === "ios" && !Platform.isTV ? false : undefined}
       enableDynamicSizing
       backdropComponent={renderBackdrop}
-      backgroundStyle={{ backgroundColor: "#171717" }}
-      handleIndicatorStyle={{ backgroundColor: "#737373" }}
+      backgroundStyle={styles.sheet}
+      handleIndicatorStyle={styles.handle}
     >
       <BottomSheetScrollView
         style={{
-          paddingLeft: Math.max(16, insets.left),
-          paddingRight: Math.max(16, insets.right),
+          paddingLeft: insets.left + layout.screenMargin,
+          paddingRight: insets.right + layout.screenMargin,
         }}
       >
-        <View className={Platform.isTV ? "py-5 space-y-4" : "py-4 space-y-6"}>
-          <Text className='text-3xl font-bold text-center'>
+        <View style={styles.page}>
+          <AdafinMark size={56} />
+          <TideText
+            variant='largeTitle'
+            style={styles.title}
+            accessibilityRole='header'
+          >
             {t("home.intro.welcome")}
-          </Text>
+          </TideText>
 
-          <View className='space-y-5'>
-            <Feature icon='play-circle-outline' text={t("home.intro.watch")} />
+          <View style={styles.features}>
+            <Feature icon='playback' text={t("home.intro.watch")} />
             {/* The TV has no reader and keeps no downloads. */}
             {!Platform.isTV && canRead && (
-              <Feature icon='book-outline' text={t("home.intro.read")} />
+              <Feature icon='manhwa' text={t("home.intro.read")} />
             )}
             {!Platform.isTV && (
-              <Feature
-                icon='cloud-download-outline'
-                text={t("home.intro.download")}
-              />
+              <Feature icon='download' text={t("home.intro.download")} />
             )}
           </View>
 
-          <Button testID='intro-done' onPress={handleDismiss}>
-            {t("home.intro.done_button")}
-          </Button>
+          {Platform.isTV ? (
+            // The remote's focus needs the TV's own button.
+            <TVButton testID='intro-done' onPress={handleDismiss}>
+              {t("home.intro.done_button")}
+            </TVButton>
+          ) : (
+            <Button
+              testID='intro-done'
+              label={t("home.intro.done_button")}
+              onPress={handleDismiss}
+            />
+          )}
 
-          <View style={{ height: insets.bottom }} />
+          <View style={{ height: insets.bottom + 16 }} />
         </View>
       </BottomSheetScrollView>
     </SheetModal>
@@ -119,3 +124,15 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
 });
 
 IntroSheet.displayName = "IntroSheet";
+
+const styles = StyleSheet.create({
+  sheet: { backgroundColor: tide.sheet },
+  handle: { backgroundColor: tide.text3 },
+  page: { paddingTop: 20 },
+  title: { marginTop: 16 },
+  features: { gap: 20, marginTop: 28, marginBottom: 32 },
+  feature: { flexDirection: "row", alignItems: "center", gap: 16 },
+  // One width, so the lines start at the same place whatever the glyph.
+  glyph: { width: 28, alignItems: "center" },
+  featureText: { flex: 1 },
+});

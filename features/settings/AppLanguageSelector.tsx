@@ -1,17 +1,14 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View, type ViewProps } from "react-native";
+import { Platform } from "react-native";
+import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { APP_LANGUAGES } from "@/i18n";
 import { useSettings } from "@/utils/atoms/settings";
-import { Text } from "../../components/common/Text";
-import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
-import { PlatformDropdown } from "../../components/PlatformDropdown";
 
-interface Props extends ViewProps {}
-
-export const AppLanguageSelector: React.FC<Props> = () => {
+/** The language row of Settings' list. */
+export const AppLanguageSelector: React.FC = () => {
   const isTv = Platform.isTV;
   const { settings, updateSettings } = useSettings();
   const { t } = useTranslation();
@@ -45,29 +42,19 @@ export const AppLanguageSelector: React.FC<Props> = () => {
   if (!settings) return null;
 
   return (
-    <View>
-      <ListGroup title={t("home.settings.languages.title")}>
-        <ListItem title={t("home.settings.languages.app_language")}>
-          <PlatformDropdown
-            groups={optionGroups}
-            trigger={
-              <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-                <Text className='mr-2'>
-                  {APP_LANGUAGES.find(
-                    (l) => l.value === settings?.preferedLanguage,
-                  )?.label || t("home.settings.languages.system")}
-                </Text>
-                <Ionicons
-                  name='chevron-expand-sharp'
-                  size={18}
-                  color='#5A5960'
-                />
-              </View>
+    <ListItem icon='language' title={t("home.settings.languages.app_language")}>
+      <PlatformDropdown
+        groups={optionGroups}
+        trigger={
+          <SettingValue
+            label={
+              APP_LANGUAGES.find((l) => l.value === settings?.preferedLanguage)
+                ?.label || t("home.settings.languages.system")
             }
-            title={t("home.settings.languages.title")}
           />
-        </ListItem>
-      </ListGroup>
-    </View>
+        }
+        title={t("home.settings.languages.title")}
+      />
+    </ListItem>
   );
 };

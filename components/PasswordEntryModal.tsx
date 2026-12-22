@@ -2,11 +2,11 @@ import { BottomSheetModal, BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
+import { StyleSheet } from "react-native";
+import { Button } from "@/design/components/Button";
+import { TextField } from "@/design/components/TextField";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
-import { Button } from "./Button";
-import { Text } from "./common/Text";
 import { KeyboardSheet } from "./KeyboardSheet";
 
 interface PasswordEntryModalProps {
@@ -71,72 +71,39 @@ export const PasswordEntryModal: React.FC<PasswordEntryModalProps> = ({
   return (
     <KeyboardSheet
       sheetRef={bottomSheetModalRef}
+      title={t("password.enter_password")}
+      subtitle={t("password.enter_password_for", { username })}
+      onClose={onClose}
       onDismiss={handleDismissed}
-      iosSnapPoint='50%'
       onChange={handleSheetChanges}
     >
-      <View className='flex-1'>
-        <View className='mb-6'>
-          <Text className='font-bold text-2xl text-neutral-100'>
-            {t("password.enter_password")}
-          </Text>
-          <Text className='text-neutral-400 mt-1'>
-            {t("password.enter_password_for", { username })}
-          </Text>
-        </View>
-
-        <View className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 mb-4'>
-          <Text className='text-neutral-400 text-sm mb-2'>
-            {t("login.password_placeholder")}
-          </Text>
-          <BottomSheetTextInput
-            value={password}
-            onChangeText={(text) => {
-              setPassword(text);
-              setError(null);
-            }}
-            placeholder={t("login.password_placeholder")}
-            placeholderTextColor='#6B7280'
-            secureTextEntry
-            autoFocus
-            autoCapitalize='none'
-            autoCorrect={false}
-            style={{
-              backgroundColor: "#1F2937",
-              borderRadius: 8,
-              padding: 12,
-              color: "white",
-              fontSize: 16,
-            }}
-            onSubmitEditing={handleSubmit}
-            returnKeyType='done'
-          />
-          {error && <Text className='text-red-500 mt-2'>{error}</Text>}
-        </View>
-
-        <View className='flex-row gap-3'>
-          <Button
-            onPress={onClose}
-            color='black'
-            className='flex-1'
-            disabled={isLoading}
-          >
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onPress={handleSubmit}
-            color='purple'
-            className='flex-1'
-            disabled={isLoading || !password}
-          >
-            {isLoading ? (
-              <ActivityIndicator size='small' color='white' />
-            ) : (
-              t("common.login")
-            )}
-          </Button>
-        </View>
-      </View>
+      <TextField
+        as={BottomSheetTextInput}
+        label={t("login.password_placeholder")}
+        password
+        error={error}
+        value={password}
+        onChangeText={(text) => {
+          setPassword(text);
+          setError(null);
+        }}
+        autoFocus
+        textContentType='password'
+        autoComplete='current-password'
+        onSubmitEditing={handleSubmit}
+        returnKeyType='go'
+      />
+      <Button
+        label={t("common.login")}
+        onPress={handleSubmit}
+        loading={isLoading}
+        disabled={!password}
+        style={styles.action}
+      />
     </KeyboardSheet>
   );
 };
+
+const styles = StyleSheet.create({
+  action: { marginTop: 20 },
+});

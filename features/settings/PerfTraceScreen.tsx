@@ -130,7 +130,7 @@ export function PerfTraceScreen() {
           ))}
           <ListItem
             title='Record memory now'
-            textColor='blue'
+            textColor='accent'
             onPress={() => {
               perfMemorySample("after-use");
               refresh();
@@ -146,7 +146,7 @@ export function PerfTraceScreen() {
             <ListItem
               key={label}
               title={`Count frames while scrolling ${title}`}
-              textColor='blue'
+              textColor='accent'
               disabled={counting !== null}
               onPress={() => void countFor(label, title)}
             />
@@ -154,8 +154,8 @@ export function PerfTraceScreen() {
         </ListGroup>
 
         <ListGroup title='Results'>
-          <ListItem title='Copy as JSON' textColor='blue' onPress={copy} />
-          <ListItem title='Share as JSON' textColor='blue' onPress={share} />
+          <ListItem title='Copy as JSON' textColor='accent' onPress={copy} />
+          <ListItem title='Share as JSON' textColor='accent' onPress={share} />
           <ListItem title='Clear' textColor='red' onPress={clear} />
         </ListGroup>
 

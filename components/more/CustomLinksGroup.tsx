@@ -32,7 +32,7 @@ export const CustomLinksGroup: React.FC = () => {
     return (
       <ListGroup title={t("tabs.custom_links")}>
         <ListItem
-          icon='refresh'
+          icon='restart'
           title={t("custom_links.load_failed")}
           value={t("home.retry")}
           disabled={isFetching}

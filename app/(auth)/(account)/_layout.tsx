@@ -25,6 +25,7 @@ export default function AccountLayout() {
             ...(title && "key" in title ? { title: t(title.key) } : {}),
             ...(title && "text" in title ? { title: title.text } : {}),
             ...(title === null ? { title: "" } : {}),
+            ...(title && "drawsTitle" in title ? { headerTitle: "" } : {}),
           }}
         />
       ))}

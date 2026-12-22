@@ -357,7 +357,8 @@ function Layout() {
                                       <Stack.Screen
                                         name='login'
                                         options={{
-                                          headerShown: true,
+                                          // The phone's page draws its own back button.
+                                          headerShown: Platform.isTV,
                                           title: "",
                                           headerTransparent:
                                             Platform.OS === "ios",
