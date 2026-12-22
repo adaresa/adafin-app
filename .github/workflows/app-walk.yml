@@ -29,11 +29,11 @@ jobs:
             user: alex # administrator
             gpu: swiftshader_indirect
           - part: b
-            areas: signin account large
+            areas: signin account large text13
             user: alex
             gpu: swiftshader_indirect
           - part: c
-            areas: signin downloads home
+            areas: signin downloads home people
             user: sam
             gpu: swiftshader_indirect
     env:

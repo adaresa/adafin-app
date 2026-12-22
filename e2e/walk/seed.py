@@ -34,6 +34,7 @@ MEDIA_AT = "/media" if DOCKER else str(MEDIA)
 MANGAS_AT = "/manhwa/mangas" if DOCKER else str(MANGAS)
 USER, PASSWORD = "alex", flows.PASSWORD
 SECOND_USER = "sam"
+THIRD_USER = "robin"
 
 MOVIES = [
     ("Big Buck Bunny", 2008), ("Sintel", 2010), ("Tears of Steel", 2012), ("Elephants Dream", 2006),
@@ -220,7 +221,8 @@ def seed():
         call("/Startup/Complete", "POST")
     login = call("/Users/AuthenticateByName", "POST", {"Username": USER, "Pw": PASSWORD})
     token, me = login["AccessToken"], login["User"]["Id"]
-    call("/Users/New", "POST", {"Name": SECOND_USER, "Password": PASSWORD}, token)
+    for name in (SECOND_USER, THIRD_USER):
+        call("/Users/New", "POST", {"Name": name, "Password": PASSWORD}, token)
     for name, kind, folder in (("Movies", "movies", f"{MEDIA_AT}/movies"), ("Shows", "tvshows", f"{MEDIA_AT}/shows"),
                                ("Music", "music", f"{MEDIA_AT}/music"),
                                ("Manhwa", "books", MANGAS_AT)):

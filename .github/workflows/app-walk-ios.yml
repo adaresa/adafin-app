@@ -27,7 +27,10 @@ jobs:
           - part: a
             areas: signin settings
           - part: b
-            areas: signin account large
+            areas: signin account large text13
+          - part: small
+            areas: signin people
+            phone: iPhone-SE-3rd-generation
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -78,6 +81,10 @@ jobs:
           xcrun simctl list devices available | grep iPhone
           name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
           device=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          if [ -n "${{ matrix.phone }}" ]; then
+            runtime=$(xcrun simctl list runtimes available | grep -oE "com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+" | tail -1)
+            device=$(xcrun simctl create small "com.apple.CoreSimulator.SimDeviceType.${{ matrix.phone }}" "$runtime")
+          fi
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device"
           xcrun simctl ui "$device" appearance dark

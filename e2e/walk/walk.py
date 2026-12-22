@@ -272,13 +272,37 @@ def area_account():
             *(["- back"] if not ios else tap_id("sign-in-back")), *pause(1), *shot("back-to-people")]
 
 
+def area_people():
+    """Three saved accounts on the sign-in screen."""
+    steps = ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
+             *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *shot("server-keyboard"),
+             *tap_id("login-connect"), *wait("Username", 25)]
+    for turn, user in enumerate(("alex", "sam", "robin")):
+        steps += [*(tap("Add account") + wait("Username", 10) if turn else []), *shot(f"login-{user}"),
+                  *tap("Username"), *type_(user), *tap("Password"), *type_(state["password"]), *shot(f"keyboard-{user}"), *close_keyboard(),
+                  *tap("(?i)save (this )?account.*"), *submit_login(), *pause(6), *tap("Save"), *pause(4), *tap_id("intro-done"), *pause(3),
+                  *start(), *link("settings"), *pause(2), *down(6), *shot(f"settings-end-{user}"),
+                  *tap("(?i)log ?out"), *pause(1), *tap("(?i)log ?out|OK|Yes"), *pause(4), *shot(f"people-{turn + 1}")]
+    return steps
+
+
+def area_text13():
+    """Settings with the system text at about 1.3 times."""
+    steps = [*start(), *link("settings"), *pause(2), *shot("root")]
+    for turn in range(4):
+        steps += [*down(), *shot(f"root-{turn + 2}")]
+    for name in ("audio-subtitles", "playback-controls", "appearance", "network"):
+        steps += [*start(), *link(f"settings/{name}/page"), *shot(name), *down(), *shot(f"{name}-lower")]
+    return steps
+
+
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
             "segment-skip", "about"]
 
 
 def area_settings():
-    steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower")]
+    steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower"), *down(5), *shot("root-end")]
     for name in SETTINGS:
         label = name.replace("/", "-")
         steps += [*start(), *link(f"settings/{name}/page"), *shot(label), *down(), *shot(f"{label}-lower"), *down(2), *shot(f"{label}-end")]
@@ -302,6 +326,10 @@ def main():
         if area == "large":
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
+            subprocess.run(command, check=False)
+        if area == "text13":
+            command = ["xcrun", "simctl", "ui", "booted", "content_size", "extra-extra-extra-large"] if ios else \
+                ["adb", "shell", "settings", "put", "system", "font_scale", "1.3"]
             subprocess.run(command, check=False)
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
