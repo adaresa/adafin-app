@@ -25,10 +25,13 @@ const INSET = (TRACK_HEIGHT - THUMB) / 2;
 const TRAVEL = TRACK_WIDTH - THUMB - INSET * 2;
 
 const LOOK = {
-  trackColor: { true: tide.accent, false: tide.switchOff },
+  // An iPhone's own "off" is `switchOff` already; under it, ours doubled the grey.
+  trackColor: {
+    true: tide.accent,
+    ...(Platform.OS === "ios" ? {} : { false: tide.switchOff }),
+  },
   // Light when on too, not `onAccent`: a dark thumb reads as another control.
   thumbColor: tide.text,
-  ios_backgroundColor: tide.switchOff,
 } as const;
 
 /**
@@ -92,7 +95,8 @@ export const SettingSwitch: React.FC<SwitchProps> = (props) =>
   Platform.OS === "android" && !Platform.isTV ? (
     <DrawnSwitch {...props} />
   ) : (
-    <Switch {...LOOK} {...props} />
+    // On its own an iPhone's switch sits at the top of a row.
+    <Switch {...LOOK} {...props} style={[styles.system, props.style]} />
   );
 
 const styles = StyleSheet.create({
@@ -109,4 +113,5 @@ const styles = StyleSheet.create({
     backgroundColor: tide.text,
   },
   disabled: { opacity: 0.5 },
+  system: { alignSelf: "center" },
 });

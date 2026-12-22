@@ -1,7 +1,7 @@
 import { useNavigation } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useLayoutEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedScrollHandler,
@@ -14,6 +14,7 @@ import { tide } from "@/design/colors";
 import { TideText } from "@/design/components/TideText";
 import { duration } from "@/design/motion";
 import { layout } from "@/design/space";
+import { type } from "@/design/type";
 
 /** The column's width on a tablet. */
 const MAX_WIDTH = 640;
@@ -25,8 +26,12 @@ interface SettingsPageProps {
   children: ReactNode;
 }
 
-/** Scrolled this far, the title has gone under the bar. */
-const TITLE_GONE = 36;
+const PADDING_TOP = 4;
+
+/** Solid: rows scrolling under a see-through bar read through its title. */
+const BarBackground = () => (
+  <View style={[StyleSheet.absoluteFill, styles.bar]} />
+);
 
 /** The page's title again, small, in the bar once its own has scrolled away. */
 function BarTitle({
@@ -68,13 +73,18 @@ export function SettingsPage({ title, hint, children }: SettingsPageProps) {
     if (Platform.isTV) return;
     navigation.setOptions({
       headerTitle: () => <BarTitle title={title} shown={shown} />,
+      ...(Platform.OS === "ios" ? { headerBackground: BarBackground } : {}),
     });
   }, [navigation, title, shown]);
 
   // On iOS the page starts under the see-through bar, at minus its height.
   const start = Platform.OS === "ios" ? -headerHeight : 0;
+  // Scrolled this far, the last of the page's own title is under the bar.
+  const { fontScale } = useWindowDimensions();
+  const titleBottom =
+    PADDING_TOP + (type.largeTitle.lineHeight ?? 0) * fontScale;
   const onScroll = useAnimatedScrollHandler((event) => {
-    const gone = event.contentOffset.y > start + TITLE_GONE;
+    const gone = event.contentOffset.y > start + titleBottom;
     // A fade started again on every frame would drag until the scroll ends.
     if (gone === titleGone.value) return;
     titleGone.value = gone;
@@ -113,11 +123,12 @@ export function SettingsPage({ title, hint, children }: SettingsPageProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
+  bar: { backgroundColor: tide.bg },
   column: {
     width: "100%",
     maxWidth: MAX_WIDTH,
     alignSelf: "center",
-    paddingTop: 4,
+    paddingTop: PADDING_TOP,
     gap: layout.sectionGapAbove,
   },
   hint: { marginTop: 6 },

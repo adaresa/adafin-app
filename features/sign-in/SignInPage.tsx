@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,8 +21,29 @@ import { Sea } from "./Sea";
 /** The form's width on a tablet. */
 const MAX_WIDTH = 440;
 const MARK_SIZE = 64;
+/** Up to this height the keyboard would cover the button of a full page. */
+const SHORT_SCREEN = 900;
 /** The mark fills 88% of its square: this lines its left edge up with the title. */
 const MARK_INSET = -4;
+
+/** Typing on a short screen, where only the form fits above the keyboard. */
+function useTypingOnShortScreen() {
+  const { height } = useWindowDimensions();
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const [show, hide] =
+      Platform.OS === "ios"
+        ? (["keyboardWillShow", "keyboardWillHide"] as const)
+        : (["keyboardDidShow", "keyboardDidHide"] as const);
+    const shown = Keyboard.addListener(show, () => setTyping(true));
+    const hidden = Keyboard.addListener(hide, () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return typing && height < SHORT_SCREEN;
+}
 
 interface SignInPageProps {
   title: string;
@@ -42,6 +66,8 @@ export function SignInPage({
   children,
 }: SignInPageProps) {
   const insets = useSafeAreaInsets();
+  // Behind the PIN sheet the people stay where they are.
+  const compact = useTypingOnShortScreen() && !centered;
   return (
     <View style={styles.screen}>
       <Sea />
@@ -53,7 +79,7 @@ export function SignInPage({
           contentContainerStyle={[
             styles.content,
             {
-              paddingTop: insets.top + sizes.minTarget + 12,
+              paddingTop: insets.top + (compact ? 6 : sizes.minTarget + 12),
               paddingBottom: insets.bottom + 24,
               paddingLeft: insets.left + layout.screenMargin,
               paddingRight: insets.right + layout.screenMargin,
@@ -61,15 +87,26 @@ export function SignInPage({
           ]}
         >
           {/* A little above the middle; the keyboard squeezes both out. */}
-          <View style={styles.above} />
+          {compact ? null : <View style={styles.above} />}
           <View style={styles.column}>
-            <View style={centered ? styles.centered : null}>
-              <View style={centered ? null : styles.mark}>
-                <AdafinMark size={MARK_SIZE} />
-              </View>
+            <View
+              style={[
+                centered && styles.centered,
+                // Beside the back button instead of under it.
+                compact && onBack ? styles.besideBack : null,
+              ]}
+            >
+              {compact ? null : (
+                <View style={centered ? null : styles.mark}>
+                  <AdafinMark size={MARK_SIZE} />
+                </View>
+              )}
               <TideText
                 variant='largeTitle'
-                style={[styles.title, centered && styles.centeredText]}
+                style={[
+                  !compact && styles.title,
+                  centered && styles.centeredText,
+                ]}
                 accessibilityRole='header'
               >
                 {title}
@@ -84,7 +121,9 @@ export function SignInPage({
                 </TideText>
               ) : null}
             </View>
-            <View style={styles.body}>{children}</View>
+            <View style={compact ? styles.bodyCompact : styles.body}>
+              {children}
+            </View>
           </View>
           <View style={styles.below} />
         </ScrollView>
@@ -124,6 +163,8 @@ const styles = StyleSheet.create({
   title: { marginTop: 16 },
   subtitle: { marginTop: 6 },
   body: { marginTop: 28 },
+  bodyCompact: { marginTop: 16 },
+  besideBack: { paddingLeft: sizes.minTarget + 8 },
   back: {
     position: "absolute",
     width: sizes.minTarget,

@@ -49,7 +49,7 @@ it.each([
     expect(await barOpacity()).toBe(0);
     scrollTo(rest + 20);
     expect(await barOpacity()).toBe(0);
-    scrollTo(rest + 60);
+    scrollTo(rest + 100);
     expect(await barOpacity()).toBe(1);
     scrollTo(rest);
     expect(await barOpacity()).toBe(0);
