@@ -1,8 +1,9 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { TFunction } from "i18next";
 import { MUSIC_MOSAIC_TILES } from "@/constants/Music";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { runtimeTicksToMinutes } from "@/utils/time";
+import { runtime, ticksToMinutes } from "@/utils/media/format";
 
 export const artistLine = (
   item: Pick<BaseItemDto, "Artists" | "AlbumArtist"> | null | undefined,
@@ -13,15 +14,16 @@ export const albumArtistLine = (
   album: Pick<BaseItemDto, "Artists" | "AlbumArtist"> | null | undefined,
 ): string => album?.AlbumArtist || album?.Artists?.join(", ") || "";
 
-/** "48m", or nothing while no track says how long it is. */
+/** "48 min", or nothing while no track says how long it is. */
 export const totalRuntime = (
+  t: TFunction,
   tracks: readonly BaseItemDto[] | undefined,
 ): string => {
   const ticks = (tracks ?? []).reduce(
     (sum, track) => sum + (track.RunTimeTicks || 0),
     0,
   );
-  return ticks > 0 ? runtimeTicksToMinutes(ticks) : "";
+  return ticks > 0 ? runtime(t, ticksToMinutes(ticks)) : "";
 };
 
 export type AlbumRow =

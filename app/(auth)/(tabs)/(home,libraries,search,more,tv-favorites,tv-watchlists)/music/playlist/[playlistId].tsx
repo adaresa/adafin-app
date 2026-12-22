@@ -76,9 +76,11 @@ export default function PlaylistDetailScreen() {
     enabled: !!api && !!user?.Id && !!playlistId,
   });
 
-  useMusicHeader(openOptions);
-
   const playlist = playlistQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(
+    playlist?.Name,
+    openOptions,
+  );
   const tracks = tracksQuery.data;
   const imageUrl = useMemo(
     () => getItemImageUrl(api, playlist, "primary", { width: coverSize }),
@@ -108,15 +110,18 @@ export default function PlaylistDetailScreen() {
     <View style={styles.page}>
       <FlashList
         data={tracks}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom }}
         ListHeaderComponent={
           <MusicDetailHero
             kind='playlist'
             eyebrow={t("adafin.search.kind_playlist")}
             title={playlist.Name ?? ""}
+            onTitleLayout={onTitleLayout}
             meta={[
               t("music.song_count", { count: tracks.length }),
-              totalRuntime(tracks),
+              totalRuntime(t, tracks),
             ]
               .filter(Boolean)
               .join(" · ")}

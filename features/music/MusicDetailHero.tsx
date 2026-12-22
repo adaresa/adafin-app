@@ -1,6 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import { MUSIC_DETAIL_COVER_RATIO } from "@/constants/Music";
@@ -31,6 +36,8 @@ export interface MusicDetailHeroProps {
   kind: Extract<MusicArtworkKind, "album" | "playlist">;
   eyebrow: string;
   title: string;
+  /** Where the title is on the page, for the header to take over from. */
+  onTitleLayout?: (event: LayoutChangeEvent) => void;
   /** Under the title; pressed, it opens the artist. */
   artist?: string;
   onArtistPress?: () => void;
@@ -46,6 +53,7 @@ export function MusicDetailHero({
   kind,
   eyebrow,
   title,
+  onTitleLayout,
   artist,
   onArtistPress,
   meta,
@@ -71,7 +79,7 @@ export function MusicDetailHero({
           />
         ) : null}
         <LinearGradient
-          colors={[withAlpha(tide.bg, 0.25), withAlpha(tide.bg, 0.6), tide.bg]}
+          colors={[withAlpha(tide.bg, 0.4), withAlpha(tide.bg, 0.6), tide.bg]}
           locations={[0, 0.55, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -91,6 +99,7 @@ export function MusicDetailHero({
       <TideText
         variant='detailTitle'
         accessibilityRole='header'
+        onLayout={onTitleLayout}
         style={styles.title}
       >
         {title}

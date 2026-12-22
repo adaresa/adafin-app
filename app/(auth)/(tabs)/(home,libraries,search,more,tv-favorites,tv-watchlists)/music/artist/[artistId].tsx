@@ -82,9 +82,8 @@ export default function ArtistDetailScreen() {
     enabled: !!api && !!user?.Id && !!artistId,
   });
 
-  useMusicHeader();
-
   const artist = artistQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(artist?.Name);
   const albums = albumsQuery.data ?? [];
   const tracks = tracksQuery.data ?? [];
   const imageUrl = useMemo(
@@ -117,9 +116,12 @@ export default function ArtistDetailScreen() {
         // The picture runs under the bar.
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={{ paddingBottom }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       >
         <MusicArtistHero
           name={artist.Name ?? ""}
+          onTitleLayout={onTitleLayout}
           meta={
             albums.length > 0
               ? t("music.album_count", { count: albums.length })

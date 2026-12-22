@@ -1,6 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import { tide, withAlpha } from "@/design/colors";
@@ -25,11 +30,14 @@ export const useArtistHeroHeight = () => {
 /** An artist's picture to the edges with the name on it, and what to do under it. */
 export function MusicArtistHero({
   name,
+  onTitleLayout,
   meta,
   uri,
   actions,
 }: {
   name: string;
+  /** Where the name is on the page, for the header to take over from. */
+  onTitleLayout?: (event: LayoutChangeEvent) => void;
   meta: string;
   uri?: string | null;
   actions: ReactNode;
@@ -73,8 +81,12 @@ export function MusicArtistHero({
         ) : (
           <MusicArtwork size={FALLBACK_SIZE} kind='artist' />
         )}
-        <View style={styles.text}>
-          <TideText variant='largeTitle' accessibilityRole='header'>
+        <View style={styles.text} onLayout={onTitleLayout}>
+          <TideText
+            variant='largeTitle'
+            accessibilityRole='header'
+            style={uri ? undefined : styles.centered}
+          >
             {name}
           </TideText>
           {meta ? (
@@ -82,7 +94,7 @@ export function MusicArtistHero({
               variant='secondary'
               color='text2'
               tabular
-              style={styles.meta}
+              style={[styles.meta, uri ? undefined : styles.centered]}
             >
               {meta}
             </TideText>
@@ -99,5 +111,6 @@ const styles = StyleSheet.create({
   plain: { alignItems: "center", gap: 18 },
   text: { paddingHorizontal: layout.screenMargin },
   meta: { marginTop: 6 },
+  centered: { textAlign: "center" },
   actions: { marginTop: 18 },
 });

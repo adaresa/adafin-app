@@ -1,4 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { TFunction } from "i18next";
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { albumRows, mosaicCovers, totalRuntime } from "./trackList";
 
@@ -57,9 +58,12 @@ test("a playlist's covers are its first four different albums", () => {
   expect(covers[3]).toContain("/Items/d/");
 });
 
+const t = ((key: string, values?: { minutes?: number }) =>
+  `${key} ${values?.minutes}`) as unknown as TFunction;
+
 test("no length is claimed when no track has one", () => {
-  expect(totalRuntime([track("a")])).toBe("");
-  expect(totalRuntime([track("a", { RunTimeTicks: 1_200_000_000 })])).toBe(
-    "2m",
+  expect(totalRuntime(t, [track("a")])).toBe("");
+  expect(totalRuntime(t, [track("a", { RunTimeTicks: 1_200_000_000 })])).toBe(
+    "adafin.media.runtime_minutes 2",
   );
 });

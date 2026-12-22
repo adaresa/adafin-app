@@ -69,9 +69,8 @@ export default function AlbumDetailScreen() {
     enabled: !!api && !!user?.Id && !!albumId,
   });
 
-  useMusicHeader();
-
   const album = albumQuery.data;
+  const { onScroll, onTitleLayout } = useMusicHeader(album?.Name);
   const tracks = tracksQuery.data;
   const imageUrl = useMemo(
     () => getItemImageUrl(api, album, "primary", { width: coverSize }),
@@ -101,6 +100,8 @@ export default function AlbumDetailScreen() {
     <View style={styles.page}>
       <FlashList
         data={rows}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom }}
         ListHeaderComponent={
           <MusicDetailHero
@@ -109,6 +110,7 @@ export default function AlbumDetailScreen() {
               .filter(Boolean)
               .join(" · ")}
             title={album.Name ?? ""}
+            onTitleLayout={onTitleLayout}
             artist={artist}
             onArtistPress={
               artistId
@@ -121,7 +123,7 @@ export default function AlbumDetailScreen() {
             }
             meta={[
               t("music.song_count", { count: tracks.length }),
-              totalRuntime(tracks),
+              totalRuntime(t, tracks),
             ]
               .filter(Boolean)
               .join(" · ")}
