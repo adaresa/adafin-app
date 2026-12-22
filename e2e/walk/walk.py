@@ -432,7 +432,7 @@ def area_lone():
 def area_join():
     """Joining the group that sam has started from outside the phone, with three films in its queue."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(12 if ios else 6), *together, *shot("groups"), *tap("Join Film night"), *pause(8), *shot("joined"),
+    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(12 if ios else 6), *together, *shot("groups"), *tap("Join Film night"), *pause(8), *shot("joined"),
             *tap("Play for everyone"), *pause(15), *shot_now("playing"), *pause(15), *shot_now("playing-later")]
 
 
@@ -499,6 +499,11 @@ def area_creditslarge():
     for name, path in (("film", f"items/page?id={movie('Night of the Living Dead')}"), ("show", f"series/{show('The Beverly Hillbillies')}")):
         steps += [*start(), *link(path), *pause(3), *shot(name), *lift, *shot(f"{name}-credits"), *lift, *shot(f"{name}-lower")]
     return steps
+
+
+def area_creditsnormal():
+    """The same at the normal text size."""
+    return area_creditslarge()
 
 
 def area_creditslargest():
