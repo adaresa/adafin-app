@@ -1,0 +1,6 @@
+19:42:22 groups [('c119fceb', "alex's group", 'Idle', ['alex'])] playing []
+19:43:07 groups [] playing []
+19:43:57 groups [('d153d890', "alex's group", 'Idle', ['alex'])] playing []
+19:44:00 groups [('d153d890', "alex's group", 'Idle', ['alex', 'sam'])] playing []
+19:44:36 groups [('d153d890', "alex's group", 'Idle', ['sam'])] playing []
+19:45:07 groups [('d153d890', "alex's group", 'Idle', ['alex', 'sam'])] playing []
