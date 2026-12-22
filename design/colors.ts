@@ -1,9 +1,22 @@
 /**
  * Tide's colours. Dark only, with semantic names. Every text token passes
- * 4.5:1 on bg, surface and surface2 (`colors.test.ts`). Purple means "act"
- * or "progress", never decoration.
+ * 4.5:1 on bg, surface and surface2 (`colors.test.ts`). The accent means "act"
+ * or "progress", never decoration. It is set in one place, the `accent` scale
+ * and `onAccent` of `tailwind-colors.json`; everything here and every class
+ * follows. `bun run guards` fails on a copy of its hex.
  */
 import tailwindColors from "./tailwind-colors.json";
+
+/** `color` at `opacity` (0–1), for a hex token. */
+export const withAlpha = (color: string, opacity: number): string => {
+  const hex = color.replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(hex)) return color;
+  const value = Number.parseInt(hex, 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
 
 export const tide = {
   bg: "#07060A",
@@ -22,12 +35,13 @@ export const tide = {
   text2: "#A6A1B0",
   text3: "#8B8693",
 
-  /** Primary button fill, progress, selected tab, badges. White on it 5.4:1. */
-  accent: "#9333EA",
+  /** Primary button fill, progress, selected tab, badges. */
+  accent: tailwindColors.accent["600"],
   /** Accent text and glyphs on dark; accent itself is too dim for small text. */
-  accentText: "#C084FC",
-  accentSoft: "rgba(147, 51, 234, 0.16)",
-  onAccent: "#FFFFFF",
+  accentText: tailwindColors.accent["400"],
+  accentSoft: withAlpha(tailwindColors.accent["600"], 0.16),
+  /** Text and glyphs on an accent fill; the class is `text-on-accent`. */
+  onAccent: tailwindColors.onAccent,
 
   positive: "#5BD39A",
   waiting: "#F2B84B",
@@ -46,17 +60,6 @@ export type TideColor = keyof typeof tide;
 /**
  * The Tailwind scales the app's classes resolve through; `tailwind.config.js`
  * reads the same JSON. Neutral steps are Tide's greys (950 bg, 900 surface,
- * 800 surface2); purple 600 is the accent.
+ * 800 surface2); accent 600 is the accent, 400 the accent text.
  */
 export const tailwindPalette = tailwindColors;
-
-/** `color` at `opacity` (0–1), for a hex token. */
-export const withAlpha = (color: string, opacity: number): string => {
-  const hex = color.replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(hex)) return color;
-  const value = Number.parseInt(hex, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};

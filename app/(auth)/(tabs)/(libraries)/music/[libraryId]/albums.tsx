@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { MusicScreenLoader } from "@/components/music/MusicDetail";
+import { Colors } from "@/constants/Colors";
 import { MusicAlbumRowCard } from "@/features/music/MusicAlbumRowCard";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { PullRefreshControl } from "@/modules/pull-refresh";
@@ -94,7 +95,7 @@ export default function AlbumsScreen() {
             onRefresh={() => {
               refetch();
             }}
-            tintColor='#9334E9'
+            tintColor={Colors.primary}
           />
         }
         onEndReached={handleEndReached}

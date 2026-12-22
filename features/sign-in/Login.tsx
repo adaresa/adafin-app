@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { t } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -26,6 +25,7 @@ import { ListItem } from "@/components/list/ListItem";
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
+import { AdafinMark } from "@/design/components/AdafinMark";
 import { CustomHeaderSheet } from "@/features/settings/CustomHeaderSheet";
 import {
   alertLoginFailed,
@@ -484,17 +484,10 @@ export const Login: React.FC = () => {
         ) : (
           <View className='flex flex-col flex-1 items-center justify-center w-full'>
             <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
-              <Image
-                // The mark fills 88% of its square, so the small margins line
-                // its left edge up with the title below.
-                style={{
-                  width: 72,
-                  height: 72,
-                  marginLeft: -5,
-                  marginBottom: -4,
-                }}
-                source={require("@/assets/images/adafin-mark.svg")}
-              />
+              {/* The mark fills 88% of its square, so the small margins line its left edge up with the title below. */}
+              <View style={{ marginLeft: -5, marginBottom: -4 }}>
+                <AdafinMark size={72} />
+              </View>
               <Text className='text-3xl font-bold'>Adafin</Text>
               <Text className='text-neutral-500'>
                 {t("server.enter_url_to_jellyfin_server")}

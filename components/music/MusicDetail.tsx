@@ -20,6 +20,7 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { HorizontalScroll } from "@/components/common/HorizontalScroll";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
+import { tide } from "@/design/colors";
 import { useCastOffered } from "@/features/casting/useCastOffered";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
@@ -235,8 +236,10 @@ export const MusicPlayActions: React.FC<{
         onPress={handlePlayAll}
         className='flex flex-row items-center bg-purple-600 px-6 py-3 rounded-full mr-3'
       >
-        <Ionicons name='play' size={20} color='white' />
-        <Text className='text-white font-medium ml-2'>{t("music.play")}</Text>
+        <Ionicons name='play' size={20} color={tide.onAccent} />
+        <Text className='text-on-accent font-medium ml-2'>
+          {t("music.play")}
+        </Text>
       </TouchableOpacity>
       <TouchableOpacity
         onPress={handleShuffle}

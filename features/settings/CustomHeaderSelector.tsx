@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import {
   type CustomHeader,
   customHeadersVersionAtom,
@@ -176,14 +177,14 @@ function SourceButton({
       <Ionicons
         name={icon}
         size={16}
-        color={selected ? "white" : disabled ? "#666" : "#999"}
+        color={selected ? tide.onAccent : disabled ? "#666" : "#999"}
       />
       <Text
         // A release build drops text-[10px].
         style={{ fontSize: 10 }}
         className={`mt-0.5 ${
           selected
-            ? "text-white"
+            ? "text-on-accent"
             : disabled
               ? "text-neutral-500"
               : "text-neutral-400"

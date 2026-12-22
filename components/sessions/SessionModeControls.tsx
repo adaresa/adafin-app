@@ -150,7 +150,7 @@ export const SessionModeControls = ({ session }: Props) => {
           />
           {repeat.mode === RepeatMode.RepeatOne && (
             <View className='absolute -right-2 -top-1 bg-purple-600 rounded-full w-4 h-4 items-center justify-center'>
-              <Text className='text-white text-[10px] font-bold'>1</Text>
+              <Text className='text-on-accent text-[10px] font-bold'>1</Text>
             </View>
           )}
         </TouchableOpacity>

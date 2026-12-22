@@ -16,6 +16,8 @@ import {
   MusicScreenLoader,
   musicLibraryGate,
 } from "@/components/music/MusicDetail";
+import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { CreatePlaylistModal } from "@/features/music/CreatePlaylistModal";
 import { useMusicLibraryId } from "@/features/music/MusicLibraryContext";
 import { MusicPlaylistCard } from "@/features/music/MusicPlaylistCard";
@@ -134,8 +136,8 @@ export default function PlaylistsScreen() {
           onPress={() => setCreateModalOpen(true)}
           className='flex-row items-center bg-purple-600 px-6 py-3 rounded-full'
         >
-          <Ionicons name='add' size={20} color='white' />
-          <Text className='text-white font-semibold ml-2'>
+          <Ionicons name='add' size={20} color={tide.onAccent} />
+          <Text className='text-on-accent font-semibold ml-2'>
             {t("music.playlists.create_playlist")}
           </Text>
         </TouchableOpacity>
@@ -162,7 +164,7 @@ export default function PlaylistsScreen() {
             onRefresh={() => {
               refetch();
             }}
-            tintColor='#9334E9'
+            tintColor={Colors.primary}
           />
         }
         onEndReached={handleEndReached}
@@ -172,7 +174,7 @@ export default function PlaylistsScreen() {
             onPress={() => setSortSheetOpen(true)}
             className='flex-row items-center mb-2 py-1'
           >
-            <Ionicons name='swap-vertical' size={18} color='#9334E9' />
+            <Ionicons name='swap-vertical' size={18} color={Colors.primary} />
             <Text className='text-purple-500 text-sm ml-1.5'>
               {t(
                 `music.sort.${sortBy === "SortName" ? "alphabetical" : "date_created"}`,
@@ -181,7 +183,7 @@ export default function PlaylistsScreen() {
             <Ionicons
               name={sortOrder === "Ascending" ? "arrow-up" : "arrow-down"}
               size={14}
-              color='#9334E9'
+              color={Colors.primary}
               style={{ marginLeft: 4 }}
             />
           </TouchableOpacity>

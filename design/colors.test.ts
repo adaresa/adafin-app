@@ -13,16 +13,21 @@ describe("Tailwind palette", () => {
     expect(neutral["50"]).toBe(tide.text);
   });
 
-  test("purple 600 is the accent and 400 the accent text", () => {
-    expect(tailwindPalette.purple["600"]).toBe(tide.accent);
-    expect(tailwindPalette.purple["400"]).toBe(tide.accentText);
+  test("the accent tokens come from the accent scale", () => {
+    expect(tide.accent).toBe(tailwindPalette.accent["600"]);
+    expect(tide.accentText).toBe(tailwindPalette.accent["400"]);
+    expect(tide.accentSoft).toBe(withAlpha(tide.accent, 0.16));
+    expect(tide.onAccent).toBe(tailwindPalette.onAccent);
   });
 
-  test("tailwind.config.js reads the same palette for neutral, gray and purple", () => {
+  test("tailwind.config.js reads the same palette for neutral, gray, accent and purple", () => {
     const colors = tailwindConfig.theme.extend.colors;
     expect(colors.neutral).toEqual(tailwindPalette.neutral);
     expect(colors.gray).toEqual(tailwindPalette.neutral);
-    expect(colors.purple).toEqual(tailwindPalette.purple);
+    expect(colors.accent).toEqual(tailwindPalette.accent);
+    expect(colors["on-accent"]).toBe(tide.onAccent);
+    // Upstream's classes say purple; they follow the accent.
+    expect(colors.purple).toEqual(tailwindPalette.accent);
   });
 
   test("every scale has all eleven steps, so no default step leaks through", () => {
@@ -40,13 +45,13 @@ describe("Tailwind palette", () => {
       "950",
     ];
     expect(Object.keys(tailwindPalette.neutral)).toEqual(steps);
-    expect(Object.keys(tailwindPalette.purple)).toEqual(steps);
+    expect(Object.keys(tailwindPalette.accent)).toEqual(steps);
   });
 });
 
 describe("withAlpha", () => {
   test("turns a hex token into rgba", () => {
-    expect(withAlpha(tide.accent, 0.16)).toBe("rgba(147, 51, 234, 0.16)");
+    expect(withAlpha("#9333EA", 0.16)).toBe("rgba(147, 51, 234, 0.16)");
     expect(withAlpha(tide.bg, 0)).toBe("rgba(7, 6, 10, 0)");
   });
 
@@ -96,7 +101,7 @@ describe("contrast", () => {
     },
   );
 
-  test("white on the accent fill passes 4.5:1", () => {
+  test("onAccent on the accent fill passes 4.5:1", () => {
     expect(contrast(tide.onAccent, tide.accent)).toBeGreaterThanOrEqual(4.5);
   });
 });

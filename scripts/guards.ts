@@ -31,6 +31,28 @@ const NAVIGATION_IMPORT =
 const UNSTYLED = /^design\/.*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
+// The accent is set once, in design/tailwind-colors.json; a copy of its hex, or
+// of a purple from before that, would keep the old colour when it changes.
+const PALETTE_USER =
+  /^(app|components|constants|design|features|hooks|providers|utils)\/(?!.*\.test\.).*\.tsx?$/;
+const OLD_ACCENTS = [
+  "9333EA",
+  "9334E9",
+  "C084FC",
+  "7C3AED",
+  "8B5CF6",
+  "A78BFA",
+];
+const ACCENT_HEX = new RegExp(
+  `#(${[
+    ...Object.values<string>(
+      readJson("design/tailwind-colors.json").accent,
+    ).map((hex) => hex.slice(1)),
+    ...OLD_ACCENTS,
+  ].join("|")})`,
+  "i",
+);
+
 const allFiles = execFileSync(
   "git",
   ["ls-files", "--cached", "--others", "--exclude-standard"],
@@ -86,6 +108,11 @@ for (const file of files) {
   text.split("\n").forEach((line, index) => {
     if (SENTRY_IMPORT.test(line)) {
       problems.push(`${file}:${index + 1}: imports @sentry`);
+    }
+    if (PALETTE_USER.test(file) && ACCENT_HEX.test(line)) {
+      problems.push(
+        `${file}:${index + 1}: a copy of the accent; use tide.accent, tide.accentText or an accent-* class`,
+      );
     }
     if (UNSTYLED.test(file) && CLASS_NAME.test(line)) {
       problems.push(

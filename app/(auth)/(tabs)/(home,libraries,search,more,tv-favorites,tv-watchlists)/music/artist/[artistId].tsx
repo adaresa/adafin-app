@@ -16,6 +16,7 @@ import {
   useMusicDetailHeader,
   useTrackSheets,
 } from "@/components/music/MusicDetail";
+import { tide } from "@/design/colors";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
 import { squareArtworkSide } from "@/utils/artworkSize";
@@ -155,8 +156,8 @@ export default function ArtistDetailScreen() {
               onPress={handlePlayAllTracks}
               className='flex flex-row items-center bg-purple-600 px-6 py-3 rounded-full mt-4'
             >
-              <Ionicons name='play' size={20} color='white' />
-              <Text className='text-white font-medium ml-2'>
+              <Ionicons name='play' size={20} color={tide.onAccent} />
+              <Text className='text-on-accent font-medium ml-2'>
                 {t("music.play_top_tracks")}
               </Text>
             </TouchableOpacity>

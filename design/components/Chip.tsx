@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { tide } from "../colors";
+import { tide, withAlpha } from "../colors";
 import { duration, easing } from "../motion";
 import { radii, sizes } from "../space";
 import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "../type";
@@ -14,7 +14,7 @@ import { PressableScale } from "./PressableScale";
 import { TideIcon, type TideIconName } from "./TideIcon";
 
 /** The selected fill and the resting outline, each faded to nothing, so a change fades in one hue. */
-const NO_FILL = "rgba(147, 51, 234, 0)";
+const NO_FILL = withAlpha(tide.accent, 0);
 const NO_OUTLINE = "rgba(244, 242, 248, 0)";
 
 export interface ChipProps {
