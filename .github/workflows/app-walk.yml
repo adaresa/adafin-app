@@ -25,7 +25,18 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin alone remote
+            areas: signin remote
+            low: ""
+            user: alex # administrator
+            gpu: swangle
+          - part: b
+            areas: signin
+            low: 45 0
+            user: alex # administrator
+            gpu: swangle
+          - part: c
+            areas: signin
+            low: 14 1
             user: alex # administrator
             gpu: swangle
     env:
@@ -100,6 +111,7 @@ jobs:
           "$adb" logcat -c
           export WALK_KEEP="$(cat e2e/walk/label)/android-${{ matrix.part }}"
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
+          [ -z "${{ matrix.low }}" ] || python3 e2e/walk/low.py walk-out ${{ matrix.low }}
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said

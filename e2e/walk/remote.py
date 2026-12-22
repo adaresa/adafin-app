@@ -34,7 +34,8 @@ def post(path, body, token=""):
 
 token = json.loads(post("/Users/AuthenticateByName", {"Username": "sam", "Pw": flows.PASSWORD}))["AccessToken"]
 line = socket.create_connection(("127.0.0.1", flows.JELLYFIN_PORT), 20)
-line.sendall((f"GET /socket?api_key={token}&deviceId=walk-tv HTTP/1.1\r\nHost: 127.0.0.1:{flows.JELLYFIN_PORT}\r\n"
+line.sendall((f"GET /socket?ApiKey={token}&deviceId=walk-tv HTTP/1.1\r\nHost: 127.0.0.1:{flows.JELLYFIN_PORT}\r\n"
+              f"Authorization: {WHO}, Token=\"{token}\"\r\n"
               f"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
               f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n\r\n").encode())
 note(line.recv(4096).split(b"\r\n")[0].decode())
