@@ -24,8 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: f
-            areas: signin featured
+          - part: w
+            areas: signin homeswipes
             user: alex # administrator
             gpu: swangle
             app: 6ec4dc481d4378dc38739564487e00d1c44aead2 # the code to walk

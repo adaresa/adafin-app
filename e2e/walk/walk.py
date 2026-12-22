@@ -264,6 +264,35 @@ def adb_launches():
             where(name)
 
 
+def adb_homeswipes():
+    """Home's big picture, slide by slide; then quick swipes, which should turn slides and never open one."""
+    def fresh():
+        adb("shell", "am", "force-stop", APP)
+        adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(10)
+
+    def swipe(x1, y1, x2, y2, ms):
+        adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
+
+    fresh()
+    for number in range(1, 5):
+        snap(f"slide-{number}")
+        swipe(920, 670, 160, 670, 300)
+        time.sleep(2)
+    swipe(540, 1490, 540, 1200, 1000)
+    snap("scrolled-100")
+    swipe(540, 1490, 540, 960, 1000)
+    snap("scrolled-300")
+    for name, ends, gap in (("quick-back", (160, 920), 0.1), ("quick-next", (920, 160), 0.1), ("calm-back", (160, 920), 2.5)):
+        for turn in range(1, 6):
+            fresh()
+            for _ in range(4):
+                swipe(ends[0], 670, ends[1], 670, 300)
+                time.sleep(gap)
+            time.sleep(2)
+            snap(f"{name}-{turn}")
+
+
 def film_strip(folder, stop):
     """A picture of the simulator every second or so, until told to stop."""
     while not stop.is_set():
