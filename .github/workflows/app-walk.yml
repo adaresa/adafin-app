@@ -27,7 +27,7 @@ jobs:
           - part: a
             areas: signin landscape scrolls
             user: alex # administrator
-            gpu: swiftshader_indirect
+            gpu: swangle
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
