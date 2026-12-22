@@ -146,7 +146,6 @@ export function SeerrTitleScreen() {
       mediaType: mediaType!,
       // TMDB sends null without a TVDB id; the schema takes a number or nothing.
       tvdbId: details?.externalIds?.tvdbId ?? undefined,
-      ...(isTv && { seasons: [] }),
     };
     if (hasAdvancedRequestPermission || isTv) openRequestSheet(body);
     else requestMedia(title, body, refetch);
