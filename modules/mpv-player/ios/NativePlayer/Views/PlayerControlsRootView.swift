@@ -323,14 +323,15 @@ struct PlayerControlsRootView: View {
 		max(0, bottomHeight - (viewModel.chapters.count > 1 ? PlayerBottomBar.chapterInset : 0))
 	}
 
-	/// Upright a skip button or the next episode's card is in the subtitles' way too;
-	/// sideways it stands beside them,
-	/// and larger ones shrink to the room under the center buttons.
+	/// A skip button is in the subtitles' way upright and beside them sideways, where only the
+	/// next episode's card reaches them; over the controls there is no room above it. Sideways,
+	/// larger ones shrink to the room under the center buttons.
 	private func subtitlePlace(size: CGSize, insets: EdgeInsets) -> SubtitlePlace {
 		if viewModel.isPipActive { return SubtitlePlace() }
 		let wide = size.width > size.height
 		var covered = viewModel.controlsVisible ? textHeight : 0
-		if !wide, cardHeight > 0 {
+		let cardReaches = !wide || (viewModel.countdownRemaining != nil && !viewModel.controlsVisible)
+		if cardReaches, cardHeight > 0 {
 			covered = max(covered, cardPlace + cardHeight)
 		}
 		guard covered > 0 else { return SubtitlePlace() }

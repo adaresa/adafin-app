@@ -62,11 +62,11 @@ jobs:
       matrix:
         include:
           - part: film
-            areas: signin film
+            areas: film
           - part: show
-            areas: signin ending show
+            areas: ending show
           - part: narrow
-            areas: signin largeplayer
+            areas: largeplayer
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -134,7 +134,7 @@ jobs:
         run: |
           mkdir -p live
           (while sleep 1; do xcrun simctl io "$DEVICE" screenshot --type=jpeg "live/$(date +%H%M%S).jpg" >/dev/null 2>&1; done) &
-          python3 e2e/walk-ios/player.py ios walk-out ${{ matrix.areas }}
+          python3 e2e/walk-ios/player.py ios walk-out signin
           if [ "${{ matrix.part }}" = show ]; then
             python3 e2e/walk-ios/player.py ios walk-out stand
             xcrun simctl io "$DEVICE" recordVideo --codec h264 --force motion.mp4 & recording=$!
@@ -143,6 +143,7 @@ jobs:
             kill -INT $recording; wait $recording || true
             ffmpeg -v error -i motion.mp4 -vf "mpdecimate=hi=400:lo=200:frac=0.02,scale=240:-1,tile=10x3" -fps_mode vfr -frames:v 6 -q:v 4 walk-out/live-motion-%02d.jpg || true
           fi
+          python3 e2e/walk-ios/player.py ios walk-out ${{ matrix.areas }}
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - if: always()

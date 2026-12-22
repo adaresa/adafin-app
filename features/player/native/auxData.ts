@@ -1,5 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
+import { Platform } from "react-native";
 import { NEXT_EPISODE_COUNTDOWN_MS } from "@/constants/Playback";
 import { episodeLine } from "@/features/player/episodeLine";
 import { warmUpcomingSubtitles } from "@/features/player/warmUpcomingSubtitles";
@@ -19,6 +20,7 @@ import {
 } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
+import { episodePosition } from "@/utils/media/format";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 import {
   fetchAndParseSegments,
@@ -152,7 +154,14 @@ export const buildNextEpisodePayload = (
   return {
     itemId: next.Id ?? "",
     title: next.Name ?? "",
-    subtitle: episodeLine(core.env.current.t, next),
+    // A phone's card is small, and the series is the one being watched.
+    subtitle: Platform.isTV
+      ? episodeLine(core.env.current.t, next)
+      : episodePosition(
+          core.env.current.t,
+          next.ParentIndexNumber,
+          next.IndexNumber,
+        ),
     imageUrl: posterUrl(core, next),
     countdownSeconds:
       autoplayWanted && !stillWatchingRequired

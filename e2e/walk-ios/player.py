@@ -15,7 +15,7 @@ def sideways():
 
 
 def play(item, seconds=9):
-    return [*start(), *link(f"items/page?id={item}"), *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(seconds)]
+    return [*start(), *link(f"items/page?id={item}"), "- setOrientation: PORTRAIT", *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(seconds)]
 
 
 def shown():
@@ -37,15 +37,15 @@ def controls(name):
             *panel("More", f"{name}-more", *tap("Quality"), *pause(1), *shot_now(f"{name}-quality"), *tap("Back"), *tap("Sleep timer"), *pause(1), *shot_now(f"{name}-sleep"), *tap("Back"))]
 
 
-def scrub(name):
+def scrub(name, direction="RIGHT"):
     # The swipe is long, so a screenshot from outside lands in its middle (shots.sh).
-    return ['- swipe:\n    from:\n      text: "Position"\n    direction: RIGHT\n    duration: 4000\n    optional: true', *pause(1), *shot_now(f"{name}-scrubbed")]
+    return [f'- swipe:\n    from:\n      text: "Position"\n    direction: {direction}\n    duration: 4000\n    optional: true', *pause(1), *shot_now(f"{name}-scrubbed")]
 
 
 def area_film():
     return ["- setOrientation: PORTRAIT", *play(FILM, 1), *shot_now("loading"), *pause(12), *shot_now("controls"), *shown(), *controls("port"),
             *panel("Chapters", "port-chapters"), *scrub("port"), *shown(), *shot_now("port-after-scrub"),
-            *sideways(), *shown(), *shot_now("land"), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land"), *shown(), *shot_now("land-after-scrub"),
+            *sideways(), *shown(), *shot_now("land"), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land", "LEFT"), *shown(), *shot_now("land-after-scrub"),
             *clean(), *shot_now("land-clean"), *shown(),
             *tap("Audio & subtitles"), *tap("Subtitle size"), *pause(1), *shot_now("land-size"), *tap("Close"), *shown(),
             *tap("More"), *tap("Technical info"), *tap("Close"), *pause(2), *shot_now("land-info"), *tap("More"), *tap("Technical info"), *tap("Lock controls"), *pause(1), *shot_now("land-locked")]
@@ -60,7 +60,7 @@ def area_show():
 def area_ending():
     # Its last seconds, where the next episode's card is, over a white frame.
     return [*play(state["episodes"]["1x6"], 12), *shown(), *shot_now("white-port"), *sideways(), *shot_now("white-land"),
-            *tap("Play"), *pause(4), *shot_now("white-next-controls"), *tap("Watch the credits"), *pause(2), *shot_now("white-next-closed")]
+            *tap("Play"), *shot_now("white-next-controls"), *tap("Watch the credits"), *pause(2), *shot_now("white-next-closed")]
 
 
 def area_stand():

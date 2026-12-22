@@ -15,26 +15,26 @@ struct NextEpisodeCountdownView: View {
 				HStack(spacing: 14) {
 					thumbnail
 					VStack(alignment: .leading, spacing: 4) {
-						Text(eyebrow)
+						Text(viewModel.str("nextEpisode", "Next episode"))
 							.font(PlayerTheme.eyebrow)
 							.textCase(.uppercase)
 							.kerning(0.6)
 							.foregroundStyle(PlayerTheme.text2)
 							.lineLimit(1)
-						Text(next.title)
+						Text(title)
 							.font(PlayerTheme.row.weight(.semibold))
 							.foregroundStyle(PlayerTheme.text)
 							.multilineTextAlignment(.leading)
 							.lineLimit(2)
 					}
-					.frame(width: 150, alignment: .leading)
+					.frame(width: 168, alignment: .leading)
 				}
 				.contentShape(Rectangle())
 			}
 			.buttonStyle(PlayerPressStyle())
 			.accessibilityElement(children: .ignore)
 			.accessibilityAddTraits(.isButton)
-			.accessibilityLabel("\(viewModel.str("nextEpisode", "Next episode")), \(next.title)")
+			.accessibilityLabel("\(viewModel.str("nextEpisode", "Next episode")), \(title)")
 
 			PlayerIconButton(
 				systemName: "xmark", label: viewModel.str("keepWatching", "Watch the credits"), size: 13
@@ -65,9 +65,8 @@ struct NextEpisodeCountdownView: View {
 		.dynamicTypeSize(...DynamicTypeSize.xLarge)
 	}
 
-	/// The series, last in the line, is what gets cut when it is too long.
-	private var eyebrow: String {
-		[viewModel.str("nextEpisode", "Next episode"), next.subtitle]
+	private var title: String {
+		[next.subtitle, next.title]
 			.compactMap { $0 }
 			.filter { !$0.isEmpty }
 			.joined(separator: " · ")
