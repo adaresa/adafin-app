@@ -1,18 +1,13 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
 } from "@gorhom/bottom-sheet";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  BackHandler,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
+import { SheetModal } from "@/components/common/SheetModal";
 import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/Values";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
@@ -74,18 +69,6 @@ function ManhwaRequestSheetModal({
   if (target) last.current = target;
   const shown = target ?? last.current;
 
-  useEffect(() => {
-    if (Platform.OS !== "android" || !target) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClosed();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [target, onClosed]);
-
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -98,7 +81,7 @@ function ManhwaRequestSheetModal({
   );
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={ref}
       enableDynamicSizing
       maxDynamicContentSize={height * SHEET_MAX_HEIGHT_RATIO}
@@ -123,7 +106,7 @@ function ManhwaRequestSheetModal({
           }}
         />
       ) : null}
-    </BottomSheetModal>
+    </SheetModal>
   );
 }
 
