@@ -179,6 +179,22 @@ def area_menus():
     return steps
 
 
+def area_popups():
+    """Android's menus: submenus, back out of them, and a delete question."""
+    film = f"items/page?id={movie('Night of the Living Dead')}"
+    more = [*start(), *link(film), *pause(3), *tap("More options|More"), *pause(1)]
+    return [*more, *shot("more"), *tap("(?s)Quality.*", index=0), *pause(1), *shot("quality"),
+            *(["- back"] if not ios else []), *pause(1), *shot("back-once"), *(["- back"] if not ios else []), *pause(1), *shot("back-twice"),
+            *more, *tap("(?s)Subtitles.*", index=0), *pause(1), *shot("subtitles"),
+            *more, *tap("Add to a watchlist"), *pause(2), *shot("watchlist"), *(["- back"] if not ios else dismiss()), *pause(1), *shot("watchlist-back"),
+            *more, *tap("Play on another device"), *pause(2), *shot("other-device"),
+            *start(), *WATCH, *tap("(?s)Movies, .*"), *pause(3), *hold("(?s)Charade.*", index=0), *pause(1), *shot("poster"),
+            *(["- back"] if not ios else dismiss()), *pause(1), *shot("poster-back"),
+            *tap("Name", index=0), *pause(1), *shot("sort"), *tap("(?i)more.*sort.*|more"), *pause(1), *shot("sort-all"), *(["- back"] if not ios else dismiss()),
+            *start(), *READ, *pause(2), *hold("(?s).*Long Tower.*", index=0), *pause(1), *shot("continue"),
+            *start(), *link("settings/audio-subtitles/page"), *pause(2), *tap("(?s)Subtitle language.*|System|None", index=0), *pause(1), *shot("settings-menu")]
+
+
 def area_large():
     """The poster cards again, for a run with larger system text."""
     return [*start(), *shot("home"), *down(2), *shot("home-rows"), *start(), *link("favorites"), *pause(2), *shot("favorites"),
