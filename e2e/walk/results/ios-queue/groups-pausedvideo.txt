@@ -1,0 +1,12 @@
+20:34:24 <HTTPError 403: 'Forbidden'>
+20:34:26 groups [] playing []
+20:36:31 groups [('e6033f85', "alex's group", 'Idle', ['alex'])] playing []
+20:36:52 groups [('e6033f85', "alex's group", 'Waiting', ['alex'])] playing []
+20:37:19 groups [('e6033f85', "alex's group", 'Playing', ['alex'])] playing [('The Clampetts Strike Oil', True, 0)]
+20:37:27 groups [('e6033f85', "alex's group", 'Waiting', ['alex'])] playing [('The Clampetts Strike Oil', False, 5)]
+20:37:37 groups [('e6033f85', "alex's group", 'Paused', ['alex'])] playing [('The Clampetts Strike Oil', False, 9)]
+20:37:44 groups [] playing []
+20:38:40 groups [('5d76a97a', "alex's group", 'Idle', ['alex'])] playing []
+20:38:46 groups [('5d76a97a', "alex's group", 'Waiting', ['alex'])] playing [('The Clampetts Strike Oil', True, 9)]
+20:38:51 groups [('5d76a97a', "alex's group", 'Waiting', ['alex'])] playing []
+20:38:56 groups [('5d76a97a', "alex's group", 'Paused', ['alex'])] playing [('The Clampetts Strike Oil', True, 9)]
