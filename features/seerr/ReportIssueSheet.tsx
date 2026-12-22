@@ -88,9 +88,10 @@ export function ReportIssueSheet({
       handleIndicatorStyle={{ backgroundColor: tide.text3 }}
       backgroundStyle={{ backgroundColor: tide.sheet }}
       backdropComponent={renderBackdrop}
+      // Without gorhom's adjustResize: Android draws the app under the keyboard
+      // instead of resizing it, and the sheet stayed behind.
       keyboardBehavior='interactive'
       keyboardBlurBehavior='restore'
-      android_keyboardInputMode='adjustResize'
       stackBehavior='push'
       onDismiss={() => setFailed(false)}
     >
