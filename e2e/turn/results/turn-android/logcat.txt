@@ -1,20 +1,17 @@
 --------- beginning of main
-12-22 14:20:11.407  6066  6118 I ReactNativeJS: Running "main"
-12-22 14:20:12.135  6066  6118 I ReactNativeJS: Successfully unregistered background fetch sessions task
-12-22 14:20:15.942  6066  6118 I ReactNativeJS: Notification permissions granted.
-12-22 14:27:35.322  6066  6118 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
-12-22 14:30:44.923  6066  6118 I ReactNativeJS: Successfully registered background fetch sessions task
-12-22 14:31:04.612  6066  6118 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5682, prevDt: 8049, contentLength: 2468.571533203125 }
-12-22 14:31:52.126  6719  6751 I ReactNativeJS: Running "main"
-12-22 14:31:53.457  6719  6751 I ReactNativeJS: Background fetch sessions task already registered
-12-22 14:32:13.324  6719  6751 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
-12-22 14:33:13.573  7086  7119 I ReactNativeJS: Running "main"
-12-22 14:33:15.301  7086  7119 I ReactNativeJS: Background fetch sessions task already registered
-12-22 14:33:32.147  7086  7119 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
-12-22 14:35:18.711  7616  7651 I ReactNativeJS: Running "main"
-12-22 14:35:20.271  7616  7651 I ReactNativeJS: Background fetch sessions task already registered
-12-22 14:35:44.360  7616  7651 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 14:35:50.597  7787  7821 I ReactNativeJS: Running "main"
-12-22 14:35:50.953  7787  7821 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 14:35:53.844  7787  7821 I ReactNativeJS: Background fetch sessions task already registered
-12-22 14:36:09.577  7787  7821 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 14:51:14.818  5593  5683 I ReactNativeJS: Running "main"
+12-22 14:51:15.447  5593  5683 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 14:51:18.704  5593  5683 I ReactNativeJS: Notification permissions granted.
+12-22 14:58:13.380  5593  5683 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 15:00:55.560  5593  5683 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 15:01:12.349  5593  5683 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5792, prevDt: 7533, contentLength: 2468.571533203125 }
+12-22 15:02:03.011  6280  6311 I ReactNativeJS: Running "main"
+12-22 15:02:05.088  6280  6311 I ReactNativeJS: Background fetch sessions task already registered
+12-22 15:02:25.536  6280  6311 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 15:04:26.467  6818  6854 I ReactNativeJS: Running "main"
+12-22 15:04:29.039  6818  6854 I ReactNativeJS: Background fetch sessions task already registered
+12-22 15:04:51.593  6818  6854 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 15:04:58.182  6989  7022 I ReactNativeJS: Running "main"
+12-22 15:04:58.481  6989  7022 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 15:05:01.024  6989  7022 I ReactNativeJS: Background fetch sessions task already registered
+12-22 15:05:16.199  6989  7022 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
