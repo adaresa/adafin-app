@@ -28,7 +28,7 @@ jobs:
             areas: signin slides tabs titles favorites prefs
             user: alex # administrator
           - part: b
-            areas: signin turn keep sound account
+            areas: signin turn player keep sound account
             user: alex # administrator
           - part: c
             areas: fresh
@@ -103,7 +103,7 @@ jobs:
       - name: Get the app, once a build of it is there
         run: |
           run=""
-          for _ in $(seq 90); do
+          for _ in $(seq 120); do
             run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$(cat e2e/walk/app-run)/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
             [ -n "$run" ] && break
             sleep 30

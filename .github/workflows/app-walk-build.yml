@@ -22,8 +22,6 @@ env:
 
 jobs:
   android:
-    # The Android build from before still fits: nothing native changed.
-    if: false
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -62,10 +60,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Merge the pull requests to walk
-        run: |
-          bash e2e/walk/merge.sh
-          # Main's file does not compile here until PR 139 is in.
-          sed -i '' 's/return (session, ids)/return (self.session, ids)/' modules/background-downloader/ios/BackgroundDownloaderModule.swift
+        run: bash e2e/walk/merge.sh
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.4"

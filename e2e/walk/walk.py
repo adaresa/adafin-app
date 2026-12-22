@@ -7,9 +7,11 @@ and its titles come from seed.py.
 usage: walk.py android|ios <output folder> [area ...]
 """
 
+import html
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import threading
@@ -600,6 +602,218 @@ def watch_for_play():
         time.sleep(0.2)
 
 
+def adb(*args, **more):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **more).stdout
+
+
+def snap(name):
+    global shot_number
+    shot_number += 1
+    (out / f"{area_name}-{shot_number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def find(pattern, playing=True):
+    """Where everything stands that the screen reader would call `pattern`."""
+    if playing:
+        adb("shell", "input", "keyevent", "127")
+        time.sleep(1.5)
+    found = []
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        nodes = re.findall(r"<node [^>]*>", adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore"))
+        for node in nodes:
+            told = html.unescape(" ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))).strip()
+            if re.fullmatch(pattern, told, re.S):
+                found.append([int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()])
+        if found:
+            break
+        time.sleep(1)
+    if playing:
+        adb("shell", "input", "keyevent", "126")
+        time.sleep(1)
+    return found
+
+
+def press(pattern, playing=True, long=False, index=0):
+    found = find(pattern, playing)
+    print(f"press {pattern}: {found[index:index + 1]}", flush=True)
+    if len(found) > index:
+        x1, y1, x2, y2 = found[index]
+        x, y = str((x1 + x2) // 2), str((y1 + y2) // 2)
+        adb("shell", "input", *(["swipe", x, y, x, y, "700"] if long else ["tap", x, y]))
+    time.sleep(2.5)
+
+
+def visit_link(path):
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://{path}", APP)
+    time.sleep(6)
+
+
+def controls():
+    """Pause the video and show its controls, which then stay."""
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(2)
+    press("Show controls", playing=False)
+
+
+def turn_to(side):
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", str(side))
+    time.sleep(3)
+
+
+def adb_play(name="Big Buck Bunny"):
+    visit_link(f"items/page?id={movie(name)}")
+    press("(Resume|Play).*", playing=False)
+    time.sleep(12)
+    press("Got it", playing=False)
+
+
+def told(text):
+    print(text, flush=True)
+    with (out / f"{area_name}.txt").open("a") as log:
+        log.write(text + "\n")
+
+
+def pid():
+    return adb("shell", "pidof", APP).decode().strip()
+
+
+def adb_back():
+    """Six times: a video turned by its own button, the Home Screen, and back. Is the app still the same one?"""
+    for turn in range(1, 7):
+        turn_to(0)
+        adb_play()
+        controls()
+        press("Rotate|Toggle screen orientation|Turn.*", playing=False)
+        time.sleep(3)
+        snap(f"turned-{turn}")
+        before = pid()
+        adb("shell", "input", "keyevent", "3")
+        # Now short, now long.
+        time.sleep(4 if turn % 2 else 30)
+        away = pid()
+        adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(10)
+        after = pid()
+        front = re.findall(r"topResumedActivity=.*", adb("shell", "dumpsys", "activity", "activities").decode(errors="ignore"))
+        told(f"{turn}: before {before}, away {away}, back {after}, {'SAME' if before and before == after else 'GONE'}; {front[:1]}")
+        snap(f"back-{turn}")
+        press("Play", playing=False)
+        time.sleep(4)
+        snap(f"playing-again-{turn}")
+        controls()
+        press("Close player|Close", playing=False)
+        time.sleep(2)
+        snap(f"closed-{turn}")
+        told(f"{turn}: after closing {pid()}")
+    # Android's own list of why the app ended: force stops are this walk's.
+    told(adb("shell", "dumpsys", "activity", "exit-info", APP).decode(errors="ignore"))
+    told(adb("logcat", "-b", "crash", "-d").decode(errors="ignore")[-20000:])
+
+
+def adb_clock():
+    """'Ends at' on a 12 and a 24 hour clock."""
+    turn_to(0)
+    for hours in ("12", "24"):
+        adb("shell", "settings", "put", "system", "time_12_24", hours)
+        adb_play()
+        controls()
+        snap(f"clock-{hours}")
+
+
+def adb_tracks():
+    """The player's own menus, upright and sideways."""
+    turn_to(0)
+    adb_play("Night of the Living Dead")
+    controls()
+    snap("controls")
+    for wanted in (".*[Ss]ubtitles.*|.*[Aa]udio.*", ".*[Mm]ore.*|.*[Ss]ettings.*|.*[Oo]ptions.*", ".*[Ss]peed.*"):
+        press(wanted, playing=False)
+        snap("menu")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+        press("Show controls", playing=False)
+    turn_to(1)
+    snap("sideways")
+    turn_to(0)
+
+
+def adb_kotlin():
+    """The other player, chosen in Settings."""
+    turn_to(0)
+    visit_link("settings/advanced/player/page")
+    snap("setting")
+    press("Classic.*|MPV.*|.*video player.*|Video player.*", playing=False)
+    snap("choices")
+    press("Native.*", playing=False)
+    snap("chosen")
+    adb("shell", "settings", "put", "system", "time_12_24", "24")
+    adb_play("Night of the Living Dead")
+    snap("playing")
+    for name, (x, y) in {"controls": ("540", "1500"), }.items():
+        adb("shell", "input", "tap", x, y)
+        time.sleep(0.7)
+        snap(name)
+    for wanted in ("Subtitles", "Audio", "Playback speed|Speed", "More.*"):
+        adb("shell", "input", "tap", "540", "1500")
+        press(wanted, playing=False)
+        snap("menu")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(5)
+    turn_to(1)
+    adb("shell", "input", "tap", "1200", "300")
+    time.sleep(0.7)
+    snap("sideways")
+    turn_to(0)
+
+
+def adb_alerts():
+    """Android's own question box, on a phone in light and in dark mode."""
+    for night in ("no", "yes"):
+        adb("shell", "cmd", "uimode", "night", night)
+        time.sleep(3)
+        visit_link("download-settings")
+        snap(f"page-night-{night}")
+        press("Remove all downloads.*", playing=False)
+        snap(f"question-night-{night}")
+        press("Cancel|CANCEL", playing=False)
+
+
+def adb_icon():
+    """The start picture, the app's icon, and the icon on a notification."""
+    turn_to(0)
+    for night in ("no", "yes"):
+        adb("shell", "cmd", "uimode", "night", night)
+        adb("shell", "am", "force-stop", APP)
+        time.sleep(4)
+        adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+        for _ in range(4):
+            snap(f"start-night-{night}")
+            time.sleep(0.4)
+        time.sleep(8)
+        snap(f"started-night-{night}")
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(3)
+    adb("shell", "input", "swipe", "540", "1900", "540", "500", "250")
+    time.sleep(4)
+    snap("drawer")
+    adb("shell", "input", "keyevent", "3")
+    visit_link(f"music/album/{state['music']['albums']['Slack Water']}")
+    press("Download all songs", playing=False)
+    press("Play", playing=False)
+    time.sleep(4)
+    adb("shell", "input", "keyevent", "3")
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(5)
+    snap("notifications")
+    adb("shell", "cmd", "statusbar", "collapse")
+
+
+
 def main():
     global area_name, shot_number
     flows = out / "flows"
@@ -616,6 +830,14 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "extra-extra-extra-large"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.3"]
             subprocess.run(command, check=False)
+        by_hand = None if ios else globals().get(f"adb_{area}")
+        if by_hand:
+            print(f"::group::{area}", flush=True)
+            by_hand()
+            if os.environ.get("WALK_KEEP"):
+                subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+            print("::endgroup::", flush=True)
+            continue
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)

@@ -19,23 +19,28 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-26.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: a
-            areas: signin tabs titles favorites turn player
+            areas: signin tabs titles favorites tracks
             low: ""
             user: alex # administrator
             gpu: swangle
           - part: b
-            areas: signin requests downloads prefs account
+            areas: signin requests downloads prefs alerts account icon
             low: ""
             user: alex # administrator
             gpu: swangle
           - part: c
             areas: signin keep sound
+            low: ""
+            user: alex # administrator
+            gpu: swangle
+          - part: d
+            areas: signin back clock kotlin
             low: ""
             user: alex # administrator
             gpu: swangle
@@ -58,7 +63,11 @@ jobs:
         run: |
           git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
           echo "ADAFIN_PLUGIN_REPO=$RUNNER_TEMP/plugin" >> "$GITHUB_ENV"
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-android&per_page=1" --jq '.artifacts[0].workflow_run.id')
+          for _ in $(seq 120); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$(cat e2e/walk/app-run)/artifacts?name=app-android&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+            [ -n "$run" ] && break
+            sleep 30
+          done
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-android -D app
           curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
           mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
@@ -110,12 +119,12 @@ jobs:
           "$adb" shell settings put secure show_ime_with_hard_keyboard 0
           "$adb" shell cmd uimode night yes
           "$adb" install -r app/aligned.apk
-          "$adb" logcat -c
+          "$adb" logcat -G 16M; "$adb" logcat -c
           export WALK_KEEP="$(cat e2e/walk/label)/android-${{ matrix.part }}"
           python3 e2e/walk/walk.py android walk-out ${{ matrix.areas }}
           [ -z "${{ matrix.low }}" ] || python3 e2e/walk/low.py walk-out ${{ matrix.low }}
           [ "${{ matrix.part }}" != c ] || python3 e2e/walk/starts.py android walk-out 15 || true
-          "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
+          "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W ActivityManager:I libc:F DEBUG:F lowmemorykiller:I | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
         if: always()
