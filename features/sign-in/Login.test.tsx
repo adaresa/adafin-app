@@ -476,6 +476,27 @@ describe("Login with a password", () => {
     ]);
   });
 
+  // The server answered, so "Connection failed" sent people looking at their network.
+  test("titles a refused password as a sign-in that failed", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockJellyfin.login.mockRejectedValueOnce(
+      new Error("login.invalid_username_or_password"),
+    );
+    await render(<Login />);
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("login.username_placeholder"),
+      "alice",
+    );
+    await act(async () => {
+      await fireEvent.press(screen.getByText("login.login_button"));
+    });
+
+    expect(alert).toHaveBeenCalledWith(
+      "login.sign_in_failed",
+      "login.invalid_username_or_password",
+    );
+  });
+
   test("does not sign in with a username made of spaces", async () => {
     await render(<Login />);
 

@@ -25,6 +25,7 @@
     "failed_to_initiate_quick_connect": "Failed to initiate Quick Connect",
     "got_it": "Got it",
     "connection_failed": "Connection failed",
+    "sign_in_failed": "Couldn't sign in",
     "could_not_connect_to_server": "Could not connect to the server. Please check the URL and your network connection.",
     "an_unexpected_error_occurred": "An unexpected error occurred",
     "change_server": "Change server",
