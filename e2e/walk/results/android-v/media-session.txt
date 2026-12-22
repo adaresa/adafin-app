@@ -1,0 +1,10 @@
+== film paused
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PAUSED(2), position=2403940, buffered position=0, speed=0.0, updated=650259, actions=862, custom actions=[], active item id=-1, error=null}
+metadata: size=6, description=Night of the Living Dead, null, null
+== next episode
+package=com.android.server.telecom
+package=com.kvaus.adafin
+state=PlaybackState {state=PAUSED(2), position=533068, buffered position=0, speed=0.0, updated=801120, actions=862, custom actions=[], active item id=-1, error=null}
+metadata: size=6, description=The Clampetts Are Overdrawn, The Beverly Hillbillies, Season 2
