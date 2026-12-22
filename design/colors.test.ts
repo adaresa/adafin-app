@@ -101,6 +101,12 @@ describe("contrast", () => {
     },
   );
 
+  test("the accent fill stands out on the page and its cards", () => {
+    for (const ground of ["bg", "surface", "surface2"] as const) {
+      expect(contrast(tide.accent, tide[ground])).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test("onAccent on the accent fill passes 4.5:1", () => {
     expect(contrast(tide.onAccent, tide.accent)).toBeGreaterThanOrEqual(4.5);
   });
