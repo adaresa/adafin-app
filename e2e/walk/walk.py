@@ -432,15 +432,17 @@ def area_lone():
 def area_join():
     """Joining the group that sam has started from outside the phone, with three films in its queue."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *shot("groups"), *tap("Join Film night"), *pause(8), *shot("joined"),
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(12 if ios else 6), *together, *shot("groups"), *tap("Join Film night"), *pause(8), *shot("joined"),
             *tap("Play for everyone"), *pause(15), *shot_now("playing"), *pause(15), *shot_now("playing-later")]
 
 
 def area_pausedvideo():
     """A paused video of a group through the background."""
     together = [*tap("More options|More"), *pause(1), *tap("Watch together"), *pause(3)]
-    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(6), *together, *tap("New group.*"), *pause(6), *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8),
-            *([*point(50, 50), *tap("(?i)pause.*", index=0)] if ios else ["- pressKey: Remote Media Play Pause"]), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later"), *pause(15), *shot_now("settled")]
+    # A tap in the middle shows the controls, or pauses when they are there already.
+    until_paused = ["- repeat:\n    times: 5\n    while:\n      notVisible: \"(?i)play\"\n    commands:\n      - tapOn:\n          point: \"50%,50%\""]
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(12 if ios else 6), *together, *tap("New group.*"), *pause(6), *tap("Play for everyone"), *pause(12), *tap("Got it"), *pause(8),
+            *(until_paused if ios else ["- pressKey: Remote Media Play Pause"]), *pause(2), *shot_now("paused"), "- pressKey: Home", *pause(20), *shot("away"), "- launchApp:\n    stopApp: false", *pause(8), *shot_now("back"), *pause(6), *shot_now("later"), *pause(15), *shot_now("settled")]
 
 
 def area_headings():
@@ -488,6 +490,20 @@ def area_about():
     return [*start(), *link("settings/about/page"), *pause(3), *shot("top"), *lift, *shot("lower"), *lift, *shot("end"),
             *start(), *link("settings/about/page"), *pause(3), *tap("Open-source licences"), *pause(3), *shot("licences"),
             *tap("(?s).*Streamyfin.*", index=0), *pause(3), *shot("streamyfin"), *lift, *shot("streamyfin-lower")]
+
+
+def area_creditslarge():
+    """Larger system text: Home's top, Read's rows, and the ratings and credits of a film and a show."""
+    lift = ['- swipe:\n    start: "50%,70%"\n    end: "50%,40%"\n    duration: 1000']
+    steps = [*start(), *HOME, *pause(3), *shot_now("home"), *start(), *READ, *pause(3), *shot_now("read"), *lift, *shot("read-rows")]
+    for name, path in (("film", f"items/page?id={movie('Night of the Living Dead')}"), ("show", f"series/{show('The Beverly Hillbillies')}")):
+        steps += [*start(), *link(path), *pause(3), *shot(name), *lift, *shot(f"{name}-credits"), *lift, *shot(f"{name}-lower")]
+    return steps
+
+
+def area_creditslargest():
+    """The same at the largest text size of the system."""
+    return area_creditslarge()
 
 
 def groups_log(area, stop):
