@@ -1,0 +1,10 @@
+--------- beginning of main
+12-22 05:21:53.233  8313  8403 I ReactNativeJS: Running "main"
+12-22 05:21:53.851  8313  8403 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 05:21:57.046  8313  8403 I ReactNativeJS: Notification permissions granted.
+12-22 05:23:50.351  8313  8403 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 05:24:51.451  8772  8803 I ReactNativeJS: Running "main"
+12-22 05:24:52.815  8772  8803 I ReactNativeJS: Background fetch sessions task already registered
+12-22 05:25:31.357  8772  8803 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 05:26:51.920  8772  8803 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 05:27:33.383  8772  8803 I ReactNativeJS: Successfully unregistered background fetch sessions task
