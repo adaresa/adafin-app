@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -21,6 +21,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { watchlistTypeLabel } from "@/components/watchlists/watchlistOptions";
 import useRouter from "@/hooks/useAppRouter";
@@ -291,7 +292,7 @@ export const WatchlistSheet = forwardRef<WatchlistSheetRef, object>(
     );
 
     return (
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
         maxDynamicContentSize={600}
@@ -312,7 +313,7 @@ export const WatchlistSheet = forwardRef<WatchlistSheetRef, object>(
             <WatchlistSheetContent item={currentItem} onClose={handleClose} />
           )}
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </SheetModal>
     );
   },
 );

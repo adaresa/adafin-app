@@ -1,13 +1,14 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type { ReactNode, RefObject } from "react";
 import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 
 const isAndroid = Platform.OS === "android";
 
@@ -37,7 +38,7 @@ export const KeyboardSheet: React.FC<{
   );
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={sheetRef}
       onDismiss={onDismiss}
       snapPoints={snapPoints}
@@ -60,6 +61,6 @@ export const KeyboardSheet: React.FC<{
       >
         {children}
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };

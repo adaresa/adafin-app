@@ -1,7 +1,7 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type {
@@ -18,6 +18,7 @@ import { Alert, Platform, Switch, View, type ViewProps } from "react-native";
 import { toast } from "sonner-native";
 import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Colors } from "@/constants/Colors";
 import { type HeldStatus, useHeldVideo } from "@/features/downloads/heldVideo";
 import {
@@ -518,7 +519,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
           {renderButtonContent()}
         </RoundButton>
       )}
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
         handleIndicatorStyle={{
@@ -644,7 +645,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
             </Button>
           </View>
         </BottomSheetView>
-      </BottomSheetModal>
+      </SheetModal>
     </View>
   );
 };

@@ -1,7 +1,7 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -19,6 +19,7 @@ import {
 import type { CardData } from "@/components/cards/CardData";
 import { CardRow } from "@/components/cards/CardRow";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import ActiveDownloads from "@/features/downloads/ActiveDownloads";
 import { DownloadSize } from "@/features/downloads/DownloadSize";
@@ -348,7 +349,7 @@ export default function DownloadsPage() {
           )}
         </View>
       </ScrollView>
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         enableDynamicSizing
         handleIndicatorStyle={{
@@ -407,7 +408,7 @@ export default function DownloadsPage() {
             </Button>
           </View>
         </BottomSheetView>
-      </BottomSheetModal>
+      </SheetModal>
     </OfflineModeProvider>
   );
 }

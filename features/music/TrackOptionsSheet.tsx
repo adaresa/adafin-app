@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
+import { type BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import React, {
@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/features/music/ArtworkImage";
 import {
@@ -208,7 +209,7 @@ export const TrackOptionsSheet: React.FC<Props> = ({
   if (!track) return null;
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       enableDynamicSizing
@@ -428,7 +429,7 @@ export const TrackOptionsSheet: React.FC<Props> = ({
           </View>
         )}
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };
 

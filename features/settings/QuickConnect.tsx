@@ -2,7 +2,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
+  type BottomSheetModal,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
@@ -24,6 +24,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
+import { SheetModal } from "@/components/common/SheetModal";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -286,7 +287,7 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
         />
       </ListGroup>
 
-      <BottomSheetModal
+      <SheetModal
         ref={bottomSheetModalRef}
         snapPoints={snapPoints}
         handleIndicatorStyle={{
@@ -377,7 +378,7 @@ export const QuickConnect: React.FC<Props> = ({ ...props }) => {
             </View>
           </DismissKeyboardArea>
         </BottomSheetView>
-      </BottomSheetModal>
+      </SheetModal>
     </View>
   );
 };

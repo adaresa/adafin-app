@@ -1,7 +1,6 @@
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
-  BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import type { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
@@ -16,6 +15,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { Button } from "@/components/Button";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { Colors, SheetColors } from "@/constants/Colors";
@@ -366,7 +366,7 @@ const RequestModal = forwardRef<
 
     // iOS groups the sheet by default, hiding its controls from accessibility.
     return (
-      <BottomSheetModal
+      <SheetModal
         ref={ref}
         accessible={Platform.OS === "ios" && !Platform.isTV ? false : undefined}
         enableDynamicSizing
@@ -587,7 +587,7 @@ const RequestModal = forwardRef<
             </Button>
           </View>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </SheetModal>
     );
   },
 );

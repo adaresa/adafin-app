@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
+import { type BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SheetModal } from "@/components/common/SheetModal";
 import { Text } from "@/components/common/Text";
 import {
   renderSheetBackdrop,
@@ -62,7 +63,7 @@ export const PlaylistOptionsSheet: React.FC<Props> = ({
   if (!playlist) return null;
 
   return (
-    <BottomSheetModal
+    <SheetModal
       ref={bottomSheetModalRef}
       onDismiss={handleDismissed}
       index={0}
@@ -96,6 +97,6 @@ export const PlaylistOptionsSheet: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
       </BottomSheetView>
-    </BottomSheetModal>
+    </SheetModal>
   );
 };
