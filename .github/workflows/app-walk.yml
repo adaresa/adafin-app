@@ -24,14 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin home watch search requests
-            user: sam # not an administrator, so requests stay pending
-            gpu: swangle
-          - part: b
-            areas: signin detail settings
+          - part: m
+            areas: signin musicqueue musiclock musicoffline
             user: alex # administrator
             gpu: swangle
+            app: 7c267f3050897705a6e366d80e85295277cd6bce # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
@@ -67,17 +64,21 @@ jobs:
             -gpu ${{ matrix.gpu }} -cores 3 > emulator.log 2>&1 &
       - name: Seed the server
         run: nohup python3 e2e/walk/seed.py > seed.log 2>&1 &
-      - name: Put this commit's JavaScript into the app
+      - name: Put the walked commit's JavaScript into the app
         env:
           NODE_ENV: production
           EXPO_TV: "0"
           EXPO_PUBLIC_WRITE_DEBUG: "1"
         run: |
+          git fetch -q --depth 1 origin ${{ matrix.app }}
+          git worktree add -q "$RUNNER_TEMP/code" ${{ matrix.app }}
+          cd "$RUNNER_TEMP/code"
           bun install --frozen-lockfile > /dev/null
           mkdir -p new/assets
           bunx expo export:embed --platform android --dev false --entry-file index.ts \
             --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode
-          (cd new && zip -0 ../app/app-release.apk assets/index.android.bundle)
+          (cd new && zip -0 "$GITHUB_WORKSPACE/app/app-release.apk" assets/index.android.bundle)
+          cd "$GITHUB_WORKSPACE"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/zipalign" -f -p 4 app/app-release.apk app/aligned.apk
           keytool -genkeypair -keystore walk.jks -storepass android -alias walk -keyalg RSA -dname CN=walk 2> /dev/null

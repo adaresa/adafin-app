@@ -52,6 +52,74 @@ STRIPS = [("The Long Tower", 124, "Fantasy", "0x3b2a63"), ("Second Life Swordmas
           ("Office Moon", 18, "Romance", "0x1f5f74"), ("Ashen Regressor", 9, "Action", "0x4a4a52")]
 
 
+# Invented artists and albums; the covers beside this file are drawn for them.
+NORTH_SEA = "Letters to the Harbour Master About the Weather Over the North Sea"
+ALBUMS = [  # artist, album, year, cover, genre, discs of songs
+    ("Halden Wave", "Northern Lights", 2023, "northern-lights", "Ambient", [["First Frost", "Aurora", "Snowblind", "The Long Dark", "Borealis", "Lantern", "Sleepwalking Through the Quiet Streets of a City I Used to Know", "Ember", "Cabin Fever", "Thaw", "Daybreak"]]),
+    ("Halden Wave", "Slow Signal", 2020, "slow-signal", "Ambient", [["Carrier", "Static", "Relay", "Drift", "Beacon", "Hush"], ["Carrier (Live)", "Relay (Live)", "Beacon (Live)", "Encore"]]),
+    ("Mira Solen", "Paper Boats", 2021, "paper-boats", "Pop", [["Paper Boats", "Tangerine", "Salt", "Come Home", "Riverbed", "Little Storms", "Postcards", "Undertow"]]),
+    ("Mira Solen", "Glass Garden", 2024, "glass-garden", "Pop", [["Greenhouse", "Honeybee", "Glass Garden", "Soft Rain", "Wildflower", "Overgrown", "Seeds"]]),
+    ("Tove & the Tides", "Night Bus", 2022, "night-bus", "Indie", [["Last Stop", "Neon", "Window Seat", "Night Bus", "Taxi Rank", "Streetlight", "Half Past Two", "Home by Morning"]]),
+    ("The Quiet Harbour Philharmonic Ensemble", NORTH_SEA, 2018, "north-sea", "Classical", [["I. Dogger", "II. Fisher", "III. German Bight", "IV. Humber"]]),
+    ("Various Artists", "Common Ground", 2019, "common-ground", "Indie", [["Common Ground", "Bridges", "Open Door", "Table for Ten"]]),
+    ("Nobody Special", "Demos", 2017, None, "Indie", [["Untitled 1", "Untitled 2", "Kitchen Take"]]),
+]
+ARTIST_PICTURES = {"Halden Wave": "halden-wave", "Mira Solen": "mira-solen", "Tove & the Tides": "tove"}
+GUESTS = ["Mira Solen & Halden Wave", "Tove & the Tides", "Nobody Special", "Halden Wave"]
+
+
+def songs():
+    tones = flows.STATE / "tones"
+    tones.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    for a, (artist, album, year, cover, genre, discs) in enumerate(ALBUMS):
+        folder = MEDIA / "music" / artist / album
+        folder.mkdir(parents=True, exist_ok=True)
+        if cover:
+            shutil.copyfile(ROOT / "covers" / f"{cover}.jpg", folder / "folder.jpg")
+        if artist in ARTIST_PICTURES:
+            shutil.copyfile(ROOT / "covers" / f"{ARTIST_PICTURES[artist]}.jpg", folder.parent / "folder.jpg")
+        for disc, titles in enumerate(discs, 1):
+            for number, title in enumerate(titles, 1):
+                singer = GUESTS[number - 1] if artist == "Various Artists" else artist
+                tags = {"title": title, "artist": singer, "album_artist": artist, "album": album, "date": year,
+                        "genre": genre, "track": f"{number}/{len(titles)}", "disc": f"{disc}/{len(discs)}"}
+                target = folder / f"{disc}-{number:02d}.flac"
+                if a == 0 and number > 9:
+                    target = target.with_suffix(".mp3")
+                jobs.append((target, 170 + (a * 37 + number * 23) % 140, 220 + number * 20, tags))
+
+    def write(job):
+        target, seconds, tone, tags = job
+        meta = [part for key, value in tags.items() for part in ("-metadata", f"{key}={value}")]
+        flows.ffmpeg("-f", "lavfi", "-i", f"sine=frequency={tone}:sample_rate=44100:duration={seconds}", "-af", "volume=0.05",
+                     "-sample_fmt", "s16" if target.suffix == ".flac" else "s16p", *meta, str(target))
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(write, jobs))
+    return len(jobs)
+
+
+def music(token, me):
+    """Plays, favourites and playlists, so the music pages have something to show."""
+    call = flows.jellyfin
+    listed = lambda kinds: call(f"/Items?userId={me}&Recursive=true&IncludeItemTypes={kinds}&Limit=500", token=token)["Items"]
+    tracks = {(item.get("Album"), item["Name"]): item["Id"] for item in listed("Audio")}
+    albums = {item["Name"]: item["Id"] for item in listed("MusicAlbum")}
+    artists = {item["Name"]: item["Id"] for item in call(f"/Artists/AlbumArtists?userId={me}", token=token)["Items"]}
+    flows.log(f"music: {len(tracks)} songs, albums {sorted(albums)}, artists {sorted(artists)}")
+    for index, (album, title, count) in enumerate((
+            ("Paper Boats", "Tangerine", 14), ("Night Bus", "Neon", 11), ("Northern Lights", "Aurora", 9), ("Glass Garden", "Honeybee", 7),
+            ("Slow Signal", "Beacon", 6), ("Night Bus", "Night Bus", 5), ("Northern Lights", "Sleepwalking Through the Quiet Streets of a City I Used to Know", 4))):
+        set_data(tracks[(album, title)], token, me, Played=True, PlayCount=count, LastPlayedDate=ago(hours=5 + index * 9), IsFavorite=index in (0, 2))
+    mixed = [key for album in ("Paper Boats", "Night Bus", "Glass Garden", "Northern Lights") for key in tracks if key[0] == album][::3]
+    lists = {}
+    for name, keys in (("Morning run", mixed), ("Rainy evenings", [key for key in tracks if key[0] == "Slow Signal"][:5]), ("Someday", [])):
+        lists[name] = call("/Playlists", "POST", {"Name": name, "Ids": [tracks[key] for key in keys], "UserId": me, "MediaType": "Audio"}, token)["Id"]
+    library = next(folder["ItemId"] for folder in call("/Library/VirtualFolders", token=token) if folder["Name"] == "Music")
+    return {"library": library, "albums": albums, "artists": artists, "playlists": lists}
+
+
 def clip(target, minutes, languages):
     """A long, small clip: one generated minute, repeated without encoding it again."""
     if target.exists():
@@ -196,10 +264,10 @@ def seed():
     token, me = login["AccessToken"], login["User"]["Id"]
     call("/Users/New", "POST", {"Name": SECOND_USER, "Password": PASSWORD}, token)
     for name, kind, folder in (("Movies", "movies", f"{MEDIA_AT}/movies"), ("Shows", "tvshows", f"{MEDIA_AT}/shows"),
-                               ("Manhwa", "books", MANGAS_AT)):
+                               ("Manhwa", "books", MANGAS_AT), ("Music", "music", f"{MEDIA_AT}/music")):
         query = urllib.parse.urlencode({"name": name, "collectionType": kind, "refreshLibrary": "false"})
         call("/Library/VirtualFolders?" + query, "POST", {"LibraryOptions": {
-            "PathInfos": [{"Path": folder}], "EnableRealtimeMonitor": False, "EnableInternetProviders": kind != "books",
+            "PathInfos": [{"Path": folder}], "EnableRealtimeMonitor": False, "EnableInternetProviders": kind not in ("books", "music"),
             "EnableChapterImageExtraction": False, "ExtractChapterImagesDuringLibraryScan": False,
             "EnableTrickplayImageExtraction": False}}, token)
     call("/Library/Refresh", "POST", token=token)
@@ -274,7 +342,8 @@ def seed():
         if page:
             set_data(chapters[read], token, me, PlaybackPositionTicks=page * 10_000, LastPlayedDate=ago(**when))
 
-    state = {"server": f"http://{HOST}:{flows.FRONT_PORT}", "user": USER, "password": PASSWORD, "secondUser": SECOND_USER,
+    listening = music(token, me)
+    state = {"music": listening, "server": f"http://{HOST}:{flows.FRONT_PORT}", "user": USER, "password": PASSWORD, "secondUser": SECOND_USER,
              "movies": {name: item["Id"] for name, item in by_name.items() if item["Type"] == "Movie"},
              "shows": {name: item["Id"] for name, item in by_name.items() if item["Type"] == "Series"},
              "manhwa": manhwa, "token": token, "userId": me}
@@ -300,6 +369,7 @@ def main():
     shutil.rmtree(MEDIA, ignore_errors=True)
     shutil.rmtree(flows.STATE / "manhwa", ignore_errors=True)
     videos()
+    songs()
     comics()
     if DOCKER:
         flows.compose("down", "--volumes", "--remove-orphans")

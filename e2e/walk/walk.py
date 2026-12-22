@@ -7,11 +7,14 @@ and its titles come from seed.py.
 usage: walk.py android|ios <output folder> [area ...]
 """
 
+import html
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 APP = "com.kvaus.adafin"
@@ -226,6 +229,244 @@ def area_requests():
             *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
 
 
+def tunes(kind, name):
+    group = state["music"][kind]
+    return group.get(name) or next(value for key, value in group.items() if key.startswith(name))
+
+
+def open_music(path, seconds=3):
+    return [*start(), *link(f"music/{path}"), *pause(seconds)]
+
+
+def player_bar():
+    """The bar over the tabs, by the song that plays."""
+    return tap("(?s).*Halden Wave", index=0)
+
+
+def area_music():
+    library = state["music"]["library"]
+    lights, signal = tunes("albums", "Northern Lights"), tunes("albums", "Slow Signal")
+    return [*start(), *WATCH, *pause(2), *down(4), *shot("watch-end"), *tap("(?s)Music.*"), *pause(4), *shot("for-you"), *down(), *shot("for-you-lower"), *down(2), *shot("for-you-end"), *up(5),
+            *tap("Albums"), *pause(3), *shot("albums"), *down(), *shot("albums-lower"), *up(2),
+            *tap("Artists"), *pause(3), *shot("artists"), *down(), *shot("artists-lower"),
+            *tap("Playlists"), *pause(3), *shot("playlists"), *tap("(?s)(Sort by.*|Newest first|A to Z)", index=0), *pause(1), *shot("playlists-sort"), *dismiss(),
+            *tap("New playlist"), *pause(2), *shot("playlist-new"), *type_("Sunday morning"), *pause(1), *shot("playlist-new-named"), *tap("(?i)create.*", index=0), *pause(4), *shot("playlist-created"),
+            *open_music(f"album/{lights}"), *shot("album"), *down(), *shot("album-lower"), *down(2), *shot("album-end"),
+            *up(4), *hold("(?s)Aurora.*", index=0), *pause(2), *shot("song-options"), *down(), *shot("song-options-lower"), *tap("Add to playlist"), *pause(2), *shot("playlist-picker"),
+            *open_music(f"album/{signal}"), *down(), *shot("album-discs"),
+            *open_music(f"album/{tunes('albums', 'Letters')}"), *shot("album-long"),
+            *open_music(f"album/{tunes('albums', 'Demos')}"), *shot("album-no-cover"),
+            *open_music(f"album/{tunes('albums', 'Common Ground')}"), *shot("album-various"),
+            *open_music(f"artist/{tunes('artists', 'Halden')}"), *shot("artist"), *down(), *shot("artist-lower"), *down(2), *shot("artist-end"),
+            *open_music(f"artist/{tunes('artists', 'Nobody')}"), *shot("artist-no-picture"),
+            *open_music(f"playlist/{tunes('playlists', 'Morning run')}"), *shot("playlist"), *down(), *shot("playlist-lower"), *up(2),
+            *tap("Playlist options"), *pause(2), *shot("playlist-options"),
+            *open_music(f"playlist/{tunes('playlists', 'Someday')}"), *shot("playlist-empty")]
+
+
+def area_musicplay():
+    lights = tunes("albums", "Northern Lights")
+    return [*open_music(f"album/{lights}"), *tap("(?s)Snowblind.*", index=0), *pause(6), *shot_now("row-playing"), *tap("Play", index=0), *pause(5), *shot_now("album-playing"),
+            *HOME, *pause(3), *shot_now("mini-home"), *DOWNLOADS, *pause(2), *shot_now("mini-downloads"), *HOME, *pause(1),
+            *player_bar(), *pause(3), *shot_now("now-playing"),
+            *tap("Pause"), *pause(2), *shot_now("paused"), *tap("Play"), *tap("Shuffle"), *tap("Repeat is off"), *pause(1), *shot_now("modes"),
+            *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue"), *tap("(?s)Queue, .*"), *pause(1),
+            *tap("(?s)Options for .*"), *pause(2), *shot_now("options"), *down(), *pause(1), *shot_now("options-lower"),
+            *tap("Go to artist"), *pause(4), *shot_now("artist-from-player")]
+
+
+def area_musiclarge():
+    lights = tunes("albums", "Northern Lights")
+    return [*open_music(f"{state['music']['library']}/suggestions"), *shot("for-you"), *tap("Playlists"), *pause(2), *shot("playlists"),
+            *open_music(f"album/{lights}"), *shot("album"), *down(), *shot("album-lower"),
+            *hold("(?s)(Aurora|Snowblind|Lantern).*", index=0), *pause(2), *shot("options"),
+            *open_music(f"artist/{tunes('artists', 'Halden')}"), *shot("artist"),
+            *([*open_music(f"album/{lights}"), *tap("Play", index=0), *pause(5), *shot_now("mini"),
+               *player_bar(), *pause(3), *shot_now("now-playing"), *tap("(?s)Queue, .*"), *pause(2), *shot_now("queue")] if ios else [])]
+
+
+# While a song plays its bars never stand still, and Maestro waits minutes for them to at every step. So on
+# Android the player is walked with adb: the song is paused to read what is on the screen, and plays on for the tap.
+def adb(*args, **more):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=60, check=False, **more).stdout
+
+
+def snap(name):
+    global shot_number
+    shot_number += 1
+    (out / f"{area_name}-{shot_number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def find(pattern, playing=True):
+    """Where everything stands that the screen reader would call `pattern`."""
+    if playing:
+        adb("shell", "input", "keyevent", "127")
+        time.sleep(1.5)
+    found = []
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        nodes = re.findall(r"<node [^>]*>", adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore"))
+        for node in nodes:
+            told = html.unescape(" ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node))).strip()
+            if re.fullmatch(pattern, told, re.S):
+                found.append([int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()])
+        if found:
+            break
+        time.sleep(1)
+    if playing:
+        adb("shell", "input", "keyevent", "126")
+        time.sleep(1)
+    return found
+
+
+def press(pattern, playing=True, long=False, index=0):
+    found = find(pattern, playing)
+    print(f"press {pattern}: {found[index:index + 1]}", flush=True)
+    if len(found) > index:
+        x1, y1, x2, y2 = found[index]
+        x, y = str((x1 + x2) // 2), str((y1 + y2) // 2)
+        adb("shell", "input", *(["swipe", x, y, x, y, "700"] if long else ["tap", x, y]))
+    time.sleep(2.5)
+
+
+def visit(path):
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://music/{path}", APP)
+    time.sleep(6)
+
+
+def adb_musicplay():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Snowblind.*", playing=False)
+    time.sleep(3)
+    snap("row-playing")
+    press("Home.*")
+    snap("mini-home")
+    press("Downloads.*")
+    snap("mini-downloads")
+    press("Home.*")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(1)
+    snap("paused")
+    adb("shell", "input", "keyevent", "126")
+    press("Shuffle")
+    press("Repeat is off")
+    snap("modes")
+    press("Queue, .*")
+    snap("queue")
+    press("Queue, .*")
+    press("Options for .*")
+    snap("options")
+    adb("shell", "input", "swipe", "540", "1800", "540", "900", "400")
+    time.sleep(2)
+    snap("options-lower")
+    press("Go to artist")
+    time.sleep(3)
+    snap("artist-from-player")
+
+
+def heard(when):
+    """What Android's own media session says is playing."""
+    said = adb("shell", "dumpsys", "media_session").decode(errors="ignore")
+    lines = [line.strip() for line in said.splitlines() if re.search(r"package=|state=PlaybackState|description=", line)]
+    with (out / "media-session.txt").open("a") as log:
+        log.write(f"== {when}\n" + "\n".join(lines) + "\n")
+
+
+def drag_row(title, rows):
+    """Drag a song in the queue by its handle, which stands right of its remove button."""
+    found = find(f"Remove {title} from the queue")
+    print(f"drag {title}: {found[:1]}", flush=True)
+    if found:
+        x1, y1, x2, y2 = found[0]
+        x, y, row = str(x2 + 70), (y1 + y2) // 2, 158
+        adb("shell", "input", "swipe", x, str(y), x, str(y + rows * row), "1800")
+    time.sleep(2.5)
+
+
+def adb_musicqueue():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Snowblind.*", playing=False)
+    press("[^,]*, Halden Wave")
+    press("Queue, .*")
+    snap("queue")
+    drag_row("Lantern", 2)
+    snap("moved-down")
+    drag_row("Ember", -3)
+    snap("moved-up")
+    press("Remove Borealis from the queue")
+    snap("removed")
+    heard("before the next song")
+    press("Next song")
+    time.sleep(2)
+    snap("next-song")
+    heard("after the next song")
+
+
+def adb_musiclock():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Aurora.*", playing=False)
+    time.sleep(4)
+    heard("playing in the app")
+    adb("shell", "input", "keyevent", "3")
+    time.sleep(3)
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(3)
+    snap("notification")
+    press("Next.*", playing=False)
+    snap("notification-next")
+    heard("after Next in the notification")
+    adb("shell", "cmd", "statusbar", "collapse")
+    adb("shell", "input", "keyevent", "223")
+    time.sleep(25)
+    heard("25 s after the screen went off")
+    adb("shell", "input", "keyevent", "224")
+    time.sleep(3)
+    snap("lock-screen")
+    press("Pause.*", playing=False)
+    snap("lock-screen-paused")
+    heard("after Pause on the lock screen")
+    adb("shell", "input", "keyevent", "82")
+
+
+def adb_musicoffline():
+    boats = tunes("albums", "Paper Boats")
+    visit(f"album/{boats}")
+    press("Download all songs", playing=False)
+    snap("downloading")
+    time.sleep(30)
+    snap("downloaded")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    time.sleep(4)
+    visit(f"album/{boats}")
+    snap("album-offline")
+    press("Tangerine.*", playing=False)
+    time.sleep(4)
+    snap("playing-offline")
+    heard("a downloaded song without a network")
+    time.sleep(8)
+    heard("8 s later")
+    press("Downloads.*")
+    snap("downloads-offline")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    time.sleep(8)
+
+
+def adb_musicplaylarge():
+    visit(f"album/{tunes('albums', 'Northern Lights')}")
+    press("Play", playing=False)
+    time.sleep(3)
+    snap("mini")
+    press("[^,]*, Halden Wave")
+    snap("now-playing")
+    press("Queue, .*")
+    snap("queue")
+
+
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
             "segment-skip", "about"]
@@ -253,10 +494,18 @@ def main():
     for area in only or AREAS:
         area_name, shot_number = area, 0
         failed = False
-        if area == "large":
+        if "large" in area:
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
+        by_hand = None if ios else globals().get(f"adb_{area}")
+        if by_hand:
+            print(f"::group::{area}", flush=True)
+            by_hand()
+            if os.environ.get("WALK_KEEP"):
+                subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+            print("::endgroup::", flush=True)
+            continue
         flow = flows / f"{area}.yml"
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
