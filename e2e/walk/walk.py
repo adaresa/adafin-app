@@ -422,7 +422,8 @@ def area_pausedvideo():
 
 def area_headings():
     """The headings of the card rows on a film and an episode, and the Upcoming page."""
-    return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *down(), *shot("film"),
+    return [*start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *shot("show-top"),
+            *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot("film-top"), *down(), *shot("film"),
             *start(), *link(f"items/page?id={state['episode']}"), *pause(3), *down(), *shot("episode"), *down(2), *shot("episode-end"),
             *start(), *link("upcoming"), *pause(3), *shot("upcoming")]
 
@@ -431,11 +432,13 @@ def area_headingslarge():
     """Larger system text: Read's big titles, and a long description that is scrolled clear of the tab bar first."""
     turn = ['- swipe:\n    start: "85%,28%"\n    end: "15%,28%"\n    duration: 300']
     lift = ['- swipe:\n    start: "50%,70%"\n    end: "50%,40%"\n    duration: 1000']
-    steps = [*start(), *READ, *pause(3)]
-    for number in range(1, 4):
-        steps += [*shot_now(f"read-{number}"), *turn, *pause(1)]
+    steps = []
+    for tab, page, slides in ((READ, "read", 3), (HOME, "home", 4)):
+        steps += [*start(), *tab, *pause(3)]
+        for number in range(1, slides + 1):
+            steps += [*shot_now(f"{page}-{number}"), *turn, *pause(1)]
     for name, path, words in (("film", f"items/page?id={movie('Night of the Living Dead')}", "A ragtag group"), ("show", f"series/{show('The Beverly Hillbillies')}", "Jed Clampett")):
-        steps += [*start(), *link(path), *pause(3), *lift, *shot(name), *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-open")]
+        steps += [*start(), *link(path), *pause(3), *shot(f"{name}-top"), *lift, *shot(name), *tap(f"(?s){words}.*", index=0), *pause(1), *shot(f"{name}-open")]
     return steps
 
 
