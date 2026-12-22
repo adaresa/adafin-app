@@ -1,0 +1,33 @@
+--------- beginning of main
+12-22 13:09:40.336  7229  7266 I ReactNativeJS: Running "main"
+12-22 13:09:42.404  7229  7266 I ReactNativeJS: Background fetch sessions task already registered
+12-22 13:10:22.870  7554  7586 I ReactNativeJS: Running "main"
+12-22 13:10:24.961  7554  7586 I ReactNativeJS: Background fetch sessions task already registered
+12-22 13:10:48.105  7554  7586 I ReactNativeJS: [AudioStorage] Initializing...
+12-22 13:10:48.154  7554  7586 I ReactNativeJS: [AudioStorage] Setting up event listeners...
+12-22 13:10:48.154  7554  7586 I ReactNativeJS: [AudioStorage] Event listeners set up successfully
+12-22 13:10:48.154  7554  7586 I ReactNativeJS: [AudioStorage] Initialization complete
+12-22 13:14:01.796  7554  7586 I ReactNativeJS: [AudioStorage] Starting download: 123c656c40af8a4628224415cde38b50 (permanent=false)
+12-22 13:14:01.817  7554  7586 I ReactNativeJS: [AudioStorage] Download started with taskId=1, tracking 1 downloads
+12-22 13:14:02.689  7554  7586 I ReactNativeJS: [AudioStorage] Complete event received: taskId=1, activeDownloads=[[1,{"itemId":"123c656c40af8a4628224415cde38b50","permanent":false}]]
+12-22 13:14:02.691  7554  7586 I ReactNativeJS: [AudioStorage] Downloaded 123c656c40af8a4628224415cde38b50 (1.4MB, permanent=false)
+12-22 13:14:02.691  7554  7586 I ReactNativeJS: [AudioCache] Track 123c656c40af8a4628224415cde38b50 cached successfully
+12-22 13:14:04.375  7554  7586 I ReactNativeJS: [AudioCache] Updating queue track 2 to use cached file
+12-22 13:17:08.393  7554  7586 I ReactNativeJS: [AudioStorage] Starting download: 4693d36cacfbeaf404fbb0b1bb3947da (permanent=false)
+12-22 13:17:08.471  7554  7586 I ReactNativeJS: [AudioStorage] Download started with taskId=2, tracking 1 downloads
+12-22 13:17:08.889  7554  7586 I ReactNativeJS: [AudioStorage] Complete event received: taskId=2, activeDownloads=[[2,{"itemId":"4693d36cacfbeaf404fbb0b1bb3947da","permanent":false}]]
+12-22 13:17:08.894  7554  7586 I ReactNativeJS: [AudioStorage] Downloaded 4693d36cacfbeaf404fbb0b1bb3947da (1.4MB, permanent=false)
+12-22 13:17:08.901  7554  7586 I ReactNativeJS: [AudioCache] Track 4693d36cacfbeaf404fbb0b1bb3947da cached successfully
+12-22 13:17:10.542  7554  7586 I ReactNativeJS: [AudioCache] Updating queue track 3 to use cached file
+12-22 13:20:15.805  7554  7586 I ReactNativeJS: [AudioStorage] Starting download: 082aafd4ce4cdd7e8a7f14f2d35b8080 (permanent=false)
+12-22 13:20:15.829  7554  7586 I ReactNativeJS: [AudioStorage] Download started with taskId=3, tracking 1 downloads
+12-22 13:20:16.181  7554  7586 I ReactNativeJS: [AudioStorage] Complete event received: taskId=3, activeDownloads=[[3,{"itemId":"082aafd4ce4cdd7e8a7f14f2d35b8080","permanent":false}]]
+12-22 13:20:16.185  7554  7586 I ReactNativeJS: [AudioStorage] Downloaded 082aafd4ce4cdd7e8a7f14f2d35b8080 (1.4MB, permanent=false)
+12-22 13:20:16.186  7554  7586 I ReactNativeJS: [AudioCache] Track 082aafd4ce4cdd7e8a7f14f2d35b8080 cached successfully
+12-22 13:20:17.465  7554  7586 I ReactNativeJS: [AudioCache] Updating queue track 4 to use cached file
+12-22 13:23:24.330  7554  7586 I ReactNativeJS: [AudioStorage] Starting download: a823774ff7754267131f48af70c5d9be (permanent=false)
+12-22 13:23:24.363  7554  7586 I ReactNativeJS: [AudioStorage] Download started with taskId=4, tracking 1 downloads
+12-22 13:23:24.645  7554  7586 I ReactNativeJS: [AudioStorage] Complete event received: taskId=4, activeDownloads=[[4,{"itemId":"a823774ff7754267131f48af70c5d9be","permanent":false}]]
+12-22 13:23:24.646  7554  7586 I ReactNativeJS: [AudioStorage] Downloaded a823774ff7754267131f48af70c5d9be (1.4MB, permanent=false)
+12-22 13:23:24.652  7554  7586 I ReactNativeJS: [AudioCache] Track a823774ff7754267131f48af70c5d9be cached successfully
+12-22 13:23:25.594  7554  7586 I ReactNativeJS: [AudioCache] Updating queue track 5 to use cached file
