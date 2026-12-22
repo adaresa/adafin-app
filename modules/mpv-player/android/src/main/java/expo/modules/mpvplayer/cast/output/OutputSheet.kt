@@ -68,6 +68,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import expo.modules.mpvplayer.cast.target.RemoteTargetConstants
 import expo.modules.mpvplayer.nativeplayer.ui.PlayerAccentColor
+import expo.modules.mpvplayer.nativeplayer.ui.PlayerAccentTextColor
 import kotlin.math.roundToInt
 
 // The output sheet's drawing: it follows the controller's state and hands every tap back to it.
@@ -227,9 +228,9 @@ private fun DeviceRow(row: OutputRow.Device, strings: OutputPickerStrings, contr
             when (status) {
                 DeviceStatus.Connecting -> {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
-                    TextButton(onClick = { controller.cancel() }) { Text(strings.get("cancel"), color = PlayerAccentColor) }
+                    TextButton(onClick = { controller.cancel() }) { Text(strings.get("cancel"), color = PlayerAccentTextColor) }
                 }
-                DeviceStatus.Connected -> Icon(Icons.Filled.Check, contentDescription = null, tint = PlayerAccentColor)
+                DeviceStatus.Connected -> Icon(Icons.Filled.Check, contentDescription = null, tint = PlayerAccentTextColor)
                 else -> Unit
             }
         },
@@ -262,7 +263,7 @@ private fun StatusRow(row: OutputRow.Status, strings: OutputPickerStrings, contr
             modifier = Modifier.weight(1f),
         )
         if (row.status == SheetStatus.PLAY_SERVICES_MISSING || row.status == SheetStatus.PLAY_SERVICES_UPDATE) {
-            TextButton(onClick = { controller.tap(row) }) { Text(strings.get("playServicesAction"), color = PlayerAccentColor) }
+            TextButton(onClick = { controller.tap(row) }) { Text(strings.get("playServicesAction"), color = PlayerAccentTextColor) }
         }
     }
 }
@@ -277,7 +278,7 @@ private fun ConnectedPanelContent(
         Icon(
             if (panel.videoOut) Icons.Filled.Tv else Icons.Filled.Speaker,
             contentDescription = null,
-            tint = PlayerAccentColor,
+            tint = PlayerAccentTextColor,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.width(14.dp))
@@ -289,7 +290,7 @@ private fun ConnectedPanelContent(
                 fontSize = 13.sp,
             )
         }
-        TextButton(onClick = { controller.change() }) { Text(strings.get("change"), color = PlayerAccentColor) }
+        TextButton(onClick = { controller.change() }) { Text(strings.get("change"), color = PlayerAccentTextColor) }
     }
     if (panel.showsVolume) VolumeRow(panel, strings, controller)
     if (panel.canStop) {
