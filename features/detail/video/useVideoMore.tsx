@@ -10,7 +10,7 @@ import {
   type OptionGroup,
   PlatformDropdown,
 } from "@/components/PlatformDropdown";
-import { PlayInRemoteSessionModal } from "@/components/PlayInRemoteSession";
+import { PlayInRemoteSessionSheet } from "@/components/PlayInRemoteSession";
 import {
   WatchlistSheet,
   type WatchlistSheetRef,
@@ -73,7 +73,6 @@ export function useVideoMore({
   const markSeason = useMarkAsPlayed(season?.episodes ?? []);
   const watchlistRef = useRef<WatchlistSheetRef>(null);
   const [open, setOpen] = useState(false);
-  const [remoteOpen, setRemoteOpen] = useState(false);
 
   const watchlists = streamystats && !settings.hideWatchlistsTab;
   const shuffleCount = allEpisodes ? playableQueueItems(allEpisodes).length : 0;
@@ -135,7 +134,9 @@ export function useVideoMore({
           afterMenu(() => watchlistRef.current?.open(item));
           return;
         case "remoteSession":
-          afterMenu(() => setRemoteOpen(true));
+          afterModalClosed(() =>
+            showModal(<PlayInRemoteSessionSheet item={item} />),
+          );
           return;
         case "fileDetails":
           if (source) {
@@ -232,13 +233,6 @@ export function useVideoMore({
   const overlays = (
     <>
       {watchlists && !isOffline ? <WatchlistSheet ref={watchlistRef} /> : null}
-      {entries.includes("remoteSession") ? (
-        <PlayInRemoteSessionModal
-          item={item}
-          visible={remoteOpen}
-          onClose={() => setRemoteOpen(false)}
-        />
-      ) : null}
     </>
   );
 

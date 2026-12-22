@@ -666,7 +666,7 @@
     "sessions": {
       "title": "Sessions",
       "no_active_sessions": "No active sessions",
-      "select_session": "Select session",
+      "no_other_devices": "No other devices are connected to this server right now.",
       "now_playing": "Now playing:",
       "repeat_off": "Repeat off",
       "repeat_all": "Repeat all",
