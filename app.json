@@ -60,7 +60,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#0C0B10"
+        "backgroundColor": "#2CC9D6"
       },
       "package": "com.kvaus.adafin",
       "permissions": [
@@ -190,7 +190,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification.png",
-          "color": "#9333EA"
+          "color": "#2CC9D6"
         }
       ],
       "expo-web-browser",
