@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
+import { lastTap } from "@/test-utils/gestureHandler";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 import { CONTROLS_CONSTANTS } from "./constants";
@@ -340,4 +341,15 @@ test("the next episode can be turned down, and stays down", async () => {
   expect(mockRouter.setParams).not.toHaveBeenCalled();
   expect(mockRouter.replace).not.toHaveBeenCalled();
   time.mockRestore();
+});
+
+test("a tap on the scrubber seeks there, without a movement of the finger", async () => {
+  await open({ item: film });
+  await act(async () => {
+    fireEvent(screen.getByLabelText("player.position"), "layout", {
+      nativeEvent: { layout: { width: 300, height: 44 } },
+    });
+  });
+  await act(async () => lastTap.end?.({ x: 100 }, true));
+  expect(on.seek).toHaveBeenCalledWith(30 * 60_000);
 });

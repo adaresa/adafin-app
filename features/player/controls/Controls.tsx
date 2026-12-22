@@ -635,6 +635,9 @@ export const Controls: FC<Props> = ({
       ? ("no-hide-descendants" as const)
       : ("auto" as const),
   };
+  // iOS hides what is behind a modal view by itself, TalkBack does not.
+  const behindPanel =
+    panel || stillWatchingVisible ? "no-hide-descendants" : "auto";
   // A bar stands with the controls for a level that no swipe sets.
   const brightnessBar =
     !settings.hideBrightnessSlider && !settings.enableLeftSideBrightnessSwipe;
@@ -658,18 +661,24 @@ export const Controls: FC<Props> = ({
       >
         <PlayerScrim topHeight={topHeight} bottomHeight={bottomHeight} />
       </Animated.View>
-      <GestureOverlay
-        showControls={showControls}
-        onToggleControls={toggleControls}
-        onSkipForward={handleSkipForward}
-        onSkipBackward={handleSkipBackward}
-        onHoldSpeedStart={handleHoldSpeedStart}
-        onHoldSpeedEnd={handleHoldSpeedEnd}
-        isPlaying={isPlaying}
-        videoTopOffset={controlsShown ? topHeight : videoTopOffset}
-        coveredTop={controlsShown ? topHeight : 0}
-        coveredBottom={controlsShown ? bottomHeight : 0}
-      />
+      <View
+        style={StyleSheet.absoluteFill}
+        pointerEvents='box-none'
+        importantForAccessibility={behindPanel}
+      >
+        <GestureOverlay
+          showControls={showControls}
+          onToggleControls={toggleControls}
+          onSkipForward={handleSkipForward}
+          onSkipBackward={handleSkipBackward}
+          onHoldSpeedStart={handleHoldSpeedStart}
+          onHoldSpeedEnd={handleHoldSpeedEnd}
+          isPlaying={isPlaying}
+          videoTopOffset={controlsShown ? topHeight : videoTopOffset}
+          coveredTop={controlsShown ? topHeight : 0}
+          coveredBottom={controlsShown ? bottomHeight : 0}
+        />
+      </View>
       {/* Outside the animated views, so it stays visible. */}
       {getTechnicalInfo && (
         <TechnicalInfoOverlay
@@ -773,6 +782,7 @@ export const Controls: FC<Props> = ({
         onNextEpisodeDecline={() => setDeclinedNextFor(item.Id ?? null)}
         controlsHeight={controlsShown ? bottomHeight : 0}
         onCoverChange={setSkipCover}
+        importantForAccessibility={behindPanel}
       />
       <SegmentSkippedNotice
         segment={skippedNotice}

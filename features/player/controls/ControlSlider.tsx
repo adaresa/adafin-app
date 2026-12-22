@@ -20,7 +20,7 @@ export const ControlSlider: FC<{
   accessibilityLabel: string;
 }> = ({ level, onChange, icon, accessibilityLabel }) => {
   const [percent, setPercent] = useState<number>();
-  const pan = useMemo(() => {
+  const gesture = useMemo(() => {
     const move = (y: number) => {
       "worklet";
       // From the bar's foot, whose top is the pill's padding below the touch.
@@ -28,14 +28,19 @@ export const ControlSlider: FC<{
       level.value = Math.min(1, Math.max(0, at));
       runOnJS(onChange)(level.value);
     };
-    return Gesture.Pan()
+    const pan = Gesture.Pan()
       .minDistance(0)
       .onStart((event) => move(event.y))
       .onUpdate((event) => move(event.y));
+    // A pan never starts for a finger that does not move.
+    const tap = Gesture.Tap().onEnd((event, success) => {
+      if (success) move(event.y);
+    });
+    return Gesture.Race(pan, tap);
   }, [level, onChange]);
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View
         accessible
         accessibilityRole='adjustable'

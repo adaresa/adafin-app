@@ -2,7 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ViewProps } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -38,6 +38,7 @@ interface Props {
   controlsHeight: number;
   /** How much of the screen's foot a button here takes, 0 without one. */
   onCoverChange: (height: number) => void;
+  importantForAccessibility: ViewProps["importantForAccessibility"];
 }
 
 /** Over the safe area while the controls are away. */
@@ -81,6 +82,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
   onNextEpisodeDecline,
   controlsHeight,
   onCoverChange,
+  importantForAccessibility,
 }) => {
   const insets = useControlsSafeAreaInsets();
   const { t } = useTranslation();
@@ -135,6 +137,7 @@ export const SkipSegmentOverlay: FC<Props> = ({
     <Animated.View
       style={[styles.container, { right }, animatedStyle]}
       pointerEvents={visible ? "box-none" : "none"}
+      importantForAccessibility={importantForAccessibility}
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
     >
       <SkipButton

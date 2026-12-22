@@ -83,7 +83,7 @@ export const Scrubber: FC<ScrubberProps> = ({
     [width],
   );
 
-  const pan = useMemo(() => {
+  const gesture = useMemo(() => {
     const move = (x: number) => {
       "worklet";
       scrub.value = positionAt(x, width.value, max.value);
@@ -98,33 +98,41 @@ export const Scrubber: FC<ScrubberProps> = ({
         ? to
         : withTiming(to, { duration: duration.fast });
     };
-    return (
-      Gesture.Pan()
-        // From the first touch: a tap on the track seeks there.
-        .minDistance(0)
-        .onStart((event) => {
-          active.value = true;
-          shownSecond.value = -1;
-          grow(1);
-          runOnJS(onStart)();
-          move(event.x);
-        })
-        .onUpdate((event) => {
-          move(event.x);
-        })
-        .onEnd(() => {
-          // Here, not in the handler on the JS thread: the knob would jump
-          // back to the old position for a frame.
-          progress.value = scrub.value;
-          runOnJS(onComplete)(scrub.value);
-        })
-        .onFinalize((_event, success) => {
-          if (!active.value) return;
-          active.value = false;
-          grow(0);
-          if (!success) runOnJS(onCancel)();
-        })
-    );
+    const pan = Gesture.Pan()
+      // From the first movement.
+      .minDistance(0)
+      .onStart((event) => {
+        active.value = true;
+        shownSecond.value = -1;
+        grow(1);
+        runOnJS(onStart)();
+        move(event.x);
+      })
+      .onUpdate((event) => {
+        move(event.x);
+      })
+      .onEnd(() => {
+        // Here, not in the handler on the JS thread: the knob would jump
+        // back to the old position for a frame.
+        progress.value = scrub.value;
+        runOnJS(onComplete)(scrub.value);
+      })
+      .onFinalize((_event, success) => {
+        if (!active.value) return;
+        active.value = false;
+        grow(0);
+        if (!success) runOnJS(onCancel)();
+      });
+    // A pan never starts for a finger that does not move.
+    const tap = Gesture.Tap()
+      .maxDuration(SCRUBBER.TAP_MS)
+      .onEnd((event, success) => {
+        if (!success) return;
+        const target = positionAt(event.x, width.value, max.value);
+        progress.value = target;
+        runOnJS(onStep)(target);
+      });
+    return Gesture.Race(pan, tap);
   }, [
     active,
     grown,
@@ -133,6 +141,7 @@ export const Scrubber: FC<ScrubberProps> = ({
     onChange,
     onComplete,
     onStart,
+    onStep,
     progress,
     reduceMotion,
     scrub,
@@ -183,7 +192,7 @@ export const Scrubber: FC<ScrubberProps> = ({
     onStep(Math.min(durationMs, Math.max(0, positionMs + by)));
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View
         style={styles.target}
         onLayout={onLayout}

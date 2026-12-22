@@ -59,6 +59,8 @@ export const SCRUBBER = {
   KNOB: 14,
   KNOB_ACTIVE: 20,
   PREVIEW_WIDTH: 184,
+  /** A finger that rests before it lifts is still a tap. */
+  TAP_MS: 5000,
   /** One step of a screen reader's swipe. */
   STEP_MS: 10_000,
 } as const;

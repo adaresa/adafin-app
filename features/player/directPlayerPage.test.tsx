@@ -488,6 +488,23 @@ describe("direct player stop report", () => {
     });
   });
 
+  // Position 0 would start the video over and overwrite its resume point.
+  test("an item that never loaded is tried again as the route had it", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const { playbackPosition } = mockParams;
+    mockParams.playbackPosition = "";
+    api.mock.onGet(/\/Items\/item-1/).reply(500);
+    mockErrorProps.onRetry = undefined;
+    await render(<DirectPlayerPage />, { wrapper: withQueryClient });
+    await waitFor(() => expect(mockErrorProps.onRetry).toBeDefined());
+    await act(async () => mockErrorProps.onRetry?.());
+    mockParams.playbackPosition = playbackPosition;
+
+    const [target] = mockRouter.replace.mock.calls[0];
+    expect(target.params.itemId).toBe("item-1");
+    expect(target.params.playbackPosition).toBe("");
+  });
+
   // The item page's full copy of the item: the stream request goes out
   // without asking the server for the item again.
   test("plays from the item the page already fetched", async () => {

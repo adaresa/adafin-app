@@ -639,7 +639,10 @@ export default function DirectPlayerPage() {
       params: {
         ...rest,
         itemId,
-        playbackPosition: getSessionPositionTicks().toString(),
+        // Without the item its resume point is unknown, and 0 would start over.
+        ...(item
+          ? { playbackPosition: getSessionPositionTicks().toString() }
+          : {}),
       },
     });
   };

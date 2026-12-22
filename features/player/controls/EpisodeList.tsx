@@ -76,7 +76,7 @@ export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
 
   const seasonIndex = seasonIndexState[item.ParentId ?? ""];
 
-  const { data: seasons } = useQuery({
+  const { data: seasons, isError: seasonsFailed } = useQuery({
     queryKey: ["seasons", item.SeriesId],
     queryFn: async (): Promise<BaseItemDto[] | undefined> => {
       if (isOffline) {
@@ -134,7 +134,11 @@ export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
     }
   }, [seasonsInOrder, selectedSeasonId, pickSeason]);
 
-  const { data: episodes, isLoading: episodesLoading } = useQuery({
+  const {
+    data: episodes,
+    isLoading: episodesLoading,
+    isError: episodesFailed,
+  } = useQuery({
     queryKey: ["episodes", item.SeriesId, selectedSeasonId],
     queryFn: async () => {
       if (isOffline) {
@@ -207,7 +211,13 @@ export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
           ))}
         </ScrollView>
       ) : null}
-      {!episodes || episodesLoading ? (
+      {!episodes && (seasonsFailed || episodesFailed) ? (
+        <View style={styles.loading}>
+          <TideText variant='bodySmall' color='text2'>
+            {t("item_card.episodes_load_failed")}
+          </TideText>
+        </View>
+      ) : !episodes || episodesLoading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={tide.text} />
         </View>
