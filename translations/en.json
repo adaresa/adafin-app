@@ -1207,7 +1207,7 @@
       "seerr_does_not_meet_requirements": "Seerr server does not meet minimum version requirements! Please update to at least 2.0.0",
       "seerr_test_failed": "Seerr test failed. Please try again.",
       "failed_to_test_seerr_server_url": "Failed to test Seerr server url",
-      "issue_submitted": "Issue submitted!",
+      "issue_submitted": "Report sent",
       "requested_item": "Requested {{item}}!",
       "you_dont_have_permission_to_request": "You don't have permission to request!",
       "something_went_wrong_requesting_media": "Something went wrong requesting media!",
