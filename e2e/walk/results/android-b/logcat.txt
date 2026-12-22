@@ -1,11 +1,63 @@
 --------- beginning of main
-12-22 02:49:21.317  8676  8710 I ReactNativeJS: Running "main"
-12-22 02:49:22.269  8676  8710 I ReactNativeJS: Background fetch sessions task already registered
-12-22 02:51:48.273  9156  9189 I ReactNativeJS: Running "main"
-12-22 02:51:50.101  9156  9189 I ReactNativeJS: Background fetch sessions task already registered
-12-22 02:53:26.650  9579  9612 I ReactNativeJS: Running "main"
-12-22 02:53:27.496  9579  9612 I ReactNativeJS: Background fetch sessions task already registered
-12-22 02:54:03.175  9884  9919 I ReactNativeJS: Running "main"
-12-22 02:54:04.076  9884  9919 I ReactNativeJS: Background fetch sessions task already registered
-12-22 02:54:24.508 10195 10227 I ReactNativeJS: Running "main"
-12-22 02:54:25.542 10195 10227 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:27:09.033  8345  8378 I ReactNativeJS: Running "main"
+12-22 04:27:09.758  8345  8378 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:27:26.711  8648  8681 I ReactNativeJS: Running "main"
+12-22 04:27:28.145  8648  8681 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:27:44.488  8956  8989 I ReactNativeJS: Running "main"
+12-22 04:27:45.516  8956  8989 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:27:53.223  8956  8989 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 655, prevDt: 6787, contentLength: 2468.571533203125 }
+12-22 04:28:04.568  9270  9305 I ReactNativeJS: Running "main"
+12-22 04:28:06.408  9270  9305 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:28:12.695  9270  9305 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
+12-22 04:28:12.695  9270  9305 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
+12-22 04:28:13.145  9270  9305 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:28:25.451  9579  9612 I ReactNativeJS: Running "main"
+12-22 04:28:25.670  9579  9612 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:28:26.532  9579  9612 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:28:44.398  9888  9921 I ReactNativeJS: Running "main"
+12-22 04:28:45.028  9888  9921 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:28:46.218  9888  9921 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:29:08.522 10199 10234 I ReactNativeJS: Running "main"
+12-22 04:29:08.714 10199 10234 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:29:10.075 10199 10234 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:29:25.079 10508 10543 I ReactNativeJS: Running "main"
+12-22 04:29:25.488 10508 10543 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:29:26.082 10508 10543 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:29:33.391 10508 10543 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
+12-22 04:29:33.391 10508 10543 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
+12-22 04:29:33.615 10508 10543 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 744, prevDt: 6727, contentLength: 2468.571533203125 }
+12-22 04:29:48.003 10817 10849 I ReactNativeJS: Running "main"
+12-22 04:29:48.480 10817 10849 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:29:49.062 10817 10849 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:30:05.925 11123 11156 I ReactNativeJS: Running "main"
+12-22 04:30:06.145 11123 11156 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:30:06.688 11123 11156 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:30:25.518 11430 11463 I ReactNativeJS: Running "main"
+12-22 04:30:25.736 11430 11463 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:30:26.111 11430 11463 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:30:42.902 11736 11771 I ReactNativeJS: Running "main"
+12-22 04:30:43.121 11736 11771 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:30:44.793 11736 11771 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:31:02.179 12054 12090 I ReactNativeJS: Running "main"
+12-22 04:31:02.400 12054 12090 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:31:02.991 12054 12090 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:31:20.504 12363 12394 I ReactNativeJS: Running "main"
+12-22 04:31:20.736 12363 12394 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:31:22.297 12363 12394 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:31:28.968 12363 12394 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 799, prevDt: 6865, contentLength: 2468.571533203125 }
+12-22 04:31:38.114 12670 12702 I ReactNativeJS: Running "main"
+12-22 04:31:38.818 12670 12702 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:31:40.081 12670 12702 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:31:46.946 12670 12702 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 699, prevDt: 6761, contentLength: 2468.571533203125 }
+12-22 04:31:57.008 12978 13013 I ReactNativeJS: Running "main"
+12-22 04:31:57.600 12978 13013 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:31:58.091 12978 13013 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:32:13.067 13272 13307 I ReactNativeJS: Running "main"
+12-22 04:32:13.470 13272 13307 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:32:14.088 13272 13307 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:32:28.587 13564 13599 I ReactNativeJS: Running "main"
+12-22 04:32:28.819 13564 13599 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:32:29.573 13564 13599 I ReactNativeJS: Background fetch sessions task already registered
+12-22 04:32:41.298 13855 13887 I ReactNativeJS: Running "main"
+12-22 04:32:41.547 13855 13887 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 04:32:42.015 13855 13887 I ReactNativeJS: Background fetch sessions task already registered
