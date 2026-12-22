@@ -193,7 +193,7 @@ def area_downloads():
             *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(), *pause(3), *shot("film-tapped"),
             *start(), *link(f"manhwa/series/{manhwa('Office Moon')}"), *pause(3), *tap("Next [0-9]+", index=0), *pause(2), *shot("chapters-tapped"),
             *tap("(?i)download"), *pause(4), *shot("chapters-started"),
-            *start(), *DOWNLOADS, *pause(3), *shot("active"), *pause(15), *shot("later"), *tap("Edit"), *pause(1), *shot("edit"), *tap("Done"),
+            *start(), *DOWNLOADS, *pause(3), *shot("active"), *pause(15), *shot("later"), *tap("Edit"), *pause(1), *shot("edit"), *tap("Done"), *(tap("Retry failed|Retry.*") if ios else []), *pause(20), *shot("after-retry"),
             *tap("More"), *pause(1), *shot("more"), *dismiss(), *link("download-settings"), *pause(1), *shot("settings")]
 
 
@@ -215,7 +215,7 @@ def area_requests():
             *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
 
 
-SETTINGS = ["playback-controls", "audio-subtitles", "hide-libraries", "advanced", "advanced/player",
+SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",
             "advanced/streaming", "advanced/audio-subtitles", "music", "appearance", "plugins", "network", "logs",
             "segment-skip", "about"]
 

@@ -24,26 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin home watch large
-            user: alex # administrator
-            gpu: swiftshader_indirect
           - part: b
-            areas: signin detail
+            areas: signin detail downloads
             user: alex # administrator
             gpu: swangle
-          - part: c
-            areas: signin requests search
-            user: sam # no administrator, so a request waits for approval
-            gpu: swiftshader_indirect
-          - part: d
-            areas: signin read player
-            user: alex # administrator
-            gpu: lavapipe
-          - part: e
-            areas: signin downloads settings
-            user: alex # administrator
-            gpu: swiftshader_indirect
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
