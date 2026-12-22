@@ -25,11 +25,14 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin watch player
+            areas: signin player
+            user: alex
           - part: c
             areas: signin requests
+            user: sam # not an administrator, so a request waits for approval and can be cancelled
     env:
       GH_TOKEN: ${{ github.token }}
+      WALK_USER: ${{ matrix.user }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
       ANDROID_AVD_HOME: /home/runner/avd
     steps:

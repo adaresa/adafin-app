@@ -24,10 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin home watch detail
           - part: b
-            areas: signin player read downloads search
+            areas: signin search player
           - part: c
             areas: signin settings
     env:

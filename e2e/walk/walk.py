@@ -103,7 +103,7 @@ def close_keyboard():
 
 def search_for(text):
     """The search field: the phone's own on an iPhone, the app's on Android."""
-    return (tap("(?i)films, shows.*", index=0) if ios else tap_id("search-field")) + type_(text)
+    return (tap("Films, shows and manhwa") if ios else tap_id("search-field")) + type_(text)
 
 
 def tap_download():
@@ -121,7 +121,7 @@ def area_signin():
         *tap_id("login-server-url"), *type_("10.0.0.0:1"), *shot("server-typing"),
         "- eraseText", *type_(state["server"].removeprefix("http://")),
         *tap_id("login-connect"), *wait("Username", 25), *shot("login"),
-        *tap("Username"), *type_(state["user"]), *tap("Password"), *type_("wrong"),
+        *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_("wrong"),
         *close_keyboard(), *tap("Log in"), *pause(3), *shot("wrong-password"),
         *tap("OK"), *tap("Password"), "- eraseText: 12", *type_(state["password"]),
         *close_keyboard(), *shot("filled"), *tap("Log in"), *pause(5), *shot("after-login"),
@@ -159,7 +159,7 @@ def area_detail():
 
 def area_player():
     return [*start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3),
-            *tap("(?s)(Resume|Play).*", index=0), *pause(9), *shot_now("playing"), *point(50, 50), *shot_now("controls"),
+            *tap("(?s)(Resume|Play).*", index=0), *pause(9), *tap("Got it"), *pause(4), *shot_now("playing"), *point(50, 50), *shot_now("controls"),
             *pause(5), *point(50, 50), *tap("(?i).*subtitle.*|.*audio.*", index=0), *pause(1), *shot_now("tracks"), *dismiss(), *pause(5),
             *point(50, 50), *tap("(?i).*settings.*|.*more.*|.*options.*", index=0), *pause(1), *shot_now("menu"), *dismiss(), *pause(5), *point(50, 50), *shot_now("controls-again"), *tap("(?i)close.*|.*back.*", index=0),
             *pause(3), *shot("after"),
@@ -196,8 +196,8 @@ def area_search():
 def area_requests():
     return [*start(), *SEARCH, *pause(4), *search_for("severance"), *pause(5),
             *close_keyboard(), *shot("add"), *point(30, 34), *pause(4), *shot("title"),
-            *down(), *shot("title-lower"), *up(2), *tap("(?s).*Request.*", index=0), *pause(2), *shot("sheet"),
-            *tap("(?s)Request.*", index=0), *pause(3), *shot("sent"),
+            *down(), *shot("title-lower"), *tap("Select all"), *pause(1), *shot("seasons"),
+            *tap("(?s)Request .*seasons?.*|Request", index=0), *pause(4), *shot("sent"),
             *start(), *SEARCH, *link("requests"), *pause(3), *shot("pending"), *tap("(?s).*Severance.*", index=0), *pause(2), *shot("pending-open"),
             *leave(), *hold("(?s).*Severance.*", index=0), *pause(1), *shot("pending-menu"), *tap("(?i)cancel request.*"), *pause(1), *shot("cancel-confirm"),
             *tap("(?i)cancel request.*"), *pause(3), *shot("cancelled")]
