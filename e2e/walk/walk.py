@@ -264,33 +264,89 @@ def adb_launches():
             where(name)
 
 
+def fresh_home():
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(10)
+
+
+def finger(x1, y1, x2, y2, ms):
+    adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
+
+
 def adb_homeswipes():
-    """Home's big picture, slide by slide; then quick swipes, which should turn slides and never open one."""
-    def fresh():
-        adb("shell", "am", "force-stop", APP)
-        adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
-        time.sleep(10)
-
-    def swipe(x1, y1, x2, y2, ms):
-        adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
-
-    fresh()
+    """Home's big picture under quick swipes, which should turn slides, never open one, and end on a whole slide."""
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
+    fresh_home()
     for number in range(1, 5):
         snap(f"slide-{number}")
-        swipe(920, 670, 160, 670, 300)
+        finger(920, 670, 160, 670, 300)
         time.sleep(2)
-    swipe(540, 1490, 540, 1200, 1000)
-    snap("scrolled-100")
-    swipe(540, 1490, 540, 960, 1000)
-    snap("scrolled-300")
-    for name, ends, gap in (("quick-back", (160, 920), 0.1), ("quick-next", (920, 160), 0.1), ("calm-back", (160, 920), 2.5)):
-        for turn in range(1, 6):
-            fresh()
+    for name, ends, ms, turns in (("quick-back", (160, 920), 300, 15), ("quick-next", (920, 160), 300, 15), ("flick-next", (920, 160), 120, 10)):
+        for turn in range(1, turns + 1):
+            fresh_home()
             for _ in range(4):
-                swipe(ends[0], 670, ends[1], 670, 300)
-                time.sleep(gap)
+                finger(ends[0], 670, ends[1], 670, ms)
+                time.sleep(0.1)
             time.sleep(2)
             snap(f"{name}-{turn}")
+    for name, spot in (("picture", (540, 670)), ("resume", (420, 1318))):
+        for turn in range(1, 4):
+            fresh_home()
+            if turn == 3:  # and right after a swipe
+                finger(920, 670, 160, 670, 300)
+                time.sleep(2)
+            adb("shell", "input", "tap", str(spot[0]), str(spot[1]))
+            time.sleep(6)
+            snap(f"tap-{name}-{turn}")
+
+
+# How far each step scrolls on, in points: 15, 40, 100, 220 and 300 in all.
+HEAD_STEPS = ((15, 15), (40, 25), (100, 60), (220, 120), (300, 80))
+
+
+def area_headfade():
+    """The header over a white and a normal picture as the page scrolls. main() turns Reduce Motion on, so slides stay put."""
+    drag = lambda points: [f'- swipe:\n    start: "200,560"\n    end: "200,{560 - points}"\n    duration: 1500']
+    turn = ['- swipe:\n    start: "85%,28%"\n    end: "15%,28%"\n    duration: 300']
+
+    def heights(name):
+        steps = [*pause(2), *shot_now(f"{name}-0")]
+        for total, more in HEAD_STEPS:
+            steps += [*drag(more + 10), *shot_now(f"{name}-{total}")]
+        return [*steps, '- swipe:\n    start: "200,250"\n    end: "200,590"\n    duration: 1500', *pause(3), *shot_now(f"{name}-back")]
+
+    return [*start(), *READ, *heights("read-white"), *start(), *heights("home-white"), *start(), *turn, *heights("home-normal"),
+            *start(), *turn, *turn, *turn, *pause(1), *shot_now("quick-next"), *start(), *point(50, 30), *pause(3), *shot("tap-picture"),
+            *start(), *tap("(?s)Resume.*", index=0), *pause(5), *shot_now("tap-resume")]
+
+
+def adb_headfade():
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
+
+    def drag(points, y=1490):
+        """Held still before it lets go, so the page doesn't run on."""
+        far = round((abs(points) + 8) * 2.625) * (1 if points > 0 else -1)
+        moves = "; ".join(f"input motionevent MOVE 540 {y - far * n // 8}" for n in range(1, 9))
+        adb("shell", f"input motionevent DOWN 540 {y}; {moves}; sleep 0.4; input motionevent UP 540 {y - far}")
+        time.sleep(1)
+
+    for name in ("read-white", "home-white", "home-normal"):
+        fresh_home()
+        if name == "read-white":
+            adb("shell", "input", "tap", "548", "2235")
+            time.sleep(4)
+        if name == "home-normal":
+            finger(920, 670, 160, 670, 300)
+            time.sleep(2)
+        snap(f"{name}-0")
+        for total, more in HEAD_STEPS:
+            drag(more)
+            snap(f"{name}-{total}")
+        drag(-315, 900)
+        time.sleep(3)
+        snap(f"{name}-back")
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
 
 
 def film_strip(folder, stop):
@@ -692,6 +748,8 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
+        if ios and area == "headfade":
+            subprocess.run(["xcrun", "simctl", "spawn", "booted", "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], check=False)
         by_hand = None if ios else globals().get(f"adb_{area}")
         if by_hand:
             print(f"::group::{area}", flush=True)
