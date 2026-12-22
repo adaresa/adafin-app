@@ -1,0 +1,7 @@
+20:17:23 <HTTPError 403: 'Forbidden'>
+20:17:25 groups [('640ab97f', "alex's group", 'Idle', ['alex'])] playing []
+20:17:29 groups [] playing []
+20:18:08 groups [('951849f0', "alex's group", 'Idle', ['alex'])] playing []
+20:18:10 groups [('951849f0', "alex's group", 'Idle', ['alex', 'sam'])] playing []
+20:18:35 groups [('951849f0', "alex's group", 'Idle', ['sam'])] playing []
+20:19:03 groups [('951849f0', "alex's group", 'Idle', ['alex', 'sam'])] playing []
