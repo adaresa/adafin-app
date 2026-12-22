@@ -7,10 +7,14 @@ export const ADAFIN_CLIENT_NAME = "Adafin";
 /** MPL-2.0. */
 export const ADAFIN_SOURCE_URL = "https://github.com/adaresa/adafin-app";
 
-/** A constant, not translation text: `bun run guards` rejects "Streamyfin" in en.json. */
+/**
+ * Credited on the open-source licences page. A constant, not translation text:
+ * `bun run guards` rejects "Streamyfin" in en.json.
+ */
 export const UPSTREAM_PROJECT = {
   name: "Streamyfin",
   url: "https://github.com/streamyfin/streamyfin",
+  license: "MPL-2.0",
 } as const;
 
 /** App Store review needs the privacy policy reachable in the app (5.1.1(i)). */

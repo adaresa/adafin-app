@@ -302,7 +302,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         nowPlaying = metadata?.let {
             @Suppress("UNCHECKED_CAST")
             NowPlayingInfo(
-                title = (it["title"] as? String)?.takeIf { t -> t.isNotBlank() } ?: "Streamyfin",
+                title = (it["title"] as? String)?.takeIf { t -> t.isNotBlank() } ?: "Adafin",
                 subtitle = (it["artist"] as? String)?.takeIf { a -> a.isNotBlank() },
                 album = (it["albumTitle"] as? String)?.takeIf { a -> a.isNotBlank() },
                 artworkUri = (it["artworkUri"] as? String)?.takeIf { a -> a.isNotBlank() },

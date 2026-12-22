@@ -3,14 +3,21 @@ import { useTranslation } from "react-i18next";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
+import { UPSTREAM_PROJECT } from "@/constants/Identity";
 import useRouter from "@/hooks/useAppRouter";
 import {
   type LicensedComponent,
+  type LicenseTextKey,
   licenseDocument,
   licenseHref,
 } from "./licenseData";
 
-type Row = { component: LicensedComponent; index: number };
+type Row = {
+  key: LicenseTextKey;
+  name: string;
+  version: string | null;
+  license: string;
+};
 
 const SECTION_ORDER: LicensedComponent["source"][] = [
   "native",
@@ -31,19 +38,29 @@ export function LicensesScreen() {
       cocoapods: t("adafin.about.section_ios"),
       npm: t("adafin.about.section_npm"),
     };
-    const rows = licenseDocument().components.map(
-      (component, index): Row => ({ component, index }),
-    );
-    return SECTION_ORDER.map((source) => ({
-      title: titles[source],
-      data: rows.filter((row) => row.component.source === source),
-    })).filter((section) => section.data.length > 0);
+    const upstream: Row = {
+      key: "upstream",
+      name: UPSTREAM_PROJECT.name,
+      version: null,
+      license: UPSTREAM_PROJECT.license,
+    };
+    const rows = licenseDocument().components.map((component, index) => ({
+      ...component,
+      key: index,
+    }));
+    return [
+      { title: t("adafin.about.section_upstream"), data: [upstream] },
+      ...SECTION_ORDER.map((source) => ({
+        title: titles[source],
+        data: rows.filter((row) => row.source === source) as Row[],
+      })).filter((section) => section.data.length > 0),
+    ];
   }, [t]);
 
   return (
     <SectionList
       sections={sections}
-      keyExtractor={(row) => String(row.index)}
+      keyExtractor={(row) => String(row.key)}
       contentInsetAdjustmentBehavior='automatic'
       initialNumToRender={30}
       stickySectionHeadersEnabled={false}
@@ -59,16 +76,14 @@ export function LicensesScreen() {
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole='button'
-          onPress={() => router.push(licenseHref(item.index))}
+          onPress={() => router.push(licenseHref(item.key))}
           style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
         >
           <Text style={styles.name} numberOfLines={2}>
-            {item.component.name}
+            {item.name}
           </Text>
           <Text style={styles.detail} numberOfLines={1}>
-            {[item.component.version, item.component.license]
-              .filter(Boolean)
-              .join(" · ")}
+            {[item.version, item.license].filter(Boolean).join(" · ")}
           </Text>
         </Pressable>
       )}
