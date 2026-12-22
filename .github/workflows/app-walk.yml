@@ -28,12 +28,12 @@ jobs:
             areas: signin join pausedvideo
             user: alex # administrator
             gpu: swangle
-            app: 689a1a4a84423a453e0d4641c8c9d1d087167ed2 # the code to walk
+            app: 475aa79da3ae44c629ead7233a16fbfee1ffdfbf # the code to walk
           - part: headings
             areas: signin headingslarge
             user: alex # administrator
             gpu: swangle
-            app: 689a1a4a84423a453e0d4641c8c9d1d087167ed2 # the code to walk
+            app: 475aa79da3ae44c629ead7233a16fbfee1ffdfbf # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
