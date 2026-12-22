@@ -3,8 +3,16 @@ import { useCallback, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "./Card";
-import { CARD_LAYOUTS, type CardData, type CardKind } from "./CardData";
+import {
+  CARD_LAYOUTS,
+  type CardData,
+  type CardKind,
+  posterTextHeight,
+} from "./CardData";
 import { useItemCardBehavior } from "./useItemCardBehavior";
+
+/** As in Watch's grid: a row's text must not read as the next row's. */
+const POSTER_ROW_GAP = 18;
 
 type Options = {
   items: BaseItemDto[];
@@ -24,7 +32,7 @@ export function useCardGrid({
   onLongPressItem,
   enableActionSheet,
 }: Options) {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   const layout = CARD_LAYOUTS[kind];
@@ -51,7 +59,7 @@ export function useCardGrid({
 
   // A grid row is as tall as its tallest cell, so mixed poster and square art would leave
   // ragged gaps: every cell reserves the tallest card's height.
-  const cellHeight = useMemo(() => {
+  const artworkHeight = useMemo(() => {
     if (cards.length === 0) return cardWidth / layout.aspectRatio;
     const tallest = cards.reduce(
       (min, card) => Math.min(min, card.aspectRatio ?? layout.aspectRatio),
@@ -59,6 +67,8 @@ export function useCardGrid({
     );
     return cardWidth / tallest;
   }, [cards, cardWidth, layout.aspectRatio]);
+  const cellHeight =
+    artworkHeight + (kind === "portrait" ? posterTextHeight(fontScale) : 0);
 
   // Nudge each card within its wider column to keep even gutters; padding the list would
   // stop a header spanning the full width.
@@ -101,7 +111,7 @@ export function useCardGrid({
     data: cards,
     renderItem,
     keyExtractor,
-    rowGap: layout.spacing,
+    rowGap: kind === "portrait" ? POSTER_ROW_GAP : layout.spacing,
     /** Renders nothing until a long press. */
     actionSheet,
   };
