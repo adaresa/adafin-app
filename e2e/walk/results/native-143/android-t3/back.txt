@@ -1,0 +1,78 @@
+1: before 6491, away 6491, back 6491, SAME; ['topResumedActivity=ActivityRecord{252556900 u0 com.kvaus.adafin/.MainActivity t9}']
+1: after closing 
+2: before 7101, away 7101, back 7101, SAME; ['topResumedActivity=ActivityRecord{30683929 u0 com.kvaus.adafin/.MainActivity t10}']
+2: after closing 7101
+3: before 7579, away 7579, back 7579, SAME; ['topResumedActivity=ActivityRecord{122005949 u0 com.kvaus.adafin/.MainActivity t11}']
+3: after closing 7579
+4: before 8088, away 8088, back 8088, SAME; ['topResumedActivity=ActivityRecord{223491998 u0 com.kvaus.adafin/.MainActivity t12}']
+4: after closing 8088
+5: before 8592, away 8592, back , GONE; ['topResumedActivity=ActivityRecord{227567750 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}']
+5: after closing 
+6: before 9184, away 9184, back 9184, SAME; ['topResumedActivity=ActivityRecord{46417085 u0 com.kvaus.adafin/.MainActivity t14}']
+6: after closing 9184
+7: before 9665, away 9665, back 9665, SAME; ['topResumedActivity=ActivityRecord{157547516 u0 com.kvaus.adafin/.MainActivity t15}']
+7: after closing 9665
+8: before 10147, away 10147, back 10147, SAME; ['topResumedActivity=ActivityRecord{73208336 u0 com.kvaus.adafin/.MainActivity t16}']
+8: after closing 10147
+9: before 10615, away 10615, back 10615, SAME; ['topResumedActivity=ActivityRecord{252868008 u0 com.kvaus.adafin/.MainActivity t17}']
+9: after closing 10615
+10: before 11116, away 11116, back 11116, SAME; ['topResumedActivity=ActivityRecord{262992754 u0 com.kvaus.adafin/.MainActivity t18}']
+10: after closing 11116
+11: before 11601, away 11601, back 11601, SAME; ['topResumedActivity=ActivityRecord{123689321 u0 com.kvaus.adafin/.MainActivity t19}']
+11: after closing 11601
+12: before 12090, away 12090, back 12090, SAME; ['topResumedActivity=ActivityRecord{90337425 u0 com.kvaus.adafin/.MainActivity t20}']
+12: after closing 12090
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-22 20:10:07.701
+  package: com.kvaus.adafin
+    Historical Process Exit for uid=10216
+        ApplicationExitInfo #0:
+          timestamp=2026-12-22 20:35:06.654 pid=11601 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=698MB description=stop com.kvaus.adafin due to from pid 12074 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-22 20:33:10.537 pid=11116 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=673MB description=stop com.kvaus.adafin due to from pid 11586 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-22 20:30:48.240 pid=10615 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=659MB description=stop com.kvaus.adafin due to from pid 11101 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-22 20:28:41.566 pid=10147 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=668MB description=stop com.kvaus.adafin due to from pid 10599 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-22 20:26:22.858 pid=9665 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=674MB description=stop com.kvaus.adafin due to from pid 10131 state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-22 20:24:18.759 pid=9184 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=668MB description=stop com.kvaus.adafin due to from pid 9649 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-22 20:21:02.173 pid=8592 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=6 (ANR) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=674MB description=user request after error: Input dispatching timed out (1b4de81 com.kvaus.adafin/com.kvaus.adafin.MainActivity is not responding. Waited 5000ms for FocusEvent(hasFocus=true)). state=empty trace=/data/system/procexitstore/anr_2026-12-22-20-20-59-525.gz
+        ApplicationExitInfo #7:
+          timestamp=2026-12-22 20:19:30.839 pid=8088 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=682MB description=stop com.kvaus.adafin due to from pid 8575 state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-22 20:17:04.509 pid=7579 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 8073 state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-22 20:14:56.128 pid=7101 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 7563 state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-22 20:11:31.593 pid=6491 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=6 (ANR) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=user request after error: Input dispatching timed out (97d0645 com.kvaus.adafin/com.kvaus.adafin.MainActivity is not responding. Waited 5000ms for FocusEvent(hasFocus=true)). state=empty trace=/data/system/procexitstore/anr_2026-12-22-20-11-28-392.gz
+        ApplicationExitInfo #11:
+          timestamp=2026-12-22 20:10:21.523 pid=5579 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6475 state=empty trace=null
+
+
