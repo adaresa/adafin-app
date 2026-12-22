@@ -1,3 +1,4 @@
+import palette from "../design/tailwind-colors.json";
 import {
   ALERT_DIALOG_STYLE,
   applyAlertDialogTheme,
@@ -57,7 +58,7 @@ describe("applyAlertDialogTheme", () => {
     expect(dialog?.$.parent).toBe("Theme.Material3.Dark.Dialog.Alert");
     expect(items.colorSurface).toBe("#222125");
     expect(items["android:textColorPrimary"]).toBe("#F4F2F8");
-    expect(items.colorPrimary).toBe("#C084FC");
+    expect(items.colorPrimary).toBe(palette.accent["400"]);
   });
 
   test("edits the styles once, however often prebuild runs", () => {

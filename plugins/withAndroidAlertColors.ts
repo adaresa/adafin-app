@@ -4,6 +4,7 @@ import {
   withAndroidColorsNight,
   withAndroidStyles,
 } from "expo/config-plugins";
+import palette from "../design/tailwind-colors.json";
 
 interface ColorResourceItem {
   $: { name: string };
@@ -24,12 +25,15 @@ interface StylesXml {
   resources: { style?: StyleResource[] };
 }
 
-/** Tide's colours (`design/colors.ts`): the dialog looks like the app in light mode too. */
+/**
+ * Tide's colours (`design/tailwind-colors.json`, read so the accent follows it):
+ * the dialog looks like the app in light mode too.
+ */
 const DIALOG_COLORS = {
-  surface: "#222125",
-  text: "#F4F2F8",
-  textSecondary: "#A6A1B0",
-  accentText: "#C084FC",
+  surface: palette.neutral["800"],
+  text: palette.neutral["50"],
+  textSecondary: palette.neutral["400"],
+  accentText: palette.accent["400"],
 } as const;
 
 export const ALERT_DIALOG_STYLE = "AdafinAlertDialog";
