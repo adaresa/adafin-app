@@ -699,7 +699,7 @@ def adb_back():
         # Now short, now long.
         time.sleep(4 if turn % 2 else 30)
         away = pid()
-        way = ("wait", "play at once", "close at once")[turn % 3]
+        way = ("wait", "play at once", "close at once", "pick a track")[turn % 4]
         adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
         # The controls of a paused video stay up, so both buttons stand where they stood.
         if way == "play at once":
@@ -708,6 +708,19 @@ def adb_back():
         elif way == "close at once":
             time.sleep(1)
             adb("shell", "input", "tap", "220", "79")
+        elif way == "pick a track":
+            time.sleep(0.7)
+            adb("shell", "input", "tap", "902", "1000")
+            time.sleep(1)
+            choices = find("(?i).*french.*", playing=False)
+            told(f"{turn}: French at {choices}")
+            snap(f"tracks-{turn}")
+            if choices:
+                x1, y1, x2, y2 = choices[-1]
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            time.sleep(3)
+            snap(f"picked-{turn}")
+            adb("shell", "input", "keyevent", "4")
         time.sleep(10)
         after = pid()
         told(f"{turn}: {way}: before {before}, away {away}, back {after}, {'SAME' if before and before == after else 'GONE'}")
@@ -718,7 +731,7 @@ def adb_back():
             press("(Resume|Play).*", playing=False)
             time.sleep(14)
             snap(f"another-{turn}")
-        elif way == "wait":
+        elif way in ("wait", "pick a track"):
             time.sleep(4)
             snap(f"still-paused-{turn}")
             press("Play", playing=False)
