@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "expo-router";
 import { type ReactNode, useCallback, useLayoutEffect } from "react";
 import {
@@ -5,6 +6,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   StyleSheet,
+  View,
 } from "react-native";
 import Animated, {
   Extrapolation,
@@ -13,11 +15,18 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
-import { tide } from "@/design/colors";
+import { tide, withAlpha } from "@/design/colors";
 import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "@/design/type";
 
 /** The scroll over which the bar turns solid, and over which its title comes in. */
 const FADE_DISTANCE = 28;
+
+const SHADE = [
+  withAlpha(tide.bg, 0.7),
+  withAlpha(tide.bg, 0.55),
+  withAlpha(tide.bg, 0),
+] as const;
+const SHADE_LOCATIONS = [0, 0.8, 1] as const;
 
 interface HeaderScroll {
   y: SharedValue<number>;
@@ -27,9 +36,21 @@ interface HeaderScroll {
   barHeight: SharedValue<number>;
 }
 
-/** Clear over the artwork, and solid by the time the page's identity reaches it. */
+/**
+ * Clear over the artwork, and solid by the time the page's title reaches it.
+ * On the way a soft shade comes in, since the picture's own scrim has scrolled
+ * off the clock; it ends clear, so no edge shows across the picture.
+ */
 function HeaderBackground({ y, titleTop, barHeight }: HeaderScroll) {
-  const style = useAnimatedStyle(() => {
+  const shade = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      y.value,
+      [0, FADE_DISTANCE],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  const solid = useAnimatedStyle(() => {
     const end = titleTop.value - barHeight.value - FADE_DISTANCE;
     return {
       opacity: interpolate(
@@ -41,13 +62,28 @@ function HeaderBackground({ y, titleTop, barHeight }: HeaderScroll) {
     };
   });
   return (
-    <Animated.View
+    <View
       pointerEvents='none'
       onLayout={(event) => {
         barHeight.value = event.nativeEvent.layout.height;
       }}
-      style={[StyleSheet.absoluteFill, styles.background, style]}
-    />
+      style={StyleSheet.absoluteFill}
+    >
+      <Animated.View
+        testID='header-shade'
+        style={[StyleSheet.absoluteFill, shade]}
+      >
+        <LinearGradient
+          colors={SHADE}
+          locations={SHADE_LOCATIONS}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <Animated.View
+        testID='header-solid'
+        style={[StyleSheet.absoluteFill, styles.background, solid]}
+      />
+    </View>
   );
 }
 
