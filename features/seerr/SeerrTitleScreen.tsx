@@ -21,6 +21,7 @@ import {
 import { DetailHero } from "@/features/detail/DetailHero";
 import { DetailLoadFailed } from "@/features/detail/DetailLoadFailed";
 import { DetailOverview } from "@/features/detail/DetailOverview";
+import { DetailPage } from "@/features/detail/DetailPage";
 import { DetailPrimary } from "@/features/detail/DetailPrimary";
 import SeerrSeasons from "@/features/detail/SeerrSeasons";
 import { useDetailHeader } from "@/features/detail/useDetailHeader";
@@ -63,7 +64,6 @@ const GENRES_SHOWN = 3;
 /** A film or show in Seerr: what it is, where its request stands, and asking for it. */
 export function SeerrTitleScreen() {
   useDismissKeyboardOnLeave();
-  useDetailHeader(null);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -118,6 +118,7 @@ export function SeerrTitleScreen() {
   // Route params can be blank when the entry point never had them.
   const title = getTitle(details) || titleParam || "";
   const year = getYear(details) || yearParam;
+  const { onScroll, onTitleLayout } = useDetailHeader(title, null);
 
   const {
     hasAdvancedRequestPermission,
@@ -253,9 +254,10 @@ export function SeerrTitleScreen() {
     posterSrc || seerrApi?.imageProxy(details?.posterPath, POSTER_SIZE);
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <Animated.ScrollView
         ref={scrollRef}
+        onScroll={onScroll}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={{
@@ -285,6 +287,7 @@ export function SeerrTitleScreen() {
               .join(" · ")}
             title={title}
             meta={factsLine(t, details, isTv)}
+            onTitleLayout={onTitleLayout}
           />
           {details && state !== "none" ? (
             <View style={styles.status}>
@@ -365,7 +368,7 @@ export function SeerrTitleScreen() {
         title={title}
         mediaId={media?.id}
       />
-    </View>
+    </DetailPage>
   );
 }
 
@@ -389,7 +392,6 @@ const factsLine = (
 };
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: tide.bg },
   status: {
     alignItems: "flex-start",
     paddingHorizontal: layout.screenMargin,

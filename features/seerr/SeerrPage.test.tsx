@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import type React from "react";
-import { Alert } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 import "@/augmentations";
 import Page from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/seerr/page";
 import { MediaType, type TvDetails } from "@/features/seerr/types";
@@ -25,11 +25,12 @@ const mockParams = {
   autoRequest: "true",
 };
 
+const mockSetOptions = jest.fn();
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   useSegments: () => mockSegments,
   useIsFocused: () => true,
-  useNavigation: () => ({ setOptions: () => {} }),
+  useNavigation: () => ({ setOptions: mockSetOptions }),
   useFocusEffect: (callback: () => undefined | (() => void)) => {
     jest.requireActual("react").useEffect(() => callback?.(), [callback]);
   },
@@ -182,6 +183,26 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
       pathname: "/(auth)/(tabs)/(more)/series/[id]",
       params: { id: "jf-1" },
     });
+  });
+
+  // Without it the text scrolls under the clock on a clear bar.
+  test("shades the bar and names the title in it as the page scrolls", async () => {
+    await renderPage();
+    let page = await screen.findByText(
+      "Follows four boys in a small Colorado town.",
+    );
+    while (page.type !== "RCTScrollView" && page.parent) page = page.parent;
+
+    await fireEvent.scroll(page, {
+      nativeEvent: { contentOffset: { y: 200 } },
+    });
+
+    const bar = mockSetOptions.mock.lastCall[0];
+    expect(bar.title).toBe("South Park");
+    await render(bar.headerBackground());
+    expect(
+      StyleSheet.flatten(screen.getByTestId("header-shade").props.style),
+    ).toMatchObject({ opacity: 1 });
   });
 
   // The provisional offer reads the specials off until /settings/public

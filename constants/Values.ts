@@ -10,6 +10,8 @@ export const SHEET_MAX_HEIGHT_RATIO = 0.85;
 // On top of the safe area insets.
 export const SHEET_PADDING = 16;
 export const SHEET_PADDING_TOP = 8;
+export const SHEET_RADIUS = 28;
+export const SHEET_HANDLE_WIDTH = 36;
 
 // So the check mark of a single-choice filter is seen before its sheet closes.
 export const FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS = 250;
