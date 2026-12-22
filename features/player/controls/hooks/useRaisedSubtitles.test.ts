@@ -1,6 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
 import { PLAYER_CHROME } from "../constants";
-import { useRaisedSubtitles } from "./useRaisedSubtitles";
+import {
+  subtitleSizeLimitAtom,
+  useRaisedSubtitles,
+} from "./useRaisedSubtitles";
 
 const mockSetPosition = jest.fn();
 jest.mock("../contexts/PlayerContext", () => ({
@@ -41,6 +45,24 @@ test("lifts the subtitles over the controls and lets them down again", async () 
 test("keeps them below the middle, however tall the controls", async () => {
   await renderHook(() => useRaisedSubtitles({ covered: 0.8 }));
   expect(last()).toBe(50);
+});
+
+test("holds large subtitles to the room under the center buttons", async () => {
+  const limit = () => getDefaultStore().get(subtitleSizeLimitAtom);
+  const { rerender, unmount } = await renderHook(
+    (room: number | undefined) => useRaisedSubtitles({ covered: 0.3, room }),
+    { initialProps: 0.18 as number | undefined },
+  );
+  expect(limit()).toBeCloseTo(1.5);
+  // The normal size always stands, however little room there is.
+  await rerender(0.05);
+  expect(limit()).toBe(1);
+  await rerender(undefined);
+  expect(limit()).toBe(Number.POSITIVE_INFINITY);
+
+  await rerender(0.18);
+  await unmount();
+  expect(limit()).toBe(Number.POSITIVE_INFINITY);
 });
 
 test("takes them out of sight while scrubbing", async () => {
