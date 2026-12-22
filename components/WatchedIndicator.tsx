@@ -66,7 +66,7 @@ const UnplayedCountBadge: React.FC<{ item: BaseItemDto }> = React.memo(
 
     return (
       <View style={[mobileBadgeBase, { minWidth: 20, paddingHorizontal: 5 }]}>
-        <Text style={{ fontSize: 12, fontWeight: "700", color: "white" }}>
+        <Text style={{ fontSize: 12, fontWeight: "700", color: tide.onAccent }}>
           {label}
         </Text>
       </View>

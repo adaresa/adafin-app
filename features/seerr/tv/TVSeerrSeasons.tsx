@@ -20,6 +20,7 @@ import {
   SEERR_TV_SECTION_GAP,
 } from "@/constants/Seerr";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
 import { SeerrRequestIcon } from "@/features/seerr/SeerrRequestIcon";
 import {
   seasonsWithStatus,
@@ -212,7 +213,7 @@ export const TVSeerrSeasons: React.FC<{
                     <MaterialCommunityIcons
                       name={badge.icon}
                       size={scaleSize(20)}
-                      color='white'
+                      color={badge.tone === "request" ? tide.onAccent : "white"}
                     />
                   </View>
                 )}

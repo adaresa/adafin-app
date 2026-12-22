@@ -20,7 +20,7 @@ import { HEADER_ICON_SIZE } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { SheetModal } from "@/components/common/SheetModal";
-import { Colors } from "@/constants/Colors";
+import { tide } from "@/design/colors";
 import { type HeldStatus, useHeldVideo } from "@/features/downloads/heldVideo";
 import {
   defaultDownloadBitrate,
@@ -452,7 +452,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
           size={PROGRESS_RING_SIZE}
           fill={progress}
           width={PROGRESS_RING_WIDTH}
-          tintColor={Colors.primary}
+          tintColor={tide.accentText}
           backgroundColor='white'
         />
       );
@@ -567,6 +567,8 @@ export const DownloadItems: React.FC<DownloadProps> = ({
                   <SettingSwitch
                     onValueChange={setDownloadUnwatchedOnly}
                     value={downloadUnwatchedOnly}
+                    trackColor={{ true: tide.accent, false: tide.switchOff }}
+                    thumbColor={tide.text}
                   />
                 </View>
               )}
