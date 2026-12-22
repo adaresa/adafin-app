@@ -96,3 +96,12 @@ export const formatDuration = (ticks: number | null | undefined): string => {
   }
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };
+
+/** A time of day, on the 12 or 24 hour clock the device is set to. */
+export const formatClock = (date: Date, uses24Hours: boolean): string =>
+  date.toLocaleTimeString(
+    [],
+    uses24Hours
+      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+      : { hour: "numeric", minute: "2-digit", hour12: true },
+  );

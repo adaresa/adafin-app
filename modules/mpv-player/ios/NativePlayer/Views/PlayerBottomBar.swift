@@ -13,8 +13,10 @@ struct PlayerBottomBar: View {
 
 	private static let endsAtFormatter: DateFormatter = {
 		let formatter = DateFormatter()
-		// 24h, as the JS player.
-		formatter.dateFormat = "HH:mm"
+		// 12 or 24 hours, as the phone's own clock.
+		formatter.locale = .autoupdatingCurrent
+		formatter.dateStyle = .none
+		formatter.timeStyle = .short
 		return formatter
 	}()
 
@@ -44,7 +46,7 @@ struct PlayerBottomBar: View {
 				.padding(.top, -6)
 			}
 			actions
-				.padding(.top, wide ? -6 : 2)
+				.padding(.top, wide ? -6 : 10)
 				.opacity(aside)
 		}
 		.animation(.easeOut(duration: 0.16), value: viewModel.isScrubbing)
