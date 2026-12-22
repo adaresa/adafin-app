@@ -27,6 +27,8 @@ export const FEATURED_HERO_HEIGHT = 520;
  */
 export const FEATURED_HERO_TEXT_REACH = FEATURED_HERO_HEIGHT - 300;
 const TITLE_LINES = 2;
+/** It is large to begin with: past this a long word no longer fits a line and breaks. */
+const TITLE_MAX_FONT_SCALE = 1.25;
 const BOTTOM_INSET = 22;
 const DOTS_GAP = 18;
 /** How far above the hero's bottom edge the artwork stops. */
@@ -148,6 +150,7 @@ export function FeaturedHero({
         <TideText
           variant='largeTitle'
           numberOfLines={TITLE_LINES}
+          maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
           accessibilityRole='header'
           style={styles.title}
         >
