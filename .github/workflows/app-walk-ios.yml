@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin account people
+            areas: signin sorts taps account people
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

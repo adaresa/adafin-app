@@ -359,6 +359,20 @@ def area_toggles():
     return [*page, *shot("before"), *flip, *shot("on"), *page, *shot("after-restart"), *flip, *shot("off")]
 
 
+def area_sorts():
+    """The sort and filter sheets of a library."""
+    page = [*start(), *WATCH, *tap("(?s)Movies, .*"), *pause(4)]
+    return [*page, *shot("library"), *tap("Name", index=0), *pause(2), *shot("sort"),
+            *page, *tap("(?i)filter by.*", index=0), *pause(2), *shot("filter")]
+
+
+def area_taps():
+    """Settings reached by tapping, for its back and close buttons."""
+    return [*start(), *tap_id("account-button"), *pause(2), *shot("account"), *tap("Settings"), *pause(2), *shot("settings"),
+            *tap("Playback"), *pause(2), *shot("playback"), *down(), *shot("playback-lower"),
+            *start(), *tap_id("account-button"), *pause(2), *tap("Settings"), *pause(2), *tap("Advanced"), *pause(2), *shot("advanced")]
+
+
 def area_people13():
     """The saved accounts with the system text at about 1.3 times."""
     return area_people()
