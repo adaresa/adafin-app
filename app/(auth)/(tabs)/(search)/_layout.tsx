@@ -69,8 +69,9 @@ export default function SearchLayout() {
         name='requests'
         options={{
           ...commonScreenOptions,
+          // The page draws its own; this one is for the pages opened from it.
           title: t("adafin.search.your_requests"),
-          headerTitleStyle: tabRootHeaderOptions.headerTitleStyle,
+          headerTitle: "",
         }}
       />
       {/* All of a Discover row, and the manhwa to request, by genre too. */}
