@@ -48,7 +48,7 @@ class MPVLayerRenderer(
     // One handle per player; stop() destroys it as the last command of its queue (see MPVLib).
     @Volatile private var mpv: MPVLib? = null
     // Both made and dropped with the handle.
-    private var commands: MpvCommandQueue? = null
+    @Volatile private var commands: MpvCommandQueue? = null
     private var videoSurface: MpvVideoSurface<Surface>? = null
 
     private var isMuted = false
@@ -212,6 +212,10 @@ class MPVLayerRenderer(
         commands?.run { command(m) }
     }
 
+    override fun whenSettled(read: () -> Unit) {
+        commands?.runAlways(read) ?: read()
+    }
+
     override fun attachSurfaceView(surfaceView: SurfaceView) {
         attachSurface(surfaceView.holder.surface)
     }
@@ -344,7 +348,6 @@ class MPVLayerRenderer(
         currentUrl = config.url
         currentHeaders = config.headers
         currentLoop = config.loop
-        activeExternalSubtitles = config.externalSubtitles ?: emptyList()
         // The duration event reports this until time-pos arrives: 0 would clear a resume point.
         cachedPosition = config.startPosition?.takeIf { it > 0 } ?: 0.0
         mainHandler.post { delegate?.onLoadingChanged(true) }
@@ -356,8 +359,11 @@ class MPVLayerRenderer(
         // Before what the file's own events apply, so the file being replaced cannot take it.
         m.command(arrayOf("stop"))
         pendingExternalSubtitles = config.externalSubtitles ?: emptyList()
-        initialSubtitleId = config.initialSubtitleId
-        initialAudioId = config.initialAudioId
+        activeExternalSubtitles = pendingExternalSubtitles
+        synchronized(trackChoice) {
+            initialSubtitleId = config.initialSubtitleId
+            initialAudioId = config.initialAudioId
+        }
         _videoWidth = 0
         _videoHeight = 0
         _videoRotation = 0
@@ -373,13 +379,8 @@ class MPVLayerRenderer(
         config.demuxerMaxBackBytes?.let { m.setOptionString("demuxer-max-back-bytes", "${it}MiB") }
         m.setPropertyString("start", mpvStartValue(config.startPosition))
 
-        config.initialAudioId?.takeIf { it > 0 }?.let { setAudioTrack(it) }
-        val subtitleId = config.initialSubtitleId
-        if (pendingExternalSubtitles.isEmpty() && subtitleId != null) {
-            setSubtitleTrack(subtitleId)
-        } else {
-            disableSubtitles()
-        }
+        config.initialAudioId?.takeIf { it > 0 }?.let { m.applyAudioTrack(it) }
+        m.applySubtitleTrack(if (config.externalSubtitles.isNullOrEmpty()) config.initialSubtitleId else null)
 
         m.command(arrayOf("loadfile", config.url, "replace"))
         // The playlist's only entry now; its START_FILE is matched by this id.
@@ -472,32 +473,50 @@ class MPVLayerRenderer(
 
     override fun getSubtitleTracks(): List<Map<String, Any>> = mpv?.readSubtitleTracks() ?: emptyList()
 
-    override fun setSubtitleTrack(trackId: Int) {
-        Log.i(TAG, "setSubtitleTrack: setting sid to $trackId")
-        if (trackId < 0) {
-            mpv?.setPropertyString("sid", "no")
-        } else {
-            mpv?.setPropertyInt("sid", trackId)
+    // FILE_LOADED applies the load's tracks again: a choice made while the file opened replaces
+    // them, and must not land between that read and its use.
+    private val trackChoice = Any()
+
+    override fun setSubtitleTrack(trackId: Int) = send { m ->
+        synchronized(trackChoice) {
+            initialSubtitleId = trackId
+            m.applySubtitleTrack(trackId)
         }
-        applyBidiModeFor(trackId)
     }
 
-    private fun applyBidiModeFor(trackId: Int) {
-        val isAss = trackId >= 0 && mpv?.subtitleCodec(trackId).let { it == "ass" || it == "ssa" }
-        mpv?.setPropertyString("sub-ass-style-overrides", if (isAss) "Encoding=-1" else "")
+    override fun disableSubtitles() = send { m ->
+        synchronized(trackChoice) {
+            initialSubtitleId = null
+            m.applySubtitleTrack(null)
+        }
     }
 
-    override fun disableSubtitles() {
-        mpv?.setPropertyString("sid", "no")
-        applyBidiModeFor(-1)
+    private fun MPVLib.applySubtitleTrack(trackId: Int?) {
+        Log.i(TAG, "setting sid to $trackId")
+        if (trackId == null || trackId < 0) {
+            setPropertyString("sid", "no")
+        } else {
+            setPropertyInt("sid", trackId)
+        }
+        applyBidiModeFor(trackId ?: -1)
     }
-    
+
+    private fun MPVLib.applyBidiModeFor(trackId: Int) {
+        val isAss = trackId >= 0 && subtitleCodec(trackId).let { it == "ass" || it == "ssa" }
+        setPropertyString("sub-ass-style-overrides", if (isAss) "Encoding=-1" else "")
+    }
+
+    private fun MPVLib.applyAudioTrack(trackId: Int) {
+        Log.i(TAG, "setting aid to $trackId")
+        setPropertyInt("aid", trackId)
+    }
+
     override fun getCurrentSubtitleTrack(): Int = mpv?.getPropertyInt("sid") ?: 0
 
-    override fun addSubtitleFile(url: String, select: Boolean) {
+    override fun addSubtitleFile(url: String, select: Boolean) = send { m ->
         val flag = if (select) "select" else "cached"
-        mpv?.command(arrayOf("sub-add", url, flag))
-        if (select) applyBidiModeFor(mpv?.getPropertyInt("sid") ?: -1)
+        m.command(arrayOf("sub-add", url, flag))
+        if (select) m.applyBidiModeFor(m.getPropertyInt("sid") ?: -1)
         if (url.isNotEmpty() && url !in activeExternalSubtitles) {
             activeExternalSubtitles = activeExternalSubtitles + url
         }
@@ -529,9 +548,11 @@ class MPVLayerRenderer(
 
     override fun getAudioTracks(): List<Map<String, Any>> = mpv?.readAudioTracks() ?: emptyList()
 
-    override fun setAudioTrack(trackId: Int) {
-        Log.i(TAG, "setAudioTrack: setting aid to $trackId")
-        mpv?.setPropertyInt("aid", trackId)
+    override fun setAudioTrack(trackId: Int) = send { m ->
+        synchronized(trackChoice) {
+            initialAudioId = trackId
+            m.applyAudioTrack(trackId)
+        }
     }
 
     override fun setAudioDelay(seconds: Double) = send { it.setPropertyDouble("audio-delay", seconds) }
@@ -710,8 +731,10 @@ class MPVLayerRenderer(
                 }
 
                 // sid/aid set before loadfile do not stick for embedded tracks, so apply them again.
-                initialAudioId?.let { if (it > 0) setAudioTrack(it) }
-                initialSubtitleId?.let { setSubtitleTrack(it) } ?: disableSubtitles()
+                synchronized(trackChoice) {
+                    initialAudioId?.let { if (it > 0) mpv?.applyAudioTrack(it) }
+                    mpv?.applySubtitleTrack(initialSubtitleId)
+                }
 
                 // The disable above can race a JS selection; tracksReady makes JS re-apply after it.
                 mainHandler.post { delegate?.onTracksReady() }

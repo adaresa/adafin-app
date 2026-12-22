@@ -24,6 +24,11 @@ internal class MpvCommandQueue(
         enqueue(task) {}
     }
 
+    /** Runs [task] after the commands before it, or once those are dropped: it always runs. */
+    fun runAlways(task: () -> Unit) {
+        enqueue({}) { guarded(task) }
+    }
+
     /** Waits for [task] and those before it, at most [timeoutMs]; false when that ran out. */
     fun runAndWait(timeoutMs: Long, task: () -> Unit): Boolean {
         val done = CountDownLatch(1)

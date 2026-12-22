@@ -217,8 +217,7 @@ class NativePlayerModule : Module() {
                 return@AsyncFunction
             }
             propsHandler.post {
-                val tracks = r.getSubtitleTracks()
-                promise.resolve(tracks)
+                r.whenSettled { promise.resolve(r.getSubtitleTracks()) }
             }
         }
 
@@ -237,8 +236,7 @@ class NativePlayerModule : Module() {
                 return@AsyncFunction
             }
             propsHandler.post {
-                val tracks = r.getAudioTracks()
-                promise.resolve(tracks)
+                r.whenSettled { promise.resolve(r.getAudioTracks()) }
             }
         }
 
@@ -253,8 +251,7 @@ class NativePlayerModule : Module() {
                 return@AsyncFunction
             }
             propsHandler.post {
-                val info = technicalInfoOf(r)
-                promise.resolve(info)
+                r.whenSettled { promise.resolve(technicalInfoOf(r)) }
             }
         }
 

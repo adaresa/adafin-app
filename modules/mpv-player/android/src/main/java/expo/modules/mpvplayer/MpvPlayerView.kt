@@ -370,6 +370,11 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.setMute(muted)
     }
 
+    /** For the getters that ask mpv: on main they would wait for it (see MpvCommandQueue). */
+    fun whenSettled(read: () -> Unit) {
+        renderer?.whenSettled(read) ?: read()
+    }
+
     fun getSpeed(): Double {
         return renderer?.getSpeed() ?: 1.0
     }

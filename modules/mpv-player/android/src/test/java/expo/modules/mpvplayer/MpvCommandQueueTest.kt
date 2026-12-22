@@ -73,6 +73,24 @@ class MpvCommandQueueTest {
         assertTrue("a closed queue has nothing to wait for", queue.runAndWait(LONG_MS) { done += "detach" })
         assertEquals(listOf("teardown"), done)
     }
+
+    // JS waits for a list of tracks: it gets one also when the player closes under it.
+    @Test
+    fun aReadFollowsTheCommandsBeforeItAndIsAnsweredWhenTheyAreDropped() {
+        queue.run { done += "choose track" }
+        queue.runAlways { done += "read" }
+        settle()
+        assertEquals(listOf("choose track", "read"), done)
+
+        val core = BusyCore(queue)
+        val tornDown = CountDownLatch(1)
+        queue.runAlways { done += "read while closing" }
+        queue.close { tornDown.countDown() }
+        queue.runAlways { done += "read after" }
+        core.finish()
+        assertTrue(tornDown.await(LONG_MS, TimeUnit.MILLISECONDS))
+        assertEquals(listOf("choose track", "read", "read after", "read while closing"), done)
+    }
 }
 
 class MpvVideoSurfaceTest {

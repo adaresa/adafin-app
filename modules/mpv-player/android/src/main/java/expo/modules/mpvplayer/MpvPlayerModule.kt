@@ -3,6 +3,7 @@ package expo.modules.mpvplayer
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
@@ -107,8 +108,8 @@ class MpvPlayerModule : Module() {
                 view.setMute(muted)
             }
 
-            AsyncFunction("getSpeed") { view: MpvPlayerView ->
-                view.getSpeed()
+            AsyncFunction("getSpeed") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getSpeed()) }
             }
 
             AsyncFunction("isPaused") { view: MpvPlayerView ->
@@ -139,8 +140,8 @@ class MpvPlayerModule : Module() {
                 view.isPictureInPictureActive()
             }
 
-            AsyncFunction("getSubtitleTracks") { view: MpvPlayerView ->
-                view.getSubtitleTracks()
+            AsyncFunction("getSubtitleTracks") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getSubtitleTracks()) }
             }
 
             AsyncFunction("setSubtitleTrack") { view: MpvPlayerView, trackId: Int ->
@@ -151,8 +152,8 @@ class MpvPlayerModule : Module() {
                 view.disableSubtitles()
             }
 
-            AsyncFunction("getCurrentSubtitleTrack") { view: MpvPlayerView ->
-                view.getCurrentSubtitleTrack()
+            AsyncFunction("getCurrentSubtitleTrack") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getCurrentSubtitleTrack()) }
             }
 
             AsyncFunction("addSubtitleFile") { view: MpvPlayerView, url: String, select: Boolean ->
@@ -203,16 +204,16 @@ class MpvPlayerModule : Module() {
                 view.setSubtitleAssOverride(mode)
             }
 
-            AsyncFunction("getAudioTracks") { view: MpvPlayerView ->
-                view.getAudioTracks()
+            AsyncFunction("getAudioTracks") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getAudioTracks()) }
             }
 
             AsyncFunction("setAudioTrack") { view: MpvPlayerView, trackId: Int ->
                 view.setAudioTrack(trackId)
             }
 
-            AsyncFunction("getCurrentAudioTrack") { view: MpvPlayerView ->
-                view.getCurrentAudioTrack()
+            AsyncFunction("getCurrentAudioTrack") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getCurrentAudioTrack()) }
             }
 
             AsyncFunction("setZoomedToFill") { view: MpvPlayerView, zoomed: Boolean ->
@@ -223,8 +224,8 @@ class MpvPlayerModule : Module() {
                 view.isZoomedToFill()
             }
 
-            AsyncFunction("getTechnicalInfo") { view: MpvPlayerView ->
-                view.getTechnicalInfo()
+            AsyncFunction("getTechnicalInfo") { view: MpvPlayerView, promise: Promise ->
+                view.whenSettled { promise.resolve(view.getTechnicalInfo()) }
             }
 
             Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
