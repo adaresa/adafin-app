@@ -49,7 +49,10 @@ jest.mock("@/components/PlayButton", () => ({
   usePlayButtonPress: () => () => {},
 }));
 jest.mock("@/features/detail/video/useVideoHeaderActions", () => ({
-  useVideoHeaderActions: () => {},
+  useVideoHeaderActions: () => ({
+    onScroll: () => {},
+    onTitleLayout: () => {},
+  }),
 }));
 jest.mock("@/features/detail/video/useVideoMore", () => ({
   useVideoMore: () => ({

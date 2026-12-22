@@ -1,5 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
 import {
@@ -20,16 +26,18 @@ import type {
   MediaKind,
 } from "@/utils/media/cardModel";
 
-// A scrim under the status bar and back button, clear, then bg under the title.
+// A soft scrim behind the clock and the header's buttons, which have no other
+// backing over a bright picture; clear, then bg under the title.
 const FADE = {
   colors: [
-    withAlpha(tide.bg, 0.4),
+    withAlpha(tide.bg, 0.62),
+    withAlpha(tide.bg, 0.46),
     withAlpha(tide.bg, 0),
     withAlpha(tide.bg, 0.8),
     withAlpha(tide.bg, 0.96),
     tide.bg,
   ],
-  locations: [0, 0.26, 0.58, 0.8, 1],
+  locations: [0, 0.18, 0.42, 0.62, 0.8, 1],
 } as const;
 
 /** The blurred cover is darkened a little so the title reads on any art. */
@@ -44,6 +52,8 @@ export interface DetailHeroProps {
   /** The kind marker's words: "Show", "Movie · 2024", "S2 · E4". */
   eyebrow: string;
   title: string;
+  /** The row with the poster and the title, for the header to take over from. */
+  onTitleLayout?: (event: LayoutChangeEvent) => void;
   /** One meta line, joined with " · ". */
   meta: readonly string[];
   /** The poster opens something (an episode's series). */
@@ -58,6 +68,7 @@ export function DetailHero({
   kind,
   eyebrow,
   title,
+  onTitleLayout,
   meta,
   onPosterPress,
   posterAccessibilityLabel,
@@ -106,7 +117,7 @@ export function DetailHero({
         />
       </View>
 
-      <View style={styles.identity}>
+      <View style={styles.identity} onLayout={onTitleLayout}>
         <Pressable
           style={styles.poster}
           onPress={onPosterPress}

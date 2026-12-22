@@ -5,9 +5,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { tide } from "@/design/colors";
 import { SectionHeader } from "@/design/components/SectionHeader";
+import { DetailPage } from "@/features/detail/DetailPage";
 import {
   MusicDetailHero,
   useDetailCoverSize,
@@ -97,7 +96,7 @@ export default function AlbumDetailScreen() {
   const artistId = (album.AlbumArtists?.[0] ?? album.ArtistItems?.[0])?.Id;
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <FlashList
         data={rows}
         onScroll={onScroll}
@@ -159,10 +158,6 @@ export default function AlbumDetailScreen() {
         keyExtractor={(row) => row.key}
       />
       {renderSheets()}
-    </View>
+    </DetailPage>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: tide.bg },
-});

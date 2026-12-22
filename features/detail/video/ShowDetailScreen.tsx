@@ -39,6 +39,7 @@ import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
 import { DetailLoadFailed } from "../DetailLoadFailed";
 import { DetailOverview } from "../DetailOverview";
+import { DetailPage } from "../DetailPage";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
@@ -77,7 +78,6 @@ export function ShowDetailScreen() {
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
-  useDetailHeader();
 
   const requested = useMemo(() => {
     if (seasonIndex === undefined) return undefined;
@@ -94,14 +94,27 @@ export function ShowDetailScreen() {
           requestedSeason={requested}
           offline={isOffline}
         />
-      ) : failed ? (
-        <DetailLoadFailed onRetry={retry} />
       ) : (
-        <View style={styles.loading}>
-          <Loader />
-        </View>
+        <ShowPending failed={failed} onRetry={retry} />
       )}
     </OfflineModeProvider>
+  );
+}
+
+/** Before the show is in. Sets the header itself: `ShowDetail` sets its own. */
+function ShowPending({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  useDetailHeader(null);
+  if (failed) return <DetailLoadFailed onRetry={onRetry} />;
+  return (
+    <View style={styles.loading}>
+      <Loader />
+    </View>
   );
 }
 
@@ -216,7 +229,7 @@ function ShowDetail({
   });
 
   const hasEpisodes = !offline && Boolean(allEpisodes?.length);
-  useVideoHeaderActions({
+  const { onScroll, onTitleLayout } = useVideoHeaderActions({
     items: allEpisodes,
     title: item.Name,
     cast: hasEpisodes,
@@ -296,9 +309,11 @@ function ShowDetail({
   const episodeCount = episodes?.length ?? 0;
 
   return (
-    <View style={styles.page}>
+    <DetailPage>
       <ScrollView
         contentInsetAdjustmentBehavior='never'
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 100,
@@ -312,6 +327,7 @@ function ShowDetail({
           kind='show'
           eyebrow={videoEyebrow(t, item)}
           title={item.Name ?? ""}
+          onTitleLayout={onTitleLayout}
           meta={videoMeta(t, item, seasons.length || undefined)}
         />
         <DetailPrimary
@@ -411,12 +427,11 @@ function ShowDetail({
       </ScrollView>
       {more.overlays}
       {requestSheet}
-    </View>
+    </DetailPage>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   unitsLoading: {
