@@ -87,6 +87,7 @@ import { useNativePlayerLogBridge } from "@/hooks/useNativePlayerLogBridge";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useNotificationRegistration } from "@/hooks/useNotificationRegistration";
 import { useNotificationSettingsLink } from "@/hooks/useNotificationSettingsLink";
+import { useAppOrientation } from "@/hooks/useOrientation";
 import { usePushRegistration } from "@/hooks/usePushRegistration";
 import { settingsAtom } from "@/utils/atoms/settings";
 import { store as jotaiStore, store } from "@/utils/store";
@@ -272,6 +273,7 @@ function Layout() {
 
   useAppLanguage(language, settingsLoaded, queryClient, Notifications);
 
+  useAppOrientation();
   useNotificationObserver();
   useNotificationActions(queryClient);
   useNotificationSettingsLink();

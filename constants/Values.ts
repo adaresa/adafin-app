@@ -18,6 +18,9 @@ export const SHEET_MAX_WIDTH = 640;
 // So the check mark of a single-choice filter is seen before its sheet closes.
 export const FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS = 250;
 
+/** Android's own line between a phone and a tablet, in dp. */
+export const TABLET_MIN_SHORT_SIDE = 600;
+
 /** As TMDB's artwork is cut. */
 export const POSTER_ASPECT_RATIO = 10 / 15;
 

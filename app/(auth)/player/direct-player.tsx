@@ -154,7 +154,7 @@ export default function DirectPlayerPage() {
     DirectPlayerRoute & Record<string, string>
   >();
   const { itemId, mediaSourceId } = route;
-  const { lockOrientation, unlockOrientation } = useOrientation();
+  const { lockOrientation, restoreOrientation } = useOrientation();
   // The music player reads it to leave a remote's command to the video.
   useVideoSession();
 
@@ -280,13 +280,13 @@ export default function DirectPlayerPage() {
   }, [tracksReady]);
 
   useEffect(() => {
-    if (settings?.defaultVideoOrientation) {
+    if (settings?.defaultVideoOrientation !== undefined) {
       lockOrientation(settings.defaultVideoOrientation);
     }
     return () => {
-      unlockOrientation();
+      restoreOrientation();
     };
-  }, [settings?.defaultVideoOrientation, lockOrientation, unlockOrientation]);
+  }, [settings?.defaultVideoOrientation, lockOrientation, restoreOrientation]);
 
   // The view's callbacks from before an in-place switch pass a check against the old route.
   const currentItemIdRef = useRef(itemId);
