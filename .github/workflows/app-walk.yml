@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin toggles
+            areas: signin landscape scrolls
             user: alex # administrator
             gpu: swiftshader_indirect
     env:

@@ -366,6 +366,21 @@ def area_sorts():
             *page, *tap("(?i)filter by.*", index=0), *pause(2), *shot("filter")]
 
 
+def area_scrolls():
+    """The settings bar at the top, a little scrolled and well scrolled, opened by a link."""
+    def by(start_y, end_y):
+        return [f'- swipe:\n    start: "50%,{start_y}%"\n    end: "50%,{end_y}%"\n    duration: 1500', *pause(1)]
+    steps = []
+    for name, page in (("root", "settings"), ("player", "settings/advanced/player/page")):
+        steps += [*start(), *link(page), *pause(2), *shot(f"{name}-top"), *by(70, 65), *shot(f"{name}-little"), *by(70, 64), *shot(f"{name}-more"), *by(75, 45), *shot(f"{name}-far")]
+    return steps
+
+
+def area_scrolls13():
+    """The same with the system text at about 1.3 times."""
+    return area_scrolls()
+
+
 def area_taps():
     """Settings reached by tapping, for its back and close buttons."""
     return [*start(), *tap_id("account-button"), *pause(2), *shot("account"), *tap("Settings"), *pause(2), *shot("settings"),
@@ -419,7 +434,7 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.5"]
             subprocess.run(command, check=False)
-        if area in ("text13", "people13"):
+        if area in ("text13", "people13", "scrolls13"):
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "extra-extra-extra-large"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "1.3"]
             subprocess.run(command, check=False)
