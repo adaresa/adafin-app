@@ -235,10 +235,30 @@ def area_music():
     return [*steps, *start(), *link(f"music/artist/{artist}"), *pause(3), *shot("artist"), *down(), *shot("artist-lower"),
             *start(), *link(f"music/playlist/{music['playlist']}"), *pause(3), *shot("playlist"), *down(), *shot("playlist-lower"),
             *start(), *link(f"music/album/{album}"), *pause(3), *shot("album"), *down(), *shot("album-lower"), *up(2),
-            *hold("(?s).*Northbound.*", index=0), *pause(1), *shot("track-menu"), *dismiss(),
-            *tap("(?s).*Northbound.*", index=0), *pause(5), *shot("mini-player"), *link("now-playing"), *pause(2), *shot("now-playing"),
+            *hold("(?s).*Afterglow.*", index=0), *pause(1), *shot("track-menu"), *start(), *link(f"music/album/{album}"), *pause(3),
+            *tap("(?s).*Afterglow.*", index=0), *pause(6), *shot("mini-player"), *link("now-playing"), *pause(2), *shot("now-playing"),
             *tap("(?i).*queue.*", index=0), *pause(2), *shot("queue"), *tap("(?i).*lyrics.*", index=0), *pause(2), *shot("lyrics"),
             *leave(), *pause(1), *shot("left"), *DOWNLOADS, *pause(2), *shot("mini-player-downloads")]
+
+
+def area_colour():
+    """What the accent fills or tints that no other area shows."""
+    return [*start(), *SEARCH, *pause(3), *tap("Movies"), *pause(1), *shot("search-chip"),
+            *start(), *WATCH, *tap("(?s)Movies, .*"), *pause(3), *tap("Filter by"), *pause(1), *tap("Not watched"), *pause(1), *shot("filter-chosen"),
+            *dismiss(), *pause(2), *shot("filter-on"),
+            *start(), *link(f"items/page?id={movie('Charade')}"), *pause(3), *down(), *shot("film-credits"), *down(), *shot("film-credits-lower"),
+            *start(), *link("watchlists/create"), *pause(2), *shot("watchlist"), *start(), *link("companion-login"), *pause(2), *shot("companion-login"),
+            *start(), *link("settings"), *pause(2), *tap("(?i).*quick connect.*", index=0), *pause(2), *shot("quick-connect")]
+
+
+def area_account():
+    """Signing in with the account kept behind a PIN."""
+    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6),
+            *tap_id("login-server-url"), *type_(state["server"].removeprefix("http://")), *tap_id("login-connect"), *wait("Username", 25),
+            *tap("Username"), *type_(os.environ.get("WALK_USER", state["user"])), *tap("Password"), *type_(state["password"]), *close_keyboard(),
+            *tap("(?i)save (this )?account.*"), *shot("save-on"), *tap("Log in"), *pause(6), *shot("protection"),
+            *tap("(?s)PIN code.*"), *pause(1), *shot("pin-empty"), *type_("12"), *shot("pin-half"), *type_("34"), *pause(1), *shot("pin-full"),
+            *tap("Save"), *pause(4), *shot("after"), *tap_id("intro-done"), *pause(3), *link("switch-account"), *pause(2), *shot("switch")]
 
 
 SETTINGS = ["hide-libraries", "playback-controls", "audio-subtitles", "advanced", "advanced/player",

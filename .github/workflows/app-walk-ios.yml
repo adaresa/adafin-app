@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
           - part: c
             areas: signin settings large
           - part: d
-            areas: signin music
+            areas: signin music colour account
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -110,10 +110,10 @@ jobs:
           xcrun simctl install "$DEVICE" app/*.app
       - name: Walk
         run: |
-          export WALK_KEEP=ios-${{ matrix.part }}
+          export WALK_KEEP="$(cat e2e/walk/label)/ios-${{ matrix.part }}"
           python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch
         if: always()
-        run: bash e2e/walk/keep.sh walk-out "ios-${{ matrix.part }}"
+        run: bash e2e/walk/keep.sh walk-out "$(cat e2e/walk/label)/ios-${{ matrix.part }}"
