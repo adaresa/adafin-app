@@ -51,16 +51,16 @@ test("holds large subtitles to the room under the center buttons", async () => {
   const limit = () => getDefaultStore().get(subtitleSizeLimitAtom);
   const { rerender, unmount } = await renderHook(
     (room: number | undefined) => useRaisedSubtitles({ covered: 0.3, room }),
-    { initialProps: 0.18 as number | undefined },
+    { initialProps: 0.27 as number | undefined },
   );
-  expect(limit()).toBeCloseTo(1.5);
+  expect(limit()).toBeCloseTo(2);
   // The normal size always stands, however little room there is.
   await rerender(0.05);
   expect(limit()).toBe(1);
   await rerender(undefined);
   expect(limit()).toBe(Number.POSITIVE_INFINITY);
 
-  await rerender(0.18);
+  await rerender(0.27);
   await unmount();
   expect(limit()).toBe(Number.POSITIVE_INFINITY);
 });

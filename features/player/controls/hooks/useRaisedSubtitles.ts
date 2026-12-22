@@ -16,8 +16,8 @@ export const subtitlePosition = (covered: number): number =>
     Math.round(RESTING_POSITION - Math.max(0, covered) * RESTING_POSITION),
   );
 
-/** Two lines at the normal size, as a share of the screen's height. */
-const TWO_LINES = 0.12;
+/** Two lines at the normal size and some air, as a share of the screen's height. */
+const TWO_LINES = 0.135;
 
 /** The largest subtitle size whose two lines fit in `room`; never below the normal one. */
 export const largestSizeIn = (room: number): number =>
