@@ -24,11 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: m
-            areas: signin musiclock
+          - part: v
+            areas: signin video
             user: alex # administrator
-            gpu: swangle
-            app: 6b6ad74215343010920229e185b3aab5099e03eb # the code to walk
+            gpu: lavapipe
+            app: 017a04e9180862a7c9eff52b09ecb617d8514b22 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

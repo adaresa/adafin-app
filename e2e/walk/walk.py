@@ -338,10 +338,14 @@ def press(pattern, playing=True, long=False, index=0):
 
 
 def visit(path):
+    visit_link(f"music/{path}")
+
+
+def visit_link(path):
     adb("shell", "am", "force-stop", APP)
     adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(12)
-    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://music/{path}", APP)
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"adafin://{path}", APP)
     time.sleep(6)
 
 
@@ -467,6 +471,56 @@ def adb_musicoffline():
     snap("downloads-offline")
     adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
     time.sleep(8)
+
+
+def controls():
+    """Pause the video and show its controls, which then stay."""
+    adb("shell", "input", "keyevent", "127")
+    time.sleep(2)
+    press("Show controls", playing=False)
+
+
+def adb_video():
+    visit_link(f"items/page?id={movie('Night of the Living Dead')}")
+    press("(Resume|Play).*", playing=False)
+    time.sleep(12)
+    press("Got it", playing=False)
+    snap("film-playing")
+    controls()
+    snap("film-controls")
+    heard("film paused")
+    press("Audio & subtitles", playing=False)
+    snap("film-tracks")
+    press("(?i).*japanese.*", playing=False)
+    snap("film-japanese")
+    press("(?i).*french.*", playing=False)
+    snap("film-french")
+    press("Close", playing=False)
+    adb("shell", "input", "keyevent", "126")
+    time.sleep(9)
+    snap("film-playing-french")
+    controls()
+    press("More", playing=False)
+    snap("film-more")
+    press("Close", playing=False)
+    press("Skip forward.*", playing=False)
+    snap("film-skipped")
+    press("Close player", playing=False)
+    time.sleep(3)
+    snap("film-closed")
+    visit_link(f"series/{show('The Beverly Hillbillies')}")
+    press("Resume.*", playing=False)
+    time.sleep(12)
+    controls()
+    snap("episode-controls")
+    press("Episodes", playing=False)
+    snap("episode-list")
+    press("Close", playing=False)
+    press("Next episode", playing=False)
+    time.sleep(10)
+    controls()
+    snap("episode-next")
+    heard("next episode")
 
 
 def adb_musicplaylarge():
