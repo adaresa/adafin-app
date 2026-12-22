@@ -197,7 +197,8 @@ def area_alone():
 
 def area_remote():
     """The same with a second device on the server, which main() starts; then the film is sent to it."""
-    return [*play_elsewhere(), *tap("(?s)Living room TV.*"), *shot_now("sent-at-once"), *pause(1), *shot_now("sent")]
+    return [*play_elsewhere(), "- tapOn:\n    text: '(?s)Living room TV.*'\n    optional: true\n    retryTapIfNoChange: false\n    waitToSettleTimeoutMs: 300",
+            *shot_now("sent-at-once"), *shot_now("sent-2"), *shot_now("sent-3"), *shot_now("sent-4")]
 
 
 def area_fresh():
@@ -269,7 +270,8 @@ def area_reenter():
 def area_controls():
     """The player with its controls up, upright and sideways, and its panels. The workflow keeps the controls up for longer."""
     play = [*start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), "- setOrientation: PORTRAIT", *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(12), *tap("Got it")]
-    up = [*tap("Show controls"), *tap("Pause")]
+    up = ["- runFlow:\n    when:\n      visible: 'Show controls'\n    commands:\n      - tapOn:\n          point: '50%,30%'\n          waitToSettleTimeoutMs: 300",
+          "- tapOn:\n    text: 'Pause'\n    optional: true\n    retryTapIfNoChange: false\n    waitToSettleTimeoutMs: 300"]
     return [*play, *up, *shot_now("controls"), *tap("Audio & subtitles"), *pause(2), *shot_now("tracks"), *tap("Close"), *up, *tap("More"), *pause(2), *shot_now("more"), *tap("Close"),
             "- setOrientation: LANDSCAPE_LEFT", *pause(3), *up, *shot_now("sideways"), *tap("Audio & subtitles"), *pause(2), *shot_now("sideways-tracks"), "- setOrientation: PORTRAIT"]
 

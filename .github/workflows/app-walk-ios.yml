@@ -25,10 +25,10 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: account reenter favorites sideways remote
+            areas: signin favorites remote tabs
             user: alex # administrator
           - part: b
-            areas: signin keep sound
+            areas: signin titles player keep
             user: alex # administrator
     env:
       GH_TOKEN: ${{ github.token }}
