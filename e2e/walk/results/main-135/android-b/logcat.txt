@@ -1,0 +1,11 @@
+--------- beginning of main
+12-22 12:40:47.782  9547  9579 I ReactNativeJS: Running "main"
+12-22 12:40:48.038  9547  9579 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 12:40:49.014  9547  9579 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:40:57.200  9547  9579 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 707, prevDt: 7516, contentLength: 2468.571533203125 }
+12-22 12:41:16.431  9547  9579 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 12:43:49.853  9921  9956 I ReactNativeJS: Running "main"
+12-22 12:43:50.104  9921  9956 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 12:43:50.814  9921  9956 I ReactNativeJS: Background fetch sessions task already registered
+12-22 12:44:04.774  9921  9956 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5843, prevDt: 8077, contentLength: 2468.571533203125 }
+12-22 12:44:28.951  9921  9956 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/709d25ad54d53f79a1953d1d0a04ccc0/stream?static=true&container=mkv&mediaSourceId=709d25ad54d53f79a1953d1d0a04ccc0&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=5254186000&maxStreamingBitrate=140000000&userId=[redacted]'
