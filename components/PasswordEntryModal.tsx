@@ -131,7 +131,7 @@ export const PasswordEntryModal: React.FC<PasswordEntryModalProps> = ({
             disabled={isLoading || !password}
           >
             {isLoading ? (
-              <ActivityIndicator size='small' color={tide.onAccent} />
+              <ActivityIndicator size='small' color={tide.text2} />
             ) : (
               t("common.login")
             )}
