@@ -12,7 +12,6 @@ struct PlayerControlsRootView: View {
 	// The axis locks on the first movement for the whole drag, as useGestureDetection.
 	@State private var dragAxis: DragAxis?
 	@State private var dragOnLeftHalf = false
-	@State private var dragStartFraction: Double = 0
 	@State private var dragStartLevel: Double = 0
 	@State private var bottomBarHeight: CGFloat = 0
 	/// Dead until the fingers lift, or the spread or drift would act on a stale baseline.
@@ -214,7 +213,6 @@ struct PlayerControlsRootView: View {
 			)
 		) { _ in
 			viewModel.endHoldSpeed()
-			if dragAxis == .horizontal { viewModel.cancelScrub() }
 			if dragAxis == .vertical {
 				if dragOnLeftHalf {
 					viewModel.brightnessController.isUserInteracting = false
@@ -278,7 +276,7 @@ struct PlayerControlsRootView: View {
 			}
 	}
 
-	/// Horizontal scrubs through the scrubber's path; vertical is brightness on the left
+	/// Horizontal skips once, when the finger lifts; vertical is brightness on the left
 	/// half, volume on the right.
 	private func surfaceDragGesture(size: CGSize) -> some Gesture {
 		DragGesture(minimumDistance: 12)
@@ -324,11 +322,6 @@ struct PlayerControlsRootView: View {
 					}
 					if horizontal {
 						dragAxis = .horizontal
-						if viewModel.duration > 0 {
-							viewModel.showControls()
-							viewModel.beginScrub()
-							dragStartFraction = viewModel.scrubPosition / viewModel.duration
-						}
 					} else {
 						dragAxis = .vertical
 						dragOnLeftHalf = onLeftHalf
@@ -344,11 +337,6 @@ struct PlayerControlsRootView: View {
 				}
 
 				switch dragAxis {
-				case .horizontal:
-					guard viewModel.isScrubbing, size.width > 0 else { return }
-					viewModel.updateScrub(
-						fraction: dragStartFraction + value.translation.width / size.width
-					)
 				case .vertical:
 					let level = dragStartLevel - value.translation.height / verticalDragRange
 					if dragOnLeftHalf {
@@ -360,14 +348,19 @@ struct PlayerControlsRootView: View {
 						viewModel.volumeController.setVolume(level)
 						viewModel.revealVolumeSliderTransiently()
 					}
-				case nil:
+				case .horizontal, nil:
 					break
 				}
 			}
-			.onEnded { _ in
+			.onEnded { value in
 				dragSuppressed = false
-				if dragAxis == .horizontal, viewModel.isScrubbing {
-					viewModel.endScrub()
+				if dragAxis == .horizontal,
+					let forward = surfaceSwipeSkipsForward(
+						startX: value.startLocation.x,
+						surfaceWidth: size.width,
+						travel: value.translation.width
+					) {
+					viewModel.surfaceSkip(forward: forward)
 				}
 				if dragAxis == .vertical {
 					if dragOnLeftHalf {

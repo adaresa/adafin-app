@@ -603,9 +603,8 @@ export async function buildNativePlayerConfig(params: {
       hapticsEnabled: !Platform.isTV && !settings.disableHapticFeedback,
       showVolumeSlider: !Platform.isTV && !settings.hideVolumeSlider,
       showBrightnessSlider: !Platform.isTV && !settings.hideBrightnessSlider,
-      // Off whatever is stored: the native swipe scrubs most or all of the video
-      // in one stroke, so one from the screen's edge could end a film.
-      horizontalSwipeSeekEnabled: false,
+      horizontalSwipeSeekEnabled:
+        !Platform.isTV && settings.enableHorizontalSwipeSkip !== false,
       brightnessSwipeEnabled:
         !Platform.isTV && settings.enableLeftSideBrightnessSwipe !== false,
       volumeSwipeEnabled:

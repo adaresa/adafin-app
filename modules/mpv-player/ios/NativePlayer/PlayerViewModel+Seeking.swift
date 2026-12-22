@@ -53,10 +53,15 @@ extension PlayerViewModel {
 	}
 
 	#if os(iOS)
-	/// Right half jumps forward, left half back. Same guards as the surface drag.
+	/// Right half jumps forward, left half back.
 	func doubleTapSeek(forward: Bool) {
-		guard doubleTapToSeekEnabled, !controlsLocked, !showStillWatching,
-			errorMessage == nil, duration > 0
+		guard doubleTapToSeekEnabled else { return }
+		surfaceSkip(forward: forward)
+	}
+
+	/// One skip, for a double tap or a sideways swipe. Same guards as the surface drag.
+	func surfaceSkip(forward: Bool) {
+		guard !controlsLocked, !showStillWatching, errorMessage == nil, duration > 0
 		else { return }
 		if forward {
 			seekForward()
