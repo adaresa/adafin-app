@@ -288,8 +288,8 @@
         "pinch_to_zoom_description": "Pinch out to fill the screen, pinch in to fit",
         "double_tap_to_seek": "Double tap to seek",
         "double_tap_to_seek_description": "Double tap the left or right side of the video",
-        "hide_volume_slider": "Hide volume slider",
-        "hide_brightness_slider": "Hide brightness slider"
+        "volume_slider": "Volume slider",
+        "brightness_slider": "Brightness slider"
       },
       "audio": {
         "audio_title": "Audio",
@@ -401,7 +401,7 @@
         "show_large_home_carousel": "Show large home carousel (beta)",
         "hide_libraries": "Hide libraries",
         "select_libraries_you_want_to_hide": "Hidden libraries don't show in Watch or on Home.",
-        "disable_haptic_feedback": "Disable haptic feedback",
+        "haptic_feedback": "Haptic feedback",
         "resume_dialog": "Ask to resume or start over",
         "confirm_before_stopping_playback": "Confirm before stopping playback",
         "default_quality": "Default quality",

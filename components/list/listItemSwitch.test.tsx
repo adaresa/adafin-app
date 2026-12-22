@@ -8,11 +8,11 @@ afterEach(() => stubReactNative());
 const renderRow = async (locked = false) => {
   const onValueChange = jest.fn();
   await render(
-    <ListItem title='Hide volume slider' disabled={locked}>
+    <ListItem title='Volume slider' disabled={locked}>
       <SettingSwitch value={false} onValueChange={onValueChange} />
     </ListItem>,
   );
-  await fireEvent.press(screen.getByText("Hide volume slider"));
+  await fireEvent.press(screen.getByText("Volume slider"));
   return onValueChange;
 };
 
