@@ -25,9 +25,9 @@ jobs:
       matrix:
         include:
           - part: b
-            areas: signin downloads search read
+            areas: signin search home watch
           - part: c
-            areas: signin large
+            areas: signin detail settings
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

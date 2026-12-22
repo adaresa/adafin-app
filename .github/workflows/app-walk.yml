@@ -24,8 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - part: a
+            areas: signin home watch search requests
+            user: sam # not an administrator, so requests stay pending
+            gpu: swangle
           - part: b
-            areas: signin menus detail
+            areas: signin detail settings
             user: alex # administrator
             gpu: swangle
     env:
