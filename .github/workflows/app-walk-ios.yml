@@ -61,6 +61,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/seerr" && cd "$RUNNER_TEMP/seerr"
           image=$(grep -oE "ghcr.io/seerr-team/seerr:v[0-9.]+" "$GITHUB_WORKSPACE/e2e/flows/compose.yml" | head -1)
           crane export --platform linux/arm64 "$image" - | tar xf - app
+          # Its Next.js asks pnpm where to get this machine's compiler.
+          npm install -g pnpm > /dev/null
           cd app && node -v && grep -E '"node":' package.json
           find . -name "*.node" | head -20
           for module in sqlite3 bcrypt; do
@@ -99,7 +101,7 @@ jobs:
           grep -q "Loaded plugin: Adafin" jellyfin.log || { cut -c1-250 jellyfin.log | head -150; exit 1; }
           (cd "$RUNNER_TEMP/seerr/app" && PORT=18455 HOST=127.0.0.1 NODE_ENV=production nohup node dist/index.js > "$GITHUB_WORKSPACE/seerr.log" 2>&1 &)
           for _ in $(seq 45); do curl -fs http://127.0.0.1:18455/api/v1/settings/public && break; sleep 2; done
-          curl -fs http://127.0.0.1:18455/api/v1/settings/public || { tail -40 seerr.log; export WALK_SEERR=0; }
+          curl -fs http://127.0.0.1:18455/api/v1/settings/public || { tail -40 seerr.log; exit 1; }
           python3 e2e/walk/seed.py || { grep -iE "plugin|ERR" jellyfin.log | head -30; ls -R "$RUNNER_TEMP/data/plugins"; exit 1; }
       - name: Get the app, once a build of it is there
         run: |
@@ -122,6 +124,7 @@ jobs:
           # The first typing on a new simulator can lose letters.
           WALK_USER=alex python3 e2e/walk/walk.py ios walk-out signin || true
           WALK_USER=alex python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
+          WALK_USER=sam python3 e2e/walk/walk.py ios walk-out signin requests requestslarge
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch

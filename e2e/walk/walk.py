@@ -96,7 +96,7 @@ def leave():
 
 def dismiss():
     """Close a sheet or a menu."""
-    return point(50, 6) if ios else ["- back"]
+    return point(50, 14) if ios else ["- back"]
 
 
 def close_keyboard():
@@ -246,13 +246,13 @@ def area_requests():
             *tap("(?i)cancel request.*", index=0), *pause(1), *shot("page-cancel-confirm"), *tap("(?i)(yes.*|cancel request)", index=0), *pause(4), *shot("page-cancelled"),
             *find("anora", "film"), *tap("Request"), *pause(4), *shot("film-sent"),
             *find("shogun", "show", "(?s)Shōgun.*2024.*"), *tap("Request 1 season"), *pause(4), *shot("show-sent"),
-            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request The Lighthouse at the End.*", index=1), *pause(4), *shot("manhwa-sent")]
+            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request The Lighthouse at the End.*", index=0 if ios else 1), *(tap("Request The Lighthouse at the End.*", index=1) if ios else []), *pause(4), *shot("manhwa-sent")]
 
 
 def area_requestfix():
     return [*title("movie", 19), *shot("in-library"), *tap("Report.*", index=0), *pause(2), *shot("report"), *tap("Tell us what happened.*", index=0), *pause(1), "- inputText: The sound is out of sync", *pause(1), *shot("report-typing"),
             *tap("Audio"), *pause(1), *shot("report-ready"), *tap("Send report"), *pause(3), *shot("report-sent"),
-            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request The Lighthouse at the End.*", index=1), *pause(4), *shot("manhwa-sent")]
+            *find("lighthouse at", "manhwa", "(?s)The Lighthouse at the End.*"), *tap("Request The Lighthouse at the End.*", index=0 if ios else 1), *(tap("Request The Lighthouse at the End.*", index=1) if ios else []), *pause(4), *shot("manhwa-sent")]
 
 
 def area_requestpages():
