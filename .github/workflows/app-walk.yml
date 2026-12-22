@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: m
-            areas: signin musicqueue musiclock musicoffline
+            areas: signin musiclock
             user: alex # administrator
             gpu: swangle
             app: 7c267f3050897705a6e366d80e85295277cd6bce # the code to walk

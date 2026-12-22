@@ -415,22 +415,26 @@ def adb_musiclock():
     adb("shell", "input", "keyevent", "3")
     time.sleep(3)
     adb("shell", "cmd", "statusbar", "expand-notifications")
-    time.sleep(3)
+    time.sleep(8)
     snap("notification")
-    press("Next.*", playing=False)
+    # The shade is not in the screen reader's tree in time, so by place: the player's Next.
+    adb("shell", "input", "tap", "971", "911")
+    time.sleep(3)
     snap("notification-next")
     heard("after Next in the notification")
     adb("shell", "cmd", "statusbar", "collapse")
+    # Without a PIN the emulator has no lock screen.
+    adb("shell", "locksettings", "set-pin", "1111")
     adb("shell", "input", "keyevent", "223")
     time.sleep(25)
     heard("25 s after the screen went off")
     adb("shell", "input", "keyevent", "224")
-    time.sleep(3)
+    time.sleep(6)
     snap("lock-screen")
     press("Pause.*", playing=False)
     snap("lock-screen-paused")
     heard("after Pause on the lock screen")
-    adb("shell", "input", "keyevent", "82")
+    adb("shell", "locksettings", "clear", "--old", "1111")
 
 
 def adb_musicoffline():
