@@ -173,6 +173,37 @@ def area_season():
             *page, *down(), *tap("(?i).*choose a season.*|Season 2"), *pause(1), *shot("picker"), *tap("Season 1"), *pause(3), *shot("chosen")]
 
 
+def nudge():
+    """A scroll of about 40 points, slow enough not to run on."""
+    return ['- swipe:\n    start: "50%,60%"\n    end: "50%,54%"\n    duration: 1000']
+
+
+def three_heights(name, path):
+    """A page at its top, a little under it, and far down where the bar holds the name."""
+    return [*start(), *link(path), *pause(4), *shot(f"{name}-top"), *nudge(), *shot(f"{name}-nudged"), *down(2), *shot(f"{name}-down")]
+
+
+def area_hero():
+    return [*three_heights("film", f"items/page?id={movie('Night of the Living Dead')}"),
+            *three_heights("episode", f"items/page?id={state['episode']}"),
+            *three_heights("show", f"series/{show('The Beverly Hillbillies')}"),
+            *three_heights("manhwa", f"manhwa/series/{manhwa('Pepper&Carrot')}")]
+
+
+def area_heromore():
+    def twice(name, path):
+        return [*start(), *link(path), *pause(3), *leave(), *pause(2), *link(path), *pause(3), *shot(f"{name}-second")]
+
+    film = f"items/page?id={movie('Night of the Living Dead')}"
+    return [*start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), *pause(4), *shot("bright-film"), *nudge(), *shot("bright-film-nudged"),
+            *start(), *link(film), *pause(3), '- swipe:\n    start: "50%,35%"\n    end: "50%,85%"\n    duration: 700', *shot_now("film-pulled"), *pause(3), *shot("film-refreshed"),
+            *twice("film", film),
+            *twice("album", f"music/album/{tunes('albums', 'Northern Lights')}"),
+            *twice("artist", f"music/artist/{tunes('artists', 'Halden')}"),
+            *start(), *link(f"items/page?id={movie('Charade')}"), *pause(3), *tap_download(),
+            *pause(20), *start(), *DOWNLOADS, *pause(3), *shot("downloads"), *tap("(?s).*Charade.*", index=0), *pause(4), *shot("film-from-downloads"), *nudge(), *shot("film-from-downloads-nudged")]
+
+
 def area_menus():
     """A sheet opened from the More menu, over and over: it must outlast the menu's own way out."""
     film = movie("Night of the Living Dead")

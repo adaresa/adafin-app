@@ -346,6 +346,7 @@ def seed():
     state = {"music": listening, "server": f"http://{HOST}:{flows.FRONT_PORT}", "user": USER, "password": PASSWORD, "secondUser": SECOND_USER,
              "movies": {name: item["Id"] for name, item in by_name.items() if item["Type"] == "Movie"},
              "shows": {name: item["Id"] for name, item in by_name.items() if item["Type"] == "Series"},
+             "episode": shows["Bonanza"][(1, 5)]["Id"],
              "manhwa": manhwa, "token": token, "userId": me}
     flows.SERVER_FILE.write_text(json.dumps(state, indent=1))
     return state
