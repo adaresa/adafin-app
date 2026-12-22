@@ -17,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { tide, withAlpha } from "@/design/colors";
 import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "@/design/type";
+import { useSerifLine } from "@/design/useSerifLine";
 
 /** The scroll over which the bar turns solid, and over which its title comes in. */
 const FADE_DISTANCE = 28;
@@ -94,6 +95,7 @@ function HeaderTitle({
   titleBottom,
   barHeight,
 }: HeaderScroll & { title: string }) {
+  const serifLine = useSerifLine();
   const style = useAnimatedStyle(() => {
     const end = titleBottom.value - barHeight.value;
     return {
@@ -112,7 +114,7 @@ function HeaderTitle({
       // The title on the page is the heading.
       accessibilityElementsHidden
       importantForAccessibility='no-hide-descendants'
-      style={[type.barTitle, styles.title, style]}
+      style={[type.barTitle, styles.title, serifLine, style]}
     >
       {title}
     </Animated.Text>
