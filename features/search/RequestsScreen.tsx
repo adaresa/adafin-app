@@ -91,10 +91,7 @@ export function RequestsScreen() {
         }
         ItemSeparatorComponent={ResultSeparator}
         contentInsetAdjustmentBehavior='automatic'
-        contentContainerStyle={[
-          styles.content,
-          rows.length === 0 && !requests.pending && styles.grow,
-        ]}
+        contentContainerStyle={styles.content}
         refreshControl={
           <PullRefreshControl
             refreshing={refreshing}
@@ -109,52 +106,63 @@ export function RequestsScreen() {
         }}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          rows.length > 0 ? (
-            <View>
-              {requests.seerrFailed ? (
-                // Seerr's part is missing while manhwa's shows: say so here,
-                // since the empty state that would otherwise tell is hidden.
-                <View style={styles.notice} accessibilityLiveRegion='polite'>
-                  <TideText
-                    variant='secondary'
-                    color='text2'
-                    style={styles.noticeText}
-                  >
-                    {t("adafin.search.requests_seerr_failed")}
-                  </TideText>
-                  <Button
-                    variant='secondary'
-                    label={t("adafin.search.retry")}
-                    onPress={() => requests.refetch()}
-                  />
-                </View>
-              ) : null}
-              <TideText variant='caption' color='text3' style={styles.caption}>
+          <View style={styles.header}>
+            <TideText variant='largeTitle' accessibilityRole='header'>
+              {t("adafin.search.your_requests")}
+            </TideText>
+            {rows.length > 0 ? (
+              <TideText
+                variant='bodySmall'
+                color='text2'
+                style={styles.caption}
+              >
                 {t(CAPTION[kinds])}
               </TideText>
-            </View>
-          ) : undefined
+            ) : null}
+            {rows.length > 0 && requests.seerrFailed ? (
+              // Seerr's part is missing while manhwa's shows: say so here,
+              // since the empty state that would otherwise tell is hidden.
+              <View style={styles.notice} accessibilityLiveRegion='polite'>
+                <TideText
+                  variant='secondary'
+                  color='text2'
+                  style={styles.noticeText}
+                >
+                  {t("adafin.search.requests_seerr_failed")}
+                </TideText>
+                <Button
+                  variant='secondary'
+                  label={t("adafin.search.retry")}
+                  onPress={() => requests.refetch()}
+                />
+              </View>
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
           requests.pending ? (
             <RowsSkeleton />
           ) : requests.failed ? (
-            <EmptyState
-              title={t("adafin.search.requests_failed")}
-              action={{
-                label: t("adafin.search.retry"),
-                onPress: () => requests.refetch(),
-              }}
-            />
+            <View style={styles.empty}>
+              <EmptyState
+                title={t("adafin.search.requests_failed")}
+                action={{
+                  label: t("adafin.search.retry"),
+                  onPress: () => requests.refetch(),
+                }}
+              />
+            </View>
           ) : (
-            <EmptyState
-              title={t("adafin.search.requests_empty_title")}
-              message={t(EMPTY_MESSAGE[kinds])}
-              action={{
-                label: t("adafin.search.find_something"),
-                onPress: () => router.back(),
-              }}
-            />
+            <View style={styles.empty}>
+              <EmptyState
+                title={t("adafin.search.requests_empty_title")}
+                message={t(EMPTY_MESSAGE[kinds])}
+                action={{
+                  label: t("adafin.search.find_something"),
+                  onPress: () => router.back(),
+                }}
+              />
+            </View>
           )
         }
         ListFooterComponent={
@@ -209,17 +217,14 @@ const styles = StyleSheet.create({
     backgroundColor: tide.bg,
   },
   content: { paddingTop: 8, paddingBottom: BOTTOM_CLEARANCE },
-  grow: { flexGrow: 1, justifyContent: "center" },
-  caption: {
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 8,
-  },
+  header: { paddingHorizontal: layout.screenMargin, paddingBottom: 14 },
+  caption: { marginTop: 6 },
+  empty: { paddingTop: 72 },
   notice: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: 12,
+    paddingTop: 14,
   },
   noticeText: { flex: 1 },
   spinner: { marginVertical: 24 },
