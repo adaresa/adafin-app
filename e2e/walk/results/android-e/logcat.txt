@@ -1,60 +1,60 @@
 --------- beginning of main
-12-22 00:57:56.121  7437  7468 I ReactNativeJS: Running "main"
-12-22 00:57:56.808  7437  7468 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:58:10.306  7744  7776 I ReactNativeJS: Running "main"
-12-22 00:58:11.169  7744  7776 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:58:26.686  8051  8086 I ReactNativeJS: Running "main"
-12-22 00:58:27.617  8051  8086 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:58:33.266  8051  8086 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
-12-22 00:58:33.266  8051  8086 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
-12-22 00:58:33.685  8051  8086 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 00:58:45.826  8360  8394 I ReactNativeJS: Running "main"
-12-22 00:58:46.061  8360  8394 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 00:58:46.517  8360  8394 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:59:12.178  8678  8712 I ReactNativeJS: Running "main"
-12-22 00:59:12.394  8678  8712 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 00:59:13.280  8678  8712 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:59:26.995  8999  9030 I ReactNativeJS: Running "main"
-12-22 00:59:27.549  8999  9030 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 00:59:28.507  8999  9030 I ReactNativeJS: Background fetch sessions task already registered
-12-22 00:59:47.207  9316  9351 I ReactNativeJS: Running "main"
-12-22 00:59:47.454  9316  9351 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 00:59:48.172  9316  9351 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:00:03.287  9642  9672 I ReactNativeJS: Running "main"
-12-22 01:00:03.511  9642  9672 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:00:04.303  9642  9672 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:00:09.984  9642  9672 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
-12-22 01:00:09.984  9642  9672 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
-12-22 01:00:20.914  9960  9993 I ReactNativeJS: Running "main"
-12-22 01:00:21.149  9960  9993 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:00:21.819  9960  9993 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:00:36.878 10273 10303 I ReactNativeJS: Running "main"
-12-22 01:00:37.096 10273 10303 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:00:37.757 10273 10303 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:00:52.292 10580 10611 I ReactNativeJS: Running "main"
-12-22 01:00:52.501 10580 10611 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:00:53.554 10580 10611 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:01:08.363 10887 10917 I ReactNativeJS: Running "main"
-12-22 01:01:08.594 10887 10917 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:01:09.047 10887 10917 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:01:23.997 11193 11227 I ReactNativeJS: Running "main"
-12-22 01:01:24.229 11193 11227 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:01:24.944 11193 11227 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:01:39.279 11502 11534 I ReactNativeJS: Running "main"
-12-22 01:01:39.516 11502 11534 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:01:39.913 11502 11534 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:01:55.133 11811 11844 I ReactNativeJS: Running "main"
-12-22 01:01:55.473 11811 11844 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:01:56.538 11811 11844 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:02:10.627 12117 12148 I ReactNativeJS: Running "main"
-12-22 01:02:10.862 12117 12148 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:02:11.542 12117 12148 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:02:23.491 12408 12440 I ReactNativeJS: Running "main"
-12-22 01:02:23.707 12408 12440 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:02:24.411 12408 12440 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:02:37.837 12702 12736 I ReactNativeJS: Running "main"
-12-22 01:02:38.073 12702 12736 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:02:38.772 12702 12736 I ReactNativeJS: Background fetch sessions task already registered
-12-22 01:02:50.660 12993 13025 I ReactNativeJS: Running "main"
-12-22 01:02:50.889 12993 13025 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
-12-22 01:02:51.645 12993 13025 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:16:24.164  7423  7458 I ReactNativeJS: Running "main"
+12-22 01:16:25.344  7423  7458 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:16:40.113  7726  7756 I ReactNativeJS: Running "main"
+12-22 01:16:41.271  7726  7756 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:16:57.067  8032  8066 I ReactNativeJS: Running "main"
+12-22 01:16:58.145  8032  8066 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:17:04.843  8032  8066 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
+12-22 01:17:04.843  8032  8066 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
+12-22 01:17:05.226  8032  8066 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:17:16.401  8342  8379 I ReactNativeJS: Running "main"
+12-22 01:17:16.937  8342  8379 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:17:17.850  8342  8379 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:17:33.860  8679  8712 I ReactNativeJS: Running "main"
+12-22 01:17:34.141  8679  8712 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:17:35.260  8679  8712 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:17:50.239  8986  9017 I ReactNativeJS: Running "main"
+12-22 01:17:50.508  8986  9017 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:17:51.010  8986  9017 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:18:12.062  9295  9350 I ReactNativeJS: Running "main"
+12-22 01:18:12.319  9295  9350 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:18:13.430  9295  9350 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:18:28.396  9643  9677 I ReactNativeJS: Running "main"
+12-22 01:18:28.665  9643  9677 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:18:29.412  9643  9677 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:18:35.669  9643  9677 E ReactNativeJS: 'Failed to load subtitle preview asset:', { [Error: Call to function 'ExpoAsset.downloadAsync' has been rejected.
+12-22 01:18:35.669  9643  9677 E ReactNativeJS: → Caused by: Unable to download asset from url: ] code: 'ERR_UNABLE_TO_DOWNLOAD_ASSET' }
+12-22 01:18:47.372  9961  9996 I ReactNativeJS: Running "main"
+12-22 01:18:47.655  9961  9996 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:18:48.416  9961  9996 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:19:04.855 10276 10309 I ReactNativeJS: Running "main"
+12-22 01:19:05.134 10276 10309 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:19:06.208 10276 10309 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:19:21.947 10588 10618 I ReactNativeJS: Running "main"
+12-22 01:19:22.436 10588 10618 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:19:23.634 10588 10618 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:19:39.655 10894 10927 I ReactNativeJS: Running "main"
+12-22 01:19:39.931 10894 10927 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:19:40.765 10894 10927 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:19:57.842 11202 11236 I ReactNativeJS: Running "main"
+12-22 01:19:58.105 11202 11236 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:19:58.636 11202 11236 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:20:15.608 11511 11544 I ReactNativeJS: Running "main"
+12-22 01:20:15.877 11511 11544 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:20:16.695 11511 11544 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:20:32.709 11821 11853 I ReactNativeJS: Running "main"
+12-22 01:20:33.039 11821 11853 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:20:33.898 11821 11853 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:20:49.628 12130 12162 I ReactNativeJS: Running "main"
+12-22 01:20:49.904 12130 12162 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:20:50.393 12130 12162 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:21:02.574 12422 12450 I ReactNativeJS: Running "main"
+12-22 01:21:02.828 12422 12450 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:21:03.744 12422 12450 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:21:16.324 12711 12742 I ReactNativeJS: Running "main"
+12-22 01:21:16.584 12711 12742 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:21:17.104 12711 12742 I ReactNativeJS: Background fetch sessions task already registered
+12-22 01:21:29.555 13004 13037 I ReactNativeJS: Running "main"
+12-22 01:21:29.818 13004 13037 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-22 01:21:30.529 13004 13037 I ReactNativeJS: Background fetch sessions task already registered
