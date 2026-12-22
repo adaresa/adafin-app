@@ -97,3 +97,11 @@ export const PLAYBACK_PROGRESS_QUERY_KEYS: readonly (readonly string[])[] = [
   // Shows watched state and never goes stale by itself.
   ["similarItems"],
 ];
+
+/** The named subtitle sizes; anything between is set in the player or under Advanced. */
+export const SUBTITLE_SIZE_PRESETS = [
+  { size: 0.8, labelKey: "home.settings.subtitles.sizes.small" },
+  { size: 1, labelKey: "home.settings.subtitles.sizes.medium" },
+  { size: 1.3, labelKey: "home.settings.subtitles.sizes.large" },
+  { size: 1.6, labelKey: "home.settings.subtitles.sizes.extra_large" },
+] as const;

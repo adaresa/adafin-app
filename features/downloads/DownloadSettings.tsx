@@ -2,9 +2,10 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
 import { toast } from "sonner-native";
+import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { BITRATES } from "@/constants/Playback";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
-import { RollingText } from "@/design/components/RollingText";
 import { StorageSummary } from "@/design/components/StorageSummary";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
@@ -14,43 +15,34 @@ import {
   setDownloadSettings,
 } from "@/features/manhwa/downloads/downloads";
 import { manhwaTabVisibleAtom } from "@/features/manhwa/session/state";
+import { useSettings } from "@/utils/atoms/settings";
+import { AUTO_BITRATE } from "@/utils/bitrate";
 import { useDownloadsHub } from "./hub";
-import { cellularLabel, storageText } from "./presentation";
+import { storageText } from "./presentation";
+import {
+  defaultDownloadBitrate,
+  downloadQualityAtom,
+  setDownloadQuality,
+} from "./quality";
 import { setHubSettings } from "./settings";
 
 function SettingRow({
   title,
   hint,
-  switchLabel = title,
   value,
   onChange,
 }: {
   title: string;
   hint?: string;
-  /**
-   * When the title says the state, a fixed name for the switch; the title
-   * then rolls to its new words as the switch moves.
-   */
-  switchLabel?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
   // iOS's switch ticks by itself; Android's is silent.
   const tick = useTideHaptic("select");
-  const saysState = switchLabel !== title;
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
-        {saysState ? (
-          <RollingText
-            variant='rowTitle'
-            text={title}
-            // Up when it turns on, down when it turns off.
-            direction={value ? 1 : -1}
-          />
-        ) : (
-          <TideText variant='rowTitle'>{title}</TideText>
-        )}
+        <TideText variant='rowTitle'>{title}</TideText>
         {hint ? (
           <TideText variant='caption' color='text2' style={styles.hint}>
             {hint}
@@ -65,9 +57,46 @@ function SettingRow({
         }}
         trackColor={{ true: tide.accent, false: tide.switchOff }}
         thumbColor={tide.text}
-        accessibilityLabel={switchLabel}
+        accessibilityLabel={title}
       />
     </View>
+  );
+}
+
+/** What a tap on a video's download button makes; holding it asks. */
+function QualityRow() {
+  const { t } = useTranslation();
+  const { settings } = useSettings();
+  const picked = useAtomValue(downloadQualityAtom);
+  const quality = defaultDownloadBitrate(
+    settings.defaultBitrate ?? AUTO_BITRATE,
+    picked,
+  );
+  return (
+    <PlatformDropdown
+      title={t("adafin.hub.quality")}
+      groups={[
+        {
+          options: BITRATES.map((bitrate) => ({
+            type: "radio" as const,
+            label: bitrate.key,
+            value: bitrate.key,
+            selected: bitrate.key === quality.key,
+            onPress: () => setDownloadQuality(bitrate),
+          })),
+        },
+      ]}
+      trigger={
+        <View style={styles.row}>
+          <TideText variant='rowTitle' style={styles.rowText}>
+            {t("adafin.hub.quality")}
+          </TideText>
+          <TideText variant='rowTitle' color='text2'>
+            {quality.key}
+          </TideText>
+        </View>
+      }
+    />
   );
 }
 
@@ -106,11 +135,12 @@ export function DownloadSettings() {
       />
       <View style={styles.group}>
         <SettingRow
-          title={cellularLabel(t, hub.settings.allowCellular)}
-          switchLabel={t("adafin.hub.cellular")}
+          title={t("adafin.hub.cellular")}
           value={hub.settings.allowCellular}
           onChange={(value) => setHubSettings({ allowCellular: value })}
         />
+        <View style={styles.separator} />
+        <QualityRow />
         <View style={styles.separator} />
         <SettingRow
           title={t("adafin.hub.smart")}

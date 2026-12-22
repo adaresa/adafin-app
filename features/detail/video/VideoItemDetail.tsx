@@ -1,19 +1,16 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
-import { useCallback } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { ItemCollections } from "@/components/ItemCollections";
 import type { SelectedOptions } from "@/components/ItemContent";
-import { ItemTechnicalDetails } from "@/components/ItemTechnicalDetails";
 import { useMediaOptionGroups } from "@/components/MediaSourceButton";
 import { usePlayButtonPress } from "@/components/PlayButton";
 import { Ratings } from "@/components/Ratings";
@@ -22,7 +19,6 @@ import { layout } from "@/design/space";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
-import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -35,16 +31,14 @@ import { DetailHero } from "../DetailHero";
 import { DetailOverview } from "../DetailOverview";
 import { DetailPrimary } from "../DetailPrimary";
 import { UnitsHeader } from "../UnitsHeader";
-import { useDetailHeader } from "../useDetailHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
+import { qualityLabels } from "./fileDetails";
 import { heroImages } from "./images";
 import { playText, videoEyebrow, videoMeta } from "./presentation";
 import { usePlayOptions } from "./usePlayOptions";
+import { useVideoHeaderActions } from "./useVideoHeaderActions";
 import { useVideoMore } from "./useVideoMore";
 import { VideoDownloadControl } from "./VideoDownload";
-
-// Cast is off on TV, and TV never draws this page.
-const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 interface Props {
   item: BaseItemDto;
@@ -52,7 +46,7 @@ interface Props {
   itemWithSources?: BaseItemDto | null;
 }
 
-/** A film's or an episode's page; a film has no units, its technical details stand in. */
+/** A film's or an episode's page; a film has no units. */
 export function VideoItemDetail({ item, itemWithSources }: Props) {
   const options = usePlayOptions(item, itemWithSources);
   if (!options.selectedOptions) return null;
@@ -96,24 +90,21 @@ function VideoItemBody({
     selectedOptions,
     setSelectedOptions,
   });
+  const groupItems = useMemo(() => [item], [item]);
   const more = useVideoMore({
     item,
     playbackGroups: isOffline || !itemWithSources ? undefined : playbackGroups,
+    source: selectedOptions.mediaSource,
+    groupItems,
   });
 
-  const headerRight = useCallback(
-    () => (
-      <HeaderButtonGroup>
-        {Chromecast ? <Chromecast.Chromecast /> : null}
-        {/* A group plays from the server: a download has nothing to start one with. */}
-        {item.Type !== "Program" && !isOffline ? (
-          <SyncPlayButton items={[item]} title={item.Name} />
-        ) : null}
-      </HeaderButtonGroup>
-    ),
-    [item, isOffline],
-  );
-  useDetailHeader(headerRight);
+  useVideoHeaderActions({
+    items: groupItems,
+    title: item.Name,
+    cast: true,
+    // A group plays from the server: a download has nothing to start one with.
+    syncPlay: item.Type !== "Program" && !isOffline,
+  });
 
   const isEpisode = item.Type === "Episode";
   const refreshControl = useDetailRefresh(
@@ -134,7 +125,9 @@ function VideoItemBody({
     actions.push({
       key: "download",
       label: t("adafin.detail.download"),
-      control: <VideoDownloadControl item={itemWithSources} />,
+      control: (cell) => (
+        <VideoDownloadControl item={itemWithSources} cell={cell} />
+      ),
     });
   }
   if (item.Type !== "Program") {
@@ -165,10 +158,6 @@ function VideoItemBody({
   }
   if (more.action.onPress) actions.push(more.action);
 
-  const source = selectedOptions.mediaSource;
-  const showDetails =
-    !isOffline && (source?.MediaStreams?.length ?? 0) > 0 && source;
-
   return (
     <View style={styles.page}>
       <ScrollView
@@ -186,7 +175,10 @@ function VideoItemBody({
           kind={isEpisode ? "show" : "movie"}
           eyebrow={videoEyebrow(t, item)}
           title={item.Name ?? ""}
-          meta={videoMeta(t, item)}
+          meta={[
+            ...videoMeta(t, item),
+            ...qualityLabels(t, selectedOptions.mediaSource),
+          ]}
           onPosterPress={
             isEpisode && item.SeriesId
               ? () =>
@@ -217,7 +209,8 @@ function VideoItemBody({
         <DetailActions actions={actions} />
         <DetailOverview text={item.Overview} />
         <View style={styles.ratings}>
-          <Ratings item={item} />
+          {/* An episode's meta line names its show instead of the age rating. */}
+          <Ratings item={item} hideOfficialRating={!isEpisode} />
         </View>
 
         {isEpisode ? (
@@ -225,12 +218,6 @@ function VideoItemBody({
             <UnitsHeader title={t("item_card.more_from_this_season")} />
             <SeasonEpisodesCarousel item={item} />
           </>
-        ) : null}
-
-        {showDetails ? (
-          <View style={styles.block}>
-            <ItemTechnicalDetails source={showDetails} />
-          </View>
         ) : null}
 
         <View style={styles.credits}>
@@ -252,7 +239,6 @@ function VideoItemBody({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 4 },
-  block: { paddingTop: layout.sectionGapAbove - 8 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

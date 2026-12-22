@@ -17,7 +17,11 @@
     "password_placeholder": "Password",
     "login_button": "Log in",
     "quick_connect": "Quick Connect",
-    "login_with_browser": "Log in with SSO / Passkey",
+    "more_ways": "More ways to log in",
+    "login_with_browser": "Log in with your browser",
+    "login_with_browser_hint": "For single sign-on (SSO) and passkeys",
+    "login_with_code": "Log in with a code",
+    "login_with_code_hint": "Approve it on a device that is already logged in",
     "browser_not_finished": "Not signed in yet? Continue in the browser",
     "quick_connect_instructions": "Enter this code on a signed-in device. You'll be logged in automatically.",
     "tap_code_to_copy": "Tap the code to copy it",
@@ -25,6 +29,7 @@
     "failed_to_initiate_quick_connect": "Failed to initiate Quick Connect",
     "got_it": "Got it",
     "connection_failed": "Connection failed",
+    "sign_in_failed": "Couldn't sign in",
     "could_not_connect_to_server": "Could not connect to the server. Please check the URL and your network connection.",
     "an_unexpected_error_occurred": "An unexpected error occurred",
     "change_server": "Change server",
@@ -39,7 +44,8 @@
     "too_old_server_description": "Please update Jellyfin to the latest version"
   },
   "server": {
-    "enter_url_to_jellyfin_server": "Enter the URL to your Jellyfin server",
+    "enter_url_to_jellyfin_server": "Enter the address of your Jellyfin server",
+    "more_ways": "More ways to connect",
     "server_url_placeholder": "http(s)://your-server.com",
     "connect_button": "Connect",
     "previous_servers": "Previous servers",
@@ -125,18 +131,10 @@
     },
     "intro": {
       "welcome": "Welcome to Adafin",
-      "a_free_and_open_source_client_for_jellyfin": "A free and open-source client for Jellyfin.",
-      "features_title": "Features",
-      "features_description": "Adafin has a bunch of features and works with other software. You'll find them in the settings menu:",
-      "seerr_feature_description": "Connect to your Seerr instance and request movies directly in the app.",
-      "downloads_feature_title": "Downloads",
-      "downloads_feature_description": "Save movies and episodes from your server to watch offline.",
-      "chromecast_feature_description": "Cast movies and series to your Chromecast devices.",
-      "centralised_settings_plugin_title": "Centralised Settings plugin",
-      "centralised_settings_plugin_description": "Configure settings centrally on your Jellyfin server. Every user's client settings sync automatically.",
-      "done_button": "Done",
-      "go_to_settings_button": "Go to Settings",
-      "read_more": "Read more"
+      "watch": "Watch your movies and shows",
+      "read": "Read your manhwa",
+      "download": "Download them for when you're offline",
+      "done_button": "Get started"
     },
     "settings": {
       "settings_title": "Settings",
@@ -297,7 +295,7 @@
         "play_default_audio_track": "Play default audio track",
         "set_audio_track": "Set audio track from previous item",
         "audio_language": "Audio language",
-        "none": "None",
+        "none": "Same as the video",
         "original_language": "Original language",
         "language": "Language",
         "transcode_mode": {
@@ -314,15 +312,22 @@
         "language_behavior_title": "Language and behavior",
         "language_behavior_hint": "The audio and subtitles a video starts with.",
         "subtitle_appearance_title": "Subtitle appearance",
-        "subtitle_appearance_hint": "Customize subtitle font, color, size, position, and background.",
         "subtitle_language": "Subtitle language",
-        "subtitle_mode": "Subtitle mode",
+        "subtitle_mode": "Show subtitles",
         "set_subtitle_track": "Set subtitle track from previous item",
         "subtitles_on_mute": "Subtitles when muted",
         "subtitles_on_mute_hint": "Turn subtitles on automatically while the sound is off, and turn them back off when it returns.",
         "subtitles_on_mute_allow_restart": "Allow restarting playback",
         "subtitles_on_mute_allow_restart_hint": "Some subtitle formats cannot be turned on without the server re-processing the stream, which briefly interrupts playback. Turning this on lets it happen automatically when the sound is muted.",
         "subtitle_size": "Subtitle size",
+        "subtitle_exact_size": "Exact subtitle size",
+        "sizes": {
+          "small": "Small",
+          "medium": "Medium",
+          "large": "Large",
+          "extra_large": "Extra large",
+          "custom": "Custom ({{size}}×)"
+        },
         "subtitle_margin_y": "Vertical margin",
         "subtitle_align_x": "Horizontal alignment",
         "subtitle_align_y": "Vertical alignment",
@@ -350,14 +355,14 @@
           "magenta": "Magenta",
           "red": "Red"
         },
-        "none": "None",
+        "none": "Same as the video",
         "language": "Language",
         "modes": {
-          "Default": "Default",
-          "Smart": "Smart",
+          "Default": "When the video says so",
+          "Smart": "When the audio is foreign",
           "Always": "Always",
-          "None": "None",
-          "OnlyForced": "Only forced"
+          "None": "Never",
+          "OnlyForced": "Foreign parts only"
         },
         "opensubtitles_title": "OpenSubtitles",
         "opensubtitles_hint": "Enter your OpenSubtitles API key to enable client-side subtitle search as a fallback when your Jellyfin server doesn't have a subtitle provider configured.",
@@ -393,7 +398,7 @@
         "show_custom_menu_links_hint": "Show the custom links your server administrator added in the web config.",
         "show_large_home_carousel": "Show large home carousel (beta)",
         "hide_libraries": "Hide libraries",
-        "select_libraries_you_want_to_hide": "Select the libraries you want to hide from the Library tab and home page sections.",
+        "select_libraries_you_want_to_hide": "Hidden libraries don't show in Watch or on Home.",
         "disable_haptic_feedback": "Disable haptic feedback",
         "resume_dialog": "Ask to resume or start over",
         "confirm_before_stopping_playback": "Confirm before stopping playback",
@@ -446,6 +451,8 @@
       },
       "plugins": {
         "plugins_title": "Plugins",
+        "more_services": "Show more plugins",
+        "more_services_hint": "Ones this app can use but that aren't set up",
         "wikidata_awards": "Awards from Wikidata",
         "wikidata_awards_hint": "Show Oscar and award status on movie and series pages. This device asks Wikidata directly, not your Jellyfin server.",
         "opensubtitles_enabled": "Search OpenSubtitles",
@@ -516,12 +523,6 @@
       },
       "storage": {
         "storage_title": "Storage",
-        "app_usage": "App {{usedSpace}}%",
-        "device_usage": "Device {{availableSpace}}%",
-        "size_used": "{{used}} of {{total}} used",
-        "delete_all_downloaded_files": "Delete all downloaded files",
-        "delete_all_downloaded_files_confirm": "Delete all downloaded files?",
-        "delete_all_downloaded_files_confirm_desc": "Are you sure you want to delete all downloaded files? This action cannot be undone.",
         "music_cache_title": "Music cache",
         "music_cache_description": "Songs cached automatically during playback. Clearing them frees up space without touching your downloaded songs.",
         "clear_music_cache": "Clear music cache",
@@ -534,11 +535,6 @@
         "clear_all_cache_confirm": "Clear all cache?",
         "clear_all_cache_confirm_desc": "Are you sure you want to clear all cached data? This will clear all cached images, music files, subtitles, and query caches. Your settings and login session will be kept.",
         "clear_all_cache_error_desc": "An error occurred while clearing the cache."
-      },
-      "intro": {
-        "title": "Intro",
-        "show_intro": "Show intro",
-        "reset_intro": "Reset intro"
       },
       "logs": {
         "logs_title": "Logs",
@@ -767,7 +763,6 @@
   },
   "search": {
     "search": "Search...",
-    "x_items": "{{count}} items",
     "library": "Library",
     "discover": "Discover",
     "no_results": "No results",
@@ -836,7 +831,7 @@
       "years": "Years",
       "sort_by": "Sort by",
       "filter_by": "Filter by",
-      "sort_order": "Sort order",
+      "sort_order": "Order",
       "tags": "Tags",
       "official_ratings": "Official ratings",
       "audio_languages": "Audio languages",
@@ -847,7 +842,22 @@
       "title_count": "Filters · {{count}}",
       "reset": "Reset",
       "asc": "Ascending",
-      "desc": "Descending"
+      "desc": "Descending",
+      "more_sorts": "More options",
+      "order_a_to_z": "A to Z",
+      "order_z_to_a": "Z to A",
+      "order_newest": "Newest first",
+      "order_oldest": "Oldest first",
+      "order_highest": "Highest first",
+      "order_lowest": "Lowest first",
+      "order_shortest": "Shortest first",
+      "order_longest": "Longest first",
+      "not_watched": "Not watched",
+      "in_progress": "In progress",
+      "watched": "Watched",
+      "favorites": "Favorites",
+      "favorites_or_liked": "Favorites or liked",
+      "watchlist": "Watchlist"
     }
   },
   "upcoming": {
@@ -1749,8 +1759,8 @@
       "not_enough_space_message": "These chapters need about {{size}}, and Adafin keeps 500 MB free. Free up space on this device and try again.",
       "nothing_to_download": "These chapters are already downloaded or waiting to download.",
       "wifi_title": "Waiting for Wi-Fi",
-      "wifi_message": "Downloading on cellular is off, so these chapters start when you're on Wi-Fi.",
-      "allow_cellular": "Download on cellular",
+      "wifi_message": "Downloads don't use mobile data, so these chapters start when you're on Wi-Fi.",
+      "allow_cellular": "Use mobile data",
       "blocker": {
         "offline": "Waiting for a connection",
         "wifi_only": "Waiting for Wi-Fi",
@@ -1816,6 +1826,7 @@
       "download_done": "Downloaded",
       "download_waiting_wifi": "Waiting for Wi-Fi",
       "download_failed": "Download failed. Retry",
+      "download_hint_choose": "Hold to choose quality, audio and subtitles",
       "download_hint_cancel": "Stops the download",
       "progress_value": "{{percent}} percent",
       "up_to_date": "You're up to date",
@@ -1950,7 +1961,23 @@
         "season_unplayed": "Mark {{season}} as unwatched",
         "shuffle": "Shuffle",
         "watchlist": "Add to a watchlist",
-        "remote_session": "Play on another device"
+        "remote_session": "Play on another device",
+        "watch_together": "Watch together",
+        "file_details": "File details"
+      },
+      "quality_4k": "4K",
+      "quality_hdr": "HDR",
+      "file": {
+        "size": "Size",
+        "resolution": "Resolution",
+        "picture": "Picture",
+        "dolby_vision": "Dolby Vision",
+        "codec": "Format",
+        "bitrate": "Bitrate",
+        "frame_rate": "Frame rate",
+        "fps": "{{rate}} fps",
+        "audio": "Audio",
+        "subtitles": "Subtitles"
       }
     },
     "hub": {
@@ -1959,9 +1986,8 @@
       "ready_offline": "Ready offline",
       "edit": "Edit",
       "done": "Done",
-      "cellular": "Use cellular data",
-      "cellular_off": "Wi-Fi only",
-      "cellular_on": "Wi-Fi and cellular",
+      "cellular": "Use mobile data",
+      "quality": "Download quality",
       "smart": "Smart downloads",
       "smart_hint": "When you finish an episode or chapter you downloaded, it's removed and the next ones download: 2 episodes, 5 chapters.",
       "storage_split": "Video {{video}} · Chapters {{chapters}}",
@@ -2006,7 +2032,7 @@
         "no_space": "Not enough space on this device",
         "connection": "The connection to your server dropped"
       },
-      "video_waits_for_wifi": "Downloading on cellular is off, so this starts when you're on Wi-Fi.",
+      "video_waits_for_wifi": "Downloads don't use mobile data, so this starts when you're on Wi-Fi.",
       "downloaded_banner": "Showing your downloaded chapters.",
       "speed": "{{size}}/s"
     },
@@ -2026,11 +2052,11 @@
         "title": "Filters",
         "period_title": "Released",
         "period": {
-          "any": "Any time",
-          "2020": "2020s",
-          "2010": "2010s",
-          "2000": "2000s",
           "1990": "1990s",
+          "2000": "2000s",
+          "2010": "2010s",
+          "2020": "2020s",
+          "any": "Any time",
           "older": "Before 1990"
         },
         "language_title": "Language",

@@ -7,7 +7,19 @@ import {
   type EdgeInsets,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { tide } from "@/design/colors";
 import { sideInsetPadding } from "@/utils/sideInsetPadding";
+
+// The app is dark whatever mode the phone is in, and the library's own colours
+// are a white sheet. iOS draws the system sheet: it reads only the first line.
+const DARK_SHEET = {
+  userInterfaceStyle: "dark",
+  textStyle: { color: tide.text },
+  titleTextStyle: { color: tide.text2 },
+  messageTextStyle: { color: tide.text2 },
+  separatorStyle: { backgroundColor: tide.surface3 },
+  destructiveColor: tide.danger,
+} as const;
 
 // Read when a sheet opens. Subscribed in the hook, every poster with an item
 // menu re-rendered each time the player toggled the system bars.
@@ -22,7 +34,7 @@ export const ActionSheetInsets = () => {
   return null;
 };
 
-/** The library's hook, padded clear of the Android navigation bar it ignores. */
+/** The library's hook, in the app's dark look and padded clear of the Android navigation bar it ignores. */
 export const useActionSheet = (): ActionSheetProps => {
   const { showActionSheetWithOptions } = useLibraryActionSheet();
 
@@ -30,8 +42,10 @@ export const useActionSheet = (): ActionSheetProps => {
     (options, callback) =>
       showActionSheetWithOptions(
         {
+          ...DARK_SHEET,
           ...options,
           containerStyle: {
+            backgroundColor: tide.surface2,
             paddingBottom: currentInsets.bottom,
             ...sideInsetPadding(currentInsets),
             ...options.containerStyle,

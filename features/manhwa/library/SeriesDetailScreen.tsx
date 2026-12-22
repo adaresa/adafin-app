@@ -19,11 +19,14 @@ import {
   MANHWA_LIST_WITHOUT_SEARCH,
 } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
-import { DownloadControl } from "@/design/components/DownloadControl";
+import {
+  type ControlCell,
+  DownloadControl,
+} from "@/design/components/DownloadControl";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { UnitSeparator } from "@/design/components/UnitRow";
-import { layout, radii } from "@/design/space";
+import { layout, radii, sizes } from "@/design/space";
 import {
   type DetailAction,
   DetailActions,
@@ -106,10 +109,12 @@ function SeriesDownloadControl({
   seriesId,
   chapterCount,
   onPress,
+  cell,
 }: {
   seriesId: string;
   chapterCount: number;
   onPress: () => void;
+  cell: ControlCell;
 }) {
   const records = useDownloadRecords();
   const { blocker } = useDownloadEngineState();
@@ -119,6 +124,7 @@ function SeriesDownloadControl({
       status={state.status}
       progress={state.progress}
       onPress={onPress}
+      cell={cell}
     />
   );
 }
@@ -372,15 +378,22 @@ export const SeriesDetailScreen: React.FC = () => {
         label: t("adafin.detail.download_next", {
           count: MANHWA_DOWNLOAD_NEXT_COUNT,
         }),
-        control: actions.estimating ? (
-          <Loader />
-        ) : (
-          <SeriesDownloadControl
-            seriesId={series.id}
-            chapterCount={loadedChapters.length}
-            onPress={downloadNext}
-          />
-        ),
+        control: (cell) =>
+          actions.estimating ? (
+            <View style={cell.style}>
+              <View style={styles.estimating}>
+                <Loader />
+              </View>
+              {cell.word}
+            </View>
+          ) : (
+            <SeriesDownloadControl
+              cell={cell}
+              seriesId={series.id}
+              chapterCount={loadedChapters.length}
+              onPress={downloadNext}
+            />
+          ),
       },
       {
         key: "more",
@@ -546,6 +559,7 @@ export const SeriesDetailScreen: React.FC = () => {
 const styles = StyleSheet.create({
   order: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
   pressed: { opacity: 0.6 },
+  estimating: { height: sizes.minTarget, justifyContent: "center" },
   offlineBanner: {
     flexDirection: "row",
     alignItems: "center",

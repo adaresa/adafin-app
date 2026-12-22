@@ -2,9 +2,10 @@ import axios from "axios";
 import { t } from "i18next";
 import { Alert } from "react-native";
 
+// The server was reached and named by now, so this is never "Connection failed".
 export const alertLoginFailed = (error: unknown) =>
   Alert.alert(
-    t("login.connection_failed"),
+    t("login.sign_in_failed"),
     error instanceof Error
       ? error.message
       : t("login.an_unexpected_error_occurred"),

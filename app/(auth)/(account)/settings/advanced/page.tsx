@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
-import { StorageSettings } from "@/features/settings/StorageSettings";
 import { UserInfo } from "@/features/settings/UserInfo";
 import useRouter from "@/hooks/useAppRouter";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
@@ -98,16 +97,9 @@ export default function AdvancedSettingsPage() {
             showArrow
             title={t("home.settings.logs.logs_title")}
           />
-          <ListItem
-            onPress={() => router.push("/settings/intro/page")}
-            showArrow
-            title={t("home.settings.intro.title")}
-          />
         </ListGroup>
 
-        <UserInfo className='mb-4' />
-
-        <StorageSettings />
+        <UserInfo />
       </View>
     </ScrollView>
   );

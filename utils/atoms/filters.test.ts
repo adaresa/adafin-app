@@ -7,6 +7,7 @@ import { createStore } from "jotai";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { storage } from "@/utils/mmkv";
 import {
+  FilterByOption,
   FilterByPreferenceAtom,
   getFilterByPreference,
   officialRatingPreferenceAtom,
@@ -31,9 +32,12 @@ const MISSPELT_FILTER = "IsFavoriteOrLiked";
 
 const STORAGE_KEY = "filterByPreference";
 
-const offeredFilters = async (useKefinTweaks: boolean) => {
+const offeredFilters = async (
+  useKefinTweaks: boolean,
+  selected?: FilterByOption[],
+) => {
   mockSettings.useKefinTweaks = useKefinTweaks;
-  const { result } = await renderHook(() => useFilterOptions());
+  const { result } = await renderHook(() => useFilterOptions(selected));
   return result.current.map((option) => option.key as string);
 };
 
@@ -65,8 +69,18 @@ describe("the filter by options", () => {
     },
   );
 
-  test("sends the favourite-or-liked filter under the server's spelling", async () => {
+  test("offers one favorites filter, not a second one with likes", async () => {
     const filters = await offeredFilters(false);
+
+    expect(filters).toContain("IsFavorite");
+    expect(filters).not.toContain("IsFavoriteOrLikes");
+  });
+
+  // Saved before it left the list: it still has a name and can be seen as on.
+  test("keeps favourite-or-liked, under the server's spelling, where it is picked", async () => {
+    const filters = await offeredFilters(false, [
+      FilterByOption.IsFavoriteOrLikes,
+    ]);
 
     expect(filters).toContain("IsFavoriteOrLikes");
     expect(filters).not.toContain(MISSPELT_FILTER);
@@ -149,7 +163,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Date Playlist Updated");
+    ).toBe("Date playlist updated");
     // Nothing else changes: the rest of the list is the shared one.
     expect(
       keysOf(options).filter(
@@ -163,7 +177,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Date Episode Added");
+    ).toBe("Latest episode added");
     // Sits right after the series' own added date, nothing else changes.
     expect(keysOf(options).indexOf(SortByOption.DateLastContentAdded)).toBe(
       keysOf(options).indexOf(SortByOption.DateCreated) + 1,
@@ -181,11 +195,11 @@ describe("sort options", () => {
         (o) => o.key === SortByOption.DateCreated,
       )?.value;
 
-    // Right above "Date Episode Added", a bare "Date Added" reads as an
+    // Right above "Latest episode added", a bare "Date added" reads as an
     // episode date too.
-    expect(labelOf("tvshows")).toBe("Date Show Added");
-    expect(labelOf("playlists")).toBe("Date Added");
-    expect(labelOf("movies")).toBe("Date Added");
+    expect(labelOf("tvshows")).toBe("Date show added");
+    expect(labelOf("playlists")).toBe("Date added");
+    expect(labelOf("movies")).toBe("Date added");
   });
 
   // Movies and box sets hold no series. An unknown type (a mixed library, or

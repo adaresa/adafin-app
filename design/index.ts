@@ -27,7 +27,6 @@ export {
   usePressFeedback,
 } from "./components/PressableScale";
 export { ProgressBar } from "./components/ProgressBar";
-export { RollingText } from "./components/RollingText";
 export { SectionHeader } from "./components/SectionHeader";
 export { SegmentedControl } from "./components/SegmentedControl";
 export { SheetHeader } from "./components/SheetHeader";

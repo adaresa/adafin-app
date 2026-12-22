@@ -90,6 +90,21 @@ describe("videoMenuEntries", () => {
     expect(videoMenuEntries(base)).toEqual([]);
   });
 
+  test("offers watching together online", () => {
+    expect(videoMenuEntries({ ...base, watchTogether: true })).toEqual([
+      "watchTogether",
+    ]);
+    expect(
+      videoMenuEntries({ ...base, watchTogether: true, offline: true }),
+    ).toEqual([]);
+  });
+
+  test("offers the file's details last, online and once they are known", () => {
+    const known = { ...base, isAdmin: true, fileDetails: true };
+    expect(videoMenuEntries(known)).toEqual(["remoteSession", "fileDetails"]);
+    expect(videoMenuEntries({ ...known, offline: true })).toEqual([]);
+  });
+
   test("keeps one order: trailer, show, season, shuffle, request, watchlist, session", () => {
     expect(
       videoMenuEntries({

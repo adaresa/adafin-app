@@ -92,16 +92,13 @@ const follow = () => {
   return pathname;
 };
 
-/** Downloads `itemId` from its page, as the download button and its sheet do. */
+/** Downloads `itemId` from its page, with one tap on the download button. */
 const downloadFromItemPage = async (itemId: string) => {
   route.open({ id: itemId });
   await show(<ItemPage />);
   await fireEvent.press(
     await screen.findByRole("button", { name: "adafin.design.download" }),
   );
-  // The sheet's words come from the app's own i18n, which the downloads
-  // engine loads, in English.
-  await fireEvent.press(await screen.findByText("Download"));
   await waitFor(() =>
     expect(fakeDownloader.transfers().map((job) => job.state)).toEqual([
       "done",

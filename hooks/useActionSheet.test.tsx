@@ -1,5 +1,6 @@
 import { render, renderHook } from "@testing-library/react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { tide } from "@/design/colors";
 import { ActionSheetInsets, useActionSheet } from "./useActionSheet";
 
 type Insets = { top: number; right: number; bottom: number; left: number };
@@ -36,12 +37,14 @@ describe("useActionSheet", () => {
     );
 
     expect(mockShowActionSheet).toHaveBeenCalledWith(
-      {
-        options: ["Cancel"],
-        containerStyle: { paddingBottom: 48, paddingLeft: 0, paddingRight: 0 },
-      },
+      expect.objectContaining({ options: ["Cancel"] }),
       callback,
     );
+    expect(openedStyle()).toMatchObject({
+      paddingBottom: 48,
+      paddingLeft: 0,
+      paddingRight: 0,
+    });
   });
 
   // Landscape with three-button navigation puts the bar on a side, with no
@@ -55,10 +58,27 @@ describe("useActionSheet", () => {
       () => {},
     );
 
-    expect(openedStyle()).toEqual({
+    expect(openedStyle()).toMatchObject({
       paddingBottom: 0,
       paddingLeft: 48,
       paddingRight: 0,
+    });
+  });
+
+  // The library's own sheet is white, with near-black text, in any mode.
+  test("opens dark, whatever mode the phone is in", async () => {
+    await keepInsets({ top: 0, right: 0, bottom: 0, left: 0 });
+    const { result } = await renderHook(() => useActionSheet());
+
+    result.current.showActionSheetWithOptions(
+      { options: ["Cancel"] },
+      () => {},
+    );
+
+    expect(openedStyle().backgroundColor).toBe(tide.surface2);
+    expect(mockShowActionSheet.mock.calls[0][0]).toMatchObject({
+      userInterfaceStyle: "dark",
+      textStyle: { color: tide.text },
     });
   });
 
@@ -74,7 +94,7 @@ describe("useActionSheet", () => {
       () => {},
     );
 
-    expect(openedStyle()).toEqual({
+    expect(openedStyle()).toMatchObject({
       paddingBottom: 60,
       paddingLeft: 0,
       paddingRight: 0,
@@ -93,7 +113,7 @@ describe("useActionSheet", () => {
       () => {},
     );
 
-    expect(openedStyle()).toEqual({
+    expect(openedStyle()).toMatchObject({
       paddingBottom: 0,
       paddingLeft: 0,
       paddingRight: 48,

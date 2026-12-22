@@ -258,7 +258,7 @@ export const LibraryPage = () => {
     [router, showItemActions, api, typography, posterSizes],
   );
 
-  const generalFilters = useFilterOptions();
+  const generalFilters = useFilterOptions(filterBy);
   const languageFilterEntries = useLanguageFilterEntries({
     languageFilters,
     selectedAudioLanguages,

@@ -104,6 +104,22 @@ test("mounting starts discovery, with no hidden Cast button", async () => {
   await waitFor(() => expect(mockCast.discoveryCalls).toBe(1));
 });
 
+// It was always there, and with nothing to cast to it opened an empty list.
+test("the button waits for a device to cast to", async () => {
+  mockCast.castState = "noDevicesAvailable";
+  setCastSession(mockCast, null);
+  await render(<Chromecast />);
+  expect(screen.queryByLabelText("accessibility.cast_button")).toBeNull();
+
+  // Hidden, it still looks for one.
+  await waitFor(() => expect(mockCast.discoveryCalls).toBe(1));
+  await act(async () => {
+    mockCast.castState = "notConnected";
+    emitCastEvent(mockCast, "onCastStateChanged", { state: "notConnected" });
+  });
+  expect(screen.getByLabelText("accessibility.cast_button")).toBeTruthy();
+});
+
 test("a press opens the Cast dialog while nothing plays", async () => {
   await render(<Chromecast />);
   await fireEvent.press(screen.getByLabelText("accessibility.cast_button"));

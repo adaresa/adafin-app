@@ -230,6 +230,22 @@ export const AdvancedSubtitleSettings: React.FC = () => {
         <SubtitlePreview />
 
         <ListItem
+          title={t("home.settings.subtitles.subtitle_exact_size")}
+          disabled={pluginSettings?.subtitleSize?.locked}
+        >
+          <Stepper
+            value={settings.subtitleSize ?? 1.0}
+            disabled={pluginSettings?.subtitleSize?.locked}
+            step={0.1}
+            min={0.1}
+            max={3.0}
+            onUpdate={(value) =>
+              updateSettings({ subtitleSize: Math.round(value * 10) / 10 })
+            }
+          />
+        </ListItem>
+
+        <ListItem
           title={t("home.settings.subtitles.subtitle_margin_y")}
           disabled={pluginSettings?.subtitleMarginY?.locked}
         >
