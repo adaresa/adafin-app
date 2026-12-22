@@ -124,10 +124,10 @@ struct PlayerBottomBar: View {
 	}
 
 	private var actions: some View {
-		// Upright each takes its label's width and the rest is shared out between them: equal
-		// widths let two long labels touch.
+		// Each takes its label's width and the rest is shared out between them: equal widths cut
+		// off or crowd the long labels while the short ones have room to spare.
 		HStack(alignment: .top, spacing: 0) {
-			if !wide { Spacer(minLength: 0) }
+			Spacer(minLength: 0)
 			if !viewModel.isSyncPlayActive && !viewModel.episodeList.isEmpty {
 				action("rectangle.stack", viewModel.str("episodes", "Episodes")) { open(.episodes) }
 				gap
@@ -145,15 +145,12 @@ struct PlayerBottomBar: View {
 				gap
 			}
 			action("ellipsis", viewModel.str("more", "More")) { open(.more) }
-			if !wide { Spacer(minLength: 0) }
+			Spacer(minLength: 0)
 		}
 		.frame(maxWidth: .infinity)
 	}
 
-	@ViewBuilder
-	private var gap: some View {
-		if !wide { Spacer(minLength: 10) }
-	}
+	private var gap: some View { Spacer(minLength: 10) }
 
 	private func open(_ kind: PlayerPanelKind) {
 		viewModel.haptic()
@@ -168,19 +165,21 @@ struct PlayerBottomBar: View {
 				if wide {
 					HStack(spacing: 8) {
 						Image(systemName: systemName).font(.system(size: 18, weight: .medium))
-						Text(label).font(PlayerTheme.label).lineLimit(1)
+						Text(label).font(PlayerTheme.label).lineLimit(1).minimumScaleFactor(0.8)
 					}
 				} else {
 					VStack(spacing: 5) {
 						Image(systemName: systemName)
 							.font(.system(size: 20, weight: .medium))
 							.frame(height: 24)
-						Text(label).font(PlayerTheme.caption).lineLimit(1).minimumScaleFactor(0.8)
+						// Two lines for large text on a narrow phone.
+						Text(label).font(PlayerTheme.caption).lineLimit(2).minimumScaleFactor(0.8)
+							.multilineTextAlignment(.center)
 					}
 				}
 			}
 			.foregroundStyle(PlayerTheme.text)
-			.frame(minWidth: wide ? nil : 48, maxWidth: wide ? .infinity : nil, minHeight: 48)
+			.frame(minWidth: 48, minHeight: 48)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(PlayerPressStyle())
