@@ -4,6 +4,7 @@ import { AccessibilityInfo, BackHandler } from "react-native";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 import { CONTROLS_CONSTANTS } from "./constants";
+import * as videoTime from "./hooks/useVideoTime";
 
 jest.mock(
   "expo-key-event",
@@ -315,6 +316,10 @@ test("a screen reader moves through the video in steps", async () => {
 });
 
 test("no end time before the player knows where it is", async () => {
+  const time = jest
+    .spyOn(videoTime, "useVideoTime")
+    .mockReturnValue({ currentTime: 0, remainingTime: 0 });
   await open();
   expect(screen.queryByText(/ends_at/)).toBeNull();
+  time.mockRestore();
 });
