@@ -1,0 +1,15 @@
+start 1: light 255 window [0,0][1080,2400] views ? tab ?
+start 2: light 140 window [0,0][1080,2400] views ? tab ?
+start 3: light 255 window [0,0][1080,2400] views ? tab ?
+start 4: light 140 window [0,0][1080,2400] views ? tab ?
+start 5: light 255 window [0,0][1080,2400] views ? tab ?
+start 6: light 140 window [0,0][1080,2400] views ? tab ?
+start 7: light 255 window [0,0][1080,2400] views ? tab ?
+start 8: light 140 window [0,0][1080,2400] views ? tab ?
+start 9: light 255 window [0,0][1080,2400] views ? tab ?
+start 10: light 140 window [0,0][1080,2400] views ? tab ?
+start 11: light 255 window [0,0][1080,2400] views ? tab ?
+start 12: light 140 window [0,0][1080,2400] views ? tab ?
+start 13: light 255 window [0,0][1080,2400] views ? tab ?
+start 14: light 140 window [0,0][1080,2400] views ? tab ?
+start 15: light 255 window [0,0][1080,2400] views ? tab ?
