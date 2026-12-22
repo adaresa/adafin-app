@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
 import { AWAITED_TITLE_EVENT } from "@/constants/Notifications";
+import { DetailActions } from "@/features/detail/DetailActions";
 import {
   MediaRequestStatus,
   MediaStatus,
   MediaType,
 } from "@/features/seerr/types";
-import { AwaitTitleButton } from "./AwaitTitleButton";
+import { useAwaitTitleAction } from "./useAwaitTitleAction";
 
 const mockAdd = jest.fn();
 const mockRemove = jest.fn();
@@ -32,7 +32,20 @@ jest.mock("@/hooks/useAwaitedTitles", () => ({
 jest.mock("@/hooks/useMyNotifications", () => ({
   useMyNotifications: () => ({ mine: mockMine }),
 }));
-// Button reaches the settings, and through them native modules, for its haptics.
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+
+/** The action as the title's page draws it. */
+function NotifyMe({ details }: { details: unknown }) {
+  const action = useAwaitTitleAction({
+    details: details as never,
+    mediaType: MediaType.MOVIE,
+    seerrUserId: 7,
+  });
+  return <DetailActions actions={action ? [action] : []} />;
+}
 
 const matrix = {
   id: 603,
@@ -42,13 +55,7 @@ const matrix = {
 };
 
 const renderButton = (details: unknown = matrix) =>
-  render(
-    <AwaitTitleButton
-      details={details as never}
-      mediaType={MediaType.MOVIE}
-      seerrUserId={7}
-    />,
-  );
+  render(<NotifyMe details={details} />);
 
 // The person asked for it themselves, so Seerr tells them when it is available.
 const requested = {
@@ -84,7 +91,7 @@ describe("waiting for a title from its Seerr page", () => {
   test("offers to tell the person when a title the server does not have arrives", async () => {
     await renderButton();
 
-    await fireEvent.press(screen.getByText("seerr.awaited.notify_me"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action"));
 
     expect(mockAdd).toHaveBeenCalledWith({
       mediaType: "movie",
@@ -98,7 +105,7 @@ describe("waiting for a title from its Seerr page", () => {
     mockAwaited.isAwaited = () => true;
     await renderButton();
 
-    await fireEvent.press(screen.getByText("seerr.awaited.waiting"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action_on"));
 
     expect(mockRemove).toHaveBeenCalledWith("movie", 603);
     expect(mockAdd).not.toHaveBeenCalled();
@@ -116,12 +123,12 @@ describe("waiting for a title from its Seerr page", () => {
     );
     await renderButton();
 
-    await fireEvent.press(screen.getByText("seerr.awaited.notify_me"));
-    await fireEvent.press(screen.getByText("seerr.awaited.notify_me"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action"));
     expect(mockAdd).toHaveBeenCalledTimes(1);
 
     await act(async () => answer());
-    await fireEvent.press(screen.getByText("seerr.awaited.notify_me"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action"));
     expect(mockAdd).toHaveBeenCalledTimes(2);
     // Answered too: a press left on its way leaves the renders of the tests after it empty.
     await act(async () => answer());
@@ -131,18 +138,18 @@ describe("waiting for a title from its Seerr page", () => {
     mockAwaited.supported = false;
     await renderButton();
 
-    expect(screen.queryByText("seerr.awaited.notify_me")).toBeNull();
+    expect(screen.queryByText("seerr.awaited.action")).toBeNull();
   });
 
   test("is not offered before the list and the person's events are known", async () => {
     mockAwaited.titles = undefined;
     await renderButton();
-    expect(screen.queryByText("seerr.awaited.notify_me")).toBeNull();
+    expect(screen.queryByText("seerr.awaited.action")).toBeNull();
 
     mockAwaited.titles = [];
     mockMine = undefined;
     await renderButton();
-    expect(screen.queryByText("seerr.awaited.notify_me")).toBeNull();
+    expect(screen.queryByText("seerr.awaited.action")).toBeNull();
   });
 
   // Waiting for it, they keep a way to stop, whatever changed since: they requested it,
@@ -151,7 +158,7 @@ describe("waiting for a title from its Seerr page", () => {
     mockAwaited.isAwaited = () => true;
     await renderButton(requested);
 
-    await fireEvent.press(screen.getByText("seerr.awaited.waiting"));
+    await fireEvent.press(screen.getByText("seerr.awaited.action_on"));
 
     expect(mockRemove).toHaveBeenCalledWith("movie", 603);
   });
@@ -165,30 +172,13 @@ describe("waiting for a title from its Seerr page", () => {
     };
     await renderButton();
 
-    expect(screen.getByText("seerr.awaited.waiting")).toBeTruthy();
+    expect(screen.getByText("seerr.awaited.action_on")).toBeTruthy();
   });
 
   test("is not offered for a title the person requested themselves", async () => {
     await renderButton(requested);
 
-    expect(screen.queryByText("seerr.awaited.notify_me")).toBeNull();
-  });
-
-  // NativeWind hands an app component the classes it was given as a style.
-  test("keeps the spacing the page gives it", async () => {
-    await render(
-      <AwaitTitleButton
-        details={matrix as never}
-        mediaType={MediaType.MOVIE}
-        seerrUserId={7}
-        className='mt-2'
-      />,
-    );
-
-    const button = screen.getByLabelText("seerr.awaited.notify_me");
-    expect(StyleSheet.flatten(button.props.style)).toEqual(
-      expect.objectContaining({ marginTop: 8 }),
-    );
+    expect(screen.queryByText("seerr.awaited.action")).toBeNull();
   });
 
   // A plugin that does not offer the event has no list to read, and a phone on a server
@@ -212,6 +202,6 @@ describe("waiting for a title from its Seerr page", () => {
       mediaInfo: { status: MediaStatus.AVAILABLE },
     });
 
-    expect(screen.queryByText("seerr.awaited.notify_me")).toBeNull();
+    expect(screen.queryByText("seerr.awaited.action")).toBeNull();
   });
 });
