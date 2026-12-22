@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { useContext, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   KeyboardAvoidingView,
@@ -76,6 +76,33 @@ interface WatchlistFormProps {
   submitLabel: string;
 }
 
+/** The caption above a field or a row of choices. */
+function Captioned({
+  title,
+  field = false,
+  children,
+}: {
+  title: string;
+  /** A field says its own name to a screen reader. */
+  field?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.captioned}>
+      <TideText
+        variant='secondary'
+        color='text2'
+        accessibilityRole='header'
+        accessibilityElementsHidden={field}
+        importantForAccessibility={field ? "no" : "auto"}
+      >
+        {title}
+      </TideText>
+      {children}
+    </View>
+  );
+}
+
 function Choice<Value extends string | null>({
   title,
   options,
@@ -88,10 +115,7 @@ function Choice<Value extends string | null>({
   onChange: (value: Value) => void;
 }) {
   return (
-    <View style={styles.choice}>
-      <TideText variant='secondary' color='text2' accessibilityRole='header'>
-        {title}
-      </TideText>
+    <Captioned title={title}>
       <View style={styles.chips}>
         {options.map((option) => (
           <Chip
@@ -102,7 +126,7 @@ function Choice<Value extends string | null>({
           />
         ))}
       </View>
-    </View>
+    </Captioned>
   );
 }
 
@@ -134,9 +158,10 @@ export function WatchlistForm({
         keyboardShouldPersistTaps='handled'
         automaticallyAdjustKeyboardInsets
       >
-        <View style={styles.fields}>
+        <Captioned field title={t("watchlists.name_label")}>
           <TextField
             label={t("watchlists.name_label")}
+            example=''
             value={form.name}
             onChangeText={form.setName}
             autoCapitalize='sentences'
@@ -144,15 +169,18 @@ export function WatchlistForm({
             autoFocus={autoFocus}
             returnKeyType='done'
           />
+        </Captioned>
+        <Captioned field title={t("watchlists.description_label")}>
           <TextField
             label={t("watchlists.description_label")}
+            example={t("watchlists.description_optional")}
             value={form.description}
             onChangeText={form.setDescription}
             autoCapitalize='sentences'
             autoCorrect
             multiline
           />
-        </View>
+        </Captioned>
         <Choice
           title={t("watchlists.allowed_type_label")}
           options={watchlistItemTypes(t)}
@@ -191,7 +219,6 @@ export function WatchlistForm({
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: tide.sheet },
   content: { padding: layout.screenMargin, gap: 28 },
-  fields: { gap: 12 },
-  choice: { gap: 12 },
+  captioned: { gap: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });
