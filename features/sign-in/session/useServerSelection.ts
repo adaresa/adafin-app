@@ -26,7 +26,7 @@ export function useServerSelection({ jellyfin, setApi }: SessionEnv) {
       storage.set("serverUrl", server.address);
     },
     onSuccess: async (_, server) => {
-      addServerToList(server.address);
+      addServerToList(server.address, server.name);
     },
     onError: (error) => {
       console.error("Failed to set server:", error);

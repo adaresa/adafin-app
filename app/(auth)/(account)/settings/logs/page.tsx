@@ -3,20 +3,22 @@ import { File, Paths } from "expo-file-system";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useNavigation } from "expo-router";
 import type * as SharingType from "expo-sharing";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
-import { FilterButton } from "@/components/filters/FilterButton";
 import { Loader } from "@/components/Loader";
+import { Chip } from "@/design/components/Chip";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { LogLevel, useLog, writeErrorLog } from "@/utils/log";
 
 const Sharing = Platform.isTV
   ? null
   : (require("expo-sharing") as typeof SharingType);
+
+const LEVELS: LogLevel[] = ["INFO", "WARN", "ERROR", "DEBUG"];
 
 // Spec: utils/logsPage.test.tsx (one under app/ would be a route).
 export default function Page() {
@@ -24,10 +26,6 @@ export default function Page() {
   const { logs } = useLog();
   const { t } = useTranslation();
 
-  const orderFilterId = useId();
-  const levelsFilterId = useId();
-
-  const defaultLevels: LogLevel[] = ["INFO", "ERROR", "DEBUG", "WARN"];
   const codeBlockStyle = {
     backgroundColor: "#000",
     padding: 10,
@@ -38,11 +36,7 @@ export default function Page() {
   const [loading, setLoading] = useState<boolean>(false);
   const [state, setState] = useState<Record<string, boolean>>({});
   const [order, setOrder] = useState<"asc" | "desc">("desc");
-  const [levels, setLevels] = useState<LogLevel[]>(defaultLevels);
-
-  const _orderId = useId();
-  const _levelsId = useId();
-  const insets = useSafeAreaInsets();
+  const [levels, setLevels] = useState<LogLevel[]>(LEVELS);
 
   const filteredLogs = useMemo(
     () =>
@@ -108,34 +102,35 @@ export default function Page() {
   }, [share, loading]);
 
   return (
-    <ScrollView
-      // Insets like the sibling settings pages; the filter bar is a sticky header.
-      contentInsetAdjustmentBehavior='automatic'
-      stickyHeaderIndices={[0]}
-      contentContainerStyle={{ paddingBottom: insets.bottom }}
-    >
-      <View className='flex flex-row justify-end py-2 px-4 space-x-2 bg-black'>
-        <FilterButton
-          id={orderFilterId}
-          queryKey='log'
-          queryFn={async () => ["asc", "desc"]}
-          set={(values) => setOrder(values[0])}
-          values={[order]}
-          title={t("library.filters.sort_order")}
-          renderItemLabel={(order) => t(`library.filters.${order}`)}
+    <SettingsPage title={t("home.settings.logs.logs_title")}>
+      <View className='flex flex-row flex-wrap' style={{ gap: 8 }}>
+        <Chip
+          label={t(
+            order === "desc"
+              ? "home.settings.logs.newest_first"
+              : "home.settings.logs.oldest_first",
+          )}
+          icon='filters'
+          onPress={() => setOrder(order === "desc" ? "asc" : "desc")}
+          accessibilityHint={t("library.filters.sort_order")}
         />
-        <FilterButton
-          id={levelsFilterId}
-          queryKey='log'
-          queryFn={async () => defaultLevels}
-          set={setLevels}
-          values={levels}
-          title={t("home.settings.logs.level")}
-          renderItemLabel={(level) => level}
-          multiple={true}
-        />
+        {LEVELS.map((level) => (
+          <Chip
+            key={level}
+            label={level}
+            selected={levels.includes(level)}
+            onPress={() =>
+              setLevels((shown) =>
+                shown.includes(level)
+                  ? shown.filter((other) => other !== level)
+                  : [...shown, level],
+              )
+            }
+            accessibilityHint={t("home.settings.logs.level")}
+          />
+        ))}
       </View>
-      <View className='flex flex-col space-y-2 px-4'>
+      <View className='flex flex-col space-y-2'>
         {filteredLogs?.map((log, index) => (
           <View className='bg-neutral-900 rounded-xl p-3' key={index}>
             <TouchableOpacity
@@ -150,9 +145,9 @@ export default function Page() {
               <View className='flex flex-row justify-between'>
                 <Text
                   className={`mb-1
-                      ${log.level === "INFO" && "text-blue-500"}
+                      ${log.level === "INFO" && "text-neutral-400"}
                       ${log.level === "ERROR" && "text-red-500"}
-                      ${log.level === "DEBUG" && "text-accent-400"}
+                      ${log.level === "DEBUG" && "text-neutral-500"}
                     `}
                 >
                   {log.level}
@@ -201,6 +196,6 @@ export default function Page() {
           </Text>
         )}
       </View>
-    </ScrollView>
+    </SettingsPage>
   );
 }

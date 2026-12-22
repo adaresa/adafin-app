@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, type AlertButton, Platform } from "react-native";
 import { type MediaRequest, MediaType } from "@/features/seerr/types";
 import { CancelRequest } from "./CancelRequest";
 
@@ -14,6 +14,11 @@ jest.mock("@/features/seerr/useSeerr", () => ({
     seerrApi: { deleteRequest: mockDelete },
     refreshAfterRequest: mockRefresh,
   }),
+}));
+
+const mockActionSheet = jest.fn();
+jest.mock("@/hooks/useActionSheet", () => ({
+  useActionSheet: () => ({ showActionSheetWithOptions: mockActionSheet }),
 }));
 
 const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
@@ -54,6 +59,27 @@ describe("Cancel request", () => {
 
     expect(mockDelete.mock.calls).toEqual([[4], [5]]);
     expect(mockRefresh).toHaveBeenCalledWith({ mediaType: "tv", mediaId: 99 });
+  });
+
+  test("asks in the app's own sheet on Android", async () => {
+    const os = jest.replaceProperty(Platform, "OS", "android");
+    await render(
+      <CancelRequest
+        title='A Show'
+        mediaType={MediaType.TV}
+        tmdbId={99}
+        requests={REQUESTS}
+      />,
+    );
+    await fireEvent.press(screen.getByText("adafin.search.cancel_request"));
+    expect(alert).not.toHaveBeenCalled();
+    const [sheet, choose] = mockActionSheet.mock.calls[0];
+
+    await act(async () => choose(sheet.cancelButtonIndex));
+    expect(mockDelete).not.toHaveBeenCalled();
+    await act(async () => choose(sheet.destructiveButtonIndex));
+    expect(mockDelete.mock.calls).toEqual([[4], [5]]);
+    os.restore();
   });
 
   test("a request already gone counts as cancelled", async () => {

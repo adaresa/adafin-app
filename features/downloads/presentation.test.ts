@@ -268,10 +268,39 @@ describe("ready offline cards", () => {
   });
 });
 
+describe("a downloaded album's card", () => {
+  const album: StoredTitle = {
+    key: "music:LIGHTS",
+    engine: "song",
+    kind: "music",
+    titleId: "LIGHTS",
+    title: "Northern Lights",
+    artist: "Halden Wave",
+    units: 9,
+    unitIds: [],
+    finishedIds: [],
+    bytes: 98 * 1024 ** 2,
+    newCount: 0,
+    finished: false,
+  };
+
+  test("says how many songs it has, and that more are coming", () => {
+    const card = titleCard(t, album, {});
+    expect(card.subtitle).toBe(
+      'adafin.hub.songs_size {"count":9,"size":"98 MB"}',
+    );
+    expect(card.accessibilityLabel).toContain("Halden Wave");
+    expect(titleCard(t, { ...album, downloading: true }, {}).subtitle).toBe(
+      "adafin.downloads.status.downloading",
+    );
+  });
+});
+
 describe("the storage summary", () => {
   const storage = {
     videoBytes: 20 * 1024 ** 3,
     chapterBytes: 0,
+    musicBytes: 0,
     usedBytes: 20 * 1024 ** 3,
     freeBytes: 41 * 1024 ** 3,
     fraction: 0.3,
@@ -279,10 +308,20 @@ describe("the storage summary", () => {
 
   test("leaves chapters out where the server has no manhwa", () => {
     expect(storageText(t, storage, false).lines[0]).toBe(
-      'adafin.hub.storage_video {"video":"20.0 GB"}',
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"}',
     );
     expect(storageText(t, storage, true).lines[0]).toBe(
-      'adafin.hub.storage_split {"video":"20.0 GB","chapters":"0 KB"}',
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_chapters\u00a0{"size":"0\u00a0KB"}',
+    );
+  });
+
+  test("names music once there is some, and then only what takes space", () => {
+    const music = { ...storage, musicBytes: 98 * 1024 ** 2 };
+    expect(storageText(t, music, true).lines[0]).toBe(
+      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
+    );
+    expect(storageText(t, { ...music, videoBytes: 0 }, true).lines[0]).toBe(
+      'adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
     );
   });
 });

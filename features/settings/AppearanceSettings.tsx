@@ -13,7 +13,7 @@ export const AppearanceSettings: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <ListGroup title={t("home.settings.appearance.title")} className=''>
+    <ListGroup>
       <ListItem
         title={t("home.settings.other.show_custom_menu_links")}
         subtitle={t("home.settings.other.show_custom_menu_links_hint")}

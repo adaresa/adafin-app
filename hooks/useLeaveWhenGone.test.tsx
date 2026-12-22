@@ -4,6 +4,9 @@ import { useLeaveWhenGone } from "./useLeaveWhenGone";
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
 let mockCanGoBack = true;
+let mockFocused = true;
+
+jest.mock("expo-router", () => ({ useIsFocused: () => mockFocused }));
 
 // A new router object on every render, which is what the real hook hands out
 // whenever the navigation state changes.
@@ -19,6 +22,7 @@ jest.mock("@/hooks/useAppRouter", () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockCanGoBack = true;
+  mockFocused = true;
 });
 
 describe("useLeaveWhenGone", () => {
@@ -52,6 +56,22 @@ describe("useLeaveWhenGone", () => {
     await rerender(true);
     await rerender(true);
 
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  // The last song deleted from Now playing, over the album's page: "back" there
+  // would close the player.
+  test("waits for the page to be on top", async () => {
+    mockFocused = false;
+    const { rerender } = await renderHook(
+      (gone: boolean) => useLeaveWhenGone(gone),
+      { initialProps: false },
+    );
+    await rerender(true);
+    expect(mockBack).not.toHaveBeenCalled();
+
+    mockFocused = true;
+    await rerender(true);
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 

@@ -1,21 +1,12 @@
-import { ScrollView, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { tide } from "@/design/colors";
+import { useTranslation } from "react-i18next";
 import { DownloadSettings } from "@/features/downloads/DownloadSettings";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 
 export function DownloadSettingsScreen() {
-  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   return (
-    <ScrollView
-      style={styles.screen}
-      contentInsetAdjustmentBehavior='automatic'
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-    >
+    <SettingsPage title={t("adafin.shell.downloads")}>
       <DownloadSettings />
-    </ScrollView>
+    </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tide.bg },
-});

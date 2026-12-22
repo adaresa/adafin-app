@@ -37,6 +37,10 @@ export default function SavedLayout() {
         name='manhwa/series/[seriesId]'
         options={commonScreenOptions}
       />
+      <Stack.Screen
+        name='music/downloaded/[titleId]'
+        options={commonScreenOptions}
+      />
     </Stack>
   );
 }

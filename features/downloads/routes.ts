@@ -18,6 +18,11 @@ export const downloadsTitleHref = (title: StoredTitle): Href => {
         pathname: "/series/[id]",
         params: { id: title.titleId, offline: "true" },
       };
+    case "music":
+      return {
+        pathname: "/(auth)/(tabs)/(saved)/music/downloaded/[titleId]",
+        params: { titleId: title.titleId },
+      };
     default:
       return {
         pathname: "/items/page",

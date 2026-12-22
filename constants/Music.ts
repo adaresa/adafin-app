@@ -32,6 +32,8 @@ export const MUSIC_TRACK_ARTWORK = 46;
 export const MUSIC_ROW_ARTWORK = 56;
 /** The cover at the top of an album or playlist, as a share of the window's short side. */
 export const MUSIC_DETAIL_COVER_RATIO = 0.56;
+/** A downloaded album's cover, in pixels: sharp at the top of its page. */
+export const MUSIC_KEPT_COVER = 800;
 /** Tracks a section shows before "Show all". */
 export const MUSIC_SECTION_TRACKS = 5;
 /** Covers a playlist without a picture of its own is drawn from. */

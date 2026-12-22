@@ -2,19 +2,14 @@ import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  Animated,
-  Keyboard,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Animated, Keyboard, Pressable, StyleSheet } from "react-native";
 import { DismissKeyboardArea } from "@/components/common/DismissKeyboardArea";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
+import { useReduceMotion } from "@/design/useReduceMotion";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
 import { verifyAccountPIN } from "@/utils/secureCredentials";
-import { Button } from "./Button";
-import { Text } from "./common/Text";
 import { PinInput } from "./inputs/PinInput";
 import { KeyboardSheet } from "./KeyboardSheet";
 
@@ -41,8 +36,8 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
   const [pinCode, setPinCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
   const errorHaptic = useHaptic("error");
   const successHaptic = useHaptic("success");
 
@@ -66,6 +61,7 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   );
 
   const shake = () => {
+    if (reduceMotion) return;
     Animated.sequence([
       Animated.timing(shakeAnimation, {
         toValue: 10,
@@ -90,12 +86,17 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
     ]).start();
   };
 
+  // The field stays editable meanwhile: Android drops the focus of one that
+  // isn't, and a wrong PIN would leave no keyboard to try again with.
+  const verifyingRef = useRef(false);
+
   const handlePinChange = async (value: string) => {
+    if (verifyingRef.current) return;
     setPinCode(value);
     setError(null);
 
     if (value.length === 4) {
-      setIsVerifying(true);
+      verifyingRef.current = true;
       try {
         const isValid = await verifyAccountPIN(serverUrl, userId, value);
         if (isValid) {
@@ -115,7 +116,7 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
         shake();
         setPinCode("");
       } finally {
-        setIsVerifying(false);
+        verifyingRef.current = false;
       }
     }
   };
@@ -137,51 +138,51 @@ export const PINEntryModal: React.FC<PINEntryModalProps> = ({
   return (
     <KeyboardSheet
       sheetRef={bottomSheetModalRef}
+      title={t("pin.enter_pin")}
+      subtitle={t("pin.enter_pin_for", { username })}
+      onClose={onClose}
       onDismiss={handleDismissed}
-      iosSnapPoint='50%'
       onChange={handleSheetChanges}
     >
-      <DismissKeyboardArea style={{ flex: 1 }}>
-        <View className='mb-6'>
-          <Text className='font-bold text-2xl text-neutral-100'>
-            {t("pin.enter_pin")}
-          </Text>
-          <Text className='text-neutral-400 mt-1'>
-            {t("pin.enter_pin_for", { username })}
-          </Text>
-        </View>
-
-        <Animated.View
-          style={{ transform: [{ translateX: shakeAnimation }] }}
-          className='p-4 border border-neutral-800 rounded-xl bg-neutral-900 mb-4'
-        >
+      <DismissKeyboardArea>
+        <Animated.View style={{ transform: [{ translateX: shakeAnimation }] }}>
           <PinInput
             value={pinCode}
-            onChangeText={handlePinChange}
+            onChangeText={(value) => void handlePinChange(value)}
             length={4}
-            style={{ paddingHorizontal: 16 }}
             autoFocus
+            accessibilityLabel={t("pin.enter_pin")}
           />
-          {error && (
-            <Text className='text-red-500 text-center mt-3'>{error}</Text>
-          )}
-          {isVerifying && (
-            <Text className='text-neutral-400 text-center mt-3'>
-              {t("common.verifying") || "Verifying..."}
-            </Text>
-          )}
         </Animated.View>
-
-        <TouchableOpacity onPress={handleForgotPIN} className='mb-4'>
-          <Text className='text-purple-400 text-center'>
+        {/* Always there, so an error does not move the sheet. */}
+        <TideText
+          variant='secondary'
+          color='danger'
+          style={styles.error}
+          accessibilityLiveRegion='polite'
+        >
+          {error ?? " "}
+        </TideText>
+        <Pressable
+          onPress={handleForgotPIN}
+          style={styles.forgot}
+          accessibilityRole='button'
+        >
+          <TideText variant='rowTitle' color='accentText'>
             {t("pin.forgot_pin")}
-          </Text>
-        </TouchableOpacity>
-
-        <Button onPress={onClose} color='black'>
-          {t("common.cancel")}
-        </Button>
+          </TideText>
+        </Pressable>
       </DismissKeyboardArea>
     </KeyboardSheet>
   );
 };
+
+const styles = StyleSheet.create({
+  error: { textAlign: "center", marginTop: 12 },
+  forgot: {
+    alignSelf: "center",
+    justifyContent: "center",
+    minHeight: sizes.minTarget,
+    paddingHorizontal: 16,
+  },
+});

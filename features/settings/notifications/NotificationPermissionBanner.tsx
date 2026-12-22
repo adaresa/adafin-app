@@ -1,8 +1,11 @@
 import type * as NotificationsType from "expo-notifications";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Platform, TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { AppState, Platform, StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideText } from "@/design/components/TideText";
+import { radii } from "@/design/space";
 import { openNotificationSettings } from "@/utils/openNotificationSettings";
 
 // Left out of TV builds (react-native.config.js), where loading it fails as the app starts.
@@ -33,21 +36,31 @@ export const NotificationPermissionBanner: React.FC = () => {
   if (!blocked) return null;
 
   return (
-    <View className='mb-4 rounded-xl border border-red-900 bg-red-950 p-3'>
-      <Text className='font-semibold'>
+    <View style={styles.banner}>
+      <TideText variant='rowTitle'>
         {t("home.settings.notifications.blocked.title")}
-      </Text>
-      <Text className='mt-1 text-xs text-neutral-400'>
+      </TideText>
+      <TideText variant='secondary' color='text2'>
         {t("home.settings.notifications.blocked.body")}
-      </Text>
-      <TouchableOpacity
+      </TideText>
+      <Button
+        label={t("home.settings.notifications.blocked.open")}
+        variant='secondary'
         onPress={() => void openNotificationSettings()}
-        className='mt-2'
-      >
-        <Text className='font-semibold text-purple-500'>
-          {t("home.settings.notifications.blocked.open")}
-        </Text>
-      </TouchableOpacity>
+        style={styles.open}
+      />
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  banner: {
+    gap: 4,
+    padding: 16,
+    borderRadius: radii.group,
+    borderWidth: 1,
+    borderColor: tide.waiting,
+    backgroundColor: tide.surface,
+  },
+  open: { marginTop: 10 },
+});

@@ -2,12 +2,14 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   type StyleProp,
+  StyleSheet,
   type TextStyle,
   View,
   type ViewStyle,
 } from "react-native";
+import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
 import type { ServerUrlResolverState } from "@/hooks/useServerUrlResolver";
-import { Text } from "./Text";
 
 // For layouts (ListItem rows) that don't fit the full `ServerUrlField`. Renders nothing while idle.
 export function ServerUrlStatusText({
@@ -25,20 +27,20 @@ export function ServerUrlStatusText({
 
   if (state.status === "resolving") {
     return (
-      <View style={style} className='flex-row items-center'>
-        <ActivityIndicator size='small' color='#9ca3af' />
-        <Text className='text-xs text-neutral-400 ml-2'>
+      <View style={[styles.line, style]}>
+        <ActivityIndicator size='small' color={tide.text2} />
+        <TideText variant='secondary' color='text2'>
           {t("server_url.resolving")}
-        </Text>
+        </TideText>
       </View>
     );
   }
 
   if (state.status === "ok") {
     return (
-      <Text style={style} className='text-xs text-green-500'>
+      <TideText variant='secondary' color='positive' style={style}>
         {t("server_url.resolved", { url: state.resolvedUrl })}
-      </Text>
+      </TideText>
     );
   }
 
@@ -50,8 +52,17 @@ export function ServerUrlStatusText({
         : t("server_url.unreachable");
 
   return (
-    <Text style={style} className='text-xs text-red-500'>
+    <TideText
+      variant='secondary'
+      color='danger'
+      style={style}
+      accessibilityLiveRegion='polite'
+    >
       {message}
-    </Text>
+    </TideText>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+});

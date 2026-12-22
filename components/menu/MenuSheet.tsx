@@ -12,6 +12,8 @@ import { hairline, radii, sizes, space } from "@/design/space";
 interface MenuRowProps {
   label: string;
   onPress: () => void;
+  /** Smaller lines under the label. */
+  details?: string[];
   /** What a submenu is set to, in front of its chevron. */
   value?: string;
   /** Set on a choice: checked or not. Leave out for a command. */
@@ -28,6 +30,7 @@ interface MenuRowProps {
 export function MenuRow({
   label,
   onPress,
+  details,
   value,
   selected,
   multiple,
@@ -49,12 +52,24 @@ export function MenuRow({
         android_ripple={{ color: tide.outline }}
         style={[styles.row, disabled && styles.disabled]}
       >
-        <TideText
-          color={destructive ? "danger" : "text"}
-          style={[styles.label, selected && styles.selected]}
-        >
-          {label}
-        </TideText>
+        <View style={styles.label}>
+          <TideText
+            color={destructive ? "danger" : "text"}
+            style={selected && styles.selected}
+          >
+            {label}
+          </TideText>
+          {details?.map((line) => (
+            <TideText
+              key={line}
+              variant='bodySmall'
+              color='text2'
+              numberOfLines={1}
+            >
+              {line}
+            </TideText>
+          ))}
+        </View>
         {value ? (
           <TideText
             variant='bodySmall'

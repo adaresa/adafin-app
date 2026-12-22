@@ -2,8 +2,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
+import { Button } from "@/design/components/Button";
+import { TextField } from "@/design/components/TextField";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import { useIntegrationHeaders } from "@/hooks/useIntegrationHeaders";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -20,14 +24,12 @@ import {
 import { seerrProbe } from "@/utils/serverUrl/probes/seerr";
 import { resolveServerUrl } from "@/utils/serverUrl/resolve";
 import { store } from "@/utils/store";
-import { Button } from "../../components/Button";
-import { Input } from "../../components/common/Input";
 import { ServerUrlField } from "../../components/common/ServerUrlField";
 import { SettingSwitch } from "../../components/common/SettingSwitch";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 import { CustomHeaderSelector } from "./CustomHeaderSelector";
+import { MoreOptions } from "./MoreOptions";
 
 export const SeerrSettings = () => {
   const { seerrUser, setSeerrUser, clearAllSeerrData } = useSeerr();
@@ -179,201 +181,177 @@ export const SeerrSettings = () => {
     });
   };
 
-  return (
-    <View className=''>
-      <View>
-        {seerrUser ? (
-          <>
-            <ListGroup title={"Seerr"}>
-              <ListItem
-                title={t("home.settings.plugins.seerr.total_media_requests")}
-                value={seerrUser?.requestCount?.toString()}
-              />
-              <ListItem
-                title={t("home.settings.plugins.seerr.movie_quota_limit")}
-                value={
-                  seerrUser?.movieQuotaLimit?.toString() ??
-                  t("home.settings.plugins.seerr.unlimited")
-                }
-              />
-              <ListItem
-                title={t("home.settings.plugins.seerr.movie_quota_days")}
-                value={
-                  seerrUser?.movieQuotaDays?.toString() ??
-                  t("home.settings.plugins.seerr.unlimited")
-                }
-              />
-              <ListItem
-                title={t("home.settings.plugins.seerr.tv_quota_limit")}
-                value={
-                  seerrUser?.tvQuotaLimit?.toString() ??
-                  t("home.settings.plugins.seerr.unlimited")
-                }
-              />
-              <ListItem
-                title={t("home.settings.plugins.seerr.tv_quota_days")}
-                value={
-                  seerrUser?.tvQuotaDays?.toString() ??
-                  t("home.settings.plugins.seerr.unlimited")
-                }
-              />
-            </ListGroup>
-
-            {/* Only with a plugin URL is the password stored at all. */}
-            {pluginSettings?.seerrServerUrl?.value ? (
-              <ListGroup
-                className='mt-4'
-                title={t("home.settings.plugins.seerr.auto_login_title")}
-                description={
-                  <Text className='text-xs text-neutral-500'>
-                    {t("home.settings.plugins.seerr.auto_login_description")}
-                  </Text>
-                }
-              >
-                <ListItem
-                  title={t("home.settings.plugins.seerr.auto_login_title")}
-                >
-                  <SettingSwitch
-                    value={settings?.autoLoginSeerr !== false}
-                    onValueChange={(value) => {
-                      updateSettings({ autoLoginSeerr: value });
-                      // Opting out also forgets the stored password.
-                      const jellyfinUrl = storage.getString("serverUrl");
-                      if (!value && jellyfinUrl && user?.Id) {
-                        deleteSeerrPassword(jellyfinUrl, user.Id).catch((e) =>
-                          writeErrorLog(
-                            `Failed to delete Seerr password: ${e}`,
-                          ),
-                        );
-                      }
-                    }}
-                  />
-                </ListItem>
-              </ListGroup>
-            ) : null}
-
-            <View className='p-4'>
-              <Button color='red' onPress={clearData}>
-                {t("home.settings.plugins.seerr.reset_seerr_config_button")}
-              </Button>
-            </View>
-          </>
-        ) : (
-          <View className='flex flex-col rounded-xl overflow-hidden p-4 bg-neutral-900'>
-            <View style={{ opacity: urlLocked ? 0.5 : 1 }}>
-              <View className='mb-2'>
-                <ServerUrlField
-                  value={
-                    urlLocked
-                      ? (settings?.seerrServerUrl ?? "")
-                      : seerrServerUrl
-                  }
-                  onChangeText={(url) => {
-                    setSeerrServerUrl(url);
-                    // Editing invalidates the previous resolution.
-                    setResolvedUrl(undefined);
-                  }}
-                  onResolved={(url) => setResolvedUrl(url)}
-                  probe={seerrProbe}
-                  label={t("home.settings.plugins.seerr.server_url")}
-                  hint={t("home.settings.plugins.seerr.server_url_hint")}
-                  placeholder={t(
-                    "home.settings.plugins.seerr.server_url_placeholder",
-                  )}
-                  editable={!urlLocked && !loginToSeerrMutation.isPending}
-                  resolveOptions={resolveOptions}
-                />
-                {urlLocked && (
-                  <Text className='text-xs text-red-600 mt-1'>
-                    {t("home.settings.disabled_by_admin")}
-                  </Text>
-                )}
-              </View>
-            </View>
-
-            <CustomHeaderSelector
-              integrationKey='seerr'
-              title={t("custom_headers.title")}
-              description={t("custom_headers.integration_description")}
+  if (seerrUser) {
+    const limit = (value?: number | null) =>
+      value?.toString() ?? t("home.settings.plugins.seerr.unlimited");
+    return (
+      <View style={styles.groups}>
+        <ListGroup>
+          <ListItem
+            title={t("home.settings.plugins.seerr.total_media_requests")}
+            value={seerrUser.requestCount?.toString()}
+          />
+          <ListItem
+            title={t("home.settings.plugins.seerr.movie_quota_limit")}
+            value={limit(seerrUser.movieQuotaLimit)}
+          />
+          {seerrUser.movieQuotaLimit ? (
+            <ListItem
+              title={t("home.settings.plugins.seerr.movie_quota_days")}
+              value={limit(seerrUser.movieQuotaDays)}
             />
-            <View>
-              {apiKeyLocked ? (
-                <Text className='text-xs opacity-50 mb-2'>
-                  {t("home.settings.plugins.seerr.api_key_from_admin", {
-                    username: user?.Name,
-                  })}
-                </Text>
-              ) : (
-                <>
-                  {askPassword ? (
-                    <>
-                      <Text className='font-bold mb-2'>
-                        {t("home.settings.plugins.seerr.password")}
-                      </Text>
-                      <Input
-                        className='border border-neutral-800'
-                        autoFocus={true}
-                        focusable={true}
-                        placeholder={t(
-                          "home.settings.plugins.seerr.password_placeholder",
-                          { username: user?.Name },
-                        )}
-                        value={seerrPassword}
-                        keyboardType='default'
-                        secureTextEntry={true}
-                        returnKeyType='done'
-                        autoCapitalize='none'
-                        textContentType='password'
-                        onChangeText={setSeerrPassword}
-                        editable={!loginToSeerrMutation.isPending}
-                      />
-                    </>
-                  ) : (
-                    <Text className='text-xs opacity-50 mb-2'>
-                      {t("home.settings.plugins.seerr.credentials_not_needed")}
-                    </Text>
-                  )}
-                  {askPassword && (
-                    <>
-                      <Text className='font-bold mb-2 mt-4'>
-                        {t("home.settings.plugins.seerr.api_key")}
-                      </Text>
-                      <Text className='text-xs opacity-50 mb-2'>
-                        {t("home.settings.plugins.seerr.api_key_hint")}
-                      </Text>
-                      <Input
-                        className='border border-neutral-800'
-                        placeholder={t(
-                          "home.settings.plugins.seerr.api_key_placeholder",
-                        )}
-                        value={seerrApiKeyInput}
-                        keyboardType='default'
-                        secureTextEntry={true}
-                        returnKeyType='done'
-                        autoCapitalize='none'
-                        autoCorrect={false}
-                        onChangeText={setSeerrApiKeyInput}
-                        editable={!loginToSeerrMutation.isPending}
-                      />
-                    </>
-                  )}
-                </>
-              )}
-              <Button
-                loading={loginToSeerrMutation.isPending}
-                disabled={loginToSeerrMutation.isPending}
-                color='purple'
-                className='h-12 mt-2'
-                onPress={() => loginToSeerrMutation.mutate()}
-              >
-                {apiKeyLocked || seerrApiKeyInput.trim()
-                  ? t("home.settings.plugins.seerr.connect_button")
-                  : t("home.settings.plugins.seerr.login_button")}
-              </Button>
-            </View>
-          </View>
-        )}
+          ) : null}
+          <ListItem
+            title={t("home.settings.plugins.seerr.tv_quota_limit")}
+            value={limit(seerrUser.tvQuotaLimit)}
+          />
+          {seerrUser.tvQuotaLimit ? (
+            <ListItem
+              title={t("home.settings.plugins.seerr.tv_quota_days")}
+              value={limit(seerrUser.tvQuotaDays)}
+            />
+          ) : null}
+        </ListGroup>
+
+        {/* Only with a plugin URL is the password stored at all. */}
+        {pluginSettings?.seerrServerUrl?.value ? (
+          <ListGroup
+            description={t(
+              "home.settings.plugins.seerr.auto_login_description",
+            )}
+          >
+            <ListItem title={t("home.settings.plugins.seerr.auto_login_title")}>
+              <SettingSwitch
+                accessibilityLabel={t(
+                  "home.settings.plugins.seerr.auto_login_title",
+                )}
+                value={settings?.autoLoginSeerr !== false}
+                onValueChange={(value) => {
+                  updateSettings({ autoLoginSeerr: value });
+                  // Opting out also forgets the stored password.
+                  const jellyfinUrl = storage.getString("serverUrl");
+                  if (!value && jellyfinUrl && user?.Id) {
+                    deleteSeerrPassword(jellyfinUrl, user.Id).catch((e) =>
+                      writeErrorLog(`Failed to delete Seerr password: ${e}`),
+                    );
+                  }
+                }}
+              />
+            </ListItem>
+          </ListGroup>
+        ) : null}
+
+        <ListGroup>
+          <ListItem
+            title={t("home.settings.plugins.seerr.reset_seerr_config_button")}
+            textColor='red'
+            onPress={clearData}
+          />
+        </ListGroup>
       </View>
+    );
+  }
+
+  const pending = loginToSeerrMutation.isPending;
+  return (
+    <View style={styles.groups}>
+      <View style={styles.form}>
+        <View style={urlLocked ? styles.locked : null}>
+          <ServerUrlField
+            value={
+              urlLocked ? (settings?.seerrServerUrl ?? "") : seerrServerUrl
+            }
+            onChangeText={(url) => {
+              setSeerrServerUrl(url);
+              // Editing invalidates the previous resolution.
+              setResolvedUrl(undefined);
+            }}
+            onResolved={(url) => setResolvedUrl(url)}
+            probe={seerrProbe}
+            label={t("home.settings.plugins.seerr.server_url")}
+            placeholder={t(
+              "home.settings.plugins.seerr.server_url_placeholder",
+            )}
+            editable={!urlLocked && !pending}
+            resolveOptions={resolveOptions}
+          />
+          {urlLocked ? (
+            <TideText variant='caption' color='text2' style={styles.text}>
+              {t("home.settings.disabled_by_admin")}
+            </TideText>
+          ) : null}
+        </View>
+
+        {askPassword && !apiKeyLocked ? (
+          <TextField
+            label={t("home.settings.plugins.seerr.password_placeholder", {
+              username: user?.Name,
+            })}
+            password
+            value={seerrPassword ?? ""}
+            returnKeyType='go'
+            textContentType='password'
+            onChangeText={setSeerrPassword}
+            onSubmitEditing={() => loginToSeerrMutation.mutate()}
+            editable={!pending}
+          />
+        ) : (
+          <TideText variant='secondary' color='text2' style={styles.text}>
+            {apiKeyLocked
+              ? t("home.settings.plugins.seerr.api_key_from_admin", {
+                  username: user?.Name,
+                })
+              : t("home.settings.plugins.seerr.credentials_not_needed")}
+          </TideText>
+        )}
+
+        <Button
+          label={
+            apiKeyLocked || seerrApiKeyInput.trim()
+              ? t("home.settings.plugins.seerr.connect_button")
+              : t("home.settings.plugins.seerr.login_button")
+          }
+          loading={pending}
+          disabled={!urlLocked && !seerrServerUrl.trim()}
+          onPress={() => loginToSeerrMutation.mutate()}
+          style={styles.action}
+        />
+      </View>
+
+      <MoreOptions
+        label={t("home.settings.advanced.title")}
+        startsOpen={
+          Boolean(settings?.seerrApiKey && !apiKeyLocked) ||
+          Object.keys(customHeaders ?? {}).length > 0
+        }
+      >
+        {askPassword && !apiKeyLocked ? (
+          <View style={styles.block}>
+            <TextField
+              label={t("home.settings.plugins.seerr.api_key")}
+              password
+              value={seerrApiKeyInput}
+              onChangeText={setSeerrApiKeyInput}
+              textContentType='none'
+              autoComplete='off'
+              editable={!pending}
+            />
+            <TideText variant='caption' color='text3' style={styles.text}>
+              {t("home.settings.plugins.seerr.api_key_hint")}
+            </TideText>
+          </View>
+        ) : null}
+        <CustomHeaderSelector integrationKey='seerr' />
+      </MoreOptions>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  groups: { gap: layout.sectionGapAbove },
+  form: { gap: 14 },
+  block: { gap: 8 },
+  locked: { opacity: 0.5, gap: 8 },
+  text: { marginHorizontal: 4 },
+  action: { marginTop: 6 },
+});

@@ -3,12 +3,14 @@ import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, StyleSheet, Switch, View } from "react-native";
+import { Alert, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
+import { MINI_PLAYER_GAP, MUSIC_GRID_MIN_CELL } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { DownloadQueueRow } from "@/design/components/DownloadQueueRow";
@@ -22,14 +24,18 @@ import { HeaderDisc } from "@/design/components/TabHeader";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
-import { layout } from "@/design/space";
+import { layout, radii, sizes } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
 import {
   manhwaSessionAtom,
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
+import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
+import { MusicTile } from "@/features/music/MusicTile";
+import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useTabBarTop } from "@/features/shell/TabBarTop";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -67,9 +73,12 @@ import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
-/** Image widths: the queue's thumbnail, a grid poster. */
+/** Image widths: the queue's thumbnail, a grid poster, an album's cover. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
+const COVER_WIDTH = 180;
+/** Between rows of covers, as in the albums grid. */
+const COVER_ROW_GAP = 20;
 
 /** Downloaded artwork the video engine keeps in MMKV, keyed by item id. */
 const localArtwork = (id?: string | null): string | undefined => {
@@ -80,7 +89,8 @@ const localArtwork = (id?: string | null): string | undefined => {
 
 type Images = {
   videoWide: (item: BaseItemDto | undefined) => string | undefined;
-  videoPoster: (title: StoredTitle) => string | undefined;
+  /** A downloaded title's poster or cover. */
+  title: (title: StoredTitle) => Pick<CardImage, "uri" | "headers">;
   chapter: (
     seriesId: string,
     coverUrl?: string,
@@ -91,9 +101,30 @@ type Images = {
 export const useDownloadImages = (): Images => {
   const api = useAtomValue(apiAtom);
   const session = useAtomValue(manhwaSessionAtom);
-  return useMemo(
-    () => ({
-      // What the download kept comes first: it is there offline.
+  return useMemo(() => {
+    const chapter: Images["chapter"] = (seriesId, coverUrl) => {
+      const saved = savedCoverUri(seriesId);
+      if (saved) return { uri: saved };
+      return coverUrl
+        ? { uri: coverUrl, headers: session?.imageHeaders(coverUrl) }
+        : {};
+    };
+    // What the download kept comes first: it is there offline.
+    const videoPoster = (title: StoredTitle) =>
+      localArtwork(title.titleId) ??
+      (title.item
+        ? title.kind === "show"
+          ? getRelatedPosterUrl(api, title.item, "seriesPrimary", {
+              width: POSTER_WIDTH,
+            })
+          : getItemImageUrl(api, title.item, "poster", {
+              width: POSTER_WIDTH,
+            })
+        : null) ??
+      undefined;
+    const cover = (title: StoredTitle) =>
+      musicCover(api, title.item, COVER_WIDTH) ?? undefined;
+    return {
       videoWide: (item) =>
         localArtwork(item?.Id) ??
         getItemImageUrl(api, item, "wide", {
@@ -101,28 +132,15 @@ export const useDownloadImages = (): Images => {
           preferEpisodeImage: true,
         }) ??
         undefined,
-      videoPoster: (title) =>
-        localArtwork(title.titleId) ??
-        (title.item
-          ? title.kind === "show"
-            ? getRelatedPosterUrl(api, title.item, "seriesPrimary", {
-                width: POSTER_WIDTH,
-              })
-            : getItemImageUrl(api, title.item, "poster", {
-                width: POSTER_WIDTH,
-              })
-          : null) ??
-        undefined,
-      chapter: (seriesId, coverUrl) => {
-        const saved = savedCoverUri(seriesId);
-        if (saved) return { uri: saved };
-        return coverUrl
-          ? { uri: coverUrl, headers: session?.imageHeaders(coverUrl) }
-          : {};
-      },
-    }),
-    [api, session],
-  );
+      title: (title) =>
+        title.engine === "chapter"
+          ? chapter(title.titleId)
+          : {
+              uri: title.engine === "song" ? cover(title) : videoPoster(title),
+            },
+      chapter,
+    };
+  }, [api, session]);
 };
 
 const jobCard = (job: HubJob, images: Images): CardModel => {
@@ -190,14 +208,12 @@ function CellularSwitch({ hub }: { hub: DownloadsHub }) {
       <TideText variant='rowTitle' style={styles.settingText}>
         {t("adafin.hub.cellular")}
       </TideText>
-      <Switch
+      <SettingSwitch
         value={allowCellular}
         onValueChange={(value) => {
           if (Platform.OS === "android") tick();
           setHubSettings({ allowCellular: value });
         }}
-        trackColor={{ true: tide.accent, false: tide.switchOff }}
-        thumbColor={tide.text}
         accessibilityLabel={t("adafin.hub.cellular")}
       />
     </View>
@@ -295,11 +311,43 @@ function QueueRowView({
 
 function SelectMark({ selected }: { selected: boolean }) {
   return (
+    <View pointerEvents='none' style={styles.selectRing}>
+      <View style={[styles.selectMark, selected && styles.selectMarkOn]}>
+        {selected ? <TideIcon name='check' size={12} color={tide.bg} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Stays over the tab bar, and over the mini player while something plays, for as long as Edit is on. */
+function RemoveBar({
+  count,
+  onRemove,
+}: {
+  count: number;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const tabBarTop = useTabBarTop();
+  return (
     <View
-      pointerEvents='none'
-      style={[styles.selectMark, selected && styles.selectMarkOn]}
+      testID='remove-bar'
+      pointerEvents='box-none'
+      style={[styles.removeBar, { bottom: tabBarTop + MINI_PLAYER_GAP }]}
     >
-      {selected ? <TideIcon name='check' size={12} color={tide.bg} /> : null}
+      <View style={styles.removeButton}>
+        <Button
+          label={
+            count > 0
+              ? t("adafin.hub.remove_selected", { count })
+              : t("adafin.downloads.remove")
+          }
+          variant='quiet'
+          onPress={onRemove}
+          disabled={count === 0}
+        />
+      </View>
+      <MiniPlayerSpace />
     </View>
   );
 }
@@ -314,6 +362,7 @@ export function DownloadsScreen() {
   const images = useDownloadImages();
   const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
+  const coverGrid = useGridLayout(layout.landscapeGap, MUSIC_GRID_MIN_CELL);
   const [editing, setEditing] = useState(false);
   const focused = useIsFocused();
   const appActive = useAppActive();
@@ -343,23 +392,20 @@ export function DownloadsScreen() {
     () =>
       hub.titles.map((title) => ({
         title,
-        card: titleCard(t, title, {
-          poster:
-            title.engine === "chapter"
-              ? images.chapter(title.titleId)
-              : { uri: images.videoPoster(title) },
-        }),
+        card: titleCard(t, title, { poster: images.title(title) }),
       })),
     [hub.titles, images, t],
   );
+  const posters = cards.filter(({ title }) => title.engine !== "song");
+  const albums = cards.filter(({ title }) => title.engine === "song");
 
   const openTitle = useCallback(
     (title: StoredTitle) => router.push(downloadsTitleHref(title)),
     [router],
   );
 
-  const confirm = (message: string, onConfirm: () => void) =>
-    Alert.alert(message, undefined, [
+  const confirm = (message: string, onConfirm: () => void, detail?: string) =>
+    Alert.alert(message, detail, [
       { text: t("adafin.downloads.cancel"), style: "cancel" },
       {
         text: t("adafin.downloads.remove"),
@@ -372,6 +418,15 @@ export function DownloadsScreen() {
     for (const title of titles) await hub.remove(title);
     toast.success(t("adafin.hub.removed", { count: titles.length }));
   };
+
+  const confirmTitle = (title: StoredTitle, onConfirm: () => void) =>
+    confirm(
+      t("adafin.hub.remove_one_confirm", {
+        title: title.title || t("adafin.hub.unnamed_songs"),
+      }),
+      onConfirm,
+      title.title ? undefined : t("adafin.hub.unnamed_songs_hint"),
+    );
 
   const removeFinished = async () => {
     const kept = await hub.removeFinished();
@@ -493,16 +548,36 @@ export function DownloadsScreen() {
   const removeSelected = () => {
     const titles = hub.titles.filter((title) => selected.has(title.key));
     if (titles.length === 0) return;
-    confirm(
-      titles.length === 1
-        ? t("adafin.hub.remove_one_confirm", { title: titles[0].title })
-        : t("adafin.hub.remove_many_confirm", { count: titles.length }),
-      () => {
-        void removeTitles(titles);
-        setEditing(false);
-        setSelected(new Set());
+    const removeThem = () => {
+      void removeTitles(titles);
+      setEditing(false);
+      setSelected(new Set());
+    };
+    if (titles.length === 1) confirmTitle(titles[0], removeThem);
+    else {
+      confirm(
+        t("adafin.hub.remove_many_confirm", { count: titles.length }),
+        removeThem,
+      );
+    }
+  };
+
+  const selectedLabel = (title: StoredTitle) =>
+    selected.has(title.key)
+      ? t("adafin.hub.selected")
+      : t("adafin.hub.not_selected");
+  const pressTitle = (title: StoredTitle) => {
+    const offerRemove = () =>
+      confirmTitle(title, () => void removeTitles([title]));
+    return {
+      onPress: () => {
+        if (editing) toggleSelected(title.key);
+        // Songs without a name have no page: removing them is all there is.
+        else if (title.engine === "song" && !title.item) offerRemove();
+        else openTitle(title);
       },
-    );
+      onLongPress: editing ? undefined : offerRemove,
+    };
   };
 
   return (
@@ -577,69 +652,88 @@ export function DownloadsScreen() {
           ) : null}
 
           {cards.length > 0 ? (
+            // Over everything on the phone, so its Edit is the whole page's.
+            <SectionHeader
+              title={t("adafin.hub.ready_offline")}
+              actionLabel={
+                editing ? t("adafin.hub.done") : t("adafin.hub.edit")
+              }
+              actionIcon={null}
+              onSeeAll={toggleEdit}
+            />
+          ) : null}
+          {posters.length > 0 ? (
+            <View style={[styles.grid, { gap: grid.gap }]}>
+              {posters.map(({ title, card }) => (
+                <View key={card.id} style={{ width: grid.cellWidth }}>
+                  <PosterCard
+                    card={
+                      editing
+                        ? {
+                            ...card,
+                            accessibilityLabel: `${card.accessibilityLabel}, ${selectedLabel(title)}`,
+                          }
+                        : card
+                    }
+                    width={grid.cellWidth}
+                    {...pressTitle(title)}
+                  />
+                  {editing ? (
+                    <SelectMark selected={selected.has(title.key)} />
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {albums.length > 0 ? (
             <>
-              <SectionHeader
-                title={t("adafin.hub.ready_offline")}
-                actionLabel={
-                  editing ? t("adafin.hub.done") : t("adafin.hub.edit")
-                }
-                actionIcon={null}
-                onSeeAll={toggleEdit}
-              />
-              <View style={[styles.grid, { gap: grid.gap }]}>
-                {cards.map(({ title, card }) => (
-                  <View key={card.id} style={{ width: grid.cellWidth }}>
-                    <PosterCard
-                      card={
-                        editing
-                          ? {
-                              ...card,
-                              accessibilityLabel: `${card.accessibilityLabel}, ${
-                                selected.has(title.key)
-                                  ? t("adafin.hub.selected")
-                                  : t("adafin.hub.not_selected")
-                              }`,
-                            }
-                          : card
-                      }
-                      width={grid.cellWidth}
-                      onPress={() =>
-                        editing ? toggleSelected(title.key) : openTitle(title)
-                      }
-                      onLongPress={
-                        editing
-                          ? undefined
-                          : () =>
-                              confirm(
-                                t("adafin.hub.remove_one_confirm", {
-                                  title: title.title,
-                                }),
-                                () => void removeTitles([title]),
-                              )
-                      }
-                    />
-                    {editing ? (
-                      <SelectMark selected={selected.has(title.key)} />
-                    ) : null}
-                  </View>
+              {posters.length > 0 ? (
+                <TideText
+                  variant='barTitle'
+                  accessibilityRole='header'
+                  style={styles.groupTitle}
+                >
+                  {t("music.title")}
+                </TideText>
+              ) : null}
+              <View
+                style={[
+                  styles.grid,
+                  { columnGap: coverGrid.gap, rowGap: COVER_ROW_GAP },
+                ]}
+              >
+                {albums.map(({ title, card }) => (
+                  <MusicTile
+                    key={card.id}
+                    kind={title.item?.AlbumId ? "album" : "track"}
+                    width={coverGrid.cellWidth}
+                    title={card.title}
+                    detail={card.subtitle}
+                    uri={card.poster.uri}
+                    accessibilityLabel={
+                      editing
+                        ? `${card.accessibilityLabel}, ${selectedLabel(title)}`
+                        : card.accessibilityLabel
+                    }
+                    overlay={
+                      editing ? (
+                        <SelectMark selected={selected.has(title.key)} />
+                      ) : null
+                    }
+                    {...pressTitle(title)}
+                  />
                 ))}
               </View>
             </>
           ) : null}
-          {editing ? (
-            <View style={styles.editBar}>
-              <Button
-                label={t("adafin.hub.remove_selected", {
-                  count: selected.size,
-                })}
-                variant='secondary'
-                onPress={removeSelected}
-                disabled={selected.size === 0}
-              />
-            </View>
-          ) : null}
+          {editing ? <View style={styles.editSpace} /> : null}
+          <MiniPlayerSpace />
         </Animated.ScrollView>
         <StatusBackdrop scrollY={scrollY} />
+        {editing ? (
+          <RemoveBar count={selected.size} onRemove={removeSelected} />
+        ) : null}
       </GlassScene>
     </OfflineModeProvider>
   );
@@ -655,16 +749,26 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     paddingHorizontal: layout.screenMargin,
   },
-  selectMark: {
+  groupTitle: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: layout.sectionGapAbove,
+    paddingBottom: layout.sectionGapBelow,
+  },
+  // Dark around the light ring, so an empty mark shows on a pale cover too.
+  selectRing: {
     position: "absolute",
-    top: 7,
-    left: 7,
+    top: 5,
+    left: 5,
+    padding: 2,
+    borderRadius: 13,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  selectMark: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
     borderColor: tide.text,
-    backgroundColor: "rgba(0,0,0,0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -672,8 +776,13 @@ const styles = StyleSheet.create({
     backgroundColor: tide.accentText,
     borderColor: tide.accentText,
   },
-  editBar: {
+  removeBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
     paddingHorizontal: layout.screenMargin,
-    paddingTop: 20,
   },
+  // The page's colour under the button, which is see-through while disabled.
+  removeButton: { borderRadius: radii.capsule, backgroundColor: tide.bg },
+  editSpace: { height: sizes.buttonHeight + 20 },
 });

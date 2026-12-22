@@ -1,9 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { PropsWithChildren, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View, type ViewProps } from "react-native";
+import {
+  type PressableProps,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from "react-native";
 import { tide } from "@/design/colors";
-import { Text } from "../common/Text";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
+import { TideText } from "@/design/components/TideText";
+import { sizes } from "@/design/space";
 
 interface Props extends ViewProps {
   title?: string | null | undefined;
@@ -12,17 +19,25 @@ interface Props extends ViewProps {
   value?: string | null | undefined;
   children?: ReactNode;
   iconAfter?: ReactNode;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: TideIconName;
   showArrow?: boolean;
-  textColor?: "default" | "blue" | "red";
+  /** `accent` is a row that does something here; `red` one that removes something. */
+  textColor?: "default" | "accent" | "red";
   onPress?: () => void;
   disabled?: boolean;
   disabledByAdmin?: boolean;
 }
 
+const TITLE_COLOR = {
+  default: "text",
+  accent: "accentText",
+  red: "danger",
+} as const;
+
 export const ListItem: React.FC<PropsWithChildren<Props>> = ({
   title,
   subtitle,
+  subtitleColor,
   value,
   iconAfter,
   children,
@@ -32,118 +47,102 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
   onPress,
   disabled = false,
   disabledByAdmin = false,
+  style,
   ...viewProps
 }) => {
   const { t } = useTranslation();
-  const effectiveSubtitle = disabledByAdmin
+  const hint = disabledByAdmin
     ? t("home.settings.disabled_by_admin")
     : subtitle;
   const isDisabled = disabled || disabledByAdmin;
-  // Android trims the padding (its controls sit taller); SettingSwitch caps the switch height.
-  const rowSizing =
-    Platform.OS === "android" ? "min-h-[42px] py-1.5" : "min-h-[42px] py-2";
-  if (onPress)
-    return (
-      <TouchableOpacity
-        disabled={isDisabled}
-        onPress={onPress}
-        className={`flex flex-row items-center justify-between bg-neutral-900 ${rowSizing} pr-4 pl-4 ${isDisabled ? "opacity-50" : ""}`}
-        {...(viewProps as any)}
-      >
-        <ListItemContent
-          title={title}
-          subtitle={effectiveSubtitle}
-          subtitleColor={disabledByAdmin ? "red" : undefined}
-          value={value}
-          icon={icon}
-          textColor={textColor}
-          showArrow={showArrow}
-          iconAfter={iconAfter}
-        >
-          {children}
-        </ListItemContent>
-      </TouchableOpacity>
-    );
-  return (
-    <View
-      className={`flex flex-row items-center justify-between bg-neutral-900 ${rowSizing} pr-4 pl-4 ${isDisabled ? "opacity-50" : ""}`}
-      {...viewProps}
-    >
-      <ListItemContent
-        title={title}
-        subtitle={effectiveSubtitle}
-        subtitleColor={disabledByAdmin ? "red" : undefined}
-        value={value}
-        icon={icon}
-        textColor={textColor}
-        showArrow={showArrow}
-        iconAfter={iconAfter}
-      >
-        {children}
-      </ListItemContent>
-    </View>
-  );
-};
+  const look = [styles.row, isDisabled && styles.disabled, style];
 
-const ListItemContent = ({
-  title,
-  subtitle,
-  subtitleColor,
-  textColor,
-  icon,
-  value,
-  showArrow,
-  iconAfter,
-  children,
-}: Props) => {
-  return (
+  const content = (
     <>
-      <View className='flex flex-row items-center w-full'>
-        {icon && (
-          <View className='mr-3'>
-            <Ionicons name={icon} size={20} color={tide.accentText} />
-          </View>
-        )}
-        {/* The label shrinks only if it alone overflows; the value column takes the rest. */}
-        <View className='shrink'>
-          <Text
-            className={
-              textColor === "blue"
-                ? "text-[#0584FE]"
-                : textColor === "red"
-                  ? "text-red-600"
-                  : "text-white"
-            }
-          >
-            {title}
-          </Text>
-          {subtitle && (
-            <Text
-              className={`text-[12px] mt-0.5 ${subtitleColor === "red" ? "text-red-600" : "text-[#9899A1]"}`}
-            >
-              {subtitle}
-            </Text>
-          )}
+      {icon ? (
+        <View style={styles.icon}>
+          <TideIcon
+            name={icon}
+            size={20}
+            color={textColor === "red" ? tide.danger : tide.text2}
+          />
         </View>
-        {value && (
-          // Diagnostics (build string, token, URL) are only useful in full: wrap, the row grows to fit.
-          <View className='flex-1 items-end pl-3'>
-            <Text selectable className='text-right text-[#9899A1]'>
-              {value}
-            </Text>
-          </View>
-        )}
-        {/* Capped so a control sized to its content (a URL field) can't squeeze the label to single letters. */}
-        {children && (
-          <View className='ml-auto pl-3 max-w-[70%]'>{children}</View>
-        )}
-        {showArrow && (
-          <View className={children ? "ml-1" : "ml-auto"}>
-            <Ionicons name='chevron-forward' size={18} color='#5A5960' />
-          </View>
-        )}
+      ) : null}
+      {/* The label shrinks only if it alone overflows; the value column takes the rest. */}
+      <View style={styles.label}>
+        <TideText color={TITLE_COLOR[textColor]} style={styles.title}>
+          {title}
+        </TideText>
+        {hint ? (
+          <TideText
+            variant='caption'
+            color={
+              subtitleColor === "red" && !disabledByAdmin ? "danger" : "text2"
+            }
+            style={styles.hint}
+          >
+            {hint}
+          </TideText>
+        ) : null}
       </View>
+      {value ? (
+        // Diagnostics (build string, token, URL) are only useful in full: wrap, the row grows to fit.
+        <View style={styles.value}>
+          <TideText selectable color='text2' style={styles.valueText}>
+            {value}
+          </TideText>
+        </View>
+      ) : null}
+      {/* Capped so a control sized to its content (a URL field) can't squeeze the label to single letters. */}
+      {children ? <View style={styles.control}>{children}</View> : null}
+      {showArrow ? (
+        <View style={children ? styles.arrowAfterControl : styles.arrow}>
+          <TideIcon name='chevronRight' size={14} color={tide.text3} />
+        </View>
+      ) : null}
       {iconAfter}
     </>
   );
+
+  if (!onPress) {
+    return (
+      <View style={look} {...viewProps}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableScale
+      disabled={isDisabled}
+      onPress={onPress}
+      highlight={tide.surface2}
+      accessibilityRole='button'
+      accessibilityState={{ disabled: isDisabled }}
+      // The same props on another view: only their event types differ.
+      {...(viewProps as PressableProps)}
+      style={look}
+    >
+      {content}
+    </PressableScale>
+  );
 };
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: sizes.minTarget + 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  disabled: { opacity: 0.5 },
+  icon: { width: 24, marginRight: 12, alignItems: "center" },
+  label: { flexShrink: 1 },
+  title: { fontSize: 15.5, lineHeight: 20 },
+  hint: { marginTop: 2 },
+  value: { flex: 1, alignItems: "flex-end", paddingLeft: 12 },
+  valueText: { fontSize: 15, lineHeight: 20, textAlign: "right" },
+  control: { marginLeft: "auto", paddingLeft: 12, maxWidth: "70%" },
+  arrow: { marginLeft: "auto", paddingLeft: 12 },
+  arrowAfterControl: { marginLeft: 8 },
+});

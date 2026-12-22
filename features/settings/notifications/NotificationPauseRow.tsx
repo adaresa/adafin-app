@@ -1,12 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
 import { PAUSE_HOURS } from "@/constants/Notifications";
+import { SettingValue } from "@/features/settings/SettingValue";
 import type { NotificationPause } from "@/utils/notificationPreferences";
 import { pauseState, pauseUntilText } from "./pause";
 
@@ -72,16 +70,7 @@ export const NotificationPauseRow: React.FC<Props> = ({
         <PlatformDropdown
           groups={groups}
           title={t("home.settings.notifications.pause.title")}
-          trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text
-                className={`mr-1 ${paused ? "text-purple-500" : "text-[#8E8D91]"}`}
-              >
-                {current}
-              </Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
-          }
+          trigger={<SettingValue label={current} accent={paused} />}
         />
       </ListItem>
     </ListGroup>

@@ -1,7 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { bitrateOptions } from "@/components/BitrateSelector";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
@@ -10,6 +8,7 @@ import {
   AUTO_BITRATE_RATIO_CHOICES,
   AUTO_BITRATE_TTL_CHOICES,
 } from "@/constants/Bitrate";
+import { SettingValue } from "@/features/settings/SettingValue";
 import { useAutoBitrateMeasure } from "@/hooks/useAutoBitrateMeasure";
 import { useSettings } from "@/utils/atoms/settings";
 import {
@@ -19,7 +18,6 @@ import {
   lastMeasureLabel,
 } from "@/utils/autoBitrateLabels";
 import { bitrateLabel } from "@/utils/bitrate";
-import { Text } from "../../components/common/Text";
 import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
@@ -41,10 +39,7 @@ const choices = <T extends number>(
 ];
 
 const Trigger: React.FC<{ label: string }> = ({ label }) => (
-  <View className='flex flex-row items-center justify-between pl-3 py-1.5 '>
-    <Text className='mr-1 text-[#8E8D91]'>{label}</Text>
-    <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-  </View>
+  <SettingValue label={label} />
 );
 
 export const QualitySettings: React.FC = () => {
@@ -58,12 +53,7 @@ export const QualitySettings: React.FC = () => {
   return (
     <ListGroup
       title={t("home.settings.quality.title")}
-      description={
-        <Text className='text-[#8E8D91] text-xs'>
-          {t("home.settings.quality.default_hint")}
-        </Text>
-      }
-      className='mb-4'
+      description={t("home.settings.quality.default_hint")}
     >
       <ListItem
         title={defaultQuality}
@@ -116,12 +106,7 @@ export const AutoQualitySettings: React.FC = () => {
   return (
     <ListGroup
       title={t("home.settings.quality.auto_title")}
-      description={
-        <Text className='text-[#8E8D91] text-xs'>
-          {t("home.settings.quality.auto_hint")}
-        </Text>
-      }
-      className='mb-4'
+      description={t("home.settings.quality.auto_hint")}
     >
       <ListItem
         title={share}
@@ -208,7 +193,7 @@ export const AutoQualitySettings: React.FC = () => {
             ? t("home.settings.quality.measuring")
             : t("home.settings.quality.measure_now")
         }
-        textColor='blue'
+        textColor='accent'
         disabled={measuring}
         onPress={measure}
       />

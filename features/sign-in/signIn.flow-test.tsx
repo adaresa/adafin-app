@@ -7,7 +7,6 @@
  * native code, storage and the keychain are doubles.
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
 import { CAPABILITIES_STORAGE_KEY } from "@/constants/Capabilities";
 import {
   manhwaAccessAtom,
@@ -90,17 +89,13 @@ describe("signing in", () => {
   });
 
   test("a wrong password is refused with a message, and nothing is signed in", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     signedIn = await renderWithSession(<Login />);
     await typeServerAndConnect(server.url);
     await typeCredentialsAndSignIn(server.users.root.name, "not-the-password");
 
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        "login.sign_in_failed",
-        "login.invalid_username_or_password",
-      ),
-    );
+    expect(
+      await screen.findByText("login.invalid_username_or_password"),
+    ).toBeTruthy();
     expect(store.get(userAtom)).toBeNull();
     expect(storage.getString("token")).toBeUndefined();
     expect(await appSessions()).toHaveLength(0);

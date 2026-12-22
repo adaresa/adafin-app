@@ -8,6 +8,10 @@ import "@/augmentations/number";
 import MusicSettingsPage from "@/app/(auth)/(account)/settings/music/page";
 import en from "@/translations/en.json";
 
+jest.mock(
+  "expo-router/react-navigation",
+  () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
+);
 jest.mock("react-i18next", () =>
   jest.requireActual("@/test-utils/realI18next"),
 );

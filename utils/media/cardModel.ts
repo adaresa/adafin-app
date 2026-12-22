@@ -1,10 +1,16 @@
 /** One shape every card renders from, whatever source an adapter built it from. */
 import type { Href } from "expo-router";
 
-export type CardKind = "movie" | "series" | "episode" | "manhwa" | "chapter";
+export type CardKind =
+  | "movie"
+  | "series"
+  | "episode"
+  | "manhwa"
+  | "chapter"
+  | "album";
 
 /** What the kind marker shows: the medium, not the item's level. */
-export type MediaKind = "movie" | "show" | "manhwa";
+export type MediaKind = "movie" | "show" | "manhwa" | "music";
 
 export interface CardImage {
   /** Absent: the card draws a placeholder. */
