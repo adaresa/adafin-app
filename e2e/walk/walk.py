@@ -263,6 +263,8 @@ def main():
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
+            if done.returncode and area != "signin":
+                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")

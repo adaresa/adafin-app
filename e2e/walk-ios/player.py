@@ -9,6 +9,11 @@ EPISODE = state["episodes"]["1x5"]
 FILM = movie("Big Buck Bunny")
 
 
+def sideways():
+    # The app turns itself; Maestro's taps only follow the device.
+    return [*tap("Rotate"), *pause(2), "- setOrientation: LANDSCAPE_LEFT", *pause(2)]
+
+
 def play(item, seconds=9):
     return [*start(), *link(f"items/page?id={item}"), *pause(4), *tap("(?s)(Resume|Play)( .*)?", index=0), *pause(seconds)]
 
@@ -38,23 +43,23 @@ def scrub(name):
 
 
 def area_film():
-    return [*play(FILM, 1), *shot_now("loading"), *pause(12), *shot_now("controls"), *shown(), *controls("port"),
+    return ["- setOrientation: PORTRAIT", *play(FILM, 1), *shot_now("loading"), *pause(12), *shot_now("controls"), *shown(), *controls("port"),
             *panel("Chapters", "port-chapters"), *scrub("port"), *shown(), *shot_now("port-after-scrub"),
-            *tap("Rotate"), *pause(3), *shown(), *shot_now("land"), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land"), *shown(), *shot_now("land-after-scrub"),
+            *sideways(), *shown(), *shot_now("land"), *controls("land"), *panel("Chapters", "land-chapters"), *scrub("land"), *shown(), *shot_now("land-after-scrub"),
             *clean(), *shot_now("land-clean"), *shown(),
             *tap("Audio & subtitles"), *tap("Subtitle size"), *pause(1), *shot_now("land-size"), *tap("Close"), *shown(),
             *tap("More"), *tap("Technical info"), *tap("Close"), *pause(2), *shot_now("land-info"), *tap("More"), *tap("Technical info"), *tap("Lock controls"), *pause(1), *shot_now("land-locked")]
 
 
 def area_show():
-    return [*play(EPISODE, 12), *shown(), *shot_now("port"), *panel("Episodes", "port-episodes"),
-            *tap("Rotate"), *pause(3), *shown(), *shot_now("land"), *panel("Episodes", "land-episodes"),
+    return ["- setOrientation: PORTRAIT", *play(EPISODE, 12), *shown(), *shot_now("port"), *panel("Episodes", "port-episodes"),
+            *sideways(), *shown(), *shot_now("land"), *panel("Episodes", "land-episodes"),
             *clean(), *shot_now("land-clean"), *tap("Show controls"), *tap("Play"), *tap("Hide controls"), *pause(4), *shot_now("land-next")]
 
 
 def area_ending():
     # Its last seconds, where the next episode's card is, over a white frame.
-    return [*play(state["episodes"]["1x6"], 12), *shown(), *shot_now("white-port"), *tap("Rotate"), *pause(3), *shot_now("white-land"),
+    return [*play(state["episodes"]["1x6"], 12), *shown(), *shot_now("white-port"), *sideways(), *shot_now("white-land"),
             *tap("Play"), *pause(4), *shot_now("white-next-controls"), *tap("Watch the credits"), *pause(2), *shot_now("white-next-closed")]
 
 
