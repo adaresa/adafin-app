@@ -26,7 +26,7 @@ jobs:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
       # Maestro needs longer than 4 seconds between two taps.
-      - run: sed -i.bak 's/autoHideDelay. TimeInterval = 4$/autoHideDelay: TimeInterval = 90/' modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift && grep -n "TimeInterval = 90" modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift
+      - run: sed -i.bak 's/\(autoHideDelay.*TimeInterval = \)4$/\190/' modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift && grep -n 'TimeInterval = 90' modules/mpv-player/ios/NativePlayer/PlayerViewModel.swift
       - run: bun x expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: ios
