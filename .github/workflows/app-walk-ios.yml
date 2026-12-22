@@ -24,9 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: fixes
-            areas: signin fixes rows
-            app: 67fd421ddb312fe11ca73c861aa776e4ef06573f # the code to walk
+          - part: away
+            areas: signin away
+            app: edd67fb25f501bac1f50cb4331eccc9a95b4d879 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
