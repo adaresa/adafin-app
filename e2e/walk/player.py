@@ -264,10 +264,10 @@ def last():
     tap("Audio & subtitles", 4)
     shot("port-tracks")
     turn(True)
-    play(EPISODE, 284, "", 8)
-    for step in range(7):
-        shot(f"land-next-{step}")
-        time.sleep(2)
+    back("Close")
+    tap_at(0.2, 0.42)
+    time.sleep(6)
+    shot("land-largest-clean")
 
 
 def error():
