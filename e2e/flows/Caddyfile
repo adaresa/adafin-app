@@ -8,10 +8,6 @@
 }
 
 :80 {
-	handle /MediaSegments/* {
-		header Content-Type application/json
-		respond `{"Items":[{"Id":"00000000-0000-0000-0000-000000000001","ItemId":"00000000-0000-0000-0000-000000000002","Type":"Intro","StartTicks":0,"EndTicks":900000000}],"TotalRecordCount":1,"StartIndex":0}`
-	}
 	reverse_proxy jellyfin:8096
 }
 

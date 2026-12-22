@@ -38,6 +38,8 @@ export const PLAYER_CHROME = {
   SHADE_FADE: 72,
   /** Lifts the subtitles past the thick of that gradient, which dims them too. */
   SUBTITLE_GAP: 20,
+  /** Sideways, where two lines have to fit under the center controls. */
+  SUBTITLE_GAP_WIDE: 8,
   /** The empty part of the chapter name's target, above its text. */
   CHAPTER_INSET: 14,
   /** Wider than this the panel slides in from the right, not from the bottom. */

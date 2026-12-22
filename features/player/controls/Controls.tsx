@@ -566,9 +566,11 @@ export const Controls: FC<Props> = ({
     controlsShown ? textHeight : 0,
     wide ? 0 : skipCover,
   );
+  const subtitleGap = wide
+    ? PLAYER_CHROME.SUBTITLE_GAP_WIDE
+    : PLAYER_CHROME.SUBTITLE_GAP;
   useRaisedSubtitles({
-    covered:
-      covered > 0 ? (covered + PLAYER_CHROME.SUBTITLE_GAP) / windowHeight : 0,
+    covered: covered > 0 ? (covered + subtitleGap) / windowHeight : 0,
     hidden: isSliding,
   });
 
