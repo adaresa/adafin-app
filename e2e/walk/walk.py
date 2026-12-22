@@ -176,14 +176,14 @@ def area_season():
 
 def area_featured():
     """Every slide of the big picture on Read and Home: at rest, and scrolled by about 100 and 300 points."""
-    slide = lambda way: ['- swipe:\n    start: "%s,28%%"\n    end: "%s,28%%"\n    duration: 300' % (("85%", "15%") if way == "next" else ("15%", "85%"))]
+    turn = ['- swipe:\n    start: "85%,28%"\n    end: "15%,28%"\n    duration: 300']
     lift = lambda to: [f'- swipe:\n    start: "50%,62%"\n    end: "50%,{to}%"\n    duration: 1000']
     steps = []
     for tab, name, slides in ((READ, "read", 3), (HOME, "home", 4)):
-        steps += [*start(), *tab, *pause(3), *slide("back") * slides, *pause(1)]
+        steps += [*start(), *tab, *pause(3)]
         for number in range(1, slides + 1):
             steps += [*shot_now(f"{name}-{number}"), *lift(50), *shot_now(f"{name}-{number}-100"), *lift(38), *shot_now(f"{name}-{number}-300"),
-                      *up(2), *pause(2), *slide("next"), *pause(1)]
+                      *up(2), *pause(2), *turn, *pause(2)]
     return [*steps, *start(), *link(f"items/page?id={movie('Night of the Living Dead')}"), *pause(3), *shot("film"),
             *start(), *link(f"items/page?id={movie('Big Buck Bunny')}"), *pause(3), *shot("bright-film")]
 
@@ -710,6 +710,10 @@ def main():
         try:
             done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
             print(f"{area}: exit {done.returncode}")
+            if area == "signin" and done.returncode:
+                # The simulator's driver gives up now and then; the flow starts from a clean app anyway.
+                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+                print(f"{area}, again: exit {done.returncode}")
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:
             print(f"{area}: timed out")

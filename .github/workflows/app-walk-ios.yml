@@ -104,7 +104,7 @@ jobs:
           cp -R new/. "$target/"
           codesign --force --sign - --preserve-metadata=entitlements "$target"
           xcrun simctl install "$DEVICE" app/*.app
-      - name: Walk
+      - name: Walk the app
         run: |
           export WALK_KEEP=ios-${{ matrix.part }}
           python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
