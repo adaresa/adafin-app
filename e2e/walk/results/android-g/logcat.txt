@@ -1,0 +1,23 @@
+--------- beginning of main
+12-22 11:29:45.820  6265  6299 I ReactNativeJS: Running "main"
+12-22 11:29:48.857  6265  6299 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:30:28.654  6616  6647 I ReactNativeJS: Running "main"
+12-22 11:30:31.841  6616  6647 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:31:25.227  6960  6994 I ReactNativeJS: Running "main"
+12-22 11:31:26.408  6960  6994 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:32:11.659  7266  7300 I ReactNativeJS: Running "main"
+12-22 11:32:12.931  7266  7300 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:33:00.500  7633  7666 I ReactNativeJS: Running "main"
+12-22 11:33:01.659  7633  7666 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:33:29.424  7955  7986 I ReactNativeJS: Running "main"
+12-22 11:33:35.047  7955  7986 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:33:58.773  8268  8301 I ReactNativeJS: Running "main"
+12-22 11:34:01.704  8268  8301 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:34:26.587  8589  8624 I ReactNativeJS: Running "main"
+12-22 11:34:28.453  8589  8624 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:35:27.592  8893  8925 I ReactNativeJS: Running "main"
+12-22 11:35:29.772  8893  8925 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:37:03.858  9251  9289 I ReactNativeJS: Running "main"
+12-22 11:37:07.539  9251  9289 I ReactNativeJS: Background fetch sessions task already registered
+12-22 11:37:38.923  9588  9623 I ReactNativeJS: Running "main"
+12-22 11:37:41.377  9588  9623 I ReactNativeJS: Background fetch sessions task already registered
