@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { MUSIC_MOSAIC_TILES } from "@/constants/Music";
 import { tide } from "@/design/colors";
@@ -39,6 +40,9 @@ export function MusicArtwork({
   style,
 }: MusicArtworkProps) {
   const reduceMotion = useReduceMotion();
+  // Offline, a cover that was never seen does not load.
+  const [failed, setFailed] = useState<string>();
+  const missing = !uri || failed === uri;
   const transition = reduceMotion ? 0 : duration.base;
   const shape = {
     width: size,
@@ -52,7 +56,7 @@ export function MusicArtwork({
       accessibilityElementsHidden
       importantForAccessibility='no-hide-descendants'
     >
-      {uri || tiles ? null : (
+      {!missing || tiles ? null : (
         <LinearGradient
           colors={[tide.surface3, tide.surface]}
           start={{ x: 0, y: 0 }}
@@ -66,9 +70,10 @@ export function MusicArtwork({
           />
         </LinearGradient>
       )}
-      {uri ? (
+      {uri && !missing ? (
         <ArtworkImage
           source={{ uri }}
+          onError={() => setFailed(uri)}
           style={StyleSheet.absoluteFill}
           contentFit='cover'
           transition={transition}

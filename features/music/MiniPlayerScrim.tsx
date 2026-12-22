@@ -18,7 +18,6 @@ const RISE = 28;
 const IOS_OVERLAP = 14;
 
 const CLEAR = withAlpha(tide.bg, 0);
-const SHADE = withAlpha(tide.bg, 0.94);
 
 /**
  * The page fades out behind the mini player, so no half line of text shows in
@@ -46,7 +45,7 @@ export function MiniPlayerScrim() {
       ]}
     >
       <LinearGradient
-        colors={[CLEAR, SHADE, SHADE, ios ? CLEAR : SHADE]}
+        colors={[CLEAR, tide.bg, tide.bg, ios ? CLEAR : tide.bg]}
         locations={[
           0,
           (RISE + MINI_PLAYER_HEIGHT * 0.6) / height,
