@@ -24,16 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: pr
-            areas: signin homeflicks
+          - part: fix
+            areas: signin headnormal homeflicks
             user: alex # administrator
             gpu: swangle
-            app: 03b1e8d1a77a192ddf40969063334e6c2d9f9af7 # the code to walk
-          - part: main
-            areas: signin homeflicks
-            user: alex # administrator
-            gpu: swangle
-            app: bc8365bbb347dcc5701d228ee9f44ae32ce0d9bd # the code to walk
+            app: 6d3760c118155556ef45827b19ee8c210c005187 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

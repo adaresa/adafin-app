@@ -334,6 +334,20 @@ def drag(points, y=1490):
     time.sleep(1)
 
 
+def adb_headnormal():
+    """The header over a normal picture: only the first slide's cover is white."""
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
+    fresh_home()
+    for _ in range(2):
+        finger(920, 670, 160, 670, 300)
+        time.sleep(2)
+    snap("0")
+    for total, more in HEAD_STEPS:
+        drag(more)
+        snap(str(total))
+    adb("shell", "settings", "put", "global", "transition_animation_scale", "1")
+
+
 def adb_headfade():
     adb("shell", "settings", "put", "global", "transition_animation_scale", "0")
 
