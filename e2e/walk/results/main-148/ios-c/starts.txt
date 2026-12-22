@@ -4,3 +4,5 @@ start 3: light 172
 start 4: light 172
 start 5: light 255
 start 6: light 255
+start 7: light 255
+start 8: light 255
