@@ -717,19 +717,26 @@ def adb_back():
         # Now short, now long.
         time.sleep(4 if turn % 2 else 30)
         away = pid()
-        way = ("wait", "play at once", "close at once", "pick a track")[turn % 4]
+        way = ("pick a track", "play at once", "close at once")[turn % 3]
         adb("shell", "monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
-        # The controls of a paused video stay up, so both buttons stand where they stood.
+        # The controls of a paused video stay up, so the buttons stand where they stood. A tap
+        # before the window is back and sideways lands nowhere.
+        for _ in range(60):
+            window = adb("shell", "dumpsys window | grep -E 'mCurrentFocus|mCurrentRotation|mRotation='").decode(errors="ignore")
+            if re.search(r"mCurrentFocus=.*" + re.escape(APP), window) and re.search(r"otation=(ROTATION_90|1)\b", window):
+                break
+            time.sleep(0.1)
+        else:
+            told(f"{turn}: never sideways: {window[:300]}")
+        time.sleep(0.4 if turn % 2 else 1.5)
+        adb("shell", "log", "-t", "ReactNativeJS", f"WALK {turn} {way}")
         if way == "play at once":
-            time.sleep(1)
             adb("shell", "input", "tap", "1200", "480")
         elif way == "close at once":
-            time.sleep(1)
             adb("shell", "input", "tap", "220", "79")
         elif way == "pick a track":
-            time.sleep(0.7)
             adb("shell", "input", "tap", "902", "1000")
-            time.sleep(1)
+            time.sleep(3)
             choices = find("(?i).*french.*", playing=False)
             told(f"{turn}: French at {choices}")
             snap(f"tracks-{turn}")
@@ -738,7 +745,8 @@ def adb_back():
                 adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             time.sleep(3)
             snap(f"picked-{turn}")
-            adb("shell", "input", "keyevent", "4")
+            if choices:
+                adb("shell", "input", "keyevent", "4")
         time.sleep(10)
         after = pid()
         told(f"{turn}: {way}: before {before}, away {away}, back {after}, {'SAME' if before and before == after else 'GONE'}")
@@ -749,7 +757,9 @@ def adb_back():
             press("(Resume|Play).*", playing=False)
             time.sleep(14)
             snap(f"another-{turn}")
-        elif way in ("wait", "pick a track"):
+        elif way == "play at once":
+            time.sleep(8)
+        else:
             time.sleep(4)
             snap(f"still-paused-{turn}")
             press("Play", playing=False)
