@@ -5,21 +5,20 @@ import { StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
-import { CardImage } from "@/design/components/CardImage";
 import { PressableScale } from "@/design/components/PressableScale";
-import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
-import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
-import { aspect, elevation, hairline, radii, sizes } from "@/design/space";
+import { PRESS_SCALE_SMALL } from "@/design/motion";
+import { aspect, radii, sizes } from "@/design/space";
 import { hasPermission, Permission } from "@/features/seerr/permissions";
-import { seasonQuotaText } from "@/features/seerr/quota";
+import { RequestButton } from "@/features/seerr/RequestButton";
 import {
   type RequestOutcome,
   sendSeerrRequest,
 } from "@/features/seerr/requestFlow";
-import type { SeasonBadge } from "@/features/seerr/seasons";
+import { SeasonPicker } from "@/features/seerr/SeasonPicker";
+import { SeasonQuota } from "@/features/seerr/SeasonQuota";
 import {
   type MediaRequestBody,
   MediaType,
@@ -32,22 +31,17 @@ import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
 import { mediaLabel } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import { CancelRequest } from "./CancelRequest";
+import { RequestSheetHeader } from "./RequestSheetHeader";
 import {
   cancellableRequests,
   type RequestState,
   sheetAction,
   titleRequestState,
 } from "./requestStatus";
-import {
-  STATUS_PILL_HEIGHT as EYEBROW_HEIGHT,
-  StatusPill,
-  statusColor,
-} from "./StatusPill";
+import { StatusPill, statusColor } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
 
-const SHEET_POSTER_WIDTH = 132;
-const CLOSE_SIZE = 30;
-const OVERVIEW_LINES = 6;
+const OVERVIEW_LINES = 4;
 
 export interface RequestTarget {
   mediaType: MediaType;
@@ -68,13 +62,6 @@ export interface RequestSheetProps {
   onOpenInLibrary: (jellyfinId: string, mediaType: MediaType) => void;
   onMoreDetails: (target: RequestTarget, backdropPath?: string) => void;
 }
-
-const SEASON_STATE: Partial<Record<SeasonBadge, RequestState>> = {
-  available: "available",
-  partially_available: "partial",
-  requested: "approved",
-  pending: "requested",
-};
 
 export function RequestSheet({
   target,
@@ -185,115 +172,63 @@ export function RequestSheet({
   const overview = details.data?.overview || target.overview;
   const showSeasons =
     isTv && !justSent && (action === "request" || action === "requestMore");
-  const quota =
-    showSeasons && seasons.limited
-      ? seasonQuotaText(t, {
-          remaining: seasons.remaining,
-          limit: seasons.tvQuota?.limit,
-          days: seasons.tvQuota?.days,
-          overLimit: seasons.overLimit
-            ? seasons.unrequested.length
-            : seasons.overQuota
-              ? seasons.selected.length
-              : undefined,
-        })
-      : undefined;
-
   const requestLabel = isTv ? seasons.label : t("adafin.search.request");
   const blocked = sending || !details.data || (isTv && seasons.blocked);
 
   return (
     <SheetScrollView contentContainerStyle={styles.content}>
-      <View style={styles.closeRow}>
-        <PressableScale
-          onPress={onClose}
-          hitSlop={8}
-          scale={PRESS_SCALE_SMALL}
-          accessibilityRole='button'
-          accessibilityLabel={t("adafin.design.close")}
-          style={styles.close}
-        >
-          <TideIcon name='close' size={14} color={tide.text2} />
-        </PressableScale>
-      </View>
+      <RequestSheetHeader
+        image={{ uri: poster, aspect: aspect.poster, fit: "fill" }}
+        title={
+          details.data ? titleOf(details.data) || target.title : target.title
+        }
+        meta={meta}
+        kindIcon={isTv ? "show" : "movie"}
+        status={
+          !details.data && !details.isError && !justSent ? undefined : state ===
+              "none" && !justSent ? null : (
+            <StatusPill state={shownState} align='start' announce={justSent} />
+          )
+        }
+        announce={
+          justSent ? t(`adafin.search.status.${shownState}`) : undefined
+        }
+        onClose={onClose}
+      />
 
-      <View style={styles.identity}>
-        <View style={[styles.poster, elevation.overlap]}>
-          <CardImage
-            image={{ uri: poster, aspect: aspect.poster, fit: "fill" }}
-            placeholder={target.title}
-          />
-        </View>
-        {/* Until Seerr answers, the state is not known: nothing to move from. */}
-        {!details.data && !details.isError && !justSent ? (
-          <View style={styles.eyebrowSlot} />
-        ) : (
-          <StateTransition
-            stateKey={state === "none" && !justSent ? "none" : "status"}
-            resize
-            popFrom={popFrom.label}
-            // Read out only for the request just sent from here.
-            announce={
-              justSent ? t(`adafin.search.status.${shownState}`) : undefined
-            }
-            style={styles.eyebrowSlot}
-          >
-            {state === "none" && !justSent ? (
-              <View style={styles.eyebrow}>
-                <TideIcon
-                  name={isTv ? "show" : "movie"}
-                  size={sizes.inlineIcon}
-                  color={tide.text3}
-                />
-                <TideText variant='eyebrow' color='text3'>
-                  {t("adafin.search.not_in_library")}
-                </TideText>
-              </View>
-            ) : (
-              <View style={styles.eyebrow}>
-                <StatusPill
-                  state={shownState}
-                  align='center'
-                  announce={justSent}
-                />
-              </View>
-            )}
-          </StateTransition>
-        )}
+      {overview ? (
         <TideText
-          variant='detailTitle'
-          style={styles.title}
-          accessibilityRole='header'
+          variant='bodySmall'
+          color='textBody'
+          numberOfLines={OVERVIEW_LINES}
+          style={styles.overview}
         >
-          {details.data ? titleOf(details.data) || target.title : target.title}
+          {overview}
         </TideText>
-        {meta ? (
-          <TideText variant='secondary' color='text2' style={styles.center}>
-            {meta}
-          </TideText>
-        ) : null}
-        {overview ? (
-          <TideText
-            variant='bodySmall'
-            color='textBody'
-            numberOfLines={OVERVIEW_LINES}
-            style={styles.overview}
-          >
-            {overview}
-          </TideText>
-        ) : null}
-      </View>
+      ) : null}
+      <PressableScale
+        onPress={() =>
+          onMoreDetails(target, details.data?.backdropPath ?? undefined)
+        }
+        scale={PRESS_SCALE_SMALL}
+        accessibilityRole='button'
+        style={styles.link}
+      >
+        <TideText variant='bodySmall' color='accentText'>
+          {t("adafin.search.more_details")}
+        </TideText>
+        <TideIcon name='chevronRight' size={14} color={tide.accentText} />
+      </PressableScale>
 
       {details.isError && !details.data ? (
         <View style={styles.notice}>
-          <TideText variant='secondary' color='danger' style={styles.center}>
+          <TideText variant='secondary' color='text2'>
             {t("adafin.search.sheet_load_failed")}
           </TideText>
           <Button
             variant='secondary'
             label={t("adafin.search.retry")}
             onPress={() => details.refetch()}
-            style={styles.centerSelf}
           />
         </View>
       ) : null}
@@ -301,19 +236,19 @@ export function RequestSheet({
       {showSeasons && tv ? (
         <View style={styles.seasons}>
           <View style={styles.seasonsHeader}>
-            <TideText variant='eyebrow' color='text3'>
+            <TideText variant='sectionTitle' accessibilityRole='header'>
               {t("adafin.search.seasons")}
             </TideText>
             {seasons.partial && seasons.unrequested.length > 1 ? (
               <PressableScale
                 onPress={seasons.toggleAll}
                 disabled={!seasons.canToggleAll}
-                hitSlop={10}
                 scale={PRESS_SCALE_SMALL}
                 accessibilityRole='button'
+                style={styles.selectAll}
               >
                 <TideText
-                  variant='secondary'
+                  variant='bodySmall'
                   color={seasons.canToggleAll ? "accentText" : "text3"}
                 >
                   {seasons.selecting
@@ -324,70 +259,32 @@ export function RequestSheet({
             ) : null}
           </View>
           {!seasons.partial ? (
-            <TideText variant='caption' color='text2' style={styles.note}>
+            <TideText variant='secondary' color='text2'>
               {t("seerr.whole_series_only")}
             </TideText>
           ) : null}
-          <View style={styles.seasonList}>
-            {seasons.rows.map((row, index) => {
-              const choosable = seasons.partial && !row.locked;
-              const on = row.locked
-                ? false
-                : seasons.partial
-                  ? seasons.selected.includes(row.seasonNumber)
-                  : seasons.unrequested.includes(row.seasonNumber);
-              const label =
-                row.seasonNumber === 0
-                  ? t("seerr.specials")
-                  : t("seerr.season_number", {
-                      season_number: row.seasonNumber,
-                    });
-              const episodes = t("seerr.number_episodes", {
-                count: row.episodeCount,
-              });
-              const rowState = row.badge ? SEASON_STATE[row.badge] : undefined;
-              const disabled =
-                !choosable ||
-                (!on && !seasons.roomForOneMore && seasons.limited);
-              return (
-                <View key={row.seasonNumber}>
-                  {index > 0 ? <View style={styles.separator} /> : null}
-                  <PressableScale
-                    onPress={() => seasons.toggle(row.seasonNumber)}
-                    disabled={disabled}
-                    highlight={tide.surface2}
-                    style={styles.seasonRow}
-                    accessibilityRole={choosable ? "checkbox" : "text"}
-                    accessibilityState={{ checked: on, disabled }}
-                    accessibilityLabel={`${label}, ${episodes}`}
-                  >
-                    <View style={styles.seasonText}>
-                      <TideText variant='rowTitle'>{label}</TideText>
-                      <TideText variant='caption' color='text2' tabular>
-                        {episodes}
-                      </TideText>
-                    </View>
-                    {row.locked && rowState ? (
-                      <StatusPill state={rowState} />
-                    ) : (
-                      <Check on={on} dim={disabled && !on} />
-                    )}
-                  </PressableScale>
-                </View>
-              );
-            })}
-          </View>
-          {quota ? (
-            <TideText
-              variant='caption'
-              color={
-                seasons.overLimit || seasons.overQuota ? "danger" : "text2"
+          <SeasonPicker
+            rows={seasons.rows}
+            // A whole-series server requests every season left.
+            selected={seasons.partial ? seasons.selected : seasons.unrequested}
+            choosable={seasons.partial}
+            roomForOneMore={seasons.roomForOneMore || !seasons.limited}
+            onToggle={seasons.toggle}
+          />
+          {seasons.limited ? (
+            <SeasonQuota
+              remaining={seasons.remaining}
+              limit={seasons.tvQuota?.limit}
+              days={seasons.tvQuota?.days}
+              restricted={seasons.tvQuota?.restricted}
+              overLimit={
+                seasons.overLimit
+                  ? seasons.unrequested.length
+                  : seasons.overQuota
+                    ? seasons.selected.length
+                    : undefined
               }
-              style={styles.note}
-            >
-              {[quota.status, quota.period].filter(Boolean).join(" · ")}
-              {quota.required ? `\n${quota.required}` : ""}
-            </TideText>
+            />
           ) : null}
         </View>
       ) : null}
@@ -395,7 +292,7 @@ export function RequestSheet({
       <View style={styles.actions}>
         {action === "request" || action === "requestMore" ? (
           <>
-            <Button
+            <RequestButton
               label={
                 sending
                   ? t("adafin.search.requesting")
@@ -403,19 +300,15 @@ export function RequestSheet({
                     ? t("seerr.request_more")
                     : requestLabel
               }
-              icon='add'
-              onPress={send}
+              needsSeason={isTv && !sending && seasons.needsSeason}
               disabled={blocked}
+              onPress={send}
             />
-            {approvedAutomatically ? (
-              <TideText variant='caption' color='text3' style={styles.hint}>
-                {t("seerr.request_approved_automatically")}
-              </TideText>
-            ) : (
-              <TideText variant='caption' color='text3' style={styles.hint}>
-                {t("adafin.search.request_hint")}
-              </TideText>
-            )}
+            <TideText variant='caption' color='text2' style={styles.center}>
+              {approvedAutomatically
+                ? t("seerr.request_approved_automatically")
+                : t("adafin.search.request_hint")}
+            </TideText>
           </>
         ) : action === "open" && jellyfinId ? (
           <Button
@@ -424,30 +317,24 @@ export function RequestSheet({
             onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
           />
         ) : details.data || justSent ? (
-          <>
-            {shownState !== "none" ? (
-              <Button
-                variant='quiet'
-                icon='check'
-                label={t(`adafin.search.status.${shownState}`)}
-              />
-            ) : null}
-            <View style={styles.statusLine}>
-              {shownState !== "none" ? (
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: statusColor(shownState) },
-                  ]}
-                />
-              ) : null}
-              <TideText variant='secondary' color='text2' style={styles.center}>
-                {shownState === "none"
-                  ? t("adafin.search.cannot_request")
-                  : t(`adafin.search.status_line.${shownState}`)}
-              </TideText>
-            </View>
-          </>
+          <View style={styles.statusCard}>
+            <View
+              style={[
+                styles.dot,
+                {
+                  backgroundColor:
+                    shownState === "none"
+                      ? tide.text3
+                      : statusColor(shownState),
+                },
+              ]}
+            />
+            <TideText variant='bodySmall' style={styles.statusText}>
+              {shownState === "none"
+                ? t("adafin.search.cannot_request")
+                : t(`adafin.search.status_line.${shownState}`)}
+            </TideText>
+          </View>
         ) : null}
 
         {outcome && outcome.kind !== "requested" ? (
@@ -467,6 +354,15 @@ export function RequestSheet({
           </TideText>
         ) : null}
 
+        {jellyfinId && action !== "open" ? (
+          <Button
+            variant='quiet'
+            icon='play'
+            label={t("adafin.search.open_in_library")}
+            onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
+          />
+        ) : null}
+
         {cancellable.length > 0 ? (
           <CancelRequest
             title={target.title}
@@ -475,33 +371,6 @@ export function RequestSheet({
             requests={cancellable}
           />
         ) : null}
-
-        <View style={styles.links}>
-          {jellyfinId && action !== "open" ? (
-            <PressableScale
-              onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
-              hitSlop={8}
-              scale={PRESS_SCALE_SMALL}
-              accessibilityRole='button'
-            >
-              <TideText variant='secondary' color='accentText'>
-                {t("adafin.search.open_in_library")}
-              </TideText>
-            </PressableScale>
-          ) : null}
-          <PressableScale
-            onPress={() =>
-              onMoreDetails(target, details.data?.backdropPath ?? undefined)
-            }
-            hitSlop={8}
-            scale={PRESS_SCALE_SMALL}
-            accessibilityRole='button'
-          >
-            <TideText variant='secondary' color='accentText'>
-              {t("adafin.search.more_details")}
-            </TideText>
-          </PressableScale>
-        </View>
       </View>
     </SheetScrollView>
   );
@@ -547,107 +416,41 @@ const metaLine = (
   return parts.join(" · ");
 };
 
-function Check({ on, dim }: { on: boolean; dim: boolean }) {
-  return (
-    <StateTransition stateKey={on ? "on" : "off"} popFrom={popFrom.glyph}>
-      <View
-        style={[
-          styles.check,
-          on ? styles.checkOn : styles.checkOff,
-          dim && styles.dim,
-        ]}
-      >
-        {on ? <TideIcon name='check' size={13} color={tide.onAccent} /> : null}
-      </View>
-    </StateTransition>
-  );
-}
-
-const CHECK_SIZE = 24;
-
 const styles = StyleSheet.create({
-  content: { paddingTop: 0 },
-  closeRow: { alignItems: "flex-end" },
-  close: {
-    width: CLOSE_SIZE,
-    height: CLOSE_SIZE,
-    borderRadius: CLOSE_SIZE / 2,
-    backgroundColor: tide.surface2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  identity: { alignItems: "center", paddingHorizontal: 8 },
-  poster: {
-    width: SHEET_POSTER_WIDTH,
-    borderRadius: radii.image,
-  },
-  // As tall as the pill, so neither state nor the wait for one moves the title.
-  eyebrowSlot: {
-    marginTop: 20,
-    minHeight: EYEBROW_HEIGHT,
-    justifyContent: "center",
-    borderRadius: radii.capsule,
-  },
-  eyebrow: {
+  content: { paddingTop: 4 },
+  center: { textAlign: "center" },
+  overview: { marginTop: 18 },
+  link: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    alignSelf: "flex-start",
+    gap: 2,
+    minHeight: sizes.minTarget,
+    paddingRight: 12,
   },
-  title: { marginTop: 9, textAlign: "center" },
-  center: { textAlign: "center" },
-  centerSelf: { alignSelf: "center" },
-  overview: { marginTop: 14, textAlign: "center" },
-  notice: { marginTop: 20, gap: 12 },
-  seasons: { marginTop: 24 },
+  notice: { marginTop: 8, gap: 12 },
+  seasons: { marginTop: 14, gap: 12 },
   seasonsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    minHeight: sizes.minTarget,
+    marginBottom: -4,
   },
-  note: { marginBottom: 8, marginTop: 4 },
-  seasonList: {
-    backgroundColor: tide.surface,
-    borderRadius: radii.group,
-    overflow: "hidden",
+  selectAll: {
+    minHeight: sizes.minTarget,
+    justifyContent: "center",
+    paddingLeft: 16,
   },
-  seasonRow: {
+  actions: { marginTop: 22, gap: 12 },
+  statusCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    minHeight: sizes.minTarget + 8,
+    padding: 14,
+    borderRadius: radii.group,
+    backgroundColor: tide.surface,
   },
-  seasonText: { flex: 1, gap: 1 },
-  separator: {
-    height: hairline.width,
-    backgroundColor: hairline.color,
-    marginLeft: 14,
-  },
-  check: {
-    width: CHECK_SIZE,
-    height: CHECK_SIZE,
-    borderRadius: CHECK_SIZE / 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkOn: { backgroundColor: tide.accent },
-  checkOff: { borderWidth: 1.5, borderColor: tide.outline },
-  dim: { opacity: 0.4 },
-  actions: { marginTop: 28, gap: 12 },
-  hint: { textAlign: "center" },
-  statusLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  links: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 24,
-    marginTop: 6,
-  },
+  statusText: { flex: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
 });

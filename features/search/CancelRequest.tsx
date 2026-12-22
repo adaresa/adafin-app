@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
+import { tide } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { TideText } from "@/design/components/TideText";
-import { PRESS_SCALE_SMALL } from "@/design/motion";
-import { sizes } from "@/design/space";
+import { radii, sizes } from "@/design/space";
 import { refusalMessage } from "@/features/seerr/requestFlow";
 import type { MediaRequest, MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
@@ -74,12 +74,11 @@ export function CancelRequest({
       <PressableScale
         onPress={confirm}
         disabled={busy}
-        scale={PRESS_SCALE_SMALL}
         accessibilityRole='button'
         accessibilityState={{ disabled: busy, busy }}
         style={styles.button}
       >
-        <TideText variant='secondary' color={busy ? "text3" : "danger"}>
+        <TideText variant='button' color={busy ? "text2" : "danger"}>
           {busy
             ? t("adafin.search.cancelling_request")
             : t("adafin.search.cancel_request")}
@@ -100,11 +99,14 @@ export function CancelRequest({
 }
 
 const styles = StyleSheet.create({
+  // As wide and tall as the sheet's other buttons, on the quiet fill: a way out, not a footnote.
   button: {
-    alignSelf: "center",
+    alignItems: "center",
     justifyContent: "center",
-    minHeight: sizes.minTarget,
-    paddingHorizontal: 16,
+    minHeight: sizes.buttonHeight,
+    paddingHorizontal: 20,
+    borderRadius: radii.capsule,
+    backgroundColor: tide.surface2,
   },
-  problem: { textAlign: "center" },
+  problem: { textAlign: "center", marginTop: 10 },
 });

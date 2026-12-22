@@ -116,6 +116,8 @@ export const useSeerrSeasonRequest = ({
           : selected.length === 0
             ? t("seerr.select_seasons")
             : t("seerr.request_n_seasons", { count: selected.length }),
+    /** Only the choice of a season is missing. */
+    needsSeason: partial && unrequested.length > 0 && selected.length === 0,
     // Seerr would refuse a whole series the remaining quota cannot cover.
     blocked:
       quotaLoading ||

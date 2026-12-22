@@ -33,7 +33,7 @@ export const SEERR_CARD_BACKDROP_SIZE = "w710_and_h400_multi_faces";
 export const SEERR_STILL_SIZE = "w300";
 export const SEERR_STILL_WIDTH = 640;
 
-export const SEERR_SEASON_HEADER_HEIGHT = 48;
+export const SEERR_SEASON_HEADER_HEIGHT = 56;
 
 /** An episode passing under a pinned header fades out rather than leave a strip. */
 export const SEERR_SEASON_FADE_HEIGHT = 32;
@@ -77,9 +77,6 @@ export const SEERR_TV_BADGE_INSET = 10;
 
 /** A season row the quota leaves no room for, greyed as on Seerr's site. */
 export const SEERR_BLOCKED_OPACITY = 0.45;
-
-/** About 18%, behind a season's status icon. */
-export const SEERR_STATUS_TINT_ALPHA = "2e";
 
 // Jellyseerr-era names: each is read once, moved to the name above and deleted.
 export const LEGACY_SEERR_USER_STORAGE_KEY = "JELLYSEERR_USER";

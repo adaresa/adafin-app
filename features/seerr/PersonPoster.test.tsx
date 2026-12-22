@@ -12,10 +12,10 @@ jest.mock(
 jest.mock("@/features/seerr/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: { imageProxy: (p: string) => `proxy:${p}` } }),
 }));
-jest.mock("@/components/posters/Poster", () => ({
-  __esModule: true,
-  default: () => null,
-}));
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
 
 beforeEach(() => {
   mockSegments = ["(auth)", "(tabs)", "(more)"];
@@ -25,7 +25,7 @@ describe("PersonPoster", () => {
   test("renders inside (more) and navigates within it", async () => {
     await render(<PersonPoster id='42' name='Ada Actor' />);
 
-    await fireEvent.press(screen.getByText("Ada Actor"));
+    await fireEvent.press(screen.getByLabelText("Ada Actor"));
 
     expect(appRouter.push).toHaveBeenCalledWith(
       "/(auth)/(tabs)/(more)/seerr/person/42",
@@ -38,6 +38,6 @@ describe("PersonPoster", () => {
     mockSegments = ["(auth)", "(tabs)", "(tv-settings)"];
     await render(<PersonPoster id='42' name='Ada Actor' />);
 
-    expect(screen.queryByText("Ada Actor")).toBeNull();
+    expect(screen.queryByLabelText("Ada Actor")).toBeNull();
   });
 });
