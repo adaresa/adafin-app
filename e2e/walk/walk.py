@@ -254,7 +254,7 @@ def area_favorites():
     steps = [*start(), *link("favorites"), *pause(4), *shot("full"), *little(), *shot("full-little"), *down(), *shot("full-scrolled"),
              *start(), *WATCH, *pause(2), *tap("Favorites"), *pause(3), *shot("from-watch")]
     for page in (f"items/page?id={movie(names[0])}", f"series/{show(names[1])}"):
-        steps += [*start(), *link(page), *pause(4), *tap("Favorite", index=0), *pause(3)]
+        steps += [*start(), *link(page), *pause(4), *tap("(?s)Favorite.*|Remove from favorites.*", index=0), *pause(3)]
     return [*steps, *start(), *link("favorites"), *pause(4), *shot("empty")]
 
 
@@ -277,7 +277,23 @@ def area_controls():
             "- back", *pause(1), *tap("Close"), *pause(3), *shot_now("closed-sideways"), "- setOrientation: PORTRAIT"]
 
 
-def area_taps():
+def swipe(start_, end_, ms):
+    return [f'- swipe:\n    start: "{start_}%,30%"\n    end: "{end_}%,30%"\n    duration: {ms}\n    waitToSettleTimeoutMs: 300']
+
+
+def area_slides():
+    """Home's featured pictures under a finger: single swipes both ways, over the ends, then quick ones, then a tap."""
+    steps = [*start(), *HOME, *pause(3)]
+    for turn in range(1, 6):
+        steps += [*shot_now(f"next-{turn}-before"), *swipe(85, 15, 200), *pause(0.8), *shot_now(f"next-{turn}-after")]
+    for turn in range(1, 4):
+        steps += [*shot_now(f"back-{turn}-before"), *swipe(15, 85, 200), *pause(0.8), *shot_now(f"back-{turn}-after")]
+    for turn in range(1, 5):
+        steps += [*swipe(80, 20, 80), *swipe(80, 20, 80), *swipe(80, 20, 80), *pause(1.5), *shot_now(f"quick-{turn}")]
+    return [*steps, *point(50, 25), *pause(2), *shot("tapped")]
+
+
+def area_menu_taps():
     """Taps on a film's page soon after it opens, five times over: the heart turns each time and the menu opens."""
     steps = []
     for turn in range(1, 6):
