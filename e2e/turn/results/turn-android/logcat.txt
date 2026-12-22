@@ -1,0 +1,125 @@
+--------- beginning of main
+12-22 16:55:34.289  5710  5747 I ReactNativeJS: Running "main"
+12-22 16:55:34.753  5710  5747 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 16:55:35.284  5710  5747 I ReactNativeJS: 'COVER js held up', 331
+12-22 16:55:37.669  5710  5747 I ReactNativeJS: Notification permissions granted.
+12-22 16:55:37.703  5710  5747 I ReactNativeJS: 'COVER js held up', 1887
+12-22 16:56:42.178  5710  5747 I ReactNativeJS: 'COVER js held up', 333
+12-22 16:57:01.996  5710  5747 I ReactNativeJS: 'COVER js held up', 325
+12-22 16:57:10.551  5710  5747 I ReactNativeJS: 'COVER js held up', 316
+12-22 16:57:38.523  5710  5747 I ReactNativeJS: 'COVER js held up', 338
+12-22 16:57:43.005  5710  5747 I ReactNativeJS: 'COVER js held up', 314
+12-22 16:57:51.793  5710  5747 I ReactNativeJS: 'COVER js held up', 313
+12-22 16:59:26.508  5710  5747 I ReactNativeJS: 'COVER js held up', 306
+12-22 16:59:47.221  5710  5747 I ReactNativeJS: 'COVER js held up', 413
+12-22 17:00:22.780  5710  5747 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 17:01:56.677  5710  5747 I ReactNativeJS: 'COVER js held up', 316
+12-22 17:02:24.299  5710  5747 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 17:02:25.125  5710  5747 I ReactNativeJS: 'COVER js held up', 621
+12-22 17:02:26.611  5710  5747 I ReactNativeJS: 'COVER js held up', 643
+12-22 17:02:27.301  5710  5747 I ReactNativeJS: 'COVER js held up', 421
+12-22 17:02:29.016  5710  5747 I ReactNativeJS: 'COVER js held up', 1515
+12-22 17:02:30.216  5710  5747 I ReactNativeJS: 'COVER js held up', 840
+12-22 17:02:30.879  5710  5747 I ReactNativeJS: 'COVER js held up', 443
+12-22 17:02:31.449  5710  5747 I ReactNativeJS: 'COVER js held up', 370
+12-22 17:02:31.989  5710  5747 I ReactNativeJS: 'COVER js held up', 340
+12-22 17:02:33.027  5710  5747 I ReactNativeJS: 'COVER js held up', 515
+12-22 17:02:33.908  5710  5747 I ReactNativeJS: 'COVER js held up', 409
+12-22 17:02:35.385  5710  5747 I ReactNativeJS: 'COVER js held up', 460
+12-22 17:02:36.860  5710  5747 I ReactNativeJS: 'COVER js held up', 788
+12-22 17:02:37.866  5710  5747 I ReactNativeJS: 'COVER js held up', 362
+12-22 17:02:38.514  5710  5747 I ReactNativeJS: 'COVER js held up', 448
+12-22 17:02:42.522  5710  5747 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5666, prevDt: 7434, contentLength: 2468.571533203125 }
+12-22 17:02:43.301  5710  5747 I ReactNativeJS: 'COVER js held up', 697
+12-22 17:02:43.860  5710  5747 I ReactNativeJS: 'COVER js held up', 359
+12-22 17:02:44.447  5710  5747 I ReactNativeJS: 'COVER js held up', 387
+12-22 17:02:50.292  5710  5747 I ReactNativeJS: 'COVER js held up', 672
+12-22 17:02:50.917  5710  5747 I ReactNativeJS: 'COVER js held up', 425
+12-22 17:02:57.112  5710  5747 I ReactNativeJS: 'COVER js held up', 492
+12-22 17:02:57.667  5710  5747 I ReactNativeJS: 'COVER js held up', 355
+12-22 17:02:58.250  5710  5747 I ReactNativeJS: 'COVER js held up', 382
+12-22 17:02:58.873  5710  5747 I ReactNativeJS: 'COVER js held up', 423
+12-22 17:03:05.341  5710  5747 I ReactNativeJS: 'COVER js held up', 374
+12-22 17:03:11.728  5710  5747 I ReactNativeJS: 'COVER js held up', 775
+12-22 17:03:12.458  5710  5747 I ReactNativeJS: 'COVER js held up', 530
+12-22 17:03:19.051  5710  5747 I ReactNativeJS: 'COVER js held up', 978
+12-22 17:03:19.613  5710  5747 I ReactNativeJS: 'COVER js held up', 362
+12-22 17:03:20.604  5710  5747 I ReactNativeJS: 'COVER js held up', 791
+12-22 17:03:25.062  6321  6355 I ReactNativeJS: Running "main"
+12-22 17:03:25.827  6321  6355 I ReactNativeJS: 'COVER js held up', 511
+12-22 17:03:26.494  6321  6355 I ReactNativeJS: 'COVER js held up', 442
+12-22 17:03:26.973  6321  6355 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:03:28.441  6321  6355 I ReactNativeJS: 'COVER js held up', 872
+12-22 17:03:29.026  6321  6355 I ReactNativeJS: 'COVER js held up', 385
+12-22 17:03:29.558  6321  6355 I ReactNativeJS: 'COVER js held up', 332
+12-22 17:03:30.498  6321  6355 I ReactNativeJS: 'COVER js held up', 372
+12-22 17:03:34.211  6321  6355 I ReactNativeJS: 'COVER js held up', 428
+12-22 17:03:34.212  6321  6355 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 615, prevDt: 7345, contentLength: 2468.571533203125 }
+12-22 17:03:34.803  6321  6355 I ReactNativeJS: 'COVER js held up', 392
+12-22 17:03:35.379  6321  6355 I ReactNativeJS: 'COVER js held up', 376
+12-22 17:03:36.160  6321  6355 I ReactNativeJS: 'COVER js held up', 580
+12-22 17:03:37.507  6321  6355 I ReactNativeJS: 'COVER js held up', 328
+12-22 17:03:38.134  6321  6355 I ReactNativeJS: 'COVER js held up', 427
+12-22 17:03:43.744  6321  6355 I ReactNativeJS: 'COVER js held up', 441
+12-22 17:03:44.964  6321  6355 I ReactNativeJS: 'COVER js held up', 448
+12-22 17:03:45.140  6321  6355 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 17:03:45.479  6321  6355 I ReactNativeJS: 'COVER js held up', 313
+12-22 17:03:46.792  6321  6355 I ReactNativeJS: 'COVER js held up', 1112
+12-22 17:03:48.849  6321  6355 I ReactNativeJS: 'COVER js held up', 1857
+12-22 17:03:51.291  6321  6355 I ReactNativeJS: 'COVER js held up', 1572
+12-22 17:03:53.422  6321  6355 I ReactNativeJS: 'COVER js held up', 1931
+12-22 17:03:54.695  6321  6355 I ReactNativeJS: 'COVER js held up', 416
+12-22 17:03:55.394  6321  6355 I ReactNativeJS: 'COVER js held up', 498
+12-22 17:04:04.304  6321  6355 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:04:08.299  6321  6355 I ReactNativeJS: 'COVER js held up', 4013
+12-22 17:04:09.871  6321  6355 I ReactNativeJS: 'COVER js held up', 1195
+12-22 17:04:10.465  6321  6355 I ReactNativeJS: 'COVER js held up', 394
+12-22 17:04:11.042  6321  6355 I ReactNativeJS: 'COVER js held up', 377
+12-22 17:04:11.813  6321  6355 I ReactNativeJS: 'COVER js held up', 571
+12-22 17:04:13.133  6321  6355 I ReactNativeJS: 'COVER js held up', 1094
+12-22 17:04:14.531  6321  6355 I ReactNativeJS: 'COVER js held up', 1198
+12-22 17:04:18.123  6321  6355 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:04:22.188  6321  6355 I ReactNativeJS: 'COVER js held up', 4235
+12-22 17:04:34.183  6321  6355 I ReactNativeJS: 'COVER js held up', 320
+12-22 17:04:34.508  6321  6355 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:04:36.717  6321  6355 I ReactNativeJS: 'COVER js held up', 2331
+12-22 17:04:37.543  6321  6355 I ReactNativeJS: 'COVER js held up', 536
+12-22 17:04:46.183  6321  6355 I ReactNativeJS: 'COVER js held up', 6330
+12-22 17:04:47.421  6321  6355 I ReactNativeJS: 'COVER js held up', 1038
+12-22 17:05:52.761  7002  7034 I ReactNativeJS: Running "main"
+12-22 17:05:53.459  7002  7034 I ReactNativeJS: 'COVER js held up', 444
+12-22 17:05:54.531  7002  7034 I ReactNativeJS: Background fetch sessions task already registered
+12-22 17:05:54.557  7002  7034 I ReactNativeJS: 'COVER js held up', 891
+12-22 17:05:56.697  7002  7034 I ReactNativeJS: 'COVER js held up', 1451
+12-22 17:05:58.320  7002  7034 I ReactNativeJS: 'COVER js held up', 316
+12-22 17:05:59.067  7002  7034 I ReactNativeJS: 'COVER js held up', 545
+12-22 17:06:00.644  7002  7034 I ReactNativeJS: 'COVER js held up', 339
+12-22 17:06:01.350  7002  7034 I ReactNativeJS: 'COVER js held up', 506
+12-22 17:06:01.913  7002  7034 I ReactNativeJS: 'COVER js held up', 362
+12-22 17:06:03.017  7002  7034 I ReactNativeJS: 'COVER js held up', 489
+12-22 17:06:05.003  7002  7034 I ReactNativeJS: 'COVER js held up', 314
+12-22 17:06:05.834  7002  7034 I ReactNativeJS: 'COVER js held up', 316
+12-22 17:06:06.882  7002  7034 I ReactNativeJS: 'COVER js held up', 848
+12-22 17:06:11.942  7002  7034 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 17:06:12.531  7002  7034 I ReactNativeJS: 'COVER js held up', 1028
+12-22 17:06:13.559  7002  7034 I ReactNativeJS: 'COVER js held up', 444
+12-22 17:06:14.308  7002  7034 I ReactNativeJS: 'COVER js held up', 491
+12-22 17:06:16.595  7002  7034 I ReactNativeJS: 'COVER js held up', 479
+12-22 17:06:18.138  7002  7034 I ReactNativeJS: 'COVER js held up', 314
+12-22 17:06:19.733  7002  7034 I ReactNativeJS: 'COVER js held up', 389
+12-22 17:06:52.900  7002  7034 I ReactNativeJS: 'COVER window', 914.2857142857143, 411.42857142857144
+12-22 17:06:58.204  7002  7034 I ReactNativeJS: 'COVER js held up', 5363
+12-22 17:06:59.835  7002  7034 I ReactNativeJS: 'COVER js held up', 953
+12-22 17:07:05.363  7002  7034 I ReactNativeJS: 'COVER js held up', 524
+12-22 17:07:12.143  7002  7034 I ReactNativeJS: COVER up
+12-22 17:07:12.212  7002  7034 I ReactNativeJS: 'COVER effect', false
+12-22 17:07:13.047  7002  7034 I ReactNativeJS: 'COVER js held up', 777
+12-22 17:07:13.161  7002  7034 I ReactNativeJS: COVER lock
+12-22 17:07:13.166  7002  7034 I ReactNativeJS: COVER lock
+12-22 17:07:15.134  7002  7034 I ReactNativeJS: 'COVER js held up', 1774
+12-22 17:07:16.176  7002  7034 I ReactNativeJS: 'COVER window', 411.42857142857144, 914.2857142857143
+12-22 17:07:17.602  7002  7034 I ReactNativeJS: 'COVER effect', true
+12-22 17:07:18.379  7002  7034 I ReactNativeJS: 'COVER js held up', 2810
+12-22 17:07:18.404  7002  7034 I ReactNativeJS: COVER lifted
+12-22 17:07:18.447  7002  7034 I ReactNativeJS: COVER lifted
+12-22 17:07:19.392  7002  7034 I ReactNativeJS: 'COVER js held up', 308
