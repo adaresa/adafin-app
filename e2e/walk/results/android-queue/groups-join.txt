@@ -1,0 +1,3 @@
+20:19:45 <HTTPError 403: 'Forbidden'>
+20:19:48 groups [('951849f0', "alex's group", 'Idle', ['alex'])] playing []
+20:19:52 groups [] playing []
