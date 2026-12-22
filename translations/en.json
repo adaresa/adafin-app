@@ -2199,7 +2199,7 @@
         "partial": "Partially available",
         "available": "Available",
         "declined": "Declined",
-        "failed": "Failed",
+        "failed": "Couldn't add",
         "blocked": "Blocked"
       },
       "status_line": {
