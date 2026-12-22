@@ -1,0 +1,7 @@
+18:45:21 groups [('02da93e7', "alex's group", 'Playing', ['alex'])] playing [('The Clampetts Strike Oil', False, 124)]
+18:45:23 groups [('02da93e7', "alex's group", 'Waiting', ['alex', 'sam'])] playing [('The Clampetts Strike Oil', True, 124)]
+18:45:40 groups [('02da93e7', "alex's group", 'Waiting', ['sam'])] playing []
+18:45:52 groups [('02da93e7', "alex's group", 'Playing', ['sam'])] playing []
+18:46:47 groups [('02da93e7', "alex's group", 'Playing', ['sam']), ('3c442c33', "alex's group", 'Idle', ['alex'])] playing []
+18:47:14 groups [('02da93e7', "alex's group", 'Playing', ['sam'])] playing []
+18:47:44 groups [('02da93e7', "alex's group", 'Playing', ['sam']), ('592cdde5', "alex's group", 'Idle', ['alex'])] playing []
