@@ -1,9 +1,11 @@
 import { deactivateKeepAwake } from "expo-keep-awake";
-import { t } from "i18next";
-import React, { useEffect } from "react";
-import { View } from "react-native";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
+import type React from "react";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { tide, withAlpha } from "@/design/colors";
+import { Button } from "@/design/components/Button";
+import { TideText } from "@/design/components/TideText";
 import useRouter from "@/hooks/useAppRouter";
 
 export interface ContinueWatchingOverlayProps {
@@ -14,6 +16,7 @@ const ContinueWatchingOverlay: React.FC<ContinueWatchingOverlayProps> = ({
   goToNextItem,
 }) => {
   const router = useRouter();
+  const { t } = useTranslation();
 
   // The screen may sleep under the prompt: mpv can reach EOF without a pause
   // event, which is what releases the wake lock otherwise.
@@ -22,29 +25,42 @@ const ContinueWatchingOverlay: React.FC<ContinueWatchingOverlayProps> = ({
   }, []);
 
   return (
-    <View
-      className={
-        "absolute top-0 bottom-0 left-0 right-0 z-50 flex flex-col px-4 items-center justify-center bg-[#000000B3]"
-      }
-    >
-      <Text className='text-2xl font-bold text-white py-4 '>
-        {t("player.still_watching")}
-      </Text>
-      <Button
-        onPress={() => {
-          goToNextItem({ isAutoPlay: false });
-        }}
-        color={"purple"}
-        className='my-4 w-2/3'
+    <View style={styles.overlay} accessibilityViewIsModal>
+      <TideText
+        variant='detailTitle'
+        accessibilityRole='header'
+        style={styles.title}
       >
-        {t("player.continue_watching")}
-      </Button>
-
-      <Button onPress={router.back} color={"transparent"} className='w-2/3'>
-        {t("player.go_back")}
-      </Button>
+        {t("player.still_watching")}
+      </TideText>
+      <View style={styles.actions}>
+        <Button
+          icon='play'
+          label={t("player.continue_watching")}
+          onPress={() => goToNextItem({ isAutoPlay: false })}
+        />
+        <Button
+          variant='quiet'
+          label={t("player.go_back")}
+          onPress={() => router.back()}
+        />
+      </View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 24,
+    padding: 24,
+    backgroundColor: withAlpha(tide.reader, 0.82),
+  },
+  title: { textAlign: "center" },
+  actions: { width: "100%", maxWidth: 320, gap: 12 },
+});
 
 export default ContinueWatchingOverlay;

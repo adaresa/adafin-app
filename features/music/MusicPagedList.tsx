@@ -57,6 +57,8 @@ export function MusicPagedList({
           paddingTop: columns > 1 ? 10 : 0,
           paddingBottom,
         }}
+        // Kept in place, a new playlist lands out of sight above the first row.
+        maintainVisibleContentPosition={{ disabled: true }}
         refreshControl={refreshControl}
         ListHeaderComponent={header}
         renderItem={({ item, index }) => renderItem(item, index)}

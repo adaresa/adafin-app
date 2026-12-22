@@ -1,55 +1,73 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { atom, useAtom } from "jotai";
-import { useEffect, useMemo } from "react";
-import { TouchableOpacity, View } from "react-native";
-import { buildItemCards, type CardData } from "@/components/cards/CardData";
-import { CardRow } from "@/components/cards/CardRow";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
+import { useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  SeasonDropdown,
-  type SeasonIndexState,
-} from "@/features/detail/SeasonDropdown";
+  ActivityIndicator,
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { tide } from "@/design/colors";
+import { CardImage } from "@/design/components/CardImage";
+import { Chip } from "@/design/components/Chip";
+import { ProgressOverlay } from "@/design/components/cardParts";
+import { PressableScale } from "@/design/components/PressableScale";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
+import type { SeasonIndexState } from "@/features/detail/SeasonDropdown";
 import {
   getDownloadedEpisodesForSeason,
   getDownloadedSeasonNumbers,
 } from "@/features/downloads/offline-series";
-import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
-import { runtimeTicksToSeconds } from "@/utils/time";
-import { HEADER_LAYOUT, ICON_SIZES } from "./constants";
+import { unitFromJellyfin } from "@/utils/media/fromJellyfin";
+import { seasonLabel } from "@/utils/seasonLabel";
+import { listStart } from "./panels/listStart";
+import { usePanelEndPadding } from "./panels/PlayerPanel";
 
 type Props = {
   item: BaseItemDto;
-  close: () => void;
   goToItem: (item: BaseItemDto) => void;
 };
 
 export const seasonIndexAtom = atom<SeasonIndexState>({});
 
-// Title, S:E, runtime and seven lines of overview; the row cannot measure it.
-const FOOTER_HEIGHT = 190;
+const THUMB_WIDTH = 124;
+const THUMB_HEIGHT = (THUMB_WIDTH * 9) / 16;
+const ROW_PADDING = 10;
+/** A title, its runtime and three lines of overview. */
+const TEXT_HEIGHT = 19 + 3 + 17 + 4 + 3 * 16;
 
-export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
+/** The show's episodes, in a panel beside the video it is playing. */
+export const EpisodeList: React.FC<Props> = ({ item, goToItem }) => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const [seasonIndexState, setSeasonIndexState] = useAtom(seasonIndexAtom);
   const isOffline = useOfflineMode();
-  const insets = useControlsSafeAreaInsets();
+  const { t } = useTranslation();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
+  const end = usePanelEndPadding();
 
-  useEffect(() => {
-    if (item.SeriesId) {
+  const pickSeason = useCallback(
+    (index: number | null | undefined) =>
       setSeasonIndexState((prev) => ({
         ...prev,
-        [item.ParentId ?? ""]: item.ParentIndexNumber ?? 0,
-      }));
-    }
+        [item.ParentId ?? ""]: index,
+      })),
+    [item.ParentId, setSeasonIndexState],
+  );
+
+  // Opens on the season that is playing, whatever was looked at last time.
+  useEffect(() => {
+    if (item.SeriesId) pickSeason(item.ParentIndexNumber ?? 0);
   }, []);
 
   // The live downloads DB, not the provider's snapshot, which lags the
@@ -58,16 +76,16 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
 
   const seasonIndex = seasonIndexState[item.ParentId ?? ""];
 
-  const { data: seasons } = useQuery({
+  const { data: seasons, isError: seasonsFailed } = useQuery({
     queryKey: ["seasons", item.SeriesId],
-    queryFn: async () => {
+    queryFn: async (): Promise<BaseItemDto[] | undefined> => {
       if (isOffline) {
         if (!item.SeriesId) return [];
         const seasonNumbers = getDownloadedSeasonNumbers(
           getDownloadedItems(),
           item.SeriesId,
         );
-        // Unnamed: SeasonDropdown names them in the app's language.
+        // Unnamed: `seasonLabel` names them in the app's language.
         return seasonNumbers.map((seasonNumber) => ({
           Id: seasonNumber?.toString(),
           IndexNumber: seasonNumber,
@@ -93,15 +111,34 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
       : !!api && !!user?.Id && !!item.SeasonId,
   });
 
+  const seasonsInOrder = useMemo(
+    () =>
+      [...(seasons ?? [])].sort(
+        (a, b) => Number(a.IndexNumber) - Number(b.IndexNumber),
+      ),
+    [seasons],
+  );
+
   const selectedSeasonId: string | null = useMemo(
     () =>
       seasons
-        ?.find((season: any) => season.IndexNumber === seasonIndex)
+        ?.find((season) => season.IndexNumber === seasonIndex)
         ?.Id?.toString() || null,
     [seasons, seasonIndex],
   );
 
-  const { data: episodes, isLoading: episodesLoading } = useQuery({
+  // An episode without a season number: the first season rather than nothing.
+  useEffect(() => {
+    if (seasonsInOrder.length > 0 && !selectedSeasonId) {
+      pickSeason(seasonsInOrder[0].IndexNumber);
+    }
+  }, [seasonsInOrder, selectedSeasonId, pickSeason]);
+
+  const {
+    data: episodes,
+    isLoading: episodesLoading,
+    isError: episodesFailed,
+  } = useQuery({
     queryKey: ["episodes", item.SeriesId, selectedSeasonId],
     queryFn: async () => {
       if (isOffline) {
@@ -126,56 +163,6 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
     enabled: !!api && !!user?.Id && !!selectedSeasonId,
   });
 
-  const episodeById = useMemo(
-    () => new Map((episodes ?? []).map((e: BaseItemDto) => [e.Id, e])),
-    [episodes],
-  );
-
-  const episodeCards = useMemo(() => {
-    const base = buildItemCards(episodes ?? [], {
-      api,
-      kind: "wide",
-      useEpisodePoster: true,
-      selectedId: item.Id,
-    });
-    return base.map((card) => ({
-      ...card,
-      detail: runtimeTicksToSeconds(episodeById.get(card.id)?.RunTimeTicks),
-    }));
-  }, [episodes, api, item.Id, episodeById]);
-
-  const slots = useMemo(
-    () => ({
-      overlay: (card: CardData) =>
-        card.id === item.Id ? null : (
-          <View
-            pointerEvents='none'
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name='play-circle' size={40} color='white' />
-          </View>
-        ),
-      footer: (card: CardData) => {
-        const overview = episodeById.get(card.id)?.Overview;
-        if (!overview) return null;
-        return (
-          <Text numberOfLines={7} className='text-xs text-neutral-500 mt-1'>
-            {overview}
-          </Text>
-        );
-      },
-    }),
-    [episodeById, item.Id],
-  );
-
   const queryClient = useQueryClient();
   useEffect(() => {
     if (isOffline) return;
@@ -197,66 +184,161 @@ export const EpisodeList: React.FC<Props> = ({ item, close, goToItem }) => {
     }
   }, [episodes, isOffline]);
 
-  return (
-    <View
-      style={{
-        position: "absolute",
-        backgroundColor: "black",
-        height: "100%",
-        width: "100%",
-        paddingTop: insets.top,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      <View
-        style={{ padding: HEADER_LAYOUT.CONTAINER_PADDING }}
-        className='flex-row items-center z-10'
-      >
-        {seasons && seasons.length > 0 && !episodesLoading && episodes && (
-          <SeasonDropdown
-            item={item}
-            seasons={seasons}
-            state={seasonIndexState}
-            onSelect={(season) => {
-              setSeasonIndexState((prev) => ({
-                ...prev,
-                [item.ParentId ?? ""]: season.IndexNumber,
-              }));
-            }}
-          />
-        )}
-        <TouchableOpacity
-          onPress={async () => {
-            close();
-          }}
-          className='aspect-square flex flex-col rounded-xl items-center justify-center p-2 ml-auto'
-        >
-          <Ionicons name='close' size={ICON_SIZES.HEADER} color='white' />
-        </TouchableOpacity>
-      </View>
+  const rowHeight =
+    ROW_PADDING * 2 +
+    Math.max(THUMB_HEIGHT, TEXT_HEIGHT * Math.max(1, fontScale));
+  const currentIndex = Math.max(
+    0,
+    (episodes ?? []).findIndex((episode) => episode.Id === item.Id),
+  );
 
-      {!episodes || episodesLoading ? (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+  return (
+    <View style={styles.fill}>
+      {seasonsInOrder.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.seasons}
+          contentContainerStyle={styles.seasonsContent}
         >
-          <Loader />
+          {seasonsInOrder.map((season) => (
+            <Chip
+              key={season.Id}
+              label={seasonLabel(t, season.Name, season.IndexNumber)}
+              selected={season.IndexNumber === seasonIndex}
+              onPress={() => pickSeason(season.IndexNumber)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      {!episodes && (seasonsFailed || episodesFailed) ? (
+        <View style={styles.loading}>
+          <TideText variant='bodySmall' color='text2'>
+            {t("item_card.episodes_load_failed")}
+          </TideText>
+        </View>
+      ) : !episodes || episodesLoading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator color={tide.text} />
         </View>
       ) : (
-        <CardRow
-          items={episodes}
-          kind='wide'
-          useEpisodePoster
-          cards={episodeCards}
-          selectedId={item.Id}
-          scrollToId={item.Id}
-          textPlacement='below'
-          slots={slots}
-          footerHeight={FOOTER_HEIGHT}
-          // setParams, not the shared navigation: the MPV surface must not remount.
-          onPressItem={goToItem}
+        <FlatList
+          // A new season opens at its own start, or at the one playing.
+          key={selectedSeasonId}
+          data={episodes}
+          keyExtractor={(episode) => episode.Id ?? ""}
+          initialNumToRender={6}
+          {...listStart({
+            index: currentIndex,
+            count: episodes.length,
+            rowHeight,
+            windowHeight,
+          })}
+          getItemLayout={(_, index) => ({
+            length: rowHeight,
+            offset: rowHeight * index,
+            index,
+          })}
+          contentContainerStyle={{ paddingBottom: end }}
+          renderItem={({ item: episode }) => (
+            <EpisodeRow
+              episode={episode}
+              height={rowHeight}
+              current={episode.Id === item.Id}
+              onPress={goToItem}
+            />
+          )}
         />
       )}
     </View>
   );
 };
+
+const EpisodeRow = ({
+  episode,
+  height,
+  current,
+  onPress,
+}: {
+  episode: BaseItemDto;
+  height: number;
+  current: boolean;
+  onPress: (episode: BaseItemDto) => void;
+}) => {
+  const [api] = useAtom(apiAtom);
+  const { t } = useTranslation();
+  const unit = useMemo(
+    () => unitFromJellyfin(episode, { api, t, wideWidth: THUMB_WIDTH }),
+    [episode, api, t],
+  );
+  if (!unit) return null;
+
+  const detail = current
+    ? t("player.now_watching")
+    : [unit.detail, unit.statusLabel].filter(Boolean).join(" · ");
+
+  return (
+    <PressableScale
+      highlight={tide.surface2}
+      // The one playing has nowhere to go.
+      onPress={current ? undefined : () => onPress(episode)}
+      accessibilityRole='button'
+      accessibilityLabel={unit.accessibilityLabel}
+      accessibilityState={{ selected: current }}
+      style={[styles.row, { height }]}
+    >
+      <View style={styles.thumb}>
+        <CardImage image={unit.wide} placeholder={unit.rowTitle}>
+          <ProgressOverlay card={unit} />
+        </CardImage>
+      </View>
+      <View style={styles.text}>
+        <TideText variant='rowTitle' numberOfLines={1}>
+          {unit.rowTitle}
+        </TideText>
+        {detail ? (
+          <TideText
+            variant='secondary'
+            color={current ? "accentText" : "text2"}
+            numberOfLines={1}
+            style={styles.detail}
+          >
+            {detail}
+          </TideText>
+        ) : null}
+        {episode.Overview ? (
+          <TideText
+            variant='caption'
+            color='text3'
+            numberOfLines={3}
+            style={styles.overview}
+          >
+            {episode.Overview}
+          </TideText>
+        ) : null}
+      </View>
+    </PressableScale>
+  );
+};
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  seasons: { flexGrow: 0 },
+  seasonsContent: {
+    gap: layout.chipGap,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: 10,
+  },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center" },
+  row: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: layout.screenMargin,
+    paddingVertical: ROW_PADDING,
+    overflow: "hidden",
+  },
+  thumb: { width: THUMB_WIDTH },
+  text: { flex: 1, minWidth: 0 },
+  detail: { marginTop: 3 },
+  overview: { marginTop: 4 },
+});

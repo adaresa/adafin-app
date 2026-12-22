@@ -149,7 +149,7 @@ export function Transport() {
         accessibilityLabel={t("music.shuffle")}
       />
       <Skip
-        icon='skipPrevious'
+        icon='previousItem'
         disabled={!canGoPrevious || isLoading}
         onPress={previous}
         accessibilityLabel={t("music.previous")}
@@ -179,7 +179,7 @@ export function Transport() {
         )}
       </PressableScale>
       <Skip
-        icon='skipNext'
+        icon='nextItem'
         disabled={!canGoNext || isLoading}
         onPress={next}
         accessibilityLabel={t("music.next")}

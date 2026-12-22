@@ -13,6 +13,7 @@ import {
 } from "react";
 import { PixelRatio, Platform } from "react-native";
 import { useAutoSubtitlesOnMute } from "@/features/player/controls/hooks";
+import { subtitleSizeLimitAtom } from "@/features/player/controls/hooks/useRaisedSubtitles";
 import {
   isLocalSubtitleIndex,
   localSubtitleIndex,
@@ -331,6 +332,9 @@ export const useDirectPlayerTracks = ({
     );
   }, [isMounted]);
 
+  const sizeLimit = useAtomValue(subtitleSizeLimitAtom);
+  const subtitleSize = Math.min(settings.subtitleSize, sizeLimit);
+
   // After the tracks are listed: on load is too early for ASS overrides on Android.
   useEffect(() => {
     if (!tracksReady || !videoRef.current) return;
@@ -342,7 +346,7 @@ export const useDirectPlayerTracks = ({
         ? undefined
         : getEffectiveSubtitleMarginY(settings.subtitleMarginY);
     const effectiveScale = getEffectiveSubtitleScale(
-      settings.subtitleSize,
+      subtitleSize,
       videoStream?.Width,
       videoStream?.Height,
       windowWidth * PixelRatio.get(),
@@ -358,7 +362,14 @@ export const useDirectPlayerTracks = ({
     ).catch((error: unknown) => {
       console.error("Failed to apply subtitle settings:", error);
     });
-  }, [tracksReady, settings, stream?.mediaSource, windowWidth, windowHeight]);
+  }, [
+    tracksReady,
+    settings,
+    subtitleSize,
+    stream?.mediaSource,
+    windowWidth,
+    windowHeight,
+  ]);
 
   useEffect(() => {
     if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)

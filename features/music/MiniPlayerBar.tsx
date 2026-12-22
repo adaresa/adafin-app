@@ -207,7 +207,7 @@ function Bar() {
                   accessibilityState={{ disabled: isLoading }}
                   style={styles.control}
                 >
-                  <TideIcon name='skipNext' size={20} />
+                  <TideIcon name='nextItem' size={20} />
                 </PressableScale>
               </View>
               <View style={styles.track} pointerEvents='none'>
