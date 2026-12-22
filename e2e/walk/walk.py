@@ -370,7 +370,8 @@ def area_fixes():
             '- swipe:\n    start: "50%,55%"\n    end: "50%,18%"\n    duration: 600', *pause(1), *shot("watchlist-end-keyboard"),
             *(tap("Close") if ios else ["- back", "- back"]), *pause(2), *shot("watchlist-closed"),
             *film, *hold("Download", index=0), *pause(2), *shot("film-download"), *row("Max"), *pause(1), *shot("quality-menu"), *tap("4 Mb/s"), *pause(1), *shot("quality-picked"),
-            *row("English.*"), *pause(1), *shot("track-menu"),
+            *row("English.*"), *pause(1), *shot("audio-menu"), *tap("English.*", index=0), *pause(3),
+            *tap("(?s)(Subtitles[:, ]*)?English.*", below="Audio.*"), *pause(2), *shot("subtitle-menu"), *tap("(?i)none"), *pause(2), *shot("subtitle-picked"),
             *start(), *link(f"series/{show('The Beverly Hillbillies')}"), *pause(3), *lift, *pause(1), *tap("(?i)download.*", rightOf="[0-9]+ episodes"), *pause(2), *shot("season-download"),
             *film, *together, *shot("together-none"), *tap("Close"), *pause(2), *shot("together-closed"),
             *together, *tap("New group"), *pause(5), *shot("together-group"), *tap("Switch to another group"), *pause(2), *shot("together-switch"), *tap("Close"), *pause(2), *shot("together-switch-closed"),
@@ -952,11 +953,11 @@ def main():
             strip.mkdir(exist_ok=True)
             threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
         try:
-            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+            done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
             print(f"{area}: exit {done.returncode}")
             if area == "signin" and done.returncode:
                 # The simulator's driver gives up now and then; the flow starts from a clean app anyway.
-                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=900, cwd=out)
+                done = subprocess.run([maestro, "test", "--test-output-dir", str(out / "maestro" / area), str(flow)], timeout=1500, cwd=out)
                 print(f"{area}, again: exit {done.returncode}")
             failed = done.returncode != 0
         except subprocess.TimeoutExpired:
