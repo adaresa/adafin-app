@@ -2,11 +2,16 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { toast } from "sonner-native";
 import type { HeldStatus } from "@/features/downloads/heldVideo";
+import {
+  downloadQualityAtom,
+  setDownloadQuality,
+} from "@/features/downloads/quality";
 import { clearMmkv } from "@/test-utils/mmkv";
 import type { Settings } from "@/utils/atoms/settings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { rememberSeriesTrack } from "@/utils/seriesTrackMemory";
+import { store } from "@/utils/store";
 import { DownloadItems, DownloadSingleItem } from "./DownloadItem";
 import type { OptionGroup } from "./PlatformDropdown";
 
@@ -1043,6 +1048,97 @@ describe("DownloadItems drawn by the caller", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/(auth)/(tabs)/(saved)");
     },
   );
+
+  describe("whose tap downloads one video at once", () => {
+    const VERSIONS: BaseItemDto = {
+      ...MOVIE,
+      MediaSources: [
+        MEDIA_SOURCE,
+        { Id: "source-2", Name: "Version 2", MediaStreams: [] },
+      ],
+    };
+
+    beforeEach(() => {
+      mockSettings = {};
+      jest.mocked(getDownloadStreamUrl).mockResolvedValue({
+        url: "http://server/download",
+        sessionId: null,
+        mediaSource: MEDIA_SOURCE,
+      });
+    });
+
+    test("with the defaults, whatever the sheet was left on", async () => {
+      await renderDrawn([VERSIONS]);
+      await fireEvent.press(screen.getByText("Version 2"));
+      await fireEvent.press(screen.getByText("2 Mb/s"));
+
+      await act(async () => last().onPress());
+
+      expect(getDownloadStreamUrl).toHaveBeenCalledTimes(1);
+      expect(getDownloadStreamUrl).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mediaSourceId: "source-1",
+          maxStreamingBitrate: undefined,
+        }),
+      );
+      expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
+    });
+
+    test("at the quality picked in Downloads settings", async () => {
+      await act(async () =>
+        setDownloadQuality({ key: "4 Mb/s", value: 4_000_000 }),
+      );
+      await renderDrawn([MOVIE]);
+
+      await act(async () => last().onPress());
+
+      expect(getDownloadStreamUrl).toHaveBeenCalledWith(
+        expect.objectContaining({ maxStreamingBitrate: 4_000_000 }),
+      );
+      store.set(downloadQualityAtom, undefined);
+    });
+
+    // Or a second tap while the server is asked would start it twice.
+    test("once, showing it queued until the engine has it", async () => {
+      let answer = () => {};
+      jest.mocked(getDownloadStreamUrl).mockReturnValue(
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              url: "http://server/download",
+              sessionId: null,
+              mediaSource: MEDIA_SOURCE,
+            });
+        }),
+      );
+      await renderDrawn([MOVIE]);
+
+      await act(async () => last().onPress());
+      expect(last()).toMatchObject({ status: "queued" });
+      await act(async () => last().onPress());
+      await act(async () => answer());
+
+      expect(getDownloadStreamUrl).toHaveBeenCalledTimes(1);
+      expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
+    });
+
+    test("and whose hold offers the choices", async () => {
+      await renderDrawn([MOVIE]);
+
+      await act(async () => last().onLongPress());
+
+      expect(mockStartBackgroundDownload).not.toHaveBeenCalled();
+    });
+
+    test("but not a season, which asks first", async () => {
+      await renderDrawn([episode(1), episode(2)]);
+
+      await act(async () => last().onPress());
+
+      expect(last().onLongPress).toBeUndefined();
+      expect(getDownloadStreamUrl).not.toHaveBeenCalled();
+    });
+  });
 
   test("is given a failed download, whose tap offers the sheet again", async () => {
     mockHeld = "failed";

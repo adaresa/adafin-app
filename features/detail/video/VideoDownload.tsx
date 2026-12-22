@@ -25,10 +25,13 @@ const renderDownloadControl = (trigger: DownloadItemsTrigger) => (
     status={trigger.status}
     progress={trigger.progress}
     onPress={trigger.onPress}
+    onLongPress={trigger.onLongPress}
     hint={
       OPENS_DOWNLOADS.has(trigger.status)
         ? t("adafin.design.open_downloads")
-        : undefined
+        : trigger.onLongPress
+          ? t("adafin.design.download_hint_choose")
+          : undefined
     }
   />
 );

@@ -13,10 +13,10 @@ import { Paths } from "expo-file-system";
 import type { Bitrate } from "@/components/BitrateSelector";
 import { MANHWA_DOWNLOAD_SPACE_MARGIN_BYTES } from "@/constants/Manhwa";
 import type { Settings } from "@/utils/atoms/settings";
-import { toDownloadBitrate } from "@/utils/bitrate";
 import { estimateDownloadActivitySize } from "@/utils/downloadSize";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
+import { defaultDownloadBitrate } from "./quality";
 
 export type StartBackgroundDownload = (
   url: string,
@@ -55,7 +55,7 @@ export const startVideoDownload = async ({
   // The full item, Chapters included, as a season download stores it.
   const item = (await getLibraryApi(api).getItem({ itemId, userId })).data;
   const defaults = getDefaultPlaySettings(item, settings);
-  const bitrate = choices?.bitrate ?? toDownloadBitrate(defaults.bitrate);
+  const bitrate = choices?.bitrate ?? defaultDownloadBitrate(defaults.bitrate);
   const audioIndex = choices ? choices.audioIndex : defaults.audioIndex;
   const subtitleIndex = choices
     ? choices.subtitleIndex
