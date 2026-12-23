@@ -1,0 +1,7 @@
+{
+  "name": "shell-d2950e6f",
+  "kind": "shell",
+  "text": "adb shell pm list packages -d | tr \"\\n\" \" \"; echo; adb shell pm list packages | grep -i \"remote\"; adb shell \"cat /proc/net/tcp6 /proc/net/tcp\" | awk \"{print \\$2,\\$4}\" | grep \" 0A\" ; free -m | head -2; ls $ANDROID_HOME/system-images 2>/dev/null; nproc",
+  "device": "",
+  "run": "51454592650"
+}
