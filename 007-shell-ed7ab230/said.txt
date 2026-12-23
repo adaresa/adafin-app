@@ -1,0 +1,11 @@
+worked, 0 s at 23:54:03 UTC
+23:49:32 up as Living room TV
+23:53:26 6466 tls ECONNRESET
+23:53:27 6466 connected Adafin
+23:53:27 doesn't know this phone
+23:53:27 6466 closed
+23:53:27 6466 tls ECONNRESET
+23:53:27 6467 connected Adafin
+23:53:27 asks to pair: iPhone
+23:53:27 code 069F9D
+
