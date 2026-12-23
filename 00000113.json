@@ -1,0 +1,7 @@
+{
+  "name": "shell-8d82598e",
+  "kind": "shell",
+  "text": "uptime; cat $RUNNER_TEMP/walk.log | tail -20; ls -lT $RUNNER_TEMP | cut -c30-; D=$(cut -d= -f2 $RUNNER_TEMP/devices); ls -lTd ~/.maestro/tests/*; F=$(ls -t ~/.maestro/tests/*/xctest*.log|head -1); grep -E \"started at|request: |IDERun\" $F | cut -c1-140 | head -24; xcrun simctl spawn $D sysctl kern.boottime; ps -Axo time,lstart,comm | sort -r | head -14 | sed -E \"s#/Library/Developer.*RuntimeRoot#SIM#\"",
+  "device": "",
+  "run": "51465620966"
+}
