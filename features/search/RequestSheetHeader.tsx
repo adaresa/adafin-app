@@ -9,13 +9,14 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { elevation, radii, sizes } from "@/design/space";
-import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 import { STATUS_PILL_HEIGHT } from "./StatusPill";
 
 const POSTER_WIDTH = 104;
 /** The close button's drawn circle; its target is 44 pt. */
 const CLOSE_SIZE = 30;
+/** Larger, a word like "Countdown" breaks beside the poster. */
+const TITLE_MAX_FONT_SCALE = 1.2;
 
 export interface RequestSheetHeaderProps {
   image: CardImageModel;
@@ -73,8 +74,7 @@ export function RequestSheetHeader({
         )}
         <TideText
           variant='detailTitle'
-          // Larger, a word like "Inception" breaks beside the poster.
-          maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+          maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
           style={styles.title}
           accessibilityRole='header'
         >

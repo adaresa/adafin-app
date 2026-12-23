@@ -2219,7 +2219,7 @@
       "choose_season": "Choose a season to request",
       "percent": "{{percent}}%",
       "percent_downloaded": "{{percent}}% downloaded",
-      "about_left": "about {{time}} left",
+      "about_left": "about {{time}}\u00a0left",
       "over_a_day_left": "more than a day left",
       "almost_ready": "almost ready",
       "almost_ready_line": "Almost ready",
