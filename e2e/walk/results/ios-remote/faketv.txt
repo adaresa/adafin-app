@@ -11,3 +11,5 @@
 12:59:38 Living room TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":23958354000,"PlayCommand":"PlayNow","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
 13:00:12 Living room TV: GeneralCommand {"Name":"SetAudioStreamIndex","ControllingUserId":"1743d8efc31d47cfa13a58de40032801","Arguments":{"Index":"2"}}
 13:09:16 Living room TV: Playstate {"Command":"Stop","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+13:10:00 Bedroom TV: ready
+13:12:01 Bedroom TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":29724594000,"PlayCommand":"PlayNow","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
