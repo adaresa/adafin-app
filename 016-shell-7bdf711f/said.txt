@@ -1,0 +1,39 @@
+worked, 27 s at 22:50:13 UTC
+    inet 127.0.0.1/8 scope host lo
+    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0
+    inet 10.0.2.18/24 brd 10.0.2.255 scope global radio0
+== relay 10.0.2.16
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  mWakefulness=Awake
+12-23 22:49:46.885   474  1167 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN flg=0x14000000 pkg=com.google.android.apps.tv.launcherx cmp=com.google.android.apps.tv.launcherx/.home.HomeActivity (has extras)} from uid 10052
+12-23 22:49:47.095   474  1167 I ActivityTaskManager: START u0 {cmp=com.google.android.apps.tv.launcherx/.profile.chooser.ProfileChooserActivity} from uid 10052
+== relay 10.0.2.18
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  mWakefulness=Awake
+== wifi off
+    inet 127.0.0.1/8 scope host lo
+    inet 10.0.2.18/24 brd 10.0.2.255 scope global radio0
+  mWakefulness=Awake
+
