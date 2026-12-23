@@ -1,0 +1,14 @@
+worked, 34 s at 22:30:33 UTC
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+[('Adafin', 'sdk_google_atv64_amati_x86_64', True)]
+['Play', 'SetAudioStreamIndex', 'SetSubtitleStreamIndex', 'VolumeUp', 'VolumeDown']
+before [V] volume is 3 in range [0..15]
+VolumeUp [V] volume is 4 in range [0..15]
+VolumeUp [V] volume is 5 in range [0..15]
+VolumeDown [V] volume is 4 in range [0..15]
+VolumeDown [V] volume is 3 in range [0..15]
+VolumeDown [V] volume is 2 in range [0..15]
+--------- beginning of main
+12-23 22:30:08.208  3614  3614 I ExoPlayerView: Audio output bitstream-capable=false (JOC=false, EAC3=false, AC3=false, DTS=false, DTSHD=false)
+12-23 22:30:08.243  3614  3614 W ExoPlayerView: Rebuffer: pos=2395s buffered=0.0s speed=1.0 playWhenReady=false
+
