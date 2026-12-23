@@ -1,0 +1,8 @@
+--------- beginning of main
+12-23 19:06:40.807  3816  3857 I ReactNativeJS: Running "main"
+12-23 19:06:53.676  3816  3857 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 19:06:53.685  3816  3857 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 19:06:57.767  3816  3857 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 19:06:58.409  3816  3857 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 19:06:58.865  3816  3857 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 19:06:58.980  3816  3857 I ReactNativeJS: [TVDiscovery] Android sync result: true
