@@ -24,6 +24,7 @@ import type { HomeEntry } from "@/features/home/feed";
 import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
 import { useHomeActions } from "@/features/home/useHomeActions";
 import { useHomeCardContext } from "@/features/home/useHomeCardContext";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import {
   WATCH_FAVORITES_HREF,
   WATCH_WATCHLISTS_HREF,
@@ -52,11 +53,12 @@ const libraryHref = (library: BaseItemDto): Href =>
 export function WatchScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const data = useWatchData();
   const context = useHomeCardContext();
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
-  const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
+  const bottomInset = insets.bottom + BOTTOM_CLEARANCE + miniBars;
   const { scrollY, endGap, onScroll } = useTabRootScroll();
 
   const upNextByKey = useMemo(

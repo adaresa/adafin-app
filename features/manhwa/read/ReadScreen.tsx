@@ -54,6 +54,7 @@ import {
   RequestErrorView,
 } from "@/features/manhwa/library/StateView";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -85,6 +86,7 @@ export function ReadScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { showActionSheetWithOptions } = useActionSheet();
   const { session, access } = useManhwaContext();
   const feed = useReadFeed();
@@ -246,7 +248,7 @@ export function ReadScreen() {
     [manhwaOptions, grid.cellWidth, openSeries, firstLoad],
   );
 
-  const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
+  const bottomInset = insets.bottom + BOTTOM_CLEARANCE + miniBars;
 
   if (blocked) {
     return (

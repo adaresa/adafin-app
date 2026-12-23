@@ -34,7 +34,7 @@ import { useOrientation } from "@/hooks/useOrientation";
 import { useVersionItemState } from "@/hooks/useVersionItem";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { useDownload } from "@/providers/DownloadProvider";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -88,7 +88,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const { orientation } = useOrientation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const [user] = useAtom(userAtom);
 
   const itemColors = useImageColorsReturn({ item });
 
@@ -184,7 +183,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   {/* Sends a Play command to another session. The server expands containers, so only an
                       unplayable leaf (a Book, a Photo) has nothing to offer. */}
                   {canPlayInRemoteSession(item) &&
-                    user?.Policy?.IsAdministrator &&
                     !settings.hideRemoteSessionButton && (
                       <PlayInRemoteSessionButton item={item} size='large' />
                     )}
@@ -211,7 +209,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     versionItem,
     isVersionPending,
     navigation,
-    user,
     itemWithSources,
     isOffline,
     settings.hideRemoteSessionButton,

@@ -75,6 +75,7 @@ import {
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
 import { usePrefetchChapterStart } from "@/features/manhwa/reader/prefetch";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -134,6 +135,7 @@ export const SeriesDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { seriesId, offline: offlineParam } = useLocalSearchParams<{
     seriesId: string;
     offline?: string;
@@ -534,7 +536,7 @@ export const SeriesDetailScreen: React.FC = () => {
         initialNumToRender={12}
         windowSize={7}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 100 + miniBars,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}

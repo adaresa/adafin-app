@@ -9,9 +9,11 @@ const chain = (own: object = {}) => {
   const gesture: Record<string, unknown> = {};
   for (const method of [
     "activeOffsetX",
+    "hitSlop",
     "activeOffsetY",
     "minDistance",
     "maxDuration",
+    "onBegin",
     "onStart",
     "onUpdate",
     "onEnd",

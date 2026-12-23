@@ -34,9 +34,15 @@ import {
 const MiniPlayerBar = Platform.isTV
   ? () => null
   : require("@/features/music/MiniPlayerBar").MiniPlayerBar;
-const MiniPlayerScrim = Platform.isTV
+const MiniBarScrim = Platform.isTV
   ? () => null
-  : require("@/features/music/MiniPlayerScrim").MiniPlayerScrim;
+  : require("@/features/shell/MiniBarScrim").MiniBarScrim;
+const RemoteBar = Platform.isTV
+  ? () => null
+  : require("@/features/remote/RemoteBar").RemoteBar;
+const RemoteWatcher = Platform.isTV
+  ? () => null
+  : require("@/features/remote/RemoteWatcher").RemoteWatcher;
 const MusicPlaybackEngine = Platform.isTV
   ? () => null
   : require("@/features/music/MusicPlaybackEngine").MusicPlaybackEngine;
@@ -320,17 +326,19 @@ export default function TabLayout() {
           <AndroidTabScene
             tabs={floatingTabs}
             search={floatingSearch}
-            underBar={<MiniPlayerScrim />}
+            underBar={<MiniBarScrim />}
           >
             {nativeTabs}
           </AndroidTabScene>
         ) : (
           <>
             {nativeTabs}
-            <MiniPlayerScrim />
+            <MiniBarScrim />
           </>
         )}
+        <RemoteWatcher />
         <MiniPlayerBar />
+        <RemoteBar />
         <MusicPlaybackEngine />
       </View>
     </TabBarTopProvider>

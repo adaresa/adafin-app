@@ -28,10 +28,10 @@ import { layout, radii, sizes } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
 import { manhwaSessionAtom } from "@/features/manhwa/session/state";
-import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
 import { MusicTile } from "@/features/music/MusicTile";
 import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { MiniBarSpace } from "@/features/shell/MiniBarSpace";
 import { useTabBarTop } from "@/features/shell/TabBarTop";
 import {
   StatusBackdrop,
@@ -346,7 +346,7 @@ function RemoveBar({
           disabled={count === 0}
         />
       </View>
-      <MiniPlayerSpace />
+      <MiniBarSpace />
     </View>
   );
 }
@@ -728,7 +728,7 @@ export function DownloadsScreen() {
             </>
           ) : null}
           {editing ? <View style={styles.editSpace} /> : null}
-          <MiniPlayerSpace />
+          <MiniBarSpace />
         </Animated.ScrollView>
         <StatusBackdrop scrollY={scrollY} />
         {editing ? (

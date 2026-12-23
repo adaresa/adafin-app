@@ -14,7 +14,7 @@ export type VideoMenuEntry =
   /** Starts or joins a SyncPlay group with this title. */
   | "watchTogether"
   | "watchlist"
-  /** Sends Play to another session (admins only). */
+  /** Sends Play to another device. */
   | "remoteSession"
   /** The file's size, picture and tracks. */
   | "fileDetails";
@@ -22,7 +22,6 @@ export type VideoMenuEntry =
 export interface VideoMenuContext {
   item: Pick<BaseItemDto, "Type" | "RemoteTrailers" | "SeriesId">;
   offline: boolean;
-  isAdmin: boolean;
   /** `settings.hideRemoteSessionButton`. */
   hideRemoteSession: boolean;
   /** Streamystats is set up and its watchlists are not hidden. */
@@ -67,7 +66,6 @@ export const videoMenuEntries = (
   if (!offline && context.watchlists) entries.push("watchlist");
   if (
     !offline &&
-    context.isAdmin &&
     context.remotePlayable &&
     !context.hideRemoteSession &&
     item.Type !== "Program"

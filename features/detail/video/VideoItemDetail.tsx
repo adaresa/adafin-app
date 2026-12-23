@@ -19,6 +19,7 @@ import { layout } from "@/design/space";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -77,6 +78,7 @@ function VideoItemBody({
   const api = useAtomValue(apiAtom);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { width: windowWidth } = useWindowDimensions();
   const isOffline = useOfflineMode();
   const { isFavorite, toggleFavorite } = useFavorite(item);
@@ -167,7 +169,7 @@ function VideoItemBody({
         scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 100 + miniBars,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}

@@ -23,6 +23,7 @@ import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
 import { useRequestSheet } from "@/features/search/useRequestSheet";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -129,6 +130,7 @@ function ShowDetail({
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { width: windowWidth } = useWindowDimensions();
   const { settings } = useSettings();
   const [, setRemembered] = useAtom(seasonIndexAtom);
@@ -288,7 +290,7 @@ function ShowDetail({
         scrollEventThrottle={16}
         refreshControl={refreshControl}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 100 + miniBars,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}

@@ -1,6 +1,9 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { toast } from "sonner-native";
+import { sentToSessionAtom } from "@/features/remote/remoteAtoms";
 import { PlayInRemoteSessionSheet } from "./PlayInRemoteSession";
 
 jest.mock("@/components/common/SheetContent", () => ({
@@ -12,15 +15,22 @@ jest.mock("@/providers/GlobalModalProvider", () => ({
   useGlobalModal: () => ({ hideModal: mockHide, showModal: jest.fn() }),
 }));
 
-jest.mock("@/providers/JellyfinProvider", () => ({
-  apiAtom: jest
-    .requireActual("jotai")
-    .atom({ deviceInfo: { id: "this-phone" } }),
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest
+    .requireActual("@/test-utils/jellyfinProvider")
+    .makeJellyfinAtomsModule(
+      { deviceInfo: { id: "this-phone" } },
+      { Id: "sam" },
+    ),
+);
+const mockNextUp = jest.fn();
+jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
+  getShowApi: () => ({ getNextUp: mockNextUp }),
 }));
 
 let mockSessions: Record<string, unknown> = {};
 jest.mock("@/hooks/useSessions", () => ({
-  useAllSessions: () => mockSessions,
+  useControllableSessions: () => mockSessions,
 }));
 
 const mockPlay = jest.fn();
@@ -45,8 +55,15 @@ beforeEach(() => {
   mockSessions = { sessions: [tv], isLoading: false, isError: false };
 });
 
-const open = () =>
-  render(<PlayInRemoteSessionSheet item={{ Id: "film", Name: "Charade" }} />);
+const open = async (item: BaseItemDto = { Id: "film", Name: "Charade" }) => {
+  const store = createStore();
+  const view = await render(
+    <Provider store={store}>
+      <PlayInRemoteSessionSheet item={item} />
+    </Provider>,
+  );
+  return { ...view, store };
+};
 
 test("says who uses a device and what it plays, and plays there", async () => {
   const success = jest.spyOn(toast, "success");
@@ -96,4 +113,34 @@ test("says so when the device doesn't take it", async () => {
   });
   expect(error).toHaveBeenCalledWith("common.something_went_wrong");
   expect(success).not.toHaveBeenCalled();
+});
+
+test("starts a show at its next episode, where it was left", async () => {
+  mockNextUp.mockResolvedValue({
+    data: {
+      Items: [{ Id: "episode-4", UserData: { PlaybackPositionTicks: 900 } }],
+    },
+  });
+  const { store } = await open({ Id: "show", Type: "Series" });
+  await fireEvent.press(screen.getByText("Living room"));
+  expect(mockNextUp).toHaveBeenCalledWith(
+    expect.objectContaining({ userId: "sam", seriesId: "show" }),
+  );
+  expect(mockPlay).toHaveBeenCalledWith({
+    sessionId: "tv",
+    itemIds: ["episode-4"],
+    playCommand: "PlayNow",
+    startPositionTicks: 900,
+  });
+  // The remote follows that device, even another person's.
+  expect(store.get(sentToSessionAtom)).toBe("tv");
+});
+
+test("plays a show that is all watched from its start", async () => {
+  mockNextUp.mockResolvedValue({ data: { Items: [] } });
+  await open({ Id: "show", Type: "Series" });
+  await fireEvent.press(screen.getByText("Living room"));
+  expect(mockPlay).toHaveBeenCalledWith(
+    expect.objectContaining({ itemIds: ["show"] }),
+  );
 });

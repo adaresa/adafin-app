@@ -8,6 +8,7 @@ import { tide } from "@/design/colors";
 import { EmptyState } from "@/design/components/EmptyState";
 import { userViewsQuery } from "@/features/home/useHomeFeed";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { isShelfLibrary } from "./useWatchData";
 import { WatchGrid } from "./WatchGrid";
@@ -21,6 +22,7 @@ const GRID_CLEARANCE = Platform.OS === "ios" ? BOTTOM_CLEARANCE : 24;
 export function WatchLibraryScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { libraryId } = useLocalSearchParams<{ libraryId: string }>();
   const api = useAtomValue(apiAtom);
   const userId = useAtomValue(userAtom)?.Id ?? undefined;
@@ -45,9 +47,9 @@ export function WatchLibraryScreen() {
         <WatchGrid
           library={library}
           bottomInset={
-            Platform.OS === "ios"
-              ? insets.bottom + GRID_CLEARANCE
-              : GRID_CLEARANCE
+            GRID_CLEARANCE +
+            miniBars +
+            (Platform.OS === "ios" ? insets.bottom : 0)
           }
         />
       ) : views.isPending ? null : (

@@ -1,14 +1,14 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Platform, StyleSheet } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from "@/constants/Music";
+import { MINI_PLAYER_HEIGHT } from "@/constants/Music";
 import { tide, withAlpha } from "@/design/colors";
 import { duration } from "@/design/motion";
 import { useReduceMotion } from "@/design/useReduceMotion";
-import { useTabBarTop } from "@/features/shell/TabBarTop";
-import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
+import { useMiniBarsSpace } from "./miniBars";
+import { useTabBarTop } from "./TabBarTop";
 
-/** The fade above the mini player. */
+/** The fade above the bars. */
 const RISE = 28;
 /** On iOS the fade lies over the system's tab bar, so it ends just inside it. */
 const IOS_OVERLAP = 14;
@@ -16,17 +16,17 @@ const IOS_OVERLAP = 14;
 const CLEAR = withAlpha(tide.bg, 0);
 
 /**
- * The page fades out behind the mini player, so no half line of text shows in
- * the gap between it and the tab bar. On Android it goes under the bar the app
+ * The page fades out behind the bars, so no half line of text shows in the gap
+ * between them and the tab bar. On Android it goes under the bar the app
  * draws and runs on to the window's edge.
  */
-export function MiniPlayerScrim() {
-  const { currentTrack } = useMusicPlayer();
+export function MiniBarScrim() {
+  const space = useMiniBarsSpace();
   const tabBarTop = useTabBarTop();
   const reduceMotion = useReduceMotion();
-  if (!currentTrack) return null;
+  if (!space) return null;
 
-  const above = RISE + MINI_PLAYER_HEIGHT + MINI_PLAYER_GAP;
+  const above = RISE + space;
   const ios = Platform.OS === "ios";
   const height = above + (ios ? IOS_OVERLAP : tabBarTop);
   return (
