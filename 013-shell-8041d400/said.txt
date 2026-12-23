@@ -1,0 +1,44 @@
+worked, 69 s at 22:46:14 UTC
+6466
+00000000000000000000000000000000:1942 0A
+00000000000000000000000000000000:1943 0A
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  host: '127.0.0.1',
+  port: 6466,
+  localAddress: undefined
+}
+
+Node.js v24.24.0
+12-23 22:46:04.273  2413  2476 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+SLEEPING
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  host: '127.0.0.1',
+  port: 6466,
+  localAddress: undefined
+}
+
+Node.js v24.24.0
+  mWakefulness=Asleep
+
