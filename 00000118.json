@@ -1,0 +1,7 @@
+{
+  "name": "shell-5a73ad45",
+  "kind": "shell",
+  "text": "cat /tmp/standin/log\nxcrun simctl spawn booted log show --last 6m --predicate 'process == \"Adafin\" AND (eventMessage CONTAINS \"6466\" OR eventMessage CONTAINS \"6467\" OR eventMessage CONTAINS[c] \"errSec\" OR eventMessage CONTAINS[c] \"identity\" OR eventMessage CONTAINS \"Opening Adafin\" OR eventMessage CONTAINS[c] \"SecItem\" OR eventMessage CONTAINS[c] \"boringssl\" OR eventMessage CONTAINS[c] \"TvLink\")' --style compact | tail -45 | cut -c1-330",
+  "device": "",
+  "run": "51466125039"
+}
