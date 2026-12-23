@@ -1,0 +1,7 @@
+{
+  "name": "shell-c8a6d681",
+  "kind": "shell",
+  "text": "unset ANDROID_SERIAL; G=\"adb -s emulator-5558\"\n$G root; sleep 4; $G shell \"logcat -b all -d | grep -iE 'remote.service|AtvRemote|u0a57|ssl' | tail -20\"\n$G shell am force-stop com.google.android.tv.remote.service; sleep 1; $G shell am start-foreground-service com.google.android.tv.remote.service/.RemoteService; sleep 5\n$G shell pidof com.google.android.tv.remote.service; $G shell \"cat /proc/net/tcp6\" | awk '{print $2,$4}' | grep -E \":194[23] 0A\"\n$G logcat -c; $G forward tcp:6466 tcp:6466; (cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -30)\n$G logcat -d | grep -iE \"remote|adafin|START u0\" | tail -12",
+  "device": "",
+  "run": "51456110899"
+}
