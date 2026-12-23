@@ -1,0 +1,11 @@
+worked, 32 s at 23:47:14 UTC
+[notice] To update, run: /private/tmp/standin/v/bin/python3.15 -m pip install --upgrade pip
+CPU_TYPE.ARM64 432 ['__swift5_entry', '__swift_as_entry']
+Traceback (most recent call last):
+  File "/tmp/standin/ent.py", line 8, in <module>
+    s=lief.MachO.Section("__entitlements",list(e)); s.alignment=0
+TypeError: lief._lief.MachO.Section: no constructor defined!
+app/Adafin.app: replacing existing signature
+com.kvaus.adafin: 51632
+51632
+
