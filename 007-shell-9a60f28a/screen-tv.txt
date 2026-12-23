@@ -1,0 +1,27 @@
+[0,0][1920,1080] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1920,1080] "" #android:id/content
+[0,0][1920,1080] "Show controls"
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_ad_overlay
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_overlay
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_content_frame
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_shutter
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_subtitles
+[0,753][1920,1080] "" #player-bottom
+[96,753][1606,791] "The Beverly Hillbillies · S2 · E9"
+[96,791][838,872] "The Clampetts Go Hollywood"
+[1654,834][1824,872] "Ends at 22:43"
+[96,894][140,938] ""
+[168,892][1656,940] "Position" (focused)
+[1684,897][1824,935] "-25:01"
+[420,960][647,1032] "Episodes"
+[452,979][486,1013] ""
+[500,977][615,1015] "Episodes"
+[671,960][997,1032] "Audio & subtitles"
+[703,979][737,1013] ""
+[751,977][965,1015] "Audio & subtitles"
+[1021,960][1298,1032] "Next episode"
+[1053,979][1087,1013] ""
+[1101,977][1266,1015] "Next episode"
+[1322,960][1500,1032] "More"
+[1354,979][1388,1013] ""
+[1402,977][1468,1015] "More"

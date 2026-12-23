@@ -1,0 +1,112 @@
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_launch_animation_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar
+[47,0][1027,136] "" #com.android.systemui:id/status_bar_contents
+[47,1][459,136] "" #com.android.systemui:id/status_bar_start_side_container
+[47,1][230,136] "" #com.android.systemui:id/status_bar_start_side_content
+[47,1][230,136] "" #com.android.systemui:id/status_bar_start_side_except_heads_up
+[47,47][172,90] "10:18 | 10:18 PM" #com.android.systemui:id/clock
+[172,1][230,136] "" #com.android.systemui:id/notification_icon_area
+[172,1][230,136] "" #com.android.systemui:id/notificationIcons
+[172,1][230,136] "Android System notification:"
+[459,1][604,136] "" #com.android.systemui:id/cutout_space_view
+[604,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_container
+[876,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_content
+[876,39][1016,97] "" #com.android.systemui:id/system_icons
+[884,39][985,97] "" #com.android.systemui:id/statusIcons
+[884,39][930,97] "" #com.android.systemui:id/wifi_combo
+[891,39][930,97] "" #com.android.systemui:id/wifi_group
+[891,48][930,87] "" #com.android.systemui:id/wifi_combo
+[891,48][930,87] "Wifi signal full." #com.android.systemui:id/wifi_signal
+[930,39][969,97] "T-Mobile, signal full." #com.android.systemui:id/mobile_combo
+[930,39][969,97] "" #com.android.systemui:id/mobile_group
+[930,48][969,87] "" #com.android.systemui:id/mobile_signal
+[985,51][1005,85] "Battery charging, 100 percent." #com.android.systemui:id/battery
+[0,0][1080,2400] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1080,2400] "" #android:id/content
+[0,0][1080,2400] "Bottom sheet backdrop"
+[368,590][399,621] ""
+[412,588][487,623] "SHOW"
+[368,641][1028,821] "The Beverly Hillbillies"
+[368,837][1028,882] "1962–1971 · Comedy · TV-G · 2 seasons"
+[53,940][1028,1071] "Resume · S2 E8"
+[350,982][397,1029] ""
+[415,977][731,1035] "Resume · S2 E8"
+[53,1106][89,1142] ""
+[105,1102][758,1147] "Plays on sdk_google_atv64_amati_x86_64"
+[53,1179][1028,1250] "43 of 72 episodes watched, 10 min left"
+[53,1179][473,1224] "43 of 72 episodes watched"
+[862,1179][1028,1224] "10 min left"
+[32,1297][286,1460] "Download,"
+[85,1417][232,1459] "Download"
+[286,1297][540,1460] "Mark as watched"
+[381,1323][444,1386] ""
+[348,1417][478,1459] "Watched"
+[540,1297][794,1460] "Add to favorites"
+[635,1323][698,1386] ""
+[608,1417][726,1459] "Favorite"
+[794,1297][1049,1460] "More options"
+[889,1323][952,1386] ""
+[883,1417][959,1459] "More"
+[53,1513][1028,1687] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his land to the O.K. Oil Company and at the urging of cousin Pearl, moves his family to a 35-room mansion in Beverly Hills, California."
+[53,1513][1028,1687] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his land to the O.K. Oil Company and at the urging of… more"
+[69,1721][106,1760] ""
+[116,1718][160,1761] "6.9"
+[53,1885][320,1954] "Season 2, choose a season"
+[53,1885][263,1954] "Season 2"
+[279,1899][320,1941] ""
+[738,1896][928,1941] "36 episodes"
+[939,1861][1055,1977] "Download,"
+[53,2024][936,2174] "Season 2, episode 1, Jed Gets the Misery, 26 min, Watched"
+[379,2055][936,2105] "1. Jed Gets the Misery"
+[379,2112][936,2157] "26 min · Watched"
+[936,2049][1051,2165] "Download,"
+[954,168][1059,273] "" #header-buttons-disc
+[0,146][147,283] "Navigate up"
+[975,188][1038,251] "Cast button, sdk_google_atv64_amati_x86_64"
+[975,188][1038,251] ""
+[53,2001][881,2153] "The Beverly Hillbillies, Playing on sdk_google_atv64_amati_x86_64" #remote-bar
+[213,2032][881,2078] "The Beverly Hillbillies"
+[213,2080][881,2122] "Playing on sdk_google_atv64_amati_x86_64"
+[881,2014][1017,2140] "Pause"
+[918,2046][981,2109] ""
+[64,2174][261,2321] "Home" (selected)
+[125,2265][199,2300] "Home"
+[260,2174][456,2321] "Watch"
+[319,2265][397,2300] "Watch"
+[457,2174][654,2321] "Read"
+[523,2265][586,2300] "Read"
+[653,2174][849,2321] "Downloads"
+[683,2265][819,2300] "Downloads"
+[881,2174][1028,2321] "Search"
+[0,1012][1080,2400] "Bottom Sheet"
+[0,1012][1080,1075] "Bottom sheet handle"
+[0,1075][1080,2400] "Bottom Sheet"
+[242,1110][1028,1303] "Playing on sdk_google_atv64_amati_x86_64, The Beverly Hillbillies, S2 · E8 · The Clampetts Are Overdrawn"
+[242,1110][1028,1155] "Playing on sdk_google_atv64_amati_x86_64"
+[242,1165][1028,1234] "The Beverly Hillbillies"
+[242,1245][1028,1303] "S2 · E8 · The Clampetts Are Overdrawn"
+[53,1348][1028,1464] "Position, 24:59 of 25:01"
+[53,1437][136,1479] "24:59"
+[955,1437][1028,1479] "-0:01"
+[339,1437][743,1563] "Next episode"
+[394,1471][630,1529] "Next episode"
+[651,1476][698,1523] ""
+[81,1602][217,1749] "Previous episode"
+[113,1639][187,1713] ""
+[249,1592][417,1760] "Skip back 10 seconds"
+[312,1653][353,1698] "10"
+[448,1584][632,1768] "Pause"
+[498,1634][582,1718] ""
+[663,1592][831,1760] "Skip forward 30 seconds"
+[726,1653][767,1698] "30"
+[863,1602][999,1749] "Next episode"
+[895,1639][969,1713] ""
+[21,1810][1059,1941] "Subtitles: English"
+[53,1847][783,1905] "Subtitles"
+[813,1846][943,1904] "English"
+[975,1849][1028,1902] ""
+[21,1984][1059,2116] "Continue on this phone"
+[53,2021][1028,2079] "Continue on this phone"
+[21,2116][1059,2295] "Stop playing on sdk_google_atv64_amati_x86_64"
+[53,2148][1028,2264] "Stop playing on sdk_google_atv64_amati_x86_64"
