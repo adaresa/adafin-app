@@ -1172,6 +1172,10 @@ def area_asked():
 area_askedlarge = area_asked
 
 
+def area_quiet():
+    return [*start(), *HOME, *pause(12), *shot("home"), *down(), *shot("home-lower")]
+
+
 def area_settings():
     steps = [*start(), *link("settings"), *shot("root"), *down(), *shot("root-lower")]
     for name in SETTINGS:

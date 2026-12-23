@@ -6,6 +6,8 @@ import json
 import sys
 
 KEPT = json.load(open(sys.argv[1]))
+if sys.argv[3] == "quiet":
+    KEPT.pop("/request")
 NOTHING = {"page": 1, "totalPages": 1, "totalResults": 0, "results": []}
 
 

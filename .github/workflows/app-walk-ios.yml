@@ -26,7 +26,10 @@ jobs:
         include:
           - part: asked
             areas: signin asked askedlarge
-            app: 99599cb509df9fd1ab42684d47b8b223f2acdaa6 # the code walked
+            app: 27478b5f45c0afbd968c1db23cb8edc38ea7f392 # the code walked
+          - part: quiet
+            areas: signin quiet
+            app: 27478b5f45c0afbd968c1db23cb8edc38ea7f392 # the code walked
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
@@ -89,7 +92,7 @@ jobs:
           for _ in $(seq 60); do [ "$(curl -fs http://127.0.0.1:8096/health)" = Healthy ] && break; sleep 2; done
           grep -iE "plugin|dll|assembl" jellyfin.log | head -40
           grep -q "Loaded plugin: Adafin" jellyfin.log || { cut -c1-250 jellyfin.log | head -150; exit 1; }
-          nohup python3 e2e/walk/seerr-replay.py e2e/walk/results/android-asked/seerr.txt 18455 > /dev/null 2>&1 &
+          nohup python3 e2e/walk/seerr-replay.py e2e/walk/results/android-asked/seerr.txt 18455 ${{ matrix.part }} > /dev/null 2>&1 &
           python3 e2e/walk/seed.py || { grep -iE "plugin|ERR" jellyfin.log | head -30; ls -R "$RUNNER_TEMP/data/plugins"; exit 1; }
       - name: Get the app, once a build of it is there
         run: |
