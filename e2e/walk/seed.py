@@ -290,6 +290,7 @@ def seed():
     call("/Library/Refresh", "POST", token=token)
 
     movies, episodes = len(MOVIES), sum(sum(seasons.values()) for _, _, seasons in SHOWS)
+    tracks = sum(len(titles) for *_, discs in ALBUMS for titles in discs)
 
     def items(kinds, fields="ParentId"):
         return call(f"/Items?userId={me}&Recursive=true&IncludeItemTypes={kinds}&Fields={fields}&Limit=5000", token=token)["Items"]
@@ -301,7 +302,7 @@ def seed():
         flows.log(f"scan {scan['State']} {scan.get('CurrentProgressPercentage')}, {len(found)} videos")
         if scan["State"] != "Idle":
             return False
-        if len(found) < movies + episodes:
+        if len(found) < movies + episodes or len(items("Audio")) < tracks:
             # One failed request for a picture or a description ends a scan early: scan again for the rest.
             call("/Library/Refresh", "POST", token=token)
             return False

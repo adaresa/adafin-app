@@ -29,11 +29,6 @@ jobs:
             user: alex # administrator
             gpu: swangle
             app: 0223aa0f4454a5a7beebccc129ef865fe30993af # the code to walk
-          - part: polish2-pages
-            areas: signin readpolish chapters
-            user: alex # administrator
-            gpu: swangle
-            app: 0223aa0f4454a5a7beebccc129ef865fe30993af # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}
