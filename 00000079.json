@@ -1,0 +1,7 @@
+{
+  "name": "shell-9d6cee9f",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; cd /tmp/tvlink\nfor k in 224 26 3; do sed \"s/J=224/J=$k/\" open.mjs > k.mjs; $G shell input keyevent SLEEP; sleep 6; $G logcat -c; echo \"== key $k\"; timeout 12 node k.mjs open adafin:// 2>&1 | tail -1; $G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"power|AtvRemote|wak|inject|input\" | grep -v \"Caused\\|\tat \\|Cast\" | cut -c1-200 | head -14; done\necho == plain; $G shell input keyevent SLEEP; sleep 5;$G shell input keyevent WAKEUP; sleep 2; $G shell dumpsys power | grep mWakefulness=",
+  "device": "",
+  "run": "51457852320"
+}
