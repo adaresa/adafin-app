@@ -11,3 +11,5 @@
 17:54:34 third: after: sdk_gphone64_x86_64: S2E8 The Clampetts Are Overdrawn at 547 s, paused False, audio 1, subtitles 2, DirectStream
 17:54:39 here: before: sdk_gphone64_x86_64: S2E8 The Clampetts Are Overdrawn at 553 s, paused False, audio 1, subtitles 2, DirectStream
 17:55:18 here: after: sdk_gphone64_x86_64: S2E8 The Clampetts Are Overdrawn at 591 s, paused False, audio 1, subtitles 2, DirectStream
+17:55:24 offer: before: sdk_gphone64_x86_64: S2E8 The Clampetts Are Overdrawn at 597 s, paused False, audio 1, subtitles 2, DirectStream
+17:56:25 offer: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 637 s, paused False, audio 1, subtitles 2, DirectStream
