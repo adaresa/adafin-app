@@ -1,0 +1,15 @@
+# One step brings the controls with its first press and closes with its second, so they cannot hide
+# in between. The close button is at the top left whichever way the phone is held.
+appId: com.kvaus.adafin
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          point: 7%,10%
+          repeat: 2
+          delay: 1200
+          waitToSettleTimeoutMs: 500
+      - extendedWaitUntil:
+          visible: "Watch|More options"
+          timeout: 8000

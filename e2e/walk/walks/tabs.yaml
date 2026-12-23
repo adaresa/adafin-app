@@ -1,0 +1,20 @@
+# The short walk for a small change: every tab opens and shows something.
+appId: com.kvaus.adafin
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Watch"
+    timeout: 30000
+- takeScreenshot: tabs-home
+- tapOn: "Watch"
+- extendedWaitUntil:
+    visible: "(?s)Movies.*"
+    timeout: 20000
+- takeScreenshot: tabs-watch
+- tapOn: "Read"
+- extendedWaitUntil:
+    visible: "(?s).*Pepper&Carrot.*"
+    timeout: 20000
+- takeScreenshot: tabs-read
+- tapOn: "Search"
+- takeScreenshot: tabs-search

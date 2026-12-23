@@ -1,0 +1,15 @@
+# A film plays, shows its controls and closes again.
+appId: com.kvaus.adafin
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Watch"
+    timeout: 30000
+- runFlow:
+    file: ../steps/play-film.yaml
+    env:
+      FILM: ${NIGHT}
+- runFlow: ../steps/show-player-controls.yaml
+- takeScreenshot: player-controls
+- runFlow: ../steps/close-player.yaml
+- takeScreenshot: player-closed

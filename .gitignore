@@ -96,6 +96,8 @@ e2e/suites/syncplay/.state/
 e2e/suites/syncplay/artifacts/
 # The flow tests' server: generated media, the copied bridge and server.json.
 e2e/flows/.state/
+# The steps a walk is asked for (e2e/walk/run.py).
+e2e/walk/asked.yaml
 e2e/**/__pycache__/
 # Where the SyncPlay suite lived before: a checkout that ran it there keeps its server
 # state, config and logs out of git until the folder is deleted.

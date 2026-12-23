@@ -1,0 +1,22 @@
+# A film, a show and the settings open from a link.
+appId: com.kvaus.adafin
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Watch"
+    timeout: 30000
+- openLink: adafin://items/page?id=${NIGHT}
+- extendedWaitUntil:
+    visible: "(?s)(Resume|Play).*"
+    timeout: 30000
+- takeScreenshot: pages-film
+- openLink: adafin://series/${HILLBILLIES}
+- extendedWaitUntil:
+    visible: "(?s).*Season.*"
+    timeout: 30000
+- takeScreenshot: pages-show
+- openLink: adafin://settings
+- extendedWaitUntil:
+    visible: "(?s).*Playback.*"
+    timeout: 20000
+- takeScreenshot: pages-settings
