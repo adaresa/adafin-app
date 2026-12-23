@@ -1,0 +1,7 @@
+{
+  "name": "shell-66b7edf8",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; adb forward --list\n$G shell input keyevent WAKEUP\n$G emu redir add tcp:7466:6466; $G emu redir list; sleep 1\ntimeout 6 openssl s_client -connect 127.0.0.1:7466 </dev/null 2>&1 | head -8\nadb -s emulator-5558 shell \"dumpsys tv_input 2>/dev/null | head -3; dumpsys package com.google.android.tv.remote.service | grep -E 'permission.*granted=(true|false)'; pm list packages | grep remote; settings list global | grep -iE 'setup|provision|remote|dev'; settings list secure | grep -iE 'setup|remote'\"\n$G shell \"dumpsys activity services com.google.android.tv.remote.service\" | head -60\nP=$($G shell pm path com.google.android.tv.remote.service | head -1 | tr -d '\\r' | sed 's/package://'); $G pull $P /tmp/tvlink/r.apk; cd /tmp/tvlink; mkdir -p dex; cd dex; unzip -qo ../r.apk 'classes*.dex'; ls -la; strings -n 6 classes*.dex | grep -iE \"6466|not paired|unpaired|loopback|whitelist|refus|reject|not trusted|sslserver|Client connect|handshake\" | head -50",
+  "device": "",
+  "run": "51456564849"
+}
