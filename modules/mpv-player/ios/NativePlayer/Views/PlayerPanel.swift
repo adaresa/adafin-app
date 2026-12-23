@@ -530,7 +530,7 @@ private struct PlayerMorePanel: View {
 			viewModel.closePanel()
 			viewModel.lockControls()
 		}
-		if viewModel.capabilities.technicalInfo {
+		if viewModel.technicalInfoEnabled && viewModel.capabilities.technicalInfo {
 			PlayerOptionRow(
 				viewModel: viewModel, icon: "info.circle",
 				label: viewModel.str("technicalInfoRow", "Technical info"), on: viewModel.showTechnicalInfo

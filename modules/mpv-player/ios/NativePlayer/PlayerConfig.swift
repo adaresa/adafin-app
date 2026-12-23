@@ -162,6 +162,8 @@ struct UIOptionsRecord: Record {
 	@Field var pinchToZoomEnabled: Bool = true
 	@Field var doubleTapToSeekEnabled: Bool = false
 	@Field var confirmExitEnabled: Bool = true
+	/// The phone's More panel offers the technical info.
+	@Field var technicalInfoEnabled: Bool = false
 	@Field var subtitleSearchEnabled: Bool = false
 	@Field var subtitleSearchLanguages: [SubtitleSearchLanguageRecord] = []
 	@Field var subtitleSearchDefaultLanguage: String = "eng"

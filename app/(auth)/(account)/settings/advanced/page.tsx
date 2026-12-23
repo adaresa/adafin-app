@@ -1,6 +1,5 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
@@ -44,12 +43,7 @@ export default function AdvancedSettingsPage() {
         />
         <ListItem
           title={t("home.settings.advanced.technical_details")}
-          subtitle={t(
-            // The iPhone's player draws its own menu, and shows the info in any case.
-            Platform.OS === "ios"
-              ? "home.settings.advanced.technical_details_hint_menu"
-              : "home.settings.advanced.technical_details_hint",
-          )}
+          subtitle={t("home.settings.advanced.technical_details_hint")}
           disabled={pluginSettings?.showTechnicalDetails?.locked}
         >
           <SettingSwitch

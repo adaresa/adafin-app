@@ -178,6 +178,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 	private(set) var pinchToZoomEnabled = true
 	private(set) var doubleTapToSeekEnabled = false
 	private(set) var confirmExitEnabled = true
+	private(set) var technicalInfoEnabled = false
 	private(set) var subtitleSearchEnabled = false
 	private(set) var subtitleSearchLanguages: [SubtitleSearchLanguageRecord] = []
 	private(set) var videoWidth: Int?
@@ -367,6 +368,7 @@ final class PlayerViewModel: NSObject, ObservableObject {
 		pinchToZoomEnabled = config.ui.pinchToZoomEnabled
 		doubleTapToSeekEnabled = config.ui.doubleTapToSeekEnabled
 		confirmExitEnabled = config.ui.confirmExitEnabled
+		technicalInfoEnabled = config.ui.technicalInfoEnabled
 		subtitleSearchEnabled = config.ui.subtitleSearchEnabled
 		subtitleSearchLanguages = config.ui.subtitleSearchLanguages
 		subtitleScale = config.subtitleStyle?.scale ?? 1.0

@@ -261,6 +261,8 @@ export type NativePlayerUIOptions = {
   doubleTapToSeekEnabled?: boolean;
   /** TV only. */
   confirmExitEnabled?: boolean;
+  /** iPhone only: the More panel offers the technical info. */
+  technicalInfoEnabled?: boolean;
   subtitleSearchEnabled?: boolean;
   /** ISO 639-2 codes with display names. */
   subtitleSearchLanguages?: { code: string; name: string }[];
