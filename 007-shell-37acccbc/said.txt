@@ -1,0 +1,21 @@
+worked, 11 s at 22:39:49 UTC
+adb: error: more than one device/emulator
+tv cert dnQualifier=sdk_google_atv_amati_x86/generic_x86_arm/AOSP TV on x86 CN=atvremote/3C:5A:B4:01:02:03
+< 07
+< 0802
+< 10c8015a00
+< 10
+< 0802
+< 10c801a201081204
+< 0803
+< 1006
+< 1801
+< 08
+< 0802
+< 10c801fa0100
+code shown
+text="Device pairing request"
+text="Enter the following code on your Adafin on iPhone to control this device."
+text="38BC87"
+text="Cancel"
+
