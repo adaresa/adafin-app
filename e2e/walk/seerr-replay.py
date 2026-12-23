@@ -4,6 +4,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import sys
+from urllib.request import Request, urlopen
 
 KEPT = json.load(open(sys.argv[1]))
 if sys.argv[3] == "quiet":
@@ -33,8 +34,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        # No Quick Connect, so the app signs in with the password.
-        self.answer(200, KEPT["/auth/me"]) if self.path.endswith("/auth/jellyfin") else self.answer(404, {})
+        # The app signs in by Quick Connect, whose code only the walk's own Jellyfin can give.
+        if self.path.endswith("/quickconnect/initiate"):
+            asked = Request("http://127.0.0.1:8096/QuickConnect/Initiate", method="POST", data=b"", headers={
+                "Authorization": 'MediaBrowser Client="Seerr", Device="Seerr", DeviceId="seerr", Version="3.5.0"'})
+            found = json.load(urlopen(asked))
+            return self.answer(200, {"code": found["Code"], "secret": found["Secret"]})
+        self.answer(200, KEPT["/auth/me"])
 
 
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[2])), Handler).serve_forever()

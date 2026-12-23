@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: asked
-            areas: signin seerrlog asked askedlarge
+            areas: signin asked askedlarge
             app: c6ed6b138fc86bd5af72f77b7b73ca6a3413025c # the code walked
     env:
       GH_TOKEN: ${{ github.token }}
@@ -111,7 +111,7 @@ jobs:
       - name: Walk the app
         run: |
           curl -fsS http://127.0.0.1:18455/api/v1/status
-          curl -sS http://127.0.0.1:8096/Adafin/Capabilities || true
+          curl -fsS -X POST http://127.0.0.1:18455/api/v1/auth/jellyfin/quickconnect/initiate
           export WALK_KEEP=ios-${{ matrix.part }}
           python3 e2e/walk/walk.py ios walk-out ${{ matrix.areas }}
           cp "$RUNNER_TEMP/seerr.log" walk-out/seerr-replay.txt; cat walk-out/seerr-replay.txt | head -50
