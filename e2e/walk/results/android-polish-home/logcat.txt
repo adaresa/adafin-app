@@ -1,0 +1,4 @@
+--------- beginning of main
+12-23 11:41:27.454 10989 11035 I ReactNativeJS: Running "main"
+12-23 11:41:28.040 10989 11035 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 11:41:28.053 10989 11035 I ReactNativeJS: Notification permissions not granted, skipping background fetch and push token registration.
