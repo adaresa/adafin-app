@@ -162,7 +162,11 @@ export const useDirectPlayerRemote = ({
   useWebSocket({
     isPlayingRef,
     offline,
-    togglePlay: byHand(togglePlay),
+    togglePlay: byHand(() => {
+      togglePlay();
+      // Whoever watches sees that it was paused, and not stuck.
+      showControls();
+    }),
     stopPlayback: () => {
       // Already leaving: a second step back would leave the page under it too.
       if (isPlaybackStoppedRef.current) return;

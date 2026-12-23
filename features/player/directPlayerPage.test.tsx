@@ -250,6 +250,7 @@ jest.mock("@/utils/jellyfin/media/getStreamUrl", () => ({
       mediaSource: {
         Id: "source-1",
         MediaStreams: mockStreams,
+        DefaultAudioStreamIndex: 1,
         TranscodingUrl: mockTranscodingUrl,
         LiveStreamId: mockStreamHold.liveStreamId,
       },
@@ -1102,6 +1103,14 @@ describe("a phone as the remote", () => {
     mockInFront = true;
     await view.rerender(<DirectPlayerPage />);
   };
+
+  // Sent from a phone, a play names no track, and the remote has to show one.
+  test("reports the audio the server chose", async () => {
+    await openPlayer();
+    expect(JSON.parse(startReports()[0].data)).toMatchObject({
+      AudioStreamIndex: 1,
+    });
+  });
 
   test("a second stop doesn't step back past the page under the player", async () => {
     await openPlayer();
