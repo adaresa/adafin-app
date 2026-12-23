@@ -1,0 +1,7 @@
+{
+  "name": "shell-ebbf6473",
+  "kind": "shell",
+  "text": "cd ../flows/.state; du -sh media/* clips tones pages manhwa ~/walk/* 2>/dev/null; ls -la clips | head -8; df -h / | tail -1; ls /usr/share/fonts/truetype | head",
+  "device": "",
+  "run": "51449777941"
+}
