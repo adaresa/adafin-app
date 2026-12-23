@@ -1,5 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  IsRestoringProvider,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -355,6 +359,30 @@ describe("Home.tv behaviours", () => {
       answerHero();
     });
     await waitFor(() => expect(card("Hero-0")).toBeTruthy());
+
+    expect(hasPreferredFocus(screen.toJSON())).toBe(true);
+  });
+
+  // A cold start puts the kept answers back first. Nothing is asked meanwhile,
+  // which passed for an empty hero: the rows got the turn, the hero took their
+  // place, and nothing had the focus until a key was pressed.
+  test("the hero takes the initial focus after a cold start", async () => {
+    withSettings({ showHeroCarousel: true });
+    let restored!: () => void;
+    const ColdStart = ({ children }: { children: React.ReactNode }) => {
+      const [restoring, setRestoring] = useState(true);
+      restored = () => setRestoring(false);
+      return (
+        <Wrapper>
+          <IsRestoringProvider value={restoring}>
+            {children}
+          </IsRestoringProvider>
+        </Wrapper>
+      );
+    };
+    await render(<Home />, { wrapper: ColdStart });
+    await act(async () => restored());
+    await waitFor(() => expect(card("Resume-0")).toBeTruthy());
 
     expect(hasPreferredFocus(screen.toJSON())).toBe(true);
   });

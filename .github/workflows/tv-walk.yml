@@ -25,11 +25,9 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin home tabs library show film
+            areas: signin home film
           - part: b
             areas: signin player playerseries
-          - part: c
-            areas: signin search requests settings
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86

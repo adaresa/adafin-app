@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
+import { useIsRestoring, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -67,7 +67,11 @@ export const useTVHomeHero = () => {
   const userId = useAtomValue(userAtom)?.Id;
   const router = useRouter();
   const playMedia = usePlayMedia();
-  const { feed, loading } = useHomeFeed();
+  const { feed, loading: feedLoading } = useHomeFeed();
+  // At a cold start the kept answers are on their way and nothing is asked yet,
+  // which would pass for an empty hero.
+  const restoring = useIsRestoring();
+  const loading = feedLoading || restoring;
 
   const context = useMemo<HomeCardContext>(
     () => ({

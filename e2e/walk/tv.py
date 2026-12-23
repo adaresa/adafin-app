@@ -85,17 +85,12 @@ def key(*names, told=False, pause=0.45):
 
 
 def hold(name, seconds):
-    """A key held down, as the remote does it, through the emulator's console: Android repeats it itself."""
-    for value in (1, 0):
-        for event in (f"EV_KEY:{LINUX[name]}:{value}", "EV_SYN:0:0"):
-            said = subprocess.run(["adb", "emu", "event", "send", event], capture_output=True, text=True)
-            if "OK" not in said.stdout:
-                say(f"hold: {said.stdout.strip()} {said.stderr.strip()}")
-        if value:
-            time.sleep(seconds)
-
-
-LINUX = {"left": 105, "right": 106}
+    """A long press, as often as it fits: the shell cannot keep a key down on this image."""
+    end = time.time() + seconds
+    while time.time() < end:
+        said = shell(f"input keyevent --longpress {KEYS[name]} 2>&1").strip()
+        if said:
+            say(f"hold: {said[:300]}")
 
 
 def type_(text):
@@ -348,6 +343,7 @@ def area_player():
     key("right", pause=0.2)
     snap("seek-hidden")
     time.sleep(4)
+    say(shell("input 2>&1 | grep -A3 longpress").strip()[:400])
     hold("right", 3)
     say(focus())
     snap("seek-held")
@@ -384,7 +380,7 @@ def area_playerseries():
     # To the last seconds, where the next episode is offered.
     key("up")
     for _ in range(8):
-        hold("right", 6)
+        hold("right", 12)
         if seen("Watch the credits", 1):
             break
     snap("next-card", 1)
