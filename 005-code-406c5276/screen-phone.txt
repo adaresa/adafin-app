@@ -1,0 +1,21 @@
+[0,0][402,874] "Adafin"
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[369,62][399,791] "0% | Vertical scroll bar, 2 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[369,62][399,791] "0% | Vertical scroll bar, 2 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home" (selected)
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[51,22][96,42] "10:03 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
