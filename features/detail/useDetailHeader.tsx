@@ -5,6 +5,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   StyleSheet,
   View,
 } from "react-native";
@@ -29,6 +30,15 @@ const SHADE = [
 ] as const;
 const SHADE_LOCATIONS = [0, 0.8, 1] as const;
 
+/** Android's bar is this tall, with its icons centred this far from either edge. */
+const TOOLBAR_HEIGHT = 56;
+const ICON_CENTER = 28;
+const DISC = 40;
+/** The back arrow sits this much below the bar's middle, where the other buttons are put. */
+const ARROW_DROP = 4;
+/** An icon and the gap after it, in `HeaderButtonGroup`. */
+const ICON_STEP = 40;
+
 interface HeaderScroll {
   y: SharedValue<number>;
   /** What `onTitleLayout` was given to, from the top of the page; nothing fades before it is known. */
@@ -42,7 +52,12 @@ interface HeaderScroll {
  * On the way a soft shade comes in, since the picture's own scrim has scrolled
  * off the clock; it ends clear, so no edge shows across the picture.
  */
-function HeaderBackground({ y, titleTop, barHeight }: HeaderScroll) {
+function HeaderBackground({
+  y,
+  titleTop,
+  barHeight,
+  buttons,
+}: HeaderScroll & { buttons: number }) {
   const shade = useAnimatedStyle(() => ({
     opacity: interpolate(
       y.value,
@@ -84,6 +99,22 @@ function HeaderBackground({ y, titleTop, barHeight }: HeaderScroll) {
         testID='header-solid'
         style={[StyleSheet.absoluteFill, styles.background, solid]}
       />
+      {/* iOS puts its own glass behind the buttons; on Android a bright picture swallowed them. */}
+      {Platform.OS === "android" ? (
+        <>
+          <View style={[styles.disc, styles.back]} />
+          {buttons > 0 ? (
+            <View
+              testID='header-buttons-disc'
+              style={[
+                styles.disc,
+                styles.right,
+                buttons > 1 && { width: DISC + buttons * ICON_STEP - 24 },
+              ]}
+            />
+          ) : null}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -133,6 +164,8 @@ export function useDetailHeader(
   title: string | null | undefined,
   /** Null for no buttons: iOS draws a pill around an empty group. */
   headerRight?: (() => ReactNode) | null,
+  /** How many buttons that draws. */
+  buttons = 0,
 ) {
   const navigation = useNavigation();
   const y = useSharedValue(0);
@@ -163,12 +196,27 @@ export function useDetailHeader(
       headerTransparent: true,
       headerShadowVisible: false,
       headerStyle: { backgroundColor: "transparent" },
-      headerBackground: () => <HeaderBackground {...scroll} />,
+      headerBackground: () => (
+        <HeaderBackground {...scroll} buttons={buttons} />
+      ),
       // iOS sizes the title once, as it is added: added empty, it stays empty.
       headerTitle: title ? () => <HeaderTitle title={title} {...scroll} /> : "",
-      headerRight: headerRight ?? undefined,
+      // On one line with the back arrow.
+      headerRight:
+        headerRight && Platform.OS === "android"
+          ? () => <View style={styles.buttons}>{headerRight()}</View>
+          : (headerRight ?? undefined),
     });
-  }, [navigation, title, headerRight, y, titleTop, titleBottom, barHeight]);
+  }, [
+    navigation,
+    title,
+    headerRight,
+    buttons,
+    y,
+    titleTop,
+    titleBottom,
+    barHeight,
+  ]);
 
   return { onScroll, onTitleLayout };
 }
@@ -176,4 +224,15 @@ export function useDetailHeader(
 const styles = StyleSheet.create({
   background: { backgroundColor: tide.bg },
   title: { color: tide.text },
+  buttons: { paddingTop: 2 * ARROW_DROP },
+  disc: {
+    position: "absolute",
+    bottom: (TOOLBAR_HEIGHT - DISC) / 2 - ARROW_DROP,
+    width: DISC,
+    height: DISC,
+    borderRadius: DISC / 2,
+    backgroundColor: withAlpha(tide.bg, 0.45),
+  },
+  back: { left: ICON_CENTER - DISC / 2 },
+  right: { right: ICON_CENTER - DISC / 2 },
 });

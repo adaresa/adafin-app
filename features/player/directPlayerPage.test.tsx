@@ -5,6 +5,8 @@ import { act, render, screen, waitFor } from "@testing-library/react-native";
 import i18next from "i18next";
 import { type ReactNode, useSyncExternalStore } from "react";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
+import { playInOpenPlayer } from "@/features/player/openPlayer";
+import { readLocalPlayback } from "@/features/remote/localPlayback";
 import type { MpvPlayerViewProps } from "@/modules";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { stubReactNative } from "@/test-utils/reactNative";
@@ -1257,6 +1259,29 @@ describe("a phone as the remote", () => {
     expect(String(mockRouter.replace.mock.calls[0][0])).toContain(
       "itemId=item-2",
     );
+  });
+
+  test("a video sent from another device takes this one's place", async () => {
+    const req = { itemId: "other", offline: false, playbackPositionTicks: 7 };
+    expect(playInOpenPlayer(req)).toBe(false);
+    await openPlayer();
+    await act(async () => expect(playInOpenPlayer(req)).toBe(true));
+    expect(mockRouter.replace).toHaveBeenCalledWith(
+      expect.stringContaining("itemId=other"),
+    );
+    await screen.unmount();
+    expect(playInOpenPlayer(req)).toBe(false);
+  });
+
+  test("another device can go on with the video", async () => {
+    await openPlayer();
+    await announcePlaying();
+    await tick(1300);
+    expect(readLocalPlayback()).toMatchObject({
+      item: { Id: "item-1" },
+      positionTicks: 1300 * 10_000_000,
+      audioIndex: 1,
+    });
   });
 
   test("Stop leaves the player, also from under a panel", async () => {

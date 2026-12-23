@@ -26,6 +26,8 @@ import { CurrentSeries } from "@/features/detail/CurrentSeries";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
+import type { PickedTracks } from "@/features/player/playRequest";
+import { PlayOnButton } from "@/features/remote/PlayOnButton";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
@@ -38,18 +40,13 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import {
-  canPlayInRemoteSession,
-  isPlayableItem,
-} from "@/utils/jellyfin/media/isPlayableItem";
+import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { AddToFavorites } from "./AddToFavorites";
 import { AddToWatchlist } from "./AddToWatchlist";
 import { ItemHeader } from "./ItemHeader";
 import { ItemTechnicalDetails } from "./ItemTechnicalDetails";
-import { PlayInRemoteSessionButton } from "./PlayInRemoteSession";
 
-const Chromecast = !Platform.isTV ? require("./Chromecast") : null;
 const ItemContentTV = Platform.isTV
   ? require("./ItemContent.tv").ItemContentTV
   : null;
@@ -63,6 +60,7 @@ export type SelectedOptions = {
   mediaSource: MediaSourceInfo | undefined;
   audioIndex: number | undefined;
   subtitleIndex: number;
+  picked?: PickedTracks;
 };
 
 interface ItemContentProps {
@@ -170,7 +168,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         headerRight: () =>
           item && (
             <HeaderButtonGroup>
-              <Chromecast.Chromecast />
+              <PlayOnButton />
               {/* A group plays from the server; a download has nothing to start one with. */}
               {item.Type !== "Program" && !isOffline && (
                 <SyncPlayButton items={[item]} title={item.Name} />
@@ -180,13 +178,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   {!Platform.isTV && (
                     <DownloadSingleItem item={itemWithSources} size='large' />
                   )}
-                  {/* Sends a Play command to another session. The server expands containers, so only an
-                      unplayable leaf (a Book, a Photo) has nothing to offer. */}
-                  {canPlayInRemoteSession(item) &&
-                    !settings.hideRemoteSessionButton && (
-                      <PlayInRemoteSessionButton item={item} size='large' />
-                    )}
-
                   {/* Until the selected version's state is in, the toggle would mark the primary version. */}
                   <PlayedStatus
                     items={[versionItem ?? item]}
@@ -211,7 +202,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     navigation,
     itemWithSources,
     isOffline,
-    settings.hideRemoteSessionButton,
     settings.streamyStatsServerUrl,
     settings.hideWatchlistsTab,
   ]);

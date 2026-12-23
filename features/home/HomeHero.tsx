@@ -11,7 +11,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   type FlatList,
-  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -35,20 +34,18 @@ import {
 import { GlassScene } from "@/design/components/GlassScene";
 import { HeaderDisc } from "@/design/components/TabHeader";
 import { useTideHaptic } from "@/design/haptics";
-import { useCastOffered } from "@/features/casting/useCastOffered";
 import { chapterStatus } from "@/features/manhwa/api/chapters";
 import { manhwaQueryKeys } from "@/features/manhwa/api/queryKeys";
 import { unreadChapters } from "@/features/manhwa/downloads/selection";
 import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActions";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
+import { PlayOnButton, usePlayOnOffered } from "@/features/remote/PlayOnButton";
 import { FadingHeader, TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
 import type { HomeEntry } from "./feed";
 import { heroRest, useHeroAutoAdvance } from "./useHeroAutoAdvance";
-
-const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
 
 /** How often a list that may have stopped between two pages is looked at. */
 const SETTLE_CHECK_MS = 250;
@@ -57,12 +54,12 @@ const STILL_MS = 250;
 
 // Cast and SyncPlay (while it is on) left of the account disc.
 function HomeActions() {
-  const castOffered = useCastOffered();
+  const playOnOffered = usePlayOnOffered();
   return (
     <>
-      {Chromecast && castOffered ? (
+      {playOnOffered ? (
         <HeaderDisc>
-          <Chromecast.Chromecast />
+          <PlayOnButton />
         </HeaderDisc>
       ) : null}
       <SyncPlayButton disc />

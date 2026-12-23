@@ -4,9 +4,7 @@ const base: VideoMenuContext = {
   item: { Type: "Movie" },
   offline: false,
   // Most of these are about the other entries.
-  hideRemoteSession: true,
   watchlists: false,
-  remotePlayable: true,
 };
 
 describe("videoMenuEntries", () => {
@@ -59,14 +57,6 @@ describe("videoMenuEntries", () => {
     expect(videoMenuEntries({ ...base, seerrRequest: true })).toEqual([]);
   });
 
-  test("offers another device, online, to everyone who keeps the button", () => {
-    const kept = { ...base, hideRemoteSession: false };
-    expect(videoMenuEntries(kept)).toEqual(["remoteSession"]);
-    expect(videoMenuEntries({ ...kept, offline: true })).toEqual([]);
-    expect(videoMenuEntries({ ...kept, remotePlayable: false })).toEqual([]);
-    expect(videoMenuEntries(base)).toEqual([]);
-  });
-
   test("offers watching together online", () => {
     expect(videoMenuEntries({ ...base, watchTogether: true })).toEqual([
       "watchTogether",
@@ -77,12 +67,12 @@ describe("videoMenuEntries", () => {
   });
 
   test("offers the file's details last, online and once they are known", () => {
-    const known = { ...base, hideRemoteSession: false, fileDetails: true };
-    expect(videoMenuEntries(known)).toEqual(["remoteSession", "fileDetails"]);
+    const known = { ...base, fileDetails: true };
+    expect(videoMenuEntries(known)).toEqual(["fileDetails"]);
     expect(videoMenuEntries({ ...known, offline: true })).toEqual([]);
   });
 
-  test("keeps one order: show, season, request, watchlist, session", () => {
+  test("keeps one order: show, season, request, watchlist", () => {
     expect(
       videoMenuEntries({
         ...base,
@@ -92,9 +82,8 @@ describe("videoMenuEntries", () => {
         },
         seasonEpisodes: [{ UserData: {} }],
         watchlists: true,
-        hideRemoteSession: false,
       }),
-    ).toEqual(["series", "seasonPlayed", "watchlist", "remoteSession"]);
+    ).toEqual(["series", "seasonPlayed", "watchlist"]);
     expect(
       videoMenuEntries({
         ...base,
@@ -102,8 +91,7 @@ describe("videoMenuEntries", () => {
         seasonEpisodes: [{ UserData: {} }],
         seerrRequest: true,
         watchlists: true,
-        hideRemoteSession: false,
       }),
-    ).toEqual(["seasonPlayed", "requestMore", "watchlist", "remoteSession"]);
+    ).toEqual(["seasonPlayed", "requestMore", "watchlist"]);
   });
 });

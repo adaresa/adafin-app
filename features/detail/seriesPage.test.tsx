@@ -58,6 +58,9 @@ jest.mock("@/components/PlayButton", () => ({
       .requireActual("react")
       .useCallback(() => mockPlay(item, options), [item, options]),
 }));
+jest.mock("@/features/remote/usePlaysOn", () => ({
+  usePlaysOn: () => undefined,
+}));
 jest.mock("@/features/detail/video/useVideoHeaderActions", () => ({
   useVideoHeaderActions: () => ({
     onScroll: () => {},

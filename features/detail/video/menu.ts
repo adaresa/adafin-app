@@ -11,20 +11,14 @@ export type VideoMenuEntry =
   /** Starts or joins a SyncPlay group with this title. */
   | "watchTogether"
   | "watchlist"
-  /** Sends Play to another device. */
-  | "remoteSession"
   /** The file's size, picture and tracks. */
   | "fileDetails";
 
 export interface VideoMenuContext {
   item: Pick<BaseItemDto, "Type" | "SeriesId">;
   offline: boolean;
-  /** `settings.hideRemoteSessionButton`. */
-  hideRemoteSession: boolean;
   /** Streamystats is set up and its watchlists are not hidden. */
   watchlists: boolean;
-  /** The item can be sent to another session (`canPlayInRemoteSession`). */
-  remotePlayable: boolean;
   /** Series page: the episodes of the season on screen, if any. */
   seasonEpisodes?: readonly { UserData?: { Played?: boolean | null } | null }[];
   /** Series page: Seerr can be asked for this show (`useSeriesRequest`). */
@@ -51,14 +45,6 @@ export const videoMenuEntries = (
   }
   if (!offline && context.watchTogether) entries.push("watchTogether");
   if (!offline && context.watchlists) entries.push("watchlist");
-  if (
-    !offline &&
-    context.remotePlayable &&
-    !context.hideRemoteSession &&
-    item.Type !== "Program"
-  ) {
-    entries.push("remoteSession");
-  }
   if (!offline && context.fileDetails) entries.push("fileDetails");
   return entries;
 };

@@ -12,6 +12,7 @@ import {
   updatePlaybackSpeedSettings,
 } from "@/features/player/controls/utils/playback-speed-settings";
 import { dispatchNativeSyncPlayAction } from "@/features/player/syncPlay";
+import { leaveVideo } from "@/features/remote/localPlayback";
 import {
   addNativePlayerListener,
   dismissNativePlayer,
@@ -34,6 +35,7 @@ import {
   revertStillWatchingAutoplay,
 } from "@/utils/stillWatching";
 import { msToTicks } from "@/utils/time";
+import { sessionAsLeft } from "./leftVideo";
 import { playAdjacentItem, teardownSession } from "./lifecycle";
 import { buildProgressInfo, reportProgress } from "./reports";
 import {
@@ -497,6 +499,8 @@ export const subscribeNativePlayerEvents = (core: NativePlayerCore) => {
       core.syncBufferingReporter.reset();
       const session = sessionRef.current;
       if (!session) return;
+      if (payload.reason === "closeButton" || payload.reason === "programmatic")
+        leaveVideo(sessionAsLeft(core, session, payload.positionSec * 1000));
       core.nativePipRef.current = false;
       core.lastDismissalRef.current = { session, reason: payload.reason };
       // Closing the player is not leaving the group: only Leave is.

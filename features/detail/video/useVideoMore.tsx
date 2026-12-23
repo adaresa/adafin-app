@@ -8,7 +8,6 @@ import {
   type OptionGroup,
   PlatformDropdown,
 } from "@/components/PlatformDropdown";
-import { PlayInRemoteSessionSheet } from "@/components/PlayInRemoteSession";
 import {
   WatchlistSheet,
   type WatchlistSheetRef,
@@ -22,7 +21,6 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useSettings } from "@/utils/atoms/settings";
-import { canPlayInRemoteSession } from "@/utils/jellyfin/media/isPlayableItem";
 import type { DetailAction } from "../DetailActions";
 import { FileDetailsSheet } from "./FileDetailsSheet";
 import { type VideoMenuEntry, videoMenuEntries } from "./menu";
@@ -70,9 +68,7 @@ export function useVideoMore({
   const entries = videoMenuEntries({
     item,
     offline: isOffline,
-    hideRemoteSession: Boolean(settings.hideRemoteSessionButton),
     watchlists,
-    remotePlayable: canPlayInRemoteSession(item),
     seasonEpisodes: season?.episodes,
     seerrRequest: Boolean(onRequestMore),
     watchTogether: syncPlayAvailable && groupIds.length > 0,
@@ -110,11 +106,6 @@ export function useVideoMore({
           return;
         case "watchlist":
           afterMenu(() => watchlistRef.current?.open(item));
-          return;
-        case "remoteSession":
-          afterModalClosed(() =>
-            showModal(<PlayInRemoteSessionSheet item={item} />),
-          );
           return;
         case "fileDetails":
           if (source) {
@@ -157,8 +148,6 @@ export function useVideoMore({
           return t("adafin.detail.menu.watch_together");
         case "watchlist":
           return t("adafin.detail.menu.watchlist");
-        case "remoteSession":
-          return t("adafin.detail.menu.remote_session");
         case "fileDetails":
           return t("adafin.detail.menu.file_details");
       }
