@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: a
-            areas: signin menus
+            areas: signin player
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86

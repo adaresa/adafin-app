@@ -51,7 +51,10 @@ export const useRaisedSubtitles = ({
     const move = () => {
       lastPosition.current = position;
       setSizeLimit(sizeLimit);
-      void playerRef.current?.setSubtitlePosition?.(position);
+      console.log(`[walk] subtitles to ${position}`);
+      void playerRef.current
+        ?.setSubtitlePosition?.(position)
+        ?.then(() => console.log(`[walk] subtitles at ${position}`));
     };
     // Up at once, down only when the controls have faded.
     if (hidden || position <= lastPosition.current) {
