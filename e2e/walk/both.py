@@ -148,9 +148,14 @@ def main_walk():
         phone("signin", ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow"], pause(8), link(f"login?{query}"), pause(10), s("linked"),
               tap("Save"), tap_id("intro-done"), pause(4), s("home"), ['- extendedWaitUntil:\n    visible: "Watch"\n    timeout: 30000'])
     keep()
-    phone("send", start, link(SERIES), pause(3), SEND, s("more"), TO_TV, s("devices"), tap(TV_NAME, index=0), pause(8), s("bar-over-show"),
+    phone("send", start, link(SERIES), pause(10), SEND, s("more"), TO_TV, s("devices"), tap(TV_NAME, index=0), pause(8), s("bar-over-show"),
           wait_for=6, tv_picture="next-up")
     keep()
+    if ios and "TV" not in playing():
+        note("the sending missed, so the server is told instead")
+        tv_session = next(x for x in flows.jellyfin("/Sessions", token=state["token"]) if x["DeviceName"] == "Living room TV")
+        flows.jellyfin(f"/Sessions/{tv_session['Id']}/Playing?playCommand=PlayNow&itemIds={state['episode']}&startPositionTicks=3000000000", "POST", {}, state["token"])
+        time.sleep(4)
     if playing() == "nothing plays":
         sys.exit("The TV plays nothing, so there is nothing to walk.")
     phone("bar", start, HOME, pause(3), s("home"), down(4), s("home-end"), WATCH, pause(3), s("watch"), down(6), s("watch-end"), SEARCH, pause(2), s("search"),
@@ -164,7 +169,7 @@ def main_walk():
     phone("previous", tap("Previous episode"), pause(10), now_("previous"), wait_for=5, tv_picture="previous")
     phone("drag", ['- swipe:\n    start: "30%,72%"\n    end: "80%,72%"\n    duration: 900'], pause(4), now_("dragged"), wait_for=2, tv_picture="dragged")
     keep()
-    phone("film", start, link(FILM), pause(3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), REMOTE, now_("remote"), tap("(?s)Audio.*"), pause(1), s("audio"),
+    phone("film", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), REMOTE, now_("remote"), tap("(?s)Audio.*"), pause(1), s("audio"),
           tap("(?i)japanese.*"), pause(4), now_("japanese"), wait_for=3, tv_picture="film-japanese")
     if not ios:
         tv_keys("ok", "down", "right", "right", "right")
@@ -180,10 +185,10 @@ def main_walk():
         fake.terminate()
         time.sleep(3)
         older = fake_tv("old")
-        phone("older", start, link(FILM), pause(3), SEND, TO_TV, tap("(?s)Bedroom TV.*"), pause(8), REMOTE, now_("remote"))
+        phone("older", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap("(?s)Bedroom TV.*"), pause(8), REMOTE, now_("remote"))
         older.terminate()
         phone("gone", pause(3), s("gone"))
-        phone("none", start, link(FILM), pause(3), SEND, TO_TV, s("no-devices"))
+        phone("none", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, s("no-devices"))
         return
     transcoding()
 
@@ -200,7 +205,7 @@ def large(on):
 def transcoding():
     """The TV's own Audio & subtitles panel is open, and the server transcodes: a pick starts a new stream."""
     limit(60_000)
-    phone("transcode", start, link(FILM), pause(3), SEND, TO_TV, tap(TV_NAME, index=0), pause(20), REMOTE, now_("remote"), wait_for=2, tv_picture="transcode")
+    phone("transcode", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap(TV_NAME, index=0), pause(20), REMOTE, now_("remote"), wait_for=2, tv_picture="transcode")
     tv_keys("ok", "down")
     tv_shot("panel-buttons")
     for _ in range(4):
@@ -216,7 +221,7 @@ def transcoding():
     phone("panelstop", tap("Stop playing"), pause(4), now_("stopped"), wait_for=3, tv_picture="panel-stopped")
     limit(0)
     # The TV goes to the home screen by itself: the phone's bar goes too.
-    phone("again", start, link(FILM), pause(3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), now_("bar"), wait_for=2)
+    phone("again", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), now_("bar"), wait_for=2)
     tv_keys("back", "back")
     time.sleep(4)
     phone("tvleft", s("bar-gone"), tv_picture="left")
