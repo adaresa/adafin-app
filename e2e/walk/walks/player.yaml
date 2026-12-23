@@ -9,7 +9,7 @@ appId: com.kvaus.adafin
     file: ../steps/play-film.yaml
     env:
       FILM: ${NIGHT}
-- runFlow: ../steps/show-player-controls.yaml
+- runFlow: ../steps/pause-player.yaml
 - takeScreenshot: player-controls
 - runFlow: ../steps/close-player.yaml
 - takeScreenshot: player-closed

@@ -219,7 +219,8 @@ class Walk:
             return "\n".join(android_elements(self.adb(name, "exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")))
         _, tree = self.maestro.tool("inspect_screen", timeout=90, device_id=self.devices[name])
         try:
-            return "\n".join(elements(json.loads(tree)["elements"]))
+            # An iPhone lists most things twice, and its scroll bars.
+            return "\n".join(line for line in dict.fromkeys(elements(json.loads(tree)["elements"])) if " scroll bar, " not in line)
         except (ValueError, KeyError, TypeError):
             return tree
 

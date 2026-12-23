@@ -1,0 +1,33 @@
+# Pauses the phone's player with its controls on screen. While a video plays they hide after four
+# seconds, and one Maestro step can take longer; while it is paused they stay, so every button can
+# then be pressed by its label.
+appId: com.kvaus.adafin
+---
+- retry:
+    maxRetries: 3
+    commands:
+      # The iPhone in one step: the first press brings the controls, the second lands on the pause
+      # button in the middle.
+      - runFlow:
+          when:
+            platform: iOS
+            notVisible: "Play"
+          commands:
+            - tapOn:
+                point: 50%,50%
+                repeat: 2
+                delay: 900
+                waitToSettleTimeoutMs: 100
+      # An emulator that draws video is too slow for that, and has a key for it.
+      - runFlow:
+          when:
+            platform: Android
+            notVisible: "Play"
+          commands:
+            - pressKey: Remote Media Play Pause
+            - tapOn:
+                point: 50%,25%
+                waitToSettleTimeoutMs: 100
+      - extendedWaitUntil:
+          visible: "Play"
+          timeout: 4000
