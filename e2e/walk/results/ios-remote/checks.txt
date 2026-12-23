@@ -28,3 +28,9 @@
 13:07:04 large: after: Living room TV: Night of the Living Dead at 2838 s, paused False, audio 2, subtitles -1, DirectPlay
 13:07:05 stop: before: Living room TV: Night of the Living Dead at 2839 s, paused False, audio 2, subtitles -1, DirectPlay
 13:09:41 stop: after: nothing plays
+13:09:58 older: before: nothing plays
+13:12:39 older: after: Bedroom TV: Night of the Living Dead at 3007 s, paused False, audio 1, subtitles -1, DirectPlay
+13:12:39 gone: before: nothing plays
+13:13:57 gone: after: nothing plays
+13:13:57 none: before: nothing plays
+13:16:12 none: after: nothing plays
