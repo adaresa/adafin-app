@@ -40,6 +40,8 @@ export const SEARCH_MORE_LIMIT = 12;
 export const SEARCH_SECTION_SHOWN = 6;
 /** "Not in your library" rows from Seerr. */
 export const SEARCH_ADD_LIMIT = 8;
+/** The TV's row of the same titles runs along the page. */
+export const TV_SEARCH_ADD_LIMIT = 20;
 export const SEARCH_STALE_MS = 60_000;
 export const SEARCH_RECENT_LIMIT = 8;
 export const SEARCH_RECENT_STORAGE_KEY = "adafin.search.recent.v1";

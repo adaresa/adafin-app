@@ -74,6 +74,7 @@
   "save_account": {
     "title": "Save account",
     "save_for_later": "Save this account",
+    "save_for_later_hint": "You won't have to type everything next time.",
     "not_saved": "Account was not saved",
     "how_to_switch": "How should {{username}} log in next time?",
     "no_protection": "No protection",
@@ -148,7 +149,9 @@
         "title": "Advanced",
         "player": "Player & gestures",
         "streaming": "Streaming & buffering",
-        "app": "App"
+        "app": "App",
+        "home": "Home screen",
+        "account": "Account & server"
       },
       "playback_controls": {
         "title": "Playback",
@@ -168,7 +171,7 @@
         "hide_remote_session_button": "Hide remote session button",
         "hide_remote_session_button_hint": "Hide \"Play on another device\" from the menu of a movie, show or episode.",
         "show_home_backdrop": "Dynamic home backdrop",
-        "show_hero_carousel": "Hero carousel",
+        "show_hero_carousel": "Big picture at the top",
         "show_series_poster_on_episode": "Show series poster on episodes",
         "theme_music": "Theme music",
         "display_size": "Display size",
@@ -241,11 +244,11 @@
         "native": "Native (recommended)",
         "classic": "Classic",
         "native_note": "Only the controls differ. Try the other one if videos don't play well.",
-        "exoplayer_note": "ExoPlayer does not support advanced ASS/SSA subtitle styling or horizontal subtitle alignment. Switch to MPV if you need those.",
-        "mpv_note": "MPV on TV does not currently pass HDR metadata to the display, so HDR10/HDR10+ content is tone-mapped to SDR. Switch to ExoPlayer for HDR output.",
+        "exoplayer_note": "ExoPlayer can play HDR. Choose MPV if styled subtitles, such as those in anime, look wrong.",
+        "mpv_note": "MPV shows HDR videos in standard colours. Choose ExoPlayer if your TV has HDR.",
         "native_tv": "Native player (experimental)",
         "native_tv_note": "Use the new fully-native Apple TV player. Turn it off to fall back to the previous player if you run into playback issues.",
-        "native_android_tv_note": "Use the new fully-native Android TV player with the same MPV or ExoPlayer engine you selected above. Turn it off to fall back to the previous player if you run into playback issues.",
+        "native_android_tv_note": "Adafin's new player. Turn it off if videos don't play well.",
         "match_refresh_rate": "Match display refresh rate",
         "match_refresh_rate_note": "Switch the TV to a refresh rate matching the video's frame rate, for example 50 Hz for 25 fps, so motion plays smoothly instead of juddering. The screen flashes briefly when the rate changes. Android TV only."
       },
@@ -286,7 +289,7 @@
       "audio": {
         "audio_title": "Audio",
         "play_default_audio_track": "Play default audio track",
-        "set_audio_track": "Set audio track from previous item",
+        "set_audio_track": "Keep my audio choice for the next episode",
         "audio_language": "Audio language",
         "none": "Same as the video",
         "original_language": "Original language",
@@ -307,7 +310,7 @@
         "subtitle_appearance_title": "Subtitle appearance",
         "subtitle_language": "Subtitle language",
         "subtitle_mode": "Show subtitles",
-        "set_subtitle_track": "Set subtitle track from previous item",
+        "set_subtitle_track": "Keep my subtitle choice for the next episode",
         "subtitles_on_mute": "Subtitles when muted",
         "subtitles_on_mute_hint": "Shows subtitles while the sound is off",
         "subtitles_on_mute_allow_restart": "Allow restarting playback",
@@ -321,7 +324,7 @@
           "extra_large": "Extra large",
           "custom": "Custom ({{size}}×)"
         },
-        "subtitle_margin_y": "Vertical margin",
+        "subtitle_margin_y": "Height on screen",
         "subtitle_align_x": "Horizontal alignment",
         "subtitle_align_y": "Vertical alignment",
         "subtitle_background": "Subtitle background",
@@ -410,14 +413,15 @@
         "segment_skip_settings": "Skip intros & credits",
         "segment_skip_settings_description": "By itself, after asking, or never",
         "skip_intro": "Skip intro",
-        "skip_outro": "Skip outro",
+        "skip_outro": "Skip credits",
         "skip_recap": "Skip recap",
         "skip_commercial": "Skip commercial",
         "skip_preview": "Skip preview",
         "segment_skip_none": "Never",
         "segment_skip_ask": "Ask first",
         "segment_skip_auto": "By itself",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "segment_skip_mixed": "Mixed"
       },
       "music": {
         "title": "Music",
@@ -466,12 +470,7 @@
           "auto_login_title": "Sign in automatically",
           "auto_login_description": "Sign in to Seerr on launch. On a server with Quick Connect this needs no password; otherwise your Jellyfin password is kept in the device's secure storage and removed when you log out.",
           "reset_seerr_config_button": "Disconnect Seerr",
-          "unlimited": "Unlimited",
-          "order_by": {
-            "DEFAULT": "Default",
-            "VOTE_COUNT_AND_AVERAGE": "Vote count and average",
-            "POPULARITY": "Popularity"
-          }
+          "unlimited": "Unlimited"
         },
         "marlin_search": {
           "enable_marlin_search": "Enable Marlin search",
@@ -690,7 +689,7 @@
       "delete": "Delete",
       "delete_download": "Delete download",
       "something_went_wrong": "Something went wrong",
-      "could_not_get_stream_url_from_jellyfin": "Could not get the stream URL from Jellyfin",
+      "could_not_get_stream_url_from_jellyfin": "The download couldn't start. Check your connection and try again.",
       "eta": "ETA {{eta}}",
       "stalled": "Waiting for data",
       "live_activity": {
@@ -760,8 +759,6 @@
   },
   "search": {
     "search": "Search...",
-    "library": "Library",
-    "discover": "Discover",
     "no_results": "No results",
     "no_results_found_for": "No results found for",
     "movies": "Movies",
@@ -773,9 +770,6 @@
     "albums": "Albums",
     "songs": "Songs",
     "playlists": "Playlists",
-    "request_movies": "Request movies",
-    "request_series": "Request series",
-    "recently_added": "Recently added",
     "recent_requests": "Recent requests",
     "plex_watchlist": "Plex watchlist",
     "trending": "Trending",
@@ -796,12 +790,12 @@
     "tmdb_network": "TMDB network",
     "tmdb_movie_streaming_services": "TMDB movie streaming services",
     "tmdb_tv_streaming_services": "TMDB TV streaming services",
-    "library_sort": {
-      "Relevance": "Relevance",
-      "Name": "Name",
-      "CommunityRating": "Rating",
-      "ProductionYear": "Year",
-      "DateCreated": "Date added"
+    "sort": {
+      "Relevance": "Best match",
+      "Rating": "Highest rated",
+      "Year": "Newest",
+      "Added": "Recently added",
+      "Name": "A to Z"
     }
   },
   "library": {
@@ -983,7 +977,7 @@
     "sleep_timer": "Sleep timer",
     "sleep_timer_off": "Turn off",
     "search_subtitles": "Search subtitles",
-    "subtitle_style": "Subtitle size and timing",
+    "subtitle_style": "Subtitle size and position",
     "subtitle_tracks": "Tracks",
     "subtitle_search": "Search & download",
     "subtitle_download_hint": "Downloaded subtitles will be saved to your library",
@@ -1037,8 +1031,7 @@
     "quality_auto": "Auto",
     "audio": "Audio",
     "subtitles": {
-      "label": "Subtitles",
-      "none": "None"
+      "label": "Subtitles"
     },
     "show_more": "Show more",
     "show_less": "Show less",
@@ -1532,8 +1525,8 @@
   "syncplay": {
     "pause": "Pause",
     "play": "Play",
-    "online_video_only": "SyncPlay supports online videos only. Leave the group to watch downloaded videos or cast.",
-    "title": "SyncPlay",
+    "online_video_only": "Watch together only plays videos from your server. Leave the group to watch downloaded videos or cast.",
+    "title": "Watch together",
     "watch": "Watch",
     "new_group": "New group",
     "new_group_queues": "Starts with {{title}} · {{count}} videos",
@@ -1560,10 +1553,10 @@
     "no_groups": "No groups yet. Create one and invite friends to join.",
     "no_other_groups": "No other groups right now.",
     "no_participants": "Waiting for participants",
-    "unavailable": "SyncPlay is unavailable for this account. Ask your server administrator to enable it.",
-    "disconnected": "Connect to your server to use SyncPlay. Groups will be available when the connection returns.",
+    "unavailable": "Watch together isn't available for this account. Ask whoever runs your server to turn it on.",
+    "disconnected": "Connect to your server to watch together. Your groups come back with the connection.",
     "reconnecting": "Reconnecting…",
-    "error": "SyncPlay could not complete the request",
+    "error": "That didn't work. Please try again.",
     "states": {
       "Idle": "Ready to watch",
       "Waiting": "Waiting for everyone",
@@ -1573,11 +1566,11 @@
     "errors": {
       "disconnected": "The server connection was lost. Reconnect to continue watching together.",
       "request_failed": "The request failed. Please try again.",
-      "create_denied": "This account does not have permission to create SyncPlay groups.",
+      "create_denied": "This account does not have permission to create groups.",
       "join_denied": "This account does not have permission to join this group.",
       "group_missing": "This group is no longer available. Refresh the group list.",
       "library_denied": "This account does not have access to the video selected by the group.",
-      "disabled": "SyncPlay is disabled for this account.",
+      "disabled": "Watch together is turned off for this account.",
       "playback_failed": "The group video could not be played. Choose another video or try again.",
       "invalid_name": "Enter a group name.",
       "timeout": "The server did not respond in time. Please try again."
@@ -1866,7 +1859,6 @@
       "download_hint_choose": "Hold to choose quality, audio and subtitles",
       "download_hint_cancel": "Stops the download",
       "progress_value": "{{percent}} percent",
-      "up_to_date": "You're up to date",
       "offline_title": "You're offline",
       "offline_message": "Downloaded episodes and chapters are still here.",
       "open_downloads": "Open Downloads",
@@ -1930,7 +1922,9 @@
       "menu_go_to_series": "Go to series",
       "menu_mark_episode_watched": "Mark {{episode}} as watched",
       "remove_from_continue": "Remove from Continue",
-      "remove_from_continue_reading": "Remove from Continue reading"
+      "remove_from_continue_reading": "Remove from Continue reading",
+      "removed_from_continue": "Removed from Continue",
+      "removed_from_continue_reading": "Removed from Continue reading"
     },
     "read": {
       "continue_reading": "Continue reading",
@@ -2003,8 +1997,7 @@
         "remote_session": "Play on another device",
         "watch_together": "Watch together",
         "file_details": "File details",
-        "episode": "Go to episode",
-        "refresh": "Refresh"
+        "episode": "Go to episode"
       },
       "load_failed_message": "Check the connection and try again.",
       "quality_4k": "4K",
@@ -2060,6 +2053,7 @@
       "unnamed_songs_hint": "Their names aren't known yet. They show here once your server finds them.",
       "empty_title": "Nothing downloaded yet",
       "empty_message": "Episodes, films, chapters and songs you download show up here, ready without a connection.",
+      "empty_action": "Find something",
       "selected": "selected",
       "not_selected": "not selected",
       "remove_selected": "Remove ({{count}})",
@@ -2088,6 +2082,7 @@
       "placeholder": "Search your library",
       "placeholder_all": "Films, shows and manhwa",
       "placeholder_tv": "Films, shows and people",
+      "browse_note_tv": "Pick a title to request it. Anything marked Available is already in your library.",
       "scope_all": "All",
       "scope_movies": "Movies",
       "scope_shows": "Shows",

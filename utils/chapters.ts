@@ -10,7 +10,29 @@ export interface ChapterMarker {
 export interface ChapterEntry {
   chapter: ChapterInfo;
   positionMs: number;
+  /** Undefined where the file only counts: a list then says "Chapter 3" itself. */
+  name?: string;
 }
+
+const NUMBERED = /^(?:[^\d\s]+\s*)?0*(\d+)$/;
+const BARE_NUMBER = /^\d+$/;
+const TIMESTAMP = /^\d{1,2}:\d{2}(?::\d{2})?(?:[.,:]\d+)?$/;
+
+/**
+ * A chapter's name when it says something. "Chapitre 01" on the first chapter,
+ * a bare number or a timestamp is only what the file's maker left in.
+ */
+export const chapterName = (
+  name: string | null | undefined,
+  index: number,
+): string | undefined => {
+  const trimmed = name?.trim();
+  if (!trimmed || BARE_NUMBER.test(trimmed) || TIMESTAMP.test(trimmed)) {
+    return undefined;
+  }
+  const number = NUMBERED.exec(trimmed)?.[1];
+  return number && Number(number) === index + 1 ? undefined : trimmed;
+};
 
 export const sortedChapters = (
   chapters: ChapterInfo[] | null | undefined,
@@ -21,7 +43,11 @@ export const sortedChapters = (
       chapter,
       positionMs: ticksToMs(chapter.StartPositionTicks),
     }))
-    .sort((a, b) => a.positionMs - b.positionMs);
+    .sort((a, b) => a.positionMs - b.positionMs)
+    .map((entry, index) => ({
+      ...entry,
+      name: chapterName(entry.chapter.Name, index),
+    }));
 
 export const chapterStartsMs = (
   chapters: ChapterInfo[] | null | undefined,
@@ -62,21 +88,19 @@ export const currentChapterIndex = (
   return index;
 };
 
-/** Name of the chapter containing `positionMs`, or null if none / unnamed. */
-export const chapterNameAt = (
+/** The chapter containing `positionMs` and its place in the list, or null before the first. */
+export const chapterAt = (
   positionMs: number,
   chapters: ChapterInfo[] | null | undefined,
-): string | null => {
+): { index: number; name?: string } | null => {
   // Runs on every playback tick, so it sorts once instead of reusing currentChapterIndex.
   const sorted = sortedChapters(chapters);
-  let idx = -1;
+  let index = -1;
   for (let i = 0; i < sorted.length; i++) {
-    if (positionMs >= sorted[i].positionMs) idx = i;
+    if (positionMs >= sorted[i].positionMs) index = i;
     else break;
   }
-  if (idx < 0) return null;
-  const name = sorted[idx]?.chapter.Name;
-  return name && name.length > 0 ? name : null;
+  return index < 0 ? null : { index, name: sorted[index].name };
 };
 
 /** `m:ss` (or `h:mm:ss` past an hour) label for a millisecond position. */

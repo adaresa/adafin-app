@@ -45,8 +45,7 @@ export const ChaptersPanel: FC<{
         <OptionRow
           height={rowHeight}
           label={
-            item.chapter.Name ||
-            t("chapters.chapter_number", { number: index + 1 })
+            item.name ?? t("chapters.chapter_number", { number: index + 1 })
           }
           value={formatChapterTime(item.positionMs)}
           selected={index === current}

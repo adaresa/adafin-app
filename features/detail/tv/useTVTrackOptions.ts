@@ -30,7 +30,7 @@ import { getSubtitlesForItem } from "@/utils/atoms/downloadedSubtitles";
 import type { Settings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { bitrateLabel } from "@/utils/bitrate";
-import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
+import { simpleTrackLabels } from "@/utils/jellyfin/trackLabel";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 
 /** Client-side downloads that still exist on disk (the cache may be cleared). */
@@ -38,6 +38,18 @@ const subtitleFiles = (itemId: string | undefined) =>
   (itemId ? getSubtitlesForItem(itemId) : [])
     .filter(({ filePath }) => new File(filePath).exists)
     .map(({ name, filePath }) => ({ name, filePath }));
+
+/** Track names as in the player: codec and channels stay in File details. */
+const labelOf = (
+  source: MediaSourceInfo | null | undefined,
+  type: "Audio" | "Subtitle",
+) => {
+  const labels = simpleTrackLabels(
+    source?.MediaStreams?.filter((stream) => stream.Type === type) ?? [],
+  );
+  return (stream: MediaStream) =>
+    labels.get(stream.Index ?? -1) ?? `#${stream.Index}`;
+};
 
 interface Options {
   item: BaseItemDto | null | undefined;
@@ -59,10 +71,9 @@ export function useTVTrackOptions({
   const [api] = useAtom(apiAtom);
   const queryClient = useQueryClient();
 
-  const tvTrackLabel = useCallback(
-    (s: MediaStream) =>
-      s.DisplayTitle || `${streamLanguageName(s) || "Unknown"} (${s.Codec})`,
-    [],
+  const audioRowsLabel = useMemo(
+    () => labelOf(selectedOptions?.mediaSource, "Audio"),
+    [selectedOptions?.mediaSource],
   );
 
   // Bumped when a client-side subtitle download lands
@@ -79,13 +90,13 @@ export function useTVTrackOptions({
       buildAudioMenu(selectedOptions?.mediaSource?.MediaStreams, {
         selectedIndex: selectedOptions?.audioIndex,
         isTranscoding: Boolean(selectedOptions?.mediaSource?.TranscodingUrl),
-        formatLabel: tvTrackLabel,
+        formatLabel: audioRowsLabel,
         originalLabel: t("common.original_audio"),
       }),
     [
       selectedOptions?.mediaSource,
       selectedOptions?.audioIndex,
-      tvTrackLabel,
+      audioRowsLabel,
       t,
     ],
   );
@@ -94,16 +105,15 @@ export function useTVTrackOptions({
     () =>
       buildSubtitleMenu(selectedOptions?.mediaSource?.MediaStreams, {
         selectedIndex: selectedOptions?.subtitleIndex ?? SUBTITLES_OFF,
-        offLabel: t("item_card.subtitles.none"),
+        offLabel: t("player.subtitles_off"),
         isTranscoding: Boolean(selectedOptions?.mediaSource?.TranscodingUrl),
         localSubs: localSubFiles,
-        formatLabel: tvTrackLabel,
+        formatLabel: labelOf(selectedOptions?.mediaSource, "Subtitle"),
       }),
     [
       selectedOptions?.mediaSource,
       selectedOptions?.subtitleIndex,
       localSubFiles,
-      tvTrackLabel,
       t,
     ],
   );
@@ -211,7 +221,7 @@ export function useTVTrackOptions({
       offLabel: "",
       isTranscoding: Boolean(mediaSource?.TranscodingUrl),
       localSubs,
-      formatLabel: tvTrackLabel,
+      formatLabel: labelOf(mediaSource, "Subtitle"),
     });
 
   const refreshTracks = async (): Promise<Track[]> => {

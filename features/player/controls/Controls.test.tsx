@@ -325,6 +325,16 @@ test("no end time before the player knows where it is", async () => {
   time.mockRestore();
 });
 
+test("no next episode before the player knows where it is", async () => {
+  mockNext = { Id: "episode-6", Name: "Slack Water", Type: "Episode" };
+  const time = jest
+    .spyOn(videoTime, "useVideoTime")
+    .mockReturnValue({ currentTime: 0, remainingTime: 0 });
+  await open();
+  expect(screen.queryByLabelText("player.keep_watching")).toBeNull();
+  time.mockRestore();
+});
+
 test("the next episode can be turned down, and stays down", async () => {
   mockNext = { Id: "episode-6", Name: "Slack Water", Type: "Episode" };
   const time = jest

@@ -90,6 +90,20 @@ describe("TVLibraries", () => {
     expect(screen.queryByText("Playlists")).toBeNull();
   });
 
+  test("films and shows come before collections and playlists", async () => {
+    await renderLibraries([
+      { Id: "b", Name: "Collections", CollectionType: "boxsets" },
+      PLAYLISTS,
+      MOVIES,
+      { Id: "s", Name: "Shows", CollectionType: "tvshows" },
+    ]);
+    await waitFor(() => expect(screen.getByText("Shows")).toBeTruthy());
+    const names = screen
+      .getAllByText(/^(Collections|Playlists|Movies|Shows)$/)
+      .map(({ children }) => children[0]);
+    expect(names).toEqual(["Movies", "Shows", "Collections", "Playlists"]);
+  });
+
   // The channel count is its own request: when it fails, the other rows keep
   // their counts, as they did when Live TV was counted with them.
   test("keeps the other counts when the channel count fails", async () => {

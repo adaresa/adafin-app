@@ -11,6 +11,7 @@ import {
   buildSubtitleMenu,
   type TrackMenuRow,
 } from "@/features/player/trackMenu";
+import { useCanSearchSubtitles } from "@/hooks/useCanSearchSubtitles";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { useTVSubtitleModal } from "@/hooks/useTVSubtitleModal";
 import type { Settings } from "@/utils/atoms/settings";
@@ -70,6 +71,7 @@ export function useTVTrackMenus({
   // The context's rows map subtitle indexes to the player's own.
   const { subtitleTracks: videoContextSubtitleTracks } = useVideoContext();
   const { audio, subtitles } = usePlayerMenus();
+  const canSearchSubtitles = useCanSearchSubtitles();
 
   const audioRows = useMemo(
     () =>
@@ -181,12 +183,16 @@ export function useTVTrackMenus({
       options: [
         ...languages,
         ...texts,
-        {
-          icon: "search",
-          label: t("player.search_subtitles"),
-          selected: false,
-          value: () => openNext(searchSubtitles),
-        },
+        ...(canSearchSubtitles
+          ? [
+              {
+                icon: "search" as const,
+                label: t("player.search_subtitles"),
+                selected: false,
+                value: () => openNext(searchSubtitles),
+              },
+            ]
+          : []),
         {
           icon: "advanced",
           label: t("player.subtitle_style"),

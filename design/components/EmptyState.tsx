@@ -82,21 +82,38 @@ export function OfflineState({
 
 export function FeedEnd({
   label,
+  action,
   endGap,
 }: {
+  /** What ended, where that is worth saying. */
   label?: string;
+  /** The way on from here. */
+  action?: { label: string; onPress: () => void };
   /** The page's distance from its end (`useTabRootScroll`): the wave reacts to reaching it. */
   endGap?: SharedValue<number>;
 }) {
-  const { t } = useTranslation();
   return (
-    <View style={styles.end} accessible accessibilityRole='text'>
-      <View style={styles.endWave}>
+    <View style={styles.end}>
+      <View
+        style={styles.endWave}
+        accessibilityElementsHidden
+        importantForAccessibility='no-hide-descendants'
+      >
         <LiveWave width={END_WAVE_WIDTH} endGap={endGap} />
       </View>
-      <TideText variant='caption' color='text3'>
-        {label ?? t("adafin.design.up_to_date")}
-      </TideText>
+      {label ? (
+        <TideText variant='caption' color='text3'>
+          {label}
+        </TideText>
+      ) : null}
+      {action ? (
+        <Button
+          variant='secondary'
+          label={action.label}
+          onPress={action.onPress}
+          style={styles.endAction}
+        />
+      ) : null}
     </View>
   );
 }
@@ -120,4 +137,5 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   endWave: { opacity: 0.6 },
+  endAction: { alignSelf: "center" },
 });

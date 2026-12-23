@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { useState } from "react";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
@@ -47,9 +53,10 @@ jest.mock(
 jest.mock("@/providers/InactivityProvider", () => ({
   useInactivity: () => ({ resetInactivityTimer: () => {} }),
 }));
+let mockUser: object | null = null;
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
-  return { apiAtom: atom(null), userAtom: atom(null) };
+  return { apiAtom: atom(null), userAtom: atom(() => mockUser) };
 });
 /** The remote, as the player listens to it. */
 const mockRemote = new Set<(event: { eventType: string }) => void>();
@@ -156,6 +163,7 @@ const at = (remainingTime: number) =>
 
 beforeEach(() => {
   mockMenu = null;
+  mockUser = null;
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -192,13 +200,31 @@ test("audio and subtitles are one panel, with what is chosen marked", async () =
   expect(on.onSubtitleIndexChange).toHaveBeenCalledWith(2);
 });
 
+test.each([
+  [false, 0],
+  [true, 1],
+])(
+  "subtitle search is offered to an account that may: %s",
+  async (allowed, offered) => {
+    mockUser = { Policy: { EnableSubtitleManagement: allowed } };
+    await open();
+    await press("player.audio_and_subtitles");
+    expect(row("player.subtitle_style")).toBeDefined();
+    expect(
+      mockMenu?.options.filter(
+        ({ label }) => label === "player.search_subtitles",
+      ),
+    ).toHaveLength(offered);
+  },
+);
+
 test("up or down brings the controls, and left and right seek without them", async () => {
   await open({ shown: false });
   const reachable = () =>
     screen.getByLabelText("player.more").props.focusable !== false;
   expect(reachable()).toBe(false);
   await remote("right");
-  expect(on.seek).toHaveBeenLastCalledWith(10_000);
+  await waitFor(() => expect(on.seek).toHaveBeenLastCalledWith(10_000));
   expect(reachable()).toBe(false);
   await remote("down");
   expect(reachable()).toBe(true);

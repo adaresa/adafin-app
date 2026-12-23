@@ -3,6 +3,7 @@ import type {
   MediaSourceInfo,
   MediaStream,
 } from "@jellyfin/sdk/lib/generated-client";
+import { SubtitlePlaybackMode } from "@jellyfin/sdk/lib/generated-client";
 import type { Settings } from "@/utils/atoms/settings";
 
 // BitrateSelector is a React component module; only the BITRATES table matters.
@@ -99,10 +100,37 @@ describe("language preferences apply on every path", () => {
     // Making the block unconditional must be a no-op for users who never
     // configured a language, or it would silently re-pick everyone's tracks.
     const item = episode(
-      source([sub(0, "tur"), sub(1, "eng")], { subtitle: 0 }),
+      source([audio(0, "jpn"), sub(1, "eng"), sub(2, "eng")], { subtitle: 2 }),
     );
     const result = getDefaultPlaySettings(item, settingsWith({}));
-    expect(result.subtitleIndex).toBe(0);
+    expect(result.subtitleIndex).toBe(2);
+  });
+
+  test("no preference set, and a default in a language the device doesn't use", () => {
+    const streams = [audio(0, "eng"), sub(1, "est"), sub(2, "eng")];
+    const item = episode(source(streams, { audio: 0, subtitle: 1 }));
+    const on = (patch: Partial<Settings>) =>
+      getDefaultPlaySettings(item, settingsWith(patch)).subtitleIndex;
+    expect(on({})).toBe(-1);
+    expect(on({ defaultSubtitleLanguage: lang("est") })).toBe(1);
+    // A mode without a language means the device's language too.
+    expect(on({ subtitleMode: SubtitlePlaybackMode.Always })).toBe(2);
+    expect(on({ subtitleMode: SubtitlePlaybackMode.Smart })).toBe(-1);
+  });
+
+  test("Smart and Only forced without a language use the device's", () => {
+    const streams = [
+      audio(0, "jpn"),
+      sub(1, "est", { IsForced: true }),
+      sub(2, "eng"),
+      sub(3, "eng", { IsForced: true }),
+    ];
+    const item = episode(source(streams, { audio: 0, subtitle: 1 }));
+    const on = (subtitleMode: SubtitlePlaybackMode) =>
+      getDefaultPlaySettings(item, settingsWith({ subtitleMode }))
+        .subtitleIndex;
+    expect(on(SubtitlePlaybackMode.Smart)).toBe(2);
+    expect(on(SubtitlePlaybackMode.OnlyForced)).toBe(3);
   });
 });
 

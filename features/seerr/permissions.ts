@@ -61,10 +61,3 @@ export const hasPermission = (
 
   return !!(value & Permission.ADMIN) || !!(value & permissions);
 };
-
-export const canSeeRecentlyAdded = (permissions: number): boolean =>
-  hasPermission(
-    [Permission.MANAGE_REQUESTS, Permission.RECENT_VIEW],
-    permissions,
-    { type: "or" },
-  );

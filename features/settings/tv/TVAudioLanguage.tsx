@@ -1,7 +1,6 @@
 import type { CultureDto } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TVSectionHeader, TVSettingsToggle } from "@/components/tv";
 import type { MediaPreferences } from "@/hooks/useMediaPreferences";
 import { useSettings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
@@ -9,7 +8,7 @@ import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
 import { cultureChoices } from "./cultureChoices";
 import { TVSettingsSelect } from "./TVSettingsSelect";
 
-export function TVAudioSettings({ media }: { media: MediaPreferences }) {
+export function TVAudioLanguage({ media }: { media: MediaPreferences }) {
   const { t } = useTranslation();
   const { settings, pluginSettings } = useSettings();
   const {
@@ -50,35 +49,14 @@ export function TVAudioSettings({ media }: { media: MediaPreferences }) {
     ]);
 
   return (
-    <>
-      <TVSectionHeader title={t("home.settings.audio.audio_title")} />
-      <TVSettingsSelect
-        label={t("home.settings.audio.audio_language")}
-        title={t("home.settings.audio.language")}
-        options={audioLanguageOptions}
-        fallback={t("home.settings.audio.none")}
-        disabledByAdmin={pluginSettings?.defaultAudioLanguage?.locked}
-        disabled={!isReady}
-        onSelect={(value) =>
-          updateMediaSettings({ defaultAudioLanguage: value })
-        }
-      />
-      <TVSettingsToggle
-        label={t("home.settings.audio.play_default_audio_track")}
-        value={settings.playDefaultAudioTrack}
-        disabledByAdmin={pluginSettings?.playDefaultAudioTrack?.locked}
-        onToggle={(value) =>
-          updateMediaSettings({ playDefaultAudioTrack: value })
-        }
-      />
-      <TVSettingsToggle
-        label={t("home.settings.audio.set_audio_track")}
-        value={settings.rememberAudioSelections}
-        disabledByAdmin={pluginSettings?.rememberAudioSelections?.locked}
-        onToggle={(value) =>
-          updateMediaSettings({ rememberAudioSelections: value })
-        }
-      />
-    </>
+    <TVSettingsSelect
+      label={t("home.settings.audio.audio_language")}
+      title={t("home.settings.audio.language")}
+      options={audioLanguageOptions}
+      fallback={t("home.settings.audio.none")}
+      disabledByAdmin={pluginSettings?.defaultAudioLanguage?.locked}
+      disabled={!isReady}
+      onSelect={(value) => updateMediaSettings({ defaultAudioLanguage: value })}
+    />
   );
 }

@@ -43,27 +43,6 @@ const UnplayedCountBadge: React.FC<{ item: BaseItemDto }> = React.memo(
     // Cap at 1k+ to keep the badge compact (jellyfin-web caps at 99+).
     const label = unplayed >= 1000 ? "1k+" : String(unplayed);
 
-    if (Platform.isTV) {
-      return (
-        <View
-          style={[
-            tvBadgeBase,
-            { minWidth: scaleSize(28), paddingHorizontal: scaleSize(7) },
-          ]}
-        >
-          <Text
-            style={{
-              fontSize: scaleSize(15),
-              fontWeight: "700",
-              color: "black",
-            }}
-          >
-            {label}
-          </Text>
-        </View>
-      );
-    }
-
     return (
       <View style={[mobileBadgeBase, { minWidth: 20, paddingHorizontal: 5 }]}>
         <Text style={{ fontSize: 12, fontWeight: "700", color: tide.onAccent }}>
@@ -87,7 +66,8 @@ export const WatchedIndicator: React.FC<{ item: BaseItemDto }> = ({ item }) => {
         </View>
       );
     }
-    return <UnplayedCountBadge item={item} />;
+    // From the sofa a count of what is left says little; the show's page has it.
+    return null;
   }
 
   return (

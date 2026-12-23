@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useNetInfo } from "@react-native-community/netinfo";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/Button";
@@ -101,11 +102,21 @@ const UnavailableView: React.FC<{
   busy?: boolean;
 }> = ({ onRetry, busy }) => {
   const { t } = useTranslation();
+  // Without a connection it is not the server that fails to answer.
+  const disconnected = useNetInfo().isConnected === false;
   return (
     <StateView
       icon='cloud-offline-outline'
-      title={t("adafin.manhwa.unavailable_title")}
-      message={t("adafin.manhwa.unavailable_message")}
+      title={t(
+        disconnected
+          ? "adafin.home.offline_title"
+          : "adafin.manhwa.unavailable_title",
+      )}
+      message={t(
+        disconnected
+          ? "adafin.downloads.offline_none_message"
+          : "adafin.manhwa.unavailable_message",
+      )}
       actionLabel={t("adafin.manhwa.retry")}
       onAction={onRetry}
       busy={busy}

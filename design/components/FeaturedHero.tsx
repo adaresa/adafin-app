@@ -83,6 +83,7 @@ export interface FeaturedHeroProps {
     pop?: boolean;
   };
   onPress?: () => void;
+  onLongPress?: () => void;
   /**
    * The tab's header (`TabHeader`), over the artwork; it keeps clear of the
    * status bar itself. A pager leaves it out and draws one over its pages.
@@ -103,6 +104,7 @@ export function FeaturedHero({
   action,
   secondaryAction,
   onPress,
+  onLongPress,
   header,
   paged = false,
   height = FEATURED_HERO_HEIGHT,
@@ -125,6 +127,7 @@ export function FeaturedHero({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onPress && tap(onPress)}
+          onLongPress={onLongPress}
           disabled={!onPress}
           accessibilityRole={onPress ? "button" : undefined}
           accessibilityLabel={`${eyebrow}, ${title}, ${meta}`}
