@@ -1,0 +1,38 @@
+worked, 79 s at 22:52:10 UTC
+OK: killing emulator, bye bye
+OK
+    inet 127.0.0.1/8 scope host lo
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+OK
+== AWAKE
+tv cert dnQualifier=sdk_google_atv_amati_x86/generic_x86_arm/AOSP TV on x86 CN=atvremote/3C:5A:B4:01:02:03
+< 5b0a5908ff0412540a0e414f5350205456206f6e207838361207756e6b6e6f776e1801220231312a24636f6d2e676f6f676c652e616e64726f69642e74762e72656d6f74652e7365727669636532
+< 0d352e322e343439373133353837
+< 021200
+< 05c202020801
+< 2192031e080210021a0e414f5350205456206f6e20783836
+< 20022800300f38034000
+< 141a12
+< 0807120ed2050b0a0961646166696e3a2f2f
+opened
+  mWakefulness=Awake
+12-23 22:51:53.194   462   738 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=adafin:// flg=0x14000000} from uid 10057
+12-23 22:51:53.194   808  2662 W AtvRemote.ConnectedClient: brq: android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.intent.action.VIEW dat=adafin:// flg=0x14000000 }
+12-23 22:51:53.194   808  2662 W AtvRemote.ConnectedClient: Caused by: android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.intent.action.VIEW dat=adafin:// flg=0x14000000 }
+== ASLEEP
+tv cert dnQualifier=sdk_google_atv_amati_x86/generic_x86_arm/AOSP TV on x86 CN=atvremote/3C:5A:B4:01:02:03
+< 5b0a5908ff0412540a0e414f5350205456206f6e207838361207756e6b6e6f776e1801220231312a24636f6d2e676f6f676c652e616e64726f69642e74762e72656d6f74652e7365727669636532
+< 0d352e322e343439373133353837
+< 021200
+< 05c202020800
+< 2192031e080210021a0e414f5350205456206f6e20783836
+< 20022800300f38004001
+< 141a12
+< 0807120ed2050b0a0961646166696e3a2f2f
+opened
+  mWakefulness=Asleep
+12-23 22:52:03.183   462   477 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.google.android.apps.tv.launcherx/.coreservices.bootmode.DispatchActivity (has extras)} from uid 10052
+12-23 22:52:06.007   462   723 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=adafin:// flg=0x14000000} from uid 10057
+12-23 22:52:06.007   808  2775 W AtvRemote.ConnectedClient: brq: android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.intent.action.VIEW dat=adafin:// flg=0x14000000 }
+12-23 22:52:06.007   808  2775 W AtvRemote.ConnectedClient: Caused by: android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.intent.action.VIEW dat=adafin:// flg=0x14000000 }
+
