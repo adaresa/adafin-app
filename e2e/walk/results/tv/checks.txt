@@ -1,0 +1,44 @@
+17:45:44 play-episode: before: nothing plays
+17:46:04 play-episode: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 15 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:05 pause: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 16 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:13 pause: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 17 s, paused True, audio 1, subtitles 2, DirectStream
+17:46:13 seek-paused: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 17 s, paused True, audio 1, subtitles 2, DirectStream
+17:46:21 seek-paused: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 600 s, paused True, audio 1, subtitles 2, DirectStream
+17:46:21 unpause: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 600 s, paused True, audio 1, subtitles 2, DirectStream
+17:46:30 unpause: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 606 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:30 seek: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 607 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:39 seek: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 905 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:39 subtitles-french: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 906 s, paused False, audio 1, subtitles 2, DirectStream
+17:46:50 subtitles-french: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 916 s, paused False, audio 1, subtitles 3, DirectStream
+17:46:50 subtitles-off: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 917 s, paused False, audio 1, subtitles 3, DirectStream
+17:47:00 subtitles-off: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 927 s, paused False, audio 1, subtitles -1, DirectStream
+17:47:01 next: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 927 s, paused False, audio 1, subtitles -1, DirectStream
+17:47:21 next: after: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 16 s, paused False, audio 1, subtitles -1, DirectStream
+17:47:22 previous: before: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 17 s, paused False, audio 1, subtitles -1, DirectStream
+17:47:42 previous: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 944 s, paused False, audio 1, subtitles -1, DirectStream
+17:48:16 panel-subtitles: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 964 s, paused True, audio 1, subtitles -1, DirectStream
+17:48:26 panel-subtitles: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 964 s, paused True, audio 1, subtitles 3, DirectStream
+17:48:35 panel-next: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 964 s, paused True, audio 1, subtitles 3, DirectStream
+17:48:53 panel-next: after: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 13 s, paused False, audio 1, subtitles 3, DirectStream
+17:49:19 panel-seek: before: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 26 s, paused True, audio 1, subtitles 3, DirectStream
+17:49:27 panel-seek: after: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 300 s, paused True, audio 1, subtitles 3, DirectStream
+17:49:34 play-film: before: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 300 s, paused True, audio 1, subtitles 3, DirectStream
+17:49:57 play-film: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1218 s, paused False, audio 1, subtitles 3, DirectStream
+17:49:58 audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1219 s, paused False, audio 1, subtitles 3, DirectStream
+17:50:08 audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1229 s, paused False, audio 2, subtitles 3, DirectStream
+17:50:08 stop: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1230 s, paused False, audio 2, subtitles 3, DirectStream
+17:50:18 stop: after: nothing plays
+17:50:19 transcode: before: nothing plays
+17:51:02 transcode: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1237 s, paused False, audio 2, subtitles 3, Transcode
+17:51:04 transcode-audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1238 s, paused False, audio 2, subtitles 3, Transcode
+17:51:26 transcode-audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1254 s, paused False, audio 1, subtitles 3, Transcode
+17:51:28 transcode-subtitles: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1255 s, paused False, audio 1, subtitles 3, Transcode
+17:51:52 transcode-subtitles: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1278 s, paused False, audio 1, subtitles 4, Transcode
+17:52:19 transcode-panel-audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1293 s, paused True, audio 1, subtitles 4, Transcode
+17:52:51 transcode-panel-audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1318 s, paused False, audio 2, subtitles 4, Transcode
+17:53:16 transcode-panel-off: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1329 s, paused True, audio 2, subtitles 4, Transcode
+17:53:38 transcode-panel-off: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1329 s, paused True, audio 2, subtitles -1, Transcode
+17:53:38 transcode-seek: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1329 s, paused True, audio 2, subtitles -1, Transcode
+17:54:00 transcode-seek: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 3000 s, paused True, audio 2, subtitles -1, Transcode
+17:54:00 transcode-stop: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 3000 s, paused True, audio 2, subtitles -1, Transcode
+17:54:09 transcode-stop: after: nothing plays

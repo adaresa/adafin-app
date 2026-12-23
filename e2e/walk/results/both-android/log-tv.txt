@@ -1,0 +1,10 @@
+--------- beginning of main
+12-23 17:46:57.440  3786  3826 I ReactNativeJS: Running "main"
+12-23 17:47:10.584  3786  3826 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 17:47:10.626  3786  3826 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 17:47:14.396  3786  3826 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 17:47:14.883  3786  3826 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 17:50:45.980  3786  3826 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=24444400000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 17:53:10.955  3786  3826 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 17:53:11.374  3786  3826 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 17:55:53.748  3786  3826 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/709d25ad54d53f79a1953d1d0a04ccc0/stream?static=true&container=mkv&mediaSourceId=709d25ad54d53f79a1953d1d0a04ccc0&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=6138600000&maxStreamingBitrate=140000000&userId=[redacted]'
