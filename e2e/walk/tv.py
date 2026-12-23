@@ -125,6 +125,17 @@ def open_page(path, wait=6):
     link(path, wait)
 
 
+def go(direction, pattern, most=10):
+    """Along until something with these words holds the focus."""
+    for _ in range(most):
+        held = focus()
+        if re.search(pattern, held):
+            return True
+        key(direction, pause=0.3)
+    say(f"never reached {pattern}: {focus()}")
+    return False
+
+
 def tab(name):
     """Up to the bar, then along it to a tab."""
     for _ in range(12):
@@ -150,27 +161,46 @@ def area_signin():
     say(focus())
     key("ok", told=True)
     snap("add-server", 1)
-    for step in range(5):
-        key("down", told=True)
-    snap("add-server-end")
+    key("ok", told=True)
+    snap("add-server-keyboard", 1.5)
+    key("back", told=True)
+    key("down", told=True)
+    key("right", told=True)
+    key("ok", told=True)
+    snap("add-server-headers", 1)
     shell(f"am force-stop {APP}")
     query = urllib.parse.urlencode({"apiUrl": state["server"]})
     link(f"login?{query}", 14)
-    snap("server-set")
+    snap("log-in")
     say(focus())
-    for name in ("down", "down", "down"):
-        key(name, told=True)
-    snap("users")
+    type_(state["user"])
+    key("down", told=True)
+    type_(state["password"])
+    key("down", told=True)
+    key("ok")
+    snap("typed", 0.5)
+    key("down", told=True)
+    key("right", told=True)
+    key("ok")
+    snap("code-protect", 1.5)
+    key("back", told=True)
+    go("left", "^Log in")
+    key("ok", told=True)
+    snap("protect", 1.5)
+    key("down", told=True)
+    key("ok", told=True)
+    snap("choose-pin", 1)
+    key("ok", "ok", "ok", "ok", told=True)
+    snap("pin-chosen", 0.5)
+    key("ok")
+    snap("signed-in", 14)
+    say(focus())
+    if any("tv-nav" in ident for *_, ident in nodes()):
+        return
+    say("The form did not sign in; trying a link.")
     query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
     shell(f"am force-stop {APP}")
     link(f"login?{query}", 16)
-    snap("signed-in")
-    say(focus())
-    for _ in range(3):
-        if any("tv-nav" in ident for *_, ident in nodes()):
-            return
-        key("ok", told=True)
-        time.sleep(5)
     snap("after")
     if not any("tv-nav" in ident for *_, ident in nodes()):
         sys.exit("The walk could not sign in, so it stops here.")
@@ -204,15 +234,25 @@ def area_tabs():
 def area_library():
     start()
     tab("libraries")
-    key("down", "ok", told=True)
+    key("down", told=True)
+    snap("libraries", 1)
+    key("ok", told=True)
     snap("grid", 5)
+    say(focus())
     key("down", told=True)
     key("down", "right", "right", told=True)
     snap("grid-along", 1)
     key("up", "up", "up", told=True)
-    key("ok", told=True)
-    snap("sheet", 1.5)
+    for index, words in enumerate(("Sort", "Filter", "A.Z")):
+        if not go("right", words, 5):
+            continue
+        key("ok", told=True)
+        snap(f"sheet-{index + 1}", 1.5)
+        key("down", "down", told=True)
+        key("back", told=True)
+    snap("sheet-closed", 1)
     key("back", told=True)
+    snap("back", 1)
 
 
 def area_show():
@@ -358,33 +398,72 @@ def area_search():
 def area_requests():
     start()
     tab("search")
-    key("down", "ok")
-    type_("severance")
-    key("enter")
-    time.sleep(6)
-    key("back", told=True)
-    snap("found", 1)
+    go("down", "Discover")
+    go("right", "Discover")
+    key("ok", told=True)
+    snap("discover", 6)
     for index in range(4):
         key("down", told=True)
-        snap(f"found-{index + 1}", 1)
+        snap(f"discover-{index + 1}", 1.5)
+    key("right", "right", told=True)
     key("ok", told=True)
     snap("title", 6)
-    for index in range(5):
+    say(focus())
+    for index in range(4):
         key("down", told=True)
-    snap("title-down", 1)
+        snap(f"title-{index + 1}", 1)
     key("up", "up", "up", "up", "up", told=True)
     key("ok", told=True)
     snap("ask", 2)
-    key("down", told=True)
+    key("down", "down", told=True)
     snap("ask-down", 1)
+    key("back", told=True)
+    snap("ask-closed", 1)
+    start()
+    tab("search")
+    go("down", "Discover")
+    go("right", "Discover")
+    key("ok")
+    go("up", "EditText|earch")
+    type_("severance")
+    key("enter")
+    snap("found", 7)
+    key("down", "down", "ok", told=True)
+    snap("show", 6)
+    key("ok", told=True)
+    snap("show-ask", 2)
+    key("down", "down", told=True)
+    key("ok", told=True)
+    snap("show-ask-page", 1.5)
 
 
 def area_settings():
     start()
     tab("settings")
-    for index in range(6):
-        key("down", "down", "down", "down", told=True, pause=0.3)
-        snap(f"page-{index + 1}", 0.5)
+    key("down", told=True)
+    for index in range(5):
+        snap(f"section-{index + 1}", 0.7)
+        key("ok", told=True)
+        key("down", "down", "down", told=True)
+        snap(f"section-{index + 1}-inside", 0.7)
+        go("left", "Account|Playback|Audio|Appearance|Advanced", 3)
+        key("down", told=True)
+    go("up", "Account")
+    key("ok", told=True)
+    if go("down", "Log out", 8):
+        key("ok", told=True)
+        snap("log-out", 1.5)
+        go("down", "(?i)log out|ok|yes", 3)
+        key("ok")
+        snap("whos-watching", 8)
+        say(focus())
+        key("ok", told=True)
+        snap("pin", 1.5)
+        key("down", "ok", "ok", "ok", "ok", told=True)
+        snap("wrong-pin", 1)
+        key("up", "ok", "ok", "ok", "ok")
+        snap("right-pin", 10)
+        say(focus())
 
 
 AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings"]
