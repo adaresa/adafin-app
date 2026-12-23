@@ -1,0 +1,14 @@
+worked, 35 s at 23:42:12 UTC
+23:41:38 Living room TV: ready
+com.kvaus.adafin: 30978
+bash: line 2: 30771 Terminated: 15          nohup node "$W" http://127.0.0.1:8096 "$WALK_USER" "$PASSWORD" > /tmp/tv0.txt 2>&1
+23:38:02 up as Living room TV
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-23 23:41:54.832 Df Adafin[30978:1582a] [com.apple.network:browser] -[NWConcrete_nw_browser initWithDescriptor:parameters:] [B1] create with <nw_browse_descriptor bonjour _androidtvremote2._tcp.<NULL> (txt)>, parameters: tcp, attribution: deve
+2026-12-23 23:41:54.832 Df Adafin[30978:1582a] [com.apple.network:browser] nw_browser_start_dns_browser_locked [B1] start: dns browser
+2026-12-23 23:41:54.899 Df Adafin[30978:1582a] [com.apple.network:browser] nw_browser_start_path_browser_locked [B1] path: start browser
+2026-12-23 23:41:54.899 Df Adafin[30978:1582a] [com.apple.network:browser] nw_browser_set_state_locked [B1] state changed: invalid -> ready
+2026-12-23 23:41:54.920 Df Adafin[30978:1582b] [com.apple.network:browser] nw_browser_start_query_record_for_endpoint_locked [B1] start query record for living\134032room\134032tv._androidtvremote2._tcp.local. on lo0
+2026-12-23 23:41:54.926 Df Adafin[30978:1582b] [com.apple.network:browser] nw_browser_start_query_record_for_endpoint_locked [B1] start query record for living\134032room\134032tv._androidtvremote2._tcp.local. on en0
+
