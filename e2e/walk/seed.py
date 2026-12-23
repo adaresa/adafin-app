@@ -160,12 +160,13 @@ def link(source, target, age_days):
 
 
 def videos():
+    # Few different ages: each is a copy of the film, and every walk unpacks them all.
     clips = flows.STATE / "clips"
     film = clip(clips / "film.mkv", 95, ["eng", "jpn"])
     episode = clip(clips / "episode.mkv", 25, ["eng"])
     for index, (title, year) in enumerate(MOVIES):
         name = f"{title} ({year})"
-        link(film, MEDIA / "movies" / name / f"{name}.mkv", index * 2 + 1)
+        link(film, MEDIA / "movies" / name / f"{name}.mkv", index // 6 * 10 + 1)
     for index, (title, year, seasons) in enumerate(SHOWS):
         for season, count in seasons.items():
             for number in range(1, count + 1):

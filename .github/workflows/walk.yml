@@ -236,7 +236,7 @@ jobs:
         run: |
           bash e2e/walk/machine.sh tools
           bash e2e/walk/machine.sh serve seed
-          rm -rf ~/walk/*.log ~/walk/data/log ~/walk/cache
+          rm -rf ~/walk/*.log ~/walk/data/log ~/walk/cache e2e/flows/.state/{clips,pages,tones}
       - name: 💾 Keep the filled server
         if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
