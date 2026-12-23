@@ -1,0 +1,7 @@
+{
+  "name": "shell-fc5b5572",
+  "kind": "shell",
+  "text": "tail -6 /tmp/standin/log; cat /tmp/tv2.txt",
+  "device": "",
+  "run": "51468526139"
+}
