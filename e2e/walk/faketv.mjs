@@ -5,7 +5,7 @@ const device = old ? "Bedroom TV" : "Living room TV";
 let token = "";
 const note = (text) =>
   console.log(
-    `${new Date().toISOString().slice(11, 19)} ${device}: ${text.replace(/[\r\n]+/g, " ")}`,
+    `${new Date().toISOString().slice(11, 19)} ${device}: ${text.replace(/\n|\r/g, "")}`,
   );
 const call = async (path, body) => {
   const answer = await fetch(server + path, {

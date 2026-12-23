@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sets a hosted runner up for a walk. machine.sh <what>:
-#   tools   Maestro, Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
+#   maestro Maestro, into ~/walk
+#   tools   Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
 #   device  creates and boots the simulator or emulators of $WALK_ON, and writes which to
 #           $RUNNER_TEMP/devices; it runs beside the other steps, and run.py waits for it
 #   serve   starts the test server, and fills it first when it is empty; `serve seed` stops it
@@ -15,9 +16,12 @@ mac=$([ "$(uname)" = Darwin ] && echo 1 || echo 0)
 android_sdk="${ANDROID_HOME:-}"
 devices="$RUNNER_TEMP/devices"
 
-tools() {
+maestro() {
   curl -fsSL -o "$home/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
   unzip -q "$home/maestro.zip" -d "$home" && rm "$home/maestro.zip"
+}
+
+tools() {
   if [ "$mac" = 1 ]; then kind=macos/stable/v$JELLYFIN_VERSION/arm64; else kind=linux/stable/v$JELLYFIN_VERSION/amd64; fi
   base="https://repo.jellyfin.org/files/server/$kind"
   file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>/]*\.tar\.(xz|gz)" | head -1)
@@ -53,6 +57,11 @@ device() {
     id=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
     xcrun simctl boot "$id"
     echo "WALK_PHONE=$id" > "$devices"
+    # Its push service can't reach Apple from here. It tries again without a pause and logs every
+    # try, which took a third of the Mac.
+    for _ in $(seq 60); do xcrun simctl spawn "$id" launchctl bootout system/com.apple.apsd && break; sleep 2; done
+    # Says "Open" beforehand to "Open in Adafin?", which otherwise covers the sign-in link.
+    xcrun simctl spawn "$id" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->adafin" com.kvaus.adafin
     return
   fi
   echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
