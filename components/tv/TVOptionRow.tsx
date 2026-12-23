@@ -18,6 +18,8 @@ export interface TVOptionRowProps {
   selected: boolean;
   /** Leads to another page of the panel. */
   leads?: boolean;
+  /** Says where it stands; the remote passes over it. */
+  disabled?: boolean;
   hasTVPreferredFocus?: boolean;
   onPress: () => void;
 }
@@ -32,6 +34,7 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
       detail,
       selected,
       leads = false,
+      disabled = false,
       hasTVPreferredFocus = false,
       onPress,
     },
@@ -45,13 +48,15 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
         onPress={onPress}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        hasTVPreferredFocus={hasTVPreferredFocus}
+        disabled={disabled}
+        focusable={!disabled}
+        hasTVPreferredFocus={hasTVPreferredFocus && !disabled}
         accessibilityRole='button'
-        accessibilityState={{ selected }}
+        accessibilityState={{ selected, disabled }}
         accessibilityLabel={[label, sublabel, detail]
           .filter(Boolean)
           .join(", ")}
-        style={[styles.row, focused && styles.focused]}
+        style={[styles.row, focused && styles.focused, disabled && styles.off]}
       >
         {icon ? (
           <TideIcon name={icon} size={scaleSize(36)} color={tide[color]} />
@@ -113,6 +118,7 @@ const styles = StyleSheet.create({
     borderRadius: scaleSize(18),
   },
   focused: { backgroundColor: tide.text },
+  off: { opacity: 0.55 },
   text: { flex: 1, minWidth: 0 },
   detail: { maxWidth: "45%" },
 });

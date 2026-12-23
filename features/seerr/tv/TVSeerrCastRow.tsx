@@ -1,110 +1,58 @@
 import { useTranslation } from "react-i18next";
-import {
-  ScrollView,
-  TVFocusGuideView,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { FlatList, StyleSheet, View } from "react-native";
+import { TVPersonCard } from "@/components/tv/TVPersonCard";
+import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { SeerrApi } from "@/features/seerr/SeerrApi";
 import type { MovieDetails, TvDetails } from "@/features/seerr/types";
-import { TVCastCard } from "./TVCastCard";
-
-// The page's padding is cancelled so the guide spans the screen.
-export function TVSeerrGuideLine({
-  destination,
-}: {
-  destination: ViewInstance;
-}) {
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  return (
-    <TVFocusGuideView
-      destinations={[destination]}
-      style={{
-        height: 1,
-        width: windowWidth,
-        marginLeft: -(insets.left + 80),
-      }}
-    />
-  );
-}
+import { scaleSize } from "@/utils/scaleSize";
 
 type CastMember = NonNullable<
   NonNullable<(MovieDetails | TvDetails)["credits"]>["cast"]
 >[number];
 
-interface TVSeerrCastRowProps {
-  cast: CastMember[];
-  seerrApi: SeerrApi;
-  firstSeasonCardRef: ViewInstance | null;
-  firstCastCardRef: ViewInstance | null;
-  playButtonRef: ViewInstance | null;
-  setFirstCastCardRef: (ref: ViewInstance | null) => void;
-  onCastPress: (personId: number) => void;
-}
-
 export function TVSeerrCastRow({
   cast,
   seerrApi,
-  firstSeasonCardRef,
-  firstCastCardRef,
-  playButtonRef,
-  setFirstCastCardRef,
   onCastPress,
-}: TVSeerrCastRowProps) {
+}: {
+  cast: CastMember[];
+  seerrApi: SeerrApi;
+  onCastPress: (personId: number) => void;
+}) {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
-
+  const { padding, gaps } = useScaledTVSizes();
+  const margin = padding.horizontal;
   return (
-    <View style={{ marginTop: 24 }}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "bold",
-          color: "#FFFFFF",
-          marginBottom: 16,
-        }}
-      >
-        {t("seerr.cast")}
-      </Text>
-
-      {/* Downward: action buttons → first cast card. A series' seasons
-          sit in between, and the focus walks through them on its own:
-          a guide here would hold it on the cast going back up. */}
-      {!firstSeasonCardRef && firstCastCardRef && (
-        <TVSeerrGuideLine destination={firstCastCardRef} />
-      )}
-      {/* Upward: cast → action buttons. A series' seasons sit in
-          between, so there the focus goes up to them on its own. */}
-      {!firstSeasonCardRef && playButtonRef && (
-        <TVSeerrGuideLine destination={playButtonRef} />
-      )}
-
-      <ScrollView
+    <View>
+      <TVSectionTitle>{t("seerr.cast")}</TVSectionTitle>
+      <FlatList
         horizontal
+        data={cast}
+        keyExtractor={(person) => String(person.id)}
         showsHorizontalScrollIndicator={false}
-        style={{ overflow: "visible" }}
+        style={[styles.list, { marginHorizontal: -margin }]}
         contentContainerStyle={{
-          paddingVertical: 16,
-          gap: 28,
+          paddingHorizontal: margin,
+          paddingVertical: scaleSize(14),
+          gap: gaps.item,
         }}
-      >
-        {cast.map((person, index) => (
-          <TVCastCard
-            key={person.id}
-            person={person}
-            imageProxy={(path, size) =>
-              seerrApi.imageProxy(path, size || "w185")
+        removeClippedSubviews={false}
+        renderItem={({ item }) => (
+          <TVPersonCard
+            name={item.name}
+            role={item.character}
+            imageUrl={
+              item.profilePath
+                ? seerrApi.imageProxy(item.profilePath, "w185")
+                : undefined
             }
-            onPress={() => onCastPress(person.id)}
-            refSetter={index === 0 ? setFirstCastCardRef : undefined}
+            onPress={() => onCastPress(item.id)}
           />
-        ))}
-      </ScrollView>
+        )}
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({ list: { overflow: "visible" } });

@@ -1,5 +1,11 @@
 import { type FC, type ReactNode, useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, TVFocusGuideView } from "react-native";
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  TVFocusGuideView,
+  View,
+} from "react-native";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { tide, withAlpha } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
@@ -10,10 +16,12 @@ const TRAVEL = scaleSize(120);
 /** The TV's menu: a panel along the right edge that keeps the focus until it closes. */
 export const TVSidePanel: FC<{
   title: string;
+  /** What it is about, under the title. */
+  subtitle?: string;
   /** At 1080p. */
   width?: number;
   children: ReactNode;
-}> = ({ title, width = 720, children }) => {
+}> = ({ title, subtitle, width = 720, children }) => {
   const open = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -51,9 +59,16 @@ export const TVSidePanel: FC<{
           trapFocusRight
           style={styles.content}
         >
-          <TVText variant='title' numberOfLines={1} style={styles.title}>
-            {title}
-          </TVText>
+          <View style={styles.head}>
+            <TVText variant='title' numberOfLines={1}>
+              {title}
+            </TVText>
+            {subtitle ? (
+              <TVText color='text2' numberOfLines={1}>
+                {subtitle}
+              </TVText>
+            ) : null}
+          </View>
           {children}
         </TVFocusGuideView>
       </Animated.View>
@@ -69,7 +84,7 @@ const styles = StyleSheet.create({
   },
   panel: { height: "100%", backgroundColor: tide.sheet },
   content: { flex: 1, paddingTop: scaleSize(64) },
-  title: {
+  head: {
     paddingHorizontal: scaleSize(56),
     marginBottom: scaleSize(24),
   },

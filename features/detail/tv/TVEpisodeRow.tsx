@@ -12,17 +12,19 @@ import {
 import { TVMediaCard } from "@/components/tv/TVMediaCard";
 import { TVText } from "@/components/tv/TVText";
 import { useScaledTVSizes } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
 import { tide } from "@/design/colors";
 import { radii } from "@/design/space";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { apiAtom } from "@/utils/atoms/api";
 import { unitFromJellyfin } from "@/utils/media/fromJellyfin";
 import { scaleSize } from "@/utils/scaleSize";
+import {
+  TV_EPISODE_GAP,
+  TV_EPISODE_WIDTH,
+  TVEpisodeCard,
+} from "./TVEpisodeCard";
 
-const CARD_WIDTH = scaleSize(440);
-const GAP = scaleSize(28);
-const STRIDE = CARD_WIDTH + GAP;
+const STRIDE = TV_EPISODE_WIDTH + TV_EPISODE_GAP;
 const SKELETON_CARDS = 5;
 
 export interface TVEpisodeRowProps {
@@ -67,7 +69,7 @@ export function TVEpisodeRow({
 
   if (episodes.length === 0) {
     return loading ? (
-      <RowSkeleton />
+      <TVEpisodesSkeleton />
     ) : (
       <TVText color='text2'>{emptyText}</TVText>
     );
@@ -121,12 +123,15 @@ const EpisodeCard = memo(function EpisodeCard({
 }) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
-  const typography = useScaledTVTypography();
   const { availabilityLabel } = useEpisodeAirLabels();
   // An episode with no file says so, rather than looking like one that plays.
   const unavailable = availabilityLabel(episode);
   const card = useMemo(() => {
-    const unit = unitFromJellyfin(episode, { api, t, wideWidth: CARD_WIDTH });
+    const unit = unitFromJellyfin(episode, {
+      api,
+      t,
+      wideWidth: TV_EPISODE_WIDTH,
+    });
     if (!unit) return undefined;
     return {
       ...unit,
@@ -143,35 +148,22 @@ const EpisodeCard = memo(function EpisodeCard({
   );
   if (!card) return null;
   return (
-    <View style={{ width: CARD_WIDTH }}>
+    <TVEpisodeCard overview={episode.Overview}>
       <TVMediaCard
         card={card}
         shape='wide'
-        width={CARD_WIDTH}
+        width={TV_EPISODE_WIDTH}
         plays={!unavailable}
         onPress={press}
         onLongPress={longPress}
         refSetter={refSetter}
       />
-      {episode.Overview ? (
-        <TVText
-          variant='caption'
-          color='text2'
-          numberOfLines={3}
-          style={[
-            styles.overview,
-            { lineHeight: Math.round(typography.callout * 1.35) },
-          ]}
-        >
-          {episode.Overview}
-        </TVText>
-      ) : null}
-    </View>
+    </TVEpisodeCard>
   );
 });
 
 /** The cards' own shape, so the page below stays where it is when they arrive. */
-function RowSkeleton() {
+export function TVEpisodesSkeleton() {
   return (
     <View
       testID='tv-episodes-skeleton'
@@ -180,7 +172,7 @@ function RowSkeleton() {
       importantForAccessibility='no-hide-descendants'
     >
       {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-        <View key={index} style={{ width: CARD_WIDTH }}>
+        <View key={index} style={{ width: TV_EPISODE_WIDTH }}>
           <View style={styles.still} />
           <View style={[styles.line, { width: "70%" }]} />
           <View style={[styles.line, { width: "40%" }]} />
@@ -193,11 +185,10 @@ function RowSkeleton() {
 
 const styles = StyleSheet.create({
   list: { overflow: "visible" },
-  gap: { width: GAP },
-  overview: { marginTop: scaleSize(8) },
+  gap: { width: TV_EPISODE_GAP },
   skeleton: {
     flexDirection: "row",
-    gap: GAP,
+    gap: TV_EPISODE_GAP,
     paddingVertical: scaleSize(14),
     overflow: "hidden",
   },

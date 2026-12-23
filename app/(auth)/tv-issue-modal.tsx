@@ -1,28 +1,17 @@
-import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  TVFocusGuideView,
-  View,
-} from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVButton, TVOptionCard } from "@/components/tv";
+import { StyleSheet, View } from "react-native";
 import { TVSettingsTextInput } from "@/components/tv/settings/TVSettingsTextInput";
-import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVOptionRow } from "@/components/tv/TVOptionRow";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
 import { IssueType, IssueTypeName } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import useRouter from "@/hooks/useAppRouter";
-import { useTVBackPress } from "@/hooks/useTVBackPress";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
 import { tvIssueModalAtom } from "@/utils/atoms/tvIssueModal";
 import { writeErrorLog } from "@/utils/log";
 import { scaleSize } from "@/utils/scaleSize";
-import { store } from "@/utils/store";
-import { createSubmission } from "@/utils/submission";
 
 const ISSUE_TYPES = [
   IssueType.VIDEO,
@@ -31,44 +20,16 @@ const ISSUE_TYPES = [
   IssueType.OTHER,
 ];
 
-/** The TV's report issue sheet: the kind of issue and what is wrong, both required. */
+/** The TV's report issue panel: the kind of issue and what is wrong, both required. */
 export default function TVIssueModal() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
   const modalState = useAtomValue(tvIssueModalAtom);
   const { seerrApi } = useSeerr();
 
   const [issueType, setIssueType] = useState<IssueType>();
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
-  const submission = useRef(createSubmission()).current;
-
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const sheetTranslateY = useRef(new Animated.Value(200)).current;
-
-  useEffect(() => {
-    submission.show();
-    animateTVSheetIn(overlayOpacity, sheetTranslateY);
-    // Leaves no title behind for the next sheet, and no answer to come.
-    return () => {
-      submission.dismiss();
-      store.set(tvIssueModalAtom, null);
-    };
-  }, [overlayOpacity, sheetTranslateY, submission]);
-
-  // Once: an answer that comes after the user closed the sheet would close
-  // the screen under it.
-  const close = useCallback(() => {
-    if (!submission.dismiss()) return;
-    store.set(tvIssueModalAtom, null);
-    router.back();
-  }, [router, submission]);
-
-  useTVBackPress(() => {
-    close();
-    return true;
-  }, [close]);
+  const { submission, close } = useTVPanelRoute(tvIssueModalAtom);
 
   const submit = useCallback(async () => {
     if (!modalState || issueType === undefined || !message.trim()) return;
@@ -90,119 +51,38 @@ export default function TVIssueModal() {
   if (!modalState) return null;
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.View style={{ transform: [{ translateY: sheetTranslateY }] }}>
-        <BlurView intensity={80} tint='dark' style={styles.sheet}>
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={styles.content}
-          >
-            <Text
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "bold",
-                color: "white",
-              }}
-            >
-              {t("seerr.whats_wrong")}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontSize: typography.callout,
-                color: "rgba(255,255,255,0.6)",
-                marginBottom: scaleSize(16),
-              }}
-            >
-              {modalState.title}
-            </Text>
-            <Text style={[styles.label, { fontSize: typography.callout }]}>
-              {t("seerr.issue_type")}
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ overflow: "visible" }}
-              contentContainerStyle={styles.types}
-            >
-              {ISSUE_TYPES.map((type, index) => (
-                <TVOptionCard
-                  key={type}
-                  label={IssueTypeName[type]}
-                  selected={issueType === type}
-                  hasTVPreferredFocus={index === 0}
-                  onPress={() => setIssueType(type)}
-                  width={scaleSize(220)}
-                  height={scaleSize(75)}
-                />
-              ))}
-            </ScrollView>
-            <View style={{ marginTop: scaleSize(16) }}>
-              <TVSettingsTextInput
-                label={t("seerr.whats_wrong")}
-                placeholder={t("seerr.issue_details")}
-                value={message}
-                onChangeText={setMessage}
-              />
-            </View>
-            <View style={styles.actions}>
-              <TVButton onPress={close} variant='secondary'>
-                <Text style={{ fontSize: typography.callout, color: "white" }}>
-                  {t("seerr.cancel")}
-                </Text>
-              </TVButton>
-              <TVButton
-                onPress={submit}
-                variant='primary'
-                disabled={sending || issueType === undefined || !message.trim()}
-              >
-                <Text
-                  style={{
-                    fontSize: typography.callout,
-                    fontWeight: "bold",
-                    color: "black",
-                  }}
-                >
-                  {t("seerr.submit_button")}
-                </Text>
-              </TVButton>
-            </View>
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-    </Animated.View>
+    <TVSidePanel title={t("seerr.whats_wrong")} subtitle={modalState.title}>
+      {ISSUE_TYPES.map((type, index) => (
+        <TVOptionRow
+          key={type}
+          label={IssueTypeName[type]}
+          selected={issueType === type}
+          hasTVPreferredFocus={index === 0}
+          onPress={() => setIssueType(type)}
+        />
+      ))}
+      <View style={styles.message}>
+        <TVSettingsTextInput
+          label={t("seerr.issue_details")}
+          value={message}
+          onChangeText={setMessage}
+        />
+        <TVPill
+          look='primary'
+          label={t("seerr.submit_button")}
+          onPress={() => void submit()}
+          disabled={sending || issueType === undefined || !message.trim()}
+        />
+      </View>
+    </TVSidePanel>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: tvSheetStyles.overlay,
-  sheet: {
-    borderTopLeftRadius: scaleSize(24),
-    borderTopRightRadius: scaleSize(24),
-    overflow: "hidden",
-  },
-  content: {
-    paddingTop: scaleSize(32),
-    paddingBottom: scaleSize(50),
-    paddingHorizontal: scaleSize(48),
-    overflow: "visible",
-  },
-  label: {
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.6)",
-  },
-  types: {
-    paddingVertical: scaleSize(16),
-    gap: scaleSize(12),
-  },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: scaleSize(16),
-    marginTop: scaleSize(16),
+  message: {
+    alignItems: "stretch",
+    gap: scaleSize(24),
+    paddingHorizontal: scaleSize(56),
+    paddingTop: scaleSize(28),
   },
 });

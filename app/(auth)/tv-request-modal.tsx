@@ -1,25 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  TVFocusGuideView,
-  View,
-} from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVButton, TVOptionSelector } from "@/components/tv";
-import type { TVOptionItem } from "@/components/tv/TVOptionSelector";
-import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { TVOptionList } from "@/components/tv/TVOptionList";
+import { TVOptionRow } from "@/components/tv/TVOptionRow";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
+import { TVText } from "@/components/tv/TVText";
+import { tide } from "@/design/colors";
 import { canRequestForOthers, requestTagIds } from "@/features/seerr/requests";
 import { rootFolderLabel } from "@/features/seerr/rootFolder";
-import { TVRequestOptionRow } from "@/features/seerr/tv/TVRequestOptionRow";
-import { TVToggleOptionRow } from "@/features/seerr/tv/TVToggleOptionRow";
 import type {
   MediaRequestBody,
   QualityProfile,
@@ -27,19 +18,19 @@ import type {
   ServarrTag as Tag,
 } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import useRouter from "@/hooks/useAppRouter";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { tvRequestModalAtom } from "@/utils/atoms/tvRequestModal";
-import { store } from "@/utils/store";
-import { createSubmission } from "@/utils/submission";
+import { scaleSize } from "@/utils/scaleSize";
 
+type Page = "profile" | "folder" | "user" | "tags";
+
+/** The last step of a request for those who may choose where it goes. */
 export default function TVRequestModalPage() {
-  const typography = useScaledTVTypography();
-  const router = useRouter();
   const modalState = useAtomValue(tvRequestModalAtom);
   const { t } = useTranslation();
   const { seerrApi, seerrUser, requestMedia } = useSeerr();
 
-  const [isReady, setIsReady] = useState(false);
   // Only what the user changes; the media comes from the request body. No user
   // until one is picked: Seerr refuses a request naming one, even the caller's,
   // from anyone who may not request for others.
@@ -48,28 +39,15 @@ export default function TVRequestModalPage() {
   >({});
   const forOthers = canRequestForOthers(seerrUser?.permissions ?? 0);
 
-  const [activeSelector, setActiveSelector] = useState<
-    "profile" | "folder" | "user" | null
-  >(null);
-
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  const submission = useRef(createSubmission()).current;
-
-  useEffect(() => {
-    submission.show();
-    overlayOpacity.setValue(0);
-    sheetTranslateY.setValue(200);
-
-    animateTVSheetIn(overlayOpacity, sheetTranslateY);
-
-    const timer = setTimeout(() => setIsReady(true), 100);
-    return () => {
-      clearTimeout(timer);
-      submission.dismiss();
-      store.set(tvRequestModalAtom, null);
-    };
-  }, [overlayOpacity, sheetTranslateY, submission]);
+  const [page, setPage] = useState<Page | null>(null);
+  const { submission, close } = useTVPanelRoute(
+    tvRequestModalAtom,
+    useCallback(() => {
+      if (!page) return false;
+      setPage(null);
+      return true;
+    }, [page]),
+  );
 
   const { data: serviceSettings } = useQuery({
     queryKey: ["seerr", "request", modalState?.mediaType, "service"],
@@ -226,17 +204,17 @@ export default function TVRequestModalPage() {
 
   const handleProfileChange = useCallback((profileId: number) => {
     setRequestOverrides((prev) => ({ ...prev, profileId }));
-    setActiveSelector(null);
+    setPage(null);
   }, []);
 
   const handleFolderChange = useCallback((rootFolder: string) => {
     setRequestOverrides((prev) => ({ ...prev, rootFolder }));
-    setActiveSelector(null);
+    setPage(null);
   }, []);
 
   const handleUserChange = useCallback((userId: number) => {
     setRequestOverrides((prev) => ({ ...prev, userId }));
-    setActiveSelector(null);
+    setPage(null);
   }, []);
 
   const handleTagToggle = useCallback(
@@ -255,7 +233,7 @@ export default function TVRequestModalPage() {
     [defaultTags],
   );
 
-  // One request at a time, and none closing a screen once this sheet is gone.
+  // One request at a time, and none closing a screen once this panel is gone.
   const handleRequest = useCallback(async () => {
     if (!modalState) return;
 
@@ -284,10 +262,10 @@ export default function TVRequestModalPage() {
       body,
       () => {
         modalState.onRequested();
-        if (submission.dismiss()) router.back();
+        close();
       },
     );
-    // A refusal leaves the sheet open, to try again.
+    // A refusal leaves the panel open, to try again.
     submission.finish();
   }, [
     submission,
@@ -299,177 +277,134 @@ export default function TVRequestModalPage() {
     defaultService,
     defaultServiceDetails,
     requestMedia,
-    router,
+    close,
     t,
   ]);
 
-  if (!modalState) {
-    return null;
-  }
+  if (!modalState) return null;
 
   const isDataLoaded =
     defaultService && defaultServiceDetails && (!forOthers || users);
 
-  return (
-    <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.View
-        style={[
-          styles.sheetContainer,
-          { transform: [{ translateY: sheetTranslateY }] },
-        ]}
+  if (page) {
+    const choices = {
+      profile: {
+        title: t("seerr.quality_profile"),
+        options: qualityProfileOptions,
+        pick: handleProfileChange,
+      },
+      folder: {
+        title: t("seerr.root_folder"),
+        options: rootFolderOptions,
+        pick: handleFolderChange,
+      },
+      user: {
+        title: t("seerr.request_as"),
+        options: userOptions,
+        pick: handleUserChange,
+      },
+    };
+    return (
+      <TVSidePanel
+        title={page === "tags" ? t("seerr.tags") : choices[page].title}
       >
-        <BlurView intensity={80} tint='dark' style={styles.blurContainer}>
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={styles.content}
+        {page === "tags" ? (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.list}
           >
-            <Text style={[styles.heading, { fontSize: typography.heading }]}>
-              {t("seerr.advanced")}
-            </Text>
-            <Text style={[styles.subtitle, { fontSize: typography.callout }]}>
-              {modalState.title}
-            </Text>
+            {tagItems.map((tag, index) => (
+              <TVOptionRow
+                key={tag.id}
+                label={tag.label}
+                selected={tag.selected}
+                hasTVPreferredFocus={index === 0}
+                onPress={() => handleTagToggle(tag.id)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
+          <TVOptionList
+            key={page}
+            options={choices[page].options}
+            onPick={({ value }) => choices[page].pick(value as never)}
+          />
+        )}
+      </TVSidePanel>
+    );
+  }
 
-            {isDataLoaded && isReady ? (
-              <ScrollView
-                style={styles.scrollView}
-                showsVerticalScrollIndicator={false}
-              >
-                <View style={styles.optionsContainer}>
-                  <TVRequestOptionRow
-                    label={t("seerr.quality_profile")}
-                    value={selectedProfileName}
-                    onPress={() => setActiveSelector("profile")}
-                    hasTVPreferredFocus
-                  />
-                  <TVRequestOptionRow
-                    label={t("seerr.root_folder")}
-                    value={selectedFolderName}
-                    onPress={() => setActiveSelector("folder")}
-                  />
-                  {forOthers && (
-                    <TVRequestOptionRow
-                      label={t("seerr.request_as")}
-                      value={selectedUserName}
-                      onPress={() => setActiveSelector("user")}
-                    />
-                  )}
+  const chosenTags = tagItems
+    .filter(({ selected }) => selected)
+    .map(({ label }) => label)
+    .join(", ");
+  const rows: { page: Page; label: string; detail: string }[] = [
+    {
+      page: "profile",
+      label: t("seerr.quality_profile"),
+      detail: selectedProfileName,
+    },
+    {
+      page: "folder",
+      label: t("seerr.root_folder"),
+      detail: selectedFolderName,
+    },
+  ];
+  if (forOthers) {
+    rows.push({
+      page: "user",
+      label: t("seerr.request_as"),
+      detail: selectedUserName,
+    });
+  }
+  if (tagItems.length > 0) {
+    rows.push({ page: "tags", label: t("seerr.tags"), detail: chosenTags });
+  }
 
-                  {tagItems.length > 0 && (
-                    <TVToggleOptionRow
-                      label={t("seerr.tags")}
-                      items={tagItems}
-                      onToggle={handleTagToggle}
-                    />
-                  )}
-                </View>
-              </ScrollView>
-            ) : (
-              <View style={styles.loadingContainer}>
-                <Text style={styles.loadingText}>{t("common.loading")}</Text>
-              </View>
-            )}
-
-            {isReady && (
-              <View style={styles.buttonContainer}>
-                <TVButton
-                  onPress={handleRequest}
-                  variant='secondary'
-                  disabled={!isDataLoaded}
-                >
-                  <Ionicons
-                    name='add'
-                    size={22}
-                    color='#FFFFFF'
-                    style={{ marginRight: 8 }}
-                  />
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { fontSize: typography.callout },
-                    ]}
-                  >
-                    {t("seerr.request_button")}
-                  </Text>
-                </TVButton>
-              </View>
-            )}
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-
-      <TVOptionSelector
-        visible={activeSelector === "profile"}
-        title={t("seerr.quality_profile")}
-        options={qualityProfileOptions}
-        onSelect={handleProfileChange}
-        onClose={() => setActiveSelector(null)}
-        cancelLabel={t("seerr.cancel")}
-      />
-      <TVOptionSelector
-        visible={activeSelector === "folder"}
-        title={t("seerr.root_folder")}
-        options={rootFolderOptions}
-        onSelect={handleFolderChange}
-        onClose={() => setActiveSelector(null)}
-        cancelLabel={t("seerr.cancel")}
-        cardWidth={280}
-      />
-      <TVOptionSelector
-        visible={activeSelector === "user"}
-        title={t("seerr.request_as")}
-        options={userOptions}
-        onSelect={handleUserChange}
-        onClose={() => setActiveSelector(null)}
-        cancelLabel={t("seerr.cancel")}
-      />
-    </Animated.View>
+  return (
+    <TVSidePanel title={t("seerr.request_button")} subtitle={modalState.title}>
+      {isDataLoaded ? (
+        <>
+          {/* The server's defaults are right for most: OK asks at once. */}
+          <View style={styles.actions}>
+            <TVPill
+              look='primary'
+              icon='add'
+              label={t("seerr.request_button")}
+              onPress={() => void handleRequest()}
+              hasTVPreferredFocus
+            />
+          </View>
+          <TVText variant='heading' color='text2' style={styles.section}>
+            {t("seerr.advanced")}
+          </TVText>
+          {rows.map((row) => (
+            <TVOptionRow
+              key={row.page}
+              label={row.label}
+              detail={row.detail}
+              selected={false}
+              leads
+              onPress={() => setPage(row.page)}
+            />
+          ))}
+        </>
+      ) : (
+        <ActivityIndicator size='large' color={tide.text2} />
+      )}
+    </TVSidePanel>
   );
 }
 
 const styles = StyleSheet.create({
-  ...tvSheetStyles,
-  content: {
-    paddingTop: 24,
-    paddingBottom: 50,
-    paddingHorizontal: 44,
-    overflow: "visible",
+  list: { paddingBottom: scaleSize(64) },
+  actions: {
+    flexDirection: "row",
+    paddingHorizontal: scaleSize(56),
+    paddingBottom: scaleSize(36),
   },
-  heading: {
-    fontWeight: "bold",
-    color: "#FFFFFF",
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: "rgba(255,255,255,0.6)",
-    marginBottom: 24,
-  },
-  scrollView: {
-    maxHeight: 320,
-    overflow: "visible",
-  },
-  optionsContainer: {
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-  },
-  loadingContainer: {
-    height: 200,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  loadingText: {
-    color: "rgba(255,255,255,0.5)",
-  },
-  buttonContainer: {
-    marginTop: 24,
-  },
-  buttonText: {
-    fontWeight: "bold",
-    color: "#FFFFFF",
+  section: {
+    paddingHorizontal: scaleSize(56),
+    paddingBottom: scaleSize(8),
   },
 });

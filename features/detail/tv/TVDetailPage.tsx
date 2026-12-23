@@ -27,12 +27,16 @@ export interface TVDetailPageProps {
   eyebrow: string;
   title: string;
   meta: string[];
+  /** Where its request stands. */
+  status?: ReactNode;
   progress?: { fraction: number; line?: string };
   overview?: string | null;
   /** Why the title can't be played. */
   notice?: string;
   /** The buttons; the page's focus starts on one of them. */
   actions: ReactNode;
+  /** A new key mounts the buttons again: how a page takes the focus back. */
+  actionsKey?: string | number;
   /** The sections under the header. */
   children?: ReactNode;
 }
@@ -44,10 +48,12 @@ export function TVDetailPage({
   eyebrow,
   title,
   meta,
+  status,
   progress,
   overview,
   notice,
   actions,
+  actionsKey,
   children,
 }: TVDetailPageProps) {
   const { height } = useWindowDimensions();
@@ -127,6 +133,7 @@ export function TVDetailPage({
                 {meta.join(" · ")}
               </TVText>
             ) : null}
+            {status}
             {progress ? (
               <View style={styles.progress}>
                 <ProgressBar
@@ -153,7 +160,7 @@ export function TVDetailPage({
           ) : null}
         </View>
         {/* Coming back up from anywhere in a row lands on the buttons. */}
-        <TVFocusGuideView autoFocus style={styles.actions}>
+        <TVFocusGuideView key={actionsKey} autoFocus style={styles.actions}>
           {actions}
         </TVFocusGuideView>
         <View style={styles.sections}>{children}</View>

@@ -25,6 +25,8 @@ export interface TVPillProps {
    */
   look?: "filled" | "primary" | "chosen" | "bare";
   focusable?: boolean;
+  /** Dimmed, and passed over by the remote. */
+  disabled?: boolean;
   hasTVPreferredFocus?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -48,7 +50,8 @@ export const TVPill: FC<TVPillProps> = ({
   accessibilityLabel = label,
   onPress,
   look = "filled",
-  focusable = true,
+  disabled = false,
+  focusable = !disabled,
   hasTVPreferredFocus = false,
   onFocus,
   onBlur,
@@ -68,11 +71,13 @@ export const TVPill: FC<TVPillProps> = ({
     <Pressable
       ref={setView}
       onPress={onPress}
+      disabled={disabled}
       onFocus={handleFocus}
       onBlur={handleBlur}
       focusable={focusable}
       hasTVPreferredFocus={hasTVPreferredFocus && focusable}
       accessibilityRole='button'
+      style={disabled && styles.disabled}
       accessibilityLabel={accessibilityLabel}
     >
       <Animated.View
@@ -94,6 +99,7 @@ export const TVPill: FC<TVPillProps> = ({
 };
 
 const styles = StyleSheet.create({
+  disabled: { opacity: 0.4 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
