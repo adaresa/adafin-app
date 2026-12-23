@@ -1,0 +1,31 @@
+worked, 17 s at 22:40:41 UTC
+< 1006
+< 1801
+< 08
+< 0802
+< 10c801fa0100
+code shown
+< 2a080210c801ca02220a20386adc6cc44d1ae4d0ca1a928755818e82cb59ab1a3583f4d2045339c059f404
+paired
+  mWakefulness=Asleep
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  host: '127.0.0.1',
+  port: 6466,
+  localAddress: undefined
+}
+
+Node.js v24.24.0
+  mWakefulness=Asleep
+12-23 22:40:36.505   470   593 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.google.android.apps.tv.launcherx/.coreservices.bootmode.DispatchActivity (has extras)} from uid 10052
+
