@@ -1,0 +1,1131 @@
+--------- beginning of system
+12-22 22:18:58.522   671  1229 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: clear data
+12-22 22:18:58.526   671   728 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=-1: clearApplicationUserData
+12-22 22:18:59.840   671  2134 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 5457
+12-22 22:18:59.899   671   704 I ActivityManager: Start proc 5465:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:18:59.899   671   704 I ActivityManager: ProcessObserver broadcast disabled
+--------- beginning of main
+12-22 22:19:01.743  5465  5528 I ReactNativeJS: Running "main"
+12-22 22:19:02.207  5465  5528 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-22 22:19:04.713  5465  5528 I ReactNativeJS: Notification permissions granted.
+12-22 22:19:04.953   217   217 I lowmemorykiller: lmkd data connection established
+12-22 22:19:05.072   217   217 I lowmemorykiller: Wakeup counter is reset from 22 to 0
+12-22 22:19:05.072   217   217 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-22 22:19:05.072   217   217 I lowmemorykiller: Properties reinitilized
+12-22 22:19:05.111  5583  5583 I lowmemorykiller: lmkd updated properties successfully
+12-22 22:19:05.112   217   217 I lowmemorykiller: lmkd data connection dropped
+12-22 22:19:05.112   217   217 I lowmemorykiller: closing lmkd data connection
+12-22 22:19:05.390   671  1433 W ActivityManager: Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-22 22:19:12.607   671  2139 W ActivityManager: stopServiceToken startId 30 is last, but have 1 remaining args
+12-22 22:19:23.721   671   704 I ActivityManager: Start proc 5604:com.google.android.apps.photos/u0a162 for content provider {com.google.android.apps.photos/com.google.android.apps.photos.cloudpicker.CloudMediaProviderWrapper}
+12-22 22:19:23.721   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:19:55.235  1564  1564 I Choreographer: Skipped 269 frames!  The application may be doing too much work on its main thread.
+12-22 22:19:56.096   671  2139 W ActivityManager: Unable to start service Intent { act=com.google.android.finsky.BIND_PLAY_MODULE_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-22 22:19:56.107   671  2139 W ActivityManager: Unable to start service Intent { act=com.google.android.finsky.BIND_PLAY_MODULE_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-22 22:24:19.731  5465  5528 E ReactNativeJS: 'Login failed:', [Error: That username or password isn't right]
+12-22 22:26:11.571  5465  5528 I ReactNativeJS: Successfully registered background fetch sessions task
+12-22 22:26:12.890  5465  5465 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:16.875  5465  5465 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:22.217  5465  5465 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:28.012  5465  5528 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6781, prevDt: 6356, contentLength: 2468.571533203125 }
+12-22 22:26:28.648  5465  5465 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:29.632  5465  5465 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:35.614  5465  5465 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:43.363  5465  5465 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:26:56.875  5465  5465 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:03.822  5465  5465 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:08.361   671   703 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=-1: deletePackageX
+12-22 22:27:08.361   671   703 I ActivityManager: Killing 5199:dev.mobile.maestro/u0a217 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-22 22:27:08.362   671   703 W ActivityManager: Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-22 22:27:08.363   671   703 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: finished inst
+12-22 22:27:08.541   671   728 I ActivityManager: Force stopping dev.mobile.maestro appid=10217 user=0: pkg removed
+12-22 22:27:08.699   671   703 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=-1: deletePackageX
+12-22 22:27:08.707   671   728 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10218 user=0: pkg removed
+12-22 22:27:08.774   671   753 W ActivityManager: Unable to start service Intent { xflg=0x4 cmp=com.google.android.gms/nqy } U=0: not found
+12-22 22:27:11.193  5465  5465 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:12.265  5465  5465 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:18.276  5465  5465 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:23.358   671  1229 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6153
+12-22 22:27:23.359   671  1229 I ActivityManager: Killing 5465:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 6153
+12-22 22:27:23.601   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 5465
+12-22 22:27:23.909   671  1229 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:27:24.309   671  1273 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:27:24.535   671   697 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done creating new process record
+12-22 22:27:24.535   671   697 W ActivityManager: Slow operation: 62ms so far, now at startProcess: stepping in to startProcess
+12-22 22:27:24.535   671   697 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done starting proc!
+12-22 22:27:24.559   671   704 I ActivityManager: Start proc 6169:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:27:24.560   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:27:25.895  6169  6169 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:26.560  6169  6202 I ReactNativeJS: Running "main"
+12-22 22:27:28.263  6169  6202 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:27:28.692  6169  6169 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:29.969  6169  6169 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:32.481  6169  6169 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:35.537  6169  6169 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:37.865  6169  6169 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:38.591  6169  6169 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:39.188  6169  6169 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:46.737  6169  6169 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:47.090  6169  6202 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:27:47.887  6169  6169 I Choreographer: Skipped 68 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:47.896  6169  6169 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:27:48.063  6169  6169 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:27:48.063  6169  6169 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=111382450
+12-22 22:27:48.079  6169  6307 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:27:48.080  6169  6307 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:27:48.094   671  1433 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:27:48.636  6169  6307 I MPVLayerRenderer: setting aid to 1
+12-22 22:27:48.641  6169  6307 I MPVLayerRenderer: setting sid to null
+12-22 22:27:48.647  6169  6307 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:27:49.174  6169  6306 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:27:49.190  6169  6306 I MPVLayerRenderer: setting aid to 1
+12-22 22:27:49.190  6169  6306 I MPVLayerRenderer: setting sid to null
+12-22 22:27:49.194  6169  6306 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:27:49.486  6169  6169 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:49.645  1058  1058 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:27:50.653  6169  6307 I MPVLayerRenderer: setting sid to 1
+12-22 22:27:51.720  6169  6307 I MPVLayerRenderer: setting sid to 1
+12-22 22:28:02.978  1058  1058 I Choreographer: Skipped 80 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:14.411  6169  6307 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:28:14.422  4950  4950 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:14.424  6169  6307 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:28:14.709  6169  6169 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:15.358  4950  4950 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:15.676  1058  1058 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:15.730  6169  6169 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:16.451  1058  1415 I Choreographer: Skipped 150 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:20.925  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:21.513  6169  6169 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:28:22.077  1058  1058 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:22.754  1058  1415 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:23.077  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:23.540  6169  6169 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:28:23.856  1058  1058 I Choreographer: Skipped 105 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:25.255   671  1273 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:28:25.279  6169  6169 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:28:26.416  4950  4950 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:26.489  6169  6169 I Choreographer: Skipped 71 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:26.635  6169  6169 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=111382450
+12-22 22:28:27.156  6169  6169 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:28:27.169  6169  6169 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:27.470  6486  6486 I ReactNativeJS: WALK 1 play at once
+12-22 22:28:27.903  6169  6307 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:28:27.922  6169  6169 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:28.309  1058  1058 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:28.395  1058  1415 I Choreographer: Skipped 82 frames!  The application may be doing too much work on its main thread.
+12-22 22:28:30.211  6169  6307 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:28:30.457  6169  6307 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:28:30.463  6169  6307 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:28:30.463  6169  6307 I MPVLayerRenderer: [Recover] reload — pos=12.54195002267566, aid=1, sid=1, broken=false
+12-22 22:28:30.463  6169  6307 I MPVLayerRenderer: setting aid to 1
+12-22 22:28:30.463  6169  6307 I MPVLayerRenderer: setting sid to 1
+12-22 22:28:30.505  6169  6306 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:28:31.043  6169  6306 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:28:31.065  6169  6306 I MPVLayerRenderer: setting aid to 1
+12-22 22:28:31.068  6169  6306 I MPVLayerRenderer: setting sid to 1
+12-22 22:28:31.069  6169  6306 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:28:31.654  6169  6307 I MPVLayerRenderer: setting sid to 1
+12-22 22:28:31.655  6169  6307 I MPVLayerRenderer: setting sid to 1
+12-22 22:29:03.616  6169  6169 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:29:04.564  6169  6169 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:05.561  1058  1415 I Choreographer: Skipped 62 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:05.960  6169  6169 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:15.204   671  1927 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 6602
+12-22 22:29:15.205   671  1927 I ActivityManager: Killing 6169:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 6602
+12-22 22:29:15.363   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 6169
+12-22 22:29:15.638   671  2134 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:29:15.809   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: returned from zygote!
+12-22 22:29:15.810   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: done updating battery stats
+12-22 22:29:15.810   671   704 W ActivityManager: Slow operation: 65ms so far, now at startProcess: building log message
+12-22 22:29:15.810   671   704 I ActivityManager: Start proc 6619:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:29:15.810   671   704 W ActivityManager: Slow operation: 65ms so far, now at startProcess: starting to update pids map
+12-22 22:29:15.810   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:29:15.810   671   704 W ActivityManager: Slow operation: 65ms so far, now at startProcess: done updating pids map
+12-22 22:29:16.054   671  2007 W ActivityManager: Slow operation: 151ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-22 22:29:16.055   671  2007 W ActivityManager: Slow operation: 152ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-22 22:29:16.056   671  2007 W ActivityManager: Slow operation: 152ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-22 22:29:16.056   671  2007 W ActivityManager: Slow operation: 153ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-22 22:29:16.164   671  2134 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:29:17.290  4950  4950 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:17.555  6619  6619 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:18.033  6619  6654 I ReactNativeJS: Running "main"
+12-22 22:29:19.049  6619  6654 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:29:20.753  6619  6619 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:23.165  6619  6619 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:26.690  6619  6619 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:28.603  6619  6654 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:28.983  6619  6619 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:36.321  6619  6654 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:29:36.586  6619  6619 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:29:36.674  6619  6619 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:29:36.674  6619  6619 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=104497944
+12-22 22:29:36.682  6619  6748 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:29:36.689   671  2134 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:29:37.167  6619  6619 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:29:37.595  6619  6748 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:29:37.596  6619  6748 I MPVLayerRenderer: setting aid to 1
+12-22 22:29:37.597  6619  6748 I MPVLayerRenderer: setting sid to null
+12-22 22:29:37.598  6619  6748 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:29:38.146  6619  6747 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:29:38.267  6619  6747 I MPVLayerRenderer: setting aid to 1
+12-22 22:29:38.267  6619  6747 I MPVLayerRenderer: setting sid to null
+12-22 22:29:38.271  6619  6747 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:29:38.427  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:29:39.057  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:29:43.695  6619  6619 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:24.896  6619  6748 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:30:24.896  6619  6748 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:30:25.672  4950  4950 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:26.672  1058  1415 I Choreographer: Skipped 120 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:26.682  1058  1058 I Choreographer: Skipped 95 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:28.407  6619  6619 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:31.943  6619  6619 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:30:32.751  1058  1415 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:30:33.881  6619  6748 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:31:00.968   671  1147 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:31:01.004  6619  6619 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:31:01.057  6619  6619 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=104497944
+12-22 22:31:02.084  6619  6619 I Choreographer: Skipped 63 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:02.203  6619  6619 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:31:02.439  4950  4950 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:03.250  6619  6619 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:03.958  6619  6619 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:04.503  1058  1058 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:04.696  6619  6748 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:31:04.706  6619  6748 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:31:04.706  6619  6748 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:31:04.706  6619  6748 I MPVLayerRenderer: [Recover] reload — pos=36.399959092970505, aid=1, sid=1, broken=false
+12-22 22:31:04.726  1058  1415 I Choreographer: Skipped 77 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:04.727  6619  6748 I MPVLayerRenderer: setting aid to 1
+12-22 22:31:04.738  6619  6747 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:31:04.743  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:04.866  6964  6964 I ReactNativeJS: WALK 2 close at once
+12-22 22:31:05.543  6619  6747 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:31:05.566  6619  6747 I MPVLayerRenderer: setting aid to 1
+12-22 22:31:05.571  6619  6747 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:05.571  6619  6747 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:31:06.850  6619  6619 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:08.046  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:08.048  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:15.806  6619  6619 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-22 22:31:15.811  6619  6619 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:31:16.110  6619  6619 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:31:16.110  6619  6748 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:31:16.110  6619  6748 I MPVLayerRenderer: [Recover] reload — pos=36.0, aid=1, sid=1, broken=false
+12-22 22:31:16.119  6619  6747 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:31:16.123  6619  6748 I MPVLayerRenderer: setting aid to 1
+12-22 22:31:16.123  6619  6748 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:16.124  6619  6747 I MPVLayerRenderer: A file started that no pending load names
+12-22 22:31:18.171  6619  6619 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:18.184  6619  6619 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:31:19.536  6619  6619 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:21.161  6619  6619 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:25.440  6619  6654 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:31:25.522  6619  6619 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:31:25.948  6619  6619 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:31:25.948  6619  6619 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=181186056
+12-22 22:31:25.974  6619  7059 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:31:25.998   671  1037 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:31:26.562  6619  6619 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:31:26.960  6619  7059 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:31:26.962  6619  7059 I MPVLayerRenderer: setting aid to 1
+12-22 22:31:26.965  6619  7059 I MPVLayerRenderer: setting sid to null
+12-22 22:31:26.966  6619  7059 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:31:27.672  6619  7058 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:31:27.713  6619  7058 I MPVLayerRenderer: setting aid to 1
+12-22 22:31:27.717  6619  7058 I MPVLayerRenderer: setting sid to null
+12-22 22:31:27.717  6619  7058 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:31:27.900  6619  7059 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:28.069  6619  7059 I MPVLayerRenderer: setting sid to 1
+12-22 22:31:57.362  6619  6619 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:32:09.179   671  2132 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 7155
+12-22 22:32:09.180   671  2132 I ActivityManager: Killing 6619:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 7155
+12-22 22:32:09.284   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 6619
+12-22 22:32:09.736   671  2174 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:32:09.785   671   704 I ActivityManager: Start proc 7171:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:32:09.785   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:32:10.413   671  2174 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:32:11.239  7171  7171 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:11.662  7171  7207 I ReactNativeJS: Running "main"
+12-22 22:32:13.531  7171  7207 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:32:14.466  7171  7171 I Choreographer: Skipped 64 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:15.512  1058  1232 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:15.858  7171  7171 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:20.964  7171  7171 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:23.546  7171  7171 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:24.578  7171  7171 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:32:30.643  7171  7207 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:32:31.026  7171  7171 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:32:31.120  7171  7171 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:32:31.120  7171  7171 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=68828232
+12-22 22:32:31.148  7171  7303 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:32:31.175   671  2132 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:32:31.473  7171  7303 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:32:31.474  7171  7303 I MPVLayerRenderer: setting aid to 1
+12-22 22:32:31.474  7171  7303 I MPVLayerRenderer: setting sid to null
+12-22 22:32:31.496  7171  7303 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:32:31.617  7171  7302 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:32:31.692  7171  7302 I MPVLayerRenderer: setting aid to 1
+12-22 22:32:31.697  7171  7302 I MPVLayerRenderer: setting sid to null
+12-22 22:32:31.697  7171  7302 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:32:32.888  7171  7303 I MPVLayerRenderer: setting sid to 1
+12-22 22:32:32.936  7171  7303 I MPVLayerRenderer: setting sid to 1
+12-22 22:32:40.018  7171  7171 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:16.441  7171  7303 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:33:16.441  7171  7303 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:33:17.130  1058  1058 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:17.421  7171  7171 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:18.224  1058  1058 I Choreographer: Skipped 63 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:19.298  1058  1058 I Choreographer: Skipped 64 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:19.738  1058  1415 I Choreographer: Skipped 217 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:22.961  7171  7171 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:33:23.939  1058  1415 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:24.528  4950  4950 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:24.554  1058  1058 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:25.005  7171  7171 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:33:25.089  4950  4950 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:26.290  7171  7303 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:33:26.569   671  2174 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:33:26.680  7171  7171 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:33:26.773  7171  7171 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=68828232
+12-22 22:33:27.745  4950  4950 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:27.845  7171  7171 I Choreographer: Skipped 69 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:28.046  7171  7171 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:33:28.259  7494  7494 I ReactNativeJS: WALK 3 pick a track
+12-22 22:33:28.749   671   698 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:28.945  4950  4950 I Choreographer: Skipped 64 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:29.736  4950  4950 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:30.280  1058  1058 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:31.180  1058  1415 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-22 22:33:38.082  7171  7303 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:33:38.298  7171  7303 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:33:38.366  7171  7303 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:33:38.366  7171  7303 I MPVLayerRenderer: [Recover] reload — pos=33.395101950113485, aid=1, sid=1, broken=false
+12-22 22:33:38.367  7171  7303 I MPVLayerRenderer: setting aid to 1
+12-22 22:33:38.367  7171  7303 I MPVLayerRenderer: setting sid to 1
+12-22 22:33:38.407  7171  7302 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:33:38.916  7171  7302 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:33:38.941  7171  7302 I MPVLayerRenderer: setting aid to 1
+12-22 22:33:38.943  7171  7302 I MPVLayerRenderer: setting sid to 1
+12-22 22:33:38.952  7171  7302 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:33:38.956  7171  7303 I MPVLayerRenderer: setting sid to 1
+12-22 22:33:39.092  7171  7303 I MPVLayerRenderer: setting sid to 1
+12-22 22:34:37.088  7171  7171 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:37.103  7171  7171 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:34:37.764  7171  7171 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:38.674  7171  7171 I Choreographer: Skipped 53 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:47.588   671  1927 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 7758
+12-22 22:34:47.590   671  1927 I ActivityManager: Killing 7171:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 7758
+12-22 22:34:47.751   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 7171
+12-22 22:34:48.160   671  1273 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:34:48.327   671   704 I ActivityManager: Start proc 7779:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:34:48.420   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:34:48.420   671   704 W ActivityManager: Slow operation: 137ms so far, now at startProcess: done updating pids map
+12-22 22:34:48.484   671   688 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:34:49.612  4950  4950 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:50.048  7779  7779 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:50.480  7779  7816 I ReactNativeJS: Running "main"
+12-22 22:34:51.353  7779  7816 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:34:52.361  7779  7779 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:53.151  7779  7779 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:54.061  7779  7779 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:58.888  7779  7779 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:34:59.430  7779  7779 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:01.692  7779  7779 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:09.373  7779  7816 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:35:09.497  7779  7779 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:35:09.961  7779  7779 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:35:09.965  7779  7779 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=173025287
+12-22 22:35:09.981  7779  7928 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:35:09.987   671  1273 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:35:10.675  7779  7928 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:35:10.676  7779  7928 I MPVLayerRenderer: setting aid to 1
+12-22 22:35:10.680  7779  7928 I MPVLayerRenderer: setting sid to null
+12-22 22:35:10.684  7779  7928 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:35:10.762  7779  7927 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:35:10.895  7779  7927 I MPVLayerRenderer: setting aid to 1
+12-22 22:35:10.901  7779  7927 I MPVLayerRenderer: setting sid to null
+12-22 22:35:10.902  7779  7927 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:35:11.552  7779  7779 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:11.994  7779  7928 I MPVLayerRenderer: setting sid to 1
+12-22 22:35:12.180  7779  7928 I MPVLayerRenderer: setting sid to 1
+12-22 22:35:18.604  7779  7779 I Choreographer: Skipped 64 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:50.863  7779  7928 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:35:50.864  7779  7928 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:35:51.317  1058  1415 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:51.758  7779  7779 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:52.071  1058  1058 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:57.143   671   698 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:57.650  7779  7779 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:35:58.295  1058  1058 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:58.439  1058  1415 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:58.840  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:35:59.656  7779  7779 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:35:59.668  7779  7928 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:36:26.373   671  1273 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:36:26.416  7779  7779 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:36:26.473  7779  7779 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=173025287
+12-22 22:36:27.064  7779  7779 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:36:27.090  7779  7779 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:36:28.484  4950  4950 I Choreographer: Skipped 81 frames!  The application may be doing too much work on its main thread.
+12-22 22:36:28.508  8149  8149 I ReactNativeJS: WALK 4 play at once
+12-22 22:36:28.673  1058  1058 I Choreographer: Skipped 75 frames!  The application may be doing too much work on its main thread.
+12-22 22:36:29.331  1058  1415 I Choreographer: Skipped 128 frames!  The application may be doing too much work on its main thread.
+12-22 22:36:29.498  7779  7928 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:36:29.671  7779  7928 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:36:29.681  7779  7928 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:36:29.704  7779  7928 I MPVLayerRenderer: [Recover] reload — pos=29.299993106575965, aid=1, sid=1, broken=false
+12-22 22:36:29.888  1058  1058 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:36:34.801  7779  7928 I MPVLayerRenderer: setting aid to 1
+12-22 22:36:34.828  7779  7927 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:36:37.672  7779  7928 I MPVLayerRenderer: setting sid to 1
+12-22 22:36:38.392  7779  7927 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:36:38.420  7779  7927 I MPVLayerRenderer: setting aid to 1
+12-22 22:36:38.420  7779  7927 I MPVLayerRenderer: setting sid to 1
+12-22 22:36:38.420  7779  7927 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:36:38.472  7779  7928 I MPVLayerRenderer: setting sid to 1
+12-22 22:36:38.494  7779  7928 I MPVLayerRenderer: setting sid to 1
+12-22 22:37:02.868  7779  7779 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:37:04.268  4950  4950 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:04.318  1058  1058 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:04.791  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:05.130  1058  1415 I Choreographer: Skipped 87 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:05.645  7779  7779 I Choreographer: Skipped 73 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:14.494   671   753 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 8274
+12-22 22:37:14.495   671   753 I ActivityManager: Killing 7779:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 8274
+12-22 22:37:14.720   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 7779
+12-22 22:37:15.011   671  1273 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:37:15.143   671   704 W ActivityManager: Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-22 22:37:15.143   671   704 W ActivityManager: Slow operation: 51ms so far, now at startProcess: building log message
+12-22 22:37:15.143   671   704 I ActivityManager: Start proc 8290:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:37:15.149   671   704 W ActivityManager: Slow operation: 57ms so far, now at startProcess: starting to update pids map
+12-22 22:37:15.149   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:37:15.149   671   704 W ActivityManager: Slow operation: 57ms so far, now at startProcess: done updating pids map
+12-22 22:37:15.381   671  1273 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:37:16.312  4950  4950 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:16.990  4950  4950 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:17.184  8290  8290 I Choreographer: Skipped 75 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:17.560  8290  8327 I ReactNativeJS: Running "main"
+12-22 22:37:18.401  8290  8327 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:37:19.550  8290  8290 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:20.821  8290  8290 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:26.635  8290  8290 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:28.853  8290  8290 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:29.375  8290  8290 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:35.824  8290  8327 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:37:35.842  8290  8290 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:37:36.298  8290  8290 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:37:36.298  8290  8290 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=99260389
+12-22 22:37:36.323  8290  8417 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:37:36.379   671  1147 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:37:36.804  8290  8290 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:37:37.242  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:37:37.263  8290  8417 I MPVLayerRenderer: setting aid to 1
+12-22 22:37:37.274  8290  8417 I MPVLayerRenderer: setting sid to null
+12-22 22:37:37.282  8290  8416 I MPVLayerRenderer: A file started that no pending load names
+12-22 22:37:37.283  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:37:37.872  8290  8416 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:37:37.890  8290  8416 I MPVLayerRenderer: setting aid to 1
+12-22 22:37:37.890  8290  8416 I MPVLayerRenderer: setting sid to null
+12-22 22:37:37.890  8290  8416 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:37:38.571  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:37:38.801  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:37:44.809  8290  8290 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:22.537  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:38:22.598  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:38:22.679  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:23.396  8290  8290 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:23.405  1058  1058 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:23.444  4950  4950 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:23.978  1058  1415 I Choreographer: Skipped 107 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:29.348  8290  8290 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:38:30.514  1058  1058 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:31.040  4950  4950 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:31.352  8290  8290 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:38:31.572  1058  1415 I Choreographer: Skipped 116 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:31.630  1058  1058 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:32.009  8290  8417 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:38:33.088   671  1261 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:38:33.208  8290  8290 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:38:33.991  4950  4950 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:34.041  8290  8290 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=99260389
+12-22 22:38:34.371  8290  8290 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:34.393  8290  8290 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:38:34.705  4950  4950 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:34.737  8600  8600 I ReactNativeJS: WALK 5 close at once
+12-22 22:38:35.028  8290  8290 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:35.660  4950  4950 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:35.882  1058  1058 I Choreographer: Skipped 93 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:36.690  1058  1058 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:37.669  1058  1415 I Choreographer: Skipped 196 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:41.893  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:38:44.676  8290  8417 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:38:44.895  8290  8417 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:38:44.896  8290  8417 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:38:44.904  8290  8417 I MPVLayerRenderer: [Recover] reload — pos=33.995192653061295, aid=1, sid=1, broken=false
+12-22 22:38:44.904  8290  8417 I MPVLayerRenderer: setting aid to 1
+12-22 22:38:44.904  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:45.043  8290  8416 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:38:45.566  8290  8416 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:38:45.597  8290  8416 I MPVLayerRenderer: setting aid to 1
+12-22 22:38:45.607  8290  8416 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:45.611  8290  8416 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:38:45.673  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:45.807  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:46.844  8290  8290 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-22 22:38:46.848  8290  8290 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:38:47.148  8290  8290 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:38:47.148  8290  8417 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:38:47.148  8290  8417 I MPVLayerRenderer: [Recover] reload — pos=34.0, aid=1, sid=1, broken=false
+12-22 22:38:47.149  8290  8417 I MPVLayerRenderer: setting aid to 1
+12-22 22:38:47.289  8290  8417 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:47.313  8290  8416 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:38:47.475  8290  8416 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:38:48.132  8290  8416 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:38:49.010  8290  8290 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:49.419   671   698 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:49.664  8290  8290 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:38:50.158  8290  8290 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:51.041  8290  8290 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:38:55.989  8290  8327 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=24021400000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:38:56.118  8290  8290 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:38:56.229  8290  8290 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:38:56.229  8290  8290 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=101404013
+12-22 22:38:56.341  8290  8692 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:38:56.452   671  2007 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:38:58.120  8290  8692 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:38:58.126  8290  8692 I MPVLayerRenderer: setting aid to 1
+12-22 22:38:58.126  8290  8692 I MPVLayerRenderer: setting sid to null
+12-22 22:38:58.129  8290  8692 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:38:58.717  8290  8691 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:38:58.731  8290  8691 I MPVLayerRenderer: setting aid to 1
+12-22 22:38:58.731  8290  8691 I MPVLayerRenderer: setting sid to null
+12-22 22:38:58.731  8290  8691 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:38:59.068  8290  8692 I MPVLayerRenderer: setting sid to 1
+12-22 22:38:59.226  8290  8692 I MPVLayerRenderer: setting sid to 1
+12-22 22:39:28.409  8290  8290 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:39:40.088   671  1273 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 8789
+12-22 22:39:40.090   671  1273 I ActivityManager: Killing 8290:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 8789
+12-22 22:39:40.886   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 8290
+12-22 22:39:40.886   671  1147 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:39:40.936   671  1261 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:39:41.277   671   704 I ActivityManager: Start proc 8808:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:39:41.277   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:39:42.575  4950  4950 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:39:43.249  8808  8840 I ReactNativeJS: Running "main"
+12-22 22:39:44.019  8808  8840 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:39:45.293  8808  8808 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:39:52.016  8808  8808 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:39:54.754  8808  8808 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:39:55.946  8808  8808 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:02.083  8808  8840 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:40:02.251  8808  8808 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:40:02.834  8808  8808 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:02.883  8808  8808 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:40:02.883  8808  8808 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=33781456
+12-22 22:40:02.910  8808  8943 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:40:02.922   671  1765 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:40:03.445  8808  8943 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:40:03.447  8808  8943 I MPVLayerRenderer: setting aid to 1
+12-22 22:40:03.459  8808  8943 I MPVLayerRenderer: setting sid to null
+12-22 22:40:03.460  8808  8943 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:40:04.004  8808  8942 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:40:04.030  8808  8942 I MPVLayerRenderer: setting aid to 1
+12-22 22:40:04.030  8808  8942 I MPVLayerRenderer: setting sid to null
+12-22 22:40:04.039  8808  8942 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:40:05.136  8808  8943 I MPVLayerRenderer: setting sid to 1
+12-22 22:40:05.334  8808  8943 I MPVLayerRenderer: setting sid to 1
+12-22 22:40:48.725  8808  8943 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:40:48.732  8808  8943 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:40:48.923  4950  4950 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:49.439  1058  1058 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:49.609  4950  4950 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:55.362  8808  8808 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:40:56.289  1058  1415 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:56.319  1058  1058 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:57.235  1058  1058 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:40:57.366  8808  8808 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:40:57.706  8808  8943 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:41:11.534  8808  8840 I ReactNativeJS: TaskManager ~ sessions trigger
+12-22 22:41:24.372   671   960 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:41:24.394  8808  8808 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:41:24.550  8808  8808 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=33781456
+12-22 22:41:25.236  8808  8808 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:25.240  8808  8808 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:41:25.367  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:26.377  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:26.498  8808  8808 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:27.173  1058  1058 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:27.378  1058  1415 I Choreographer: Skipped 86 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:27.378  8808  8943 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:41:27.509  9150  9150 I ReactNativeJS: WALK 6 pick a track
+12-22 22:41:27.577  8808  8943 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:41:27.578  8808  8943 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:41:27.578  8808  8943 I MPVLayerRenderer: [Recover] reload — pos=33.59999083900225, aid=1, sid=1, broken=false
+12-22 22:41:27.693  8808  8942 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:41:28.086  8808  8943 I MPVLayerRenderer: setting aid to 1
+12-22 22:41:28.086  8808  8943 I MPVLayerRenderer: setting sid to 1
+12-22 22:41:28.523  8808  8942 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:41:28.557  8808  8942 I MPVLayerRenderer: setting aid to 1
+12-22 22:41:28.558  8808  8942 I MPVLayerRenderer: setting sid to 1
+12-22 22:41:28.559  8808  8942 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:41:29.304  8808  8808 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:31.502  8808  8808 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:31.900  8808  8943 I MPVLayerRenderer: setting sid to 1
+12-22 22:41:31.919  8808  8943 I MPVLayerRenderer: setting sid to 1
+12-22 22:41:35.336  8808  8943 I MPVLayerRenderer: setting sid to 2
+12-22 22:41:57.061  8808  8808 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:58.189  8808  8808 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:41:58.959  8808  8808 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:00.869  8808  8808 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:01.759  8808  8808 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:13.710  8808  8808 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:42:14.601   671   698 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:15.084  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:15.118  8808  8808 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:15.926  1058  1415 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:16.312  8808  8808 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:25.356   671  2163 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 9332
+12-22 22:42:25.357   671  2163 I ActivityManager: Killing 8808:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 9332
+12-22 22:42:25.733   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 8808
+12-22 22:42:25.959   671  1261 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:42:26.058  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:26.173   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: returned from zygote!
+12-22 22:42:26.173   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: done updating battery stats
+12-22 22:42:26.173   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: building log message
+12-22 22:42:26.173   671   704 I ActivityManager: Start proc 9347:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:42:26.173   671   704 W ActivityManager: Slow operation: 64ms so far, now at startProcess: starting to update pids map
+12-22 22:42:26.187   671  1261 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:42:26.225   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:42:26.226   671   704 W ActivityManager: Slow operation: 116ms so far, now at startProcess: done updating pids map
+12-22 22:42:27.743  9347  9347 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:28.303  9347  9383 I ReactNativeJS: Running "main"
+12-22 22:42:29.005  9347  9383 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:42:30.459  9347  9347 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:31.532  9347  9347 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:37.406  9347  9347 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:40.160  9347  9347 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:41.228  9347  9347 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:47.026  9347  9383 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:42:47.126  9347  9347 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:42:47.492  9347  9347 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:42:47.493  9347  9347 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=145760737
+12-22 22:42:47.500  9347  9477 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:42:47.509   671   753 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:42:48.642  9347  9477 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:42:48.745  9347  9477 I MPVLayerRenderer: setting aid to 1
+12-22 22:42:48.746  9347  9477 I MPVLayerRenderer: setting sid to null
+12-22 22:42:48.752  9347  9477 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:42:49.040  9347  9347 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:42:49.260  9347  9476 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:42:49.277  9347  9476 I MPVLayerRenderer: setting aid to 1
+12-22 22:42:49.290  9347  9476 I MPVLayerRenderer: setting sid to null
+12-22 22:42:53.468  9347  9476 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:42:53.660  9347  9477 I MPVLayerRenderer: setting sid to 2
+12-22 22:42:54.008  9347  9477 I MPVLayerRenderer: setting sid to 2
+12-22 22:43:00.025  9347  9347 I Choreographer: Skipped 77 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:31.661  9347  9477 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:43:31.661  9347  9477 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:43:32.041  1058  1415 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:33.198  9347  9347 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:38.365  9347  9347 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:43:39.090  1058  1415 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:39.135  1058  1058 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:39.679  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:39.730  1058  1058 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:40.368  9347  9347 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:43:40.824  9347  9477 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:43:41.834   671   753 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:43:41.860  9347  9347 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:43:41.887  9347  9347 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=145760737
+12-22 22:43:42.698  9347  9347 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:42.704  9347  9347 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:43:43.340  4950  4950 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:43.520  9347  9347 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:44.055  9666  9666 I ReactNativeJS: WALK 7 play at once
+12-22 22:43:44.660  9347  9347 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:44.713  4950  4950 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:45.135  1058  1058 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:45.309  4950  4950 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:45.334  1058  1415 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+12-22 22:43:46.174  9347  9477 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:43:46.247  9347  9477 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:43:46.248  9347  9477 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:43:46.288  9347  9477 I MPVLayerRenderer: [Recover] reload — pos=28.099999999999998, aid=1, sid=2, broken=false
+12-22 22:43:46.296  9347  9477 I MPVLayerRenderer: setting aid to 1
+12-22 22:43:46.296  9347  9477 I MPVLayerRenderer: setting sid to 2
+12-22 22:43:46.313  9347  9476 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:43:46.314  9347  9476 I MPVLayerRenderer: Skipped 1 position update(s) from the file being replaced
+12-22 22:43:46.844  9347  9476 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:43:46.886  9347  9476 I MPVLayerRenderer: setting aid to 1
+12-22 22:43:46.889  9347  9476 I MPVLayerRenderer: setting sid to 2
+12-22 22:43:46.889  9347  9476 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:43:47.193  9347  9477 I MPVLayerRenderer: setting sid to 2
+12-22 22:43:47.196  9347  9477 I MPVLayerRenderer: setting sid to 2
+12-22 22:44:26.668  9347  9347 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:44:27.830  1058  1415 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:28.052  9347  9347 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:28.877  9347  9347 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:38.163   671  2133 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 9830
+12-22 22:44:38.165   671  2133 I ActivityManager: Killing 9347:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 9830
+12-22 22:44:38.263   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 9347
+12-22 22:44:38.680   671  2174 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:44:38.867   671   704 I ActivityManager: Start proc 9846:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:44:38.867   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:44:39.127   671  2012 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:44:40.031  9846  9846 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:40.437  9846  9878 I ReactNativeJS: Running "main"
+12-22 22:44:41.244  9846  9878 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:44:43.199  9846  9846 I Choreographer: Skipped 68 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:43.892  9846  9846 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:48.760  9846  9846 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:49.523  9846  9846 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:52.697  9846  9846 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:53.732  9846  9846 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:44:59.639  9846  9878 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:44:59.768  9846  9846 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:45:00.024  9846  9846 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:45:00.025  9846  9846 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=148836255
+12-22 22:45:00.077  9846  9971 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:45:00.116   671  2163 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:45:00.576  9846  9846 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:01.026  9846  9971 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:45:01.044  9846  9971 I MPVLayerRenderer: setting aid to 1
+12-22 22:45:01.044  9846  9971 I MPVLayerRenderer: setting sid to null
+12-22 22:45:01.045  9846  9971 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:45:01.440  9846  9846 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:01.609  9846  9970 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:45:01.676  9846  9970 I MPVLayerRenderer: setting aid to 1
+12-22 22:45:01.688  9846  9970 I MPVLayerRenderer: setting sid to null
+12-22 22:45:01.688  9846  9970 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:45:02.747  9846  9971 I MPVLayerRenderer: setting sid to 2
+12-22 22:45:02.885  9846  9971 I MPVLayerRenderer: setting sid to 2
+12-22 22:45:09.076  9846  9846 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:50.998  9846  9971 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:45:51.955  9846  9846 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:52.020  1058  1415 I Choreographer: Skipped 81 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:57.344  4950  4950 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:57.962  9846  9846 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:45:59.468  1058  1058 I Choreographer: Skipped 62 frames!  The application may be doing too much work on its main thread.
+12-22 22:45:59.986  9846  9846 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:45:59.994  1058  1058 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:00.704  9846  9971 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:46:26.628   671  2012 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:46:26.653  9846  9846 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:46:26.777  9846  9846 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=148836255
+12-22 22:46:27.472  9846  9846 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:27.474  9846  9846 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:46:27.477  4950  4950 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:28.175   671   698 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:28.560  9846  9846 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:28.659  4950  4950 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:29.060  1058  1058 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:29.135 10168 10168 I ReactNativeJS: WALK 8 close at once
+12-22 22:46:29.419  9846  9971 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:46:29.550  9846  9971 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:46:29.553  1058  1415 I Choreographer: Skipped 72 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:29.698  9846  9971 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:46:29.698  9846  9971 I MPVLayerRenderer: [Recover] reload — pos=37.59997496598638, aid=1, sid=2, broken=false
+12-22 22:46:29.698  9846  9971 I MPVLayerRenderer: setting aid to 1
+12-22 22:46:29.698  9846  9971 I MPVLayerRenderer: setting sid to 2
+12-22 22:46:29.730  9846  9970 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:46:30.235  9846  9970 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:46:30.247  9846  9970 I MPVLayerRenderer: setting aid to 1
+12-22 22:46:30.248  9846  9970 I MPVLayerRenderer: setting sid to 2
+12-22 22:46:30.249  9846  9970 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:46:30.808  9846  9846 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:46:31.969  9846  9846 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:32.733  1058  1415 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:33.149  9846  9846 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-22 22:46:48.288  9846  9878 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=24207400000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:46:48.535  9846  9846 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:46:48.565  9846  9846 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:46:48.566  9846  9846 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=92554159
+12-22 22:46:48.568  9846 10238 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:46:48.568  9846 10238 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:46:48.828   671  1273 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:46:50.795  9846 10238 I MPVLayerRenderer: setting aid to 1
+12-22 22:46:50.795  9846 10238 I MPVLayerRenderer: setting sid to null
+12-22 22:46:50.795  9846 10238 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:46:51.359  9846 10237 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:46:51.376  9846 10237 I MPVLayerRenderer: setting aid to 1
+12-22 22:46:51.381  9846 10237 I MPVLayerRenderer: setting sid to null
+12-22 22:46:51.381  9846 10237 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:46:51.641  9846 10238 I MPVLayerRenderer: setting sid to 1
+12-22 22:46:52.651  9846 10238 I MPVLayerRenderer: setting sid to 1
+12-22 22:47:20.811  9846  9846 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:47:32.389   671  1433 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10351
+12-22 22:47:32.391   671  1433 I ActivityManager: Killing 9846:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10351
+12-22 22:47:33.104   671  2162 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:47:33.117   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 9846
+12-22 22:47:33.311   671  2162 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:47:33.488   671   704 W ActivityManager: Slow operation: 55ms so far, now at startProcess: returned from zygote!
+12-22 22:47:33.492   671   704 W ActivityManager: Slow operation: 59ms so far, now at startProcess: done updating battery stats
+12-22 22:47:33.493   671   704 W ActivityManager: Slow operation: 60ms so far, now at startProcess: building log message
+12-22 22:47:33.494   671   704 I ActivityManager: Start proc 10367:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:47:33.494   671   704 W ActivityManager: Slow operation: 61ms so far, now at startProcess: starting to update pids map
+12-22 22:47:33.501   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:47:33.501   671   704 W ActivityManager: Slow operation: 68ms so far, now at startProcess: done updating pids map
+12-22 22:47:34.649  4950  4950 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:35.067 10367 10367 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:35.509 10367 10401 I ReactNativeJS: Running "main"
+12-22 22:47:36.502 10367 10401 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:47:38.111 10367 10367 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:38.734 10367 10367 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:43.858 10367 10367 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:44.620 10367 10367 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:47.629 10367 10367 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:48.229 10367 10367 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:54.132 10367 10401 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:47:54.296 10367 10367 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:47:54.364 10367 10367 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:47:54.364 10367 10367 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=14667141
+12-22 22:47:54.374   671  1765 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:47:54.386 10367 10497 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:47:55.492 10367 10497 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:47:55.493 10367 10497 I MPVLayerRenderer: setting aid to 1
+12-22 22:47:55.497 10367 10497 I MPVLayerRenderer: setting sid to null
+12-22 22:47:55.665 10367 10496 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:47:55.708 10367 10496 I MPVLayerRenderer: setting aid to 1
+12-22 22:47:55.708 10367 10496 I MPVLayerRenderer: setting sid to null
+12-22 22:47:55.708 10367 10496 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:47:55.831 10367 10367 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:47:56.978 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:47:57.192 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:48:03.746 10367 10367 I Choreographer: Skipped 69 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:40.542 10367 10497 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:48:40.542 10367 10497 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:48:40.789 10367 10367 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:41.323  1058  1415 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:41.365 10367 10367 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:47.384 10367 10367 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:48:48.140  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:48.369  1058  1415 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:48.807  4950  4950 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:49.423 10367 10367 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:48:49.435  1058  1058 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:50.210 10367 10497 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:48:50.935   671  2130 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:48:51.000 10367 10367 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:48:51.040 10367 10367 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=14667141
+12-22 22:48:51.692 10367 10367 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:51.712 10367 10367 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:48:52.399 10697 10697 I ReactNativeJS: WALK 9 pick a track
+12-22 22:48:52.769  1058  1058 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:52.890  4950  4950 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:54.008  1058  1415 I Choreographer: Skipped 120 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:54.150  1058  1058 I Choreographer: Skipped 74 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:54.771 10367 10367 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:48:56.166 10367 10497 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:48:56.167 10367 10497 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:48:56.180 10367 10497 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:48:56.181 10367 10497 I MPVLayerRenderer: [Recover] reload — pos=33.54512462585044, aid=1, sid=2, broken=false
+12-22 22:48:56.182 10367 10497 I MPVLayerRenderer: setting aid to 1
+12-22 22:48:56.182 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:48:56.208 10367 10496 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:48:56.713 10367 10496 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:48:56.723 10367 10496 I MPVLayerRenderer: setting aid to 1
+12-22 22:48:56.723 10367 10496 I MPVLayerRenderer: setting sid to 2
+12-22 22:48:56.725 10367 10496 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:48:56.764 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:48:56.764 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:49:01.320 10367 10497 I MPVLayerRenderer: setting sid to 2
+12-22 22:49:23.083 10367 10367 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:23.685 10367 10367 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:24.496 10367 10367 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:25.482 10367 10367 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:26.284 10367 10367 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:27.359 10367 10367 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:28.394 10367 10367 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:35.885 10367 10367 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:40.097 10367 10367 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:49:41.219 10367 10367 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:41.813 10367 10367 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:42.541 10367 10367 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:51.729   671  2162 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10881
+12-22 22:49:51.731   671  2162 I ActivityManager: Killing 10367:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10881
+12-22 22:49:51.872   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 10367
+12-22 22:49:52.386   671  1261 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:49:52.763   671  1037 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:49:53.084   671   704 I ActivityManager: Start proc 10896:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:49:53.084   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:49:54.123  4950  4950 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:54.450 10896 10896 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:54.932 10896 10931 I ReactNativeJS: Running "main"
+12-22 22:49:56.485 10896 10931 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:49:56.991 10896 10896 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:58.503 10896 10896 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:58.852  1058  1232 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:49:59.307 10896 10896 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:00.166 10896 10896 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:01.056 10896 10896 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:03.942 10896 10896 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:04.482 10896 10896 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:07.695 10896 10896 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:50:13.774 10896 10931 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:50:13.973 10896 10896 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:50:14.059 10896 10896 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:50:14.059 10896 10896 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=3324613
+12-22 22:50:14.069 10896 11021 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:50:14.093   671  1261 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:50:15.160 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:50:15.163 10896 11021 I MPVLayerRenderer: setting aid to 1
+12-22 22:50:15.164 10896 11021 I MPVLayerRenderer: setting sid to null
+12-22 22:50:15.165 10896 11020 I MPVLayerRenderer: A file started that no pending load names
+12-22 22:50:15.167 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:50:15.589 10896 11020 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:50:15.675 10896 11020 I MPVLayerRenderer: setting aid to 1
+12-22 22:50:15.676 10896 11020 I MPVLayerRenderer: setting sid to null
+12-22 22:50:15.676 10896 11020 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:50:17.008 10896 11021 I MPVLayerRenderer: setting sid to 2
+12-22 22:50:17.075 10896 11021 I MPVLayerRenderer: setting sid to 2
+12-22 22:50:23.492 10896 10896 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:06.473 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:51:06.478 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:51:06.570 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:51:06.652  4950  4950 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:07.223 10896 10896 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:07.297  4950  4950 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:07.533  1058  1415 I Choreographer: Skipped 88 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:08.476 10896 10896 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:09.737 10896 10896 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:13.080 10896 10896 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:51:15.074  1058  1058 I Choreographer: Skipped 69 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:15.081 10896 10896 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:51:16.278 10896 11021 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:51:41.985   671  2122 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:51:42.003 10896 10896 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:51:42.114 10896 10896 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=3324613
+12-22 22:51:43.047 10896 10896 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:43.067 10896 10896 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:51:43.113  4950  4950 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:43.657 10896 10896 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:44.252  4950  4950 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:44.288 10896 10896 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:44.669 11245 11245 I ReactNativeJS: WALK 10 play at once
+12-22 22:51:44.680  1058  1058 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:44.728 10896 11021 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:51:44.888 10896 11021 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:51:44.888 10896 11021 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:51:44.888 10896 11021 I MPVLayerRenderer: [Recover] reload — pos=39.09997496598637, aid=1, sid=2, broken=false
+12-22 22:51:45.029 10896 11020 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:51:45.039 10896 11021 I MPVLayerRenderer: setting aid to 1
+12-22 22:51:45.039 10896 11021 I MPVLayerRenderer: setting sid to 2
+12-22 22:51:45.140  1058  1415 I Choreographer: Skipped 80 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:45.634 10896 11020 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:51:45.679 10896 11020 I MPVLayerRenderer: setting aid to 1
+12-22 22:51:45.682 10896 11020 I MPVLayerRenderer: setting sid to 2
+12-22 22:51:45.682 10896 11020 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:51:48.717 10896 11021 I MPVLayerRenderer: setting sid to 2
+12-22 22:51:48.718 10896 11021 I MPVLayerRenderer: setting sid to 2
+12-22 22:51:50.692 10896 10896 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:51.464 10896 10896 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:51:52.304 10896 10896 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:16.643 10896 10896 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:20.870 10896 10896 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:52:21.825   671   698 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:22.302 10896 10896 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:22.319  4950  4950 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:23.027  4950  4950 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:23.357  1058  1415 I Choreographer: Skipped 77 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:23.917 10896 10896 I Choreographer: Skipped 78 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:32.484   671  1037 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11356
+12-22 22:52:32.486   671  1037 I ActivityManager: Killing 10896:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11356
+12-22 22:52:32.644   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 10896
+12-22 22:52:33.468   671  2140 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:52:33.471   671   698 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:33.503   671  1147 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:52:33.614   671   704 W ActivityManager: Slow operation: 54ms so far, now at startProcess: returned from zygote!
+12-22 22:52:33.615   671   704 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating battery stats
+12-22 22:52:33.615   671   704 W ActivityManager: Slow operation: 54ms so far, now at startProcess: building log message
+12-22 22:52:33.615   671   704 I ActivityManager: Start proc 11372:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:52:33.615   671   704 W ActivityManager: Slow operation: 55ms so far, now at startProcess: starting to update pids map
+12-22 22:52:33.615   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:52:33.615   671   704 W ActivityManager: Slow operation: 55ms so far, now at startProcess: done updating pids map
+12-22 22:52:34.142  4950  4950 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:34.926  4950  4950 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:35.456 11372 11372 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:35.928 11372 11407 I ReactNativeJS: Running "main"
+12-22 22:52:36.939 11372 11407 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:52:38.008 11372 11372 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:38.734 11372 11372 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:39.380 11372 11372 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:45.025 11372 11372 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:47.923 11372 11372 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:54.292 11372 11407 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:52:54.600 11372 11372 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:52:54.655 11372 11372 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:52:54.655 11372 11372 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=115680034
+12-22 22:52:54.660 11372 11530 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:52:54.706   671  1709 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:52:55.142 11372 11372 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:55.973 11372 11530 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:52:55.974 11372 11530 I MPVLayerRenderer: setting aid to 1
+12-22 22:52:55.975 11372 11530 I MPVLayerRenderer: setting sid to null
+12-22 22:52:55.977 11372 11529 I MPVLayerRenderer: A file started that no pending load names
+12-22 22:52:55.979 11372 11530 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:52:56.149 11372 11372 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:52:56.507 11372 11529 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:52:56.540 11372 11529 I MPVLayerRenderer: setting aid to 1
+12-22 22:52:56.540 11372 11529 I MPVLayerRenderer: setting sid to null
+12-22 22:52:56.540 11372 11529 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:52:57.409 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:52:57.480 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:53:03.395 11372 11372 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:40.472 11372 11530 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:53:40.472 11372 11530 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:53:40.963  4950  4950 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:41.241  1058  1415 I Choreographer: Skipped 80 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:41.254 11372 11372 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:43.536 11372 11372 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:46.864 11372 11372 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:53:47.699  4950  4950 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:47.952  1058  1415 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:48.872 11372 11372 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:53:50.276   671  1433 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:53:50.337 11372 11372 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:53:50.422 11372 11372 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=115680034
+12-22 22:53:51.011 11372 11530 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:53:51.269 11372 11372 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:51.276 11372 11372 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:53:51.419   671   698 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:51.441  4950  4950 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:52.147 11717 11717 I ReactNativeJS: WALK 11 close at once
+12-22 22:53:52.300 11372 11372 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:53.033  4950  4950 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:53.104 11372 11372 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:53.114  1058  1058 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:53.825  1058  1415 I Choreographer: Skipped 78 frames!  The application may be doing too much work on its main thread.
+12-22 22:53:53.864 11372 11530 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:53:54.066 11372 11530 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:53:54.070 11372 11530 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:53:54.074 11372 11530 I MPVLayerRenderer: [Recover] reload — pos=33.01931963718834, aid=1, sid=2, broken=false
+12-22 22:53:54.146 11372 11529 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:53:54.175 11372 11530 I MPVLayerRenderer: setting aid to 1
+12-22 22:53:54.175 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:53:54.175 11372 11529 I MPVLayerRenderer: A file started that no pending load names
+12-22 22:53:54.680 11372 11529 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:53:54.692 11372 11529 I MPVLayerRenderer: setting aid to 1
+12-22 22:53:54.693 11372 11529 I MPVLayerRenderer: setting sid to 2
+12-22 22:53:54.693 11372 11529 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:53:55.042 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:53:55.042 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:54:02.839 11372 11372 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-22 22:54:02.843 11372 11372 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:54:03.143 11372 11372 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:54:03.143 11372 11530 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:54:03.143 11372 11530 I MPVLayerRenderer: [Recover] reload — pos=32.0, aid=1, sid=2, broken=false
+12-22 22:54:03.143 11372 11530 I MPVLayerRenderer: setting aid to 1
+12-22 22:54:03.150 11372 11530 I MPVLayerRenderer: setting sid to 2
+12-22 22:54:03.150 11372 11529 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:54:03.251 11372 11529 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:54:03.276 11372 11529 I MPVLayerRenderer: setting aid to 1
+12-22 22:54:03.276 11372 11529 I MPVLayerRenderer: setting sid to 2
+12-22 22:54:03.276 11372 11529 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:54:04.759 11372 11372 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:04.773 11372 11372 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:54:05.329 11372 11372 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:05.536  1058  1415 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:05.573  1058  1058 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:06.159 11372 11372 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:11.476 11372 11407 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=24260400000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:54:11.716 11372 11372 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:54:11.773 11372 11372 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:54:11.784 11372 11372 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=104731572
+12-22 22:54:11.793 11372 11799 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:54:11.793 11372 11799 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:54:11.865   671  1927 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:54:12.411 11372 11372 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:13.035 11372 11799 I MPVLayerRenderer: setting aid to 1
+12-22 22:54:13.036 11372 11799 I MPVLayerRenderer: setting sid to null
+12-22 22:54:13.036 11372 11799 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:54:13.557 11372 11798 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:54:13.582 11372 11798 I MPVLayerRenderer: setting aid to 1
+12-22 22:54:13.592 11372 11798 I MPVLayerRenderer: setting sid to null
+12-22 22:54:13.597 11372 11798 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:54:13.808 11372 11799 I MPVLayerRenderer: setting sid to 1
+12-22 22:54:14.407 11372 11799 I MPVLayerRenderer: setting sid to 1
+12-22 22:54:43.459 11372 11372 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:54:55.173   671  2130 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11894
+12-22 22:54:55.176   671  2130 I ActivityManager: Killing 11372:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11894
+12-22 22:54:55.711   671  1433 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:54:55.726   671   697 W ActivityManager: setHasOverlayUi called on unknown pid: 11372
+12-22 22:54:55.758   671   704 I ActivityManager: Start proc 11910:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-22 22:54:55.758   671   704 I ActivityManager: ProcessObserver broadcast disabled
+12-22 22:54:56.007   671  2130 W ActivityManager: pid 671 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-22 22:54:56.910  4950  4950 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:54:57.741 11910 11943 I ReactNativeJS: Running "main"
+12-22 22:54:58.415 11910 11943 I ReactNativeJS: Background fetch sessions task already registered
+12-22 22:54:59.598 11910 11910 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:00.604 11910 11910 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:05.138 11910 11910 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:06.070 11910 11910 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:07.262 11910 11910 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:09.221 11910 11910 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:16.290 11910 11943 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/0c19a6f54d50d8bbbba00f8f4325de45/stream?static=true&container=mkv&mediaSourceId=0c19a6f54d50d8bbbba00f8f4325de45&subtitleStreamIndex=4&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-22 22:55:16.321 11910 11910 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-22 22:55:16.693 11910 11910 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-22 22:55:16.693 11910 11910 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=3104714
+12-22 22:55:16.695 11910 12041 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:55:16.724   671  1927 I ActivityManager: Background started FGS: Allowed [callingPackage: com.kvaus.adafin; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=expo.modules.mpvplayer.playback.START xflg=0x4 cmp=com.kvaus.adafin/expo.modules.mpvplayer.playback.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-22 22:55:17.148 11910 11910 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:55:17.720 11910 12041 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:55:17.741 11910 12041 I MPVLayerRenderer: setting aid to 1
+12-22 22:55:17.742 11910 12041 I MPVLayerRenderer: setting sid to null
+12-22 22:55:17.745 11910 12041 I MPVLayerRenderer: [PiP] updateSurfaceSize — 1080x2400
+12-22 22:55:18.268 11910 12040 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:55:18.335 11910 12040 I MPVLayerRenderer: setting aid to 1
+12-22 22:55:18.356 11910 12040 I MPVLayerRenderer: setting sid to null
+12-22 22:55:18.356 11910 12040 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:55:19.360 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:55:19.398 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:55:26.466 11910 11910 I Choreographer: Skipped 106 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:00.971 11910 12041 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:56:01.020 11910 12041 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:56:01.281  1058  1415 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:01.858 11910 11910 I Choreographer: Skipped 61 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:01.863  4950  4950 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:03.533 11910 11910 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:07.365 11910 11910 I MPVLayerRenderer: [PiP] detachSurface — isRunning=true, vo=gpu-next
+12-22 22:56:08.175  4950  4950 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:08.857  1058  1058 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:08.957  4950  4950 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:09.368 11910 11910 W MPVLayerRenderer: [PiP] detachSurface — mpv still busy, the surface goes without it
+12-22 22:56:09.445  1058  1058 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:10.872 11910 12041 I MPVLayerRenderer: [PiP] detachSurface — rendering into the offscreen sink
+12-22 22:56:11.577 11910 11943 I ReactNativeJS: TaskManager ~ sessions trigger
+12-22 22:56:36.411   671  2134 W ActivityManager: registerReceiverWithFeature: no app for null
+12-22 22:56:36.439 11910 11910 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-22 22:56:36.584 11910 11910 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=3104714
+12-22 22:56:37.254 11910 11910 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:37.264 11910 11910 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-22 22:56:37.885  4950  4950 I Choreographer: Skipped 61 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:38.379 11910 11910 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:39.286  1058  1058 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:39.624 12227 12227 I ReactNativeJS: WALK 12 pick a track
+12-22 22:56:39.903 11910 12041 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-22 22:56:39.905 11910 12041 I MPVLayerRenderer: [PiP] updateSurfaceSize — 2400x1080
+12-22 22:56:39.905 11910 12041 I MPVLayerRenderer: [Recover] vid=1, vo-configured=true, broken=false
+12-22 22:56:39.906 11910 12041 I MPVLayerRenderer: [Recover] reload — pos=31.4, aid=1, sid=2, broken=false
+12-22 22:56:39.906 11910 12041 I MPVLayerRenderer: setting aid to 1
+12-22 22:56:39.906 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:56:40.024 11910 12040 I MPVLayerRenderer: Playback ended (MPV_EVENT_END_FILE)
+12-22 22:56:40.036  1058  1415 I Choreographer: Skipped 82 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:40.098 11910 12040 I MPVLayerRenderer: Track list updated: 6 tracks available
+12-22 22:56:40.184 11910 12040 I MPVLayerRenderer: setting aid to 1
+12-22 22:56:40.187 11910 12040 I MPVLayerRenderer: setting sid to 2
+12-22 22:56:40.187 11910 12040 I MPVLayerRenderer: Video dimensions: 640x360 (rotation=0)
+12-22 22:56:42.484 11910 11910 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-22 22:56:42.886 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:56:42.886 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:56:47.102 11910 12041 I MPVLayerRenderer: setting sid to 2
+12-22 22:57:08.422 11910 11910 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:09.210 11910 11910 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:10.138 11910 11910 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:11.167 11910 11910 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:11.815 11910 11910 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:12.975 11910 11910 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:26.025 11910 11910 I MPVLayerRenderer: [PiP] detachSurface — isRunning=false, vo=gpu-next
+12-22 22:57:27.591  1058  1415 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:27.595 11910 11910 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-22 22:57:28.298 11910 11910 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
