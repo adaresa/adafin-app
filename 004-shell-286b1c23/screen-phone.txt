@@ -1,0 +1,52 @@
+[0,0][402,874] "Adafin"
+[0,62][402,116] "" #The Beverly Hillbillies
+[16,62][60,106] "Home" #BackButton
+[109,73][292,94] "The Beverly Hillbillies"
+[352,72][376,96] "Not connected | Cast button"
+[352,72][376,96] "Not connected | Cast button"
+[-120,-166][522,166] "" #AdditionalDimmingOverlay
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[157,215][187,228] "SHOW"
+[157,215][187,228] "SHOW"
+[140,235][382,295] "The Beverly Hillbillies"
+[140,235][382,295] "The Beverly Hillbillies"
+[140,301][382,336] "1962–1971 · Comedy · TV-G · 2 seasons"
+[140,301][382,336] "1962–1971 · Comedy · TV-G · 2 seasons"
+[20,358][382,408] "Resume · S2 E8"
+[20,420][382,447] "43 of 72 episodes watched, 17 min left"
+[12,465][106,527] "Download"
+[106,465][201,527] "Mark as watched"
+[201,465][295,527] "Add to favorites"
+[295,465][390,527] "More options"
+[20,547][382,613] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his land to the O.K. Oil Company and at the urging of cousin Pearl, moves his family to a 35-room mansion in Beverly Hills, California."
+[30,626][44,640] ""
+[30,626][44,640] ""
+[48,625][66,641] "6.9"
+[48,625][66,641] "6.9"
+[348,679][392,723] "Download"
+[20,688][128,713] "Season 2, choose a season"
+[269,692][344,709] "36 episodes"
+[269,692][344,709] "36 episodes"
+[20,741][347,804] "Season 2, episode 1, Jed Gets the Misery, 26 min, Watched"
+[347,751][391,795] "Download"
+[20,824][347,887] "Season 2, episode 2, Hair-Raising Holiday, 26 min, Watched"
+[347,834][391,878] "Download"
+[369,116][399,791] "0% | Vertical scroll bar, 6 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[369,116][399,791] "0% | Vertical scroll bar, 6 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home" (selected)
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[51,22][97,42] "10:04 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
