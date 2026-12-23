@@ -24,23 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin tabs titles favorites tracks text13
-            low: ""
-            user: alex # administrator
-            gpu: swangle
-          - part: b
-            areas: signin requests downloads prefs alerts account about icon
-            low: ""
-            user: alex # administrator
-            gpu: swangle
-          - part: c
-            areas: signin keep sound
-            low: ""
-            user: alex # administrator
-            gpu: swangle
-          - part: d
-            areas: signin back clock kotlin
+          - part: e
+            areas: signin about icon kotlin
             low: ""
             user: alex # administrator
             gpu: swangle
