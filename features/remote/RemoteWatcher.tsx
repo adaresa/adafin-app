@@ -3,6 +3,11 @@ import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
+import {
+  knownTvsAtom,
+  useWatchNetworkTvs,
+  withSeenTvs,
+} from "@/features/tvLink/closedTvs";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
@@ -38,6 +43,7 @@ export function RemoteWatcher() {
   const open = useAtomValue(remoteOpenAtom);
   const store = useStore();
   const { isConnected, subscribe, sendMessage } = useWebSocketContext();
+  useWatchNetworkTvs();
   /** The choice let go on waking: a film still on there at the first report brings it back. */
   const dropped = useRef<string | null>(null);
 
@@ -66,6 +72,10 @@ export function RemoteWatcher() {
     const read = (data: unknown) => {
       // A reverse proxy can answer with something else than a list.
       if (!Array.isArray(data)) return;
+      // Before the open ones: a TV that comes up is looked for among the known.
+      const known = store.get(knownTvsAtom);
+      const seen = withSeenTvs(known, data as SessionInfoDto[], userId);
+      if (seen !== known) store.set(knownTvsAtom, seen);
       const devices = playDevicesFrom(data as SessionInfoDto[], {
         userId,
         deviceId: api.deviceInfo.id,
