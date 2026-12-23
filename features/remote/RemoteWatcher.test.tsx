@@ -240,15 +240,16 @@ test("a TV chosen long ago is let go, also by a phone that slept", async () => {
   }) as never);
   const tell = (state: string) =>
     act(async () => {
+      AppState.currentState = state as typeof AppState.currentState;
       for (const listener of [...listeners]) listener(state);
     });
   const view = await render(ui());
-  // Asleep: the connection closes and no timer runs.
+  // Asleep: the connection closes, and an overdue timer runs before the news of waking.
   const sleep = async (minutes: number) => {
     await tell("background");
     mockConnected = false;
     await view.rerender(ui());
-    jest.setSystemTime(Date.now() + minutes * 60_000);
+    await wait(minutes * 60_000);
     await tell("active");
     mockConnected = true;
     await view.rerender(ui());

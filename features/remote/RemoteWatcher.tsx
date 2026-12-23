@@ -173,11 +173,14 @@ export function RemoteWatcher() {
       dropped.current = waking ? chosenId : null;
       store.set(chosenDeviceIdAtom, null);
     };
+    // Overdue on waking, it can run before the phone is told that it woke.
     const timer = setTimeout(
-      () => forgetOld(false),
+      () => {
+        if (AppState.currentState === "active") forgetOld(false);
+      },
       usedAt + CHOICE_MS - Date.now(),
     );
-    // A phone in a pocket runs no timers.
+    // A phone in a pocket runs no timers, or runs them late.
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") forgetOld(true);
     });
