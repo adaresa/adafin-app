@@ -1,46 +1,12 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import orderBy from "lodash/orderBy";
+import type { TvResult } from "@/features/seerr/types";
+import { type SeerrTitle, seerrTitleName } from "./model";
 
 /** Fewer votes than this say little: one fan's 10 would lead the list. */
 const ENOUGH_VOTES = 20;
 
-/** The sorts Discover's search offers. Each has the one order that makes sense. */
-export const SEERR_SORTS = ["Relevance", "Popularity", "Rating"] as const;
-export type SeerrSort = (typeof SEERR_SORTS)[number];
-
-interface SeerrResult {
-  popularity?: number;
-  voteAverage?: number;
-  voteCount?: number;
-}
-
-/** Relevance is the server's order, the exact title first. */
-export const sortSeerrResults = <T extends object>(
-  results: T[] | undefined,
-  sort: SeerrSort,
-  title: (result: T) => string | undefined,
-  query: string,
-): T[] => {
-  // A person has no votes.
-  const facts = (result: T) => result as SeerrResult;
-  const values: Record<SeerrSort, ((result: T) => number | boolean)[]> = {
-    Relevance: [
-      (result) => title(result)?.toLowerCase() === query.toLowerCase(),
-    ],
-    Popularity: [(result) => facts(result).popularity ?? 0],
-    Rating: [
-      (result) => (facts(result).voteCount ?? 0) >= ENOUGH_VOTES,
-      (result) => facts(result).voteAverage ?? 0,
-    ],
-  };
-  return orderBy(
-    results,
-    values[sort],
-    values[sort].map(() => "desc" as const),
-  );
-};
-
-/** The sorts the Library search offers. Relevance is the server's order. */
+/** The sorts the TV's search offers. Relevance is the server's order. */
 export const LIBRARY_SORTS = [
   "Relevance",
   "Rating",
@@ -79,4 +45,40 @@ export const sortLibraryResults = (
     }
     return (y as number) - (x as number);
   });
+};
+
+export const seerrTitleDate = (title: SeerrTitle) =>
+  "releaseDate" in title ? title.releaseDate : (title as TvResult).firstAirDate;
+
+/** The same sorts for what can be requested; relevance puts the exact title first. */
+export const sortSeerrTitles = (
+  titles: SeerrTitle[],
+  sort: LibrarySort,
+  query: string,
+): SeerrTitle[] => {
+  const nameOf = (title: SeerrTitle) => seerrTitleName(title).toLowerCase();
+  switch (sort) {
+    case "Relevance":
+      return orderBy(
+        titles,
+        (title) => nameOf(title) === query.trim().toLowerCase(),
+        "desc",
+      );
+    case "Rating":
+      return orderBy(
+        titles,
+        [
+          (title) => (title.voteCount ?? 0) >= ENOUGH_VOTES,
+          (title) => title.voteAverage ?? 0,
+        ],
+        ["desc", "desc"],
+      );
+    case "Year":
+      return orderBy(titles, (title) => seerrTitleDate(title) ?? "", "desc");
+    case "Name":
+      return orderBy(titles, nameOf);
+    // None of them was ever added.
+    case "Added":
+      return titles;
+  }
 };

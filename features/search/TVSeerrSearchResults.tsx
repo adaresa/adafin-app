@@ -1,67 +1,46 @@
-import type React from "react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { TVPersonCard } from "@/components/tv/TVPersonCard";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
 import { TVSeerrRow } from "@/features/seerr/discover/TVSeerrRow";
-import type {
-  MovieResult,
-  PersonResult,
-  TvResult,
-} from "@/features/seerr/types";
+import type { PersonResult } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-
-const keyOf = (item: { id: number }) => String(item.id);
-
-export interface TVSeerrSearchResultsProps {
-  movieResults: MovieResult[];
-  tvResults: TvResult[];
-  personResults: PersonResult[];
-  onMoviePress: (item: MovieResult) => void;
-  onTvPress: (item: TvResult) => void;
-  onPersonPress: (item: PersonResult) => void;
-}
+import type { SeerrTitle } from "./model";
 
 /**
- * What Seerr found. None asks for the focus: it would take it from the search
- * field on every keystroke.
+ * What Seerr found beside the library's own. None asks for the focus: it would
+ * take it from the search field on every keystroke.
  */
-export const TVSeerrSearchResults: React.FC<TVSeerrSearchResultsProps> = ({
-  movieResults,
-  tvResults,
-  personResults,
-  onMoviePress,
-  onTvPress,
-  onPersonPress,
-}) => {
+export const TVSeerrSearchResults: FC<{
+  titles: SeerrTitle[];
+  persons: PersonResult[];
+  onTitlePress: (item: SeerrTitle) => void;
+  onPersonPress: (item: PersonResult) => void;
+}> = ({ titles, persons, onTitlePress, onPersonPress }) => {
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
   return (
     <>
-      {movieResults.length > 0 ? (
+      {titles.length > 0 ? (
         <TVSeerrRow
-          title={t("search.request_movies")}
-          data={movieResults}
-          keyExtractor={keyOf}
+          title={t("adafin.search.not_in_library")}
+          data={titles}
+          // A film and a show can share an id.
+          keyExtractor={(item) => `${item.mediaType}:${item.id}`}
           renderItem={(item) => (
-            <TVSeerrPosterCard item={item} onPress={() => onMoviePress(item)} />
+            <TVSeerrPosterCard
+              item={item}
+              mixed
+              onPress={() => onTitlePress(item)}
+            />
           )}
         />
       ) : null}
-      {tvResults.length > 0 ? (
-        <TVSeerrRow
-          title={t("search.request_series")}
-          data={tvResults}
-          keyExtractor={keyOf}
-          renderItem={(item) => (
-            <TVSeerrPosterCard item={item} onPress={() => onTvPress(item)} />
-          )}
-        />
-      ) : null}
-      {personResults.length > 0 ? (
+      {persons.length > 0 ? (
         <TVSeerrRow
           title={t("search.actors")}
-          data={personResults}
-          keyExtractor={keyOf}
+          data={persons}
+          keyExtractor={(item) => String(item.id)}
           renderItem={(item) => (
             <TVPersonCard
               name={item.name}

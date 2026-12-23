@@ -1,8 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { SeerrTitle } from "@/features/search/model";
 import {
-  type SeerrSort,
+  type LibrarySort,
   sortLibraryResults,
-  sortSeerrResults,
+  sortSeerrTitles,
 } from "@/features/search/searchSort";
 
 const item = (
@@ -78,38 +79,44 @@ describe("sortLibraryResults", () => {
   });
 });
 
-describe("sortSeerrResults", () => {
-  const results = [
-    { title: "Barbie Mysteries", voteCount: 3, voteAverage: 10, popularity: 5 },
-    { title: "Barbie", voteCount: 900, voteAverage: 6, popularity: 80 },
-    { title: "Barbie 2", voteCount: 400, voteAverage: 8, popularity: 20 },
-  ];
-  const sorted = (sort: SeerrSort) =>
-    sortSeerrResults(results, sort, (r) => r.title, "barbie").map(
-      (r) => r.title,
+describe("sortSeerrTitles", () => {
+  const titles = [
+    {
+      mediaType: "movie",
+      title: "Barbie Mysteries",
+      voteCount: 3,
+      voteAverage: 10,
+      releaseDate: "2024-01-01",
+    },
+    {
+      mediaType: "movie",
+      title: "Barbie",
+      voteCount: 900,
+      voteAverage: 6,
+      releaseDate: "2023-07-19",
+    },
+    {
+      mediaType: "tv",
+      name: "Barbie Dreamtopia",
+      voteCount: 400,
+      voteAverage: 8,
+      firstAirDate: "2025-05-01",
+    },
+  ] as SeerrTitle[];
+  const sorted = (sort: LibrarySort) =>
+    sortSeerrTitles(titles, sort, "barbie").map((title) =>
+      "title" in title ? title.title : title.name,
     );
 
-  test("keeps the server's order for relevance, the exact title first", () => {
-    expect(sorted("Relevance")).toEqual([
-      "Barbie",
-      "Barbie Mysteries",
-      "Barbie 2",
-    ]);
-  });
-
-  test("puts the most popular first", () => {
-    expect(sorted("Popularity")).toEqual([
-      "Barbie",
-      "Barbie 2",
-      "Barbie Mysteries",
-    ]);
-  });
-
-  test("puts the best rated first, but not on a handful of votes", () => {
-    expect(sorted("Rating")).toEqual([
-      "Barbie 2",
-      "Barbie",
-      "Barbie Mysteries",
-    ]);
+  test.each<[LibrarySort, string[]]>([
+    // The server's order, the exact title first.
+    ["Relevance", ["Barbie", "Barbie Mysteries", "Barbie Dreamtopia"]],
+    // A handful of votes says little.
+    ["Rating", ["Barbie Dreamtopia", "Barbie", "Barbie Mysteries"]],
+    ["Year", ["Barbie Dreamtopia", "Barbie Mysteries", "Barbie"]],
+    ["Name", ["Barbie", "Barbie Dreamtopia", "Barbie Mysteries"]],
+    ["Added", ["Barbie Mysteries", "Barbie", "Barbie Dreamtopia"]],
+  ])("%s", (sort, expected) => {
+    expect(sorted(sort)).toEqual(expected);
   });
 });
