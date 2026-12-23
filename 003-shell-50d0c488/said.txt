@@ -1,0 +1,11 @@
+worked, 33 s at 22:35:55 UTC
+args: [-p, com.kvaus.adafin, -c, android.intent.category.LEANBACK_LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.kvaus.adafin"
+ arg: "-c"
+ arg: "android.intent.category.LEANBACK_LAUNCHER"
+ arg: "1"
+data="com.kvaus.adafin"
+data="android.intent.category.LEANBACK_LAUNCHER"
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+
