@@ -60,6 +60,23 @@ describe("pickRemoteSession", () => {
   });
 });
 
+test("the device shown now stays, whatever order the server lists them in", () => {
+  const other = tv({ Id: "other" });
+  const paused = tv({ PlayState: { IsPaused: true } });
+  for (const list of [
+    [other, paused],
+    [paused, other],
+  ])
+    expect(pickRemoteSession(list, { ...me, current: "tv" })?.Id).toBe("tv");
+  expect(
+    pickRemoteSession([tv(), other], {
+      ...me,
+      current: "tv",
+      sentTo: "other",
+    })?.Id,
+  ).toBe("other");
+});
+
 describe("remotePlayback", () => {
   test("runs on from what the device last said, up to the end", () => {
     const snapshot = { session: tv(), at: 0 };

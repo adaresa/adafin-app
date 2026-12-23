@@ -32,7 +32,7 @@ export const useDirectPlayerRemote = ({
   stream,
   offline,
   settings,
-  isPlaying,
+  isPlayingRef,
   isPlaybackStoppedRef,
   progress,
   seek,
@@ -52,7 +52,7 @@ export const useDirectPlayerRemote = ({
   stream: DirectStream | null;
   offline: boolean;
   settings: Settings;
-  isPlaying: boolean;
+  isPlayingRef: MutableRefObject<boolean>;
   isPlaybackStoppedRef: MutableRefObject<boolean>;
   progress: SharedValue<number>;
   /** In ms. */
@@ -160,10 +160,12 @@ export const useDirectPlayerRemote = ({
   );
 
   useWebSocket({
-    isPlaying,
+    isPlayingRef,
     offline,
     togglePlay: byHand(togglePlay),
     stopPlayback: () => {
+      // Already leaving: a second step back would leave the page under it too.
+      if (isPlaybackStoppedRef.current) return;
       stop();
       inPlayer(() => {
         if (router.canGoBack()) router.back();

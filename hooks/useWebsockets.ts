@@ -5,7 +5,8 @@ import useRouter from "@/hooks/useAppRouter";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 
 interface UseWebSocketProps {
-  isPlaying: boolean;
+  /** Now, not as last drawn: two commands can come before the next render. */
+  isPlayingRef: { readonly current: boolean };
   togglePlay: () => void;
   /** Ends the playback and leaves the player. */
   stopPlayback: () => void;
@@ -53,10 +54,10 @@ export const useWebSocket = (props: UseWebSocketProps) => {
       case "Stop":
         return props.stopPlayback();
       case "Pause":
-        if (props.isPlaying) props.togglePlay();
+        if (props.isPlayingRef.current) props.togglePlay();
         return;
       case "Unpause":
-        if (!props.isPlaying) props.togglePlay();
+        if (!props.isPlayingRef.current) props.togglePlay();
         return;
       case "NextTrack":
         return props.nextTrack();

@@ -562,7 +562,7 @@ export default function DirectPlayerPage() {
     stream,
     offline,
     settings,
-    isPlaying,
+    isPlayingRef,
     isPlaybackStoppedRef,
     progress,
     seek,

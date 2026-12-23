@@ -211,4 +211,26 @@ describe("the remote", () => {
     expect(error).toHaveBeenCalledWith("remote.failed");
     expect(screen.getByLabelText("player.pause")).toBeTruthy();
   });
+
+  test("a skip isn't sent to another device that is shown by then", async () => {
+    await show(<RemoteSheet />);
+    await press("player.skip_forward");
+    await act(async () =>
+      store.set(remoteSnapshotAtom, {
+        session: session({ Id: "bedroom" }),
+        at: Date.now(),
+      }),
+    );
+    await wait(400);
+    expect(commands()).toEqual([]);
+  });
+
+  test("a stop that didn't arrive brings the remote back", async () => {
+    mockPlaystate.mockRejectedValue(new Error("gone"));
+    await show(<RemoteSheet />);
+    await fireEvent.press(screen.getByText("remote.stop"));
+    await wait(0);
+    expect(store.get(stoppedSessionAtom)).toBeNull();
+    expect(store.get(remoteSnapshotAtom)?.session.Id).toBe("tv");
+  });
 });

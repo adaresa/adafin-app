@@ -2,6 +2,7 @@ import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
@@ -37,8 +38,17 @@ export function RemoteWatcher() {
       store.set(pendingPressesAtom, {});
     };
     const leaveSoon = () => {
+      // Behind a locked screen the socket is closed: the read on return decides.
+      if (AppState.currentState !== "active") return;
       leaving ??= setTimeout(forget, BETWEEN_MS);
     };
+    const appState = AppState.addEventListener("change", (state) => {
+      clearTimeout(leaving);
+      leaving = undefined;
+      const shown = store.get(remoteSnapshotAtom);
+      if (state === "active" && shown && (shown.between || !isConnected))
+        leaveSoon();
+    });
 
     const read = (data: unknown) => {
       // A reverse proxy can answer with something else than a list.
@@ -49,13 +59,21 @@ export function RemoteWatcher() {
         ({ Id }) =>
           !(stopped && stopped.id === Id && now - stopped.at < PENDING_MS),
       );
+      const before = store.get(remoteSnapshotAtom);
+      const sentTo = store.get(sentToSessionAtom);
       const session = pickRemoteSession(sessions, {
         userId,
         deviceId: api.deviceInfo.id,
-        sentTo: store.get(sentToSessionAtom),
+        sentTo,
+        current: before?.session.Id,
       });
-      const before = store.get(remoteSnapshotAtom);
-      if (session) {
+      // Its next episode is on its way: another device doesn't take its place.
+      const waiting =
+        !!before &&
+        session?.Id !== before.session.Id &&
+        session?.Id !== sentTo &&
+        sessions.some(({ Id }) => Id === before.session.Id);
+      if (session && !waiting) {
         clearTimeout(leaving);
         leaving = undefined;
         const same =
@@ -87,12 +105,15 @@ export function RemoteWatcher() {
       getSessionApi(api)
         .getSessions({ controllableByUserId: userId })
         .then(({ data }) => read(data))
-        .catch(() => {});
+        .catch(() => {
+          if (store.get(remoteSnapshotAtom)) leaveSoon();
+        });
     } else if (store.get(remoteSnapshotAtom)) {
       leaveSoon();
     }
     return () => {
       unsubscribe();
+      appState.remove();
       clearTimeout(leaving);
     };
   }, [api, userId, isConnected, subscribe, store]);

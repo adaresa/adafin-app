@@ -54,8 +54,9 @@ const isVideoSession = (session: SessionInfoDto): session is RemoteSession =>
 
 /**
  * The device to be a remote for: the one this phone sent something to, else
- * another of the same person's, a playing one first. An administrator's list
- * holds everyone's, and what others watch is not theirs to see over the tabs.
+ * the one shown now, else another of the same person's, a playing one first. The
+ * server's own order changes with every report. An administrator's list holds
+ * everyone's, and what others watch is not theirs to see over the tabs.
  */
 export const pickRemoteSession = (
   sessions: readonly SessionInfoDto[],
@@ -63,10 +64,19 @@ export const pickRemoteSession = (
     userId,
     deviceId,
     sentTo,
-  }: { userId?: string; deviceId?: string; sentTo?: string | null },
+    current,
+  }: {
+    userId?: string;
+    deviceId?: string;
+    sentTo?: string | null;
+    /** The session shown now. */
+    current?: string;
+  },
 ): RemoteSession | undefined => {
   const rank = (session: RemoteSession) =>
-    (session.Id === sentTo ? 2 : 0) + (session.PlayState?.IsPaused ? 0 : 1);
+    (session.Id === sentTo ? 4 : 0) +
+    (session.Id === current ? 2 : 0) +
+    (session.PlayState?.IsPaused ? 0 : 1);
   return sessions
     .filter(isVideoSession)
     .filter(

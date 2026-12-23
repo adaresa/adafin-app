@@ -1,6 +1,7 @@
 import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
+import { AppState } from "react-native";
 import { RemoteWatcher } from "./RemoteWatcher";
 import {
   remoteOpenAtom,
@@ -57,6 +58,7 @@ const wait = (ms: number) =>
 
 beforeEach(() => {
   jest.useFakeTimers();
+  AppState.currentState = "active";
   store = createStore();
   mockConnected = true;
   mockSend.mockClear();
@@ -125,6 +127,72 @@ test("ignores an answer that is no list, and forgets a server it lost", async ()
   expect(playing()).toBe("film");
   mockConnected = false;
   await view.rerender(ui());
+  await wait(11_000);
+  expect(playing()).toBeUndefined();
+});
+
+test("another device doesn't take over between two episodes", async () => {
+  const other = { ...tv("other"), Id: "bedroom", DeviceId: "bedroom" };
+  await render(ui());
+  await report(tv("one"), other);
+  await report(tv(null), other);
+  expect(store.get(remoteSnapshotAtom)?.session.Id).toBe("tv");
+  await report(other, tv("two"));
+  expect(playing()).toBe("two");
+  await report(tv(null), other);
+  await wait(11_000);
+  await report(tv(null), other);
+  expect(playing()).toBe("other");
+});
+
+test("a locked phone keeps its remote until it hears from the server again", async () => {
+  let change: (state: string) => void = () => {};
+  jest.spyOn(AppState, "addEventListener").mockImplementation(((
+    _type: string,
+    listener: typeof change,
+  ) => {
+    change = listener;
+    return { remove: jest.fn() };
+  }) as never);
+  const switchTo = async (state: string) => {
+    AppState.currentState = state as typeof AppState.currentState;
+    await act(async () => change(state));
+  };
+  AppState.currentState = "active";
+  const view = await render(ui());
+  await report(tv("film"));
+  await switchTo("background");
+  mockConnected = false;
+  await view.rerender(ui());
+  await wait(600_000);
+  expect(playing()).toBe("film");
+
+  await switchTo("active");
+  mockGetSessions.mockResolvedValue({ data: [tv("film")] });
+  mockConnected = true;
+  await view.rerender(ui());
+  await wait(20_000);
+  expect(playing()).toBe("film");
+
+  // The server is out of reach on return.
+  await switchTo("background");
+  mockConnected = false;
+  await view.rerender(ui());
+  await switchTo("active");
+  await wait(11_000);
+  expect(playing()).toBeUndefined();
+  jest.restoreAllMocks();
+});
+
+test("lets go when what plays can't be read after a lost connection", async () => {
+  await render(ui());
+  await report(tv("film"));
+  await report(tv(null));
+  mockGetSessions.mockRejectedValue(new Error("offline"));
+  mockConnected = false;
+  await screen.rerender(ui());
+  mockConnected = true;
+  await screen.rerender(ui());
   await wait(11_000);
   expect(playing()).toBeUndefined();
 });

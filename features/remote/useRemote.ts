@@ -52,25 +52,31 @@ export const useRemote = (): Remote | null => {
   const snapshot = useAtomValue(remoteSnapshotAtom);
   const pending = useAtomValue(pendingPressesAtom);
   const [, tick] = useState(0);
-  const watching = snapshot !== null;
+  // A paused video stands still, but a press nobody confirms is taken back.
+  const moving =
+    snapshot !== null &&
+    (!remotePlayback(snapshot, pending, Date.now()).paused ||
+      Object.values(pending).some(Boolean));
   useEffect(() => {
-    if (!watching) return;
+    if (!moving) return;
     const timer = setInterval(() => tick((count) => count + 1), 1000);
     return () => clearInterval(timer);
-  }, [watching]);
+  }, [moving]);
 
   const seekTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const send = useCallback(
     async (run: (sessionId: string) => Promise<unknown>) => {
       const sessionId = store.get(remoteSnapshotAtom)?.session.Id;
-      if (!sessionId) return;
+      if (!sessionId) return true;
       try {
         await run(sessionId);
+        return true;
       } catch (error) {
         writeErrorLog("A remote command failed", error);
         store.set(pendingPressesAtom, {});
         toast.error(t("remote.failed"));
+        return false;
       }
     },
     [store, t],
@@ -105,15 +111,21 @@ export const useRemote = (): Remote | null => {
       });
     const seekTo = (positionTicks: number) => {
       const playback = now();
-      if (!playback) return;
+      const pressedOn = store.get(remoteSnapshotAtom)?.session;
+      if (!playback || !pressedOn) return;
       const end = playback.durationTicks || Number.POSITIVE_INFINITY;
       const value = Math.round(Math.min(Math.max(0, positionTicks), end));
       press({ positionTicks: { value, at: Date.now() } });
       clearTimeout(seekTimer.current);
-      seekTimer.current = setTimeout(
-        () => void playstate(PlaystateCommand.Seek, value),
-        SEEK_SETTLE_MS,
-      );
+      seekTimer.current = setTimeout(() => {
+        // Meant for that video on that device, whatever is shown by now.
+        const shown = store.get(remoteSnapshotAtom)?.session;
+        if (
+          shown?.Id === pressedOn.Id &&
+          shown.NowPlayingItem.Id === pressedOn.NowPlayingItem.Id
+        )
+          void playstate(PlaystateCommand.Seek, value);
+      }, SEEK_SETTLE_MS);
     };
     const changeItem = (command: PlaystateCommand) => {
       // A seek still waiting was meant for the video that goes.
@@ -151,10 +163,18 @@ export const useRemote = (): Remote | null => {
         void pickTrack(GeneralCommandType.SetSubtitleStreamIndex, index);
       },
       stop: () => {
-        const id = store.get(remoteSnapshotAtom)?.session.Id;
-        if (!id) return;
-        void playstate(PlaystateCommand.Stop);
-        store.set(stoppedSessionAtom, { id, at: Date.now() });
+        const snapshot = store.get(remoteSnapshotAtom);
+        if (!snapshot) return;
+        void playstate(PlaystateCommand.Stop).then((sent) => {
+          if (sent) return;
+          // It plays on. A paused one would not report itself again.
+          store.set(stoppedSessionAtom, null);
+          store.set(remoteSnapshotAtom, (shown) => shown ?? snapshot);
+        });
+        store.set(stoppedSessionAtom, {
+          id: snapshot.session.Id,
+          at: Date.now(),
+        });
         store.set(remoteSnapshotAtom, null);
         store.set(pendingPressesAtom, {});
       },

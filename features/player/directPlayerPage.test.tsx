@@ -1103,6 +1103,17 @@ describe("a phone as the remote", () => {
     await view.rerender(<DirectPlayerPage />);
   };
 
+  test("a second stop doesn't step back past the page under the player", async () => {
+    await openPlayer();
+    await act(async () => {
+      mockSocketCommands.stopPlayback?.();
+      mockSocketCommands.stopPlayback?.();
+    });
+    expect(
+      mockRouter.back.mock.calls.length + mockRouter.replace.mock.calls.length,
+    ).toBe(1);
+  });
+
   // A paused player ticks no more: the remote would never hear where it went.
   test("a seek is reported at once, and stays inside the video", async () => {
     await openPlayer();

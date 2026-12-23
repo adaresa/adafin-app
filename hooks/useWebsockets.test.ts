@@ -18,7 +18,7 @@ jest.mock("@/providers/WebSocketProvider", () => ({
 }));
 
 const props = {
-  isPlaying: true,
+  isPlayingRef: { current: true },
   offline: false,
   togglePlay: jest.fn(),
   stopPlayback: jest.fn(),
@@ -52,7 +52,8 @@ test("leaves SyncPlay's commands to the scheduled coordinator", async () => {
 
 test("pauses only what plays, and by the state of now", async () => {
   const hook = await renderHook(
-    (isPlaying: boolean) => useWebSocket({ ...props, isPlaying }),
+    (isPlaying: boolean) =>
+      useWebSocket({ ...props, isPlayingRef: { current: isPlaying } }),
     { initialProps: true },
   );
   send("Playstate", { Command: "Pause" });
