@@ -1,0 +1,78 @@
+--------- beginning of main
+12-23 11:43:50.669  4593  4639 I ReactNativeJS: Running "main"
+12-23 11:43:51.237  4593  4639 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:43:51.237  4593  4639 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:43:51.260  4593  4639 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:44:29.522  4927  4963 I ReactNativeJS: Running "main"
+12-23 11:44:30.034  4927  4963 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:44:30.034  4927  4963 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:44:30.036  4927  4963 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:44:30.164  4927  4963 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:44:30.164  4927  4963 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:44:30.264  4927  4963 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:44:30.264  4927  4963 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:44:30.264  4927  4963 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:45:23.009  4927  4963 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:45:23.009  4927  4963 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:45:23.009  4927  4963 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:45:23.418  4927  4963 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:45:23.418  4927  4963 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:45:23.418  4927  4963 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:45:23.985  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:4
+12-23 11:45:24.082  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:24.094  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:4
+12-23 11:45:24.148  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:24.866  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:24.962  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:24.965  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:25.065  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:25.921  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:26.383  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:26.384  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:26.428  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:27.900  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:28.014  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:28.019  4927  4963 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:28.113  4927  4963 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:45:51.043  5519  5555 I ReactNativeJS: Running "main"
+12-23 11:45:51.466  5519  5555 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:45:51.466  5519  5555 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:45:51.504  5519  5555 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:45:52.033  5519  5555 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:45:52.097  5519  5555 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:46:07.230  5519  5555 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/cffa8f94baeb44ed5bc63e908b5b518c/stream?static=true&container=mkv&mediaSourceId=cffa8f94baeb44ed5bc63e908b5b518c&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 11:46:29.394  5519  5555 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:46:29.594  5519  5555 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:46:50.594  5788  5824 I ReactNativeJS: Running "main"
+12-23 11:46:51.091  5788  5824 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:46:51.091  5788  5824 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:46:51.122  5788  5824 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:46:51.744  5788  5824 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:46:51.815  5788  5824 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:47:10.957  5788  5824 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/6ec359a2abeaa127863dab2f00bfc74c/stream?static=true&container=mkv&mediaSourceId=6ec359a2abeaa127863dab2f00bfc74c&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=10508372000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 11:47:32.105  5788  5824 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:47:32.197  5788  5824 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:47:38.142  5788  5824 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:47:38.166  5788  5824 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:47:38.525  5788  5824 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:47:38.600  5788  5824 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:47:52.066  6059  6094 I ReactNativeJS: Running "main"
+12-23 11:47:52.671  6059  6094 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:47:52.680  6059  6094 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:47:52.709  6059  6094 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:47:53.358  6059  6094 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:47:53.469  6059  6094 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:47:54.265  6059  6094 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:47:54.325  6059  6094 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:48:08.801  6059  6094 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5d2c000c9956aecae888b0f249ce3c61/stream?static=true&container=mkv&mediaSourceId=5d2c000c9956aecae888b0f249ce3c61&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 11:48:32.565  6059  6094 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:48:33.332  6059  6094 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:48:58.608  6597  6745 I ReactNativeJS: Running "main"
+12-23 11:48:59.166  6597  6745 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 11:48:59.166  6597  6745 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 11:48:59.266  6597  6745 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 11:48:59.857  6597  6745 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:48:59.953  6597  6745 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:49:38.795  6597  6745 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 11:49:38.819  6597  6745 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 11:50:02.870  7430  7614 I ReactNativeJS: Running "main"
