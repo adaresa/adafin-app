@@ -84,12 +84,27 @@ def key(*names, told=False, pause=0.45):
         say(f"{' '.join(names)} -> {focus()}")
 
 
+LINUX = {"left": 105, "right": 106}
+remote = None
+
+
 def hold(name, seconds):
-    code = KEYS[name]
-    # sendevent needs root; a long press through input is one repeat, so repeat it.
+    """A key held down, as the remote does it: only a real input device repeats."""
+    global remote
+    if remote is None:
+        adb("root")
+        adb("wait-for-device")
+        time.sleep(2)
+        devices = re.split(r"add device \d+: ", shell("getevent -pl"))
+        remote = next((d.split()[0] for d in devices if "KEY_RIGHT" in d and "KEY_LEFT" in d), "")
+        say(f"holds keys through {remote or 'nothing'}")
+    if remote:
+        press = lambda value: f"sendevent {remote} 1 {LINUX[name]} {value}; sendevent {remote} 0 0 0"
+        shell(f"{press(1)}; sleep {seconds}; {press(0)}")
+        return
     end = time.time() + seconds
     while time.time() < end:
-        adb("shell", "input", "keyevent", "--longpress", str(code))
+        adb("shell", "input", "keyevent", "--longpress", str(KEYS[name]))
 
 
 def type_(text):
