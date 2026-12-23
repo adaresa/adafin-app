@@ -1,0 +1,7 @@
+[0,0][402,874] "Adafin"
+[69,87][333,107] "Living room TV didn't start playing"
+[69,87][333,107] "Living room TV didn't start playing"
+[53,22][95,42] "10:21 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
