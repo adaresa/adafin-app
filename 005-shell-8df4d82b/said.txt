@@ -1,0 +1,12 @@
+worked, 0 s at 23:12:09 UTC
+23:12  up 15 mins, 1 user, load averages: 58.58 109.53 105.55
+Warning: Please switch to user/foreground/com.apple.apsd service identifier (rdar://78126471)
+  1:55.99 /usr/libexec/diskimagesiod
+  1:19.68 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/diagnosticd
+  1:05.93 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard
+  0:42.54 /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/provjobd3440030750
+  0:42.45 /Users/runner/walk/server/jellyfin/jellyfin
+  0:30.91 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/StreamingExtractor.framework/XPCServices/STExtractionService.xpc/STExtractionService
+  0:26.73 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/backboardd
+  0:24.39 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/lsd
+
