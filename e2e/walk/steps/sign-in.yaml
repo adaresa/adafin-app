@@ -25,17 +25,18 @@ appId: com.kvaus.adafin
               id: login-server-url
           commands:
             - openLink: ${LOGIN}
-            - runFlow:
-                when:
-                  platform: iOS
-                  visible: "Open"
-                commands:
-                  - tapOn: "Open"
             - extendedWaitUntil:
                 notVisible:
                   id: login-server-url
                 timeout: 15000
                 optional: true
+      # Can come long after the link, and hides the login page from the check above.
+      - runFlow:
+          when:
+            platform: iOS
+            visible: "Open in .Adafin.*"
+          commands:
+            - tapOn: "Open"
       - runFlow:
           when:
             visible: "Not Now|Not now"

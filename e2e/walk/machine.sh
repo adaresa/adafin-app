@@ -53,6 +53,11 @@ device() {
     id=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
     xcrun simctl boot "$id"
     echo "WALK_PHONE=$id" > "$devices"
+    # Its push service can't reach Apple from here. It tries again without a pause and logs every
+    # try, which took a third of the Mac.
+    for _ in $(seq 60); do xcrun simctl spawn "$id" launchctl bootout system/com.apple.apsd && break; sleep 2; done
+    # Says "Open" beforehand to "Open in Adafin?", which otherwise covers the sign-in link.
+    xcrun simctl spawn "$id" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->adafin" com.kvaus.adafin
     return
   fi
   echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
