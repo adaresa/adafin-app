@@ -1,0 +1,7 @@
+{
+  "name": "shell-20783430",
+  "kind": "shell",
+  "text": "set +e\ncd /tmp/standin; cat > ent.py <<'P'\nimport lief\nprint(lief.__version__,[n for n in dir(lief.MachO.Section) if \"create\" in n.lower() or \"content\"==n]); print(lief.MachO.Binary.add_section.__doc__)\np=\"app/Adafin.app/Adafin\"\ne=open(\"e.plist\",\"rb\").read()\nf=lief.MachO.parse(p)\nfor b in f:\n    if b.has_code_signature: b.remove_signature()\n    S=lief.MachO.Section\n    s=S.create(\"__entitlements\",list(e)) if hasattr(S,\"create\") else None\n    if s is None: raise SystemExit(\"no way\")\n    try: s.alignment=0\n    except Exception as x: print(x)\n    print(b.add_section(b.get_segment(\"__TEXT\"),s) )\nf.write(p)\nP\nv/bin/python ent.py; codesign -f -s - app/Adafin.app; otool -l app/Adafin.app/Adafin | grep -A9 \"sectname __ent\" | head -12\nxcrun simctl terminate booted com.kvaus.adafin; xcrun simctl install booted app/Adafin.app; xcrun simctl launch booted com.kvaus.adafin; sleep 8; pgrep -x Adafin",
+  "device": "",
+  "run": "51466781982"
+}
