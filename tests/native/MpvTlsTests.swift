@@ -111,7 +111,7 @@ enum MpvTlsTests {
 		let stranger = MpvTls.certificates(inPem: try String(contentsOfFile: CommandLine.arguments[2], encoding: .utf8))
 		let trusted = shipped.filter(MpvPublicCAs.isTrusted)
 		print("\(trusted.count) of \(shipped.count) shipped CAs are trusted here")
-		precondition(trusted.count > 80, "most of Mozilla's list is trusted by Apple too")
+		precondition(trusted.count > shipped.count / 2, "most of Mozilla's list is trusted by Apple too")
 		expect(stranger.count, 1, "the stranger")
 		expect(MpvPublicCAs.isTrusted(stranger[0]), false, "a CA nobody trusts stays out")
 		expect(MpvPublicCAs.isTrusted(Data([1])), false, "so does what is not a certificate")
