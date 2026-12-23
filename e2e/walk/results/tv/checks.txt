@@ -20,3 +20,23 @@
 13:25:10 panel-subtitles: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 962 s, paused True, audio 1, subtitles 3, DirectStream
 13:25:58 the panel did not open
 13:26:47 the panel did not open
+13:26:55 play-film: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 962 s, paused True, audio 1, subtitles 3, DirectStream
+13:27:19 play-film: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1217 s, paused False, audio None, subtitles -1, DirectStream
+13:27:21 audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1219 s, paused False, audio None, subtitles -1, DirectStream
+13:27:34 audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1231 s, paused False, audio 2, subtitles -1, DirectStream
+13:27:37 stop: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1234 s, paused False, audio 2, subtitles -1, DirectStream
+13:27:47 stop: after: nothing plays
+13:27:48 transcode: before: nothing plays
+13:28:22 transcode: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1222 s, paused False, audio None, subtitles -1, Transcode
+13:28:27 transcode-audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1227 s, paused False, audio None, subtitles -1, Transcode
+13:28:50 transcode-audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1242 s, paused False, audio 1, subtitles -1, Transcode
+13:28:55 transcode-subtitles: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1248 s, paused False, audio 1, subtitles -1, Transcode
+13:29:21 transcode-subtitles: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1272 s, paused False, audio 1, subtitles 4, Transcode
+13:29:38 transcode-panel-audio: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1278 s, paused True, audio 1, subtitles 4, Transcode
+13:30:03 transcode-panel-audio: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1296 s, paused False, audio 2, subtitles 4, Transcode
+13:30:17 transcode-panel-off: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1302 s, paused True, audio 2, subtitles 4, Transcode
+13:30:40 transcode-panel-off: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1303 s, paused True, audio 2, subtitles -1, Transcode
+13:30:42 transcode-seek: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 1303 s, paused True, audio 2, subtitles -1, Transcode
+13:31:05 transcode-seek: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 3000 s, paused True, audio 2, subtitles -1, Transcode
+13:31:05 transcode-stop: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 3000 s, paused True, audio 2, subtitles -1, Transcode
+13:31:14 transcode-stop: after: nothing plays
