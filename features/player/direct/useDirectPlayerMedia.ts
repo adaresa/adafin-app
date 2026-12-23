@@ -16,8 +16,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { Alert, Platform } from "react-native";
 import { cachedPlayItem } from "@/features/player/cachedPlayItem";
-import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
+import { resolveTrackIndexes } from "@/features/player/resolveTrackIndexes";
+import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
+import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import useRouter from "@/hooks/useAppRouter";
 import { useDownload } from "@/providers/DownloadProvider";
 import type { DownloadedItem } from "@/providers/Downloads/types";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -73,6 +76,7 @@ export const useDirectPlayerMedia = ({
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { t } = useTranslation();
   const { settings } = useSettings();
   const downloads = useDownload();
@@ -109,12 +113,49 @@ export const useDirectPlayerMedia = ({
       ),
     [route.playbackPosition, item?.UserData?.PlaybackPositionTicks],
   );
-  const { audioIndex, subtitleIndex } = resolveRouteTrackIndexes({
+  const asked = routeTrackSelection({
     audioIndex: route.audioIndex,
     subtitleIndex: route.subtitleIndex,
     offline,
     downloaded: downloadedItem?.userData,
   });
+  // Play on Home, on an episode's card and from another device names no tracks:
+  // they are the viewer's usual ones, not "off".
+  const { audioIndex, subtitleIndex } = useMemo(
+    () =>
+      item && item.Id === itemId
+        ? resolveTrackIndexes({
+            item,
+            settings,
+            offline,
+            downloaded: downloadedItem?.userData,
+            requested: { ...asked, mediaSourceId: mediaSourceId || undefined },
+          })
+        : { ...asked, subtitleIndex: asked.subtitleIndex ?? SUBTITLES_OFF },
+    [
+      item,
+      itemId,
+      settings,
+      offline,
+      downloadedItem?.userData,
+      asked.audioIndex,
+      asked.subtitleIndex,
+      mediaSourceId,
+    ],
+  );
+  // The player's menus and the next episode read the tracks from the route.
+  const unnamed =
+    !offline &&
+    item?.Id === itemId &&
+    (asked.subtitleIndex === undefined ||
+      (asked.audioIndex === undefined && audioIndex !== undefined));
+  useEffect(() => {
+    if (!unnamed) return;
+    router.setParams({
+      audioIndex: audioIndex?.toString() ?? "",
+      subtitleIndex: subtitleIndex.toString(),
+    });
+  }, [unnamed, itemId, audioIndex, subtitleIndex]);
 
   useEffect(() => {
     if (!itemId) return;

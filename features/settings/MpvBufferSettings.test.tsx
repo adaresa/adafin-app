@@ -52,7 +52,7 @@ describe("MpvBufferSettings", () => {
   });
 
   test("renders the buffer group for the mpv engine", async () => {
-    mockSettings = {};
+    mockSettings = { videoPlayer: VideoPlayer.MPV };
     await render(<MpvBufferSettings />);
     expect(screen.getByText("home.settings.buffer.title")).toBeTruthy();
   });
