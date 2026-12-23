@@ -936,6 +936,7 @@
     "volume": "Volume",
     "try_again": "Try again",
     "loading": "Loading the video",
+    "connection_lost_go_back": "The connection to your server dropped. Go back and press play to go on from here.",
     "error_title": "This video couldn't play",
     "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
     "error_not_trusted": "Couldn't make a secure connection to the video's server. It may be offline, or its certificate may have expired.",
