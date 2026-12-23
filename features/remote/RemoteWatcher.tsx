@@ -37,7 +37,7 @@ export function RemoteWatcher() {
   const open = useAtomValue(remoteOpenAtom);
   const store = useStore();
   const { isConnected, subscribe, sendMessage } = useWebSocketContext();
-  /** The choice this just let go: a film still on there at the next report brings it back. */
+  /** The choice let go on waking: a film still on there at the first report brings it back. */
   const dropped = useRef<string | null>(null);
 
   useEffect(() => {
@@ -160,11 +160,7 @@ export function RemoteWatcher() {
   const choice = useRef<{ id: string; usedAt: number } | null>(null);
   useEffect(() => {
     if (!chosenId) {
-      const old = choice.current;
-      if (!old) return;
       choice.current = null;
-      // Only what this let go, and not what the viewer did.
-      dropped.current = Date.now() - old.usedAt >= CHOICE_MS ? old.id : null;
       return;
     }
     if (choice.current?.id !== chosenId)
@@ -172,13 +168,18 @@ export function RemoteWatcher() {
     if (seenAt && seenAt > choice.current.usedAt)
       choice.current.usedAt = seenAt;
     const { usedAt } = choice.current;
-    const forgetOld = () => {
-      if (Date.now() - usedAt >= CHOICE_MS) store.set(chosenDeviceIdAtom, null);
+    const forgetOld = (waking: boolean) => {
+      if (Date.now() - usedAt < CHOICE_MS) return;
+      dropped.current = waking ? chosenId : null;
+      store.set(chosenDeviceIdAtom, null);
     };
-    const timer = setTimeout(forgetOld, usedAt + CHOICE_MS - Date.now());
+    const timer = setTimeout(
+      () => forgetOld(false),
+      usedAt + CHOICE_MS - Date.now(),
+    );
     // A phone in a pocket runs no timers.
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") forgetOld();
+      if (state === "active") forgetOld(true);
     });
     return () => {
       clearTimeout(timer);

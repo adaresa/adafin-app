@@ -269,11 +269,10 @@ test("a TV chosen long ago is let go, also by a phone that slept", async () => {
   mockGetSessions.mockResolvedValue({ data: [tv("film")] });
   await sleep(2 * 60);
   expect(store.get(chosenDeviceIdAtom)).toBe("shield");
-  // One that starts there later is somebody's own.
+  // One that starts there later is somebody's own, also as the first news.
   await report(tv(null));
   await wait(61 * 60_000);
   expect(store.get(chosenDeviceIdAtom)).toBeNull();
-  await report(tv(null));
   await report(tv("theirs"));
   expect(store.get(chosenDeviceIdAtom)).toBeNull();
   // Nor does what plays on another device keep the choice.
