@@ -1,0 +1,7 @@
+{
+  "name": "shell-1898fdb5",
+  "kind": "shell",
+  "text": "uptime; memory_pressure | tail -1; sysctl vm.swapusage; echo CPU; ps -Axo time,rss,comm | sort -k1 -t\" \" -r | sed -E \"s#/Library/Developer/CoreSimulator/.*RuntimeRoot#SIM#\" | awk \"{split(\\$1,a,\\\":\\\"); print a[1]*60+a[2], int(\\$2/1024)\\\"MB\\\", \\$0}\" | sort -rn | head -45 | cut -c1-150; echo; df -h / | tail -1; sysctl -n machdep.cpu.brand_string; vm_stat | grep -E \"Swap|ageouts|compress\"",
+  "device": "",
+  "run": "51457636550"
+}
