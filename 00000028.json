@@ -1,0 +1,7 @@
+{
+  "name": "shell-b3685ebf",
+  "kind": "shell",
+  "text": "uptime; ls -t ~/.maestro/tests | head; find ~/.maestro ~/walk/shots -name \"*.log\" | head; f=$(find ~/.maestro -name \"maestro.log\" | xargs ls -tr | head -1); grep -vE \"hierarchy\" $f | cut -c1-200 | head -150",
+  "device": "",
+  "run": "51450603463"
+}
