@@ -42,9 +42,10 @@ export const TVPlayerLoading: FC<{ item: BaseItemDto | null }> = ({ item }) => {
 
 export const TVPlayerError: FC<{
   item: BaseItemDto | null;
+  title?: string;
   message: string;
   onRetry: () => void;
-}> = ({ item, message, onRetry }) => {
+}> = ({ item, title, message, onRetry }) => {
   const { t } = useTranslation();
   const close = useClosePlayer();
   return (
@@ -52,7 +53,7 @@ export const TVPlayerError: FC<{
       <PlayerBackdrop item={item} />
       <TVFocusGuideView autoFocus style={[styles.center, styles.message]}>
         <TideIcon name='warning' size={scaleSize(64)} color={tide.text2} />
-        <TVText variant='display'>{t("player.error_title")}</TVText>
+        <TVText variant='display'>{title ?? t("player.error_title")}</TVText>
         <TVText color='textBody' style={styles.words}>
           {message}
         </TVText>

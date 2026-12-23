@@ -84,12 +84,16 @@ describe("reconciling downloads a previous run left", () => {
     expect(getPendingDownload("E2")?.taskId).toBeUndefined();
   });
 
-  test("on Android a lost running download is still dropped", async () => {
+  test("on Android a running download the process took with it starts over", async () => {
     Platform.OS = "android";
     savePendingDownload(record("E3"));
-    await reconcile();
-    expect(getPendingDownload("E3")).toBeUndefined();
-    expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
+    const setProcesses = await reconcile();
+    expect(setProcesses).toHaveBeenCalled();
+    expect(mockDownloader.enqueueDownload).toHaveBeenCalledTimes(1);
+    expect(getPendingDownload("E3")).toMatchObject({
+      status: "downloading",
+      taskId: 11,
+    });
   });
 
   test("a failed native query queues nothing again and drops nothing", async () => {
