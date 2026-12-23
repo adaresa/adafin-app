@@ -142,6 +142,61 @@ test("a twenty-minute outage keeps capped slow retries and recovers without rela
   expect(TestSocket.instances).toHaveLength(27);
 });
 
+// Jellyfin forgets them when it restarts, and a TV left open was then missing
+// from the phone's remote until the app was started again.
+test("tells the server what the device takes each time the socket opens", async () => {
+  await renderHook(useWebSocketContext, { wrapper });
+  expect(mockCapabilities).not.toHaveBeenCalled();
+  await act(async () => latestSocket().open());
+  expect(mockCapabilities).toHaveBeenCalledTimes(1);
+  await failLatest();
+  await advance(10000);
+  await act(async () => latestSocket().open());
+  expect(mockCapabilities).toHaveBeenCalledTimes(2);
+});
+
+const refusal = (status: number) =>
+  Object.assign(new Error("refused"), {
+    isAxiosError: true,
+    response: { status },
+  });
+
+test("a server still starting is told again until it accepts", async () => {
+  mockCapabilities
+    .mockRejectedValueOnce(refusal(503))
+    .mockRejectedValueOnce(refusal(503));
+  await renderHook(useWebSocketContext, { wrapper });
+  await act(async () => latestSocket().open());
+  expect(mockCapabilities).toHaveBeenCalledTimes(1);
+  await advance(3000);
+  expect(mockCapabilities).toHaveBeenCalledTimes(2);
+  await advance(6000);
+  expect(mockCapabilities).toHaveBeenCalledTimes(3);
+  await advance(120000);
+  expect(mockCapabilities).toHaveBeenCalledTimes(3);
+});
+
+test("an expired session is not told again", async () => {
+  mockCapabilities.mockRejectedValueOnce(refusal(401));
+  await renderHook(useWebSocketContext, { wrapper });
+  await act(async () => latestSocket().open());
+  await advance(120000);
+  expect(mockCapabilities).toHaveBeenCalledTimes(1);
+});
+
+test("a closed socket stops its retries, and the next one starts its own", async () => {
+  mockCapabilities.mockRejectedValueOnce(refusal(503));
+  await renderHook(useWebSocketContext, { wrapper });
+  await act(async () => latestSocket().open());
+  await failLatest();
+  await advance(9999);
+  expect(mockCapabilities).toHaveBeenCalledTimes(1);
+  await advance(1);
+  await act(async () => latestSocket().open());
+  await advance(60000);
+  expect(mockCapabilities).toHaveBeenCalledTimes(2);
+});
+
 test("HTTP Retry recovery cancels a slow deadline and opens immediately with a fresh retry window", async () => {
   const view = await renderHook(useWebSocketContext, { wrapper });
   await exhaustFastRetries();
