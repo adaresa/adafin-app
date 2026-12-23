@@ -279,19 +279,23 @@ def track(name, kind, index, wait=8.0):
 
 def open_panel():
     """The TV's own Audio & subtitles panel, by its words."""
-    for _ in range(3):
-        tv_keys("ok")
-        time.sleep(1)
-        tv_keys("down")
-        for _ in range(5):
-            focused = [node for node in __import__("re").findall(r"<node [^>]*>", tv_words()) if 'focused="true"' in node]
-            if any("Audio" in node for node in focused):
-                tv_keys("ok")
-                time.sleep(3)
-                tv_shot("panel")
-                return True
+    import re
+    for step in range(14):
+        words = tv_words()
+        if "Search subtitles" in words:
+            tv_shot("panel")
+            return True
+        focused = next((node for node in re.findall(r"<node [^>]*>", words) if 'focused="true"' in node), "")
+        if "Audio &amp; subtitles" in focused:
+            tv_keys("ok")
+            time.sleep(3)
+        elif re.search("Episodes|Version|Quality|Chapters", focused):
             tv_keys("right")
-        tv_keys("back")
+        elif re.search("Next episode|More", focused):
+            tv_keys("left")
+        else:
+            tv_keys("ok" if step % 3 == 0 else "down")
+            time.sleep(1)
     note("the panel did not open")
     tv_shot("no-panel")
     return False
