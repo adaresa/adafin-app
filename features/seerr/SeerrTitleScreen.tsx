@@ -229,7 +229,8 @@ export function SeerrTitleScreen() {
     });
   }
   if (awaitTitle) actions.push(awaitTitle);
-  if (trailer) {
+  // Helps to decide on a request; what is here can be watched.
+  if (trailer && !jellyfinMediaId) {
     actions.push({
       key: "trailer",
       label: t("seerr.trailer"),

@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { useState } from "react";
+import { createStore, Provider } from "jotai";
+import { type ReactNode, useState } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { lastTap } from "@/test-utils/gestureHandler";
-import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
+import { JotaiQueryWrapper, QueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
+import { settingsAtom } from "@/utils/atoms/settings";
+import { defaultValues } from "@/utils/atoms/settingsSchema";
 import { CONTROLS_CONSTANTS } from "./constants";
 import * as videoTime from "./hooks/useVideoTime";
 
@@ -203,8 +206,7 @@ test("a film offers only what it has", async () => {
   expect(screen.getByLabelText("player.audio_and_subtitles")).toBeTruthy();
 });
 
-test("everything the old menu and header had is still there", async () => {
-  mockPrevious = { Id: "episode-4", Type: "Episode", Name: "Ebb" };
+test("the panels hold the tracks, the speed, the picture and the quality", async () => {
   await open();
   await press("player.audio_and_subtitles");
   expect(screen.getByRole("radio", { name: "Swedish" })).toBeTruthy();
@@ -217,15 +219,46 @@ test("everything the old menu and header had is still there", async () => {
   expect(on.setPlaybackSpeed).toHaveBeenCalledWith(1.5, expect.anything());
   await press("player.zoom_to_fill");
   expect(on.onZoomToggle).toHaveBeenCalled();
-  await press("player.menu.technical_info");
-  expect(on.onToggleTechnicalInfo).toHaveBeenCalled();
   await press("player.menu.quality");
   expect(screen.getAllByRole("radio").length).toBeGreaterThan(3);
-  await press("player.go_back");
-  await press("player.previous_episode");
+});
+
+test("the one before is a row only when the episode list lacks it", async () => {
+  const ofShow = { ...episode, SeriesId: "deep-water" };
+  mockPrevious = { ...ofShow, Id: "episode-4", Name: "Ebb" };
+  const { unmount } = await open({ item: ofShow });
+  await press("player.more");
+  expect(screen.queryByLabelText("player.previous_item")).toBeNull();
+  await unmount();
+
+  // A queue can have a clip before an episode, which its episodes don't list.
+  mockPrevious = { Id: "clip-1", Type: "Video", Name: "Harbor" };
+  await open({ item: ofShow });
+  await press("player.more");
+  await press("player.previous_item");
   expect(mockRouter.setParams).toHaveBeenCalledWith(
-    expect.objectContaining({ itemId: "episode-4" }),
+    expect.objectContaining({ itemId: "clip-1" }),
   );
+});
+
+test("technical info is under More only once it is switched on in Settings", async () => {
+  const { unmount } = await open();
+  await press("player.more");
+  expect(screen.queryByLabelText("player.menu.technical_info")).toBeNull();
+  await unmount();
+
+  const store = createStore();
+  store.set(settingsAtom, { ...defaultValues, showTechnicalDetails: true });
+  await render(<Player />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Provider store={store}>
+        <QueryWrapper>{children}</QueryWrapper>
+      </Provider>
+    ),
+  });
+  await press("player.more");
+  await press("player.menu.technical_info");
+  expect(on.onToggleTechnicalInfo).toHaveBeenCalled();
 });
 
 // It left the player: the episode list was no screen of its own.

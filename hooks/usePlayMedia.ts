@@ -24,7 +24,7 @@ import { perfBegin } from "@/utils/perf/trace";
 import { resetStillWatchingSession } from "@/utils/stillWatching";
 
 interface PlayMediaOptions {
-  /** Shuffle sets the queue right before playing. */
+  /** Play all sets the queue right before playing. */
   preserveShuffleQueue?: boolean;
   /** The requested item selects the start index. */
   queueItemIds?: string[];
@@ -112,7 +112,7 @@ export const usePlayMedia = () => {
         });
         // It takes one video, and goes on with the episode after it.
         if (sent && options?.preserveShuffleQueue)
-          toast.info(t("play_on.not_shuffled", { device: device.name }));
+          toast.info(t("play_on.one_only", { device: device.name }));
         return;
       }
 

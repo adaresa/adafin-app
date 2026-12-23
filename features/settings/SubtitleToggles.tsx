@@ -132,45 +132,6 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
     return [{ options }];
   }, [isSubtitleModeLocked, settings?.subtitleMode, t, updateSettings]);
 
-  const fontOptions = useMemo(
-    () => [
-      { label: t("home.settings.subtitles.fonts.system"), value: "System" },
-      {
-        label: t("home.settings.subtitles.fonts.sans_serif"),
-        value: "sans-serif",
-      },
-      { label: t("home.settings.subtitles.fonts.serif"), value: "serif" },
-      {
-        label: t("home.settings.subtitles.fonts.monospace"),
-        value: "monospace",
-      },
-      {
-        label: t("home.settings.subtitles.fonts.dyslexic"),
-        value: "opendyslexic",
-      },
-    ],
-    [t],
-  );
-
-  const fontOptionGroups = useMemo(() => {
-    const isLocked = pluginSettings?.subtitleFont?.locked === true;
-    const options = fontOptions.map((font) => ({
-      type: "radio" as const,
-      label: font.label,
-      value: font.value,
-      selected: font.value === settings?.subtitleFont,
-      disabled: isLocked,
-      onPress: () => updateSettings({ subtitleFont: font.value }),
-    }));
-
-    return [{ options }];
-  }, [
-    fontOptions,
-    settings?.subtitleFont,
-    pluginSettings?.subtitleFont?.locked,
-    updateSettings,
-  ]);
-
   const sizeLabel = useCallback(
     (size: number) => {
       const preset = SUBTITLE_SIZE_PRESETS.find((entry) => entry.size === size);
@@ -288,25 +249,6 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
 
       <ListGroup title={t("home.settings.subtitles.subtitle_appearance_title")}>
         <SubtitlePreview />
-
-        <ListItem
-          title={t("home.settings.subtitles.subtitle_font")}
-          disabled={pluginSettings?.subtitleFont?.locked}
-        >
-          <PlatformDropdown
-            groups={fontOptionGroups}
-            disabled={pluginSettings?.subtitleFont?.locked}
-            trigger={
-              <SettingValue
-                label={
-                  fontOptions.find((f) => f.value === settings?.subtitleFont)
-                    ?.label ?? t("home.settings.subtitles.fonts.system")
-                }
-              />
-            }
-            title={t("home.settings.subtitles.subtitle_font")}
-          />
-        </ListItem>
 
         <ListItem
           title={t("home.settings.subtitles.subtitle_color")}

@@ -55,7 +55,7 @@ describe("library items query", () => {
   });
 
   test("Play All queues the list on screen, minus what cannot be played, up to the cap", () => {
-    const queue = buildLibraryQueueQuery(horrorMovies, { shuffle: false });
+    const queue = buildLibraryQueueQuery(horrorMovies);
 
     expect(queue).toMatchObject({
       ...buildLibraryItemsQuery(horrorMovies),
@@ -69,7 +69,7 @@ describe("library items query", () => {
 
   // Play All must not queue a title the ratings filter hides on screen.
   test("Play All keeps the official ratings of the list on screen", () => {
-    const queue = buildLibraryQueueQuery(horrorMovies, { shuffle: false });
+    const queue = buildLibraryQueueQuery(horrorMovies);
 
     expect(queue.officialRatings).toEqual(["R", "NC-17"]);
   });
@@ -88,27 +88,10 @@ describe("library items query", () => {
     expect(url.searchParams.getAll("genres")).toEqual(["Horror"]);
   });
 
-  test("Shuffle asks the server for a random order of the same filtered list", () => {
-    const queue = buildLibraryQueueQuery(horrorMovies, { shuffle: true });
-
-    expect(queue.sortBy).toEqual(["Random"]);
-    expect(queue.sortOrder).toBeUndefined();
-    expect(queue).toMatchObject({
-      parentId: "library-1",
-      filters: ["IsUnplayed", "IsNotFolder"],
-      genres: ["Horror"],
-      officialRatings: ["R", "NC-17"],
-      years: [1999],
-      tags: ["4K"],
-      includeItemTypes: ["Movie"],
-      limit: PLAY_QUEUE_MAX_ITEMS,
-    });
-  });
-
-  // The filters of a series library select series, not episodes, so there is
-  // no list of videos to hand to the player.
+  // Films are watched one at a time. The filters of a series library select
+  // series, not episodes, so there is no list of videos to hand to the player.
   test.each([
-    ["movies", true],
+    ["movies", false],
     ["homevideos", true],
     ["musicvideos", true],
     [undefined, true],

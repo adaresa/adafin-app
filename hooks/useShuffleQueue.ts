@@ -10,7 +10,6 @@ import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
 } from "@/utils/jellyfin/getDefaultPlaySettings";
-import { shuffle } from "@/utils/shuffle";
 
 /** Not a "Virtual" placeholder: a missing or unaired episode has no file. */
 export const playableQueueItems = (candidates: BaseItemDto[]): BaseItemDto[] =>
@@ -82,11 +81,5 @@ export const useShuffleQueue = () => {
     [setShuffleQueue],
   );
 
-  const startShuffle = useCallback(
-    (episodes: BaseItemDto[], options: StartQueueOptions = {}) =>
-      startQueue(shuffle(episodes), options),
-    [startQueue],
-  );
-
-  return { startQueue, startShuffle, clearShuffleQueue };
+  return { startQueue, clearShuffleQueue };
 };

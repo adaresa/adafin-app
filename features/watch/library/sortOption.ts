@@ -20,9 +20,6 @@ const EVERYDAY_SORTS = new Set<SortByOption>([
   SortByOption.DateLastContentAdded,
   SortByOption.PremiereDate,
   SortByOption.CommunityRating,
-  SortByOption.DatePlayed,
-  SortByOption.Runtime,
-  SortByOption.Random,
 ]);
 
 /** The list in two, in its own order. The sort in use is always in sight. */
@@ -47,8 +44,6 @@ const ORDER_WORDS: Partial<Record<SortByOption, OrderWords>> = {
   [SortByOption.DateLastContentAdded]: "date",
   [SortByOption.DatePlayed]: "date",
   [SortByOption.PremiereDate]: "date",
-  [SortByOption.StartDate]: "date",
-  [SortByOption.ProductionYear]: "date",
   [SortByOption.CommunityRating]: "amount",
   [SortByOption.CriticRating]: "amount",
   [SortByOption.PlayCount]: "amount",

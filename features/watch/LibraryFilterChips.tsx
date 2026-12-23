@@ -107,24 +107,29 @@ export const parentFilterChips = ({
       />
     ),
   },
-  {
-    key: "tags",
-    component: (
-      <FilterButton
-        className='mr-1'
-        id={id}
-        queryKey='tagsFilter'
-        queryFn={async () => {
-          if (!api) return null;
-          return fetchFilterValues(api, userId, id, "Tags");
-        }}
-        set={tags.set}
-        values={tags.values}
-        title={t("library.filters.tags")}
-        renderItemLabel={(item) => item.toString()}
-      />
-    ),
-  },
+  // Only to clear one that an older version saved with the library.
+  ...(tags.values.length > 0
+    ? [
+        {
+          key: "tags",
+          component: (
+            <FilterButton
+              className='mr-1'
+              id={id}
+              queryKey='tagsFilter'
+              queryFn={async () => {
+                if (!api) return null;
+                return fetchFilterValues(api, userId, id, "Tags");
+              }}
+              set={tags.set}
+              values={tags.values}
+              title={t("library.filters.tags")}
+              renderItemLabel={(item) => item.toString()}
+            />
+          ),
+        },
+      ]
+    : []),
 ];
 
 const SortButton = ({

@@ -5,9 +5,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { useState } from "react";
-import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
+import { createStore, Provider } from "jotai";
+import { type ReactNode, useState } from "react";
+import { JotaiQueryWrapper, QueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
+import { settingsAtom } from "@/utils/atoms/settings";
+import { defaultValues } from "@/utils/atoms/settingsSchema";
 import type { TVOptionModalState } from "@/utils/atoms/tvOptionModal";
 import * as videoTime from "./hooks/useVideoTime";
 
@@ -105,7 +108,6 @@ const on = {
   setPlaybackSpeed: jest.fn(),
   onZoomToggle: jest.fn(),
   onToggleTechnicalInfo: jest.fn(),
-  onToggleMute: jest.fn(),
   onBitrateChange: jest.fn(),
   onSubtitleIndexChange: jest.fn(),
   onAudioIndexChange: jest.fn(),
@@ -188,6 +190,37 @@ test("four named actions, and everything else under More", async () => {
   expect(on.seek).toHaveBeenLastCalledWith(600_000);
   row("player.zoom_to_fill")?.value();
   expect(on.onZoomToggle).toHaveBeenCalled();
+  // The episode list holds the one before, and few ever read the numbers.
+  expect(row("player.previous_item")).toBeUndefined();
+  expect(row("player.menu.technical_info")).toBeUndefined();
+});
+
+test("mute is there only to undo it", async () => {
+  const { unmount } = await open();
+  await press("player.more");
+  expect(row("player.mute")).toBeUndefined();
+  await unmount();
+
+  const onToggleMute = jest.fn();
+  Object.assign(on, { isMuted: true, onToggleMute });
+  await open();
+  await press("player.more");
+  row("player.mute")?.value();
+  expect(onToggleMute).toHaveBeenCalled();
+  Object.assign(on, { isMuted: false });
+});
+
+test("technical info is under More once it is switched on in Settings", async () => {
+  const store = createStore();
+  store.set(settingsAtom, { ...defaultValues, showTechnicalDetails: true });
+  await render(<Player />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Provider store={store}>
+        <QueryWrapper>{children}</QueryWrapper>
+      </Provider>
+    ),
+  });
+  await press("player.more");
   row("player.menu.technical_info")?.value();
   expect(on.onToggleTechnicalInfo).toHaveBeenCalled();
 });

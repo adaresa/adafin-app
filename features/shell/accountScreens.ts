@@ -45,7 +45,7 @@ export const ACCOUNT_SCREENS: Record<string, AccountTitle> = {
     drawsTitle: true,
   },
   "settings/advanced/audio-subtitles/page": {
-    key: "home.settings.audio_subtitles.title",
+    key: "home.settings.advanced.audio_subtitles",
     drawsTitle: true,
   },
   "settings/appearance/page": {

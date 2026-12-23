@@ -19,7 +19,6 @@ interface MorePanelProps {
   isZoomedToFill: boolean;
   onZoomToggle?: () => void;
   onPreviousItem?: () => void;
-  previousIsEpisode: boolean;
   showTechnicalInfo: boolean;
   onToggleTechnicalInfo?: () => void;
   onOpenQuality: () => void;
@@ -32,7 +31,6 @@ export const MorePanel: FC<MorePanelProps> = ({
   isZoomedToFill,
   onZoomToggle,
   onPreviousItem,
-  previousIsEpisode,
   showTechnicalInfo,
   onToggleTechnicalInfo,
   onOpenQuality,
@@ -104,11 +102,7 @@ export const MorePanel: FC<MorePanelProps> = ({
       {onPreviousItem ? (
         <OptionRow
           icon='previousItem'
-          label={t(
-            previousIsEpisode
-              ? "player.previous_episode"
-              : "player.previous_item",
-          )}
+          label={t("player.previous_item")}
           onPress={onPreviousItem}
         />
       ) : null}
