@@ -274,4 +274,54 @@ describe("buildTVDiscoveryPayload: the image of a tile", () => {
       imageOf(episode, { imageShape: "landscape", useEpisodeImages: true }),
     ).toBe(`${BASE}/ep-1/Images/Primary?fillHeight=1100&quality=90&tag=ep-tag`);
   });
+
+  test("something begun goes to the TV's own row with its place", () => {
+    const tile = tileFor({
+      Id: "movie-1",
+      Name: "Heat",
+      Type: "Movie",
+      RunTimeTicks: 60_000 * 10_000,
+      UserData: {
+        PlaybackPositionTicks: 30_000 * 10_000,
+        LastPlayedDate: "2026-01-02T03:04:05.000Z",
+      } as never,
+    });
+
+    expect(tile.watchNext).toMatchObject({
+      kind: "continue",
+      positionMs: 30_000,
+      durationMs: 60_000,
+      lastPlayedMs: Date.parse("2026-01-02T03:04:05.000Z"),
+    });
+  });
+
+  test("a show's next episode goes there too, a film nobody began does not", () => {
+    const episode = tileFor({ Id: "ep-1", Name: "Pilot", Type: "Episode" });
+    const film = tileFor({ Id: "movie-1", Name: "Heat", Type: "Movie" });
+
+    expect(episode.watchNext?.kind).toBe("next");
+    expect(film.watchNext).toBeUndefined();
+  });
+
+  // The TV sorts its row by time, and a show's next episode has none.
+  test("the row keeps Home's order", () => {
+    const played = (LastPlayedDate?: string) =>
+      ({ PlaybackPositionTicks: 0, LastPlayedDate }) as never;
+    const items = [
+      { Id: "a", UserData: played("2026-01-02T00:00:00.000Z") },
+      { Id: "b", UserData: played() },
+      { Id: "c", UserData: played("2026-01-03T00:00:00.000Z") },
+      { Id: "d", UserData: played("2025-01-01T00:00:00.000Z") },
+    ].map((item) => ({ ...item, Name: item.Id, Type: "Episode" as const }));
+
+    const row = buildTVDiscoveryPayload({
+      api,
+      sections: [{ title: "Continue", items }],
+    })?.sections[0].items;
+
+    const times = row?.map(({ watchNext }) => watchNext?.orderMs ?? 0) ?? [];
+    expect(times).toHaveLength(4);
+    expect(times).toEqual([...times].sort((x, y) => y - x));
+    expect(new Set(times).size).toBe(4);
+  });
 });

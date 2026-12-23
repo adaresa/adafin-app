@@ -5,7 +5,6 @@ import {
   type SortByOption,
   type SortOrderOption,
   type sortOptionsFor,
-  sortOrderOptions,
   type useFilterOptions,
 } from "@/utils/atoms/filters";
 import type {
@@ -20,6 +19,7 @@ import {
   optionsWithAll,
   toggled,
 } from "./librarySheet";
+import { tvSortSheet } from "./tvSortSheet";
 import type { LanguageFilterEntry } from "./useLanguageFilterEntries";
 import { useLiveTVSheet } from "./useLiveTVSheet";
 
@@ -105,26 +105,6 @@ export const useTVLibrarySheets = ({
         selectedOfficialRatings,
       ),
     [officialRatings, selectedOfficialRatings, t],
-  );
-
-  const tvSortByOptions = useMemo(
-    (): TVOptionItem<SortByOption>[] =>
-      sortOptions.map((option) => ({
-        label: option.value,
-        value: option.key,
-        selected: sortBy[0] === option.key,
-      })),
-    [sortBy, sortOptions],
-  );
-
-  const tvSortOrderOptions = useMemo(
-    (): TVOptionItem<SortOrderOption>[] =>
-      sortOrderOptions.map((option) => ({
-        label: option.value,
-        value: option.key,
-        selected: sortOrder[0] === option.key,
-      })),
-    [sortOrder],
   );
 
   const tvFilterByOptions = useMemo(
@@ -227,8 +207,6 @@ export const useTVLibrarySheets = ({
 
   const buildTVSheet = useCallback(
     (kind: TVSheetKind): NonNullable<TVLibrarySheetState> => {
-      const picked = (options: TVLibrarySheetGroup["options"]) =>
-        options.find((option) => option.selected)?.label ?? "";
       if (kind === "filters") {
         return {
           title: t("library.filters.title"),
@@ -237,25 +215,16 @@ export const useTVLibrarySheets = ({
         };
       }
       if (kind === "sort") {
-        return {
-          title: t("library.sort"),
-          groups: [
-            {
-              key: "sortBy",
-              label: t("library.filters.sort_by"),
-              summary: picked(tvSortByOptions),
-              options: tvSortByOptions,
-              onSelect: (v) => setSortBy([v as SortByOption]),
-            },
-            {
-              key: "sortOrder",
-              label: t("library.filters.sort_order"),
-              summary: picked(tvSortOrderOptions),
-              options: tvSortOrderOptions,
-              onSelect: (v) => setSortOrder([v as SortOrderOption]),
-            },
-          ],
-        };
+        return tvSortSheet({
+          t,
+          options: sortOptions,
+          sortBy: sortBy[0],
+          sortOrder: sortOrder[0],
+          onChange: (by, order) => {
+            setSortBy([by]);
+            setSortOrder([order]);
+          },
+        });
       }
       return {
         title: t("library.jump_to_letter"),
@@ -280,8 +249,9 @@ export const useTVLibrarySheets = ({
       tvFilterGroups,
       hasActiveFilters,
       resetAllFilters,
-      tvSortByOptions,
-      tvSortOrderOptions,
+      sortOptions,
+      sortBy,
+      sortOrder,
       setSortBy,
       setSortOrder,
       jumpLetter,

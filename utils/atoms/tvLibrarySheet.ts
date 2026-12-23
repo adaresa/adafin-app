@@ -4,6 +4,8 @@ export type TVLibrarySheetOption = {
   label: string;
   value: string;
   selected: boolean;
+  /** A heading over this row. */
+  section?: string;
 };
 
 /** One thing a sheet lets the viewer set: a filter, the sort field, a letter. */
@@ -17,6 +19,8 @@ export type TVLibrarySheetGroup = {
   multi?: boolean;
   /** Short labels (letters), drawn as a grid of small cards. */
   compact?: boolean;
+  /** The option to start on, where that is not the last chosen one. */
+  startAt?: number;
 };
 
 export type TVLibrarySheetState = {

@@ -13,6 +13,7 @@ import {
   useSettings,
   VideoPlayer,
 } from "@/utils/atoms/settings";
+import { canMatchDisplayRefreshRate } from "@/utils/displayRefreshRate";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
 interface TVPlayerSettingsProps {
@@ -123,9 +124,9 @@ export function TVPlayerSettings({
         </>
       )}
 
-      {/* The JS route reads no contentFrameRate. Off by default: the mode switch
-          flashes black on most panels. */}
-      {isAndroidTv && isNativeChromeActive(settings) && (
+      {/* Off by default: the mode switch flashes black on most panels. */}
+      {(isAndroidTv && isNativeChromeActive(settings)) ||
+      canMatchDisplayRefreshRate() ? (
         <>
           <TVSettingsToggle
             disabledByAdmin={pluginSettings?.matchRefreshRate?.locked}
@@ -137,7 +138,7 @@ export function TVPlayerSettings({
             {t("home.settings.video_player.match_refresh_rate_note")}
           </TVSettingsNote>
         </>
-      )}
+      ) : null}
 
       <TVSettingsSelect
         label={t("home.settings.audio.transcode_mode.title")}

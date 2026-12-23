@@ -13,15 +13,15 @@ import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import {
-  type SortByOption,
-  type SortOrderOption,
-  type sortOptionsFor,
-  sortOrderOptions,
+import type {
+  SortByOption,
+  SortOrderOption,
+  sortOptionsFor,
 } from "@/utils/atoms/filters";
 import type { TVLibrarySheetState } from "@/utils/atoms/tvLibrarySheet";
 import { useTVFilterValues } from "./library/filterValues";
 import { filterSummary, optionsWithAll, toggled } from "./library/librarySheet";
+import { tvSortSheet } from "./library/tvSortSheet";
 import { useLiveTVSheet } from "./library/useLiveTVSheet";
 import {
   TVLibraryToolbar,
@@ -116,44 +116,18 @@ export const TVCollectionView: React.FC<Props> = ({
         onSelect: (value: string) => set(toggled(picked, value)),
       };
     };
-    const sortGroup = <Value extends string>(
-      key: string,
-      label: string,
-      offered: { key: Value; value: string }[],
-      picked: Value,
-      set: (values: Value[]) => void,
-    ) => ({
-      key,
-      label,
-      options: offered.map((option) => ({
-        label: option.value,
-        value: option.key,
-        selected: option.key === picked,
-      })),
-      summary: offered.find((option) => option.key === picked)?.value ?? "",
-      onSelect: (value: string) => set([value as Value]),
-    });
     return (kind: "sort" | "filters"): NonNullable<TVLibrarySheetState> =>
       kind === "sort"
-        ? {
-            title: t("library.sort"),
-            groups: [
-              sortGroup(
-                "sortBy",
-                t("library.filters.sort_by"),
-                sortOptions,
-                sortBy,
-                setSortBy,
-              ),
-              sortGroup(
-                "sortOrder",
-                t("library.filters.sort_order"),
-                sortOrderOptions,
-                sortOrder,
-                setSortOrder,
-              ),
-            ],
-          }
+        ? tvSortSheet({
+            t,
+            options: sortOptions,
+            sortBy,
+            sortOrder,
+            onChange: (by, order) => {
+              setSortBy([by]);
+              setSortOrder([order]);
+            },
+          })
         : {
             title: t("library.filters.title"),
             groups: [

@@ -110,6 +110,7 @@ export const TVDiscoverSlide: React.FC<TVDiscoverSlideProps> = ({ slide }) => {
         <TVSeerrPosterCard
           item={item}
           mixed={slide.type === DiscoverSliderType.TRENDING}
+          dated
           onPress={() => handleItemPress(item)}
         />
       )}
