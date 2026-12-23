@@ -28,15 +28,13 @@ export default function TVIssueModal() {
 
   const [issueType, setIssueType] = useState<IssueType>();
   const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
   const { submission, close } = useTVPanelRoute(tvIssueModalAtom);
 
   const submit = useCallback(async () => {
     if (!modalState || issueType === undefined || !message.trim()) return;
-    // A second press in the same batch, before `sending` disables the
-    // button, would file the issue twice.
+    // A second press while it is on its way would file the issue twice. The
+    // button stays as it is: one switched off under the focus loses it.
     if (!submission.start()) return;
-    setSending(true);
     try {
       // submitIssue says "Report sent" itself.
       await seerrApi?.submitIssue(modalState.mediaId, issueType, message);
@@ -44,7 +42,7 @@ export default function TVIssueModal() {
     } catch (error) {
       // The response interceptor already reports the failure with its route.
       writeErrorLog("Seerr submitIssue failed", String(error));
-      if (submission.finish()) setSending(false);
+      submission.finish();
     }
   }, [modalState, issueType, message, seerrApi, close, submission]);
 
@@ -71,7 +69,7 @@ export default function TVIssueModal() {
           look='primary'
           label={t("seerr.submit_button")}
           onPress={() => void submit()}
-          disabled={sending || issueType === undefined || !message.trim()}
+          disabled={issueType === undefined || !message.trim()}
         />
       </View>
     </TVSidePanel>

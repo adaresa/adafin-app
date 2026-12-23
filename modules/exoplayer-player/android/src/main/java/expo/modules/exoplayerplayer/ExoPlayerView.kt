@@ -35,6 +35,7 @@ import androidx.media3.exoplayer.source.LoadEventInfo
 import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.datasource.DefaultDataSource
 import java.io.IOException
+import kotlin.math.roundToInt
 import androidx.media3.ui.PlayerView
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -57,6 +58,10 @@ data class VideoLoadConfig(
  * so the React layer can swap the two. PiP methods are no-ops: TV has no PiP.
  */
 class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+    // React Native ignores a child's requestLayout(), so the size updateVideoSurfaceLayout() sets
+    // would never apply and wide films would be stretched. A getter: requestLayout() already runs
+    // in the superclass constructor, before this class's fields exist.
+    override val shouldUseAndroidLayout: Boolean get() = true
 
     companion object {
         private const val TAG = "ExoPlayerView"
@@ -698,6 +703,7 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         val viewAspectRatio = viewWidth.toFloat() / viewHeight
 
         // CENTER gravity leaves the letterbox bands showing this view's black background.
+        // Rounded: 1920 / 2.4f is 799.99994, and a 799 px surface resamples all 800 lines.
         val surfaceWidth: Int
         val surfaceHeight: Int
 
@@ -705,19 +711,19 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
             // Fill the constraining dimension, crop the overflow.
             if (aspectRatio > viewAspectRatio) {
                 surfaceHeight = viewHeight
-                surfaceWidth = (viewHeight * aspectRatio).toInt()
+                surfaceWidth = (viewHeight * aspectRatio).roundToInt()
             } else {
                 surfaceWidth = viewWidth
-                surfaceHeight = (viewWidth / aspectRatio).toInt()
+                surfaceHeight = (viewWidth / aspectRatio).roundToInt()
             }
         } else {
             // Fit the constraining dimension, letterbox the rest.
             if (aspectRatio > viewAspectRatio) {
                 surfaceWidth = viewWidth
-                surfaceHeight = (viewWidth / aspectRatio).toInt()
+                surfaceHeight = (viewWidth / aspectRatio).roundToInt()
             } else {
                 surfaceHeight = viewHeight
-                surfaceWidth = (viewHeight * aspectRatio).toInt()
+                surfaceWidth = (viewHeight * aspectRatio).roundToInt()
             }
         }
 
