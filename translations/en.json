@@ -1633,7 +1633,8 @@
   "adafin": {
     "player": {
       "episode_failed": "Couldn't start that episode. Try again.",
-      "change_failed": "Couldn't make that change. Playback continues as before."
+      "change_failed": "Couldn't make that change. Playback continues as before.",
+      "native": "Native"
     },
     "about": {
       "title": "About",
