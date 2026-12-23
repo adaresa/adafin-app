@@ -1,0 +1,42 @@
+[0,0][402,874] "Adafin"
+[20,339][63,360] "More"
+[352,328][396,372] "Close" #xmark
+[20,390][57,403] "Speed"
+[-47,409][19,453] "0.25×"
+[27,409][87,453] "0.5×"
+[95,409][163,453] "0.75×"
+[171,409][231,453] "1×" (selected)
+[239,409][306,453] "1.25×"
+[314,409][374,453] "1.5×"
+[382,409][449,453] "1.75×"
+[0,463][402,511] "Auto | Quality"
+[0,463][402,511] "Quality, Auto"
+[24,480][40,494] "Edit" #slider.horizontal.3
+[56,478][104,496] "Quality"
+[334,480][360,494] "Auto"
+[375,482][381,492] "Forward" #chevron.forward
+[0,511][402,559] "Sleep timer"
+[0,511][402,559] "Sleep timer"
+[24,526][40,544] "Snooze" #moon.zzz
+[56,526][134,544] "Sleep timer"
+[375,530][381,540] "Forward" #chevron.forward
+[0,559][402,607] "Zoom to fill"
+[0,559][402,607] "Zoom to fill"
+[24,575][39,591] "Enter Full Screen" #arrow.up.left.and.arrow.down.right
+[56,574][133,592] "Zoom to fill"
+[365,577][378,589] "Selected" #checkmark (selected)
+[0,607][402,655] "Lock controls"
+[0,607][402,655] "Lock controls"
+[26,623][37,639] "Lock" #lock
+[56,622][148,640] "Lock controls"
+[0,655][402,703] "Technical info" (selected)
+[0,655][402,703] "Technical info" (selected)
+[24,671][40,687] "Info" #info.circle
+[56,670][150,688] "Technical info"
+[365,673][378,685] "Selected" #checkmark (selected)
+[369,376][399,874] "0% | Vertical scroll bar, 1 page"
+[369,376][399,874] "0% | Vertical scroll bar, 1 page"
+[51,22][97,42] "10:34 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
