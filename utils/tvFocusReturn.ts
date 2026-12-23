@@ -16,6 +16,9 @@ export const rememberTVFocus = (view: ViewInstance | null) => {
   moves += 1;
 };
 
+/** Grows with every card and button that gets the focus. */
+export const tvFocusMoves = () => moves;
+
 /**
  * Android TV leaves nothing focused when a modal route closes. Call as the
  * modal opens; the answer gives the focus back to what held it then, unless

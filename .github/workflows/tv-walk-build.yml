@@ -1,6 +1,7 @@
 name: TV walk build
 
 # A release build of the TV app for an emulator, for "TV walk" to install. No secrets, nothing published.
+# Again after main's certificate changes in the native layer.
 on:
   push:
     branches: [claude/project-thread-rahstn]

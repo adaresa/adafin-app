@@ -368,6 +368,14 @@ def seerr():
     api.login(opener, flows.SEERR, USER, PASSWORD, jellyfin=("jellyfin", 8096))
     api.enable_named(opener, flows.SEERR, ("Movies", "Shows"))
     api.request(opener, flows.SEERR, "/api/v1/settings/initialize", "POST")
+    subprocess.Popen([sys.executable, str(ROOT / "arr.py")], start_new_session=True)
+    container = subprocess.check_output(
+        ["docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}", "adafin-flows-seerr-1"], text=True)
+    for kind, extra in (("radarr", {"minimumAvailability": "released"}), ("sonarr", {"enableSeasonFolders": True, "seriesType": "standard", "animeSeriesType": "anime"})):
+        api.request(opener, flows.SEERR, f"/api/v1/settings/{kind}", "POST", {
+            "name": kind.title(), "hostname": container.strip(), "port": 18478, "apiKey": "walk", "useSsl": False, "baseUrl": "",
+            "activeProfileId": 1, "activeProfileName": "HD-1080p", "activeDirectory": "/data/library",
+            "is4k": False, "tags": [], "isDefault": True, "syncEnabled": False, "preventSearch": True, **extra})
 
 
 def main():

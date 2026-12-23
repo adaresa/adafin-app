@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { ComponentProps } from "react";
 import { Animated, StyleSheet } from "react-native";
 import { TV_NAV_BAR_FOCUSED } from "@/utils/atoms/tvNavBar";
 import { eventBus } from "@/utils/eventBus";
@@ -12,9 +13,7 @@ const tabs = [
   { key: "(home)", label: "Home" },
   { key: "(search)", label: "Search" },
 ];
-const bar = (
-  props: { hidden?: boolean; stepsAside?: boolean; activeTabKey?: string } = {},
-) => (
+const bar = (props: Partial<ComponentProps<typeof TVNavBar>> = {}) => (
   <TVNavBar
     tabs={tabs}
     activeTabKey='(home)'
@@ -48,13 +47,16 @@ test("steps aside over a scrolled page and is back when the remote reaches it", 
   stop();
 });
 
-test("nothing of a hidden bar takes the focus", async () => {
-  await render(bar({ hidden: true }));
-  for (const id of ["tv-nav-home", "tv-nav-search"])
-    expect(
-      screen.getByTestId(id, { includeHiddenElements: true }).props.focusable,
-    ).toBe(false);
-});
+test.each(["hidden", "covered"])(
+  "nothing of a %s bar takes the focus",
+  async (state) => {
+    await render(bar({ [state]: true }));
+    for (const id of ["tv-nav-home", "tv-nav-search"])
+      expect(
+        screen.getByTestId(id, { includeHiddenElements: true }).props.focusable,
+      ).toBe(false);
+  },
+);
 
 test("asks for the focus only once the tab has changed", async () => {
   const asks = (id: string) =>

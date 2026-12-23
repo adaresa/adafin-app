@@ -1,5 +1,8 @@
 import { act, renderHook } from "@testing-library/react-native";
 import type { ViewInstance } from "react-native";
+import { TV_NAV_BAR_FOCUSED } from "@/utils/atoms/tvNavBar";
+import { eventBus } from "@/utils/eventBus";
+import { rememberTVFocus } from "@/utils/tvFocusReturn";
 import { useTVHeroFocus } from "./useTVHeroFocus";
 
 let mockOnScreen = true;
@@ -38,6 +41,35 @@ test("the first card asks until it has the focus, then lets go", async () => {
   result.current.onCardFocus("b");
   await wait(2000);
   expect(views.a.requestTVFocus).toHaveBeenCalledTimes(1);
+});
+
+test("a slow start is asked for longer, unless something has the focus", async () => {
+  const { views } = await setUp(["a", "b"], true);
+  await wait(4000);
+  expect(views.a.requestTVFocus).toHaveBeenCalledTimes(10);
+
+  for (const taken of [
+    () => rememberTVFocus(null),
+    () => eventBus.emit(TV_NAV_BAR_FOCUSED),
+  ]) {
+    const { views } = await setUp(["a", "b"], true);
+    await wait(1000);
+    views.a.requestTVFocus.mockClear();
+    taken();
+    await wait(4000);
+    expect(views.a.requestTVFocus).not.toHaveBeenCalled();
+  }
+});
+
+test("under a page opened by a link, asks once Home is seen", async () => {
+  mockOnScreen = false;
+  const { rerender, views } = await setUp(["a", "b"], true);
+  await wait(4000);
+  expect(views.a.requestTVFocus).not.toHaveBeenCalled();
+  mockOnScreen = true;
+  await rerender({ ids: ["a", "b"] });
+  await wait(60);
+  expect(views.a.requestTVFocus).toHaveBeenCalled();
 });
 
 test("asks for nothing on a later visit", async () => {

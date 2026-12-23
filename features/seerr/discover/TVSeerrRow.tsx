@@ -2,7 +2,7 @@ import type React from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
-import { TV_SNAP_ROW } from "@/constants/TVScroll";
+import { TV_SNAP_ROW_UNDER_FIELD } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { scaleSize } from "@/utils/scaleSize";
 
@@ -21,7 +21,7 @@ export const TVSeerrRow = <T,>({
 }) => {
   const { padding, gaps } = useScaledTVSizes();
   return (
-    <View {...TV_SNAP_ROW} style={styles.row}>
+    <View {...TV_SNAP_ROW_UNDER_FIELD} style={styles.row}>
       <TVRowTitle>{title}</TVRowTitle>
       <TVFocusRow>
         <FlatList

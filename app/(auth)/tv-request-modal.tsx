@@ -50,7 +50,7 @@ export default function TVRequestModalPage() {
     }, [page]),
   );
 
-  const { data: serviceSettings } = useQuery({
+  const { data: serviceSettings, isPending: servicesPending } = useQuery({
     queryKey: ["seerr", "request", modalState?.mediaType, "service"],
     queryFn: async () =>
       seerrApi?.service(
@@ -70,7 +70,7 @@ export default function TVRequestModalPage() {
     [serviceSettings],
   );
 
-  const { data: defaultServiceDetails } = useQuery({
+  const { data: defaultServiceDetails, isPending: detailsPending } = useQuery({
     queryKey: [
       "seerr",
       "request",
@@ -79,16 +79,11 @@ export default function TVRequestModalPage() {
       "details",
       defaultService?.id,
     ],
-    queryFn: async () => {
-      setRequestOverrides((prev) => ({
-        ...prev,
-        serverId: defaultService?.id,
-      }));
-      return seerrApi?.serviceDetails(
+    queryFn: async () =>
+      seerrApi?.serviceDetails(
         modalState?.mediaType === "movie" ? "radarr" : "sonarr",
         defaultService!.id,
-      );
-    },
+      ),
     enabled: !!seerrApi && !!seerrUser && !!defaultService && !!modalState,
   });
 
@@ -239,6 +234,7 @@ export default function TVRequestModalPage() {
     if (!modalState) return;
 
     const body = {
+      serverId: defaultService?.id,
       is4k: defaultService?.is4k || defaultServiceDetails?.server.is4k,
       profileId: defaultProfile?.id,
       rootFolder: defaultFolder?.path,
@@ -284,8 +280,9 @@ export default function TVRequestModalPage() {
 
   if (!modalState) return null;
 
-  const isDataLoaded =
-    defaultService && defaultServiceDetails && (!forOthers || users);
+  // Not every Seerr has a server to choose from, and one may be down: the
+  // request goes out all the same, with Seerr's own choices.
+  const loading = servicesPending || (!!defaultService && detailsPending);
 
   if (page) {
     const choices = {
@@ -340,19 +337,22 @@ export default function TVRequestModalPage() {
     .filter(({ selected }) => selected)
     .map(({ label }) => label)
     .join(", ");
-  const rows: { page: Page; label: string; detail: string }[] = [
-    {
+  const rows: { page: Page; label: string; detail: string }[] = [];
+  if (qualityProfileOptions.length > 0) {
+    rows.push({
       page: "profile",
       label: t("seerr.quality_profile"),
       detail: selectedProfileName,
-    },
-    {
+    });
+  }
+  if (rootFolderOptions.length > 0) {
+    rows.push({
       page: "folder",
       label: t("seerr.root_folder"),
       detail: selectedFolderName,
-    },
-  ];
-  if (forOthers) {
+    });
+  }
+  if (forOthers && userOptions.length > 0) {
     rows.push({
       page: "user",
       label: t("seerr.request_as"),
@@ -365,22 +365,27 @@ export default function TVRequestModalPage() {
 
   return (
     <TVSidePanel title={t("seerr.request_button")} subtitle={modalState.title}>
-      {isDataLoaded ? (
-        <>
-          {/* The server's defaults are right for most: OK asks at once. */}
-          <View style={styles.actions}>
-            <TVPill
-              look='primary'
-              icon='add'
-              label={t("seerr.request_button")}
-              onPress={() => void handleRequest()}
-              hasTVPreferredFocus
-            />
-          </View>
-          <TVText variant='heading' color='text2' style={styles.section}>
-            {t("seerr.advanced")}
-          </TVText>
-          {rows.map((row) => (
+      {/* The server's defaults are right for most: OK asks at once, and holds
+          the focus from the start. */}
+      <View style={styles.actions}>
+        <TVPill
+          look='primary'
+          icon='add'
+          label={t("seerr.request_button")}
+          onPress={() => void handleRequest()}
+          hasTVPreferredFocus
+        />
+      </View>
+      {loading ? (
+        <ActivityIndicator size='large' color={tide.text2} />
+      ) : rows.length > 0 ? (
+        <TVText variant='heading' color='text2' style={styles.section}>
+          {t("seerr.advanced")}
+        </TVText>
+      ) : null}
+      {loading
+        ? null
+        : rows.map((row) => (
             <TVOptionRow
               key={row.page}
               label={row.label}
@@ -390,10 +395,6 @@ export default function TVRequestModalPage() {
               onPress={() => setPage(row.page)}
             />
           ))}
-        </>
-      ) : (
-        <ActivityIndicator size='large' color={tide.text2} />
-      )}
     </TVSidePanel>
   );
 }

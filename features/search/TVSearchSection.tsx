@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { TV_SNAP_ROW } from "@/constants/TVScroll";
+import { TV_SNAP_ROW_UNDER_FIELD } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { TVMusicCard } from "./TVMusicCard";
 
@@ -32,7 +32,7 @@ export const TVSearchSection: FC<{
   const { posters, padding, gaps } = useScaledTVSizes();
   if (!items?.length) return null;
   return (
-    <View {...TV_SNAP_ROW}>
+    <View {...TV_SNAP_ROW_UNDER_FIELD}>
       <TVRowTitle>{title}</TVRowTitle>
       <TVFocusRow>
         <FlatList

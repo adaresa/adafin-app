@@ -36,6 +36,8 @@ export interface TVNavBarProps {
   hidden?: boolean;
   /** Out of sight while the page under it is on, until the remote comes up to it. */
   stepsAside?: boolean;
+  /** Under a panel: stays as it looks, out of the remote's reach. */
+  covered?: boolean;
 }
 
 const TVNavBarTabItem: React.FC<{
@@ -102,6 +104,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
   style,
   hidden = false,
   stepsAside = false,
+  covered = false,
 }) => {
   const [activeView, setActiveView] = useState<ViewInstance | null>(null);
   const [focusedTab, setFocusedTab] = useState<string | null>(null);
@@ -147,7 +150,10 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
     >
       {/* The remote comes up onto the page's own tab. No ScrollView: Android can
           focus one, and a hidden bar's took the focus where nobody sees it. */}
-      <TVFocusRow entrance={hidden ? null : activeView} style={styles.tabs}>
+      <TVFocusRow
+        entrance={hidden || covered ? null : activeView}
+        style={styles.tabs}
+      >
         {tabs.map((tab) => (
           <TVNavBarTabItem
             key={tab.key}
@@ -161,7 +167,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
             }
             refSetter={tab.key === activeTabKey ? setActiveView : undefined}
             hasTVPreferredFocus={moved.current && tab.key === activeTabKey}
-            focusable={!hidden}
+            focusable={!hidden && !covered}
             testID={`tv-nav-${tab.key.replace(/[()]/g, "")}`}
           />
         ))}

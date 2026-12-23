@@ -256,6 +256,7 @@ export const Controls: FC<Props> = ({
     progress,
     max,
     seek,
+    isSeeking,
     isLiveTV,
     showControls: controlsShown,
     calculateTrickplayUrl,
