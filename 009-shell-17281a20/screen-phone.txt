@@ -1,0 +1,30 @@
+[0,0][402,874] "Adafin"
+[20,86][259,125] "Watch together"
+[352,84][396,128] "Close" #xmark
+[16,101][386,170] "0 | Shuffle" #syncplay-shuffle
+[32,116][133,155] "Shuffle"
+[309,122][372,150] "0"
+[16,170][386,280] "0 | Don't wait for this device" #syncplay-ignore-wait
+[32,185][226,265] "Don't wait for this device"
+[309,211][372,239] "0"
+[16,280][386,469] "The group can start or resume without waiting for this device to be ready. This setting applies only to your current session."
+[16,487][386,546] "Shared queue"
+[16,546][386,649] "Charade, 1963, Current video" #syncplay-queue-item-e5cc1022d4244071a937d8581bb98470
+[36,590][68,606] "Drag" #line.3.horizontal
+[136,561][264,601] "Charade"
+[136,603][197,634] "1963"
+[328,583][366,613] "Current video" #film
+[16,649][386,752] "Battleship Potemkin, 1925" #syncplay-queue-item-699c7a07aad449ba8aa6128b4144834b
+[36,693][68,709] "Drag" #line.3.horizontal
+[136,664][352,704] "Battleship Potemkin"
+[136,706][195,737] "1925"
+[16,752][386,855] "Big Buck Bunny, 2008" #syncplay-queue-item-daa978322c5d4ea4816570796e2a6962
+[36,796][68,812] "Drag" #line.3.horizontal
+[136,767][344,807] "Big Buck Bunny"
+[136,809][199,840] "2008"
+[16,855][386,958] "Carnival of Souls, 1962" #syncplay-queue-item-204a265d3da34aa588469b1406a6a754
+[136,870][352,910] "Carnival of Souls"
+[53,22][95,42] "11:32 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
