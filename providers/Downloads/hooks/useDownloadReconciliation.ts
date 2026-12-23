@@ -89,9 +89,8 @@ export async function reEnqueue(
  * Settles pending records left by a previous JS runtime: native keeps transferring after the app
  * dies but cannot write the downloads database. Per record: a running or natively queued task
  * gets its UI process back (iOS persists its queue, but not the proxy headers, so a task needing
- * them is re-queued with them); an existing video file is finalized; one native lost is
- * re-enqueued if it never started (Android process death) or on iOS at all (a force quit
- * cancels every task); anything else was lost and is dropped.
+ * them is re-queued with them); an existing video file is finalized; one native lost
+ * (the process died, or a force quit cancelled it) is queued again.
  */
 export function useDownloadReconciliation({
   setProcesses,
@@ -223,19 +222,12 @@ export async function reconcilePendingDownloads({
     }
 
     // Native lost it: Android's queue dies with the process, and on iOS a
-    // force quit cancels every task (a running one too), as can a process
-    // death before a waiting transcode had a task.
-    if (record.status === "queued" || Platform.OS === "ios") {
-      console.log(`[RECONCILE] Re-enqueueing: ${record.item.Name}`);
-      if (await reEnqueue(record, getHeadersForUrl(record.inputUrl, {}))) {
-        restored.push(jobFromRecord(record, "queued"));
-      }
-      continue;
+    // force quit cancels every task, as can a process death before a waiting
+    // transcode had a task. A running one starts over: nobody asked it to stop.
+    console.log(`[RECONCILE] Re-enqueueing: ${record.item.Name}`);
+    if (await reEnqueue(record, getHeadersForUrl(record.inputUrl, {}))) {
+      restored.push(jobFromRecord(record, "queued"));
     }
-
-    console.log(`[RECONCILE] Lost download dropped: ${record.item.Name}`);
-    removePendingDownload(record.itemId);
-    deletePendingDownloadFiles(record);
   }
 
   if (restored.length > 0) {
