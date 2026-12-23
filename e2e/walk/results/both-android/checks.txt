@@ -2,3 +2,5 @@
 17:48:57 signin: after: nothing plays
 17:49:00 play: before: nothing plays
 17:50:18 play: after: sdk_gphone64_x86_64: Night of the Living Dead at 2423 s, paused False, audio 1, subtitles 3, DirectStream
+17:50:21 move: before: sdk_gphone64_x86_64: Night of the Living Dead at 2426 s, paused False, audio 1, subtitles 3, DirectStream
+17:51:18 move: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2468 s, paused False, audio 1, subtitles 3, DirectStream
