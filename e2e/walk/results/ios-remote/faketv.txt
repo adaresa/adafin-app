@@ -1,2 +1,10 @@
 12:29:23 Living room TV: ready
 12:39:41 Living room TV: Play {"ItemIds":["20ab088f65e5f18cfc1f1730e9be3703","f09f20b96ebb34e3e1fcb0f93896964e","f369fe68f77c0e1e7a4e2e2f0c8a2e02","6da85c609350e0850ef61249e0d0a2b1","1e75a4ab467b30cd996a4c0481bd836c","a1576410d219eb38442c53c7d8763ce7","5803ca4d2d083f36bcbb6ef2b96d83a7","14939a3cb705c28b24d304ed61484bea","b8258ac
+12:46:56 Living room TV: Playstate {"Command":"Pause","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+12:48:28 Living room TV: Playstate {"Command":"Seek","SeekPositionTicks":9891485000,"ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+12:48:32 Living room TV: Playstate {"Command":"Seek","SeekPositionTicks":10191485000,"ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+12:48:37 Living room TV: Playstate {"Command":"Seek","SeekPositionTicks":10491485000,"ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+12:51:26 Living room TV: GeneralCommand {"Name":"SetSubtitleStreamIndex","ControllingUserId":"1743d8efc31d47cfa13a58de40032801","Arguments":{"Index":"3"}}
+12:52:41 Living room TV: GeneralCommand {"Name":"SetSubtitleStreamIndex","ControllingUserId":"1743d8efc31d47cfa13a58de40032801","Arguments":{"Index":"-1"}}
+12:53:42 Living room TV: Playstate {"Command":"NextTrack","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}
+12:55:05 Living room TV: Playstate {"Command":"PreviousTrack","ControllingUserId":"1743d8efc31d47cfa13a58de40032801"}

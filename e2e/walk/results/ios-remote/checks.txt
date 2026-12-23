@@ -2,3 +2,21 @@
 12:36:30 signin: after: nothing plays
 12:36:37 send: before: nothing plays
 12:40:14 send: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 557 s, paused False, audio 1, subtitles -1, DirectPlay
+12:40:22 bar: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 564 s, paused False, audio 1, subtitles -1, DirectPlay
+12:44:31 bar: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 813 s, paused False, audio 1, subtitles -1, DirectPlay
+12:44:31 open: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 813 s, paused False, audio 1, subtitles -1, DirectPlay
+12:47:16 open: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 959 s, paused True, audio 1, subtitles -1, DirectPlay
+12:47:16 skips: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 959 s, paused True, audio 1, subtitles -1, DirectPlay
+12:48:58 skips: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:48:58 play: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:50:26 play: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:50:26 subtitles: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:51:42 subtitles: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles 3, DirectPlay
+12:51:42 nosubs: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles 3, DirectPlay
+12:52:57 nosubs: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:52:57 next: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1049 s, paused True, audio 1, subtitles -1, DirectPlay
+12:54:12 next: after: Living room TV: S2E9 The Clampetts Go Hollywood at 25 s, paused False, audio 1, subtitles -1, DirectPlay
+12:54:12 previous: before: Living room TV: S2E9 The Clampetts Go Hollywood at 25 s, paused False, audio 1, subtitles -1, DirectPlay
+12:55:33 previous: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 22 s, paused False, audio 1, subtitles -1, DirectPlay
+12:55:33 drag: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 22 s, paused False, audio 1, subtitles -1, DirectPlay
+12:56:55 drag: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 104 s, paused False, audio 1, subtitles -1, DirectPlay
