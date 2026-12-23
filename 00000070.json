@@ -1,0 +1,7 @@
+{
+  "name": "shell-15ecefef",
+  "kind": "shell",
+  "text": "unset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; $G shell input keyevent WAKEUP\n$G logcat -c; (cd /tmp/tvlink; ls -la; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -4); sleep 1\nP=$($G shell pidof com.google.android.tv.remote.service); echo pid $P; $G logcat -d --pid=$P | tail -40\ntimeout 6 openssl s_client -connect 127.0.0.1:6466 </dev/null 2>&1 | head -30",
+  "device": "",
+  "run": "51456003257"
+}
