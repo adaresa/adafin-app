@@ -12,6 +12,7 @@ import {
   useMemo,
 } from "react";
 import { PixelRatio, Platform } from "react-native";
+import { adjacentTracks } from "@/features/player/adjacentTracks";
 import { useAutoSubtitlesOnMute } from "@/features/player/controls/hooks";
 import { subtitleSizeLimitAtom } from "@/features/player/controls/hooks/useRaisedSubtitles";
 import {
@@ -29,10 +30,7 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { getSubtitlesForItem } from "@/utils/atoms/downloadedSubtitles";
 import { getActivePlayerType, type Settings } from "@/utils/atoms/settings";
 import type { BitrateRequest } from "@/utils/bitrate";
-import {
-  getAdjacentStartTicks,
-  getDefaultPlaySettings,
-} from "@/utils/jellyfin/getDefaultPlaySettings";
+import { getAdjacentStartTicks } from "@/utils/jellyfin/getDefaultPlaySettings";
 import {
   applyMpvSubtitleSelection,
   getExternalSubtitleUrl,
@@ -260,12 +258,16 @@ export const useDirectPlayerTracks = ({
         mediaSource,
         audioIndex: targetAudio,
         subtitleIndex: targetSubtitle,
-      } = getDefaultPlaySettings(target, settings, {
-        indexes: {
-          subtitleIndex: currentSubtitleIndex,
+      } = adjacentTracks({
+        item: target,
+        settings,
+        previous: {
+          subtitleIndex: isLocalSubtitleIndex(currentSubtitleIndex)
+            ? undefined
+            : currentSubtitleIndex,
           audioIndex: currentAudioIndex,
         },
-        source: stream?.mediaSource ?? undefined,
+        playing: stream?.mediaSource,
         offline,
       });
       reopen({
