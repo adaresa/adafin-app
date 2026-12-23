@@ -1,4 +1,10 @@
-import { downloadProgress, requestDownloads } from "./requestCard";
+import {
+  downloadProgress,
+  parseTimeLeft,
+  requestDownloads,
+  roundMinutesLeft,
+  summarizeDownloads,
+} from "./requestCard";
 import {
   type DownloadingItem,
   type MediaInfo,
@@ -71,6 +77,99 @@ describe("downloadProgress", () => {
   test("is nothing while the size is not known yet", () => {
     expect(downloadProgress(download(1, 0, 0))).toBe(0);
   });
+});
+
+describe("summarizeDownloads", () => {
+  const item = (overrides: Partial<DownloadingItem>) =>
+    ({
+      size: 100,
+      sizeLeft: 38,
+      timeLeft: "00:20:00",
+      downloadId: "A",
+      ...overrides,
+    }) as DownloadingItem;
+  const episode = (seasonNumber: number, episodeNumber: number) => ({
+    seasonNumber,
+    episodeNumber,
+    absoluteEpisodeNumber: 0,
+    id: episodeNumber,
+  });
+
+  test("is nothing without a download", () => {
+    expect(summarizeDownloads([])).toBeUndefined();
+  });
+
+  test("says how much of a film is here and how long is left", () => {
+    expect(summarizeDownloads([item({})])).toEqual({
+      percent: 62,
+      minutesLeft: 20,
+      episode: undefined,
+    });
+  });
+
+  // Sonarr lists a season in one download once for every episode in it.
+  test("counts a season in one download once", () => {
+    const big = item({ downloadId: "B", size: 300, sizeLeft: 0 });
+    const pack = [1, 2, 3].map((n) => item({ episode: episode(2, n) }));
+    expect(summarizeDownloads([...pack, big])?.percent).toBe(90);
+    expect(summarizeDownloads(pack)?.episode).toBeUndefined();
+  });
+
+  test("waits for the slowest of several, and names a lone episode", () => {
+    expect(
+      summarizeDownloads([
+        item({}),
+        item({ downloadId: "B", timeLeft: "01:10:00" }),
+      ])?.minutesLeft,
+    ).toBe(70);
+    expect(
+      summarizeDownloads([item({ episode: episode(2, 5) })])?.episode,
+    ).toEqual({ season: 2, episode: 5 });
+  });
+
+  test("gives no time while one of them has stalled", () => {
+    const stalled = item({ downloadId: "B", timeLeft: "00:00:00" });
+    expect(
+      summarizeDownloads([item({}), stalled])?.minutesLeft,
+    ).toBeUndefined();
+    // One that is done holds nothing up.
+    expect(
+      summarizeDownloads([item({}), { ...stalled, sizeLeft: 0 }])?.minutesLeft,
+    ).toBe(20);
+  });
+
+  test("reaches 100 only when everything is here", () => {
+    expect(
+      summarizeDownloads([item({ size: 1000, sizeLeft: 1 })])?.percent,
+    ).toBe(99);
+    expect(summarizeDownloads([item({ sizeLeft: 0 })])?.percent).toBe(100);
+    expect(summarizeDownloads([item({ size: 0, sizeLeft: 0 })])?.percent).toBe(
+      0,
+    );
+  });
+});
+
+describe("parseTimeLeft", () => {
+  test.each([
+    ["00:20:30", 20.5],
+    ["01:02:00", 62],
+    ["1.02:00:00", 1560],
+    ["00:00:12.3456789", 0.2],
+    ["00:00:00", undefined],
+    ["", undefined],
+    [undefined, undefined],
+    [null, undefined],
+  ])("%s", (text, minutes) => {
+    expect(parseTimeLeft(text)).toBe(minutes);
+  });
+});
+
+test("an estimate comes in steps that grow with it", () => {
+  expect(
+    [0.2, 7.4, 18, 58, 83, 170, 290].map((minutes) =>
+      roundMinutesLeft(minutes),
+    ),
+  ).toEqual([1, 7, 20, 60, 80, 170, 300]);
 });
 
 // Seerr hands a Jellyfin user's avatar as a path on itself, served without a

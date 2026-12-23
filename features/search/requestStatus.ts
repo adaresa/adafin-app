@@ -143,6 +143,10 @@ export const requestRowState = (request: MediaRequest): RequestState => {
   }
 };
 
+/** What is here already has no download to follow: a better copy comes unasked. */
+export const followsDownload = (state: RequestState): boolean =>
+  state === "requested" || state === "approved" || state === "partial";
+
 export type SheetAction = "request" | "requestMore" | "open" | "none";
 
 export const sheetAction = ({

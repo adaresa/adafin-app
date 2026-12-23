@@ -1,5 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { aspect } from "@/design/space";
+import { nextRelease, releaseLabel } from "@/features/seerr/release";
+import {
+  requestDownloads,
+  summarizeDownloads,
+} from "@/features/seerr/requestCard";
 import {
   type MediaRequest,
   MediaType,
@@ -9,20 +14,13 @@ import {
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { mediaLabel, spoken } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
+import { requestTitle } from "./myRequests";
 import type { RequestTarget } from "./RequestSheet";
 import { ResultRow } from "./ResultRow";
-import { requestRowState } from "./requestStatus";
+import { downloadTimeLeft, downloadWhere } from "./requestProgress";
+import { followsDownload, requestRowState } from "./requestStatus";
 import { StatusPill } from "./StatusPill";
 import { useSeerrDetails } from "./useSearchData";
-
-export const requestTitle = (
-  request: MediaRequest,
-): { mediaType: MediaType; tmdbId: number } | undefined => {
-  const tmdbId = request.media?.tmdbId;
-  const mediaType = request.type ?? request.media?.mediaType;
-  if (typeof tmdbId !== "number" || !mediaType) return undefined;
-  return { mediaType, tmdbId };
-};
 
 export function RequestRow({
   request,
@@ -31,8 +29,8 @@ export function RequestRow({
   request: MediaRequest;
   onOpen: (target: RequestTarget) => void;
 }) {
-  const { t } = useTranslation();
-  const { seerrApi } = useSeerr();
+  const { t, i18n } = useTranslation();
+  const { seerrApi, seerrRegion } = useSeerr();
   const which = requestTitle(request);
   const { data } = useSeerrDetails(which?.mediaType, which?.tmdbId);
   if (!which) return null;
@@ -47,7 +45,7 @@ export function RequestRow({
     .map((season) => season.seasonNumber)
     .sort((a, b) => a - b);
   const kind = mediaLabel(t, isTv ? "show" : "movie");
-  const detail =
+  const asked =
     isTv && seasons.length > 0
       ? t("adafin.search.request_seasons", {
           count: seasons.length,
@@ -55,12 +53,33 @@ export function RequestRow({
         })
       : [kind, year].filter(Boolean).join(" · ");
   const state = requestRowState(request);
+  const download = followsDownload(state)
+    ? summarizeDownloads(requestDownloads(request))
+    : undefined;
+  // A film that is here has come out; a show's next episode may not have.
+  const release =
+    followsDownload(state) || (isTv && state === "available")
+      ? nextRelease(data, which.mediaType, { region: seerrRegion, seasons })
+      : undefined;
+  const news = download
+    ? downloadTimeLeft(t, download)
+    : release && releaseLabel(t, release, { locale: i18n?.language });
+  const place = download
+    ? (downloadWhere(t, download) ?? (isTv ? asked : kind))
+    : undefined;
+  // A date stands alone: beside a wide pill there is no room for more.
+  const detail = download
+    ? [place, news].filter(Boolean).join(" · ")
+    : (news ?? asked);
+  const percent =
+    download && t("adafin.search.percent", { percent: download.percent });
   const posterPath = data?.posterPath;
   return (
     <ResultRow
       title={name || "…"}
       detail={detail}
       icon={isTv ? "show" : "movie"}
+      progress={download ? download.percent / 100 : undefined}
       image={{
         uri: posterPath
           ? seerrApi?.imageProxy(posterPath, SEERR_POSTER_SIZE)
@@ -68,7 +87,13 @@ export function RequestRow({
         aspect: aspect.poster,
         fit: "fill",
       }}
-      trailing={<StatusPill state={state} />}
+      trailing={
+        <StatusPill
+          state={state}
+          label={percent}
+          tone={download ? "progress" : undefined}
+        />
+      }
       onPress={() =>
         onOpen({
           mediaType: which.mediaType,
@@ -83,8 +108,11 @@ export function RequestRow({
       accessibilityLabel={spoken(
         name,
         kind,
-        isTv && seasons.length > 0 ? detail : undefined,
-        t(`adafin.search.status.${state}`),
+        isTv && seasons.length > 0 ? asked : undefined,
+        download
+          ? t("adafin.search.percent_downloaded", { percent: download.percent })
+          : t(`adafin.search.status.${state}`),
+        news,
       )}
     />
   );

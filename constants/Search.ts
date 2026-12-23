@@ -53,3 +53,5 @@ export const GENRE_TILE_WIDTH = 168;
 export const GENRE_TILE_HEIGHT = 92;
 export const MY_REQUESTS_PAGE_SIZE = 20;
 export const MY_REQUESTS_PREVIEW = 3;
+/** Seerr looks at its download queues once a minute. */
+export const REQUESTS_WAITING_REFRESH_MS = 60_000;

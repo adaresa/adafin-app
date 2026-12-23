@@ -14,6 +14,13 @@ import { aspect, sizes } from "@/design/space";
 import { hasPermission, Permission } from "@/features/seerr/permissions";
 import { RequestButton } from "@/features/seerr/RequestButton";
 import {
+  isLiveRequest,
+  nextRelease,
+  releaseLabel,
+  requestedSeasons,
+} from "@/features/seerr/release";
+import { summarizeDownloads } from "@/features/seerr/requestCard";
+import {
   type RequestOutcome,
   sendSeerrRequest,
 } from "@/features/seerr/requestFlow";
@@ -33,9 +40,11 @@ import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import { CancelRequest } from "./CancelRequest";
 import { RequestSheetHeader } from "./RequestSheetHeader";
 import { RequestStatusCard } from "./RequestStatusCard";
+import { downloadLine } from "./requestProgress";
 import {
   cancellableRequests,
   endedRequestState,
+  followsDownload,
   type RequestState,
   sheetAction,
   titleRequestState,
@@ -73,11 +82,13 @@ export function RequestSheet({
   onOpenInLibrary,
   onMoreDetails,
 }: RequestSheetProps) {
-  const { t } = useTranslation();
-  const { seerrApi, seerrUser, refreshAfterRequest } = useSeerr();
+  const { t, i18n } = useTranslation();
+  const { seerrApi, seerrUser, seerrRegion, refreshAfterRequest } = useSeerr();
   const startHaptic = useTideHaptic("start");
   const doneHaptic = useTideHaptic("done");
-  const details = useSeerrDetails(target.mediaType, target.id);
+  const details = useSeerrDetails(target.mediaType, target.id, {
+    followDownloads: true,
+  });
   const isTv = target.mediaType === MediaType.TV;
   const tv = isTv ? (details.data as TvDetails | undefined) : undefined;
   const offer = useSeerrRequestOffer(details.data, target.mediaType);
@@ -121,6 +132,20 @@ export function RequestSheet({
       ? "approved"
       : "requested"
     : state;
+
+  const download = followsDownload(shownState)
+    ? summarizeDownloads(media?.downloadStatus ?? [])
+    : undefined;
+  const release =
+    shownState === "approved" && media?.requests?.some(isLiveRequest)
+      ? nextRelease(details.data, target.mediaType, {
+          region: seerrRegion,
+          seasons: requestedSeasons(media.requests),
+        })
+      : undefined;
+  // A new episode of a season under way leaves earlier ones to fetch now.
+  const waitsForRelease =
+    release && (release.kind === "movie" || release.episode === 1);
 
   const send = useCallback(() => {
     if (!seerrApi || !details.data) return;
@@ -297,6 +322,13 @@ export function RequestSheet({
       ) : null}
 
       <View style={styles.actions}>
+        {download ? (
+          <RequestStatusCard
+            color={tide.accent}
+            text={downloadLine(t, download)}
+            progress={download.percent / 100}
+          />
+        ) : null}
         {asks ? (
           <RequestButton
             label={
@@ -318,13 +350,19 @@ export function RequestSheet({
             icon='play'
             onPress={() => onOpenInLibrary(jellyfinId, target.mediaType)}
           />
-        ) : details.data || justSent ? (
+        ) : !download && (details.data || justSent) ? (
           <RequestStatusCard
             color={shownState === "none" ? tide.text3 : statusColor(shownState)}
             text={
               shownState === "none"
                 ? t("adafin.search.cannot_request")
-                : t(`adafin.search.status_line.${shownState}`)
+                : waitsForRelease
+                  ? t("adafin.coming_up.fetched_then", {
+                      release: releaseLabel(t, release, {
+                        locale: i18n?.language,
+                      }),
+                    })
+                  : t(`adafin.search.status_line.${shownState}`)
             }
           />
         ) : null}

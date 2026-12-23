@@ -2217,7 +2217,27 @@
       "offline_message": "Until you're back online, search finds what you've downloaded.",
       "offline_no_results": "No downloads match “{{query}}”",
       "requests_end": "That's everything you've asked for",
-      "choose_season": "Choose a season to request"
+      "choose_season": "Choose a season to request",
+      "percent": "{{percent}}%",
+      "percent_downloaded": "{{percent}}% downloaded",
+      "about_left": "about {{time}} left",
+      "over_a_day_left": "more than a day left",
+      "almost_ready": "almost ready"
+    },
+    "coming_up": {
+      "episode_today": "New episode today",
+      "episode_tomorrow": "New episode tomorrow",
+      "episode_on": "New episode {{day}}",
+      "season_today": "Season {{season}} starts today",
+      "season_tomorrow": "Season {{season}} starts tomorrow",
+      "season_on": "Season {{season}} starts {{day}}",
+      "movie_today": "Out today",
+      "movie_tomorrow": "Out tomorrow",
+      "movie_on": "Out {{day}}",
+      "more_one": "and {{count}} more",
+      "more": "and {{count}} more",
+      "hint": "Opens your requests",
+      "fetched_then": "{{release}} · your server fetches it then"
     }
   }
 }

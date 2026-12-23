@@ -17,7 +17,7 @@ export const touchedByRequest =
   (title?: { mediaType: string; mediaId: number }) =>
   (queryKey: readonly unknown[]): boolean => {
     const [scope, kind, mediaType, id] = queryKey;
-    if (scope === "search") return kind === "seerr";
+    if (scope === "search" || scope === "coming-up") return kind === "seerr";
     if (scope !== "seerr") return false;
     if (TOUCHED_KINDS.includes(kind as string)) return true;
     return (

@@ -1,0 +1,29 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ComingUpLine } from "./ComingUpLine";
+
+jest.mock(
+  "react-native-reanimated",
+  () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
+);
+
+const title = (name: string) => ({
+  key: name,
+  title: name,
+  release: { kind: "movie", day: "2999-01-14" } as const,
+});
+
+test("takes no space with nothing coming up", async () => {
+  await render(<ComingUpLine titles={[]} onPress={jest.fn()} />);
+  expect(screen.toJSON()).toBeNull();
+});
+
+test("names the first, counts the rest, and opens the requests", async () => {
+  const onPress = jest.fn();
+  await render(
+    <ComingUpLine titles={[title("A Film"), title("B")]} onPress={onPress} />,
+  );
+  expect(screen.getByText("A Film")).toBeTruthy();
+  expect(screen.getByText("+1")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("coming-up"));
+  expect(onPress).toHaveBeenCalled();
+});

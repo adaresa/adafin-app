@@ -7,6 +7,8 @@ export const PERSISTED_QUERY_FAMILIES: readonly string[] = [
   "home",
   // The Favorites tab's see-all grids; its rows come from `home`.
   "favorites",
+  // Home's line for what was asked for and comes out soon.
+  "coming-up",
   // Home's Streamystats rows wait for the server info.
   "jellyfin",
   "streamystats",
