@@ -1,0 +1,7 @@
+{
+  "name": "shell-3bac362b",
+  "kind": "shell",
+  "text": "adb shell input keyevent 20; sleep 1; adb shell input keyevent 22; sleep 1",
+  "device": "",
+  "run": "51446176365"
+}
