@@ -1,0 +1,7 @@
+{
+  "name": "shell-d7d54517",
+  "kind": "shell",
+  "text": "pkill -f faketv.mjs; sleep 1; DEAF=1 nohup node faketv.mjs http://$SERVER $WALK_USER $PASSWORD > /tmp/faketv.txt 2>&1 & sleep 4; cat /tmp/faketv.txt",
+  "device": "",
+  "run": "51451727849"
+}
