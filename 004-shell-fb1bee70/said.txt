@@ -1,0 +1,4 @@
+FAILED, 0 s at 23:40:05 UTC
+23:38:02 up as Living room TV
+cat: /tmp/tv.txt: No such file or directory
+
