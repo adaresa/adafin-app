@@ -125,6 +125,20 @@ if films:
     detail = films[0]["Id"]
     for path in (f"/Items/{detail}", f"/Items/{detail}/Similar", f"/Items/{detail}/Images/Primary", f"/Items/{detail}/Images/Backdrop"):
         call(path, fillWidth=800)
+# What Home, Watch and the player are told, to explain what they show.
+for feed in ("/adafin/v1/home/continue", "/adafin/v1/home/new", "/UserItems/Resume", "/Shows/NextUp"):
+    body = call(feed, **({} if "adafin" in feed else {"UserId": me, "Limit": 20, "EnableResumable": "false"})) or {}
+    for entry in body.get("entries") or body.get("Items") or []:
+        item = entry.get("item") or entry
+        report.append(f"        {feed}: {item.get('SeriesName') or ''} {item.get('Name')} S{item.get('ParentIndexNumber')}E{item.get('IndexNumber')} "
+                      f"next={entry.get('nextUp')} pictures={sorted(item.get('ImageTags') or {})}+{len(item.get('BackdropImageTags') or [])} "
+                      f"at={((item.get('UserData') or {}).get('PlaybackPositionTicks') or 0) // 600000000} min played={(item.get('UserData') or {}).get('Played')}")
+report.append("preferences: " + json.dumps({k: v for k, v in session["User"]["Configuration"].items() if "anguage" in k or "Mode" in k or "Default" in k}))
+for name in ("tenbit", "textsubs"):
+    for source in (call(f"/Items/{picks[name]['id']}/PlaybackInfo", UserId=me) or {}).get("MediaSources") or []:
+        report.append(f"{picks[name]['name']}: audio {source.get('DefaultAudioStreamIndex')}, subtitle {source.get('DefaultSubtitleStreamIndex')}")
+        report.extend(f"        {s['Index']} {s['Type']} {s.get('Language')} default={s.get('IsDefault')} forced={s.get('IsForced')} external={s.get('IsExternal')} {s.get('DisplayTitle')}"
+                      for s in source["MediaStreams"] if s["Type"] in ("Audio", "Subtitle"))
 picks["words"] = {"id": "", "name": (films or shows)[0]["Name"].split()[0], "type": "Word"}
 call("/Sessions/Logout", {})
 picks_file.write_text(json.dumps(picks))
