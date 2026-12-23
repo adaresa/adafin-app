@@ -41,6 +41,13 @@ describe("where a notification takes the app", () => {
     );
   });
 
+  test("new manhwa chapters open their series, in the Read tab", () => {
+    expect(notificationRoute({ type: "Chapter", seriesId: "m1" })).toBe(
+      "/(auth)/(tabs)/(manhwa)/manhwa/series/m1",
+    );
+    expect(notificationRoute({ type: "Chapter" })).toBeNull();
+  });
+
   test("a route sent as it is, is used as it is", () => {
     expect(notificationRoute({ url: "/(auth)/(tabs)/(home)" })).toBe(
       "/(auth)/(tabs)/(home)",

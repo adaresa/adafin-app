@@ -1,6 +1,6 @@
 /**
  * The plugin sends an item's id and type (a batch of episodes: series and
- * season), not a route. Anything else opens the app where it was.
+ * season; manhwa chapters: the series), not a route. Anything else opens the app where it was.
  */
 export const notificationRoute = (
   data: Record<string, unknown> | undefined | null,
@@ -22,6 +22,9 @@ export const notificationRoute = (
 
   if (type === "movie" && itemId)
     return `/(auth)/(tabs)/(home)/items/page?id=${itemId}`;
+
+  if (type === "chapter" && seriesId)
+    return `/(auth)/(tabs)/(manhwa)/manhwa/series/${encodeURIComponent(seriesId)}`;
 
   if (type !== "episode") return null;
 

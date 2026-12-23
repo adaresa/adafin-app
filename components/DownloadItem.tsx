@@ -209,10 +209,21 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     ],
   );
 
+  // Files listed after the sheet opened change the defaults: a quality picked for this item stays.
+  const optionsItemId = optionsItem?.Id;
+  const last = useRef({ itemId: optionsItemId, bitrate: defaultBitrate });
   useEffect(() => {
-    setSelectedOptions(defaultOptions);
+    const previous = last.current;
+    last.current = { itemId: optionsItemId, bitrate: defaultOptions.bitrate };
+    setSelectedOptions((selected) =>
+      selected &&
+      previous.itemId === optionsItemId &&
+      selected.bitrate.key !== previous.bitrate.key
+        ? { ...defaultOptions, bitrate: selected.bitrate }
+        : defaultOptions,
+    );
     setPicks({});
-  }, [defaultOptions]);
+  }, [defaultOptions, optionsItemId]);
 
   const itemsToDownload = useMemo(() => {
     if (downloadUnwatchedOnly) {
@@ -282,11 +293,43 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   };
 
   const initiateDownload = useCallback(
-    async (items: BaseItemDto[], options?: SelectedOptions) => {
-      if (!api || !user?.Id || items.some((p) => !p.Id)) {
+    async (pressed: BaseItemDto[], picked?: SelectedOptions) => {
+      if (!api || !user?.Id || pressed.some((p) => !p.Id)) {
         throw new Error(
           "DownloadItem ~ initiateDownload: No api or user or item",
         );
+      }
+      let items = pressed;
+      let options = picked;
+      const withDetails = async (item: BaseItemDto): Promise<BaseItemDto> => {
+        try {
+          const full = await getLibraryApi(api).getItem({
+            itemId: item.Id!,
+            userId: user.Id!,
+          });
+          return full.data || item;
+        } catch (e) {
+          console.warn(
+            "[DownloadItem] failed to load the full item, falling back to original",
+            e,
+          );
+          return item;
+        }
+      };
+      // A show's page draws its episodes before their files are listed: ask for this one's.
+      if (
+        items.length === 1 &&
+        lacksMediaSource(itemsNotDownloaded.length, options?.mediaSource)
+      ) {
+        const full = await withDetails(items[0]);
+        const found = getDefaultPlaySettings(full, settings);
+        items = [full];
+        options = {
+          bitrate: options?.bitrate ?? defaultBitrate,
+          mediaSource: found.mediaSource ?? undefined,
+          audioIndex: found.audioIndex,
+          subtitleIndex: found.subtitleIndex ?? SUBTITLES_OFF,
+        };
       }
       // Reachable by pressing download: the user is told and nothing is reported.
       if (lacksMediaSource(itemsNotDownloaded.length, options?.mediaSource)) {
@@ -298,23 +341,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
       }
       const downloadDetailsPromises = items.map(async (item) => {
         // Page-level fetches may omit Chapters; the offline player needs them for its ticks and list.
-        let itemForDownload = item;
-        if (!itemForDownload.Chapters && itemForDownload.Id) {
-          try {
-            const enriched = await getLibraryApi(api).getItem({
-              itemId: itemForDownload.Id,
-              userId: user.Id!,
-            });
-            if (enriched.data) {
-              itemForDownload = enriched.data;
-            }
-          } catch (e) {
-            console.warn(
-              "[DownloadItem] failed to refresh item for Chapters, falling back to original",
-              e,
-            );
-          }
-        }
+        const itemForDownload = item.Chapters ? item : await withDetails(item);
 
         const { mediaSource, audioIndex, subtitleIndex } =
           itemsNotDownloaded.length > 1

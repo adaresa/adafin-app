@@ -1,4 +1,4 @@
-import { MY_NOTIFICATIONS_PATH } from "@/constants/Notifications";
+import { STREAMYFIN_NOTIFICATIONS_PATH } from "@/constants/Notifications";
 import {
   getMyNotifications,
   type MyNotifications,
@@ -76,9 +76,9 @@ describe("the plugin's routes for a person's choices", () => {
     expect(await getMyNotifications(client)).toBe(mine);
     await setMyNotifications(client, toUpdate(mine));
 
-    expect(api.pluginGet).toHaveBeenCalledWith(MY_NOTIFICATIONS_PATH);
+    expect(api.pluginGet).toHaveBeenCalledWith(STREAMYFIN_NOTIFICATIONS_PATH);
     expect(api.pluginPut).toHaveBeenCalledWith(
-      MY_NOTIFICATIONS_PATH,
+      STREAMYFIN_NOTIFICATIONS_PATH,
       toUpdate(mine),
     );
   });
@@ -90,16 +90,16 @@ describe("the plugin's routes for a person's choices", () => {
 
     expect(api.pluginPost).toHaveBeenNthCalledWith(
       1,
-      `${MY_NOTIFICATIONS_PATH}/pause`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/pause`,
       { hours: 8 },
     );
     expect(api.pluginPost).toHaveBeenNthCalledWith(
       2,
-      `${MY_NOTIFICATIONS_PATH}/pause`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/pause`,
       { hours: null },
     );
     expect(api.pluginDelete).toHaveBeenCalledWith(
-      `${MY_NOTIFICATIONS_PATH}/pause`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/pause`,
     );
   });
 
@@ -108,11 +108,11 @@ describe("the plugin's routes for a person's choices", () => {
     await unmuteShow(client, "a/../b?c");
 
     expect(api.pluginPost).toHaveBeenCalledWith(
-      `${MY_NOTIFICATIONS_PATH}/shows/a%2F..%2Fb%3Fc/mute`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/shows/a%2F..%2Fb%3Fc/mute`,
       undefined,
     );
     expect(api.pluginDelete).toHaveBeenCalledWith(
-      `${MY_NOTIFICATIONS_PATH}/shows/a%2F..%2Fb%3Fc/mute`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/shows/a%2F..%2Fb%3Fc/mute`,
     );
   });
 
@@ -121,11 +121,11 @@ describe("the plugin's routes for a person's choices", () => {
     await unmuteShow(client, "bear");
 
     expect(api.pluginPost).toHaveBeenCalledWith(
-      `${MY_NOTIFICATIONS_PATH}/shows/bear/mute`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/shows/bear/mute`,
       undefined,
     );
     expect(api.pluginDelete).toHaveBeenCalledWith(
-      `${MY_NOTIFICATIONS_PATH}/shows/bear/mute`,
+      `${STREAMYFIN_NOTIFICATIONS_PATH}/shows/bear/mute`,
     );
   });
 });

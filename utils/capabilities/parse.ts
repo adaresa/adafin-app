@@ -5,6 +5,7 @@
 import {
   CAPABILITIES_PATH,
   CAPABILITIES_SCHEMA,
+  NOTIFICATIONS_API_VERSION,
 } from "@/constants/Capabilities";
 import { HOME_FEED_API_VERSION } from "@/constants/Home";
 import {
@@ -39,11 +40,18 @@ export interface ManhwaRequestsFeature {
   baseUrl: string;
 }
 
+/** Phone notifications: `utils/notificationPaths.ts`. */
+export interface NotificationsFeature {
+  api: number;
+  baseUrl: string;
+}
+
 export interface Capabilities {
   // Each feature only at an API version this app speaks.
   manhwa?: ManhwaFeature;
   manhwaRequests?: ManhwaRequestsFeature;
   home?: HomeFeature;
+  notifications?: NotificationsFeature;
   /** Manhwa offered at a newer API than this app speaks. */
   manhwaNeedsUpdate: boolean;
   seerrUrl?: string;
@@ -93,6 +101,17 @@ export const resolveReference = (
   } catch {
     return;
   }
+};
+
+// pluginGet only reaches the signed-in server: undefined for a URL elsewhere.
+export const pluginPath = (
+  basePath: string,
+  url: string,
+): string | undefined => {
+  const base = basePath.replace(/\/+$/, "");
+  return url.toLowerCase().startsWith(`${base.toLowerCase()}/`)
+    ? url.slice(base.length)
+    : undefined;
 };
 
 const clampConcurrency = (value: unknown): number => {
@@ -154,14 +173,15 @@ const parseHome = (
 };
 
 /** `{ api, base }`. */
-const parseManhwaRequests = (
+const parseBased = (
   value: unknown,
   documentUrl: string,
-): ManhwaRequestsFeature | undefined => {
+  newestApi: number,
+): { api: number; baseUrl: string } | undefined => {
   if (!isRecord(value)) return;
   const api = value.api;
   if (typeof api !== "number" || !Number.isInteger(api) || api < 1) return;
-  if (api > MANHWA_REQUESTS_API_VERSION) return;
+  if (api > newestApi) return;
   const baseUrl = resolveReference(value.base, documentUrl);
   if (!baseUrl) return;
   return { api, baseUrl: baseUrl.replace(/\/+$/, "") };
@@ -176,9 +196,15 @@ export const parseCapabilitiesDocument = (
 
   const manhwa = parseManhwa(features.manhwa, documentUrl);
   const home = parseHome(features.home, documentUrl);
-  const manhwaRequests = parseManhwaRequests(
+  const manhwaRequests = parseBased(
     features.manhwaRequests,
     documentUrl,
+    MANHWA_REQUESTS_API_VERSION,
+  );
+  const notifications = parseBased(
+    features.notifications,
+    documentUrl,
+    NOTIFICATIONS_API_VERSION,
   );
   const seerr = isRecord(features.seerr) ? features.seerr : undefined;
   // Absolute only: a relative Seerr path is not something the document promised.
@@ -192,6 +218,7 @@ export const parseCapabilitiesDocument = (
     manhwaNeedsUpdate: manhwa.needsUpdate,
     ...(home ? { home } : {}),
     ...(manhwaRequests ? { manhwaRequests } : {}),
+    ...(notifications ? { notifications } : {}),
     ...(seerrUrl ? { seerrUrl } : {}),
   };
 };
