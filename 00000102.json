@@ -1,0 +1,7 @@
+{
+  "name": "shell-af2de076",
+  "kind": "shell",
+  "text": "xcrun simctl ui booted content_size large; ps aux | grep -iE \"wda|WebDriver|xctest|maestro|appium|devicelab\" | grep -v grep | cut -c60-260 | head -8; lsof -nP -iTCP -sTCP:LISTEN | cut -c1-110 | head -20",
+  "device": "",
+  "run": "51464323484"
+}
