@@ -20,3 +20,6 @@
 13:31:42 previous: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 416 s, paused False, audio 1, subtitles -1, DirectStream
 13:34:30 previous: Maestro says 1
 13:34:35 previous: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 589 s, paused False, audio 1, subtitles -1, DirectStream
+13:34:45 drag: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 598 s, paused False, audio 1, subtitles -1, DirectStream
+13:37:36 drag: Maestro says 1
+13:37:38 drag: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 1138 s, paused False, audio 1, subtitles -1, DirectStream
