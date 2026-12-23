@@ -1,0 +1,7 @@
+{
+  "name": "shell-cd444b17",
+  "kind": "shell",
+  "text": "set +e\npkill -f \"dns-sd -R\"; cp /tmp/standin/log /tmp/standin/log1; echo > /tmp/standin/log\nnohup node /tmp/standin/standin.mjs \"Living room TV\" /dev/null >> /tmp/standin/log 2>&1 & \npgrep -f watch.sh || (nohup bash /tmp/standin/watch.sh > /dev/null 2>&1 &); sleep 4; cat /tmp/standin/log",
+  "device": "",
+  "run": "51468601806"
+}
