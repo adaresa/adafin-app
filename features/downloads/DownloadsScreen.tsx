@@ -73,6 +73,8 @@ import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
+/** On top of the header's own few points, so the storage card doesn't crowd the title. */
+const STORAGE_GAP = 10;
 /** Image widths: the queue's thumbnail, a grid poster, an album's cover. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
@@ -608,14 +610,16 @@ export function DownloadsScreen() {
                 drift={focused && appActive}
               />
             ) : (
-              <StorageSummary
-                used={storageLines.used}
-                lines={storageLines.lines}
-                fraction={hub.storage.fraction}
-                accessibilityLabel={storageLines.accessibilityLabel}
-              >
-                <CellularSwitch hub={hub} />
-              </StorageSummary>
+              <View style={styles.storage}>
+                <StorageSummary
+                  used={storageLines.used}
+                  lines={storageLines.lines}
+                  fraction={hub.storage.fraction}
+                  accessibilityLabel={storageLines.accessibilityLabel}
+                >
+                  <CellularSwitch hub={hub} />
+                </StorageSummary>
+              </View>
             )}
           </EntranceScreen>
 
@@ -742,6 +746,7 @@ export function DownloadsScreen() {
 const styles = StyleSheet.create({
   scene: { backgroundColor: tide.bg },
   canvas: { flex: 1, backgroundColor: tide.bg },
+  storage: { marginTop: STORAGE_GAP, marginHorizontal: layout.screenMargin },
   setting: { flexDirection: "row", alignItems: "center", gap: 12 },
   settingText: { flex: 1 },
   grid: {
