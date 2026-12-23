@@ -1,0 +1,57 @@
+FAILED, 55 s at 22:39:01 UTC
+      android.intent.action.MAIN:
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+Receiver Resolver Table:
+        6f4910a com.google.android.tv.remote.service/com.google.android.libraries.phenotype.client.stable.AccountRemovedBroadcastReceiver filter 20efd7b
+      android.intent.action.BOOT_COMPLETED:
+        9ab42fe com.google.android.tv.remote.service/.BootReceiver filter ac91a5f
+          Action: "android.intent.action.BOOT_COMPLETED"
+      android.intent.action.MY_PACKAGE_REPLACED:
+        2235cac com.google.android.tv.remote.service/.PackageReplacedReceiver filter 8530d75
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+        9bf9798 com.google.android.tv.remote.service/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver filter e540bf1
+Service Resolver Table:
+        2d2b3d6 com.google.android.tv.remote.service/.RemoteService filter 405f657
+          Action: "com.google.android.tv.remote.service.AtvSearchAssistantService"
+      com.google.android.tv.remote.service.AtvSearchAssistantService:
+        2d2b3d6 com.google.android.tv.remote.service/.RemoteService filter 405f657
+          Action: "com.google.android.tv.remote.service.AtvSearchAssistantService"
+        a15c1b0 com.google.android.tv.remote.service/.AtvSearchAssistantService filter a674829 permission android.permission.BIND_TV_REMOTE_SERVICE
+          Action: "com.google.android.tv.remote.service.AtvSearchAssistantService"
+        2d2b3d6 com.google.android.tv.remote.service/.RemoteService filter 405f657
+          Action: "com.google.android.tv.remote.service.AtvSearchAssistantService"
+        70d48dc com.google.android.tv.remote.service/com.google.android.build.data.PropertiesServiceHolder filter 3033de5
+        2d2b3d6 com.google.android.tv.remote.service/.RemoteService filter 405f657
+          Action: "com.google.android.tv.remote.service.AtvSearchAssistantService"
+        5e29544 com.google.android.tv.remote.service/.ImeBridgeService filter 18c762d permission android.permission.BIND_INPUT_METHOD
+      com.google.android.libraries.phenotype.registration.PhenotypeMetadataHolderService:
+        eac67ae com.google.android.tv.remote.service/com.google.android.libraries.phenotype.registration.PhenotypeMetadataHolderService filter 593594f
+          Action: "com.google.android.libraries.phenotype.registration.PhenotypeMetadataHolderService"
+        89e3762 com.google.android.tv.remote.service/.AtvRemoteProviderService filter 809a0f3 permission android.permission.BIND_TV_REMOTE_SERVICE
+    codePath=/product/priv-app/AtvRemoteService
+    resourcePath=/product/priv-app/AtvRemoteService
+    legacyNativeLibraryDir=/product/priv-app/AtvRemoteService/lib
+    versionName=5.2.449713587
+    User 0: ceDataInode=123184 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+      /product/overlay/AtvRemoteServiceOverlayX.apk
+    path: /product/priv-app/AtvRemoteService/AtvRemoteService.apk
+package:com.google.android.tvrecommendations 00000000000000000000000000000000:1F48 0A
+00000000000000000000000000000000:2328 0A
+00000000000000000000000000000000:1F49 0A
+00000000000000000000000000000000:A02B 0A
+00000000000000000000000000000000:2775 0A
+00000000000000000000000000000000:20FB 0A
+00000000000000000000000000000000:1942 0A
+00000000000000000000000000000000:1943 0A
+0100007F:3236 0A
+u0_a57          816    257 1277244 109024 0                   0 S com.google.android.tv.remote.service
+    mResumedActivity: ActivityRecord{e4eabdd u0 com.google.android.apps.tv.launcherx/.profile.chooser.ProfileChooserActivity t3}
+/home/runner/walk/android-tv.apk
+Serving...
+Performing Incremental Install
+Failure [INSTALL_FAILED_NO_MATCHING_ABIS: Failed to extract native libraries, res=-113]
+Performing Streamed Install
+adb: failed to install /home/runner/walk/android-tv.apk: Failure [INSTALL_FAILED_NO_MATCHING_ABIS: Failed to extract native libraries, res=-113]
+
+
