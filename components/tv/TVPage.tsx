@@ -18,11 +18,14 @@ import { scaleSize } from "@/utils/scaleSize";
 /** A page that scrolls: a head, and a grid that loads on near its end. */
 export function TVPage({
   onEndReached,
+  underTabBar = false,
   testID,
   children,
 }: {
   /** Asked again and again while the end is near: it must know when a page is on its way. */
   onEndReached?: () => void;
+  /** A tab's own page, inside TVBelowTabBar, which leaves the bar its room. */
+  underTabBar?: boolean;
   testID?: string;
   children: ReactNode;
 }) {
@@ -56,6 +59,7 @@ export function TVPage({
       contentContainerStyle={[
         styles.content,
         { paddingHorizontal: padding.horizontal },
+        underTabBar && styles.underTabBar,
       ]}
     >
       {children}
@@ -99,5 +103,7 @@ const styles = StyleSheet.create({
     paddingTop: scaleSize(96),
     paddingBottom: scaleSize(120),
   },
+  // Room for the first row's focus scale.
+  underTabBar: { paddingTop: scaleSize(32) },
   grid: { flexDirection: "row", flexWrap: "wrap" },
 });

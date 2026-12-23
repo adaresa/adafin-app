@@ -1,7 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
-import { Animated } from "react-native";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
@@ -29,6 +28,7 @@ jest.mock("@/utils/jellyfin/user-library/getUserItemData", () => ({
     Id: "person-1",
     Name: "Jane Doe",
     Type: "Person",
+    Overview: "An actor.",
   }),
 }));
 // A card stands in as what the remote focuses.
@@ -38,84 +38,68 @@ jest.mock("@/components/tv/TVPosterCard", () => {
     TVPosterCard: ({
       item,
       onFocus,
+      hasTVPreferredFocus,
     }: {
       item: BaseItemDto;
       onFocus: () => void;
-    }) => <Pressable testID={`poster ${item.Id}`} onFocus={onFocus} />,
+      hasTVPreferredFocus: boolean;
+    }) => (
+      <Pressable
+        testID={hasTVPreferredFocus ? "first" : `poster ${item.Id}`}
+        onFocus={onFocus}
+      />
+    ),
   };
 });
 
-const FADE_MS = 500;
-
-const WITH_BACKDROP: BaseItemDto = {
-  Id: "with-backdrop",
-  Name: "With Backdrop",
-  Type: "Movie",
-  BackdropImageTags: ["backdrop"],
-};
-const WITHOUT_IMAGE: BaseItemDto = {
-  Id: "without-image",
-  Name: "Without Image",
-  Type: "Movie",
-};
-
 const api = getDefaultStore().get(apiAtom) as ReturnType<typeof makeApi>;
 
-const backdrops = () => screen.queryAllByTestId(/\/Images\/Backdrop/);
-
-const advance = async (ms: number) => {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
+const answer = (movies: BaseItemDto[], series: BaseItemDto[]) => {
+  api.mock.reset();
+  // The SDK writes the query into the URL.
+  api.mock.onGet(/\/Items\?/).reply((config) => [
+    200,
+    {
+      Items:
+        new URL(config.url ?? "").searchParams.get("includeItemTypes") ===
+        "Movie"
+          ? movies
+          : series,
+    },
+  ]);
 };
 
+const open = () =>
+  render(<TVActorPage personId='person-1' />, { wrapper: QueryWrapper });
+
 describe("TVActorPage", () => {
-  beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ["performance"] });
-    // The native driver runs the fade off the JS thread, and in Jest it would
-    // end at once. End it after its duration instead, as on a device.
-    jest.spyOn(Animated, "parallel").mockImplementation(
-      () =>
-        ({
-          start: (done?: (result: { finished: boolean }) => void) => {
-            setTimeout(() => done?.({ finished: true }), FADE_MS);
-          },
-          stop: () => {},
-          reset: () => {},
-        }) as Animated.CompositeAnimation,
-    );
-    api.mock.reset();
-    // The SDK writes the query into the URL.
-    api.mock.onGet(/\/Items\?/).reply((config) => [
-      200,
-      {
-        Items:
-          new URL(config.url ?? "").searchParams.get("includeItemTypes") ===
-          "Movie"
-            ? [WITH_BACKDROP, WITHOUT_IMAGE]
-            : [],
-      },
-    ]);
-  });
-  afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
+  test("says who it is, and shows only the rows that hold something", async () => {
+    answer([], [{ Id: "show", Name: "Show", Type: "Series" }]);
+    await open();
+
+    await screen.findByTestId("first");
+    expect(screen.getByText("Jane Doe")).toBeTruthy();
+    expect(screen.getByText("An actor.")).toBeTruthy();
+    expect(screen.getByText("item_card.shows")).toBeTruthy();
+    expect(screen.queryByText("item_card.movies")).toBeNull();
   });
 
-  // getItemImageUrl answers null for an item with no image, where the old
-  // helper built an untagged URL; the crossfade returned early on that null
-  // and the previous film's backdrop stayed on screen.
-  it("takes the backdrop away when the focused film has no image", async () => {
-    await render(<TVActorPage personId='person-1' />, {
-      wrapper: QueryWrapper,
-    });
-    await screen.findByTestId("poster without-image");
-    await advance(60 + FADE_MS);
-    expect(backdrops()).toHaveLength(1);
+  // The rows unmount what is far away: a first card mounting again would
+  // otherwise pull the focus back to itself.
+  test("asks for the focus once", async () => {
+    answer([{ Id: "film", Name: "Film", Type: "Movie" }], []);
+    await open();
 
-    await fireEvent(screen.getByTestId("poster without-image"), "focus");
-    await advance(FADE_MS);
+    await fireEvent(await screen.findByTestId("first"), "focus");
 
-    expect(backdrops()).toHaveLength(0);
+    expect(screen.queryByTestId("first")).toBeNull();
+    expect(screen.getByTestId("poster film")).toBeTruthy();
+  });
+
+  test("says so when the library has nothing with them", async () => {
+    answer([], []);
+    await open();
+
+    expect(await screen.findByText("common.no_results")).toBeTruthy();
   });
 });

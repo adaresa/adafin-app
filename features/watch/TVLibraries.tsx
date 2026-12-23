@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type {
   BaseItemDto,
   CollectionType,
@@ -9,24 +8,25 @@ import {
   getUserViewApi,
 } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { useAtom } from "jotai";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useAtom, useAtomValue } from "jotai";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
-  Easing,
-  FlatList,
-  Pressable,
+  ActivityIndicator,
+  StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
+import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
+import { TVGrid, TVPage } from "@/components/tv/TVPage";
+import { TVPageNote } from "@/components/tv/TVPageNote";
+import { TVText } from "@/components/tv/TVText";
+import { useScaledTVSizes } from "@/constants/TVSizes";
+import { tide, withAlpha } from "@/design/colors";
+import { aspect } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -34,210 +34,74 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { writeErrorLog } from "@/utils/log";
 import { scaleSize } from "@/utils/scaleSize";
 
-const HORIZONTAL_PADDING = scaleSize(80);
-const CARD_HEIGHT = scaleSize(220);
-const CARD_GAP = scaleSize(24);
-const SCALE_PADDING = scaleSize(20);
+const COLUMNS = 3;
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-const icons: Record<CollectionType, IconName> = {
-  movies: "film",
-  tvshows: "tv",
-  music: "musical-notes",
-  books: "book",
-  homevideos: "videocam",
-  boxsets: "albums",
-  playlists: "list",
-  folders: "folder",
-  livetv: "tv",
-  musicvideos: "musical-notes",
-  photos: "images",
-  trailers: "videocam",
-  unknown: "help-circle",
-} as const;
+const COUNT_LABEL_KEYS: Partial<Record<CollectionType, string>> = {
+  movies: "library.item_types.movies",
+  tvshows: "library.item_types.series",
+  boxsets: "library.item_types.boxsets",
+  playlists: "library.item_types.playlists",
+  livetv: "live_tv.tabs.channels",
+};
 
 interface LibraryWithPreview extends BaseItemDto {
   previewItems?: BaseItemDto[];
   itemCount?: number;
 }
 
-const TVLibraryRow: React.FC<{
+/** One library: something out of it, with its name on it. */
+const TVLibraryCard: React.FC<{
   library: LibraryWithPreview;
-  onPress: () => void;
-}> = ({ library, onPress }) => {
-  const [api] = useAtom(apiAtom);
-  const { width: windowWidth } = useWindowDimensions();
+  width: number;
+  onPress: (library: BaseItemDto) => void;
+}> = ({ library, width, onPress }) => {
+  const api = useAtomValue(apiAtom);
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
-  const [focused, setFocused] = useState(false);
-  const scale = useRef(new Animated.Value(1)).current;
-  const opacity = useRef(new Animated.Value(0.7)).current;
-
-  const animateTo = (toScale: number, toOpacity: number) => {
-    Animated.parallel([
-      Animated.timing(scale, {
-        toValue: toScale,
-        duration: 200,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(opacity, {
-        toValue: toOpacity,
-        duration: 200,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
-
-  const backdropUrl = useMemo(() => {
-    // The row spans the window between its horizontal paddings.
-    const box = {
-      width: windowWidth - HORIZONTAL_PADDING * 2,
-      height: CARD_HEIGHT,
-    };
-    if (library.previewItems?.[0]) {
-      return getItemImageUrl(api, library.previewItems[0], "backdrop", box);
-    }
-    return getItemImageUrl(api, library, "backdrop", box);
-  }, [api, library, windowWidth]);
-
-  const iconName = icons[library.CollectionType!] || "folder";
-
-  const itemTypeName = useMemo(() => {
-    if (library.CollectionType === "movies")
-      return t("library.item_types.movies");
-    if (library.CollectionType === "tvshows")
-      return t("library.item_types.series");
-    if (library.CollectionType === "boxsets")
-      return t("library.item_types.boxsets");
-    if (library.CollectionType === "playlists")
-      return t("library.item_types.playlists");
-    if (library.CollectionType === "music")
-      return t("library.item_types.items");
-    if (library.CollectionType === "livetv") return t("live_tv.tabs.channels");
-    return t("library.item_types.items");
-  }, [library.CollectionType, t]);
+  const uri = getItemImageUrl(
+    api,
+    library.previewItems?.[0] ?? library,
+    "backdrop",
+    { width, height: Math.round(width / aspect.landscape) },
+  );
+  const count =
+    library.itemCount === undefined
+      ? undefined
+      : `${library.itemCount} ${t(
+          COUNT_LABEL_KEYS[library.CollectionType ?? "unknown"] ??
+            "library.item_types.items",
+        )}`;
 
   return (
-    <Pressable
-      onPress={onPress}
-      onFocus={() => {
-        setFocused(true);
-        animateTo(1.02, 1);
-      }}
-      onBlur={() => {
-        setFocused(false);
-        animateTo(1, 0.7);
-      }}
+    <TVArtworkButton
+      width={width}
+      aspectRatio={aspect.landscape}
+      onPress={() => onPress(library)}
+      accessibilityLabel={[library.Name, count].filter(Boolean).join(", ")}
     >
-      <Animated.View
-        style={{
-          transform: [{ scale }],
-          opacity,
-          height: CARD_HEIGHT,
-          borderRadius: scaleSize(20),
-          overflow: "hidden",
-          backgroundColor: "#1a1a1a",
-          borderWidth: focused ? scaleSize(4) : 0,
-          borderColor: "#FFFFFF",
-          shadowColor: "#FFFFFF",
-          shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: focused ? 0.3 : 0,
-          shadowRadius: focused ? scaleSize(30) : 0,
-        }}
-      >
-        {backdropUrl && (
-          <Image
-            source={{ uri: backdropUrl }}
-            style={{
-              position: "absolute",
-              width: "100%",
-              height: "100%",
-            }}
-            contentFit='cover'
-            cachePolicy='memory-disk'
-          />
-        )}
-
-        <LinearGradient
-          colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0.8)"]}
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-          }}
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit='cover'
+          cachePolicy='memory-disk'
         />
-
-        <View
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: scaleSize(40),
-          }}
-        >
-          <BlurView
-            intensity={60}
-            tint='dark'
-            style={{
-              width: scaleSize(80),
-              height: scaleSize(80),
-              borderRadius: scaleSize(20),
-              justifyContent: "center",
-              alignItems: "center",
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.1)",
-            }}
-          >
-            <Ionicons name={iconName} size={scaleSize(40)} color='#FFFFFF' />
-          </BlurView>
-
-          <View style={{ marginLeft: scaleSize(24), flex: 1 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "700",
-                color: "#FFFFFF",
-                textShadowColor: "rgba(0,0,0,0.8)",
-                textShadowOffset: { width: 0, height: 2 },
-                textShadowRadius: 4,
-              }}
-            >
-              {library.Name}
-            </Text>
-            {library.itemCount !== undefined && (
-              <Text
-                style={{
-                  fontSize: typography.body,
-                  color: "rgba(255,255,255,0.7)",
-                  marginTop: scaleSize(4),
-                  textShadowColor: "rgba(0,0,0,0.8)",
-                  textShadowOffset: { width: 0, height: 1 },
-                  textShadowRadius: 2,
-                }}
-              >
-                {library.itemCount} {itemTypeName}
-              </Text>
-            )}
-          </View>
-
-          <Animated.View
-            style={{
-              opacity: focused ? 1 : 0.5,
-            }}
-          >
-            <Ionicons
-              name='chevron-forward'
-              size={scaleSize(32)}
-              color='#FFFFFF'
-            />
-          </Animated.View>
-        </View>
-      </Animated.View>
-    </Pressable>
+      ) : null}
+      <LinearGradient
+        colors={[withAlpha(tide.bg, 0), withAlpha(tide.bg, 0.9)]}
+        locations={[0.35, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.words}>
+        <TVText variant='heading' numberOfLines={1}>
+          {library.Name}
+        </TVText>
+        {count ? (
+          <TVText variant='caption' color='textBody' numberOfLines={1}>
+            {count}
+          </TVText>
+        ) : null}
+      </View>
+    </TVArtworkButton>
   );
 };
 
@@ -245,10 +109,14 @@ export const TVLibraries: React.FC = () => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { settings } = useSettings();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
+  const { padding, gaps } = useScaledTVSizes();
+  const { width: windowWidth } = useWindowDimensions();
+  const width = Math.floor(
+    (windowWidth - 2 * padding.horizontal - (COLUMNS - 1) * gaps.item) /
+      COLUMNS,
+  );
 
   const { data: userViews, isLoading: viewsLoading } = useQuery({
     queryKey: ["user-views", user?.Id],
@@ -359,68 +227,38 @@ export const TVLibraries: React.FC = () => {
     [router],
   );
 
-  const renderItem = useCallback(
-    ({ item }: { item: LibraryWithPreview }) => (
-      <View style={{ marginBottom: CARD_GAP, paddingHorizontal: scaleSize(8) }}>
-        <TVLibraryRow library={item} onPress={() => handleLibraryPress(item)} />
-      </View>
-    ),
-    [handleLibraryPress],
-  );
-
-  const isLoading = viewsLoading || dataLoading;
-  const displayLibraries = librariesWithData || libraries;
-
-  if (isLoading && libraries.length === 0) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Loader />
-      </View>
-    );
-  }
-
-  if (!displayLibraries || displayLibraries.length === 0) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Text style={{ fontSize: typography.body, color: "#737373" }}>
-          {t("library.no_libraries_found")}
-        </Text>
-      </View>
-    );
-  }
+  const shown = librariesWithData ?? libraries;
+  const isLoading = viewsLoading || (dataLoading && libraries.length === 0);
 
   return (
-    <View
-      style={{
-        flex: 1,
-        paddingTop: insets.top + scaleSize(80),
-        paddingBottom: insets.bottom + scaleSize(40),
-      }}
-    >
-      <FlatList
-        data={displayLibraries}
-        keyExtractor={(item) => item.Id || ""}
-        renderItem={renderItem}
-        showsVerticalScrollIndicator={false}
-        removeClippedSubviews={false}
-        contentContainerStyle={{
-          paddingBottom: scaleSize(40),
-          paddingHorizontal: insets.left + HORIZONTAL_PADDING,
-          paddingVertical: SCALE_PADDING,
-        }}
-      />
-    </View>
+    <TVBelowTabBar>
+      <TVPage underTabBar>
+        {isLoading ? (
+          <ActivityIndicator size='large' color={tide.text2} />
+        ) : shown.length === 0 ? (
+          <TVPageNote title={t("library.no_libraries_found")} />
+        ) : (
+          <TVGrid>
+            {shown.map((library) => (
+              <TVLibraryCard
+                key={library.Id}
+                library={library}
+                width={width}
+                onPress={handleLibraryPress}
+              />
+            ))}
+          </TVGrid>
+        )}
+      </TVPage>
+    </TVBelowTabBar>
   );
 };
+
+const styles = StyleSheet.create({
+  words: {
+    position: "absolute",
+    left: scaleSize(28),
+    right: scaleSize(28),
+    bottom: scaleSize(22),
+  },
+});
