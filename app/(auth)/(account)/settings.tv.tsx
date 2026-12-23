@@ -1,6 +1,6 @@
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, TVFocusGuideView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/common/Text";
 import {
@@ -14,7 +14,7 @@ import {
   useTVBelowTabBarContentTop,
 } from "@/components/tv";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { TVAccountSwitchPrompts } from "@/features/settings/tv/TVAccountSwitchPrompts";
+import { tide } from "@/design/colors";
 import { TVAppearanceSettings } from "@/features/settings/tv/TVAppearanceSettings";
 import { TVAudioSettings } from "@/features/settings/tv/TVAudioSettings";
 import { TVMpvSettings } from "@/features/settings/tv/TVMpvSettings";
@@ -57,7 +57,12 @@ export default function SettingsTV() {
   const isMpv = currentVideoPlayer !== VideoPlayer.ExoPlayer;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
+    <TVFocusGuideView
+      // Under the switch-user sheet the page takes no focus.
+      focusable={!accountSwitch.switchOpen}
+      pointerEvents={accountSwitch.switchOpen ? "none" : "auto"}
+      style={{ flex: 1, backgroundColor: tide.bg }}
+    >
       <TVBelowTabBar>
         <ScrollView
           style={{ flex: 1 }}
@@ -86,7 +91,7 @@ export default function SettingsTV() {
             value={user?.Name || "-"}
             onPress={accountSwitch.handleSwitchUser}
             disabled={
-              !accountSwitch.hasOtherAccounts || accountSwitch.isAnyModalOpen
+              !accountSwitch.hasOtherAccounts || accountSwitch.switchOpen
             }
           />
 
@@ -152,8 +157,6 @@ export default function SettingsTV() {
           </View>
         </ScrollView>
       </TVBelowTabBar>
-
-      <TVAccountSwitchPrompts state={accountSwitch} />
-    </View>
+    </TVFocusGuideView>
   );
 }

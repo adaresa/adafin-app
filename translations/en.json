@@ -89,6 +89,7 @@
     "save_button": "Save"
   },
   "pin": {
+    "digits_entered": "{{count}} of {{total}} digits entered",
     "enter_pin": "Enter PIN",
     "enter_pin_for": "Enter the PIN for {{username}}",
     "enter_4_digits": "Enter 4 digits",
