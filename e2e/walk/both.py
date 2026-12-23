@@ -87,10 +87,12 @@ def phone(area, *steps, wait_for=0.0, tv_picture=None):
     note(f"{area}: after: {playing()}")
     if tv_picture:
         tv_shot(tv_picture)
+    if not ios:
+        keep(area)
 
 
-def keep():
-    subprocess.run(["bash", str(HERE / "keep.sh"), str(out), os.environ.get("WALK_KEEP", "both")], cwd=HERE.parents[1], check=False)
+def keep(area=None):
+    subprocess.run(["bash", str(HERE / "keep.sh"), str(out), os.environ.get("WALK_KEEP", "both"), *([area] if area else [])], cwd=HERE.parents[1], check=False)
 
 
 def s(name):
@@ -158,10 +160,13 @@ def main_walk():
         time.sleep(4)
     if playing() == "nothing plays":
         sys.exit("The TV plays nothing, so there is nothing to walk.")
-    phone("bar", start, HOME, pause(3), s("home"), down(4), s("home-end"), WATCH, pause(3), s("watch"), down(6), s("watch-end"), SEARCH, pause(2), s("search"),
-          READ, pause(3), s("read"), DOWNLOADS, pause(2), s("downloads"))
     phone("open", start, REMOTE, now_("remote"), pause(4), now_("remote-later"), tap("Pause"), pause(2), s("paused"), tv_picture="paused")
-    phone("skips", tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), pause(3), s("skipped"), wait_for=2, tv_picture="skipped")
+    if ios:
+        phone("bar", start, HOME, pause(3), s("home"), down(4), s("home-end"), WATCH, pause(3), s("watch"), down(6), s("watch-end"), SEARCH, pause(2), s("search"),
+              READ, pause(3), s("read"), DOWNLOADS, pause(2), s("downloads"))
+    else:
+        phone("bar", start, HOME, pause(2), s("home"), down(4), s("home-end"), WATCH, pause(2), down(6), s("watch-end"), start, REMOTE)
+    phone("skips", *([start, REMOTE] if ios else []), tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), pause(3), s("skipped"), wait_for=2, tv_picture="skipped")
     phone("play", tap("Play"), pause(4), now_("playing"), wait_for=1)
     phone("subtitles", tap("(?s)Subtitles.*"), pause(1), s("subtitles"), tap("(?i)french.*"), pause(3), now_("french"), wait_for=3, tv_picture="french")
     phone("nosubs", tap("(?s)Subtitles.*"), pause(1), tap("Off"), pause(3), now_("off"), wait_for=2)
