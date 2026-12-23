@@ -1,0 +1,13 @@
+[0,0][874,402] "Adafin"
+[82,23][210,44] "Watch together"
+[762,12][806,56] "Close" #xmark
+[94,110][181,128] "alex's group"
+[94,131][135,145] "Paused"
+[337,181][381,225] "Previous" #backward.end.fill (disabled)
+[409,175][465,231] "Play" #play.fill
+[493,181][537,225] "Next" #forward.end.fill (disabled)
+[78,268][796,308] "Playback options"
+[78,308][796,360] "0 | Don't wait for this device" #syncplay-ignore-wait
+[94,324][282,344] "Don't wait for this device"
+[719,320][782,348] "0"
+[78,360][796,420] "The group can start or resume without waiting for this device to be ready. This setting applies only to your current session."
