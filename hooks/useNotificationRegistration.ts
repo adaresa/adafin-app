@@ -27,10 +27,15 @@ import { storage } from "@/utils/mmkv";
 import { offerSettingsLinkOnce } from "@/utils/notificationPermissions";
 import { isPlainTap, notificationRoute } from "@/utils/notificationRoute";
 
-const checkAndRequestPermissions = async (Notifications: any) => {
+/** Asks once, and only someone signed in: before that nothing says what the notifications are for. */
+const checkAndRequestPermissions = async (
+  Notifications: any,
+  signedIn: boolean,
+) => {
   try {
     const hasAskedBefore = storage.getString(PERMISSION_ASKED_KEY);
     let granted = false;
+    if (hasAskedBefore !== "true" && !signedIn) return false;
     if (hasAskedBefore !== "true") {
       const { status } = await Notifications.requestPermissionsAsync(
         NOTIFICATION_PERMISSIONS,
@@ -181,7 +186,7 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
         });
       }
 
-      const granted = await checkAndRequestPermissions(Notifications);
+      const granted = await checkAndRequestPermissions(Notifications, !!userId);
       if (!granted) {
         // Without the permission the badge shows nothing; don't poll for it.
         if (isAdministrator && run === registrationRunRef.current) {
