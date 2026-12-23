@@ -1,0 +1,7 @@
+{
+  "name": "shell-7d9c0c82",
+  "kind": "shell",
+  "text": "P=$(pgrep -x Adafin | head -1); echo pid $P\nxcrun simctl spawn booted log show --start \"2026-12-23 23:42:40\" --end \"2026-12-23 23:43:16\" --info --debug --predicate '(process == \"Adafin\" OR process == \"securityd\") AND (eventMessage CONTAINS[c] \"SecItem\" OR eventMessage CONTAINS[c] \"-34018\" OR eventMessage CONTAINS[c] \"-25\" OR eventMessage CONTAINS[c] \"-50\" OR eventMessage CONTAINS[c] \"keychain\" OR eventMessage CONTAINS \"_androidtvremote2\" OR eventMessage CONTAINS[c] \"SecKey\")' --style compact > /tmp/standin/l.txt 2>/dev/null; wc -l /tmp/standin/l.txt; cut -c1-260 /tmp/standin/l.txt | tail -14\ncodesign -d --entitlements - \"$(xcrun simctl get_app_container booted com.kvaus.adafin)\" 2>&1 | tail -12",
+  "device": "",
+  "run": "51466199784"
+}
