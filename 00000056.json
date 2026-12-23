@@ -1,0 +1,7 @@
+{
+  "name": "shell-aa7e2093",
+  "kind": "shell",
+  "text": "unset ANDROID_SERIAL; G=\"adb -s emulator-5558\"\n$G shell \"settings put global device_provisioned 1; settings put secure user_setup_complete 1; settings put secure tv_user_setup_complete 1\"\n$G shell \"dumpsys package com.google.android.tv.remote.service | grep -E 'versionName|Service|Receiver|android.intent|enabled=' | head -40\"\n$G shell pm list packages -d | tr '\\n' ' '\n$G reboot; sleep 8; for i in $(seq 100); do [ \"$($G shell getprop sys.boot_completed 2>/dev/null)\" = 1 ] && break; sleep 2; done; sleep 25\n$G shell \"cat /proc/net/tcp6 /proc/net/tcp\" | awk '{print $2,$4}' | grep \" 0A\"; $G shell \"ps -A | grep -i remote\"; $G shell \"logcat -d | grep -i 'remote.service\\|atvremote' | tail -15\"\n$G shell dumpsys activity activities | grep mResumedActivity; ls ~/walk/*.apk; $G install -r ~/walk/android-tv.apk",
+  "device": "",
+  "run": "51455059518"
+}
