@@ -1,0 +1,7 @@
+{
+  "name": "steps-c28f5568",
+  "kind": "steps",
+  "text": "- tapOn: \"Try again\"\n- extendedWaitUntil:\n    visible: \"Enter the code on.*\"\n    timeout: 15000\n",
+  "device": "",
+  "run": "51468678355"
+}
