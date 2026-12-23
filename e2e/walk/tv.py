@@ -544,6 +544,23 @@ def area_chain():
     chosen("card-show", "(?i)go to")
 
 
+def area_menus():
+    """Menus behind a long press of OK, with a key that is really down, and a library's Play all."""
+    open_page(f"series/{show('The Beverly Hillbillies')}")
+    key("down", "down", told=True)
+    real_hold("ok", 1.2)
+    snap("episode-menu", 2)
+    say(words())
+    chosen("episode-page", "Go to episode")
+    start()
+    time.sleep(3)
+    say(focus())
+    real_hold("ok", 1.2)
+    snap("hero-menu", 2)
+    say(words())
+    chosen("hero-show", "(?i)go to")
+
+
 def area_held():
     play_from_page(f"items/page?id={movie('Night of the Living Dead')}")
     say(words())
@@ -575,8 +592,7 @@ def area_back():
         key("right", told=True)
         key("ok")
         time.sleep(20)
-        key("back", pause=0.8)
-        key("back")
+        key("back")  # The controls are long gone, so one leaves the video.
         time.sleep(wait)
         key("right", pause=0.2)
         snap(f"moved-{wait}")

@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - part: chain
-            areas: signin chain
+            areas: signin menus
           - part: held
             areas: signin held back
     env:
@@ -55,7 +55,8 @@ jobs:
           yes | "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n walk -k "$image" -d tv_1080p
-          echo "hw.ramSize=4096" >> "$ANDROID_AVD_HOME/walk.avd/config.ini"
+          sed -i -E '/^hw\.(keyboard|dPad)=/d' "$ANDROID_AVD_HOME/walk.avd/config.ini"
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.dPad=yes\n' >> "$ANDROID_AVD_HOME/walk.avd/config.ini"
           # The TV image is a locked one: it only takes a key that was there when it booted.
           mkdir -p ~/.android && "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey
           "$ANDROID_HOME/platform-tools/adb" start-server
@@ -94,9 +95,11 @@ jobs:
           for _ in $(seq 30); do uptime | grep -qE "average: [0-3]\." && break; sleep 5; done
           "$adb" shell settings put secure show_ime_with_hard_keyboard 0
           "$adb" install -r app/aligned.apk
+          "$adb" shell getevent -pl > input-devices.txt 2>&1 || true
           "$adb" logcat -c
           export WALK_KEEP="tv-${{ matrix.part }}"
           python3 e2e/walk/tv.py walk-out ${{ matrix.areas }}
+          cp input-devices.txt walk-out/ || true
           "$adb" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E ReactNative:W | tail -4000 > walk-out/logcat.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -300 > walk-out/jellyfin.txt || true
       - name: What the emulator said
