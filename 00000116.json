@@ -1,0 +1,7 @@
+{
+  "name": "shell-9c210e95",
+  "kind": "shell",
+  "text": "W=$(cat /tmp/standin/fake); nohup node \"$W\" http://127.0.0.1:8096 \"$WALK_USER\" \"$PASSWORD\" > /tmp/tv0.txt 2>&1 & echo $! > /tmp/standin/fpid; sleep 3; cat /tmp/tv0.txt\nxcrun simctl terminate booted com.kvaus.adafin; sleep 1; xcrun simctl launch booted com.kvaus.adafin; sleep 15\nkill $(cat /tmp/standin/fpid); sleep 6; cat /tmp/standin/log\nxcrun simctl spawn booted log show --last 40s --predicate 'process == \"Adafin\" AND (eventMessage CONTAINS[c] \"androidtv\" OR eventMessage CONTAINS[c] \"NoAuth\" OR eventMessage CONTAINS[c] \"nw_browser\")' --style compact | tail -15 | cut -c1-250",
+  "device": "",
+  "run": "51465789396"
+}
