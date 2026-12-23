@@ -254,23 +254,26 @@ def area_place():
 
 
 def area_resume():
-    """Out of the player, back to a card of Continue watching."""
-    start()
-    key("down", told=True)
-    key("right", "right", told=True)
-    snap("before", 1)
-    key("ok")
-    time.sleep(14)
-    snap("playing")
-    key("back", "back")
-    snap("first", 0.3)
-    for index in range(4):
-        time.sleep(1.5)
-        say(f"after {index}: {focus()}")
-    snap("after")
-    key("down", told=True)
-    key("up", told=True)
-    snap("up-again", 1)
+    """Out of the player, back to a card of Continue watching, which moves to the front."""
+    for turn in range(2):
+        start()
+        say(f"start: {focus()}")
+        key("right", "right", told=True)
+        snap(f"{turn}-before", 1)
+        key("ok")
+        time.sleep(16)
+        snap(f"{turn}-playing")
+        for _ in range(3):
+            key("back", pause=1.5)
+            held = focus()
+            say(f"back: {held}")
+            if "min left" in held or "tv-nav" in held:
+                break
+        snap(f"{turn}-first")
+        for index in range(3):
+            time.sleep(1.5)
+            say(f"after {index}: {focus()}")
+        snap(f"{turn}-after")
 
 
 def area_seasons():

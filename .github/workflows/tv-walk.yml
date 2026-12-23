@@ -25,9 +25,7 @@ jobs:
       matrix:
         include:
           - part: d
-            areas: signin resume place
-          - part: e
-            areas: signin search requests
+            areas: signin resume show
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86
