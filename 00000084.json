@@ -1,0 +1,7 @@
+{
+  "name": "shell-8df4d82b",
+  "kind": "shell",
+  "text": "uptime; cat $RUNNER_TEMP/device.log | tail; ps -Axo time,comm | sort -r | head -8",
+  "device": "",
+  "run": "51460338143"
+}
