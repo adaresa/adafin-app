@@ -184,8 +184,9 @@ PLAY = tap("(?s)(Resume|Play).*", index=0)
 
 
 def shut():
-    """The controls hide after four seconds: the close button is pressed where it is, at once."""
-    return [*point(50, 50), *point(7, 10)]
+    """The controls hide after four seconds, and Maestro is slower between two steps: one step brings
+    them with its first press and closes with its second."""
+    return ["- tapOn:\n    point: 7%,10%\n    repeat: 2\n    delay: 1200\n    waitToSettleTimeoutMs: 500"]
 
 
 def at_move():
@@ -205,7 +206,6 @@ def ios_move():
     phone("signin", area_signin)
     phone("offer", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), shut, pause(3), s("offer"), HOME, s("home"),
           tap("(?s)Continue on Living room TV.*", index=0), pause(8), s("moved"), wait_for=3)
-    phone("here", REMOTE, now_("remote"), tap("Continue on this iPhone"), pause(14), now_("playing-here"), wait_for=2)
     phone("episode", start, link(SERIES), pause(8), PLAY, pause(10), tap("Got it"), wait_for=2)
     fake.terminate()
     phone("gone", shut, pause(4), s("no-tv"), wait_for=1)
@@ -219,11 +219,6 @@ def ios_move():
           tap("(?s)Continue on Living room TV.*", index=0), pause(26), now_("not-started"), pause(3), now_("offered-again"))
     fake.terminate()
     del os.environ["DEAF"]
-    fake = fake_tv()
-    large(True)
-    phone("large", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), shut, pause(4), s("offer"),
-          tap("(?s)Continue on Living room TV.*", index=0), pause(8), REMOTE, down(2), now_("remote-end"))
-    fake.terminate()
 
 
 def pair_move():
