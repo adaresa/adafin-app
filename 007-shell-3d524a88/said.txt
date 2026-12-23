@@ -1,0 +1,31 @@
+worked, 8 s at 22:55:49 UTC
+  474     1 /usr/sbin/spindump
+ 6358  5174 /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F3311874881153495506/maestro-driver-ios-config.xctestrun -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C
+---
+   18438 /tmp/l.txt
+13651 apsd:
+1520 trustd:
+1177 
+ 529 securityd:
+ 168 cfprefsd:
+ 115 identityservicesd:
+ 112 searchd:
+  94 configd_sim:
+  88 remindd:
+  48 fileproviderd:
+  45 callservicesd:
+  44 StatusKitAgent:
+                 1917   0    apsd: (Network) [com.apple.network:connection] nw_socket_handle_socket_event [C7193.1.1:2] Socket received CONNECTED event
+                 1917   0    apsd: (Network) [com.apple.network:connection] nw_flow_connected [C7193.1.1 IPv4#12157104:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Trans
+                 1917   0    apsd: (Network) [com.apple.network:connection] [C7193.1.1 IPv4#12157104:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_tran
+                 1917   0    apsd: (Network) [com.apple.network:connection] nw_endpoint_resolver_receive_report [C7193.1 Hostname#24ebd6ff:443 in_progress resolver (satisfied (Path is satisfied), inter
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_is_local_networking(751) [C7193.1.1:1][0x10620cce0] set false
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_legacy_ats_applicable(742) [C7193.1.1:1][0x10620cce0] set false
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_applicable(733) [C7193.1.1:1][0x10620cce0] set false
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_enforced(760) [C7193.1.1:1][0x10620cce0] set false
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_minimum_rsa_key_size(810) [C7193.1.1:1][0x10620cce0] set 0
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_minimum_ecdsa_key_size(819) [C7193.1.1:1][0x10620cce0] set 0
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_minimum_signature_algorithm(886) [C7193.1.1:1][0x10620cce0] set 0
+                 1917   0    apsd: (libboringssl.dylib) [com.apple.network:boringssl] boringssl_context_set_ats_non_pfs_ciphersuite_allowed(895) [C7193.1.1:1][0x10620cce0] set false
+1917	0	com.apple.apsd
+
