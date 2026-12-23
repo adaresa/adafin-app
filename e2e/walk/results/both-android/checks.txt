@@ -6,3 +6,5 @@
 14:05:22 open: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 945 s, paused False, audio 1, subtitles -1, DirectStream
 14:05:28 pause: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 951 s, paused False, audio 1, subtitles -1, DirectStream
 14:06:58 pause: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1028 s, paused True, audio 1, subtitles -1, DirectStream
+14:07:01 play: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1028 s, paused True, audio 1, subtitles -1, DirectStream
+14:15:23 play: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1500 s, paused False, audio 1, subtitles -1, DirectStream
