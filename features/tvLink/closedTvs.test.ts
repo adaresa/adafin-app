@@ -10,7 +10,7 @@ const session = (over: Partial<SessionInfoDto> = {}): SessionInfoDto => ({
   SupportedCommands: ["Play", "SetAudioStreamIndex"],
   ...over,
 });
-const shield = { deviceId: "shield", name: "SHIELD" };
+const shield = { userId: "me", deviceId: "shield", name: "SHIELD" };
 const open = (deviceId: string) => ({
   sessionId: deviceId,
   deviceId,
@@ -40,17 +40,22 @@ describe("the TVs known", () => {
     const known = [{ ...shield, networkId: "a" }];
     expect(
       withSeenTvs(known, [session({ DeviceName: "Bedroom" })], "me"),
-    ).toEqual([{ deviceId: "shield", name: "Bedroom", networkId: "a" }]);
+    ).toEqual([{ ...shield, name: "Bedroom", networkId: "a" }]);
+  });
+
+  test("are each account's own", () => {
+    const both = withSeenTvs([shield], [session({ UserId: "you" })], "you");
+    expect(both).toEqual([shield, { ...shield, userId: "you" }]);
   });
 
   test("a TV on the network is one device only", () => {
     const known = [
       { ...shield, networkId: "a" },
-      { deviceId: "b", name: "B" },
+      { ...shield, deviceId: "b", name: "B" },
     ];
     expect(withNetworkId(known, "b", "a")).toEqual([
       { ...shield, networkId: undefined },
-      { deviceId: "b", name: "B", networkId: "a" },
+      { ...shield, deviceId: "b", name: "B", networkId: "a" },
     ]);
   });
 });
@@ -76,8 +81,8 @@ describe("the TVs to open Adafin on", () => {
 
   test("every other one when none has its name, but not what is open or known as another", () => {
     const known = [
-      { deviceId: "living", name: "Living room" },
-      { deviceId: "kitchen", name: "Kitchen" },
+      { ...shield, deviceId: "living", name: "Living room" },
+      { ...shield, deviceId: "kitchen", name: "Kitchen" },
       { ...shield, networkId: "a" },
     ];
     expect(

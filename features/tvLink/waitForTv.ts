@@ -4,7 +4,7 @@ import {
   playDevicesAtom,
 } from "@/features/remote/playDevices";
 import type { NetworkTv } from "@/modules/tv-link";
-import { knownTvsAtom } from "./closedTvs";
+import { myTvsAtom } from "./closedTvs";
 
 type Store = ReturnType<typeof createStore>;
 
@@ -25,7 +25,7 @@ export const waitForTv = (
 ): Promise<PlayDevice | null> =>
   new Promise((resolve) => {
     const find = () => {
-      const known = store.get(knownTvsAtom);
+      const known = store.get(myTvsAtom);
       const itself = known.find(({ networkId }) => networkId === tv.id);
       return store
         .get(playDevicesAtom)

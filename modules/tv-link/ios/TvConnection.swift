@@ -15,7 +15,11 @@ final class TvConnection {
   /// From the certificate the TV showed.
   private var tvKey: Data?
 
-  enum Failure: Error { case unreachable }
+  enum Failure: Error {
+    case unreachable
+    /// It was there, and ended the handshake: how some TVs turn away a phone they don't know.
+    case refused
+  }
 
   init(queue: DispatchQueue, onData: @escaping (Data) -> Void, onClose: @escaping () -> Void) {
     self.queue = queue
@@ -43,14 +47,14 @@ final class TvConnection {
     connection?.send(content: data, completion: .contentProcessed { _ in })
   }
 
-  func close() {
+  func close(_ failure: Failure = .unreachable) {
     guard !closed else { return }
     closed = true
     connection?.cancel()
     connection = nil
     if let opened {
       self.opened = nil
-      opened(.failure(Failure.unreachable))
+      opened(.failure(failure))
     } else {
       onClose()
     }
@@ -106,8 +110,8 @@ final class TvConnection {
         opened(.success(tvKey))
         self.receive()
       // Nobody listens there, or the TV hung up.
-      case .waiting, .failed:
-        self.close()
+      case .waiting(let error), .failed(let error):
+        if case .tls = error { self.close(.refused) } else { self.close() }
       default:
         break
       }

@@ -20,7 +20,7 @@ interface TvLinkNativeModule {
   startBrowsing(): void;
   stopBrowsing(): void;
   getPhoneKey(): Promise<string>;
-  /** Resolves with the TV's key. */
+  /** Resolves with the TV's key. Rejects with `TV_REFUSED` when the TV ended the handshake. */
   connect(id: number, tvId: string, port: number): Promise<string>;
   send(id: number, data: string): void;
   close(id: number): void;
@@ -29,6 +29,8 @@ interface TvLinkNativeModule {
     listener: TvLinkEvents[Name],
   ): EventSubscription;
 }
+
+export const TV_REFUSED = "ERR_TV_LINK_REFUSED";
 
 /** iPhone only, from the build after 1.0.0 (5). */
 export const TvLinkNative: TvLinkNativeModule | null = (() => {

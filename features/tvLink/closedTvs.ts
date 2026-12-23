@@ -9,11 +9,14 @@ import {
   playDevicesAtom,
 } from "@/features/remote/playDevices";
 import { type NetworkTv, TvLinkNative } from "@/modules/tv-link";
+import { userAtom } from "@/utils/atoms/api";
 import { sessionSupportsCommand } from "@/utils/jellyfin/playbackModes";
 import { storage } from "@/utils/mmkv";
 
 /** A TV that had Adafin open once, by its Jellyfin device id. */
 export interface KnownTv {
+  /** Whose session it was: another account on this phone has its own TVs. */
+  userId: string;
   deviceId: string;
   name: string;
   /** Which TV on the network it is, once Adafin was opened there from here. */
@@ -40,6 +43,12 @@ export const knownTvsAtom = atom(
   },
 );
 
+/** Those of whoever is signed in. */
+export const myTvsAtom = atom((get) => {
+  const userId = get(userAtom)?.Id;
+  return get(knownTvsAtom).filter((tv) => tv.userId === userId);
+});
+
 /** Adafin on a TV, going by what it says it can do: it plays no music. */
 const isTv = (session: SessionInfoDto) =>
   session.Client === ADAFIN_CLIENT_NAME &&
@@ -55,13 +64,15 @@ export const withSeenTvs = (
   let next = known;
   for (const session of sessions) {
     const { DeviceId: deviceId, DeviceName: name } = session;
-    if (!deviceId || !name || session.UserId !== userId || !isTv(session))
-      continue;
-    const old = next.find((tv) => tv.deviceId === deviceId);
+    if (!userId || !deviceId || !name) continue;
+    if (session.UserId !== userId || !isTv(session)) continue;
+    const old = next.find(
+      (tv) => tv.deviceId === deviceId && tv.userId === userId,
+    );
     if (old?.name === name) continue;
     next = [
       ...next.filter((tv) => tv !== old),
-      { ...old, deviceId, name } satisfies KnownTv,
+      { ...old, userId, deviceId, name } satisfies KnownTv,
     ];
   }
   return next;
@@ -115,13 +126,13 @@ export const closedTvsFrom = (
 };
 
 export const closedTvsAtom = atom((get) =>
-  closedTvsFrom(get(knownTvsAtom), get(networkTvsAtom), get(playDevicesAtom)),
+  closedTvsFrom(get(myTvsAtom), get(networkTvsAtom), get(playDevicesAtom)),
 );
 
 /** Keeps `networkTvsAtom` up to date while the app is in front, for whoever has Adafin on a TV. */
 export const useWatchNetworkTvs = () => {
   const setTvs = useSetAtom(networkTvsAtom);
-  const wanted = useAtomValue(knownTvsAtom).length > 0;
+  const wanted = useAtomValue(myTvsAtom).length > 0;
   useEffect(() => {
     const native = TvLinkNative;
     if (!native || !wanted) return;

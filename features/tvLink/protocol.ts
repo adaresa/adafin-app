@@ -88,6 +88,8 @@ const answer = <T>(onLate: () => void) => {
 export interface Pairing {
   /** The six characters the TV shows. A wrong code ends the pairing on the TV too. */
   finish: (code: string) => Promise<void>;
+  /** Whether the TV still shows its code. */
+  isOpen: () => boolean;
   cancel: () => void;
 }
 
@@ -114,8 +116,10 @@ export const startPairing = async (
   // Whoever waits hears of a failure; one that nobody waits for is none.
   waiting.promise.catch(() => {});
 
+  let closed = false;
   const read = (fields: WireFields) => {
     if (fields.get(2) !== STATUS_OK) {
+      closed = true;
       waiting.reject(new TvLinkError("wrong_code"));
       socket.close();
     } else if (fields.has(PAIRING_REQUEST_ACK))
@@ -125,7 +129,6 @@ export const startPairing = async (
     else if (fields.has(CONFIGURATION_ACK) || fields.has(SECRET_ACK))
       waiting.resolve();
   };
-  let closed = false;
   socket.listen({
     onData: createFrameReader(read),
     onClose: () => {
@@ -147,6 +150,7 @@ export const startPairing = async (
       await waiting.promise;
       socket.close();
     },
+    isOpen: () => !closed,
     cancel: socket.close,
   };
 };

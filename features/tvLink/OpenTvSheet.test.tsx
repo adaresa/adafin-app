@@ -19,6 +19,11 @@ jest.mock("@/features/remote/useChooseDevice", () => ({
 jest.mock("@/components/common/SheetContent", () => ({
   SheetScrollView: ({ children }: PropsWithChildren) => children,
 }));
+jest.mock("@/utils/atoms/api", () =>
+  jest
+    .requireActual("@/test-utils/jellyfinProvider")
+    .makeJellyfinAtomsModule({ basePath: "http://server" }, { Id: "me" }),
+);
 jest.mock("@/utils/log", () => ({ writeErrorLog: jest.fn() }));
 
 const tv = { id: "a", name: "SHIELD (2)" };
@@ -53,8 +58,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   store = createStore();
   store.set(knownTvsAtom, [
-    { deviceId: "shield", name: "SHIELD" },
-    { deviceId: "other", name: "Other" },
+    { userId: "me", deviceId: "shield", name: "SHIELD" },
+    { userId: "me", deviceId: "other", name: "Other" },
   ]);
   store.set(playDevicesAtom, [other]);
   mockOpen.mockReset().mockResolvedValue(undefined);
@@ -72,6 +77,7 @@ test("a TV that knows the phone opens, and is chosen once Adafin is there", asyn
   await wait(0);
   expect(mockChoose).toHaveBeenCalledWith(shield);
   expect(store.get(knownTvsAtom)[0]).toEqual({
+    userId: "me",
     deviceId: "shield",
     name: "SHIELD",
     networkId: "a",
@@ -84,7 +90,11 @@ test("the first time asks for the code, and a wrong one again", async () => {
     .fn()
     .mockRejectedValueOnce(new TvLinkError("wrong_code"))
     .mockResolvedValueOnce(undefined);
-  mockPair.mockResolvedValue({ finish, cancel: jest.fn() });
+  mockPair.mockResolvedValue({
+    finish,
+    cancel: jest.fn(),
+    isOpen: () => true,
+  });
   await show();
   expect(screen.getByText("play_on.code_help")).toBeTruthy();
   await type("38bc8");
@@ -97,6 +107,20 @@ test("the first time asks for the code, and a wrong one again", async () => {
   expect(finish).toHaveBeenLastCalledWith("38BC87");
   expect(screen.getByText("play_on.opening")).toBeTruthy();
   expect(mockOpen).toHaveBeenCalledTimes(2);
+});
+
+test("a code the TV refused itself is gone: it shows a new one", async () => {
+  mockOpen.mockRejectedValueOnce(new TvLinkError("unpaired"));
+  const finish = jest.fn().mockRejectedValue(new TvLinkError("wrong_code"));
+  mockPair.mockResolvedValue({
+    finish,
+    cancel: jest.fn(),
+    isOpen: () => false,
+  });
+  await show();
+  await type("38BC88");
+  expect(mockPair).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("play_on.code_wrong")).toBeTruthy();
 });
 
 test("says when Adafin doesn't come up, and tries again", async () => {

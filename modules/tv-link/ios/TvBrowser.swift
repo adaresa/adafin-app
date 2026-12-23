@@ -13,6 +13,7 @@ final class TvBrowser {
   private let queue: DispatchQueue
   private let onChange: ([Tv]) -> Void
   private var browser: NWBrowser?
+  private var wanted = false
   private(set) var tvs: [Tv] = []
 
   init(queue: DispatchQueue, onChange: @escaping ([Tv]) -> Void) {
@@ -20,8 +21,15 @@ final class TvBrowser {
     self.onChange = onChange
   }
 
+  /// How long the TVs of the last time stay shown when none of them is found again.
+  private static let settling: TimeInterval = 3
+  private static let retry: TimeInterval = 5
+
   func start() {
+    wanted = true
     guard browser == nil else { return }
+    // The phone may be on another network by now, where a browser that finds nothing says nothing.
+    tvs = []
     let browser = NWBrowser(
       for: .bonjourWithTXTRecord(type: "_androidtvremote2._tcp", domain: nil), using: .tcp)
     self.browser = browser
@@ -29,15 +37,22 @@ final class TvBrowser {
       self?.show(results)
     }
     browser.stateUpdateHandler = { [weak self, weak browser] state in
-      // The system ends it in the background; the app starts it again when it's back.
       guard case .failed = state, let self, self.browser === browser else { return }
-      self.stop()
+      self.browser = nil
+      self.queue.asyncAfter(deadline: .now() + Self.retry) { [weak self] in
+        if let self, self.wanted { self.start() }
+      }
     }
     browser.start(queue: queue)
+    queue.asyncAfter(deadline: .now() + Self.settling) { [weak self, weak browser] in
+      guard let self, let browser, self.browser === browser, self.tvs.isEmpty else { return }
+      self.onChange([])
+    }
   }
 
   /// The TVs stay known: one that was tapped can still be connected to.
   func stop() {
+    wanted = false
     browser?.cancel()
     browser = nil
   }

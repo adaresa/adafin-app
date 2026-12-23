@@ -58,7 +58,9 @@ public class TvLinkModule: Module {
           promise.resolve(tvKey.base64EncodedString())
         case .failure(let error):
           self?.connections[id] = nil
-          promise.reject("ERR_TV_LINK", String(describing: error))
+          let refused = (error as? TvConnection.Failure) == .refused
+          promise.reject(
+            refused ? "ERR_TV_LINK_REFUSED" : "ERR_TV_LINK", String(describing: error))
         }
       }
     }.runOnQueue(queue)

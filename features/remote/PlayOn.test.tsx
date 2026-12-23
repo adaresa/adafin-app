@@ -121,7 +121,9 @@ describe("the button", () => {
 describe("the list", () => {
   test("offers a TV where Adafin is closed, in place of its Chromecast", async () => {
     store.set(playDevicesAtom, []);
-    store.set(knownTvsAtom, [{ deviceId: "shield", name: "SHIELD" }]);
+    store.set(knownTvsAtom, [
+      { userId: "me", deviceId: "shield", name: "SHIELD" },
+    ]);
     store.set(networkTvsAtom, [{ id: "a", name: "SHIELD" }]);
     mockCast.devices = [
       { deviceId: "cast", friendlyName: "SHIELD", videoOut: true },

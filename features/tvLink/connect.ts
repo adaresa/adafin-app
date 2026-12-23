@@ -1,10 +1,11 @@
 import { CryptoDigestAlgorithm, digest } from "expo-crypto";
-import { type NetworkTv, TvLinkNative } from "@/modules/tv-link";
+import { type NetworkTv, TV_REFUSED, TvLinkNative } from "@/modules/tv-link";
 import { fromBase64, readPublicKey, toBase64 } from "./keys";
 import {
   openLinkOnTv,
   PAIRING_PORT,
   type Pairing,
+  type PublicKey,
   REMOTE_PORT,
   startPairing,
   TvLinkError,
@@ -38,15 +39,19 @@ const connect = async (tvId: string, port: number): Promise<TvSocket> => {
   const stop = () => {
     for (const subscription of subscriptions) subscription.remove();
   };
-  let tvKey: string;
+  let tvKey: PublicKey;
   try {
-    tvKey = await native.connect(id, tvId, port);
-  } catch {
+    tvKey = readPublicKey(fromBase64(await native.connect(id, tvId, port)));
+  } catch (error) {
     stop();
-    throw new TvLinkError("unreachable");
+    native.close(id);
+    // Anyone may ask to pair: only the remote's own port turns strangers away.
+    const refused =
+      port === REMOTE_PORT && (error as { code?: string })?.code === TV_REFUSED;
+    throw new TvLinkError(refused ? "unpaired" : "unreachable");
   }
   return {
-    tvKey: readPublicKey(fromBase64(tvKey)),
+    tvKey,
     send: (bytes) => native.send(id, toBase64(bytes)),
     close: () => native.close(id),
     listen: (added) => {

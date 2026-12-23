@@ -39,6 +39,23 @@ export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
   const life = useRef(new AbortController());
   const device = plainName(tv.name);
 
+  const pair = useCallback(async () => {
+    const { signal } = life.current;
+    try {
+      const started = await pairWithTv(tv, thisDeviceName(t));
+      if (signal.aborted) {
+        started.cancel();
+        return;
+      }
+      pairing.current = started;
+      setStep("code");
+    } catch (error) {
+      if (signal.aborted) return;
+      writeErrorLog("Pairing with a TV failed", String(error));
+      setStep("failed");
+    }
+  }, [tv, t]);
+
   const open = useCallback(async () => {
     const { signal } = life.current;
     setStep("opening");
@@ -72,21 +89,9 @@ export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
         setStep("failed");
         return;
       }
-      try {
-        const started = await pairWithTv(tv, thisDeviceName(t));
-        if (signal.aborted) {
-          started.cancel();
-          return;
-        }
-        pairing.current = started;
-        setStep("code");
-      } catch (pairingError) {
-        if (signal.aborted) return;
-        writeErrorLog("Pairing with a TV failed", String(pairingError));
-        setStep("failed");
-      }
+      await pair();
     }
-  }, [store, tv, choose, t]);
+  }, [store, tv, choose, pair]);
 
   // Once: `open` changes with the Cast state, which is no reason to start over.
   const first = useRef(open);
@@ -115,9 +120,11 @@ export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
     } catch (error) {
       if (life.current.signal.aborted) return;
       if (error instanceof TvLinkError && error.problem === "wrong_code") {
-        // The TV still shows the same one.
         setCode("");
         setWrong(true);
+        // Mostly the TV still shows the same code. One it refused itself is
+        // gone, and it shows a new one.
+        if (!pairing.current?.isOpen()) await pair();
         return;
       }
       setStep("failed");
