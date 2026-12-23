@@ -1,0 +1,7 @@
+{
+  "name": "shell-882abde0",
+  "kind": "shell",
+  "text": "adb shell pm list packages | grep -i \"google\\|remote\\|tv\" | tr \"\\n\" \" \"; adb shell getprop ro.build.version.release; \"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\" --list 2>/dev/null | grep -oE \"system-images;[^ ]*tv[^ ]*\" | sort -u",
+  "device": "",
+  "run": "51454500668"
+}
