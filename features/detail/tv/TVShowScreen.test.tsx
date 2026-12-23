@@ -193,6 +193,11 @@ test("a show that did not load says so and offers another try", async () => {
   Object.assign(mockQueries, { item: undefined, failed: true });
   await renderPage();
 
+  // Nothing else on the page can take the remote.
+  expect(
+    screen.getByRole("button", { name: "home.retry" }).props
+      .hasTVPreferredFocus,
+  ).toBe(true);
   await fireEvent.press(screen.getByText("home.retry"));
   expect(mockQueries.retry).toHaveBeenCalledTimes(1);
 });

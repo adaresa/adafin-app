@@ -75,7 +75,11 @@ export const getEffectiveSubtitleScale = (
   screenWidth: number = 0,
   screenHeight: number = 0,
   playerType: "mpv" | "exoplayer" = "mpv",
+  asPictures = false,
 ): number => {
+  // Subtitles stored as pictures can't wrap: larger than drawn, their ends leave the screen.
+  if (asPictures && playerType === "mpv") return Math.min(baseScale, 1);
+
   const scaled = baseScale * getSubtitleBaseScaleMultiplier(playerType);
 
   // ExoPlayer sizes text as a share of its viewport, already independent of

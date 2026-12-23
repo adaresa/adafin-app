@@ -334,7 +334,8 @@ export const Home = () => {
         ? [
             {
               title: t("home.suggested_movies"),
-              queryKey: ["home", "suggestedMovies", user?.Id],
+              // Not under "home": its refreshes would draw the row anew.
+              queryKey: ["suggestedMovies", user?.Id],
               queryFn: async ({ pageParam = 0 }: { pageParam?: number }) =>
                 (
                   await getSuggestionApi(api).getSuggestions({

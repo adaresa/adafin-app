@@ -34,6 +34,14 @@ describe("subtitle zoom compensation", () => {
     expect(getEffectiveSubtitleScale(1, 1920, 960, 960, 480)).toBe(2.07);
   });
 
+  test("never enlarges subtitles stored as pictures, which can't wrap", () => {
+    const scale = (size: number) =>
+      getEffectiveSubtitleScale(size, 1920, 960, 1080, 2400, "mpv", true);
+    expect(scale(1)).toBe(1);
+    expect(scale(1.5)).toBe(1);
+    expect(scale(0.8)).toBe(0.8);
+  });
+
   test("ExoPlayer gets viewport-sized text without video-resolution compensation", () => {
     const expected = getSubtitleBaseScaleMultiplier("exoplayer");
     expect(

@@ -681,33 +681,37 @@ def area_pace():
 
 
 def area_moving():
-    """A slow library whose buttons are there and whose cards are not: does the focus stay where the user put it?"""
-    start()
-    for name, keys in (("Shows", ["right"]), ("Movies", ["ok"]), ("Collections", ["right", "right"]), ("Music", [])):
+    """A slow library: nobody moves, a step to Filters, an open Sort panel; each on a fresh sign-in's empty cache."""
+    for index, (name, delay, keys) in enumerate((("Movies", 9000, []), ("Shows", 9000, ["right"]), ("Movies", 9000, ["ok"]),
+                                                 ("Shows", 3000, []), ("Movies", 0, []))):
+        if index and index % 2 == 0:
+            area_signin()
+        start()
         tab("libraries")
         key("down", told=True)
-        if not go("right", name, 6):
-            snap(f"{name}-missing")
-            continue
-        slow(9000)
+        go("right", name, 6)
+        if name not in focus():
+            go("left", name, 6)
+        mark = f"{index + 1}-{name}"
+        slow(delay)
         key("ok", pause=0)
-        for _ in range(12):
-            held = focus()
-            if "Sort" in held:
-                break
-        snap(f"{name}-buttons")
+        if delay:
+            for _ in range(14):
+                if "Sort" in focus():
+                    break
+        snap(f"{mark}-buttons")
         for each in keys:
             key(each, pause=0.5)
-        snap(f"{name}-moved")
-        say(f"{name} moved: {focus()}")
+        snap(f"{mark}-moved")
+        say(f"{mark} {keys} moved: {focus()}")
         time.sleep(14)
-        snap(f"{name}-loaded")
-        say(f"{name} loaded: {focus()}")
+        snap(f"{mark}-loaded")
+        say(f"{mark} {keys} loaded: {focus()}")
         slow(0)
         key("ok")
-        snap(f"{name}-then-ok", 3)
-        for _ in range(3):
-            key("back", pause=1)
+        snap(f"{mark}-then-ok", 3)
+        say(f"{mark} OK: {focus()}")
+
 
 
 AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings", "skips"]

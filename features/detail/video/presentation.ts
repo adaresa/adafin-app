@@ -115,12 +115,13 @@ export const playText = (
   const where = forSeries ? episodeShort(t, item) : undefined;
   const position = positionOf(item);
   const length = item.RunTimeTicks ?? 0;
-  const resuming = !item.UserData?.Played && position > 0;
+  // A watched film started again keeps its mark, and Play goes to the saved place.
+  const resuming = position > 0;
   const verb = resuming ? "resume" : "play";
   const label = where
     ? t(`adafin.detail.${verb}_at`, { where })
     : t(`adafin.detail.${verb}`);
-  if (item.UserData?.Played) {
+  if (item.UserData?.Played && !resuming) {
     return {
       label,
       side: forSeries ? undefined : finishedLabel(t, "show"),

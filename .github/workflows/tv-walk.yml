@@ -24,8 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: r2moving
-            areas: signin moving search
+          - part: r2final
+            areas: signin moving replay search
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86
