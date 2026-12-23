@@ -4,3 +4,5 @@
 18:12:31 play: after: sdk_gphone64_x86_64: Night of the Living Dead at 2424 s, paused False, audio 1, subtitles 3, DirectStream
 18:12:36 move: before: sdk_gphone64_x86_64: Night of the Living Dead at 2429 s, paused False, audio 1, subtitles 3, DirectStream
 18:14:06 move: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2483 s, paused False, audio 1, subtitles 3, DirectStream
+18:14:11 second: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2488 s, paused False, audio 1, subtitles 3, DirectStream
+18:16:30 second: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2600 s, paused False, audio 1, subtitles 3, DirectStream
