@@ -1,0 +1,1401 @@
+name: Feel walk
+
+# Walks whole tasks on a phone, an iPhone simulator and a TV, a few steps at a time (e2e/feel/live.sh). Everything that
+# names the server or its library is encrypted: this repository, its logs and its artifacts are public.
+on:
+  push:
+    branches: [claude/project-thread-t3y1k1]
+    paths: [e2e/feel/run]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+  NODE_ENV: production
+
+jobs:
+  phone:
+    if: ${{ contains(github.event.head_commit.message, '[phone]') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    env:
+      PART: phone
+      WIDTH: "540"
+      EXPO_TV: "0"
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Make a one-off key
+        run: |
+          (sudo apt-get update -q && sudo apt-get install -yq age ffmpeg) > /dev/null
+          bash e2e/feel/live.sh key "$PART"
+      - name: Get the app
+        run: gh run download 51166129813 -R "$GITHUB_REPOSITORY" -n app-android -D app
+      - name: Create and boot the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n walk -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+          echo "hw.ramSize=4096" >> "$ANDROID_AVD_HOME/walk.avd/config.ini"
+          mkdir -p ~/.android && "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd walk -skip-adb-auth -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swangle -cores 3 > emulator.log 2>&1 &
+      - name: Put the walked commit's JavaScript into the app
+        run: |
+          git fetch -q --depth 1 origin 8dcd1c4afac70ac95872b8d41d848baf2fb2b87f
+          git worktree add -q "$RUNNER_TEMP/code" 8dcd1c4afac70ac95872b8d41d848baf2fb2b87f
+          cd "$RUNNER_TEMP/code"
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new/assets
+          bunx expo export:embed --platform android --dev false --entry-file index.ts \
+            --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode
+          (cd new && zip -0 "$GITHUB_WORKSPACE/app/app-release.apk" assets/index.android.bundle)
+          cd "$GITHUB_WORKSPACE"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -f -p 4 app/app-release.apk app/aligned.apk
+          keytool -genkeypair -keystore walk.jks -storepass android -alias walk -keyalg RSA -dname CN=walk 2> /dev/null
+          "$tools/apksigner" sign --ks walk.jks --ks-pass pass:android app/aligned.apk
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          for _ in $(seq 200); do [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break; sleep 3; done
+          "$adb" shell settings put global hide_error_dialogs 1
+          "$adb" shell settings put secure show_ime_with_hard_keyboard 0
+          "$adb" shell cmd uimode night yes
+          "$adb" install -r app/aligned.apk
+          "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
+      - name: Batch 1
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 1
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-1
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 2
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 2
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-2
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 3
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 3
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-3
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 4
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 4
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-4
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 5
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 5
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-5
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 6
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 6
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-6
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 7
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 7
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-7
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 8
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 8
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-8
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 9
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 9
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-9
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 10
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 10
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-10
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 11
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 11
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-11
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 12
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 12
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-12
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 13
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 13
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-13
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 14
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 14
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-14
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 15
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 15
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-15
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 16
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 16
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-16
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 17
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 17
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-17
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 18
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 18
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-18
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 19
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 19
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-19
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 20
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 20
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-20
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 21
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 21
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-21
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 22
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 22
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-22
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 23
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 23
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-23
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 24
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 24
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-24
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 25
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 25
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-25
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 26
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 26
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-26
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 27
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 27
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-27
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 28
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 28
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-28
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 29
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 29
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-29
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 30
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 30
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-30
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 31
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 31
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-31
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 32
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 32
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-32
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 33
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 33
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-33
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 34
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 34
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-34
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 35
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 35
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-35
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 36
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 36
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-36
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 37
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 37
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-37
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 38
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 38
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-38
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 39
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 39
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-39
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 40
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 40
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-40
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 41
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 41
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-41
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 42
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 42
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-42
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 43
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 43
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-43
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 44
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 44
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-44
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 45
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 45
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-45
+          path: packed/out.age
+          retention-days: 1
+  tv:
+    if: ${{ contains(github.event.head_commit.message, '[tv]') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    env:
+      PART: tv
+      WIDTH: "960"
+      EXPO_TV: "1"
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Make a one-off key
+        run: |
+          (sudo apt-get update -q && sudo apt-get install -yq age ffmpeg) > /dev/null
+          bash e2e/feel/live.sh key "$PART"
+      - name: Get the app
+        run: gh run download 51247481165 -R "$GITHUB_REPOSITORY" -n app-android-tv -D app
+      - name: Create and boot the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "system-images;android-34;android-tv;x86" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n walk -k "system-images;android-34;android-tv;x86" -d tv_1080p
+          echo "hw.ramSize=4096" >> "$ANDROID_AVD_HOME/walk.avd/config.ini"
+          mkdir -p ~/.android && "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd walk -skip-adb-auth -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swangle -cores 3 > emulator.log 2>&1 &
+      - name: Put the walked commit's JavaScript into the app
+        run: |
+          git fetch -q --depth 1 origin c3f4f1b9ecacf4b5a591c9ff26c4d9a65eadd752
+          git worktree add -q "$RUNNER_TEMP/code" c3f4f1b9ecacf4b5a591c9ff26c4d9a65eadd752
+          cd "$RUNNER_TEMP/code"
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new/assets
+          bunx expo export:embed --platform android --dev false --entry-file index.ts \
+            --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode
+          (cd new && zip -0 "$GITHUB_WORKSPACE/app/app-release.apk" assets/index.android.bundle)
+          cd "$GITHUB_WORKSPACE"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -f -p 4 app/app-release.apk app/aligned.apk
+          keytool -genkeypair -keystore walk.jks -storepass android -alias walk -keyalg RSA -dname CN=walk 2> /dev/null
+          "$tools/apksigner" sign --ks walk.jks --ks-pass pass:android app/aligned.apk
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          for _ in $(seq 200); do [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break; sleep 3; done
+          "$adb" shell settings put global hide_error_dialogs 1
+          "$adb" shell settings put secure show_ime_with_hard_keyboard 0
+          "$adb" shell cmd uimode night yes
+          "$adb" install -r app/aligned.apk
+          "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
+      - name: Batch 1
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 1
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-1
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 2
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 2
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-2
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 3
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 3
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-3
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 4
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 4
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-4
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 5
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 5
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-5
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 6
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 6
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-6
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 7
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 7
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-7
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 8
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 8
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-8
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 9
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 9
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-9
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 10
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 10
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-10
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 11
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 11
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-11
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 12
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 12
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-12
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 13
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 13
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-13
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 14
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 14
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-14
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 15
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 15
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-15
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 16
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 16
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-16
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 17
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 17
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-17
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 18
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 18
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-18
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 19
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 19
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-19
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 20
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 20
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-20
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 21
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 21
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-21
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 22
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 22
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-22
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 23
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 23
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-23
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 24
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 24
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-24
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 25
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 25
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-25
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 26
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 26
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-26
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 27
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 27
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-27
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 28
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 28
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-28
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 29
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 29
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-29
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 30
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 30
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-30
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 31
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 31
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-31
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 32
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 32
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-32
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 33
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 33
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-33
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 34
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 34
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-34
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 35
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 35
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-35
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 36
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 36
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-36
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 37
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 37
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-37
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 38
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 38
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-38
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 39
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 39
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-39
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 40
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 40
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-40
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 41
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 41
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-41
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 42
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 42
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-42
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 43
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 43
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-43
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 44
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 44
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-44
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 45
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 45
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-45
+          path: packed/out.age
+          retention-days: 1
+  iphone:
+    if: ${{ contains(github.event.head_commit.message, '[iphone]') }}
+    runs-on: macos-26
+    timeout-minutes: 350
+    env:
+      PART: iphone
+      WIDTH: "540"
+      EXPO_TV: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Make a one-off key
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install -q age ffmpeg coreutils > /dev/null
+          bash e2e/feel/live.sh key "$PART"
+      - name: Get the app and the tools
+        run: |
+          gh run download 51138459530 -R "$GITHUB_REPOSITORY" -n app-ios -D app
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
+          mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
+      - name: Put the walked commit's JavaScript into the app
+        run: |
+          git fetch -q --depth 1 origin 8dcd1c4afac70ac95872b8d41d848baf2fb2b87f
+          git worktree add -q "$RUNNER_TEMP/code" 8dcd1c4afac70ac95872b8d41d848baf2fb2b87f
+          cd "$RUNNER_TEMP/code"
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new
+          bunx expo export:embed --platform ios --dev false --entry-file index.ts \
+            --bundle-output new/main.jsbundle --assets-dest new --bytecode
+          cd "$GITHUB_WORKSPACE"
+          tar xzf app/app-ios.tgz -C app
+          target=$(ls -d app/*.app)
+          cp -R "$RUNNER_TEMP/code/new/." "$target/"
+          codesign --force --sign - --preserve-metadata=entitlements "$target"
+      - name: Boot the simulator
+        run: |
+          name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
+          device=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" > /dev/null
+          xcrun simctl ui "$device" appearance dark
+          xcrun simctl install "$device" app/*.app
+      - name: Batch 1
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 1
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-1
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 2
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 2
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-2
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 3
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 3
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-3
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 4
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 4
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-4
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 5
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 5
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-5
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 6
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 6
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-6
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 7
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 7
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-7
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 8
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 8
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-8
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 9
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 9
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-9
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 10
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 10
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-10
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 11
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 11
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-11
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 12
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 12
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-12
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 13
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 13
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-13
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 14
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 14
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-14
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 15
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 15
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-15
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 16
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 16
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-16
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 17
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 17
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-17
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 18
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 18
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-18
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 19
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 19
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-19
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 20
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 20
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-20
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 21
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 21
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-21
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 22
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 22
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-22
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 23
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 23
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-23
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 24
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 24
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-24
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 25
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 25
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-25
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 26
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 26
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-26
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 27
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 27
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-27
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 28
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 28
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-28
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 29
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 29
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-29
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 30
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 30
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-30
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 31
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 31
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-31
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 32
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 32
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-32
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 33
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 33
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-33
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 34
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 34
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-34
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 35
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 35
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-35
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 36
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 36
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-36
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 37
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 37
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-37
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 38
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 38
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-38
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 39
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 39
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-39
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 40
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 40
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-40
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 41
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 41
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-41
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 42
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 42
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-42
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 43
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 43
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-43
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 44
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 44
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-44
+          path: packed/out.age
+          retention-days: 1
+      - name: Batch 45
+        if: env.DONE != '1'
+        run: bash e2e/feel/live.sh batch "$PART" 45
+      - if: env.DONE != '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-${{ env.PART }}-45
+          path: packed/out.age
+          retention-days: 1
