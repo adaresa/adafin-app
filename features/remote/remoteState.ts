@@ -162,6 +162,7 @@ export interface RemoteAbilities {
   episodes: boolean;
   audio: boolean;
   subtitles: boolean;
+  volume: boolean;
   /** An Adafin from before it took these commands: it would ignore them. */
   needsUpdate: boolean;
 }
@@ -181,6 +182,7 @@ export const remoteAbilities = (session: RemoteSession): RemoteAbilities => {
     episodes: session.NowPlayingItem.Type === "Episode" && !needsUpdate,
     audio,
     subtitles,
+    volume: sessionSupportsCommand(session, GeneralCommandType.VolumeUp),
     needsUpdate,
   };
 };

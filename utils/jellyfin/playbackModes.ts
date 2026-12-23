@@ -82,9 +82,15 @@ const VIDEO_COMMANDS: GeneralCommandType[] = [
 ];
 
 /** Remotes show a button per listed command; TV has no music player. */
-export const supportedCommands = (isTV: boolean): GeneralCommandType[] => [
+export const supportedCommands = (
+  isTV: boolean,
+  volumeSteps = false,
+): GeneralCommandType[] => [
   GeneralCommandType.Play,
   ...VIDEO_COMMANDS,
+  ...(volumeSteps
+    ? [GeneralCommandType.VolumeUp, GeneralCommandType.VolumeDown]
+    : []),
   ...(isTV
     ? []
     : [GeneralCommandType.SetRepeatMode, GeneralCommandType.SetShuffleQueue]),

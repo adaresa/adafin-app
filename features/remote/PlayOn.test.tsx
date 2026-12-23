@@ -17,8 +17,13 @@ import {
   leftVideoAtom,
   leftVideoShownAtom,
   playDevicesAtom,
+  startingAtom,
 } from "./playDevices";
-import { sentToSessionAtom, sessionsLiveAtom } from "./remoteAtoms";
+import {
+  remoteSnapshotAtom,
+  sentToSessionAtom,
+  sessionsLiveAtom,
+} from "./remoteAtoms";
 
 jest.mock(
   "react-native-reanimated",
@@ -64,6 +69,12 @@ const video = {
   positionTicks: 400,
   audioIndex: 1,
   subtitleIndex: 3,
+};
+
+/** The TV plays it. */
+const onTv = {
+  session: { Id: "tv", NowPlayingItem: { Id: "film" } },
+  at: 0,
 };
 
 let store: ReturnType<typeof createStore>;
@@ -204,6 +215,12 @@ describe("a video just closed here", () => {
     );
     expect(store.get(sentToSessionAtom)).toBe("tv");
     expect(offer()).toBeNull();
+    // Its bar stays until the TV's own takes over.
+    expect(screen.getByText("remote.starting_on")).toBeTruthy();
+    expect(store.get(leftVideoShownAtom)).toBe(true);
+    await act(async () => store.set(remoteSnapshotAtom, onTv));
+    expect(screen.queryByText("remote.starting_on")).toBeNull();
+    expect(store.get(startingAtom)).toBeNull();
     // And so does what plays next.
     expect(store.get(chosenDeviceIdAtom)).toBe("shield");
   });
@@ -232,7 +249,43 @@ describe("a video just closed here", () => {
     store.set(sessionsLiveAtom, true);
     await wait(31_000);
     expect(offer()).toBeTruthy();
+    expect(screen.queryByText("remote.starting_on")).toBeNull();
     await act(async () => store.set(leftVideoAtom, null));
+  });
+
+  test("a video closed on the TV soon after it began did start", async () => {
+    await show(<LeftVideoBar />);
+    store.set(sessionsLiveAtom, true);
+    await act(async () =>
+      store.set(leftVideoAtom, { ...video, at: Date.now() }),
+    );
+    await fireEvent.press(screen.getByLabelText(/play_on.continue/));
+    await wait(5000);
+    await act(async () => store.set(remoteSnapshotAtom, onTv));
+    await wait(5000);
+    await act(async () => store.set(remoteSnapshotAtom, null));
+    await wait(30_000);
+    expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+    expect(offer()).toBeNull();
+  });
+
+  test("a second Play gets its own time to start", async () => {
+    store.set(sessionsLiveAtom, true);
+    await show(<LeftVideoBar />);
+    const again = async () => {
+      await act(async () =>
+        store.set(leftVideoAtom, { ...video, at: Date.now() }),
+      );
+      await act(async () => store.set(startingAtom, null));
+      await fireEvent.press(screen.getByLabelText(/play_on.continue/));
+    };
+    await again();
+    await wait(25_000);
+    await again();
+    await wait(10_000);
+    expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+    await wait(21_000);
+    expect(store.get(chosenDeviceIdAtom)).toBeNull();
   });
 
   test("is offered for a minute", async () => {

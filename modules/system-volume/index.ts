@@ -12,6 +12,8 @@ type SystemVolumeNativeModule = {
   isVolumeFixed(): boolean;
   setVolume(volume: number): Promise<void> | void;
   setVolumeIndicatorHidden(hidden: boolean): Promise<void>;
+  /** Android, from the build after 1.0.0 (3) for TV. */
+  adjustVolume?(direction: 1 | -1): Promise<void>;
   addListener(
     event: "onVolumeChange",
     listener: (event: SystemVolumeChangeEvent) => void,
@@ -87,6 +89,20 @@ export const setSystemVolume = (volume: number): void => {
   } catch (error) {
     console.warn("[SystemVolume] setVolume failed:", error);
   }
+};
+
+/** Whether one step up or down can be asked for, as from the box's own remote. */
+export const canStepSystemVolume = (): boolean =>
+  typeof SystemVolumeModule?.adjustVolume === "function";
+
+/**
+ * One step, as from the box's own remote. A TV box on HDMI passes it on to the
+ * TV or receiver, which `setSystemVolume` does not reach.
+ */
+export const stepSystemVolume = (direction: 1 | -1): void => {
+  SystemVolumeModule?.adjustVolume?.(direction).catch((error) =>
+    console.warn("[SystemVolume] adjustVolume failed:", error),
+  );
 };
 
 let indicatorHolds = 0;

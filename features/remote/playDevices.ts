@@ -86,5 +86,16 @@ export interface LeftVideo {
 /** The video closed here last, and when. */
 export const leftVideoAtom = atom<(LeftVideo & { at: number }) | null>(null);
 
+/** A video sent to a device that hasn't said yet that it plays, and since when. */
+export const startingAtom = atom<{
+  item: BaseItemDto;
+  deviceName: string;
+  positionTicks: number;
+  at: number;
+} | null>(null);
+
+/** How long a device gets to start: a video on its way shows by then. */
+export const START_MS = 30_000;
+
 /** Set by the bar that offers it, so that a page leaves room. */
 export const leftVideoShownAtom = atom(false);

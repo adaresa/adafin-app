@@ -104,6 +104,7 @@ export const usePlayMedia = () => {
         setShuffleQueue(null);
         const sent = await sendToDevice(device, {
           itemId: req.itemId,
+          item: options?.item ?? undefined,
           positionTicks: req.playbackPositionTicks,
           mediaSourceId: req.mediaSourceId,
           audioIndex: req.picked?.audio ? req.audioIndex : undefined,
