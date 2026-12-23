@@ -1,8 +1,6 @@
 import type { Api } from "@jellyfin/sdk";
-import {
-  MY_NOTIFICATIONS_PATH,
-  MY_NOTIFICATIONS_QUERY,
-} from "@/constants/Notifications";
+import { MY_NOTIFICATIONS_QUERY } from "@/constants/Notifications";
+import { notificationPaths } from "@/utils/notificationPaths";
 
 /** No end means until it is turned back on. */
 export type NotificationPause = { until?: string | null };
@@ -31,7 +29,15 @@ export type MyNotificationsUpdate = {
 };
 
 export const myNotificationsKey = (basePath?: string, userId?: string) =>
-  [MY_NOTIFICATIONS_QUERY, basePath, userId] as const;
+  [
+    MY_NOTIFICATIONS_QUERY,
+    basePath,
+    userId,
+    // Another plugin's answer, or its refusal, says nothing about this one's.
+    notificationPaths(basePath).mine,
+  ] as const;
+
+const minePath = (api: Api): string => notificationPaths(api.basePath).mine;
 
 export const toUpdate = (mine: MyNotifications): MyNotificationsUpdate => ({
   events: Object.fromEntries(
@@ -71,13 +77,13 @@ export const withFollow = (
 ): MyNotifications => ({ ...mine, follow });
 
 export const getMyNotifications = async (api: Api): Promise<MyNotifications> =>
-  (await api.pluginGet<MyNotifications>(MY_NOTIFICATIONS_PATH)).data;
+  (await api.pluginGet<MyNotifications>(minePath(api))).data;
 
 export const setMyNotifications = async (
   api: Api,
   update: MyNotificationsUpdate,
 ): Promise<MyNotifications> =>
-  (await api.pluginPut<MyNotifications>(MY_NOTIFICATIONS_PATH, update)).data;
+  (await api.pluginPut<MyNotifications>(minePath(api), update)).data;
 
 /** `null` hours pauses until turned back on. */
 export const pauseNotifications = async (
@@ -85,28 +91,31 @@ export const pauseNotifications = async (
   hours: number | null,
 ): Promise<MyNotifications> =>
   (
-    await api.pluginPost<MyNotifications>(`${MY_NOTIFICATIONS_PATH}/pause`, {
+    await api.pluginPost<MyNotifications>(`${minePath(api)}/pause`, {
       hours,
     })
   ).data;
 
 export const resumeNotifications = async (api: Api): Promise<MyNotifications> =>
-  (await api.pluginDelete<MyNotifications>(`${MY_NOTIFICATIONS_PATH}/pause`))
-    .data;
+  (await api.pluginDelete<MyNotifications>(`${minePath(api)}/pause`)).data;
 
-const showMutePath = (seriesId: string): string =>
-  `${MY_NOTIFICATIONS_PATH}/shows/${encodeURIComponent(seriesId)}/mute`;
+const showMutePath = (api: Api, seriesId: string): string =>
+  `${minePath(api)}/shows/${encodeURIComponent(seriesId)}/mute`;
 
 /** The route takes no body. */
 export const muteShow = async (
   api: Api,
   seriesId: string,
 ): Promise<MyNotifications> =>
-  (await api.pluginPost<MyNotifications>(showMutePath(seriesId), undefined))
-    .data;
+  (
+    await api.pluginPost<MyNotifications>(
+      showMutePath(api, seriesId),
+      undefined,
+    )
+  ).data;
 
 export const unmuteShow = async (
   api: Api,
   seriesId: string,
 ): Promise<MyNotifications> =>
-  (await api.pluginDelete<MyNotifications>(showMutePath(seriesId))).data;
+  (await api.pluginDelete<MyNotifications>(showMutePath(api, seriesId))).data;

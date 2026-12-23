@@ -8,6 +8,7 @@ import {
 } from "@/constants/Notifications";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { setJellyfinHeaders } from "@/test-utils/customHeaders";
+import { recordCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import { customHeadersVersionAtom } from "@/utils/customHeaders";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
@@ -15,6 +16,7 @@ import {
   inRegistrationOrder,
   WITHOUT_PUSH_ROUTE_KEY,
 } from "@/utils/pushRegistration";
+import { store as appStore } from "@/utils/store";
 import { usePushRegistration } from "./usePushRegistration";
 
 jest.mock("@/utils/customHeaders", () =>
@@ -136,12 +138,44 @@ describe("usePushRegistration", () => {
     jest.mocked(writeErrorLog).mockClear();
     jest.mocked(writeInfoLog).mockClear();
     storage.remove(WITHOUT_PUSH_ROUTE_KEY);
+    appStore.set(recordCapabilitiesAtom, {
+      serverUrl: REMOTE_URL,
+      outcome: { kind: "none" },
+    });
   });
 
   // The writes share one queue for the whole app, so a post a test leaves
   // unanswered would hold back every post of the tests after it.
   afterEach(async () => {
     await answerNewestFirst();
+  });
+
+  test("registers with the server's own plugin once it is found, though the other one refused", async () => {
+    await renderRegistration();
+    expect(requests.map(({ path }) => path)).toEqual(["/Streamyfin/device"]);
+    requests[0].answer(404);
+    await settle();
+
+    await act(async () =>
+      appStore.set(recordCapabilitiesAtom, {
+        serverUrl: REMOTE_URL,
+        outcome: {
+          kind: "document",
+          capabilities: {
+            manhwaNeedsUpdate: false,
+            notifications: {
+              api: 1,
+              baseUrl: `${REMOTE_URL}/adafin/v1/notifications`,
+            },
+          },
+        },
+      }),
+    );
+    await settle();
+    expect(requests.map(({ path }) => path)).toEqual([
+      "/Streamyfin/device",
+      "/adafin/v1/notifications/device",
+    ]);
   });
 
   test("registers the token, the device, the user, the app's language and what it can show", async () => {

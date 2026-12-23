@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { useNotificationPaths } from "@/utils/notificationPaths";
 import {
   getMyNotifications,
   type MyNotifications,
@@ -29,6 +30,8 @@ export const useMyNotifications = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const { t } = useTranslation();
+  // The key holds the route, so finding the server's own plugin asks it.
+  useNotificationPaths(api?.basePath);
   const key = myNotificationsKey(api?.basePath, user?.Id);
 
   const query = useQuery({
