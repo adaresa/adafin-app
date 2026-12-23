@@ -24,8 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - part: a
+            areas: signin home library requests
           - part: b
-            areas: signin playerseries
+            areas: signin player playerseries
+          - part: c
+            areas: signin film settings
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86

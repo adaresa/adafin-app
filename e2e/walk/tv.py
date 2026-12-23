@@ -381,7 +381,7 @@ def area_playerseries():
     key("up")
     for _ in range(10):
         hold("right", 12)
-    for i in range(12):
+    for i in range(9):
         snap(f"next-card-{i}", 2)
     snap("next-by-itself", 6)
     say(focus())

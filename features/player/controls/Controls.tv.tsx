@@ -140,6 +140,8 @@ const AUTO_HIDE_MS = 5000;
 const EDGE = scaleSize(96);
 /** What can hold the focus, next to the actions by their own keys. */
 const SCRUBBER = "scrubber";
+/** The next-episode card reaches the middle, and long subtitles reach the card. */
+const NEXT_CARD_SHARE = 0.5;
 const CARD = "card";
 /** Holds it while the controls are away, so that no hidden button gets an OK. */
 const OVERLAY = "overlay";
@@ -602,7 +604,10 @@ export const Controls: FC<Props> = ({
       ? seekFrameHeight(trickplayInfo)
       : 0);
   useRaisedSubtitles({
-    covered: scrubberShown ? covering / windowHeight : 0,
+    covered: Math.max(
+      scrubberShown ? covering / windowHeight : 0,
+      nextCard ? NEXT_CARD_SHARE : 0,
+    ),
   });
 
   const waiting = useSlowWait(isBuffering);
