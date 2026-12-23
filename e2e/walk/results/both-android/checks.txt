@@ -17,3 +17,6 @@
 13:24:14 next: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1186 s, paused True, audio None, subtitles -1, DirectStream
 13:31:19 next: Maestro says 1
 13:31:24 next: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 398 s, paused False, audio 1, subtitles -1, DirectStream
+13:31:42 previous: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 416 s, paused False, audio 1, subtitles -1, DirectStream
+13:34:30 previous: Maestro says 1
+13:34:35 previous: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 589 s, paused False, audio 1, subtitles -1, DirectStream
