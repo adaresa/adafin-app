@@ -151,7 +151,9 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		// mpv does not reliably pause on a fatal error: release the idle timer by hand.
 		isPlaying = false
 		updateDisplayLinkState()
-		errorMessage = message
+		errorMessage = message == MpvTls.notTrusted
+			? str("errorNotTrusted", "Couldn't make a secure connection to your server.")
+			: str("errorMessage", "Something went wrong while playing it.")
 		showControls()
 		autoHideTask?.cancel()
 		emit?("onError", ["error": message])

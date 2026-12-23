@@ -43,6 +43,11 @@ enum VideoDeinterlace {
         return plan
     }
 
+    /// The decoder mode to put back after a decoder reset: the filter must not meet zero-copy frames.
+    static func hwdecAfterReset(filterOn: Bool, configured: String) -> String {
+        filterOn && configured == zeroCopyHwdec ? copyHwdec : configured
+    }
+
     /// The decoder mode to restore before a new file loads, or nil. `requested` is the `hwdec` property: only
     /// the copying mode this filter asked for is undone, and `plan` decides again for the next file.
     static func hwdecBeforeLoad(requested: String?, configured: String) -> String? {

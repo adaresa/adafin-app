@@ -45,6 +45,7 @@ extension MPVLayerRenderer {
             if let handle = mpv {
                 resetDeinterlace(handle)
             }
+            videoToolboxRecovery = VideoToolboxRecovery()
             #endif
             let entryId = event.data?.assumingMemoryBound(to: mpv_event_start_file.self).pointee.playlist_entry_id
             // A load whose reply named no entry falls back to order.
@@ -67,10 +68,9 @@ extension MPVLayerRenderer {
         case MPV_EVENT_FILE_LOADED:
             applySubtitleLayout()
             if !pendingExternalSubtitles.isEmpty, let handle = mpv {
-                for (index, subUrl) in pendingExternalSubtitles.enumerated() {
-                    print("🔧 Adding external subtitle [\(index)]: \(subUrl)")
-                    // Sync, to keep the order; "auto" adds without selecting.
-                    commandSync(handle, ["sub-add", subUrl, "auto"])
+                // "auto" adds without selecting.
+                for subUrl in pendingExternalSubtitles {
+                    addSubtitle(subUrl, flag: "auto", on: handle)
                 }
                 pendingExternalSubtitles = []
             }
@@ -120,6 +120,8 @@ extension MPVLayerRenderer {
             #if os(iOS)
             // The decoder may be unknown at the first reconfigure; repeating is safe.
             updateDeinterlace()
+            // Successive files can report the same decoder without a property change.
+            refreshVideoToolboxRecovery()
             #endif
             let generation = activeLoadGeneration
             DispatchQueue.main.async { [weak self] in
@@ -145,6 +147,7 @@ extension MPVLayerRenderer {
                     self.delegate?.rendererDidReachEnd(self)
                 }
             } else if endFile.reason == MPV_END_FILE_REASON_ERROR {
+                if retryLoadWithNewCAs() { break }
                 // Names the file that started last; the engine drops it once another was asked for.
                 reportFailure(endFile.error, loadGeneration: activeLoadGeneration)
             }
@@ -181,8 +184,11 @@ extension MPVLayerRenderer {
 
     /// Without this a file that will not open leaves the player on its spinner.
     func reportFailure(_ code: Int32, loadGeneration: UInt) {
-        let message = String(cString: mpv_error_string(code))
-        Logger.shared.log("Playback failed: \(message) (\(code))", type: "Error")
+        reportFailure(String(cString: mpv_error_string(code)), loadGeneration: loadGeneration)
+    }
+
+    func reportFailure(_ message: String, loadGeneration: UInt) {
+        Logger.shared.log("Playback failed: \(message)", type: "Error")
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.delegate?.renderer(self, didFailWithError: message, loadGeneration: loadGeneration)
@@ -192,6 +198,10 @@ extension MPVLayerRenderer {
     func refreshProperty(named name: String, event: mpv_event) {
         guard let handle = mpv else { return }
         switch name {
+        #if os(iOS)
+        case "hwdec-current":
+            refreshVideoToolboxRecovery()
+        #endif
         case "duration":
             guard !isLoadPending else {
                 skippedReplacedFileUpdates += 1
@@ -239,6 +249,10 @@ extension MPVLayerRenderer {
             let status = getProperty(handle: handle, name: name, format: MPV_FORMAT_FLAG, value: &flag)
             if status >= 0 {
                 let newPaused = flag != 0
+                #if os(iOS)
+                // Also when the cache agrees: a wake can have read a pause that mpv merged with the resume.
+                refreshVideoToolboxRecovery()
+                #endif
                 if newPaused != isPaused {
                     isPaused = newPaused
                     // cachedPosition may be up to 1 s old or a seek target: report mpv's clock first.

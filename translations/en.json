@@ -914,6 +914,7 @@
     "loading": "Loading the video",
     "error_title": "This video couldn't play",
     "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
+    "error_not_trusted": "Couldn't make a secure connection to your server. Check that it's online and that its certificate hasn't expired.",
     "error_no_stream": "Your server didn't send a stream for it. Try again in a moment.",
     "auto_subtitles_enabled": "Subtitles on while muted",
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",

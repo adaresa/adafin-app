@@ -142,6 +142,8 @@ export const buildNativePlayerStrings = (
   back: t("common.back"),
   brightness: t("player.brightness"),
   closePlayer: t("player.close_player"),
+  errorMessage: t("player.error_message"),
+  errorNotTrusted: t("player.error_not_trusted"),
   errorTitle: t("player.error_title"),
   hideControls: t("player.hide_controls"),
   keepWatching: t("player.keep_watching"),
