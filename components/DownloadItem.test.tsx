@@ -19,6 +19,7 @@ const mockStartBackgroundDownload = jest.fn();
 let mockDownloadedItems: { item: BaseItemDto }[] = [];
 let mockHeld: HeldStatus | undefined;
 const mockNavigate = jest.fn();
+const mockGetItem = jest.fn();
 let mockSettings: Partial<Settings> | null = null;
 let mockProcesses: { item: BaseItemDto; progress: number }[] = [];
 let mockIconMounts: Record<string, number> = {};
@@ -51,6 +52,10 @@ jest.mock("@/providers/JellyfinProvider", () => {
 });
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({ settings: mockSettings }),
+}));
+jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
+  ...jest.requireActual("@jellyfin/sdk/lib/utils/api"),
+  getLibraryApi: () => ({ getItem: mockGetItem }),
 }));
 jest.mock("@/utils/jellyfin/media/getStreamUrl", () => ({
   getDownloadStreamUrl: jest.fn(),
@@ -166,6 +171,7 @@ beforeEach(() => {
   // Clearing keeps a stubbed answer, and it must not outlive its test.
   // Resetting every mock instead would also wipe the ones jest-expo sets up.
   jest.mocked(getDownloadStreamUrl).mockReset();
+  mockGetItem.mockReset().mockRejectedValue(new Error("not found"));
   mockDownloadedItems = [];
   mockHeld = undefined;
   mockSettings = null;
@@ -1117,6 +1123,33 @@ describe("DownloadItems drawn by the caller", () => {
         }),
       );
       expect(mockStartBackgroundDownload).toHaveBeenCalledTimes(1);
+    });
+
+    // A show's page draws its episodes before their files are listed.
+    test("asking for its files first when the page has none yet", async () => {
+      const { MediaSources: _, Chapters: __, ...light } = episode(3);
+      mockGetItem.mockResolvedValue({ data: episode(3) });
+      await renderDrawn([light]);
+
+      await act(async () => last().onPress());
+
+      expect(mockGetItem).toHaveBeenCalledTimes(1);
+      expect(getDownloadStreamUrl).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mediaSourceId: "source-3",
+          audioStreamIndex: 3,
+          subtitleStreamIndex: 13,
+        }),
+      );
+      expect(mockStartBackgroundDownload).toHaveBeenCalledWith(
+        "http://server/download",
+        expect.objectContaining({ Id: "episode-3" }),
+        MEDIA_SOURCE,
+        expect.anything(),
+        3,
+        13,
+      );
+      expect(toast.error).not.toHaveBeenCalled();
     });
 
     test("at the quality picked in Downloads settings", async () => {

@@ -61,14 +61,24 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
           })),
         },
       }),
-    getEpisodes: ({ seasonId }: { seasonId?: string }) =>
-      mockSlow({
+    getEpisodes: async ({
+      seasonId,
+      fields,
+    }: {
+      seasonId?: string;
+      fields: string[];
+    }) => {
+      const files = fields.includes("MediaSources");
+      // Every episode's files at once is the show's slow answer.
+      if (files && !seasonId) await mockSlow(null).then(() => mockSlow(null));
+      return mockSlow({
         data: {
-          Items: mockEpisodes.filter(
-            (e) => !seasonId || e.SeasonId === seasonId,
-          ),
+          Items: mockEpisodes
+            .filter((e) => !seasonId || e.SeasonId === seasonId)
+            .map((e) => (files ? { ...e, MediaSources: [{ Id: e.Id }] } : e)),
         },
-      }),
+      });
+    },
   }),
 }));
 
@@ -84,7 +94,16 @@ const Season = ({
     ready: allEpisodes !== undefined,
     allEpisodes,
   });
-  return episodes?.map((e) => <Text key={e.Id}>{e.Name}</Text>);
+  const count = (list?: BaseItemDto[]) =>
+    list?.filter((e) => e.MediaSources).length;
+  return (
+    <>
+      {episodes?.map((e) => (
+        <Text key={e.Id}>{e.Name}</Text>
+      ))}
+      <Text>{`files: season ${count(episodes)}, show ${count(allEpisodes)}`}</Text>
+    </>
+  );
 };
 const Page = () => {
   const { item, allEpisodes } = useSeriesQueries("series-1", false);
@@ -138,6 +157,22 @@ describe("Opening a show", () => {
     expect(screen.queryByText("Episode of season 2")).toBeNull();
     // The list's copy only stands in: the full item was asked for.
     expect(screen.getByText("The full item")).toBeTruthy();
+    expect(screen.getByText("files: season 0, show 0")).toBeTruthy();
+
+    // The files follow: the season's first, then the whole show's.
+    await answers(1);
+    expect(screen.getByText("files: season 1, show 0")).toBeTruthy();
+    await answers(2);
+    expect(screen.getByText("files: season 1, show 2")).toBeTruthy();
+  });
+
+  test("again draws the full list it kept, and asks for no light one", async () => {
+    client.setQueryData(["AllEpisodes", "series-1", false, null], mockEpisodes);
+    await open();
+    await answers(3);
+    expect(client.getQueryData(["AllEpisodes", "series-1", "light"])).toBe(
+      undefined,
+    );
   });
 
   test("from a link takes two answers, not three", async () => {

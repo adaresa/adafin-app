@@ -313,6 +313,29 @@ describe("playing on the device from the item page", () => {
     expect(mockDetectBitrate).not.toHaveBeenCalled();
   });
 
+  // A page draws its Play button before the file is listed: "off" is then only the lack of one.
+  test.each([
+    ["keeps subtitles off for a listed file", SOURCE, -1],
+    ["leaves the tracks to the player without one", undefined, undefined],
+  ])("%s", async (_, mediaSource, subtitleIndex) => {
+    mockChoice = 1;
+    await render(
+      <PlayButton
+        item={MOVIE}
+        selectedOptions={{
+          bitrate: AUTO,
+          mediaSource,
+          audioIndex: undefined,
+          subtitleIndex: -1,
+        }}
+      />,
+    );
+    await fireEvent.press(screen.getByLabelText("accessibility.play_button"));
+
+    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
+    expect(mockPlayMedia.mock.calls[0][0]).toMatchObject({ subtitleIndex });
+  });
+
   // Naming no quality would play at the default one.
   test("hands the player Max as Max", async () => {
     await play(MAX, "Device");

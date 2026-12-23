@@ -100,7 +100,27 @@ describe("useSeriesQueries online", () => {
 
     expect(seen.map((answer) => answer.item?.Id)).not.toContain(undefined);
     expect(mockGetUserItemData).toHaveBeenCalledTimes(1);
-    expect(mockGetEpisodes).toHaveBeenCalledTimes(1);
+    // The light list, then the full one.
+    expect(mockGetEpisodes).toHaveBeenCalledTimes(2);
+  });
+
+  test("loads the full episodes when the light list fails", async () => {
+    mockGetUserItemData.mockResolvedValue({ Id: SERIES_ID, Name: "Show" });
+    mockGetEpisodes
+      .mockRejectedValueOnce(new Error("bad gateway"))
+      .mockResolvedValue({ data: { Items: [episode(1)] } });
+    const { result } = await renderSeriesQueries(false);
+    await waitFor(() => expect(result.current.allEpisodes).toHaveLength(1));
+  });
+
+  test("keeps the light list when the full episodes fail", async () => {
+    mockGetUserItemData.mockResolvedValue({ Id: SERIES_ID, Name: "Show" });
+    mockGetEpisodes
+      .mockResolvedValueOnce({ data: { Items: [episode(1)] } })
+      .mockRejectedValue(new Error("timeout"));
+    const { result } = await renderSeriesQueries(false);
+    await waitFor(() => expect(mockGetEpisodes).toHaveBeenCalledTimes(2));
+    expect(result.current.allEpisodes).toHaveLength(1);
   });
 });
 

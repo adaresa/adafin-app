@@ -249,7 +249,10 @@ export const usePlayButtonPress = (
       const playRequest: PlayRequest = {
         itemId: item.Id!,
         audioIndex: selectedOptions.audioIndex,
-        subtitleIndex: selectedOptions.subtitleIndex,
+        // Without a file listed yet, "off" is no choice: the player works out the tracks.
+        subtitleIndex: selectedOptions.mediaSource
+          ? selectedOptions.subtitleIndex
+          : undefined,
         mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
         bitrateValue,
         offline: isOffline,
