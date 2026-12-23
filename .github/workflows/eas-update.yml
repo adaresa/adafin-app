@@ -124,12 +124,19 @@ jobs:
       - name: 🤖 Match the Android build's runtime
         if: inputs.platforms != 'ios'
         run: |
+          # The iPhone publish pins its runtime in app.json, which the Android fingerprint
+          # hashes too: without this, publishing both refuses every commit.
+          git checkout -- app.json
           fingerprint=$(bunx expo-updates fingerprint:generate --platform android | jq -r .hash)
           build=$(bunx eas-cli build:list --platform android --profile preview --status finished \
             --limit 1 --json --non-interactive)
           recorded=$(echo "$build" | jq -r '.[0].runtime.version // empty')
           echo "Commit $(git rev-parse --short HEAD): Android fingerprint $fingerprint"
           echo "Newest preview Android build $(echo "$build" | jq -r '.[0].id'): runtime ${recorded:-unknown}"
+          if [ -z "$recorded" ]; then
+            echo "::error::Could not read the newest Android build's runtime version."
+            exit 1
+          fi
           if [ "$fingerprint" != "$recorded" ]; then
             echo "::error::This commit's native layer differs from the newest Android build, so the update would reach no phone. It needs a new build."
             exit 1
@@ -141,7 +148,6 @@ jobs:
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
-          git checkout -- app.json
           EXPO_PUBLIC_BUILD_PROFILE=preview EXPO_PUBLIC_WRITE_DEBUG=1 EXPO_PUBLIC_PERF_TRACE=1 \
             bunx eas-cli update --channel preview --environment preview --platform android \
             --message "$MESSAGE" --non-interactive
