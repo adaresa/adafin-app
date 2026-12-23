@@ -1,0 +1,7 @@
+{
+  "name": "shell-37acccbc",
+  "kind": "shell",
+  "text": "unset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; adb forward --remove-all; $G forward tcp:6466 tcp:6466; $G forward tcp:6467 tcp:6467\nrm -f /tmp/tvlink/code; (nohup node /tmp/tvlink/try.mjs pair > /tmp/tvlink/pair.txt 2>&1 &); sleep 9; cat /tmp/tvlink/pair.txt\n$G shell uiautomator dump /sdcard/u.xml >/dev/null; $G shell cat /sdcard/u.xml | grep -oE 'text=\"[^\"]+\"' | head -40",
+  "device": "",
+  "run": "51455325795"
+}
