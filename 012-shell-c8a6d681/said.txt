@@ -1,0 +1,57 @@
+worked, 11 s at 22:44:22 UTC
+adbd cannot run as root in production builds
+12-23 22:39:39.794   470   494 I wm_activity_launch_time: [0,161196563,com.google.android.tv.remote.service/.pairing.PairingCodeActivity,1217]
+12-23 22:39:53.012   470   494 I am_pss  : [816,10057,com.google.android.tv.remote.service,28236800,21471232,0,148398080,0,2,1]
+12-23 22:40:25.135   470   749 I wm_finish_activity: [0,161196563,5,com.google.android.tv.remote.service/.pairing.PairingCodeActivity,app-request]
+12-23 22:40:25.136   816   816 I wm_on_top_resumed_lost_called: [161196563,com.google.android.tv.remote.service.pairing.PairingCodeActivity,topStateChangedWhenResumed]
+12-23 22:40:25.194   470   749 I wm_pause_activity: [0,161196563,com.google.android.tv.remote.service/.pairing.PairingCodeActivity,userLeaving=false]
+12-23 22:40:25.195   816   816 I wm_on_paused_called: [161196563,com.google.android.tv.remote.service.pairing.PairingCodeActivity,performPause]
+12-23 22:40:25.196   470   749 I wm_add_to_stopping: [0,161196563,com.google.android.tv.remote.service/.pairing.PairingCodeActivity,completeFinishing]
+12-23 22:40:25.736   470   489 I wm_destroy_activity: [0,161196563,5,com.google.android.tv.remote.service/.pairing.PairingCodeActivity,finish-imm:idle]
+12-23 22:40:25.969   816   816 I wm_on_stop_called: [161196563,com.google.android.tv.remote.service.pairing.PairingCodeActivity,LIFECYCLER_STOP_ACTIVITY]
+12-23 22:40:25.969   816   816 I wm_on_destroy_called: [161196563,com.google.android.tv.remote.service.pairing.PairingCodeActivity,performDestroy]
+12-23 22:40:25.983   470   749 I wm_task_removed: [5,removeChild: last r=ActivityRecord{99baa13 u0 com.google.android.tv.remote.service/.pairing.PairingCodeActivity t-1 f}} in t=Task{f933e03 #5 visible=false type=standard mode=fullscreen translucent=true A=10057:com.google.android.tv.remote.service U=0 StackId=5 sz=0}]
+12-23 22:41:06.820   470  1460 I sysui_multi_action: [757,1243,758,4,806,com.google.android.tv.remote.service,1241,android.permission.READ_PHONE_STATE]
+12-23 22:41:06.886   470  1460 I pm_critical_info: Destroying /data/user_de/10/com.google.android.tv.remote.service.amati due to: com.android.server.pm.PackageManagerException: Package com.google.android.tv.remote.service.amati not installed for user 10
+12-23 22:41:06.909   470  1460 I pm_critical_info: Destroying /data/user_de/10/com.google.android.tv.remote.service due to: com.android.server.pm.PackageManagerException: Package com.google.android.tv.remote.service not installed for user 10
+12-23 22:41:06.955   470   486 I pm_critical_info: Destroying /data/user/10/com.google.android.tv.remote.service.amati due to: com.android.server.pm.PackageManagerException: Package com.google.android.tv.remote.service.amati not installed for user 10
+12-23 22:41:06.969   470   486 I pm_critical_info: Destroying /data/user/10/com.google.android.tv.remote.service due to: com.android.server.pm.PackageManagerException: Package com.google.android.tv.remote.service not installed for user 10
+12-23 22:41:27.665   470   494 I am_pss  : [816,10057,com.google.android.tv.remote.service,27019264,21340160,0,148639744,0,4,1]
+12-23 22:43:33.119  5470  5470 I app_process: The ClassLoaderContext is a special shared library.
+12-23 22:43:36.799  1746  1892 D cr_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:276] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CogZEgQ8458BGhMIARIPY2FzdC5nb29nbGUuY29tKsgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-acakBatjblJ4G5qB58IVikEB0kHsDx7POmKmSyV8m5sF4f39gt-9UmuuhUMij70BUH5HnuNy_Mj5W3-FZADm6BO9br7nXKsijoOamtXzgeGDUiP9Hw1bzCQewZ2rZEB5GT0N98-WCPJkPHBZIMZoDJZmXspMOrZaQATsCEThEGnkpMEFnc6px8BApklcTwuNG6K8kc1rUsA9EzsU9TSVWBfYPwp03PX40dItEv208J_zMU3vUW1YsYNh7IJMsiHHnaRl-1m4AohMXhHMNURKsUF44pBXiEn2Drfs_Yd9JMd8WzlwTLiQ801LOkirBjbupy4VXMXnpL9456gFREF9TT1fKpL2vdzcvvDZeb-xPLFJZ88jxD4KlRbRIJYb9oi0Mfu_gg9tofR3xjZeRyJMZx5lDRJDhV4N2vcT3jk8HPc4wjxoXzGiKUFWmy8LSTfYA3QSd0VYEcKIBfefiVPcttjmlBzhsaUEwMuaoDbP1e377JpDc0-JPES_XjIUcPushNb6BwDjHePRzt1vA--FoDqqEne78CIS6BtevCar2V9wXRxuW1CYueIKKHL-JwyR0u6kmbQycyw2DpH7yzh4BxlgyLpaNmd__VhwV3sMDEGZ0nMut_-XC1xtrcQZK6od4tH_WAqyeyPM3LSUePCu70VTXnEvWzs-g8gtq-gq4HkV4lXigtPuToo19naWXZudWEk3enJt7IdLvx71FrZtZA2r67LJcD8K4J6Q965BKOW9HnVLcJuB2HCbM3rvfRDxtnkoZgR3IORzJrKG1EYJT3_oTJYEFzMC_EXdRt6QPxMoTvHHpNlcFSmchpxyBMQAlhy7iZmUU_mG0qQKprzaBjnq3w8HsozEKomxBJEensQwJKMuuaAwnZ8uXe3x4BPFceHyCCl-RweLGp12-iKYlRozF6c-LY7wrVRrGXKDLZuysTCKgcnEww7rSOg4bISUw_OTiRBC0CHxFqTcGAXvWa87sg5EbSzc4a3pGH9wlzD6_52TBjVLYyTAloPPzMU32Fymu5XU_vYlC7TAMi8_JXN45IVDh08sinokF1OcU4X6XnvIAKA2R0_anZ2-uKc_wigYFoDWhZWjJsFMR2r2bpTGTHux0FyWultnksbeGS_mp6nEQWlpI_5BvUvpqPbgSgZRlb8iaC9-6OuofHvoL6BtsavpVVrQR8NHHgB395sxr8PAf6Mxqx2Sbvhuf6nwyYm7_OrfSCikRPF_Ch7XS2k6JSDEGvFOfoWcIqk1tVO0rdAKeVak0D9Fdj7hZmceA95rzh3SSlVZVtBZTU6TMkKhBXB1nQPl9D6SufP3mTgxGAJbVPphybyF_urwme73jVnG7X7lWCF3p8Uw34VbjSk3hu7pUb8eIR5kH8GIN83vrTyjf0phLX-bgXRW-fFLwUPJyFQ5JKpAxTIHTm1iMy1F4CwuIQrdQflmYcFGe9DIv0K2SNOOq_KE1Zy2cVH0rZ1OOaxpW6W_S2P7xezQ_K0uSxQa3oQi3ibXMZKiq2YlJELm-pIQIXjfx6y5d8ZD9-Km_ICHNsxE6gXb6jY4sIFX4bLV-ooxlJy5B9uu7rcJxxwryJY48WQ7KdynR3OaFgrLVT-jtG_W2ZdRqvqJ9a8IQds_K-1c4a9FzTlaV27p3T3_LIwFQd9moStPwhGqG39CHkj96sexf12Qiv8TY2-gtht9AVLdq6NAjHE66zpHOy52wepdxqHSMLegeqdQBiAz-7FJgKzY_szA_xaG7P3gn2_R8rRMYApCx5v__u_8T8KrCxG6bmfBNmiBBjNF7bR0-3dgPysiMZ1VfzMXaw4Zf4gWXYhuh3jA2GYFayDx5KouTue2R1EZV_oquHn0HVVp8CU28ZEFrrvDA2KV93QZ6BZEI6CFMkNDB09Dugakm_gtsodU9IuA3IBkEKEuy5MyMYH9gM62K8xvoe2d6QG3yVC5M8FwNRF0JdBHsIm8YHbeqZOUI8vBR_6wGL8XnAueog_f82BRkMzeLMIDH1KhRpxVhs2wzSKeDeTt5lXd_eJ38XSn_qmxbyEq0EhP0v6Qz0fHf_77zpKLApqw1J9RQmW01W1XYxddcbRv-MdWDSQ-DYNXbsNIzXkjD2Hczg1WvPIZx_A7abHxKyMCL6xMumtOnmvoEWZV2Tn0g7lDnq80SVaWwRX9NAkYstp-lsY3TgAA7VsyOIlMTv2ea9JaLDP1obfyBJQ9iMKhgIbkX-ZigHGCnek8l_5ocBkLbLzq7oQhtp_qXiAQqAH2eZTeEH1PzkPQQdv09QJ8iZAhyq9JMDAS6S12af50YNkIEeomHApPIwEFGOIVfWp17sSZ33fo7d8ZV94Le703wzDrEqpmEUaKO2ShLA51pl0gjVUEqtLxpd6PopcHsyTx69LiDoq8Y172-C0l1IO7GDNaMoKw1DeI1sNRhTut9-TVSaLRvI3Ue9ha4UaQ4fb6zLeVnbxBRQ-6LfuwyLOcK8M1HKpJO4D6xNOE8Fof0LZN3WCaUvZdHp-CMmCD0RBQkzFD0VVpilBuUjANoyBJVb4Z6fPD_N8UDwzPag0yW5-DB_Bac_hWAZJ7dI8d5bxBfSxRfmq9U179LKRn9lqz8PiDSxtkOtbCh6j4shweUVLv_7KRJh_qVWei4YZ6sbwwA5ceOTuKvW7abDEl_PLFMzkNNa4ecDmFkSMBN1GSzdp2BQy1xKxobGj_2nXUxIoOn_qdMbBpn2kn1MTg98lb9u6LOlVClGvORcnHMTBX4xHsTir7MhNTxn_SQWGNhLVOfNAVDPDoouIAbH6oILvrN10boeAfi4gSGaP30g2DQBIcs9yL8luJOVlYzV0VcefUbmmdscySQXpwmNRNcMmolPca2Uxnz3PEwes68lA8CycIV3dRyDInDGQ_epq9KDBqWzTZgDbpgKS1LpgpFJVVjk1dx-uDJQwJ_mRYyd5Rb0AEsBS44wmTOme6cNsrobeAlh_qKKYfwCmT0ujUgQOp1Z4O3gz53t4eJM7zvdBI92AjwHvcYGB0uZf1m3NtbxQtyk__bAL5zbhWzqJQo0BGH7jbXz7m0n4DZdkSqR8wKGib4nliYGlunC6R3DgaNuHubRsmVMHyBebsMog6_3h4wj0plj4m193dthEKjQhh4Efa9vDhO2QtjqRcRHlIInxY4FEh_7bDEG4LxlZz3svV0iemkMkvi1cdqnIhLIpy-CthVXk-ygVF5tyJ_OQU25tz4X47SOUuO2SsvXQpI4-ak2iQ7Hqg7tE5RjrWZFsBhtmurFUEcgZyGXtVASsYwODTzKrZzxeeeJYKPCwTnrC_iQsN1AUFE3sJnQupuH3IN2MPp2qiHh0IfAHsCqaJS7EtHkDL5FC7Hg-qIbd2-bD8BB76jBAfP4krj_6sOf9UNoScFcLkzQgXUyvnccu9H5pGOvqPeN7cMdMIJ4msXUR2Bxj02KURT08acoTsbhS8BqjDNtomZU-Ak_pzkARLCV0LHPpQXwq6DW_QAqcLXL0ZDIuZu9SK-14z6H4mwUmyjVVYwmZMOIsOBGxeU1Lb26uMQ_aBcU5RxlUD5tthO5Fb1M_GNDklOzNDrq4DikagsrJFkjTOkVnAucflQYa2FOgs0zoPvhXbVMMPd2yeWQ5x3QqUXuH9c5JLATZJP12MeEBMoYrRKkNejHhmsQgBZvJaKik1Ogz5J9i_rNWk32oCHWwKy5Hpi0kCNPoodQyvFkwt6AI9eQdlXvAvLxve1_VDymmoR6r63YfEFuDDdHVIKhj7OYJ6Uhc3KtK2V
+12-23 22:43:38.484   470   494 I am_pss  : [816,10057,com.google.android.tv.remote.service,26109952,19283968,2048,146493440,0,4,5]
+Starting service: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.tv.remote.service/.RemoteService }
+5544
+00000000000000000000000000000000:1942 0A
+00000000000000000000000000000000:1943 0A
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  host: '127.0.0.1',
+  port: 6466,
+  localAddress: undefined
+}
+
+Node.js v24.24.0
+12-23 22:44:15.686  5544  5544 I AtvRemote.RemoteService: Starting bluetooth server
+12-23 22:44:15.713  5544  5544 I AtvRemote.BluetoothServer: Make device bluetooth discoverable
+12-23 22:44:15.757  5544  5544 I AtvRemote.BluetoothServer: Starting Bluetooth LE advertising
+12-23 22:44:15.839   470  2748 I TvRemote-native-uiBridge: Registering uinput device virtual-search: touch pad size 1x1, max pointers 1.
+12-23 22:44:15.844  5544  5544 D TvRemoteProvider: openRemoteInputBridge() for virtual-search: success
+12-23 22:44:15.854  5544  5558 I DynamiteModule: Considering local module com.google.android.gms.googlecertificates:0 and remote module com.google.android.gms.googlecertificates:7
+12-23 22:44:15.854  5544  5558 I DynamiteModule: Selected remote version of com.google.android.gms.googlecertificates, version >= 7
+12-23 22:44:15.991  5544  5575 I AtvRemote.TcpServer: Listening on 6466
+12-23 22:44:16.231   470   565 D NsdService: registerService: 3 name: ‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‏‎‏‏‏‏‏‏‏‏‏‏‏‎‏‎‏‏‎‏‏‎‎‏‎‏‎‏‎‏‎‎‎‏‎‎‏‎, type: _androidtvremote2._tcp., host: null, port: 6466, txtRecord: bt=3C:5A:B4:01:02:03
+12-23 22:44:16.231   470   565 D NsdService: mdnssd [register, 3, ‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‏‎‏‏‏‏‏‏‏‏‏‏‏‎‏‎‏‏‎‏‏‎‎‏‎‏‎‏‎‏‎‎‎‏‎‎‏‎, _androidtvremote2._tcp., 6466, FGJ0PTNDOjVBOkI0OjAxOjAyOjAz]
+12-23 22:44:16.231  5544  5544 I AtvRemote.RemoteService: Starting up pairing server.
+12-23 22:44:17.038  5544  5574 I AtvRemote.DiscoveryService: NDS Service registered: ‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎
+
