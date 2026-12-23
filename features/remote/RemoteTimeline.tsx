@@ -8,7 +8,7 @@ import { space } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import { MusicSlider } from "@/features/music/MusicSlider";
 import { useSettings } from "@/utils/atoms/settings";
-import { formatTimeString } from "@/utils/time";
+import { formatDuration } from "@/utils/time";
 import type { Remote } from "./useRemote";
 
 /** Where the video is: a line to drag, or only to look at when the device cannot seek. */
@@ -32,10 +32,9 @@ export function RemoteTimeline({ remote }: { remote: Remote }) {
   // Live television has no end to show.
   if (!durationTicks) return null;
   const at = held ?? positionTicks;
-  const clock = (ticks: number) => formatTimeString(ticks, "tick");
   const spoken = t("player.position_of", {
-    position: clock(positionTicks),
-    duration: clock(durationTicks),
+    position: formatDuration(positionTicks),
+    duration: formatDuration(durationTicks),
   });
   return (
     <View style={styles.box}>
@@ -71,8 +70,8 @@ export function RemoteTimeline({ remote }: { remote: Remote }) {
         accessibilityElementsHidden
         importantForAccessibility='no-hide-descendants'
       >
-        <Time text={clock(at)} />
-        <Time text={`-${clock(Math.max(0, durationTicks - at))}`} />
+        <Time text={formatDuration(at)} />
+        <Time text={`-${formatDuration(Math.max(0, durationTicks - at))}`} />
       </View>
     </View>
   );

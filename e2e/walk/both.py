@@ -167,12 +167,12 @@ def main_walk():
     else:
         phone("bar", start, HOME, pause(2), s("home"), down(4), s("home-end"), WATCH, pause(2), down(6), s("watch-end"), start, REMOTE)
     phone("skips", *([start, REMOTE] if ios else []), tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), tap("(?i).*forward.*", index=0), pause(3), s("skipped"), wait_for=2, tv_picture="skipped")
-    phone("play", tap("Play"), pause(4), now_("playing"), wait_for=1)
+    phone("play", point(50, 75), pause(4), now_("playing"), wait_for=1)
     phone("subtitles", tap("(?s)Subtitles.*"), pause(1), s("subtitles"), tap("(?i)french.*"), pause(3), now_("french"), wait_for=3, tv_picture="french")
     phone("nosubs", tap("(?s)Subtitles.*"), pause(1), tap("Off"), pause(3), now_("off"), wait_for=2)
     phone("next", tap("Next episode"), now_("asked"), pause(10), now_("next"), wait_for=5, tv_picture="next")
     phone("previous", tap("Previous episode"), pause(10), now_("previous"), wait_for=5, tv_picture="previous")
-    phone("drag", ['- swipe:\n    start: "30%,72%"\n    end: "80%,72%"\n    duration: 900'], pause(4), now_("dragged"), wait_for=2, tv_picture="dragged")
+    phone("drag", ['- swipe:\n    start: "20%,67%"\n    end: "80%,67%"\n    duration: 900'], pause(4), now_("dragged"), wait_for=2, tv_picture="dragged")
     keep()
     phone("film", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), REMOTE, now_("remote"), tap("(?s)Audio.*"), pause(1), s("audio"),
           tap("(?i)japanese.*"), pause(4), now_("japanese"), wait_for=3, tv_picture="film-japanese")
@@ -232,12 +232,90 @@ def transcoding():
     phone("tvleft", s("bar-gone"), tv_picture="left")
 
 
+def tv_session():
+    return next(x for x in flows.jellyfin("/Sessions", token=state["token"]) if "sdk" in (x.get("DeviceName") or "").lower() or "tv" in (x.get("DeviceName") or "").lower())
+
+
+def ask(name, path, body=None, wait=6.0):
+    """What the phone's remote sends, sent from here: quick, so the TV is all there is to wait for."""
+    session = tv_session()["Id"]
+    note(f"{name}: before: {playing()}")
+    flows.jellyfin(f"/Sessions/{session}/{path}", "POST", body or {}, state["token"])
+    time.sleep(1.5)
+    tv_shot(f"{name}-soon")
+    time.sleep(wait)
+    note(f"{name}: after: {playing()}")
+    tv_shot(name)
+
+
+def track(name, kind, index, wait=8.0):
+    ask(name, "Command", {"Name": f"Set{kind}StreamIndex", "Arguments": {"Index": str(index)}}, wait)
+
+
+def open_panel():
+    """The TV's own Audio & subtitles panel, by its words."""
+    for _ in range(3):
+        tv_keys("ok")
+        time.sleep(1)
+        tv_keys("down")
+        for _ in range(5):
+            focused = [node for node in __import__("re").findall(r"<node [^>]*>", tv_words()) if 'focused="true"' in node]
+            if any("Audio" in node for node in focused):
+                tv_keys("ok")
+                time.sleep(3)
+                tv_shot("panel")
+                return True
+            tv_keys("right")
+        tv_keys("back")
+    note("the panel did not open")
+    tv_shot("no-panel")
+    return False
+
+
+def tv_only():
+    sign_in_tv()
+    keep()
+    ticks = lambda seconds: seconds * 10_000_000
+    film, episode = movie("Night of the Living Dead"), state["episode"]
+    ask("play-episode", f"Playing?playCommand=PlayNow&itemIds={episode}", wait=18)
+    for name, path in (("pause", "Playing/Pause"), ("seek-paused", f"Playing/Seek?seekPositionTicks={ticks(600)}"), ("unpause", "Playing/Unpause"),
+                       ("seek", f"Playing/Seek?seekPositionTicks={ticks(900)}")):
+        ask(name, path)
+    track("subtitles-french", "Subtitle", 3)
+    track("subtitles-off", "Subtitle", -1)
+    ask("next", "Playing/NextTrack", wait=15)
+    ask("previous", "Playing/PreviousTrack", wait=15)
+    keep()
+    if open_panel():
+        track("panel-subtitles", "Subtitle", 3)
+    if open_panel():
+        ask("panel-next", "Playing/NextTrack", wait=15)
+    if open_panel():
+        ask("panel-seek", f"Playing/Seek?seekPositionTicks={ticks(300)}")
+    tv_keys("back")
+    keep()
+    ask("play-film", f"Playing?playCommand=PlayNow&itemIds={film}&startPositionTicks={ticks(1200)}", wait=18)
+    track("audio", "Audio", 2)
+    ask("stop", "Playing/Stop")
+    limit(60_000)
+    ask("transcode", f"Playing?playCommand=PlayNow&itemIds={film}&startPositionTicks={ticks(1200)}", wait=30)
+    track("transcode-audio", "Audio", 1, 20)
+    track("transcode-subtitles", "Subtitle", 4, 20)
+    if open_panel():
+        track("transcode-panel-audio", "Audio", 2, 20)
+    if open_panel():
+        track("transcode-panel-off", "Subtitle", -1, 20)
+    ask("transcode-seek", f"Playing/Seek?seekPositionTicks={ticks(3000)}", wait=20)
+    ask("transcode-stop", "Playing/Stop")
+    limit(0)
+
+
 def tv_words():
     tv("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     return tv("cat /sdcard/ui.xml")
 
 
 try:
-    main_walk()
+    tv_only() if os.environ.get("ONLY_TV") else main_walk()
 finally:
     keep()

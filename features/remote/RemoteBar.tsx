@@ -66,7 +66,9 @@ function Bar({ remote }: { remote: Remote }) {
         accessibilityLabel={[title, where].filter(Boolean).join(", ")}
         accessibilityHint={t("remote.open")}
       >
-        <RemotePoster item={item} height={MINI_PLAYER_ARTWORK_SIZE} />
+        <View style={styles.artwork}>
+          <RemotePoster item={item} height={MINI_PLAYER_ARTWORK_SIZE} />
+        </View>
         <View style={styles.text}>
           <TideText
             variant='cardTitle'
@@ -120,6 +122,8 @@ const styles = StyleSheet.create({
     gap: 11,
     paddingLeft: MINI_BAR_PADDING,
   },
+  // As wide as an album's cover: the words line up with the music bar's.
+  artwork: { width: MINI_PLAYER_ARTWORK_SIZE, alignItems: "center" },
   text: { flex: 1, minWidth: 0, gap: 1 },
   control: {
     width: 52,

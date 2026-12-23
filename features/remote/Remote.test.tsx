@@ -127,6 +127,12 @@ describe("the bar", () => {
 describe("the remote", () => {
   test("quick skips are one seek", async () => {
     await show(<RemoteSheet />);
+    expect(
+      screen.getByText("1:40", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("-15:00", { includeHiddenElements: true }),
+    ).toBeTruthy();
     await press("player.skip_forward");
     await press("player.skip_forward");
     await press("player.skip_back");
