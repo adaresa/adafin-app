@@ -890,6 +890,7 @@
     "not_started": "{{device}} didn't start playing"
   },
   "remote": {
+    "starting_on": "Starting on {{device}}",
     "volume": "Volume",
     "volume_down": "Volume down",
     "volume_up": "Volume up",

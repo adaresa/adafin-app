@@ -17,8 +17,13 @@ import {
   leftVideoAtom,
   leftVideoShownAtom,
   playDevicesAtom,
+  startingAtom,
 } from "./playDevices";
-import { sentToSessionAtom, sessionsLiveAtom } from "./remoteAtoms";
+import {
+  remoteSnapshotAtom,
+  sentToSessionAtom,
+  sessionsLiveAtom,
+} from "./remoteAtoms";
 
 jest.mock(
   "react-native-reanimated",
@@ -204,6 +209,17 @@ describe("a video just closed here", () => {
     );
     expect(store.get(sentToSessionAtom)).toBe("tv");
     expect(offer()).toBeNull();
+    // Its bar stays until the TV's own takes over.
+    expect(screen.getByText("remote.starting_on")).toBeTruthy();
+    expect(store.get(leftVideoShownAtom)).toBe(true);
+    await act(async () =>
+      store.set(remoteSnapshotAtom, {
+        session: { Id: "tv", NowPlayingItem: { Id: "film" } },
+        at: Date.now(),
+      }),
+    );
+    expect(screen.queryByText("remote.starting_on")).toBeNull();
+    expect(store.get(startingAtom)).toBeNull();
     // And so does what plays next.
     expect(store.get(chosenDeviceIdAtom)).toBe("shield");
   });
@@ -232,6 +248,7 @@ describe("a video just closed here", () => {
     store.set(sessionsLiveAtom, true);
     await wait(31_000);
     expect(offer()).toBeTruthy();
+    expect(screen.queryByText("remote.starting_on")).toBeNull();
     await act(async () => store.set(leftVideoAtom, null));
   });
 
