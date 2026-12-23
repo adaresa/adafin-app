@@ -1,5 +1,4 @@
-# Signs in through the app's own link: about a minute, against several for the form.
-# Walk the form itself with walks/sign-in-form.yaml.
+# Signs in through the app's own link: about a minute, against several for typing into the form.
 appId: com.kvaus.adafin
 ---
 - launchApp:
@@ -10,15 +9,33 @@ appId: com.kvaus.adafin
     visible:
       id: login-server-url
     timeout: 90000
-- runFlow: open-login-link.yaml
 # What stands between the login page and Home comes in any order, and some of it late. Home is
 # already there behind the welcome sheet, so seeing Home is not enough.
 - repeat:
-    times: 15
+    times: 8
     while:
       notVisible:
         id: intro-done
     commands:
+      # A link that comes while the app or the iPhone is still busy gets lost: it is sent again
+      # for as long as the login page stays.
+      - runFlow:
+          when:
+            visible:
+              id: login-server-url
+          commands:
+            - openLink: ${LOGIN}
+            - runFlow:
+                when:
+                  platform: iOS
+                  visible: "Open"
+                commands:
+                  - tapOn: "Open"
+            - extendedWaitUntil:
+                notVisible:
+                  id: login-server-url
+                timeout: 15000
+                optional: true
       - runFlow:
           when:
             visible: "Not Now|Not now"
