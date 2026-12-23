@@ -233,6 +233,38 @@ def area_home():
     snap("back-to-bar", 1)
 
 
+def area_place():
+    """Open a title from each row of Home and come back: is Home where it was, with the card in focus?"""
+    start()
+    for row in range(1, 7):
+        key("down", told=True)
+        key("right", "right", told=True)
+        snap(f"row-{row}-before", 1)
+        before = focus()
+        key("ok")
+        time.sleep(4)
+        key("back")
+        snap(f"row-{row}-first", 0.3)
+        time.sleep(2)
+        snap(f"row-{row}-after")
+        after = focus()
+        say(f"row {row}: {'SAME PLACE' if after == before else 'MOVED'}: {before} / {after}")
+    key("back", told=True)
+    snap("back-to-bar", 1)
+
+
+def area_seasons():
+    open_page(f"series/{show('Bonanza')}")
+    key("down", told=True)
+    for index in range(2):
+        key("right", told=True)
+        snap(f"passing-{index + 1}")
+        snap(f"season-{index + 1}", 2.5)
+    key("down", told=True)
+    snap("episode", 1)
+    key("up", told=True)
+
+
 def area_tabs():
     start()
     for name in ("search", "favorites", "libraries", "settings", "home"):
@@ -250,7 +282,11 @@ def area_library():
     key("ok", told=True)
     snap("grid", 5)
     say(focus())
-    key("down", told=True)
+    key("ok")
+    time.sleep(4)
+    key("back")
+    snap("grid-after-title", 2)
+    say(focus())
     key("down", "right", "right", told=True)
     snap("grid-along", 1)
     key("up", "up", "up", told=True)
@@ -402,23 +438,36 @@ def area_search():
     for _ in range(4):
         key("down", told=True)
     snap("results", 1)
-    key("up", "up", "up", "up", "up", told=True)
-    key("down", told=True)
-    if go("right", "Sort by|Best match", 5):
+    key("up", "up", "up", "up", told=True)
+    if go("right", "Sort by|Best match", 3):
         key("ok")
         snap("sort", 1.5)
         key("down", "ok", told=True)
         snap("sorted", 2)
         say(focus())
+        key("down", told=True)
+        snap("sorted-down", 1)
+    start()
+    tab("search")
+    key("down", "ok", told=True)
+    type_("severance")
+    key("enter")
+    snap("not-in-library", 7)
+    key("down", told=True)
+    snap("not-in-library-down", 1)
+    start()
+    tab("search")
+    key("down", "ok", told=True)
+    type_("qqzzxx")
+    key("enter")
+    snap("nothing", 7)
 
 
 def area_requests():
     start()
     tab("search")
-    key("down", "down", told=True)
-    go("right", "Discover", 3)
-    key("ok", told=True)
     snap("discover", 6)
+    key("down", told=True)
     for index in range(4):
         key("down", told=True)
         snap(f"discover-{index + 1}", 1.5)
@@ -438,15 +487,11 @@ def area_requests():
     snap("ask-closed", 1)
     start()
     tab("search")
-    key("down", "down", told=True)
-    go("right", "Discover", 3)
-    key("ok")
-    key("up", told=True)
-    key("ok")
+    key("down", "ok", told=True)
     type_("severance")
     key("enter")
     snap("found", 7)
-    key("down", "down", "down", told=True)
+    key("down", told=True)
     key("ok", told=True)
     snap("show", 6)
     key("down", told=True)

@@ -24,8 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: c
-            areas: signin menus
+          - part: d
+            areas: signin place seasons library tabs
+          - part: e
+            areas: signin search requests player
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86
