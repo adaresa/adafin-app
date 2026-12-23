@@ -1,2 +1,4 @@
 12:00:29 signin: before: nothing plays
 12:02:14 signin: after: nothing plays
+12:02:20 send: before: nothing plays
+12:04:41 send: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 556 s, paused False, audio None, subtitles -1, DirectStream
