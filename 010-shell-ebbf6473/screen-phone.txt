@@ -1,0 +1,65 @@
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_launch_animation_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar
+[47,0][1027,136] "" #com.android.systemui:id/status_bar_contents
+[47,1][459,136] "" #com.android.systemui:id/status_bar_start_side_container
+[47,1][230,136] "" #com.android.systemui:id/status_bar_start_side_content
+[47,1][230,136] "" #com.android.systemui:id/status_bar_start_side_except_heads_up
+[47,47][172,90] "10:09 | 10:09 PM" #com.android.systemui:id/clock
+[172,1][230,136] "" #com.android.systemui:id/notification_icon_area
+[172,1][230,136] "" #com.android.systemui:id/notificationIcons
+[172,1][230,136] "Android System notification:"
+[459,1][604,136] "" #com.android.systemui:id/cutout_space_view
+[604,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_container
+[876,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_content
+[876,39][1016,97] "" #com.android.systemui:id/system_icons
+[884,39][985,97] "" #com.android.systemui:id/statusIcons
+[884,39][930,97] "" #com.android.systemui:id/wifi_combo
+[891,39][930,97] "" #com.android.systemui:id/wifi_group
+[891,48][930,87] "" #com.android.systemui:id/wifi_combo
+[891,48][930,87] "Wifi signal full." #com.android.systemui:id/wifi_signal
+[930,39][969,97] "T-Mobile, signal full." #com.android.systemui:id/mobile_combo
+[930,39][969,97] "" #com.android.systemui:id/mobile_group
+[930,48][969,87] "" #com.android.systemui:id/mobile_signal
+[985,51][1005,85] "Battery charging, 100 percent." #com.android.systemui:id/battery
+[0,0][1080,2400] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1080,2400] "" #android:id/content
+[0,0][1080,1501] "Featured"
+[0,0][1080,1501] "2 new chapters, Office Moon, Chapters 17, 18"
+[53,964][1028,999] "2 NEW CHAPTERS"
+[53,1025][1028,1136] "Office Moon"
+[53,1164][85,1195] ""
+[97,1157][341,1202] "Chapters 17, 18"
+[53,1250][871,1381] "Read · Chapter 17"
+[249,1292][297,1339] ""
+[315,1287][675,1345] "Read · Chapter 17"
+[897,1250][1028,1381] "Download the new chapters"
+[932,1285][992,1346] ""
+[0,0][1080,267] "" #fading-header
+[53,154][131,233] "Adafin"
+[912,136][1028,252] "Account" #account-button
+[938,162][1001,225] ""
+[0,1428][1080,1443] "Featured page, 4 / 4"
+[53,1569][276,1638] "Continue"
+[53,1569][276,1638] "Continue"
+[53,1670][767,2224] "Night of the Living Dead, Movie, 48 min left"
+[53,2095][482,2145] "Night of the Living Dead"
+[53,2157][84,2189] ""
+[97,2150][192,2195] "Movie"
+[610,2095][767,2196] "48 min left"
+[803,1670][1080,2224] "The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left"
+[803,2095][1080,2145] "The Beverly Hillbillies"
+[803,2157][835,2189] ""
+[847,2150][1080,2195] "S2 · E8 · The Clampetts Are Overdrawn"
+[53,2292][344,2361] "New for you"
+[53,2292][344,2361] "New for you"
+[53,2393][362,2400] "Bonanza, Show, Season 3, episode 33, The Mountain Girl, 2 new"
+[64,2174][261,2321] "Home" (selected)
+[125,2265][199,2300] "Home"
+[260,2174][456,2321] "Watch"
+[319,2265][397,2300] "Watch"
+[457,2174][654,2321] "Read"
+[523,2265][586,2300] "Read"
+[653,2174][849,2321] "Downloads"
+[683,2265][819,2300] "Downloads"
+[881,2174][1028,2321] "Search"

@@ -1,0 +1,40 @@
+worked, 0 s at 22:09:02 UTC
+3.5G	media/movies
+146M	media/music
+218M	media/shows
+170M	clips
+4.0K	tones
+181M	pages
+226M	manhwa
+87M	/home/runner/walk/android.apk
+85M	/home/runner/walk/android.apk.built
+712K	/home/runner/walk/android.apk.idsig
+87M	/home/runner/walk/android.apk.new
+85M	/home/runner/walk/built
+3.0M	/home/runner/walk/cache
+16M	/home/runner/walk/code
+16M	/home/runner/walk/code-51448202644
+243M	/home/runner/walk/data
+205M	/home/runner/walk/ffmpeg
+12K	/home/runner/walk/jellyfin.log
+4.0K	/home/runner/walk/jellyfin.pid
+379M	/home/runner/walk/maestro
+4.0K	/home/runner/walk/maestro.log
+4.5M	/home/runner/walk/said
+235M	/home/runner/walk/server
+4.0K	/home/runner/walk/shots
+4.0K	/home/runner/walk/walk.jks
+total 4000296
+drwxr-xr-x  2 runner runner      4096 Dec 23 21:42 .
+drwxr-xr-x  7 runner runner      4096 Dec 23 21:47 ..
+-rw-r--r-- 13 runner runner  32598113 Dec 22 21:42 episode-1.mkv
+-rw-r--r-- 71 runner runner  32598113 Oct 24 21:42 episode-60.mkv
+-rw-r--r-- 99 runner runner  32598113 Oct 23 21:42 episode-61.mkv
+-rw-r--r-- 60 runner runner  32598113 Oct 22 21:42 episode-62.mkv
+-rw-r--r-- 29 runner runner  32598113 Oct 21 21:42 episode-63.mkv
+/dev/root       145G   72G   73G  50% /
+dejavu
+lato
+liberation
+noto
+
