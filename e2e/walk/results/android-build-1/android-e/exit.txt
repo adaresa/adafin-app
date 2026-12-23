@@ -1,0 +1,32 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-23 04:33:20.092
+  package: com.kvaus.adafin
+    Historical Process Exit for uid=10216
+        ApplicationExitInfo #0:
+          timestamp=2026-12-23 04:36:34.782 pid=7186 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 7358 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-23 04:36:06.233 pid=6964 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=125 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 7171 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-23 04:35:13.653 pid=6805 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6949 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-23 04:34:43.201 pid=6623 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6784 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-23 04:34:22.361 pid=6434 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6595 state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-23 04:33:50.311 pid=6294 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6417 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-23 04:33:28.376 pid=5475 realUid=10216 packageUid=10216 definingUid=10216 user=0
+          process=com.kvaus.adafin reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.kvaus.adafin due to from pid 6278 state=empty trace=null
