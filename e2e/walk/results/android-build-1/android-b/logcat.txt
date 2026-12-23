@@ -1,0 +1,168 @@
+--------- beginning of system
+12-23 03:47:51.386   665  2004 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: clear data
+12-23 03:47:51.387   665  2004 I ActivityManager: Killing 9661:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to clear data
+12-23 03:47:51.403   665   740 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=-1: clearApplicationUserData
+12-23 03:47:51.447   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 9661
+12-23 03:47:52.180   665  1659 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:47:54.979   665  1659 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10153
+12-23 03:47:55.044   665   715 I ActivityManager: Start proc 10161:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:47:55.044   665   715 I ActivityManager: ProcessObserver broadcast disabled
+--------- beginning of main
+12-23 03:47:55.968  1322  1322 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:56.684 10161 10204 I ReactNativeJS: Running "main"
+12-23 03:47:57.080 10161 10204 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:47:57.767 10161 10161 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:58.957 10161 10204 I ReactNativeJS: Notification permissions granted.
+12-23 03:49:28.210  1592  1592 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:49:49.912  1592  1592 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:34.623 10161 10204 I ReactNativeJS: Successfully registered background fetch sessions task
+12-23 03:50:36.148 10161 10161 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:36.486 10161 10204 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:50:36.485Z","preMs":1656,"totalMs":161459,"networkMs":2962,"appMs":158497,"steps":{},"requestCount":33,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":159020,"ms":784},{"kind":"jellyfin","path":"/Items","startMs":157090,"ms":713,"status":200},{"kind":"jellyfin","path":"/Items","startMs":157090,"ms":711,"status":200},{"kind":"jellyfin","path":"/UserViews","startMs":157090,"ms":711,"status":200},{"kind":"jellyfin","path":"/Items","startMs":157090,"ms":710,"status":200},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":157090,"ms":709,"status":200},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":157090,"ms":708,"status":200},{"kind":"jellyfin","path":"/QuickConnect/Enabled","startMs":47694,"ms":558,"status":200},{"kind":"jellyfin","path":"/System/Info/Public","startMs":47694,"ms":556,"status":200},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":159414,"ms":389},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":159445,"ms":358},{"kind":"jellyfin","path":"/Items","startMs":159491,"ms":312}],"meta":{"nativeKnown":true}}
+12-23 03:50:36.515 10161 10204 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:50:36.515Z","uptimeS":160,"mb":195.3}
+12-23 03:50:37.900 10161 10161 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:38.556 10161 10161 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:40.201 10161 10161 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:41.588 10161 10161 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:43.584 10161 10161 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:46.038 10161 10161 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:50.118 10161 10204 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5729, prevDt: 7407, contentLength: 2468.571533203125 }
+12-23 03:50:51.015 10161 10161 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:51.648 10161 10161 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:52.216 10161 10161 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:57.903 10161 10161 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:58.633 10161 10161 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-23 03:50:59.344 10161 10161 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:03.946  1592  1592 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:04.829 10161 10161 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:06.188 10161 10161 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:07.658 10161 10161 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:12.685 10161 10161 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:13.352 10161 10161 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:14.540 10161 10161 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:20.838 10161 10161 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:21.598 10161 10161 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:27.274 10161 10161 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:31.449  1592  1592 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:32.494 10161 10161 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:35.718 10161 10161 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:36.252 10161 10161 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:42.193 10161 10161 I Choreographer: Skipped 53 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:43.110 10161 10161 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:48.698 10161 10161 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:49.254 10161 10161 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:49.842 10161 10161 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:55.684 10161 10161 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:56.715 10161 10161 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:51:57.629 10161 10161 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:03.263 10161 10161 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:10.915 10161 10161 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:17.487 10161 10161 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:21.358   665  1150 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10577
+12-23 03:52:21.359   665  1150 I ActivityManager: Killing 10161:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10577
+12-23 03:52:21.516   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 10161
+12-23 03:52:21.585   665   715 I ActivityManager: Start proc 10586:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:52:21.679   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:52:21.679   665   715 W ActivityManager: Slow operation: 123ms so far, now at startProcess: done updating pids map
+12-23 03:52:22.575 10586 10619 I ReactNativeJS: Running "main"
+12-23 03:52:22.652   665  1451 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:52:24.150 10586 10619 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:52:24.150Z","preMs":1016,"totalMs":2593,"networkMs":761,"appMs":1832,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":816,"ms":761},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":1026,"ms":551},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":1034,"ms":543},{"kind":"jellyfin","path":"/Users/Me","startMs":1035,"ms":542},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":1564,"ms":13},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":1564,"ms":13},{"kind":"jellyfin","path":"/Items","startMs":1571,"ms":7},{"kind":"jellyfin","path":"/UserViews","startMs":1571,"ms":6},{"kind":"jellyfin","path":"/Items","startMs":1571,"ms":6},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":1571,"ms":6},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":1571,"ms":6},{"kind":"jellyfin","path":"/Items","startMs":1571,"ms":6}],"meta":{"nativeKnown":true}}
+12-23 03:52:24.179 10586 10619 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:52:24.179Z","uptimeS":2,"mb":192.2}
+12-23 03:52:25.122 10586 10619 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:52:25.831 10586 10586 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:27.337 10586 10586 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:29.520 10586 10586 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:30.352 10586 10586 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:33.215 10586 10586 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-23 03:52:34.020 10586 10586 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:53:05.588 10586 10619 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:54:20.795  1592  1592 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:54:54.472  1592  1592 I Choreographer: Skipped 71 frames!  The application may be doing too much work on its main thread.
+12-23 03:54:55.714 10586 10586 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:54:56.483 10586 10586 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-23 03:54:57.512 10586 10619 I ReactNativeJS: Successfully registered background fetch sessions task
+12-23 03:54:57.669 10586 10586 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 03:54:59.486 10586 10586 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:00.729 10586 10586 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:02.261 10586 10586 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:04.502 10586 10586 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:05.093 10586 10586 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:05.836 10586 10586 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:09.885 10586 10619 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5996, prevDt: 7372, contentLength: 2468.571533203125 }
+12-23 03:55:10.615 10586 10586 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:11.416 10586 10586 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:18.241 10586 10586 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:18.762 10586 10586 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:55:45.499 10586 10619 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:56:55.145   665   714 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=-1: deletePackageX
+12-23 03:56:55.146   665   714 I ActivityManager: Killing 9914:dev.mobile.maestro/u0a225 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-23 03:56:55.150   665   714 W ActivityManager: Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-23 03:56:55.150   665   714 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=0: finished inst
+12-23 03:56:55.261   665  2008 W ActivityManager: pid 665 system sent binder code 1 with flags 1 to frozen apps and got error -32
+12-23 03:56:55.404   665   740 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=0: pkg removed
+12-23 03:56:55.691   665   714 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10226 user=-1: deletePackageX
+12-23 03:56:55.752   665   740 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10226 user=0: pkg removed
+12-23 03:57:09.605   665  1042 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 10965
+12-23 03:57:09.611   665  1042 I ActivityManager: Killing 10586:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 10965
+12-23 03:57:09.776   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 10586
+12-23 03:57:10.288   665  1995 W ActivityManager: registerReceiverWithFeature: no app for null
+12-23 03:57:10.404   665  1052 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:57:10.489   665   715 W ActivityManager: Slow operation: 51ms so far, now at startProcess: asking zygote to start proc
+12-23 03:57:10.499   665   715 W ActivityManager: Slow operation: 61ms so far, now at startProcess: returned from zygote!
+12-23 03:57:10.500   665   715 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done updating battery stats
+12-23 03:57:10.500   665   715 W ActivityManager: Slow operation: 62ms so far, now at startProcess: building log message
+12-23 03:57:10.500   665   715 I ActivityManager: Start proc 10980:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:57:10.500   665   715 W ActivityManager: Slow operation: 62ms so far, now at startProcess: starting to update pids map
+12-23 03:57:10.500   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:57:10.500   665   715 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done updating pids map
+12-23 03:57:11.875  1322  1322 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-23 03:57:12.056 10980 10980 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-23 03:57:12.350 10980 11017 I ReactNativeJS: Running "main"
+12-23 03:57:12.755 10980 11017 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:57:13.668 10980 10980 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:57:33.329   665  1276 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11078
+12-23 03:57:33.332   665  1276 I ActivityManager: Killing 10980:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11078
+12-23 03:57:33.477   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 10980
+12-23 03:57:33.903   665  1995 W ActivityManager: registerReceiverWithFeature: no app for null
+12-23 03:57:33.965   665   715 I ActivityManager: Start proc 11094:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:57:33.966   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:57:34.055   665  1664 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:57:34.652 11094 11094 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-23 03:57:35.678  1322  1322 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-23 03:57:36.271 11094 11127 I ReactNativeJS: Running "main"
+12-23 03:57:36.659 11094 11127 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:58:57.152   665  1626 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11271
+12-23 03:58:57.158   665  1626 I ActivityManager: Killing 11094:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11271
+12-23 03:58:57.230   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 11094
+12-23 03:58:58.016  1322  1322 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:01.346   665  1655 W ActivityManager: registerReceiverWithFeature: no app for null
+12-23 03:59:01.378   665   715 I ActivityManager: Start proc 11293:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:59:01.386   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:59:02.507  1322  1322 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:03.238 11293 11333 I ReactNativeJS: Running "main"
+12-23 03:59:03.666 11293 11333 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:59:16.811   665  1655 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11396
+12-23 03:59:16.816   665  1655 I ActivityManager: Killing 11293:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11396
+12-23 03:59:16.984   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 11293
+12-23 03:59:17.135  1322  1322 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:17.671  1322  1322 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:21.034   665  1451 W ActivityManager: registerReceiverWithFeature: no app for null
+12-23 03:59:21.069   665   715 I ActivityManager: Start proc 11418:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:59:21.069   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:59:21.995  1322  1322 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:23.139 11418 11455 I ReactNativeJS: Running "main"
+12-23 03:59:23.591 11418 11455 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 03:59:24.475 11418 11418 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:45.518   665  1150 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11543
+12-23 03:59:45.519   665  1150 I ActivityManager: Killing 11418:com.kvaus.adafin/u0a216 (adj 700): stop com.kvaus.adafin due to from pid 11543
+12-23 03:59:45.549   665   707 W ActivityManager: setHasOverlayUi called on unknown pid: 11418
+12-23 03:59:45.990   665  1660 W ActivityManager: registerReceiverWithFeature: no app for null
+12-23 03:59:46.099   665   715 I ActivityManager: Start proc 11558:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:59:46.099   665   715 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:59:46.963 11558 11558 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:59:47.540 11558 11592 I ReactNativeJS: Running "main"
+12-23 03:59:47.918 11558 11592 I ReactNativeJS: Successfully unregistered background fetch sessions task
+12-23 04:01:54.208  1064  1064 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-23 04:01:54.771  1064  1064 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 04:01:54.938  1322  1322 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 04:01:55.709  1064  1064 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-23 04:01:59.513  1064  1064 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
