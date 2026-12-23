@@ -1,0 +1,7 @@
+{
+  "name": "steps-f59d44c8",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- launchApp\n- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 30000\n- openLink: adafin://items/page?id=${NIGHT}\n- extendedWaitUntil:\n    visible: \"(?s)(Resume|Play).*\"\n    timeout: 30000\n- tapOn: \"More options\"\n- takeScreenshot: film-more-on\n- launchApp\n- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 30000\n- runFlow:\n    file: steps/play-film.yaml\n    env:\n      FILM: ${NIGHT}\n- retry:\n    maxRetries: 3\n    commands:\n      # The iPhone in one step: the first press brings the controls, the second lands on the pause\n      # button in the middle.\n      - runFlow:\n          when:\n            platform: iOS\n            notVisible: \"Play\"\n          commands:\n            - tapOn:\n                point: 50%,50%\n                repeat: 2\n                delay: 900\n                waitToSettleTimeoutMs: 100\n      # An emulator that draws video is too slow for that, and has a key for it.\n      - runFlow:\n          when:\n            platform: Android\n            notVisible: \"Play\"\n          commands:\n            - pressKey: Remote Media Play Pause\n            - tapOn:\n                point: 50%,25%\n                waitToSettleTimeoutMs: 100\n      - extendedWaitUntil:\n          visible: \"Play\"\n          timeout: 4000\n- tapOn: \"More\"\n- takeScreenshot: on-more\n- tapOn: \"Technical info\"\n- takeScreenshot: on-info\n",
+  "device": "",
+  "run": "51454279425"
+}
