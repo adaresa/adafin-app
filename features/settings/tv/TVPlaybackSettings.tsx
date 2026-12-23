@@ -1,11 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { bitrateOptions } from "@/components/BitrateSelector";
-import {
-  TVSectionHeader,
-  TVSettingsOptionButton,
-  TVSettingsToggle,
-} from "@/components/tv";
+import { TVSettingsOptionButton, TVSettingsToggle } from "@/components/tv";
 import {
   STILL_WATCHING_PRESET_ORDER,
   type StillWatchingPreset,
@@ -35,7 +31,6 @@ export function TVPlaybackSettings() {
 
   return (
     <>
-      <TVSectionHeader title={t("home.settings.playback_controls.watching")} />
       <TVSettingsOptionButton
         disabledByAdmin={pluginSettings?.defaultBitrate?.locked}
         label={t("home.settings.other.default_quality")}
@@ -54,12 +49,10 @@ export function TVPlaybackSettings() {
       />
 
       <TVSettingsToggle
-        disabledByAdmin={pluginSettings?.confirmBeforeStoppingPlayback?.locked}
-        label={t("home.settings.other.confirm_before_stopping_playback")}
-        value={settings.confirmBeforeStoppingPlayback}
-        onToggle={(value) =>
-          updateSettings({ confirmBeforeStoppingPlayback: value })
-        }
+        disabledByAdmin={pluginSettings?.autoPlayNextEpisode?.locked}
+        label={t("home.settings.other.auto_play_next_episode")}
+        value={settings.autoPlayNextEpisode}
+        onToggle={(value) => updateSettings({ autoPlayNextEpisode: value })}
       />
 
       {/* Only the native TV players ask "Still watching?" */}

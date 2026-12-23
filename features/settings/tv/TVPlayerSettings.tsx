@@ -71,8 +71,6 @@ export function TVPlayerSettings({
 
   return (
     <>
-      <TVSectionHeader title={t("home.settings.video_player.title")} />
-
       {isAndroidTv && (
         <>
           <TVSettingsSelect
@@ -149,6 +147,16 @@ export function TVPlayerSettings({
         onSelect={(value) => updateSettings({ audioTranscodeMode: value })}
       />
 
+      <TVSettingsToggle
+        disabledByAdmin={pluginSettings?.confirmBeforeStoppingPlayback?.locked}
+        label={t("home.settings.other.confirm_before_stopping_playback")}
+        value={settings.confirmBeforeStoppingPlayback}
+        onToggle={(value) =>
+          updateSettings({ confirmBeforeStoppingPlayback: value })
+        }
+      />
+
+      <TVSectionHeader title={t("home.settings.quality.auto_title")} />
       <TVAutoQualitySettings />
     </>
   );

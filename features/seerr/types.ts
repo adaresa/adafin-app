@@ -225,12 +225,6 @@ export type RequestResultsResponse = Always<
   },
   SentKeys<"RequestResultsResponse">
 >;
-export type MediaResultsResponse = Omit<
-  Body<paths["/media"]["get"]>,
-  "results"
-> & {
-  results?: MediaInfo[];
-};
 export type UserResultsResponse = Omit<
   Body<paths["/user"]["get"]>,
   "results"

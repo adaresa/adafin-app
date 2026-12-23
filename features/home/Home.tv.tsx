@@ -47,6 +47,8 @@ import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 
 const TOP_PADDING = scaleSize(100);
 const SECTION_GAP = scaleSize(36);
+/** Under the last row: at the end, the last two rows of posters fill the screen, both whole. */
+const LAST_ROW_SPACE = scaleSize(72);
 /** Some of them turn out to be the same show. */
 const RECENTLY_ADDED_LIMIT = 20;
 
@@ -481,7 +483,7 @@ export const Home = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: heroPlace ? 0 : insets.top + TOP_PADDING,
-          paddingBottom: insets.bottom + 84,
+          paddingBottom: insets.bottom + LAST_ROW_SPACE,
         }}
       >
         {showHero ? (
