@@ -1,0 +1,30 @@
+[0,0][1920,1080] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1920,1080] "" #android:id/content
+[160,390][1140,423] "Continue watching"
+[160,435][1140,516] "The Beverly Hillbillies"
+[160,528][1140,566] "S2 · E8 · The Clampetts Are Overdrawn · 10 min left"
+[160,578][1140,658] "An unemployed actor named J.D. Clampett and his wife benefit from a paperwork mixup at the bank, becoming $36 million richer. The Clampetts believe that Mr. Drysdale has forsaken them and taken the money. When Miss Jane figures out what has happened, Jake Clampett is arrested. Jed wants Jake freed as he might be kinfolk. Jake tries to pass himself off as a long lost cousin. Gil Perkins appears as the pool man."
+[160,694][476,872] "The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 10 min left" (focused)
+[297,762][339,804] ""
+[494,694][810,872] "Night of the Living Dead, Movie, 56 min left"
+[828,694][1144,872] "One Step Beyond, Show, Season 1, episode 3, Emergency Only, 8 min left"
+[1162,694][1478,872] "The Lucy Show, Show, Season 1, episode 29, Lucy and the Runaway Butterfly, Next up"
+[1496,694][1812,872] "Bonanza, Show, Season 1, episode 5, Enter Mark Twain, Next up"
+[1830,694][1920,872] "Metropolis, Movie, 1 h 26 min left"
+[160,916][1760,961] "New for you"
+[160,977][376,1080] "One Step Beyond, Show, Season 2, episode 38, Goodbye Grandpa, 2 new"
+[286,992][350,1025] "2 new"
+[394,977][610,1080] "The Lucy Show, Show, Season 1, episode 29, Lucy and the Runaway Butterfly, 2 new"
+[520,992][584,1025] "2 new"
+[628,977][844,1080] "Bonanza, Show, Season 3, episode 33, The Mountain Girl, 2 new"
+[754,992][818,1025] "2 new"
+[555,32][691,94] "Home" #tv-nav-home
+[585,44][661,82] "Home"
+[703,32][849,94] "Search" #tv-nav-search
+[733,44][819,82] "Search"
+[861,32][1035,94] "Favorites" #tv-nav-tv-favorites
+[891,44][1005,82] "Favorites"
+[1047,32][1191,94] "Library" #tv-nav-libraries
+[1077,44][1161,82] "Library"
+[1203,32][1365,94] "Settings" #tv-nav-tv-settings
+[1233,44][1335,82] "Settings"
