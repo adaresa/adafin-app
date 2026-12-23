@@ -1,0 +1,60 @@
+worked, 1 s at 22:55:05 UTC
+22:55  up 18 mins, 1 user, load averages: 152.26 172.65 152.76
+System-wide memory free percentage: 31%
+vm.swapusage: total = 1024.00M  used = 504.31M  free = 519.69M  (encrypted)
+CPU
+270.34 11MB   4:30.34  11728 SIM/usr/libexec/diagnosticd
+149.12 3MB   2:29.12   3600 /usr/libexec/diagnosticd
+132.79 30MB   2:12.79  31568 SIM/System/Library/PrivateFrameworks/ApplePushService.framework/apsd
+117.86 27MB   1:57.86  28064 /usr/libexec/diskimagesiod
+86.08 167MB   1:26.08 171424 SIM/System/Library/CoreServices/SpringBoard.app/SpringBoard
+47.97 149MB   0:47.97 153040 /Users/runner/walk/server/jellyfin/jellyfin
+44.13 23MB   0:44.13  24224 /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/provjobd1956960832
+37.75 39MB   0:37.75  40416 SIM/usr/libexec/backboardd
+32.65 37MB   0:32.65  38576 SIM/usr/libexec/testmanagerd
+31 93MB   0:31.00  96080 /Users/runner/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-100000002/aarch64/Contents/Home/bin/java
+29.72 2MB   0:29.72   3056 SIM/System/Library/PrivateFrameworks/StreamingExtractor.framework/XPCServices/STExtractionService.xpc/STExtractionService
+29.45 10MB   0:29.45  11200 /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/SimRenderingServices.simdeviceio/Content
+27.56 17MB   0:27.56  17536 SIM/usr/libexec/lsd
+25.47 66MB   0:25.47  67824 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Applicat
+22.2 11MB   0:22.20  11440 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds
+21.17 270MB   0:21.17 276704 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Applica
+20.63 6MB   0:20.63   6944 /usr/libexec/storagekitd
+20.32 13MB   0:20.32  13328 /sbin/launchd
+17.63 19MB   0:17.63  20320 /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild
+16.67 11MB   0:16.67  11440 launchd_sim
+16.04 22MB   0:16.04  22992 SIM/usr/libexec/trustd
+15.99 29MB   0:15.99  30000 /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/SimRenderingServices.simdeviceio/Content
+14.49 10MB   0:14.49  10944 /usr/libexec/trustd
+13.86 16MB   0:13.86  16688 /usr/libexec/dasd
+13.45 8MB   0:13.45   9136 SIM/System/Library/PrivateFrameworks/IntelligencePlatformCore.framework/intelligenceplatformd
+13.41 34MB   0:13.41  35296 SIM/Applications/PosterBoard.app/PosterBoard
+13.3 5MB   0:13.30   5472 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+13.13 27MB   0:13.13  28336 SIM/usr/libexec/mobileassetd
+12.7 55MB   0:12.70  57216 SIM/System/Library/PrivateFrameworks/ChronoCore.framework/Support/chronod
+12.62 14MB   0:12.62  15248 /System/Library/PrivateFrameworks/VoiceShortcuts.framework/Versions/A/Support/siriactionsd
+12.17 28MB   0:12.17  29664 SIM/System/Library/Frameworks/HealthKit.framework/healthd
+11.67 9MB   0:11.67   9296 SIM/usr/sbin/cfprefsd
+11.17 6MB   0:11.17   6544 SIM/usr/sbin/notifyd
+10.64 17MB   0:10.64  17936 SIM/usr/libexec/securityd
+10.45 25MB   0:10.45  26064 /Users/runner/actions-runner/cached/bin/Runner.Worker
+10.44 24MB   0:10.44  24576 SIM/usr/libexec/runningboardd
+10.18 11MB   0:10.18  11952 /System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated
+9.78 5MB   0:09.78   5840 SIM/System/Library/PrivateFrameworks/FitnessIntelligenceDaemonCore.framework/XPCServices/FitnessIntelligenceSnapshotService.
+9.73 24MB   0:09.73  24656 SIM/usr/libexec/logd
+9.46 6MB   0:09.46   6576 /usr/libexec/diskarbitrationd
+9.16 8MB   0:09.16   8208 /usr/libexec/opendirectoryd
+9.16 11MB   0:09.16  11632 SIM/System/Library/CoreServices/iconservicesagent
+9.15 40MB   0:09.15  41056 assetsd
+8.39 12MB   0:08.39  12608 /usr/libexec/duetexpertd
+8.37 32MB   0:08.37  32848 /usr/sbin/spindump
+
+/dev/disk2s1s1   320Gi    12Gi    91Gi    12%    459k  950M    0%   /
+Apple M1 (Virtual)
+Pages stored in compressor:                   562812.
+Pages occupied by compressor:                 191101.
+Decompressions:                              1952169.
+Pageouts:                                      26861.
+Swapins:                                        9901.
+Swapouts:                                      44504.
+
