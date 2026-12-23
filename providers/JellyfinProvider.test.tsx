@@ -6,7 +6,10 @@ import MockAdapter from "axios-mock-adapter";
 import { Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { SIGN_OUT_SESSION_END_TIMEOUT_MS } from "@/constants/Jellyfin";
-import { STREAMYFIN_PUSH_DEVICE_PATH } from "@/constants/Notifications";
+import {
+  ADAFIN_PUSH_DEVICE_PATH,
+  STREAMYFIN_PUSH_DEVICE_PATH,
+} from "@/constants/Notifications";
 import * as shownBadges from "@/design/shownBadges";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { clearSecureStore } from "@/test-utils/secureStore";
@@ -251,7 +254,7 @@ describe("JellyfinProvider sign-out", () => {
 
     await signOut(logout);
 
-    await waitFor(() => expect(server.history.delete).toHaveLength(1));
+    await waitFor(() => expect(server.history.delete).toHaveLength(2));
     expect(sessionEnds()).toHaveLength(0);
     pushDelete.answer();
     await waitFor(() => expect(sessionEnds()).toHaveLength(1));
@@ -324,6 +327,20 @@ describe("JellyfinProvider sign-out", () => {
     );
   });
 
+  it("deletes the push row from Adafin's plugin, also while it offers no notifications", async () => {
+    signedInAtLaunch();
+    const { logout } = await renderProvider();
+
+    await signOut(logout);
+
+    await waitFor(() => expect(sessionEnds()).toHaveLength(1));
+    const deleted = server.history.delete.map((request) => request.url);
+    expect(deleted).toEqual([
+      expect.stringContaining(`${STREAMYFIN_PUSH_DEVICE_PATH}/`),
+      expect.stringContaining(`${ADAFIN_PUSH_DEVICE_PATH}/`),
+    ]);
+  });
+
   it("names the status when the push row's delete fails", async () => {
     signedInAtLaunch();
     server.onDelete(new RegExp(`${STREAMYFIN_PUSH_DEVICE_PATH}/`)).reply(500);
@@ -374,7 +391,7 @@ describe("JellyfinProvider sign-out", () => {
       await signOut(logout);
 
       // The push registration goes either way; the token stays with the account.
-      await waitFor(() => expect(server.history.delete).toHaveLength(1));
+      await waitFor(() => expect(server.history.delete).toHaveLength(2));
       expect(server.history.delete[0].url).toMatch(
         new RegExp(`^${address}${STREAMYFIN_PUSH_DEVICE_PATH}/`),
       );

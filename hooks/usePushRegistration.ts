@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import {
   NOTIFICATION_CAPABILITIES,
   PUSH_REGISTRATION_TIMEOUT_MS,
+  STREAMYFIN_PUSH_DEVICE_PATH,
 } from "@/constants/Notifications";
 import {
   apiAtom,
@@ -98,10 +99,12 @@ export const usePushRegistration = (
         const status = statusOf(error);
         if (status === 404) {
           // No plugin on this server takes push devices: not an error.
-          markNoPushRoute(serverUrl, devicePath);
-          writeInfoLog(
-            "This server takes no push devices; asking again tomorrow",
-          );
+          // Adafin's own route is only used while it is offered, so a 404 there
+          // is news that has not arrived yet, not a server to leave for a day.
+          if (devicePath === STREAMYFIN_PUSH_DEVICE_PATH) {
+            markNoPushRoute(serverUrl, devicePath);
+          }
+          writeInfoLog("This server takes no push devices; asking again later");
           return;
         }
         // Forgotten, so the next run posts again.

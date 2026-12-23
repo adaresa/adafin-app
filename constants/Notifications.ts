@@ -1,6 +1,9 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
+/** Where Adafin's plugin forgets a phone, also while it offers no notifications. */
+export const ADAFIN_PUSH_DEVICE_PATH = "/adafin/v1/notifications/device";
+
 /** Streamyfin's plugin, for a server without Adafin's: see `utils/notificationPaths.ts`. */
 export const STREAMYFIN_PUSH_DEVICE_PATH = "/Streamyfin/device";
 export const STREAMYFIN_NOTIFICATIONS_PATH =
