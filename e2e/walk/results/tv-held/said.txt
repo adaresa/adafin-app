@@ -15,3 +15,7 @@
 [signin] ok -> 1  [1384, 287, 1488, 391]
 [signin] ok ok ok ok -> Save  [1498, 811, 1623, 883]
 [signin] The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [160, 694, 476, 872]
+[held] Show controls
+[held] Show controls / 1968 / Night of the Living Dead / Ends at 08:16 /  / Position / -50:30 / Audio & subtitles /  / More / 
+[held] Show controls / 1968 / Night of the Living Dead / Ends at 08:19 /  / Position / -53:42 / Audio & subtitles /  / More / 
+[held] down -> Audio & subtitles  [696, 960, 1022, 1032]
