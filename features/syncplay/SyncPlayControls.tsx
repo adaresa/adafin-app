@@ -17,6 +17,7 @@ import {
   syncPlayQueueSubtitle,
   syncPlayQueueTitle,
 } from "@/features/syncplay/queueDisplay";
+import { useSeenOn } from "@/features/syncplay/useSeenOn";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
@@ -156,8 +157,13 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
 export function SyncPlayOptions() {
   const { t } = useTranslation();
   const sync = useSyncPlay();
-  const { group, connected, busy, ignoreWait } = sync;
+  const { group, connected, busy, repeatMode, shuffleMode, ignoreWait } = sync;
   const disabled = !group || !connected || busy;
+  const repeats = repeatMode !== "RepeatNone";
+  const shuffled = shuffleMode === "Shuffle";
+  // Another app may turn these on: here they can only be undone.
+  const showRepeat = useSeenOn(repeats);
+  const showShuffle = useSeenOn(shuffled);
 
   if (!group) return null;
 
@@ -180,6 +186,14 @@ export function SyncPlayOptions() {
 
   return (
     <ListGroup>
+      {showRepeat &&
+        toggle("syncplay-repeat", t("syncplay.repeat"), repeats, (on) =>
+          sync.setRepeatMode(on ? "RepeatAll" : "RepeatNone"),
+        )}
+      {showShuffle &&
+        toggle("syncplay-shuffle", t("syncplay.shuffle"), shuffled, (on) =>
+          sync.setShuffleMode(on ? "Shuffle" : "Sorted"),
+        )}
       {toggle(
         "syncplay-ignore-wait",
         t("syncplay.ignore_wait"),

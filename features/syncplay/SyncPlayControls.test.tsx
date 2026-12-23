@@ -31,6 +31,10 @@ const state = () => ({
   watching: true,
   playlist: [{ ItemId: "movie-a", PlaylistItemId: "first-a" }],
   currentPlaylistItemId: "first-a" as string | null,
+  repeatMode: "RepeatNone",
+  shuffleMode: "Sorted",
+  setRepeatMode: jest.fn().mockResolvedValue(undefined),
+  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   ignoreWait: false,
   hasPrevious: false,
   hasNext: true,
@@ -121,6 +125,20 @@ describe("how the group plays", () => {
     expect(screen.getByTestId("syncplay-ignore-wait").props.value).toBe(false);
     expect(screen.queryByText("syncplay.repeat")).toBeNull();
     expect(screen.queryByText("syncplay.shuffle")).toBeNull();
+  });
+
+  test("repeat and shuffle from another app can be turned off, and the rows stay", async () => {
+    mockState.repeatMode = "RepeatOne";
+    mockState.shuffleMode = "Shuffle";
+    const { rerender } = await render(<SyncPlayOptions />);
+    for (const id of ["syncplay-repeat", "syncplay-shuffle"])
+      await fireEvent(screen.getByTestId(id), "valueChange", false);
+    expect(mockState.setRepeatMode).toHaveBeenCalledWith("RepeatNone");
+    expect(mockState.setShuffleMode).toHaveBeenCalledWith("Sorted");
+
+    mockState = { ...mockState, repeatMode: "RepeatNone" };
+    await rerender(<SyncPlayOptions />);
+    expect(screen.getByTestId("syncplay-repeat").props.value).toBe(false);
   });
 
   test.each(["busy", "connected"] as const)(

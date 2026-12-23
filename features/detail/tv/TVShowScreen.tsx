@@ -176,11 +176,13 @@ function TVShow({
           {!offline ? (
             <TVFavoritePill item={item} hasTVPreferredFocus={!hasPlay} />
           ) : null}
-          <TVPill
-            icon='more'
-            label={t("adafin.detail.more_action")}
-            onPress={openMore}
-          />
+          {openMore ? (
+            <TVPill
+              icon='more'
+              label={t("adafin.detail.more_action")}
+              onPress={openMore}
+            />
+          ) : null}
         </>
       }
     >

@@ -253,19 +253,25 @@ export const subtitleLanguagePreferenceAtom =
     mmkvStorage<MultiFilterPreference>(),
   );
 
+/** A sort as saved, perhaps before the list got shorter: null when it is gone. */
+export const savedSort = (saved: unknown): SortByOption | null => {
+  if (saved === "ProductionYear") return SortByOption.PremiereDate;
+  return Object.values(SortByOption).find((sort) => sort === saved) ?? null;
+};
+
 export const getSortByPreference = (
   libraryId: string,
   preferences: SortPreference,
-) => {
-  const saved = preferences?.[libraryId];
-  // One saved before the list got shorter counts as none.
-  return saved && Object.values(SortByOption).includes(saved) ? saved : null;
-};
+) => savedSort(preferences?.[libraryId]);
 
 export const getSortOrderPreference = (
   libraryId: string,
   preferences: SortOrderPreference,
+  sortPreferences: SortPreference,
 ) => {
+  // The order of a sort that is gone would turn the names around.
+  const sort = sortPreferences?.[libraryId];
+  if (sort && !savedSort(sort)) return null;
   return preferences?.[libraryId] || null;
 };
 

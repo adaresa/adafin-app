@@ -223,15 +223,17 @@ test("the panels hold the tracks, the speed, the picture and the quality", async
   expect(screen.getAllByRole("radio").length).toBeGreaterThan(3);
 });
 
-test("the one before is a row only for what has no episode list", async () => {
-  mockPrevious = { Id: "episode-4", Type: "Episode", Name: "Ebb" };
-  const { unmount } = await open();
+test("the one before is a row only when the episode list lacks it", async () => {
+  const ofShow = { ...episode, SeriesId: "deep-water" };
+  mockPrevious = { ...ofShow, Id: "episode-4", Name: "Ebb" };
+  const { unmount } = await open({ item: ofShow });
   await press("player.more");
   expect(screen.queryByLabelText("player.previous_item")).toBeNull();
   await unmount();
 
+  // A queue can have a clip before an episode, which its episodes don't list.
   mockPrevious = { Id: "clip-1", Type: "Video", Name: "Harbor" };
-  await open({ item: { ...film, Id: "clip-2", Type: "Video" } });
+  await open({ item: ofShow });
   await press("player.more");
   await press("player.previous_item");
   expect(mockRouter.setParams).toHaveBeenCalledWith(

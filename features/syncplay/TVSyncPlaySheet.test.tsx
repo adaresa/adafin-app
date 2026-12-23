@@ -68,6 +68,10 @@ const state = () => ({
   watching: false,
   hasPrevious: false,
   hasNext: true,
+  repeatMode: "RepeatNone",
+  shuffleMode: "Sorted",
+  setRepeatMode: jest.fn().mockResolvedValue(undefined),
+  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   ignoreWait: false,
   currentPlaylistItemId: null as string | null,
   playlist: [] as (typeof entry)[],
@@ -168,8 +172,16 @@ describe("in a group", () => {
     await open();
     expect(screen.getByText("Fredrik's group")).toBeTruthy();
     expect(screen.queryByText("syncplay.queue")).toBeNull();
+    expect(screen.queryByText("syncplay.repeat")).toBeNull();
     await press("syncplay.ignore_wait");
     expect(mockState.setIgnoreWait).toHaveBeenCalledWith(true);
+  });
+
+  test("shuffle from another app can be turned off", async () => {
+    inGroup({ shuffleMode: "Shuffle" });
+    await open();
+    await press("syncplay.shuffle");
+    expect(mockState.setShuffleMode).toHaveBeenCalledWith("Sorted");
   });
 
   test("a queue that has not started starts for everyone, once the sheet is gone", async () => {

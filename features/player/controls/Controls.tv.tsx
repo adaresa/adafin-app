@@ -73,6 +73,7 @@ import {
 import { useRaisedSubtitles } from "./hooks/useRaisedSubtitles";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoTime } from "./hooks/useVideoTime";
+import { inEpisodeList } from "./inEpisodeList";
 import { PlayerScrim } from "./PlayerScrim";
 import { useClosePlayer } from "./PlayerTopBar";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
@@ -106,6 +107,8 @@ interface Props {
   onAudioIndexChange?: (index: number) => void;
   onSubtitleIndexChange?: (index: number) => void;
   onBitrateChange?: (bitrate: BitrateRequest | undefined) => void;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
   playbackSpeed: number;
   setPlaybackSpeed: (speed: number, scope: PlaybackSpeedScope) => void;
   isZoomedToFill: boolean;
@@ -173,6 +176,8 @@ export const Controls: FC<Props> = ({
   onAudioIndexChange,
   onSubtitleIndexChange,
   onBitrateChange,
+  isMuted = false,
+  onToggleMute,
   playbackSpeed,
   setPlaybackSpeed,
   isZoomedToFill,
@@ -447,8 +452,8 @@ export const Controls: FC<Props> = ({
         },
       });
     }
-    // Episodes has them all.
-    if (previousItem && item.Type !== "Episode") {
+    // Episodes has the ones of the same show.
+    if (previousItem && !inEpisodeList(item, previousItem)) {
       options.push({
         icon: "previousItem",
         label: t("player.previous_item"),
@@ -516,6 +521,16 @@ export const Controls: FC<Props> = ({
       selected: false,
       value: onZoomToggle,
     });
+    // The player's own mute, which a phone can set: here only to undo it.
+    if (isMuted && onToggleMute) {
+      options.push({
+        icon: "muted",
+        label: t("player.mute"),
+        detail: onOff(isMuted),
+        selected: false,
+        value: onToggleMute,
+      });
+    }
     if (settings.showTechnicalDetails && onToggleTechnicalInfo) {
       options.push({
         icon: "info",

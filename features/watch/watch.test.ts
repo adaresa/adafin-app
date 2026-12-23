@@ -95,6 +95,13 @@ describe("grid preferences", () => {
       parseGridPrefs({ sortBy: "Nope", sortOrder: 3, genres: [1, "Crime"] }),
     ).toEqual({ ...DEFAULT_GRID_PREFS, genres: ["Crime"] });
     expect(parseGridPrefs("x")).toEqual(DEFAULT_GRID_PREFS);
+    // A sort an older version had: its order goes with it, or Z comes first.
+    expect(
+      parseGridPrefs({ sortBy: "AirTime", sortOrder: "Descending" }),
+    ).toEqual(DEFAULT_GRID_PREFS);
+    expect(
+      parseGridPrefs({ sortBy: "ProductionYear", sortOrder: "Descending" }),
+    ).toMatchObject({ sortBy: "PremiereDate", sortOrder: "Descending" });
   });
 
   test("a filter, a genre or a year counts as filtered; the sort does not", () => {

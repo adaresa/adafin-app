@@ -10,8 +10,11 @@ import {
   FilterByOption,
   FilterByPreferenceAtom,
   getFilterByPreference,
+  getSortByPreference,
+  getSortOrderPreference,
   officialRatingPreferenceAtom,
   SortByOption,
+  SortOrderOption,
   sortOptions,
   sortOptionsFor,
   useFilterOptions,
@@ -220,5 +223,19 @@ describe("the saved official ratings of a library", () => {
     expect(storage.getString("officialRatingPreference")).toBe(
       JSON.stringify({ movies: ["PG-13", "R"] }),
     );
+  });
+});
+
+describe("a sort saved by an older version", () => {
+  const saved = (sort: string) => ({ films: sort }) as never;
+  const newest = { films: SortOrderOption.Descending } as never;
+
+  test.each([
+    ["Runtime", SortByOption.Runtime, SortOrderOption.Descending],
+    ["ProductionYear", SortByOption.PremiereDate, SortOrderOption.Descending],
+    ["AirTime", null, null],
+  ])("%s is read as %s, %s", (sort, sortBy, order) => {
+    expect(getSortByPreference("films", saved(sort))).toBe(sortBy);
+    expect(getSortOrderPreference("films", newest, saved(sort))).toBe(order);
   });
 });

@@ -57,7 +57,7 @@ interface MoreOptions {
   playback?: { tracks: TVTrackOptions; selected: SelectedOptions };
 }
 
-/** The TV page's More panel, from the phones' menu. */
+/** The TV page's More panel, from the phones' menu; none when it would be empty. */
 export function useTVDetailMore({
   item,
   playedItem,
@@ -136,69 +136,69 @@ export function useTVDetailMore({
 
   const played = Boolean(playedItem.UserData?.Played);
 
-  return () => {
-    const rows: Row[] = [];
-    if (!isOffline && item.Type !== "Program") {
+  const rows: Row[] = [];
+  if (!isOffline && item.Type !== "Program") {
+    rows.push({
+      label: t(played ? "item_card.mark_unplayed" : "item_card.mark_played"),
+      icon: played ? "watchedFilled" : "watched",
+      selected: false,
+      value: () => void mark([playedItem], !played),
+    });
+  }
+  const entries = videoMenuEntries({
+    item,
+    offline: isOffline,
+    hideRemoteSession: true,
+    watchlists: false,
+    remotePlayable: false,
+    seasonEpisodes: season?.episodes,
+    seerrRequest: Boolean(onRequestMore),
+    watchTogether: syncPlayAvailable && groupIds.length > 0,
+    fileDetails:
+      settings.showTechnicalDetails && (source?.MediaStreams?.length ?? 0) > 0,
+  });
+  for (const entry of entries) {
+    const row = entry === "fileDetails" ? undefined : entryRow(entry);
+    if (row) rows.push(row);
+  }
+  if (playback) {
+    const { tracks } = playback;
+    if (settings.showTechnicalDetails) {
+      const quality = {
+        title: t("item_card.quality"),
+        options: tracks.qualityOptions,
+        onSelect: tracks.handleQualityChange,
+      };
       rows.push({
-        label: t(played ? "item_card.mark_unplayed" : "item_card.mark_played"),
-        icon: played ? "watchedFilled" : "watched",
+        label: quality.title,
+        icon: "advanced",
+        detail: chosen(quality.options),
         selected: false,
-        value: () => void mark([playedItem], !played),
+        value: nothing,
+        page: choices(quality),
       });
     }
-    const entries = videoMenuEntries({
-      item,
-      offline: isOffline,
-      hideRemoteSession: true,
-      watchlists: false,
-      remotePlayable: false,
-      seasonEpisodes: season?.episodes,
-      seerrRequest: Boolean(onRequestMore),
-      watchTogether: syncPlayAvailable && groupIds.length > 0,
-      fileDetails:
-        settings.showTechnicalDetails &&
-        (source?.MediaStreams?.length ?? 0) > 0,
-    });
-    for (const entry of entries) {
-      const row = entry === "fileDetails" ? undefined : entryRow(entry);
-      if (row) rows.push(row);
+    if (tracks.mediaSources.length > 1) {
+      const version = {
+        title: t("item_card.video"),
+        options: tracks.mediaSourceOptions,
+        onSelect: tracks.handleMediaSourceChange,
+      };
+      rows.push({
+        label: version.title,
+        icon: "video",
+        detail: chosen(version.options),
+        selected: false,
+        value: nothing,
+        page: choices(version),
+      });
     }
-    if (playback) {
-      const { tracks } = playback;
-      if (settings.showTechnicalDetails) {
-        const quality = {
-          title: t("item_card.quality"),
-          options: tracks.qualityOptions,
-          onSelect: tracks.handleQualityChange,
-        };
-        rows.push({
-          label: quality.title,
-          icon: "advanced",
-          detail: chosen(quality.options),
-          selected: false,
-          value: nothing,
-          page: choices(quality),
-        });
-      }
-      if (tracks.mediaSources.length > 1) {
-        const version = {
-          title: t("item_card.video"),
-          options: tracks.mediaSourceOptions,
-          onSelect: tracks.handleMediaSourceChange,
-        };
-        rows.push({
-          label: version.title,
-          icon: "video",
-          detail: chosen(version.options),
-          selected: false,
-          value: nothing,
-          page: choices(version),
-        });
-      }
-    }
-    if (entries.includes("fileDetails")) {
-      rows.push(entryRow("fileDetails") as Row);
-    }
+  }
+  if (entries.includes("fileDetails")) {
+    rows.push(entryRow("fileDetails") as Row);
+  }
+  if (rows.length === 0) return undefined;
+  return () =>
     showOptions<() => void>({
       title: item.Name ?? "",
       options: rows,
@@ -206,7 +206,6 @@ export function useTVDetailMore({
       // Some of them open a page, which the panel's own route would swallow.
       deferApplyUntilDismissed: true,
     });
-  };
 }
 
 /** Audio and subtitles in one panel, as in the player. */

@@ -183,7 +183,11 @@ export const useLibraryFilterMemory = (
       ) {
         _setSortOrder([urlSortOrder]);
       } else {
-        const sop = getSortOrderPreference(libraryId, sortOrderPreference);
+        const sop = getSortOrderPreference(
+          libraryId,
+          sortOrderPreference,
+          sortByPreference,
+        );
         _setSortOrder([sop || SortOrderOption.Ascending]);
       }
 
@@ -256,7 +260,11 @@ export const useLibraryFilterMemory = (
 
   const setSortOrder = useCallback(
     (sortOrder: SortOrderOption[]) => {
-      const sop = getSortOrderPreference(libraryId, sortOrderPreference);
+      const sop = getSortOrderPreference(
+        libraryId,
+        sortOrderPreference,
+        sortByPreference,
+      );
       if (sortOrder[0] !== sop) {
         setOrderByPreference({
           ...sortOrderPreference,

@@ -195,6 +195,21 @@ test("four named actions, and everything else under More", async () => {
   expect(row("player.menu.technical_info")).toBeUndefined();
 });
 
+test("mute is there only to undo it", async () => {
+  const { unmount } = await open();
+  await press("player.more");
+  expect(row("player.mute")).toBeUndefined();
+  await unmount();
+
+  const onToggleMute = jest.fn();
+  Object.assign(on, { isMuted: true, onToggleMute });
+  await open();
+  await press("player.more");
+  row("player.mute")?.value();
+  expect(onToggleMute).toHaveBeenCalled();
+  Object.assign(on, { isMuted: false });
+});
+
 test("technical info is under More once it is switched on in Settings", async () => {
   const store = createStore();
   store.set(settingsAtom, { ...defaultValues, showTechnicalDetails: true });
