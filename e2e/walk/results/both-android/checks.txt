@@ -1,2 +1,4 @@
 18:08:39 signin: before: nothing plays
 18:10:32 signin: after: nothing plays
+18:10:36 play: before: nothing plays
+18:12:31 play: after: sdk_gphone64_x86_64: Night of the Living Dead at 2424 s, paused False, audio 1, subtitles 3, DirectStream
