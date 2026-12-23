@@ -1,0 +1,36 @@
+worked, 2 s at 22:34:59 UTC
+package:com.google.android.providers.media.module package:com.google.android.overlay.googlewebview package:com.google.android.connectivity.resources.tv package:com.android.tv.overlay.lps.disabled package:com.google.android.safetycenter.resources package:com.google.android.overlay.tvconfigx package:com.android.tv.provision package:com.android.tv.overlay.framework package:com.google.android.networkstack.tethering package:com.android.tv.settings.gms.resoverlay package:com.google.android.nfc package:com.google.android.apps.tv.tcas package:com.google.android.ext.shared package:com.android.tv package:com.google.android.photopicker package:com.google.android.play.games package:com.google.android.captiveportallogin package:com.google.android.networkstack package:com.google.android.apps.tv.launcherx package:com.android.providers.tv package:com.google.android.inputmethod.latin package:com.google.android.adservices.api package:com.google.android.wifi.dialog package:com.google.android.uwb.resources package:com.google.android.appsearch.apk package:com.google.android.ondevicepersonalization.services package:com.google.android.wifi.resources package:com.google.android.systemui.gtvoverlayx package:com.google.android.healthconnect.controller package:com.google.android.permissioncontroller package:com.google.android.tv.overlay.wifi.resources package:com.android.tv.settings package:com.android.tv.services.overlay package:com.google.android.rkpdapp package:com.google.android.hotspot2.osulogin package:com.google.android.apps.mediashell package:com.google.android.gsf package:com.google.android.tts package:com.android.tv.frameworkpackagestubs package:com.google.android.modulemetadata package:com.google.android.health.connect.backuprestore package:com.google.android.syncadapters.calendar package:com.android.tv.overlay.settingsprovider package:com.google.android.ext.services package:com.android.tv.feedbackconsent package:com.google.android.configupdater package:com.google.android.tv.overlay.networkstack package:com.google.android.server.deviceconfig.resources package:com.google.android.gms package:com.google.android.overlay.gtvssettingsprovider package:com.android.tv.settings.vendor.resoverlay package:com.google.android.federatedcompute package:com.google.android.webview package:com.google.android.sdksandbox package:com.google.android.tv.settings.energymodes.resoverlay package:com.android.tv.settings.google.resoverlay package:com.google.android.bluetooth package:com.google.android.apps.tv.dreamx package:com.google.android.connectivity.resources package:com.google.android.packageinstaller 16
+system-images;android-21;android-tv;armeabi-v7a
+system-images;android-21;android-tv;x86
+system-images;android-22;android-tv;x86
+system-images;android-23;android-tv;armeabi-v7a
+system-images;android-23;android-tv;x86
+system-images;android-24;android-tv;x86
+system-images;android-25;android-tv;x86
+system-images;android-26;android-tv;x86
+system-images;android-27;android-tv;x86
+system-images;android-28;android-tv;x86
+system-images;android-29;android-tv;x86
+system-images;android-30;android-tv;x86
+system-images;android-30;google-tv;x86
+system-images;android-31;android-tv;arm64-v8a
+system-images;android-31;android-tv;x86
+system-images;android-31;google-tv;arm64-v8a
+system-images;android-31;google-tv;x86
+system-images;android-33;android-tv;arm64-v8a
+system-images;android-33;android-tv;x86
+system-images;android-33;google-tv;arm64-v8a
+system-images;android-33;google-tv;x86
+system-images;android-34;android-tv;arm64-v8a
+system-images;android-34;android-tv;x86
+system-images;android-34;google-tv;arm64-v8a
+system-images;android-34;google-tv;x86
+system-images;android-36;android-tv;arm64-v8a
+system-images;android-36;android-tv;x86
+system-images;android-36;android-tv;x86_64
+system-images;android-36;google-tv-ps16k;arm64-v8a
+system-images;android-36;google-tv-ps16k;x86_64
+system-images;android-36;google-tv;arm64-v8a
+system-images;android-36;google-tv;x86
+system-images;android-36;google-tv;x86_64
+
