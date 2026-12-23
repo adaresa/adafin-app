@@ -196,6 +196,12 @@ def ios_move():
     fake = fake_tv()
     phone("later", pause(12), s("offer-later"))
     fake.terminate()
+    os.environ["DEAF"] = "1"
+    fake = fake_tv()
+    phone("deaf", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), point(50, 50), tap("(?i)close.*", index=0), pause(4), s("offer"),
+          tap("(?s)Continue on Living room TV.*", index=0), pause(18), now_("not-started"), pause(3), now_("offered-again"))
+    fake.terminate()
+    del os.environ["DEAF"]
     large(True)
     fake = fake_tv()
     phone("large", start, link(FILM2), pause(8), CAST, s("play-on"), dismiss(), pause(2), PLAY, pause(12), point(50, 50), tap("(?i)close.*", index=0), pause(4), s("offer"),

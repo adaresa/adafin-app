@@ -53,7 +53,7 @@ socket.onclose = () => { note("closed"); process.exit(1); };
 socket.onmessage = async ({ data }) => {
   const { MessageType, Data } = JSON.parse(data);
   if (["Play", "Playstate", "GeneralCommand"].includes(MessageType)) note(`${MessageType} ${JSON.stringify(Data).slice(0, 300)}`);
-  if (MessageType === "Play") await play(Data.ItemIds[0], Data.StartPositionTicks ?? 0);
+  if (MessageType === "Play" && !process.env.DEAF) await play(Data.ItemIds[0], Data.StartPositionTicks ?? 0);
   if (MessageType === "Playstate") {
     if (Data.Command === "Pause") move({ paused: true });
     if (Data.Command === "Unpause") move({ paused: false });
