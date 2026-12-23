@@ -20,3 +20,11 @@
 11:21:58 previous: after: nothing plays
 11:21:58 drag: before: nothing plays
 11:22:24 drag: after: nothing plays
+11:22:36 film: before: nothing plays
+11:24:38 film: after: nothing plays
+11:24:42 music: before: nothing plays
+11:26:21 music: after: nothing plays
+11:26:21 large: before: nothing plays
+11:27:48 large: after: nothing plays
+11:27:48 stop: before: nothing plays
+11:28:42 stop: after: nothing plays
