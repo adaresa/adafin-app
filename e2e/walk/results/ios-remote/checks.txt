@@ -1,2 +1,4 @@
 11:53:09 signin: before: nothing plays
 12:01:53 signin: after: nothing plays
+12:02:02 send: before: nothing plays
+12:05:01 send: after: iPhone 17 Pro: S2E8 The Clampetts Are Overdrawn at 611 s, paused False, audio 1, subtitles 2, DirectStream
