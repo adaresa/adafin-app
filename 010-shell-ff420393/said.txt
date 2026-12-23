@@ -1,0 +1,3 @@
+worked, 18 s at 23:57:39 UTC
+com.kvaus.adafin: 47040
+
