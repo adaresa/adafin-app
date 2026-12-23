@@ -1,0 +1,27 @@
+[0,0][402,874] "Adafin"
+[20,95][148,116] "Watch together"
+[352,84][396,128] "Close" #xmark
+[32,182][119,200] "alex's group"
+[32,203][73,217] "Paused"
+[101,253][145,297] "Previous" #backward.end.fill (disabled)
+[173,247][229,303] "Play" #play.fill
+[257,253][301,297] "Next" #forward.end.fill (disabled)
+[16,340][386,380] "Playback options"
+[16,380][386,432] "0 | Don't wait for this device" #syncplay-ignore-wait
+[32,396][220,416] "Don't wait for this device"
+[309,392][372,420] "0"
+[16,432][386,508] "The group can start or resume without waiting for this device to be ready. This setting applies only to your current session."
+[16,526][386,566] "Shared queue"
+[16,566][386,656] "Charade, 1963, Current video" #syncplay-queue-item-e5cc1022d4244071a937d8581bb98470
+[34,607][51,615] "Drag" #line.3.horizontal
+[117,593][184,613] "Charade"
+[117,615][145,629] "1963"
+[348,603][368,619] "Current video" #film
+[16,656][386,708] "Keep current video only"
+[16,708][386,760] "Clear queue and stop"
+[16,795][386,847] "Stop playback"
+[16,847][386,899] "Leave group"
+[53,22][95,42] "11:29 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
