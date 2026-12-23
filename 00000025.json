@@ -1,0 +1,7 @@
+{
+  "name": "steps-6333d588",
+  "kind": "steps",
+  "text": "- launchApp\n- openLink: adafin://series/${HILLBILLIES}\n- extendedWaitUntil:\n    visible: \"(?s).*Season.*\"\n    timeout: 30000\n- extendedWaitUntil:\n    visible: \"(?s).*Playing on.*\"\n    timeout: 20000\n- tapOn:\n    id: remote-bar\n- extendedWaitUntil:\n    visible: \"Continue on this.*\"\n    timeout: 8000\n- takeScreenshot: remote\n",
+  "device": "",
+  "run": "51449944073"
+}
