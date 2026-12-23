@@ -1,0 +1,5 @@
+20:33:52 Living room TV: ready
+20:44:47 Living room TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":23971940000,"PlayCommand":"PlayNow","ControllingUserId":"ca4c6fc993e24df9a943d702287482c3","SubtitleStreamIndex":3,"AudioStreamIndex":1,"MediaSourceId":"cffeedfd8f367f1fce54a62a9ff15d32"}
+20:49:37 Living room TV: ready
+20:52:18 Living room TV: ready
+20:54:02 Living room TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":25628320000,"PlayCommand":"PlayNow","ControllingUserId":"ca4c6fc993e24df9a943d702287482c3","SubtitleStreamIndex":-1,"AudioStreamIndex":1,"MediaSourceId":"cffeedfd8f367f1fce54a62a9ff15d32"}
