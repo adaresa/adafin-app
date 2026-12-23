@@ -75,15 +75,20 @@ export const nextRepeatMode = (
       REPEAT_CYCLE.length
   ];
 
+/** What the video player takes besides the playstate commands. */
+const VIDEO_COMMANDS: GeneralCommandType[] = [
+  GeneralCommandType.SetAudioStreamIndex,
+  GeneralCommandType.SetSubtitleStreamIndex,
+];
+
 /** Remotes show a button per listed command; TV has no music player. */
-export const supportedCommands = (isTV: boolean): GeneralCommandType[] =>
-  isTV
-    ? [GeneralCommandType.Play]
-    : [
-        GeneralCommandType.Play,
-        GeneralCommandType.SetRepeatMode,
-        GeneralCommandType.SetShuffleQueue,
-      ];
+export const supportedCommands = (isTV: boolean): GeneralCommandType[] => [
+  GeneralCommandType.Play,
+  ...VIDEO_COMMANDS,
+  ...(isTV
+    ? []
+    : [GeneralCommandType.SetRepeatMode, GeneralCommandType.SetShuffleQueue]),
+];
 
 export const sessionSupportsCommand = (
   session: SessionInfoDto,

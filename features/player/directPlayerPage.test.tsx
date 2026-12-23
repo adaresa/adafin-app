@@ -43,7 +43,16 @@ let mockPreventRemove: { held: boolean; onRemove?: MockRemoval } = {
   held: false,
 };
 const mockRepeat = jest.fn();
-const mockRouter = { setParams: jest.fn(), replace: jest.fn() };
+const mockRouter = {
+  setParams: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  canGoBack: () => true,
+};
+/** False while a panel, a screen of its own, lies over the player. */
+let mockInFront = true;
+let mockNextItem: { Id: string; Type: string } | null = null;
+let mockStreams: object[] = [];
 const mockReportProgress = jest.fn(async (_info: unknown) => {});
 const mockPlayer = {
   destroy: jest.fn(async () => {}),
@@ -110,12 +119,17 @@ let mockSocketCommands: {
   volumeUp?: () => Promise<void>;
   volumeDown?: () => Promise<void>;
   stopPlayback?: () => void;
+  seekPlayback?: (ticks: number) => void;
+  nextTrack?: () => void;
+  setSubtitleStreamIndex?: (index: number) => void;
+  setAudioStreamIndex?: (index: number) => void;
 } = {};
 /** What the page did with the device volume: reads and writes, in order. */
 const mockVolumeCalls: string[] = [];
 
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => mockInFront,
   usePreventRemove: (held: boolean, onRemove?: MockRemoval) => {
     mockPreventRemove = { held, onRemove };
     return () => {};
@@ -169,7 +183,7 @@ jest.mock("@/hooks/usePlaybackManager", () => ({
     reportPlaybackProgress: mockReportProgress,
     reportRemotePlaybackProgress: mockReportProgress,
     saveLocalPlaybackProgress: () => {},
-    nextItem: null,
+    nextItem: mockNextItem,
     previousItem: null,
   }),
 }));
@@ -235,7 +249,7 @@ jest.mock("@/utils/jellyfin/media/getStreamUrl", () => ({
     return {
       mediaSource: {
         Id: "source-1",
-        MediaStreams: [],
+        MediaStreams: mockStreams,
         TranscodingUrl: mockTranscodingUrl,
         LiveStreamId: mockStreamHold.liveStreamId,
       },
@@ -1030,6 +1044,116 @@ describe("direct player stop report", () => {
     });
 
     expect(mockVolumeCalls).toEqual(["async read", "set 0.50", "set 0.60"]);
+  });
+});
+
+describe("a phone as the remote", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    mockPlayerProps = null;
+    mockTranscodingUrl = undefined;
+    mockInFront = true;
+    mockNextItem = null;
+    mockStreams = [
+      { Type: "Audio", Index: 1, Language: "eng", Codec: "aac" },
+      { Type: "Audio", Index: 2, Language: "dan", Codec: "aac" },
+      { Type: "Subtitle", Index: 3, Language: "eng", Codec: "subrip" },
+    ];
+    for (const mock of [
+      mockRouter.setParams,
+      mockRouter.replace,
+      mockRouter.back,
+      mockReportProgress,
+      mockPlayer.seekTo,
+      mockPlayer.disableSubtitles,
+    ]) {
+      mock.mockClear();
+    }
+    api.mock.reset();
+    api.mock.onGet(/\/Items\/item-1/).reply(200, {
+      Id: "item-1",
+      Type: "Episode",
+      RunTimeTicks: RUNTIME_TICKS,
+      UserData: { PlaybackPositionTicks: RESUME_TICKS },
+    });
+    api.mock.onPost(/\/Sessions\/Playing/).reply(204);
+  });
+
+  afterEach(async () => {
+    screen.unmount();
+    await waitFor(() => expect(stopReports()).toHaveLength(1));
+    mockStreams = [];
+    mockNextItem = null;
+    mockInFront = true;
+    jest.restoreAllMocks();
+  });
+
+  /** The player with a command run while a panel is up, and the panel gone after. */
+  const throughPanel = async (command: () => void) => {
+    const view = await render(<DirectPlayerPage />, {
+      wrapper: withQueryClient,
+    });
+    await waitFor(() => expect(startReports()).toHaveLength(1));
+    mockInFront = false;
+    await view.rerender(<DirectPlayerPage />);
+    await act(async () => command());
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    mockInFront = true;
+    await view.rerender(<DirectPlayerPage />);
+  };
+
+  // A paused player ticks no more: the remote would never hear where it went.
+  test("a seek is reported at once, and stays inside the video", async () => {
+    await openPlayer();
+    await act(async () => mockSocketCommands.seekPlayback?.(6_000_000_000));
+    expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(600);
+    expect(mockReportProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ PositionTicks: 6_000_000_000 }),
+      expect.anything(),
+    );
+    await act(async () => mockSocketCommands.seekPlayback?.(RUNTIME_TICKS * 2));
+    expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(3400);
+  });
+
+  test("subtitles go off, and the route knows it", async () => {
+    await openPlayer();
+    await act(async () => mockSocketCommands.setSubtitleStreamIndex?.(-1));
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ subtitleIndex: "-1" });
+    expect(mockPlayer.disableSubtitles).toHaveBeenCalled();
+  });
+
+  test("a track the file does not have changes nothing", async () => {
+    await openPlayer();
+    mockRouter.setParams.mockClear();
+    await act(async () => {
+      mockSocketCommands.setSubtitleStreamIndex?.(9);
+      mockSocketCommands.setAudioStreamIndex?.(3);
+    });
+    expect(mockRouter.setParams).not.toHaveBeenCalled();
+  });
+
+  // The panel took the replace, and the player under it went on as before.
+  test("a transcode's new audio closes an open panel first", async () => {
+    mockTranscodingUrl = "/videos/item-1/master.m3u8";
+    await throughPanel(() => mockSocketCommands.setAudioStreamIndex?.(2));
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(String(mockRouter.replace.mock.calls[0][0])).toContain(
+      "audioIndex=2",
+    );
+  });
+
+  test("the next episode closes an open panel first", async () => {
+    mockNextItem = { Id: "item-2", Type: "Episode" };
+    await throughPanel(() => mockSocketCommands.nextTrack?.());
+    expect(String(mockRouter.replace.mock.calls[0][0])).toContain(
+      "itemId=item-2",
+    );
+  });
+
+  test("Stop leaves the player, also from under a panel", async () => {
+    await throughPanel(() => mockSocketCommands.stopPlayback?.());
+    expect(mockRouter.back).toHaveBeenCalledTimes(2);
   });
 });
 
