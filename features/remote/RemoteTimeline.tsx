@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   box: { paddingHorizontal: space.xs },
   still: { marginVertical: 20 },
   under: { marginTop: -10 },
-  withSkip: { minHeight: PLAYER_CHROME.TARGET },
+  withSkip: { minHeight: PLAYER_CHROME.TARGET + space.s },
   times: { flexDirection: "row", justifyContent: "space-between" },
   skip: {
     position: "absolute",

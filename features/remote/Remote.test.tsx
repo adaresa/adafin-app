@@ -269,6 +269,21 @@ describe("the remote", () => {
     ).toEqual(["VolumeUp", "VolumeDown", "VolumeDown", "VolumeDown"]);
   });
 
+  test("a held volume button stops at the first step that fails", async () => {
+    mockCommand.mockRejectedValue(new Error("offline"));
+    await show(<RemoteSheet />, session({ SupportedCommands: ["VolumeUp"] }));
+    await userEvent
+      .setup({
+        advanceTimers: async (ms) => {
+          await jest.advanceTimersByTimeAsync(ms);
+        },
+      })
+      .longPress(screen.getByLabelText("remote.volume_up"), {
+        duration: 2000,
+      });
+    expect(mockCommand.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
   test("has no volume where the TV can't change it", async () => {
     await show(<RemoteSheet />);
     expect(screen.queryByLabelText("remote.volume_up")).toBeNull();

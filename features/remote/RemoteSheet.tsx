@@ -8,13 +8,14 @@ import {
   MenuRow,
   SubmenuHeader,
 } from "@/components/menu/MenuSheet";
-import { tide } from "@/design/colors";
+import { tide, withAlpha } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { space } from "@/design/space";
+import { PLAYER_CHROME } from "@/features/player/controls/constants";
 import { SeekButton } from "@/features/player/controls/SeekButton";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -286,14 +287,18 @@ function Volume({ remote }: { remote: Remote }) {
   const held = useRef<ReturnType<typeof setInterval>>(undefined);
   const letGo = () => clearInterval(held.current);
   useEffect(() => () => clearInterval(held.current), []);
+  const step = async (direction: 1 | -1) => {
+    // One notice says enough: held on, there would be four a second.
+    if (!(await stepVolume(direction))) letGo();
+  };
   const button = (direction: 1 | -1, icon: TideIconName, label: string) => (
     <PressableScale
-      onPress={() => stepVolume(direction)}
+      onPress={() => void step(direction)}
       onLongPress={() => {
         letGo();
-        stepVolume(direction);
+        void step(direction);
         held.current = setInterval(
-          () => stepVolume(direction),
+          () => void step(direction),
           VOLUME_REPEAT_MS,
         );
       }}
@@ -304,7 +309,7 @@ function Volume({ remote }: { remote: Remote }) {
       accessibilityLabel={label}
       style={styles.volumeButton}
     >
-      <TideIcon name={icon} size={24} color={tide.text} />
+      <TideIcon name={icon} size={20} color={tide.text} />
     </PressableScale>
   );
   return (
@@ -378,13 +383,15 @@ const styles = StyleSheet.create({
   volume: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.s,
+    gap: space.m,
     paddingLeft: space.xs,
   },
   volumeLabel: { flex: 1 },
   volumeButton: {
-    width: 56,
-    height: 48,
+    width: PLAYER_CHROME.TARGET,
+    height: PLAYER_CHROME.TARGET,
+    borderRadius: PLAYER_CHROME.TARGET / 2,
+    backgroundColor: withAlpha(tide.reader, PLAYER_CHROME.DISC_OPACITY),
     alignItems: "center",
     justifyContent: "center",
   },

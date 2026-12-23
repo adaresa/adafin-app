@@ -41,8 +41,8 @@ export interface Remote {
   previous: () => void;
   setAudio: (index: number) => void;
   setSubtitle: (index: number) => void;
-  /** One step, as from the TV's own remote. */
-  stepVolume: (direction: 1 | -1) => void;
+  /** One step, as from the TV's own remote. False when it didn't get there. */
+  stepVolume: (direction: 1 | -1) => Promise<boolean>;
   stop: () => void;
 }
 
@@ -165,7 +165,7 @@ export const useRemote = (): Remote | null => {
         void pickTrack(GeneralCommandType.SetSubtitleStreamIndex, index);
       },
       stepVolume: (direction: 1 | -1) =>
-        void send(async (sessionId) => {
+        send(async (sessionId) => {
           if (!api) return;
           await getSessionApi(api).sendFullGeneralCommand({
             sessionId,

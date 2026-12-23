@@ -32,6 +32,8 @@ import {
 
 /** One at a time: a second tap would start it over. */
 let moving = false;
+/** Ends the wait for the last thing sent: only that one can still fail to start. */
+let stopWaiting = () => {};
 
 interface SentVideo {
   itemId: string;
@@ -83,12 +85,13 @@ export const useSendToDevice = () => {
             at: Date.now(),
           });
         } else toast.success(t("home.sessions.sent_to", { device: name }));
-        setTimeout(() => {
-          const shown = store.get(remoteSnapshotAtom)?.session.Id;
-          const stopped = store.get(stoppedSessionAtom)?.id;
+        stopWaiting();
+        const shows = () =>
+          store.get(remoteSnapshotAtom)?.session.Id === sessionId;
+        if (shows()) return true;
+        const timer = setTimeout(() => {
+          stopWaiting();
           if (
-            shown === sessionId ||
-            stopped === sessionId ||
             store.get(sentToSessionAtom) !== sessionId ||
             !store.get(sessionsLiveAtom) ||
             readLocalPlayback() ||
@@ -99,6 +102,14 @@ export const useSendToDevice = () => {
           toast.error(t("play_on.not_started", { device: name }));
           if (video.moved) leaveVideo(video.moved);
         }, START_MS);
+        // Once seen there it did start, also when somebody closes it soon after.
+        const unsubscribe = store.sub(remoteSnapshotAtom, () => {
+          if (shows()) stopWaiting();
+        });
+        stopWaiting = () => {
+          clearTimeout(timer);
+          unsubscribe();
+        };
         return true;
       } catch (error) {
         writeErrorLog("Sending a video to another device failed", error);
