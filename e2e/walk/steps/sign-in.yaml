@@ -11,24 +11,30 @@ appId: com.kvaus.adafin
       id: login-server-url
     timeout: 90000
 - runFlow: open-login-link.yaml
-# What stands between the login page and Home comes in any order, and some of it late.
+# What stands between the login page and Home comes in any order, and some of it late. Home is
+# already there behind the welcome sheet, so seeing Home is not enough.
 - repeat:
-    times: 12
+    times: 15
     while:
-      notVisible: "Watch"
+      notVisible:
+        id: intro-done
     commands:
       - runFlow:
           when:
             visible: "Not Now|Not now"
           commands:
             - tapOn: "Not Now|Not now"
-      - runFlow:
-          when:
-            visible:
-              id: intro-done
-          commands:
-            - tapOn:
-                id: intro-done
+- tapOn:
+    id: intro-done
+- extendedWaitUntil:
+    notVisible:
+      id: intro-done
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Not Now|Not now"
+    commands:
+      - tapOn: "Not Now|Not now"
 - extendedWaitUntil:
     visible: "Watch"
     timeout: 30000

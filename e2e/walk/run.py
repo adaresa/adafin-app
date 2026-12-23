@@ -100,6 +100,17 @@ def flow_passed(text):
     return not isinstance(answer, dict) or answer.get("success") is not False
 
 
+def outcome(text):
+    """Maestro's answer in a line: what failed, or how many steps it did."""
+    try:
+        answer = json.loads(text)
+        results = answer["results"]
+    except (ValueError, KeyError, TypeError):
+        return text
+    failed = [result.get("error") or result.get("message", "") for result in results if not result.get("success")]
+    return "\n".join(failed) if failed else f"{answer.get('total_commands_executed', '?')} steps done"
+
+
 def elements(node):
     """The screen as Maestro's tree has it, one line for each thing with words, an id or the focus."""
     lines = []
@@ -114,8 +125,13 @@ def elements(node):
     if node.get("enabled") is False:
         marks.append("disabled")
     label = " | ".join(word for word in words if word)
-    if label or node.get("rid") or "focused" in marks:
-        ident = f" #{node['rid']}" if node.get("rid") else ""
+    # The phone's own status bar, and boxes that only lay out what is in them, are not worth a line.
+    ident = str(node.get("rid") or "")
+    if ident.startswith("com.android.systemui:"):
+        return lines
+    ident = "" if ":id/" in ident else ident
+    if label or ident or "focused" in marks:
+        ident = f" #{ident}" if ident else ""
         lines.append(f"{node.get('b', '')} {json.dumps(label, ensure_ascii=False)}{ident}{''.join(f' ({mark})' for mark in marks)}")
     return lines + elements(node.get("c", []))
 
@@ -230,7 +246,8 @@ class Walk:
         # Beside steps/ and walks/, so an ask can use both by their short names.
         file = ROOT / "asked.yaml"
         file.write_text(flow(text))
-        return self.maestro.tool("run", device_id=self.devices[device], files=[str(file)], env=self.variables)
+        worked, answer = self.maestro.tool("run", device_id=self.devices[device], files=[str(file)], env=self.variables)
+        return worked, outcome(answer)
 
     def shell(self, text, device):
         env = CLEAN | self.variables | {"DEVICE": self.devices[device], "ANDROID_SERIAL": self.devices[device]}
