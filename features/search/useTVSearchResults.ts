@@ -29,6 +29,7 @@ import {
 import { searchMusic, searchWithEngine } from "./tvSearchEngines";
 
 const BROWSE_LIMIT = 20;
+const BROWSE_STALE_MS = 60 * 60_000;
 
 export const useTVLibrarySearch = ({
   api,
@@ -208,8 +209,8 @@ export const useTVLibraryBrowse = (
       return { movies, series };
     },
     enabled: enabled && !!api && !!userId,
-    // Drawn at random: another draw would move them under the remote.
-    staleTime: Number.POSITIVE_INFINITY,
+    // Drawn at random: another draw soon after would move them under the remote.
+    staleTime: BROWSE_STALE_MS,
   });
   return { ...data, loading: isLoading };
 };

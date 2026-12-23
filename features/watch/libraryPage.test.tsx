@@ -25,6 +25,7 @@ const mockWriteToLog = jest.mocked(writeToLog);
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
+    useIsFocused: () => true,
     useLocalSearchParams: () => mockParams.current,
     useNavigation: () => ({
       setOptions: () => {},
