@@ -261,6 +261,10 @@ fun PlayerScreen(
             StillWatchingOverlay(viewModel = viewModel)
         }
 
+        if (viewModel.errorMessage != null) {
+            PlaybackErrorOverlay(viewModel = viewModel)
+        }
+
         if (viewModel.showEpisodeList) {
             EpisodeListSheet(
                 viewModel = viewModel,
