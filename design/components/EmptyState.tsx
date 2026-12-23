@@ -107,7 +107,11 @@ export function FeedEnd({
         </TideText>
       ) : null}
       {action ? (
-        <Button variant='quiet' label={action.label} onPress={action.onPress} />
+        <Button
+          variant='secondary'
+          label={action.label}
+          onPress={action.onPress}
+        />
       ) : null}
     </View>
   );
