@@ -22,7 +22,6 @@ import {
 } from "@/utils/bitrate";
 import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
-import type { TVSubtitleTab } from "../../subtitleModal/useTVSubtitleDownload";
 import { useVideoContext } from "../contexts/VideoContext";
 import { usePlayerMenus } from "../panels/usePlayerMenus";
 import type { Track } from "../types";
@@ -132,54 +131,25 @@ export function useTVTrackMenus({
     }
   }, [onRefreshSubtitleTracks, onSubtitleIndexChange, item, settings]);
 
-  const openSubtitleSheet = useCallback(
-    (initialTab: TVSubtitleTab) => {
-      // The modal adds its own "None". The context's setParams hits the modal
-      // route, so each pick also sets the player's live index.
-      const tracksWithoutDisable = (videoContextSubtitleTracks ?? [])
-        .filter((track) => track.index !== SUBTITLES_OFF)
-        .map((track) => ({
-          ...track,
-          setTrack: () => {
-            track.setTrack();
-            onSubtitleIndexChange?.(track.index);
-          },
-        }));
-      showSubtitleModal({
-        item,
-        mediaSourceId: mediaSource?.Id,
-        subtitleTracks: tracksWithoutDisable,
-        currentSubtitleIndex: subtitleIndex ?? SUBTITLES_OFF,
-        subtitleDelay,
-        onSubtitleDelayChange,
-        initialTab,
-        deferApplyUntilDismissed: true,
-        onDisableSubtitles: () => {
-          videoContextSubtitleTracks
-            ?.find((track) => track.index === SUBTITLES_OFF)
-            ?.setTrack();
-          onSubtitleIndexChange?.(SUBTITLES_OFF);
-        },
-        onLocalSubtitleDownloaded: (path: string) => addSubtitleFile?.(path),
-        refreshSubtitleTracks: onRefreshSubtitleTracks
-          ? refreshSubtitleTracks
-          : undefined,
-      });
-    },
-    [
-      showSubtitleModal,
+  const searchSubtitles = () =>
+    showSubtitleModal({
+      kind: "search",
       item,
-      mediaSource?.Id,
-      videoContextSubtitleTracks,
-      subtitleIndex,
-      subtitleDelay,
-      onSubtitleDelayChange,
-      onSubtitleIndexChange,
-      addSubtitleFile,
-      onRefreshSubtitleTracks,
-      refreshSubtitleTracks,
-    ],
-  );
+      mediaSourceId: mediaSource?.Id,
+      knownTracks: (videoContextSubtitleTracks ?? []).map(
+        (track) => track.index,
+      ),
+      refreshTracks: onRefreshSubtitleTracks
+        ? refreshSubtitleTracks
+        : undefined,
+      addFile: (path) => addSubtitleFile?.(path),
+    });
+  const styleSubtitles = () =>
+    showSubtitleModal({
+      kind: "style",
+      delay: subtitleDelay,
+      onDelayChange: onSubtitleDelayChange,
+    });
 
   /** Audio and subtitles in one panel, opening on the subtitles. Every row is a choice, which runs once the panel is gone. */
   const openTracks = () => {
@@ -215,13 +185,13 @@ export function useTVTrackMenus({
           icon: "search",
           label: t("player.search_subtitles"),
           selected: false,
-          value: () => openNext(() => openSubtitleSheet("download")),
+          value: () => openNext(searchSubtitles),
         },
         {
           icon: "advanced",
           label: t("player.subtitle_style"),
           selected: false,
-          value: () => openNext(() => openSubtitleSheet("settings")),
+          value: () => openNext(styleSubtitles),
         },
       ],
       onSelect: (choose) => choose(),

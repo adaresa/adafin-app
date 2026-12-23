@@ -4,10 +4,10 @@ import {
 } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { TVOptionItem } from "@/components/tv";
 import { TVSectionHeader, TVSettingsToggle } from "@/components/tv";
 import type { MediaPreferences } from "@/hooks/useMediaPreferences";
 import { useSettings } from "@/utils/atoms/settings";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { cultureChoices } from "./cultureChoices";
 import { TVSettingsRangeStepper } from "./TVSettingsRangeStepper";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";

@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  ScrollView,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -22,13 +21,9 @@ import {
 } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Text } from "@/components/common/Text";
-import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVWatchlist } from "@/components/watchlists/TVWatchlist";
 import useRouter from "@/hooks/useAppRouter";
 import { useOrientation } from "@/hooks/useOrientation";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import {
   useDeleteWatchlist,
   useRemoveFromWatchlist,
@@ -40,30 +35,22 @@ import {
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import { userAtom } from "@/providers/JellyfinProvider";
 
-const TV_ITEM_GAP = 20;
-const TV_HORIZONTAL_PADDING = 60;
+export default function WatchlistDetailPage() {
+  const { watchlistId } = useLocalSearchParams<{ watchlistId: string }>();
+  const id = watchlistId ? Number.parseInt(watchlistId, 10) : undefined;
+  return Platform.isTV ? <TVWatchlist id={id} /> : <WatchlistDetail id={id} />;
+}
 
-export default function WatchlistDetailScreen() {
-  const typography = useScaledTVTypography();
-  const posterSizes = useScaledTVPosterSizes();
+function WatchlistDetail({ id: watchlistIdNum }: { id?: number }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { showItemActions } = useTVItemActionModal();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { watchlistId } = useLocalSearchParams<{ watchlistId: string }>();
   const user = useAtomValue(userAtom);
   const { width: windowWidth } = useWindowDimensions();
   const { orientation } = useOrientation();
 
-  const watchlistIdNum = watchlistId
-    ? Number.parseInt(watchlistId, 10)
-    : undefined;
-
-  const nrOfCols = useMemo(() => {
-    if (Platform.isTV) return 1;
-    return posterGridColumns(windowWidth);
-  }, [windowWidth]);
+  const nrOfCols = useMemo(() => posterGridColumns(windowWidth), [windowWidth]);
 
   const {
     data: watchlist,
@@ -93,7 +80,9 @@ export default function WatchlistDetailScreen() {
         ? () => (
             <HeaderButtonGroup>
               <HeaderButton
-                onPress={() => router.push(`/watchlists/edit/${watchlistId}`)}
+                onPress={() =>
+                  router.push(`/watchlists/edit/${watchlistIdNum}`)
+                }
               >
                 <HeaderIcon name='edit' />
               </HeaderButton>
@@ -104,7 +93,7 @@ export default function WatchlistDetailScreen() {
           )
         : undefined,
     });
-  }, [navigation, watchlist?.name, isOwner, watchlistId]);
+  }, [navigation, watchlist?.name, isOwner, watchlistIdNum]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -156,28 +145,6 @@ export default function WatchlistDetailScreen() {
       );
     },
     [removeFromWatchlist, watchlistIdNum, watchlist?.name, t],
-  );
-
-  const renderTVItem = useCallback(
-    (item: BaseItemDto, index: number) => {
-      const handlePress = () => {
-        const navigation = getItemNavigation(item, "(home)");
-        router.push(navigation as any);
-      };
-
-      return (
-        <TVPosterCard
-          key={item.Id}
-          item={item}
-          orientation='vertical'
-          onPress={handlePress}
-          onLongPress={() => showItemActions(item)}
-          hasTVPreferredFocus={index === 0}
-          width={posterSizes.poster}
-        />
-      );
-    },
-    [router, showItemActions, posterSizes.poster],
   );
 
   // The owner's long press removes the item instead of opening the played/favorite sheet.
@@ -261,113 +228,6 @@ export default function WatchlistDetailScreen() {
           {t("watchlists.not_found")}
         </Text>
       </View>
-    );
-  }
-
-  if (Platform.isTV) {
-    return (
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingTop: insets.top + 100,
-          paddingBottom: insets.bottom + 60,
-          paddingHorizontal: insets.left + TV_HORIZONTAL_PADDING,
-        }}
-      >
-        <View
-          style={{
-            alignItems: "center",
-            marginBottom: 32,
-            paddingBottom: 24,
-            borderBottomWidth: 1,
-            borderBottomColor: "rgba(255,255,255,0.1)",
-          }}
-        >
-          {watchlist.description && (
-            <Text
-              style={{
-                fontSize: typography.body,
-                color: "#9CA3AF",
-                marginBottom: 16,
-                textAlign: "center",
-              }}
-            >
-              {watchlist.description}
-            </Text>
-          )}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 24,
-            }}
-          >
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-            >
-              <Ionicons name='film-outline' size={20} color='#9ca3af' />
-              <Text style={{ fontSize: typography.callout, color: "#9CA3AF" }}>
-                {t("watchlists.item_count", { count: items?.length ?? 0 })}
-              </Text>
-            </View>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-            >
-              <Ionicons
-                name={
-                  watchlist.isPublic ? "globe-outline" : "lock-closed-outline"
-                }
-                size={20}
-                color='#9ca3af'
-              />
-              <Text style={{ fontSize: typography.callout, color: "#9CA3AF" }}>
-                {watchlist.isPublic
-                  ? t("watchlists.public")
-                  : t("watchlists.private")}
-              </Text>
-            </View>
-            {!isOwner && (
-              <Text style={{ fontSize: typography.callout, color: "#737373" }}>
-                {t("watchlists.by_owner")}
-              </Text>
-            )}
-          </View>
-        </View>
-
-        {!items || items.length === 0 ? (
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "center",
-              alignItems: "center",
-              paddingTop: 100,
-            }}
-          >
-            <Ionicons name='film-outline' size={48} color='#4b5563' />
-            <Text
-              style={{
-                fontSize: typography.body,
-                color: "#9CA3AF",
-                textAlign: "center",
-                marginTop: 16,
-              }}
-            >
-              {t("watchlists.empty_watchlist")}
-            </Text>
-          </View>
-        ) : (
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: TV_ITEM_GAP,
-            }}
-          >
-            {items.map((item, index) => renderTVItem(item, index))}
-          </View>
-        )}
-      </ScrollView>
     );
   }
 

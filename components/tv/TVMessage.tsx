@@ -11,7 +11,13 @@ export const TVMessage: FC<{
   title: string;
   message: string;
   busy?: boolean;
-  action?: { label: string; icon?: TideIconName; onPress: () => void };
+  action?: {
+    label: string;
+    icon?: TideIconName;
+    /** Tried again right now; the button keeps the focus. */
+    busy?: boolean;
+    onPress: () => void;
+  };
 }> = ({ title, message, busy = false, action }) => (
   <View style={styles.page}>
     <TVText variant='title' style={styles.centred}>

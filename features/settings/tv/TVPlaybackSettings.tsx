@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { bitrateOptions } from "@/components/BitrateSelector";
-import type { TVOptionItem } from "@/components/tv";
 import {
   TVSectionHeader,
   TVSettingsOptionButton,
@@ -14,6 +13,7 @@ import {
 import { stillWatchingPresetLabel } from "@/features/settings/stillWatchingPresetLabel";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { isNativeChromeActive, useSettings } from "@/utils/atoms/settings";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { bitrateLabel } from "@/utils/bitrate";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";
 

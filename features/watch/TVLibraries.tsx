@@ -8,33 +8,21 @@ import {
   getUserViewApi,
 } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { LinearGradient } from "expo-linear-gradient";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { Image } from "@/components/common/ServerImage";
-import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
+import { ActivityIndicator } from "react-native";
 import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
+import { TVNamedCard, useTVNamedCardWidth } from "@/components/tv/TVNamedCard";
 import { TVGrid, TVPage } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
-import { TVText } from "@/components/tv/TVText";
-import { useScaledTVSizes } from "@/constants/TVSizes";
-import { tide, withAlpha } from "@/design/colors";
+import { tide } from "@/design/colors";
 import { aspect } from "@/design/space";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { writeErrorLog } from "@/utils/log";
-import { scaleSize } from "@/utils/scaleSize";
-
-const COLUMNS = 3;
 
 const COUNT_LABEL_KEYS: Partial<Record<CollectionType, string>> = {
   movies: "library.item_types.movies",
@@ -49,74 +37,13 @@ interface LibraryWithPreview extends BaseItemDto {
   itemCount?: number;
 }
 
-/** One library: something out of it, with its name on it. */
-const TVLibraryCard: React.FC<{
-  library: LibraryWithPreview;
-  width: number;
-  onPress: (library: BaseItemDto) => void;
-}> = ({ library, width, onPress }) => {
-  const api = useAtomValue(apiAtom);
-  const { t } = useTranslation();
-  const uri = getItemImageUrl(
-    api,
-    library.previewItems?.[0] ?? library,
-    "backdrop",
-    { width, height: Math.round(width / aspect.landscape) },
-  );
-  const count =
-    library.itemCount === undefined
-      ? undefined
-      : `${library.itemCount} ${t(
-          COUNT_LABEL_KEYS[library.CollectionType ?? "unknown"] ??
-            "library.item_types.items",
-        )}`;
-
-  return (
-    <TVArtworkButton
-      width={width}
-      aspectRatio={aspect.landscape}
-      onPress={() => onPress(library)}
-      accessibilityLabel={[library.Name, count].filter(Boolean).join(", ")}
-    >
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={StyleSheet.absoluteFill}
-          contentFit='cover'
-          cachePolicy='memory-disk'
-        />
-      ) : null}
-      <LinearGradient
-        colors={[withAlpha(tide.bg, 0), withAlpha(tide.bg, 0.9)]}
-        locations={[0.35, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.words}>
-        <TVText variant='heading' numberOfLines={1}>
-          {library.Name}
-        </TVText>
-        {count ? (
-          <TVText variant='caption' color='textBody' numberOfLines={1}>
-            {count}
-          </TVText>
-        ) : null}
-      </View>
-    </TVArtworkButton>
-  );
-};
-
 export const TVLibraries: React.FC = () => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { settings } = useSettings();
   const router = useRouter();
   const { t } = useTranslation();
-  const { padding, gaps } = useScaledTVSizes();
-  const { width: windowWidth } = useWindowDimensions();
-  const width = Math.floor(
-    (windowWidth - 2 * padding.horizontal - (COLUMNS - 1) * gaps.item) /
-      COLUMNS,
-  );
+  const width = useTVNamedCardWidth();
 
   const { data: userViews, isLoading: viewsLoading } = useQuery({
     queryKey: ["user-views", user?.Id],
@@ -227,7 +154,15 @@ export const TVLibraries: React.FC = () => {
     [router],
   );
 
-  const shown = librariesWithData ?? libraries;
+  const countOf = ({ itemCount, CollectionType }: LibraryWithPreview) =>
+    itemCount === undefined
+      ? undefined
+      : `${itemCount} ${t(
+          COUNT_LABEL_KEYS[CollectionType ?? "unknown"] ??
+            "library.item_types.items",
+        )}`;
+
+  const shown: LibraryWithPreview[] = librariesWithData ?? libraries;
   const isLoading = viewsLoading || (dataLoading && libraries.length === 0);
 
   return (
@@ -240,11 +175,18 @@ export const TVLibraries: React.FC = () => {
         ) : (
           <TVGrid>
             {shown.map((library) => (
-              <TVLibraryCard
+              <TVNamedCard
                 key={library.Id}
-                library={library}
+                name={library.Name ?? ""}
+                detail={countOf(library)}
+                uri={getItemImageUrl(
+                  api,
+                  library.previewItems?.[0] ?? library,
+                  "backdrop",
+                  { width, height: Math.round(width / aspect.landscape) },
+                )}
                 width={width}
-                onPress={handleLibraryPress}
+                onPress={() => handleLibraryPress(library)}
               />
             ))}
           </TVGrid>
@@ -253,12 +195,3 @@ export const TVLibraries: React.FC = () => {
     </TVBelowTabBar>
   );
 };
-
-const styles = StyleSheet.create({
-  words: {
-    position: "absolute",
-    left: scaleSize(28),
-    right: scaleSize(28),
-    bottom: scaleSize(22),
-  },
-});

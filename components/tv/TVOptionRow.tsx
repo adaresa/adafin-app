@@ -20,6 +20,8 @@ export interface TVOptionRowProps {
   leads?: boolean;
   /** Says where it stands; the remote passes over it. */
   disabled?: boolean;
+  /** Does nothing for now, but keeps the focus. */
+  waiting?: boolean;
   hasTVPreferredFocus?: boolean;
   onPress: () => void;
 }
@@ -35,6 +37,7 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
       selected,
       leads = false,
       disabled = false,
+      waiting = false,
       hasTVPreferredFocus = false,
       onPress,
     },
@@ -45,7 +48,9 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
     return (
       <Pressable
         ref={ref}
-        onPress={onPress}
+        onPress={() => {
+          if (!waiting) onPress();
+        }}
         onFocus={handleFocus}
         onBlur={handleBlur}
         disabled={disabled}
@@ -56,7 +61,11 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
         accessibilityLabel={[label, sublabel, detail]
           .filter(Boolean)
           .join(", ")}
-        style={[styles.row, focused && styles.focused, disabled && styles.off]}
+        style={[
+          styles.row,
+          focused && styles.focused,
+          (disabled || waiting) && styles.off,
+        ]}
       >
         {icon ? (
           <TideIcon name={icon} size={scaleSize(36)} color={tide[color]} />

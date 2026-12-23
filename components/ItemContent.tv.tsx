@@ -97,7 +97,6 @@ function TVItem({
   });
   const openTracks = useTVTrackPanel({
     item,
-    selected: selectedOptions,
     tracks,
   });
   const openMore = useTVDetailMore({

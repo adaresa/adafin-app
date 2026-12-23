@@ -238,11 +238,9 @@ export function useTVDetailMore({
 /** Audio and subtitles in one panel, as in the player. */
 export function useTVTrackPanel({
   item,
-  selected,
   tracks,
 }: {
   item: BaseItemDto;
-  selected: SelectedOptions | undefined;
   tracks: TVTrackOptions;
 }): (() => void) | undefined {
   const { t } = useTranslation();
@@ -253,21 +251,7 @@ export function useTVTrackPanel({
   if (tracks.audioRows.length < 2 && !hasSubtitles) return undefined;
 
   const search = () =>
-    showSubtitleModal({
-      item,
-      initialTab: "download",
-      mediaSourceId: selected?.mediaSource?.Id,
-      subtitleTracks: tracks.subtitleTracksForModal,
-      currentSubtitleIndex: selected?.subtitleIndex ?? -1,
-      // The modal owns its own "None": hand back the builder's off row, not -1.
-      onDisableSubtitles: () => {
-        const offRow = tracks.subtitleRows.find((row) => row.kind === "off");
-        if (offRow) tracks.handleSubtitleChange(offRow);
-      },
-      onServerSubtitleDownloaded: tracks.handleServerSubtitleDownloaded,
-      onLocalSubtitleDownloaded: tracks.handleLocalSubtitleDownloaded,
-      refreshSubtitleTracks: tracks.refreshSubtitleTracks,
-    });
+    showSubtitleModal({ kind: "search", item, ...tracks.subtitleSearch });
 
   return () =>
     showOptions<() => void>({
