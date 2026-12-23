@@ -1,0 +1,53 @@
+--------- beginning of main
+12-23 13:51:18.162  3595  3644 I ReactNativeJS: Running "main"
+12-23 13:51:18.442  3595  3644 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 13:51:18.442  3595  3644 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 13:51:18.478  3595  3644 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 13:51:32.335  3595  3644 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 13:51:32.346  3595  3644 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 13:51:33.499  3595  3644 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 13:51:33.499  3595  3644 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 13:51:33.516  3595  3644 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 13:51:34.570  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:51:34.955  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:51:35.129  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:51:35.270  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:51:35.372  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:51:35.580  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:52:04.131  3595  3644 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5d2c000c9956aecae888b0f249ce3c61/stream?static=true&container=mkv&mediaSourceId=5d2c000c9956aecae888b0f249ce3c61&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 13:53:45.209  3595  3644 D ReactNativeJS: AutoSet Subtitle - No Stream Set
+12-23 13:53:46.126  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:53:46.314  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:53:46.487  3595  3644 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5aaa114830fe552352f6a76ae3b42f5f/stream?static=true&container=mkv&mediaSourceId=5aaa114830fe552352f6a76ae3b42f5f&subtitleStreamIndex=-1&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 13:54:06.558  3595  3644 D ReactNativeJS: AutoSet Subtitle - No Stream Set
+12-23 13:54:06.558  3595  3644 D ReactNativeJS: AutoSet Audio - Previous was 1 - English - AAC - Mono
+12-23 13:54:06.558  3595  3644 D ReactNativeJS: AutoSet Audio - Score 7 for 1 - English - AAC - Mono
+12-23 13:54:06.558  3595  3644 D ReactNativeJS: AutoSet Audio - Using 1 score 7.
+12-23 13:54:07.554  3595  3644 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5d2c000c9956aecae888b0f249ce3c61/stream?static=true&container=mkv&mediaSourceId=5d2c000c9956aecae888b0f249ce3c61&subtitleStreamIndex=-1&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=9404900000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 13:54:07.796  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:54:07.917  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Subtitle - Previous was 3 - French - SUBRIP
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Subtitle - Score 1 for 2 - English - Default - SUBRIP
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Subtitle - Score 10 for 3 - French - SUBRIP
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Subtitle - Score 1 for 4 - Estonian - SUBRIP
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Subtitle - Using 3 score 10.
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Audio - Previous was 1 - English - AAC - Mono
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Audio - Score 7 for 1 - English - AAC - Mono
+12-23 13:55:17.720  3595  3644 D ReactNativeJS: AutoSet Audio - Using 1 score 7.
+12-23 13:55:18.495  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:55:18.688  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:55:18.690  3595  3644 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5aaa114830fe552352f6a76ae3b42f5f/stream?static=true&container=mkv&mediaSourceId=5aaa114830fe552352f6a76ae3b42f5f&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 13:56:15.457  3595  3644 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=12000000000&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 13:56:57.153  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:56:57.596  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:56:58.170  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:56:58.331  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:57:06.311  3595  3644 I ReactNativeJS: 'Video is being transcoded:', '/videos/b1eefaa0-5b41-a9b5-83ea-980d5a60b8d7/master.m3u8?DeviceId=[redacted]&MediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&VideoCodec=h264,hevc&AudioCodec=aac,mp3,ac3&AudioStreamIndex=2&VideoBitrate=64000&AudioBitrate=128000&MaxFramerate=10&SegmentContainer=ts&PlaySessionId=e8743b67e3c14c62b29b8c9740ced3b5&ApiKey=[redacted]&TranscodingMaxAudioChannels=6&RequireAvc=false&EnableAudioVbrEncoding=true&Tag=5594927b0db13e696cadd028bdbd5532&SubtitleMethod=Hls&h264-level=22&h264-videobitdepth=8&h264-profile=high&hevc-level=153&hevc-rangetype=Unknown,SDR,HDR10,HLG,DOVIWithHDR10,DOVIWithHLG,DOVIWithSDR,DOVIWithEL,DOVIWithHDR10Plus,DOVIWithELHDR10Plus,DOVIInvalid,HDR10Plus&TranscodeReasons=ContainerBitrateExceedsLimit'
+12-23 13:57:45.251  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:57:45.441  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:57:45.464  3595  3644 I ReactNativeJS: 'Video is being transcoded:', '/videos/b1eefaa0-5b41-a9b5-83ea-980d5a60b8d7/master.m3u8?DeviceId=[redacted]&MediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&VideoCodec=h264,hevc&AudioCodec=aac,mp3,ac3&AudioStreamIndex=1&VideoBitrate=64000&AudioBitrate=128000&MaxFramerate=10&SegmentContainer=ts&PlaySessionId=eb26344c5f074c76ba5b31ea6877b778&ApiKey=[redacted]&TranscodingMaxAudioChannels=6&RequireAvc=false&EnableAudioVbrEncoding=true&Tag=5594927b0db13e696cadd028bdbd5532&SubtitleMethod=Hls&h264-level=22&h264-videobitdepth=8&h264-profile=high&hevc-level=153&hevc-rangetype=Unknown,SDR,HDR10,HLG,DOVIWithHDR10,DOVIWithHLG,DOVIWithSDR,DOVIWithEL,DOVIWithHDR10Plus,DOVIWithELHDR10Plus,DOVIInvalid,HDR10Plus&TranscodeReasons=ContainerBitrateExceedsLimit'
+12-23 13:59:02.955  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 13:59:03.065  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 13:59:03.177  3595  3644 I ReactNativeJS: 'Video is being transcoded:', '/videos/b1eefaa0-5b41-a9b5-83ea-980d5a60b8d7/master.m3u8?DeviceId=[redacted]&MediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&VideoCodec=h264,hevc&AudioCodec=aac,mp3,ac3&AudioStreamIndex=2&VideoBitrate=64000&AudioBitrate=128000&MaxFramerate=10&SegmentContainer=ts&PlaySessionId=e1bf56ec016941efb7f4441475e4390d&ApiKey=[redacted]&TranscodingMaxAudioChannels=6&RequireAvc=false&EnableAudioVbrEncoding=true&Tag=5594927b0db13e696cadd028bdbd5532&h264-level=22&h264-videobitdepth=8&h264-profile=high&hevc-level=153&hevc-rangetype=Unknown,SDR,HDR10,HLG,DOVIWithHDR10,DOVIWithHLG,DOVIWithSDR,DOVIWithEL,DOVIWithHDR10Plus,DOVIWithELHDR10Plus,DOVIInvalid,HDR10Plus&TranscodeReasons=ContainerBitrateExceedsLimit'
+12-23 14:00:33.435  3595  3644 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 14:00:33.673  3595  3644 I ReactNativeJS: [TVDiscovery] Android sync result: true
