@@ -1,0 +1,7 @@
+{
+  "name": "shell-64c22fbb",
+  "kind": "shell",
+  "text": "F=$(ls -t ~/.maestro/tests/*/xctest*.log|head -1); grep -nE \"23:0[5-9]:[0-9]{2}|t = +[0-9]\" $F | grep -vE \"Classif|Set Up|Tear\" | cut -c1-190 | awk \"NR>8\" | head -170",
+  "device": "",
+  "run": "51461093078"
+}
