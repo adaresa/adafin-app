@@ -1,0 +1,7 @@
+{
+  "name": "steps-0ee2c2cc",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- swipe:\n    start: 80%,53%\n    end: 20%,53%\n    duration: 400\n- takeScreenshot: swiped\n- runFlow:\n    when:\n      visible: \"Delete\"\n    commands:\n      - tapOn: \"Delete\"\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 3000\n    optional: true\n- takeScreenshot: deleted\n",
+  "device": "",
+  "run": "51464019343"
+}
