@@ -16,6 +16,8 @@ export const TVMessage: FC<{
     icon?: TideIconName;
     /** Tried again right now; the button keeps the focus. */
     busy?: boolean;
+    /** For a page of its own: with nothing in focus the remote does nothing. */
+    hasTVPreferredFocus?: boolean;
     onPress: () => void;
   };
 }> = ({ title, message, busy = false, action }) => (
