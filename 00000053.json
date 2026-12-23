@@ -1,0 +1,7 @@
+{
+  "name": "shell-cdfcafbc",
+  "kind": "shell",
+  "text": "S=~/walk/shots; k() { for x in \"$@\"; do adb shell input keyevent $x; sleep 0.8; done; }\nk 23; sleep 1.5; adb exec-out screencap -p > $S/a-pick.png; k 20 23; sleep 1.5; adb exec-out screencap -p > $S/a-picked.png\nadb logcat -c\nadb shell \"am start -a android.intent.action.VIEW -d 'adafin://items/page?id=$NIGHT' com.kvaus.adafin\" >/dev/null; sleep 8; k 23; sleep 14; k 23; sleep 1; adb exec-out screencap -p > $S/b-mpv.png\nadb logcat -d | grep -iE \"MPVLayerRenderer|MpvPlayerView|hwdec|vo/gpu|Using (hard|soft)|FATAL\" | tail -15\nk 4 4 4; adb shell input keyevent 3; sleep 4; k 20 23; sleep 8; adb exec-out screencap -p > $S/c-home.png; adb shell input keyevent 3; sleep 4;  adb exec-out screencap -p > $S/c-home2.png\napk=$(adb shell pm path com.kvaus.adafin | head -1 | tr -d '\\r' | cut -d: -f2); adb pull $apk /tmp/x.apk >/dev/null; a=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2; $a dump badging /tmp/x.apk | grep -i banner; $a dump resources /tmp/x.apk | grep -iA4 \"banner\" | head; mkdir -p /tmp/xx; cd /tmp/xx; unzip -qo /tmp/x.apk 'res/*'; for f in $(find . -name '*.png' -size +8k; find . -name '*.webp' -size +5k); do ffprobe -v error -show_entries stream=width,height -of csv=p=0 $f 2>/dev/null | grep -q '^640,360' && ffmpeg -nostdin -loglevel error -y -i $f $S/d-banner.png && echo found $f; done",
+  "device": "",
+  "run": "51454862194"
+}
