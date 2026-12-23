@@ -1,0 +1,7 @@
+{
+  "name": "steps-6eab193b",
+  "kind": "steps",
+  "text": "- retry:\n    maxRetries: 3\n    commands:\n      - runFlow:\n          when:\n            notVisible: \"Play\"\n          commands:\n            - tapOn:\n                point: 50%,50%\n                repeat: 2\n                delay: 900\n                waitToSettleTimeoutMs: 100\n      - extendedWaitUntil:\n          visible: \"Play\"\n          timeout: 4000\n- takeScreenshot: paused\n",
+  "device": "",
+  "run": "51447041380"
+}
