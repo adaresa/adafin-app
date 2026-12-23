@@ -4,7 +4,9 @@ const [server, user, password, old] = process.argv.slice(2);
 const device = old ? "Bedroom TV" : "Living room TV";
 let token = "";
 const note = (text) =>
-  console.log(`${new Date().toISOString().slice(11, 19)} ${device}: ${text}`);
+  console.log(
+    `${new Date().toISOString().slice(11, 19)} ${device}: ${text.replace(/[\r\n]+/g, " ")}`,
+  );
 const call = async (path, body) => {
   const answer = await fetch(server + path, {
     method: body === undefined ? "GET" : "POST",
@@ -27,22 +29,13 @@ const { AccessToken, User } = await call("/Users/AuthenticateByName", {
   Pw: password,
 });
 token = AccessToken;
-// Again once the socket is open, as the app does: only then does the server tell the phone.
-const tellCapabilities = () =>
-  call("/Sessions/Capabilities/Full", {
-    PlayableMediaTypes: ["Audio", "Video"],
-    SupportsMediaControl: true,
-    SupportedCommands: old
-      ? ["DisplayMessage"]
-      : [
-          "DisplayMessage",
-          "SetAudioStreamIndex",
-          "SetSubtitleStreamIndex",
-          "VolumeUp",
-          "VolumeDown",
-        ],
-  });
-await tellCapabilities();
+await call("/Sessions/Capabilities/Full", {
+  PlayableMediaTypes: ["Audio", "Video"],
+  SupportsMediaControl: true,
+  SupportedCommands: old
+    ? ["DisplayMessage"]
+    : ["DisplayMessage", "SetAudioStreamIndex", "SetSubtitleStreamIndex"],
+});
 
 let now = null;
 const at = () =>
@@ -92,10 +85,7 @@ const episode = async (step) => {
 const socket = new WebSocket(
   `${server.replace("http", "ws")}/socket?ApiKey=${token}&deviceId=walk-${old ?? "tv"}`,
 );
-socket.onopen = async () => {
-  await tellCapabilities();
-  note("ready");
-};
+socket.onopen = () => note("ready");
 socket.onclose = () => {
   note("closed");
   process.exit(1);

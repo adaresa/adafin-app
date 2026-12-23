@@ -7,6 +7,7 @@ old scripts paid for every step they made. Answers go to the branch walk/<run>/s
 walk/<run>/asks. Both are apart from everyone's work, so no pull request hears of them.
 """
 
+import html
 import json
 import os
 from pathlib import Path
@@ -99,6 +100,17 @@ def flow_passed(text):
     return not isinstance(answer, dict) or answer.get("success") is not False
 
 
+def outcome(text):
+    """Maestro's answer in a line: what failed, or how many steps it did."""
+    try:
+        answer = json.loads(text)
+        results = answer["results"]
+    except (ValueError, KeyError, TypeError):
+        return text
+    failed = [result.get("error") or result.get("message", "") for result in results if not result.get("success")]
+    return "\n".join(failed) if failed else f"{answer.get('total_commands_executed', '?')} steps done"
+
+
 def elements(node):
     """The screen as Maestro's tree has it, one line for each thing with words, an id or the focus."""
     lines = []
@@ -113,10 +125,28 @@ def elements(node):
     if node.get("enabled") is False:
         marks.append("disabled")
     label = " | ".join(word for word in words if word)
-    if label or node.get("rid") or "focused" in marks:
-        ident = f" #{node['rid']}" if node.get("rid") else ""
+    # The phone's own status bar, and boxes that only lay out what is in them, are not worth a line.
+    ident = str(node.get("rid") or "")
+    if ident.startswith("com.android.systemui:"):
+        return lines
+    ident = "" if ":id/" in ident else ident
+    if label or ident or "focused" in marks:
+        ident = f" #{ident}" if ident else ""
         lines.append(f"{node.get('b', '')} {json.dumps(label, ensure_ascii=False)}{ident}{''.join(f' ({mark})' for mark in marks)}")
     return lines + elements(node.get("c", []))
+
+
+def android_elements(xml):
+    """The same from Android's own dump, which a TV answers sooner than it takes Maestro in."""
+    lines = []
+    for node in re.findall(r"<node [^>]*>", xml):
+        part = lambda key: html.unescape((re.search(rf' {key}="([^"]*)"', node) or ["", ""])[1]).strip()
+        label = " | ".join(dict.fromkeys(word for word in (part("text"), part("content-desc")) if word))
+        focused = part("focused") == "true"
+        if label or focused:
+            ident = f" #{part('resource-id')}" if part("resource-id") else ""
+            lines.append(f"{part('bounds')} {json.dumps(label, ensure_ascii=False)}{ident}{' (focused)' if focused else ''}")
+    return lines
 
 
 def flow(steps):
@@ -131,6 +161,19 @@ def variables():
             "PASSWORD": state["password"], "TOKEN": state["token"], "USER_ID": state["userId"],
             "NIGHT": state["movies"]["Night of the Living Dead"], "CHARADE": state["movies"]["Charade"],
             "HILLBILLIES": state["shows"]["The Beverly Hillbillies"], "EPISODE": state["episode"]}
+
+
+def started_devices():
+    """What machine.sh started beside the other steps, once it has."""
+    file = Path(os.environ["RUNNER_TEMP"]) / "devices"
+    for _ in range(300):
+        if file.is_file() and file.read_text().strip():
+            found = dict(line.split("=", 1) for line in file.read_text().split())
+            os.environ.update(found)
+            CLEAN.update(found)
+            return
+        time.sleep(1)
+    raise RuntimeError(f"No device started: {(file.parent / 'device.log').read_text()[-3000:]}")
 
 
 class Walk:
@@ -170,6 +213,17 @@ class Walk:
         else:
             target.write_bytes(self.adb(name, "exec-out", "screencap", "-p"))
 
+    def words(self, name):
+        if name == "tv":
+            self.adb(name, "shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+            return "\n".join(android_elements(self.adb(name, "exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")))
+        _, tree = self.maestro.tool("inspect_screen", timeout=90, device_id=self.devices[name])
+        try:
+            # An iPhone lists most things twice, and its scroll bars.
+            return "\n".join(line for line in dict.fromkeys(elements(json.loads(tree)["elements"])) if " scroll bar, " not in line)
+        except (ValueError, KeyError, TypeError):
+            return tree
+
     def sign_in(self):
         worked, said = True, []
         for name in self.devices:
@@ -193,7 +247,8 @@ class Walk:
         # Beside steps/ and walks/, so an ask can use both by their short names.
         file = ROOT / "asked.yaml"
         file.write_text(flow(text))
-        return self.maestro.tool("run", device_id=self.devices[device], files=[str(file)], env=self.variables)
+        worked, answer = self.maestro.tool("run", device_id=self.devices[device], files=[str(file)], env=self.variables)
+        return worked, outcome(answer)
 
     def shell(self, text, device):
         env = CLEAN | self.variables | {"DEVICE": self.devices[device], "ANDROID_SERIAL": self.devices[device]}
@@ -253,13 +308,12 @@ class Walk:
         (folder / "said.txt").write_text(f"{'worked' if worked else 'FAILED'}{took} at {time.strftime('%H:%M:%S')} UTC\n{text}\n")
         if screens:
             for device in self.devices:
-                self.picture(device, SHOTS / f"now-{device}.png")
-                _, tree = self.maestro.tool("inspect_screen", timeout=90, device_id=self.devices[device])
                 try:
-                    tree = "\n".join(elements(json.loads(tree)["elements"]))
-                except (ValueError, KeyError, TypeError):
-                    pass
-                (folder / f"screen-{device}.txt").write_text(tree + "\n")
+                    self.picture(device, SHOTS / f"now-{device}.png")
+                    words = self.words(device)
+                except (OSError, subprocess.SubprocessError) as error:
+                    words = f"The {device} did not answer: {error!r}"
+                (folder / f"screen-{device}.txt").write_text(words + "\n")
         for shot in sorted(SHOTS.rglob("*.png")):
             if shot.stat().st_size:
                 subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(shot), "-vf", "scale='min(1280,iw)':-2", "-q:v", "4",
@@ -268,9 +322,13 @@ class Walk:
         self.git("add", "-A")
         self.git("commit", "-qm", f"{folder.name}: {'worked' if worked else 'failed'}")
         for wait in (1, 3, 8, 0):
-            if self.git("push", "-q", self.remote, f"HEAD:refs/heads/walk/{self.run}/said", check=False).returncode == 0:
+            pushed = self.git("push", "-q", self.remote, f"HEAD:refs/heads/walk/{self.run}/said", check=False)
+            if pushed.returncode == 0:
                 break
             time.sleep(wait)
+        else:
+            # GitHub hides the token in a log by itself.
+            print(f"::error::The answer could not be sent: {pushed.stderr}", flush=True)
         print(f"{folder.name}: {'worked' if worked else 'FAILED'}{took}\n{text[:3000]}", flush=True)
 
     def new_asks(self, seen):
@@ -309,6 +367,7 @@ class Walk:
 
 
 def main():
+    started_devices()
     walk = Walk(os.environ["WALK_ON"], os.environ["GITHUB_RUN_ID"])
     SHOTS.mkdir(parents=True, exist_ok=True)
     walk.open_branch()
