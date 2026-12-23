@@ -1,2 +1,4 @@
 12:29:21 signin: before: nothing plays
 12:36:30 signin: after: nothing plays
+12:36:37 send: before: nothing plays
+12:40:14 send: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 557 s, paused False, audio 1, subtitles -1, DirectPlay
