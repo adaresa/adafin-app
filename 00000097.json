@@ -1,0 +1,7 @@
+{
+  "name": "shell-40d4a96e",
+  "kind": "shell",
+  "text": "cd /Users/runner/work/adafin-app/adafin-app; python3 /tmp/member.py add repeat=RepeatAll shuffle=Shuffle 2>&1 | tail -5; sleep 4",
+  "device": "",
+  "run": "51463795829"
+}
