@@ -69,8 +69,16 @@ const withoutIphoneOnly = (source, chunk) => {
 module.exports = {
   sourceSkips: ["ExpoConfigExtraSection"],
   fileHookTransform: withoutIphoneOnly,
-  // A check on a Mac, not a part of any build.
-  ignorePaths: ["scripts/ios/test-tv-link.sh"],
+  // Checks and upkeep run on a Mac, not a part of any build. Listed by name, because ignoring the older
+  // scripts too would change every fingerprint and leave the phones without updates until new builds.
+  ignorePaths: [
+    "scripts/ios/test-decoder-reset-budget.sh",
+    "scripts/ios/test-end-of-stream.sh",
+    "scripts/ios/test-mpv-tls.sh",
+    "scripts/ios/test-tv-link.sh",
+    "scripts/ios/test-videotoolbox-recovery.sh",
+    "scripts/ios/update-mozilla-cas.sh",
+  ],
   extraSources: [
     {
       type: "dir",
