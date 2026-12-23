@@ -1,0 +1,7 @@
+{
+  "name": "shell-f5ba9727",
+  "kind": "shell",
+  "text": "du -sh ~/walk/* ~/walk/server/* e2e/flows/.state e2e/flows/.state/* 2>/dev/null | sort -rh | head -30; cd e2e/flows/.state; du -sh */* | sort -rh | head -12; cat $RUNNER_TEMP/device.log | tail -5",
+  "device": "",
+  "run": "51460981251"
+}
