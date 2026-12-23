@@ -890,7 +890,7 @@
     "playing_on": "Playing on {{device}}",
     "paused_on": "Paused on {{device}}",
     "open": "Open the remote",
-    "stop": "Stop playing",
+    "stop": "Stop playing on {{device}}",
     "failed": "That didn't reach the other device. Try again.",
     "needs_update": "Update Adafin on {{device}} to skip and change subtitles from here."
   },

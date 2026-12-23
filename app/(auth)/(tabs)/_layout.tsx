@@ -331,10 +331,7 @@ export default function TabLayout() {
             {nativeTabs}
           </AndroidTabScene>
         ) : (
-          <>
-            {nativeTabs}
-            <MiniBarScrim />
-          </>
+          nativeTabs
         )}
         <RemoteWatcher />
         <MiniPlayerBar />

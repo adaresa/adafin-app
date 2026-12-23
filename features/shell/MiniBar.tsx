@@ -7,6 +7,7 @@ import {
 import Animated, {
   type AnimatedStyle,
   FadeInDown,
+  LinearTransition,
 } from "react-native-reanimated";
 import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from "@/constants/Music";
 import { tide } from "@/design/colors";
@@ -51,6 +52,10 @@ export function MiniBar({
   const bar = (
     <Animated.View
       entering={reduceMotion ? undefined : FadeInDown.duration(duration.base)}
+      // Down to the tabs when the bar under it goes, and back up.
+      layout={
+        reduceMotion ? undefined : LinearTransition.duration(duration.base)
+      }
       style={[styles.place, { bottom }]}
     >
       <Animated.View style={moveStyle}>

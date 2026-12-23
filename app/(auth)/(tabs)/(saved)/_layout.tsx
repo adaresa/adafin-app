@@ -5,6 +5,7 @@ import {
   nestedTabPageScreenOptions,
   useTabStackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { TabPages } from "@/features/shell/TabPages";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // The Downloads tab. Named `(saved)`: a tab group must sort after `(home)`.
@@ -18,29 +19,31 @@ export default function SavedLayout() {
   const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={tabStackOptions}>
-      <Stack.Screen
-        name='index'
-        options={{
-          ...tabRootHeaderOptions,
-          // Downloads draws its own top in glass; the title stays for the back button.
-          headerShown: false,
-          headerTitle: t("adafin.shell.downloads"),
-        }}
-      />
-      {Object.entries(nestedTabPageScreenOptions)
-        .filter(([name]) => SHARED_HERE.includes(name))
-        .map(([name, options]) => (
-          <Stack.Screen key={name} name={name} options={options} />
-        ))}
-      <Stack.Screen
-        name='manhwa/series/[seriesId]'
-        options={commonScreenOptions}
-      />
-      <Stack.Screen
-        name='music/downloaded/[titleId]'
-        options={commonScreenOptions}
-      />
-    </Stack>
+    <TabPages>
+      <Stack screenOptions={tabStackOptions}>
+        <Stack.Screen
+          name='index'
+          options={{
+            ...tabRootHeaderOptions,
+            // Downloads draws its own top in glass; the title stays for the back button.
+            headerShown: false,
+            headerTitle: t("adafin.shell.downloads"),
+          }}
+        />
+        {Object.entries(nestedTabPageScreenOptions)
+          .filter(([name]) => SHARED_HERE.includes(name))
+          .map(([name, options]) => (
+            <Stack.Screen key={name} name={name} options={options} />
+          ))}
+        <Stack.Screen
+          name='manhwa/series/[seriesId]'
+          options={commonScreenOptions}
+        />
+        <Stack.Screen
+          name='music/downloaded/[titleId]'
+          options={commonScreenOptions}
+        />
+      </Stack>
+    </TabPages>
   );
 }

@@ -90,8 +90,15 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
     }
   };
 
-  const details = ({ UserName, Client, NowPlayingItem }: SessionInfoDto) => {
-    const owner = [UserName, Client].filter(Boolean).join(" · ");
+  const details = (session: SessionInfoDto) => {
+    const { UserId, UserName, Client, NowPlayingItem } = session;
+    // Whose it is matters when it isn't yours, or when the name alone won't tell.
+    const unclear =
+      UserId !== userId ||
+      devices.some(
+        (other) => other !== session && other.DeviceName === session.DeviceName,
+      );
+    const owner = unclear ? [UserName, Client].filter(Boolean).join(" · ") : "";
     const playing = [NowPlayingItem?.SeriesName, NowPlayingItem?.Name]
       .filter(Boolean)
       .join(": ");

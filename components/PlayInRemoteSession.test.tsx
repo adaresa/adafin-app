@@ -144,3 +144,17 @@ test("plays a show that is all watched from its start", async () => {
     expect.objectContaining({ itemIds: ["show"] }),
   );
 });
+
+test("names whose device it is only when that isn't clear", async () => {
+  const mine = { ...tv, UserId: "sam", NowPlayingItem: undefined };
+  mockSessions.sessions = [mine];
+  const view = await open();
+  expect(screen.getByText("Living room")).toBeTruthy();
+  expect(screen.queryByText("sam · Jellyfin Web")).toBeNull();
+  await view.unmount();
+
+  mockSessions.sessions = [mine, { ...mine, Id: "app", Client: "Adafin" }];
+  await open();
+  expect(screen.getByText("sam · Jellyfin Web")).toBeTruthy();
+  expect(screen.getByText("sam · Adafin")).toBeTruthy();
+});

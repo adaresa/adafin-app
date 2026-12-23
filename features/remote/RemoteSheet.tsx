@@ -91,7 +91,9 @@ function Controls({ remote }: { remote: Remote }) {
   return (
     <SheetScrollView key='controls'>
       <View style={styles.title}>
-        <RemotePoster item={item} height={POSTER_HEIGHT} />
+        <View style={styles.poster}>
+          <RemotePoster item={item} height={POSTER_HEIGHT} />
+        </View>
         <View style={styles.names} accessible accessibilityRole='header'>
           <TideText variant='secondary' color='text2' numberOfLines={1}>
             {t(playback.paused ? "remote.paused_on" : "remote.playing_on", {
@@ -130,7 +132,7 @@ function Controls({ remote }: { remote: Remote }) {
         />
       ) : null}
       <MenuDivider />
-      <MenuRow label={t("remote.stop")} onPress={remote.stop} />
+      <MenuRow label={t("remote.stop", { device })} onPress={remote.stop} />
     </SheetScrollView>
   );
 }
@@ -301,6 +303,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
     paddingBottom: space.m,
   },
+  poster: { alignSelf: "flex-start" },
   names: { flex: 1, minWidth: 0, gap: space.xs },
   transport: {
     flexDirection: "row",

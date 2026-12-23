@@ -5,7 +5,9 @@ import { remoteSnapshotAtom } from "@/features/remote/remoteAtoms";
 /** The song's bar is up. Set by the bar, so that a page can ask without rendering every second. */
 export const musicBarShownAtom = atom(false);
 
-const remoteBarShownAtom = atom((get) => get(remoteSnapshotAtom) !== null);
+export const remoteBarShownAtom = atom(
+  (get) => get(remoteSnapshotAtom) !== null,
+);
 
 const spaceAtom = atom(
   (get) =>

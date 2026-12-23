@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
+import { tide } from "@/design/colors";
 import { ProgressBar } from "@/design/components/ProgressBar";
 import { TideText } from "@/design/components/TideText";
 import { space } from "@/design/space";
@@ -43,6 +44,7 @@ export function RemoteTimeline({ remote }: { remote: Remote }) {
           value={position}
           minimum={start}
           maximum={end}
+          color={tide.accent}
           onScrub={setHeld}
           onChange={(ticks) => {
             setHeld(null);

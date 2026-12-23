@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Provider } from "jotai";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { createStore, Provider } from "jotai";
+import { remoteSnapshotAtom } from "@/features/remote/remoteAtoms";
+import type { RemoteSession } from "@/features/remote/remoteState";
 import { MiniPlayerBar } from "./MiniPlayerBar";
 
 jest.mock(
@@ -71,4 +73,31 @@ test("a screen reader can stop the song", async () => {
     nativeEvent: { actionName: "stop" },
   });
   expect(mockPlayer.stop).toHaveBeenCalled();
+});
+
+test("paused music leaves the room to the TV's bar, after a moment", async () => {
+  jest.useFakeTimers();
+  const store = createStore();
+  store.set(remoteSnapshotAtom, {
+    session: { Id: "tv", NowPlayingItem: { Id: "film" } } as RemoteSession,
+    at: 0,
+  });
+  const ui = () => (
+    <Provider store={store}>
+      <MiniPlayerBar />
+    </Provider>
+  );
+  mockPlayer = player();
+  const view = await render(ui());
+  mockPlayer = player({ isPlaying: false });
+  await view.rerender(ui());
+  // The button to go on is still there.
+  expect(screen.getByLabelText("music.play")).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(11_000));
+  expect(screen.queryByLabelText("music.play")).toBeNull();
+
+  // The TV is done.
+  await act(async () => store.set(remoteSnapshotAtom, null));
+  expect(screen.getByLabelText("music.play")).toBeTruthy();
+  jest.useRealTimers();
 });

@@ -1,5 +1,5 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
@@ -23,7 +23,10 @@ import { TideText } from "@/design/components/TideText";
 import { duration, easing, PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import { MINI_BAR_PADDING, MiniBar } from "@/features/shell/MiniBar";
-import { musicBarShownAtom } from "@/features/shell/miniBars";
+import {
+  musicBarShownAtom,
+  remoteBarShownAtom,
+} from "@/features/shell/miniBars";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
@@ -33,6 +36,7 @@ import { artistLine } from "./trackList";
 
 const VELOCITY_THRESHOLD = 1000;
 const PULL_THRESHOLD = 16;
+const IDLE_MS = 10_000;
 
 // Logarithmic slowdown: never stops, just gets slower.
 const rubberBand = (distance: number, scale: number = 6): number => {
@@ -43,8 +47,11 @@ const rubberBand = (distance: number, scale: number = 6): number => {
 
 /** The song that plays, over the tab bar: a tap or a pull up opens it, a pull down ends it. */
 export function MiniPlayerBar() {
-  const { currentTrack } = useMusicPlayer();
-  const shown = Boolean(currentTrack);
+  const { currentTrack, isPlaying, isLoading } = useMusicPlayer();
+  const overRemote = useAtomValue(remoteBarShownAtom);
+  const idle = useIdle(!isPlaying && !isLoading);
+  // Two bars are a lot of the screen: paused music waits until the TV is done.
+  const shown = Boolean(currentTrack) && !(overRemote && idle);
   const setShown = useSetAtom(musicBarShownAtom);
   useEffect(() => {
     setShown(shown);
@@ -52,6 +59,20 @@ export function MiniPlayerBar() {
   }, [shown, setShown]);
   return shown ? <Bar /> : null;
 }
+
+/** Paused for a while, not just now: the button to go on stays a moment. */
+const useIdle = (paused: boolean) => {
+  const [idle, setIdle] = useState(paused);
+  useEffect(() => {
+    if (!paused) {
+      setIdle(false);
+      return;
+    }
+    const timer = setTimeout(() => setIdle(true), IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [paused]);
+  return idle;
+};
 
 function Bar() {
   const { t } = useTranslation();
