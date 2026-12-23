@@ -133,6 +133,10 @@ jobs:
           recorded=$(echo "$build" | jq -r '.[0].runtime.version // empty')
           echo "Commit $(git rev-parse --short HEAD): Android fingerprint $fingerprint"
           echo "Newest preview Android build $(echo "$build" | jq -r '.[0].id'): runtime ${recorded:-unknown}"
+          if [ -z "$recorded" ]; then
+            echo "::error::Could not read the newest Android build's runtime version."
+            exit 1
+          fi
           if [ "$fingerprint" != "$recorded" ]; then
             echo "::error::This commit's native layer differs from the newest Android build, so the update would reach no phone. It needs a new build."
             exit 1
