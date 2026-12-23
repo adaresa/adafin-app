@@ -124,6 +124,9 @@ jobs:
       - name: 🤖 Match the Android build's runtime
         if: inputs.platforms != 'ios'
         run: |
+          # The iPhone publish pins its runtime in app.json, which the Android fingerprint
+          # hashes too: without this, publishing both refuses every commit.
+          git checkout -- app.json
           fingerprint=$(bunx expo-updates fingerprint:generate --platform android | jq -r .hash)
           build=$(bunx eas-cli build:list --platform android --profile preview --status finished \
             --limit 1 --json --non-interactive)
@@ -141,7 +144,6 @@ jobs:
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
-          git checkout -- app.json
           EXPO_PUBLIC_BUILD_PROFILE=preview EXPO_PUBLIC_WRITE_DEBUG=1 EXPO_PUBLIC_PERF_TRACE=1 \
             bunx eas-cli update --channel preview --environment preview --platform android \
             --message "$MESSAGE" --non-interactive
