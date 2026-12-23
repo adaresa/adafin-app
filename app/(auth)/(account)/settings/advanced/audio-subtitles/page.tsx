@@ -9,7 +9,7 @@ export default function AdvancedAudioSubtitlesPage() {
   useDismissKeyboardOnLeave();
 
   return (
-    <SettingsPage title={t("home.settings.audio_subtitles.title")}>
+    <SettingsPage title={t("home.settings.advanced.audio_subtitles")}>
       <MediaProvider>
         <AdvancedSubtitleSettings />
       </MediaProvider>

@@ -222,6 +222,13 @@ const page: React.FC = () => {
             key: "reset",
             component: <ResetFiltersButton libraryId={collectionId} />,
           },
+          sortChip({
+            sortOptions,
+            sortBy: activeSortByValues,
+            setSortBy,
+            sortOrder,
+            setSortOrder,
+          }),
           ...parentFilterChips({
             id: collectionId,
             api,
@@ -230,13 +237,6 @@ const page: React.FC = () => {
             genres: { values: selectedGenres, set: setSelectedGenres },
             years: { values: selectedYears, set: setSelectedYears },
             tags: { values: selectedTags, set: setSelectedTags },
-          }),
-          sortChip({
-            sortOptions,
-            sortBy: activeSortByValues,
-            setSortBy,
-            sortOrder,
-            setSortOrder,
           }),
         ]}
       />

@@ -240,6 +240,8 @@ export type Settings = {
   showSeriesPosterOnEpisode: boolean;
   tvThemeMusicEnabled: boolean;
   hideWatchlistsTab: boolean;
+  /** Quality and File details in the More menus, Technical info in the player. */
+  showTechnicalDetails: boolean;
   audioLookaheadEnabled: boolean;
   audioLookaheadCount: number;
   audioMaxCacheSizeMB: number;
@@ -357,6 +359,7 @@ export const defaultValues: Settings = {
   showSeriesPosterOnEpisode: false,
   tvThemeMusicEnabled: true,
   hideWatchlistsTab: false,
+  showTechnicalDetails: false,
   audioLookaheadEnabled: true,
   audioLookaheadCount: 1,
   audioMaxCacheSizeMB: 500,

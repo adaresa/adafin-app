@@ -4,7 +4,6 @@ import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { ADAFIN_FEATURES } from "@/constants/Features";
 import { NOTIFICATIONS_SETTINGS_ROUTE } from "@/constants/Notifications";
-import { AccountHeader } from "@/features/settings/AccountHeader";
 import { AppLanguageSelector } from "@/features/settings/AppLanguageSelector";
 import { QuickConnect } from "@/features/settings/QuickConnect";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -13,7 +12,6 @@ import {
   ADVANCED_SETTINGS_HREF,
   DOWNLOAD_SETTINGS_HREF,
 } from "@/features/shell/routes";
-import { useConfirmLogOut } from "@/features/shell/useConfirmLogOut";
 import useRouter from "@/hooks/useAppRouter";
 import { useMyNotifications } from "@/hooks/useMyNotifications";
 
@@ -24,13 +22,11 @@ function SettingsMobile() {
   const router = useRouter();
   const { supported: notificationsSupported, mine: notifications } =
     useMyNotifications();
-  const confirmLogOut = useConfirmLogOut();
 
   return (
     <SettingsPage title={t("home.settings.settings_title")}>
-      <AccountHeader />
-
-      {/* What most people change. The rest works as it ships and sits under
+      {/* Who is signed in and logging out are on the account sheet, one step back.
+          What most people change. The rest works as it ships and sits under
           Advanced; a new power-user option belongs there. */}
       <ListGroup>
         <ListItem
@@ -60,12 +56,6 @@ function SettingsMobile() {
             title={t("home.settings.notifications.title")}
           />
         )}
-        <ListItem
-          icon='hidden'
-          onPress={() => router.push("/settings/hide-libraries/page")}
-          showArrow
-          title={t("home.settings.other.hide_libraries")}
-        />
       </ListGroup>
 
       <ListGroup>
@@ -94,15 +84,6 @@ function SettingsMobile() {
           onPress={() => router.push(ABOUT_HREF)}
           showArrow
           title={t("adafin.about.title")}
-        />
-      </ListGroup>
-
-      <ListGroup>
-        <ListItem
-          icon='signOut'
-          onPress={confirmLogOut}
-          textColor='red'
-          title={t("home.settings.log_out_button")}
         />
       </ListGroup>
     </SettingsPage>

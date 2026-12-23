@@ -109,20 +109,16 @@ export const libraryLanguageOptions = ({
 // its videos, so there is no list to queue. A mixed library queues only its videos.
 export const isQueueableLibrary = (collectionType: CollectionType): boolean =>
   !collectionType ||
-  collectionType === "movies" ||
   collectionType === "homevideos" ||
   collectionType === "musicvideos";
 
-// Shuffle lets the server pick the order, so the cap samples the whole filtered library.
 export const buildLibraryQueueQuery = (
   filter: LibraryItemsFilter,
-  { shuffle }: { shuffle: boolean },
 ): LibraryApiGetItemsRequest => {
   const query = buildLibraryItemsQuery(filter);
 
   return {
     ...query,
-    ...(shuffle ? { sortBy: ["Random"], sortOrder: undefined } : {}),
     filters: [...filter.filterBy, "IsNotFolder"],
     mediaTypes: ["Video"],
     // Grouped into collections, the answer would be box sets no player opens.

@@ -76,46 +76,6 @@ export const LibraryFilterBar = ({
         key: "reset",
         component: <ResetFiltersButton libraryId={libraryId} />,
       },
-      ...parentFilterChips({
-        id: libraryId,
-        api,
-        userId,
-        t,
-        genres: { values: selectedGenres, set: setGenres },
-        years: { values: selectedYears, set: setYears },
-        tags: { values: selectedTags, set: setTags },
-      }),
-      {
-        key: "officialRatings",
-        component: (
-          <OfficialRatingsFilterButton
-            libraryId={libraryId}
-            collectionType={collectionType}
-            enabled={libraryLoaded}
-            set={setOfficialRatings}
-            values={selectedOfficialRatings}
-            title={t("library.filters.official_ratings")}
-          />
-        ),
-      },
-      ...languageFilterEntries.map((filter) => ({
-        key: filter.key,
-        component: (
-          <FilterButton
-            className='mr-1'
-            id={libraryId}
-            queryKey={filter.key}
-            options={filter.options.map((option) => option.value)}
-            set={filter.set}
-            values={filter.selected}
-            title={filter.title}
-            renderItemLabel={(item) =>
-              getLanguageFilterLabel(filter.options, item)
-            }
-            multiple
-          />
-        ),
-      })),
       sortChip({
         sortOptions,
         sortBy,
@@ -140,6 +100,53 @@ export const LibraryFilterBar = ({
           />
         ),
       },
+      ...parentFilterChips({
+        id: libraryId,
+        api,
+        userId,
+        t,
+        genres: { values: selectedGenres, set: setGenres },
+        years: { values: selectedYears, set: setYears },
+        tags: { values: selectedTags, set: setTags },
+      }),
+      // As with tags: there while one is picked, to clear it.
+      ...(selectedOfficialRatings.length > 0
+        ? [
+            {
+              key: "officialRatings",
+              component: (
+                <OfficialRatingsFilterButton
+                  libraryId={libraryId}
+                  collectionType={collectionType}
+                  enabled={libraryLoaded}
+                  set={setOfficialRatings}
+                  values={selectedOfficialRatings}
+                  title={t("library.filters.official_ratings")}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...languageFilterEntries
+        .filter((filter) => filter.selected.length > 0)
+        .map((filter) => ({
+          key: filter.key,
+          component: (
+            <FilterButton
+              className='mr-1'
+              id={libraryId}
+              queryKey={filter.key}
+              options={filter.options.map((option) => option.value)}
+              set={filter.set}
+              values={filter.selected}
+              title={filter.title}
+              renderItemLabel={(item) =>
+                getLanguageFilterLabel(filter.options, item)
+              }
+              multiple
+            />
+          ),
+        })),
     ]}
   />
 );

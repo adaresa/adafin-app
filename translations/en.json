@@ -150,6 +150,10 @@
         "player": "Player & gestures",
         "streaming": "Streaming & buffering",
         "app": "App",
+        "technical_details": "Show technical details",
+        "technical_details_hint": "Quality and file details in a title's More menu, and technical info in the player",
+        "technical_details_hint_menu": "Quality and file details in a title's More menu",
+        "audio_subtitles": "More audio & subtitles",
         "home": "Home screen",
         "account": "Account & server"
       },
@@ -825,10 +829,10 @@
       "genres": "Genres",
       "years": "Years",
       "sort_by": "Sort by",
-      "filter_by": "Filter by",
+      "filter_by": "Watched",
       "sort_order": "Order",
       "tags": "Tags",
-      "official_ratings": "Official ratings",
+      "official_ratings": "Age rating",
       "audio_languages": "Audio languages",
       "subtitle_languages": "Subtitle languages",
       "selected_count": "{{count}} selected",
@@ -886,7 +890,7 @@
     "continue": "Continue on {{device}}",
     "continue_here": "Continue on this {{device}}",
     "move": "Play on another device",
-    "not_shuffled": "After this one, {{device}} plays the episodes in order",
+    "one_only": "{{device}} plays this video, not the whole list",
     "not_started": "{{device}} didn't start playing"
   },
   "remote": {
@@ -936,7 +940,6 @@
     "auto_subtitles_enabled": "Subtitles on while muted",
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
-    "shuffle": "Shuffle",
     "episode_count": "{{count}} episodes",
     "menu": {
       "quality": "Quality",

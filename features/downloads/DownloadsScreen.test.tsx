@@ -123,15 +123,15 @@ describe("the Downloads page", () => {
   });
 
   test("More goes straight to the settings while they are all it holds", async () => {
-    mockHub = hub([]);
+    mockHub = hub([FILM]);
     await render(<DownloadsScreen />);
     await fireEvent.press(screen.getByLabelText("adafin.hub.more"));
     expect(mockPush).toHaveBeenCalledWith("/download-settings");
     expect(mockShowSheet).not.toHaveBeenCalled();
   });
 
-  test("More is a menu once there are downloads to remove", async () => {
-    mockHub = hub([FILM]);
+  test("More is a menu once a download has been watched", async () => {
+    mockHub = hub([{ ...FILM, finishedIds: ["film"] }]);
     await render(<DownloadsScreen />);
     await fireEvent.press(screen.getByLabelText("adafin.hub.more"));
     expect(mockShowSheet).toHaveBeenCalledTimes(1);

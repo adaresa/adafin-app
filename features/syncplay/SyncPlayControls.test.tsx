@@ -33,11 +33,11 @@ const state = () => ({
   currentPlaylistItemId: "first-a" as string | null,
   repeatMode: "RepeatNone",
   shuffleMode: "Sorted",
+  setRepeatMode: jest.fn().mockResolvedValue(undefined),
+  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   ignoreWait: false,
   hasPrevious: false,
   hasNext: true,
-  setRepeatMode: jest.fn().mockResolvedValue(undefined),
-  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   setIgnoreWait: jest.fn().mockResolvedValue(undefined),
   requestPause: jest.fn().mockResolvedValue(undefined),
   requestUnpause: jest.fn().mockResolvedValue(undefined),
@@ -114,45 +114,31 @@ describe("what the group is playing", () => {
 });
 
 describe("how the group plays", () => {
-  test.each([
-    ["RepeatNone", "RepeatAll"],
-    ["RepeatAll", "RepeatOne"],
-    ["RepeatOne", "RepeatNone"],
-  ])("a press steps repeat from %s to %s", async (from, to) => {
-    mockState.repeatMode = from;
+  test("sends ignore wait without switching it itself, and offers no repeat or shuffle", async () => {
     await render(<SyncPlayOptions />);
-    expect(screen.getByText(`syncplay.repeat_modes.${from}`)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("syncplay-repeat"));
-    expect(mockState.setRepeatMode).toHaveBeenCalledWith(to);
-  });
-
-  test("sends shuffle and ignore wait without switching them itself", async () => {
-    await render(<SyncPlayOptions />);
-    await fireEvent(
-      screen.getByTestId("syncplay-shuffle"),
-      "valueChange",
-      true,
-    );
     await fireEvent(
       screen.getByTestId("syncplay-ignore-wait"),
       "valueChange",
       true,
     );
-    expect(mockState.setShuffleMode).toHaveBeenCalledWith("Shuffle");
     expect(mockState.setIgnoreWait).toHaveBeenCalledWith(true);
-    expect(screen.getByTestId("syncplay-shuffle").props.value).toBe(false);
     expect(screen.getByTestId("syncplay-ignore-wait").props.value).toBe(false);
+    expect(screen.queryByText("syncplay.repeat")).toBeNull();
+    expect(screen.queryByText("syncplay.shuffle")).toBeNull();
   });
 
-  test("turning shuffle off restores the sorted order", async () => {
+  test("repeat and shuffle from another app can be turned off, and the rows stay", async () => {
+    mockState.repeatMode = "RepeatOne";
     mockState.shuffleMode = "Shuffle";
-    await render(<SyncPlayOptions />);
-    await fireEvent(
-      screen.getByTestId("syncplay-shuffle"),
-      "valueChange",
-      false,
-    );
+    const { rerender } = await render(<SyncPlayOptions />);
+    for (const id of ["syncplay-repeat", "syncplay-shuffle"])
+      await fireEvent(screen.getByTestId(id), "valueChange", false);
+    expect(mockState.setRepeatMode).toHaveBeenCalledWith("RepeatNone");
     expect(mockState.setShuffleMode).toHaveBeenCalledWith("Sorted");
+
+    mockState = { ...mockState, repeatMode: "RepeatNone" };
+    await rerender(<SyncPlayOptions />);
+    expect(screen.getByTestId("syncplay-repeat").props.value).toBe(false);
   });
 
   test.each(["busy", "connected"] as const)(
@@ -168,10 +154,8 @@ describe("how the group plays", () => {
       for (const id of [
         "syncplay-controls-play-pause",
         "syncplay-controls-next",
-        "syncplay-repeat",
       ])
         expect(disabledState(id)).toBe(true);
-      expect(screen.getByTestId("syncplay-shuffle").props.disabled).toBe(true);
       expect(screen.getByTestId("syncplay-ignore-wait").props.disabled).toBe(
         true,
       );

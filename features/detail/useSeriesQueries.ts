@@ -151,8 +151,6 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   return {
     item,
     allEpisodes,
-    /** The same once their files are in: a play queue carries them from episode to episode. */
-    episodesWithFiles: fullEpisodes,
     /** The files are in, or could not be loaded. */
     filesSettled: fullEpisodes !== undefined || (isFetched && !isFetching),
     isLoading,

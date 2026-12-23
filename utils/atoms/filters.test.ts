@@ -10,8 +10,11 @@ import {
   FilterByOption,
   FilterByPreferenceAtom,
   getFilterByPreference,
+  getSortByPreference,
+  getSortOrderPreference,
   officialRatingPreferenceAtom,
   SortByOption,
+  SortOrderOption,
   sortOptions,
   sortOptionsFor,
   useFilterOptions,
@@ -139,23 +142,12 @@ const keysOf = (options: { key: SortByOption }[]) =>
 describe("sort options", () => {
   // The library screens send the chosen option to GET /Items as it is, so an
   // option the server does not know is a request it rejects.
-  test("every option but the app's own Default is a server sort key", () => {
+  test("every option is a server sort key", () => {
     const serverKeys: string[] = Object.values(ItemSortBy);
 
     for (const key of Object.values(SortByOption)) {
-      if (key === SortByOption.Default) continue;
       expect(serverKeys).toContain(key);
     }
-  });
-
-  test("offers sorting by index number in every library", () => {
-    expect(keysOf(sortOptionsFor("movies"))).toContain(
-      SortByOption.IndexNumber,
-    );
-    expect(keysOf(sortOptionsFor("books"))).toContain(SortByOption.IndexNumber);
-    expect(keysOf(sortOptionsFor(undefined))).toContain(
-      SortByOption.IndexNumber,
-    );
   });
 
   test("offers the playlist updated date in a playlist library", () => {
@@ -177,7 +169,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Latest episode added");
+    ).toBe("New episodes");
     // Sits right after the series' own added date, nothing else changes.
     expect(keysOf(options).indexOf(SortByOption.DateLastContentAdded)).toBe(
       keysOf(options).indexOf(SortByOption.DateCreated) + 1,
@@ -187,19 +179,6 @@ describe("sort options", () => {
         (key) => key !== SortByOption.DateLastContentAdded,
       ),
     ).toEqual(keysOf(sortOptions));
-  });
-
-  test("names the series' own added date next to the episode one", () => {
-    const labelOf = (collectionType: "tvshows" | "playlists" | "movies") =>
-      sortOptionsFor(collectionType).find(
-        (o) => o.key === SortByOption.DateCreated,
-      )?.value;
-
-    // Right above "Latest episode added", a bare "Date added" reads as an
-    // episode date too.
-    expect(labelOf("tvshows")).toBe("Date show added");
-    expect(labelOf("playlists")).toBe("Date added");
-    expect(labelOf("movies")).toBe("Date added");
   });
 
   // Movies and box sets hold no series. An unknown type (a mixed library, or
@@ -244,5 +223,19 @@ describe("the saved official ratings of a library", () => {
     expect(storage.getString("officialRatingPreference")).toBe(
       JSON.stringify({ movies: ["PG-13", "R"] }),
     );
+  });
+});
+
+describe("a sort saved by an older version", () => {
+  const saved = (sort: string) => ({ films: sort }) as never;
+  const newest = { films: SortOrderOption.Descending } as never;
+
+  test.each([
+    ["Runtime", SortByOption.Runtime, SortOrderOption.Descending],
+    ["ProductionYear", SortByOption.PremiereDate, SortOrderOption.Descending],
+    ["AirTime", null, null],
+  ])("%s is read as %s, %s", (sort, sortBy, order) => {
+    expect(getSortByPreference("films", saved(sort))).toBe(sortBy);
+    expect(getSortOrderPreference("films", newest, saved(sort))).toBe(order);
   });
 });

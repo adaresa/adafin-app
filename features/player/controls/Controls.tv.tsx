@@ -73,6 +73,7 @@ import {
 import { useRaisedSubtitles } from "./hooks/useRaisedSubtitles";
 import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoTime } from "./hooks/useVideoTime";
+import { inEpisodeList } from "./inEpisodeList";
 import { PlayerScrim } from "./PlayerScrim";
 import { useClosePlayer } from "./PlayerTopBar";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
@@ -107,7 +108,6 @@ interface Props {
   onSubtitleIndexChange?: (index: number) => void;
   onBitrateChange?: (bitrate: BitrateRequest | undefined) => void;
   isMuted?: boolean;
-  /** Toggles the player's own mute; omit to hide the control. */
   onToggleMute?: () => void;
   playbackSpeed: number;
   setPlaybackSpeed: (speed: number, scope: PlaybackSpeedScope) => void;
@@ -452,14 +452,11 @@ export const Controls: FC<Props> = ({
         },
       });
     }
-    if (previousItem) {
+    // Episodes has the ones of the same show.
+    if (previousItem && !inEpisodeList(item, previousItem)) {
       options.push({
         icon: "previousItem",
-        label: t(
-          previousItem.Type === "Episode"
-            ? "player.previous_episode"
-            : "player.previous_item",
-        ),
+        label: t("player.previous_item"),
         selected: false,
         value: () => playByHand(previousItem),
       });
@@ -524,18 +521,17 @@ export const Controls: FC<Props> = ({
       selected: false,
       value: onZoomToggle,
     });
-    // The player's own mute (TV volume is the display's or the receiver's); it
-    // also drives the automatic subtitles.
-    if (onToggleMute) {
+    // The player's own mute, which a phone can set: here only to undo it.
+    if (isMuted && onToggleMute) {
       options.push({
-        icon: isMuted ? "muted" : "volume",
+        icon: "muted",
         label: t("player.mute"),
         detail: onOff(isMuted),
         selected: false,
         value: onToggleMute,
       });
     }
-    if (onToggleTechnicalInfo) {
+    if (settings.showTechnicalDetails && onToggleTechnicalInfo) {
       options.push({
         icon: "info",
         label: t("player.menu.technical_info"),
