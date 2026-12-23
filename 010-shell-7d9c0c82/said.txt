@@ -1,0 +1,19 @@
+worked, 4 s at 23:44:32 UTC
+pid 30978
+      20 /tmp/standin/l.txt
+2026-12-23 23:42:40.195 A  Adafin[30978:16f9b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.195 A  Adafin[30978:16f9b] (Security) SecKeyCopyAttributes
+2026-12-23 23:42:40.195 A  Adafin[30978:16f9b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.329 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.329 A  Adafin[30978:1582b] (Security) SecKeyCopyAttributes
+2026-12-23 23:42:40.329 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.365 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.365 A  Adafin[30978:1582b] (Security) SecKeyCopyAttributes
+2026-12-23 23:42:40.365 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.365 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:40.365 A  Adafin[30978:1582b] (Security) SecKeyCopyAttributes
+2026-12-23 23:42:40.367 A  Adafin[30978:1582b] (Security) SecKeyCopyPublicBytes
+2026-12-23 23:42:50.258 A  Adafin[30978:16f9a] (Security) SecItemCopyMatching_ios
+2026-12-23 23:42:50.262 Df securityd[1898:cdb9] [com.apple.securityd:SecError] Adafin[30978]/1#-1 LF=0 copy_matching Error Domain=NSOSStatusErrorDomain Code=-34018 "Client has neither application-identifier nor keychain-access-groups entitlements" UserInfo={nu
+Executable=/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/86125B69-5B07-4519-BA3A-99AACA69E626/com.kvaus.adafin-1798068858731.app/Adafin
+
