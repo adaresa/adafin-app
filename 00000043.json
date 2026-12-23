@@ -1,0 +1,7 @@
+{
+  "name": "steps-78e08b8d",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- launchApp\n- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 30000\n- openLink: adafin://settings/advanced/page\n- extendedWaitUntil:\n    visible: \"Show technical details\"\n    timeout: 15000\n- takeScreenshot: s0\n- tapOn:\n    point: \"333,468\"\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 1500\n    optional: true\n- takeScreenshot: s1\n- tapOn:\n    text: \"Don't wait for this device\"\n    index: 2\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 1500\n    optional: true\n- takeScreenshot: s2\n",
+  "device": "",
+  "run": "51454080134"
+}
