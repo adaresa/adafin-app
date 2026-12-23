@@ -1,0 +1,19 @@
+[0,0][402,874] "Adafin"
+[0,62][402,116] "" #RNSScreen
+[16,62][60,106] "Watch" #BackButton
+[81,422][321,451] "This screen doesn't exist."
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home"
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch" (selected)
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[52,22][95,42] "11:39 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"

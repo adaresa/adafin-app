@@ -1,0 +1,2 @@
+FAILED, 35 s at 23:39:32 UTC
+Assertion is false: "Cast" is visible
