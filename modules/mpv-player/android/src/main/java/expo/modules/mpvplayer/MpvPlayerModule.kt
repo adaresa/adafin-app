@@ -4,11 +4,15 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.mpvplayer.nativeplayer.DisplayModeSwitcher
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 
 class MpvPlayerModule : Module() {
+    private val displayMode = DisplayModeSwitcher { appContext.currentActivity }
+
     override fun definition() = ModuleDefinition {
         Name("MpvPlayer")
 
@@ -26,6 +30,15 @@ class MpvPlayerModule : Module() {
         Function("supportsAv1HardwareDecode") {
             hasHardwareAv1Decoder()
         }
+
+        // Android TV: the display's mode follows the video's frame rate, for either engine.
+        AsyncFunction("matchDisplayRefreshRate") { contentFrameRate: Double ->
+            displayMode.matchContentFrameRate(contentFrameRate)
+        }.runOnQueue(Queues.MAIN)
+
+        AsyncFunction("restoreDisplayRefreshRate") {
+            displayMode.restore()
+        }.runOnQueue(Queues.MAIN)
 
         View(MpvPlayerView::class) {
             Prop("source") { view: MpvPlayerView, source: Map<String, Any?>? ->
