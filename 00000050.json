@@ -1,0 +1,7 @@
+{
+  "name": "shell-9049f286",
+  "kind": "shell",
+  "text": "export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}; S=$ANDROID_HOME/cmdline-tools/latest/bin\nadb -s $DEVICE shell am force-stop com.kvaus.adafin\nfor i in \"android-30;google-tv;x86\"; do (yes || true) | $S/sdkmanager --install \"system-images;$i\" > /tmp/sdk.txt 2>&1; tail -2 /tmp/sdk.txt; echo no | $S/avdmanager create avd -n gtv -k \"system-images;$i\" -d tv_1080p | tail -1; done\nnohup $ANDROID_HOME/emulator/emulator -avd gtv -port 5558 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle -memory 2048 -cores 2 -skip-adb-auth > /tmp/gtv.log 2>&1 &\nfor i in $(seq 100); do [ \"$(adb -s emulator-5558 shell getprop sys.boot_completed 2>/dev/null)\" = 1 ] && break; sleep 2; done\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; $G shell getprop ro.build.version.release; $G shell pm list packages | grep -i remote; $G shell \"cat /proc/net/tcp6\" | awk '{print $2,$4}' | grep \" 0A\"; tail -3 /tmp/gtv.log",
+  "device": "",
+  "run": "51454736689"
+}
