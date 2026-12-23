@@ -1,0 +1,34 @@
+# Signs in through the app's own link: about a minute, against several for the form.
+# Walk the form itself with walks/sign-in-form.yaml.
+appId: com.kvaus.adafin
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: login-server-url
+    timeout: 90000
+- runFlow: open-login-link.yaml
+# What stands between the login page and Home comes in any order, and some of it late.
+- repeat:
+    times: 12
+    while:
+      notVisible: "Watch"
+    commands:
+      - runFlow:
+          when:
+            visible: "Not Now|Not now"
+          commands:
+            - tapOn: "Not Now|Not now"
+      - runFlow:
+          when:
+            visible:
+              id: intro-done
+          commands:
+            - tapOn:
+                id: intro-done
+- extendedWaitUntil:
+    visible: "Watch"
+    timeout: 30000

@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
-import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import { STILL_WATCHING_PRESET_ORDER } from "@/constants/StillWatching";
 import { SettingValue } from "@/features/settings/SettingValue";
 import { stillWatchingPresetLabel } from "@/features/settings/stillWatchingPresetLabel";
@@ -32,21 +31,6 @@ export const PlaybackControlsSettings: React.FC = () => {
       },
     ],
     [settings?.stillWatchingPreset, t, updateSettings],
-  );
-
-  const playbackSpeedOptions = useMemo(
-    () => [
-      {
-        options: PLAYBACK_SPEEDS.map((speed) => ({
-          type: "radio" as const,
-          label: speed.label,
-          value: speed.value,
-          selected: speed.value === settings?.defaultPlaybackSpeed,
-          onPress: () => updateSettings({ defaultPlaybackSpeed: speed.value }),
-        })),
-      },
-    ],
-    [settings?.defaultPlaybackSpeed, updateSettings],
   );
 
   if (!settings) return null;
@@ -91,25 +75,6 @@ export const PlaybackControlsSettings: React.FC = () => {
         onPress={() => router.push("/settings/segment-skip/page")}
         showArrow
       />
-
-      <ListItem
-        title={t("home.settings.other.default_playback_speed")}
-        disabled={pluginSettings?.defaultPlaybackSpeed?.locked}
-      >
-        <PlatformDropdown
-          groups={playbackSpeedOptions}
-          trigger={
-            <SettingValue
-              label={
-                PLAYBACK_SPEEDS.find(
-                  (s) => s.value === settings.defaultPlaybackSpeed,
-                )?.label ?? "1x"
-              }
-            />
-          }
-          title={t("home.settings.other.default_playback_speed")}
-        />
-      </ListItem>
     </ListGroup>
   );
 };

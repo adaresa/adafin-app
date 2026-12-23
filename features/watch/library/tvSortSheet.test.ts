@@ -61,7 +61,7 @@ describe("tvSortSheet", () => {
   });
 
   test("offers every sort once, and starts on the one in use", () => {
-    const { group } = open(SortByOption.IndexNumber);
+    const { group } = open(SortByOption.Studio);
     const sorts = group.options.filter(
       ({ value }) => !value.startsWith("order:"),
     );
@@ -71,9 +71,7 @@ describe("tvSortSheet", () => {
         .map(({ key }) => key as string)
         .sort(),
     );
-    expect(group.options[group.startAt ?? -1].value).toBe(
-      SortByOption.IndexNumber,
-    );
+    expect(group.options[group.startAt ?? -1].value).toBe(SortByOption.Studio);
   });
 
   test("a shuffle has no order", () => {

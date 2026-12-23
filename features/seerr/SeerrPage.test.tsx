@@ -174,6 +174,24 @@ describe("Seerr page on a lightweight Request-more arrival", () => {
     expect(await screen.findByText("85%")).toBeTruthy();
   });
 
+  test.each([
+    ["a title you could ask for", undefined, 1],
+    ["one you can watch", "jf-1", 0],
+  ])(
+    "a trailer is offered for %s",
+    async (_title, jellyfinMediaId, offered) => {
+      mockSeerrApi.tvDetails.mockResolvedValue({
+        ...DETAILS,
+        mediaInfo: { id: 44, jellyfinMediaId, requests: [] },
+        relatedVideos: [{ type: "Trailer", url: "https://example.com/t" }],
+      } as unknown as TvDetails);
+      await renderPage();
+
+      await screen.findByText("Follows four boys in a small Colorado town.");
+      expect(screen.queryAllByText("seerr.trailer")).toHaveLength(offered);
+    },
+  );
+
   test("plays within the tab group the page was opened from", async () => {
     await renderPage();
 

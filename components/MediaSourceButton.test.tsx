@@ -33,8 +33,9 @@ jest.mock("@expo/ui/swift-ui", () => {
     ),
   };
 });
+let mockSettings = {};
 jest.mock("@/utils/atoms/settings", () => ({
-  useSettings: () => ({ settings: {} }),
+  useSettings: () => ({ settings: mockSettings }),
 }));
 
 const MOVIE: BaseItemDto = {
@@ -58,6 +59,7 @@ const renderButton = async (item?: BaseItemDto) => {
 
 beforeEach(() => {
   mockDropdownProps = {};
+  mockSettings = {};
   stubReactNative({ OS: "ios" });
 });
 
@@ -97,6 +99,22 @@ describe("MediaSourceButton", () => {
 
     expect(mockDropdownProps.nativeLabel).toBeUndefined();
   });
+
+  test.each([
+    [false, 0],
+    [true, 1],
+  ])(
+    "offers the quality with technical details: %s",
+    async (showTechnicalDetails, offered) => {
+      mockSettings = { showTechnicalDetails };
+      await renderButton(MOVIE);
+      expect(
+        mockDropdownProps.groups?.filter(
+          ({ title }) => title === "item_card.quality",
+        ),
+      ).toHaveLength(offered);
+    },
+  );
 
   // "English - AAC - Mono - Default" was cut off beside its row.
   test("names tracks by language, and in full only to tell two apart", async () => {

@@ -70,10 +70,6 @@ jest.mock("@/hooks/useTVOptionModal", () => ({
 jest.mock("@/hooks/useTVSubtitleModal", () => ({
   useTVSubtitleModal: () => ({}),
 }));
-jest.mock("@/hooks/useShuffleQueue", () => ({
-  playableQueueItems: (items: unknown[]) => items,
-  useShuffleQueue: () => ({ startShuffle: () => {} }),
-}));
 jest.mock("@/features/syncplay/useSyncPlaySheet", () => ({
   useSyncPlaySheet: () => () => {},
 }));

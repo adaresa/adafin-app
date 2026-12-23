@@ -12,7 +12,6 @@ import { makeApi } from "@/test-utils/jellyfinApi";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
 import { useLibraryPlayQueue } from "./useLibraryPlayQueue";
 import { usePlaybackManager } from "./usePlaybackManager";
-import { useShuffleQueue } from "./useShuffleQueue";
 
 jest.mock("@/providers/JellyfinProvider", () =>
   jest.requireActual("@/test-utils/realSessionAtoms"),
@@ -86,14 +85,11 @@ const setup = (items: BaseItemDto[] | null) => {
   return { api, store, wrapper };
 };
 
-const start = async (
-  wrapper: ReturnType<typeof setup>["wrapper"],
-  action: "playAll" | "shuffle",
-) => {
+const start = async (wrapper: ReturnType<typeof setup>["wrapper"]) => {
   const { result } = await renderHook(() => useLibraryPlayQueue(horrorMovies), {
     wrapper,
   });
-  await act(() => result.current[action]());
+  await act(() => result.current.playAll());
 };
 
 const neighbours = async (
@@ -109,16 +105,14 @@ const neighbours = async (
   };
 };
 
-describe("library Play All and Shuffle", () => {
-  test("Shuffle on a filtered movie library plays a random filtered movie and continues the queue", async () => {
-    // The server already answers in a random order.
+describe("library Play All", () => {
+  test("plays the first filtered video and continues the queue", async () => {
     const picked = [movie("c"), movie("a"), movie("b")];
     const { api, wrapper } = setup(picked);
 
-    await start(wrapper, "shuffle");
+    await start(wrapper);
 
     const request = new URL(api.mock.history.get[0].url ?? "").searchParams;
-    expect(request.getAll("sortBy")).toEqual(["Random"]);
     expect(request.getAll("genres")).toEqual(["Horror"]);
     expect(request.getAll("officialRatings")).toEqual(["R"]);
     expect(request.getAll("includeItemTypes")).toEqual(["Movie"]);
@@ -154,7 +148,7 @@ describe("library Play All and Shuffle", () => {
       movie("b"),
     ]);
 
-    await start(wrapper, "playAll");
+    await start(wrapper);
 
     const request = new URL(api.mock.history.get[0].url ?? "").searchParams;
     expect(request.getAll("sortBy")[0]).toBe("SortName");
@@ -166,41 +160,19 @@ describe("library Play All and Shuffle", () => {
     ]);
   });
 
-  // The buttons live in header options set from an effect: callbacks that
+  // The button lives in header options set from an effect: a callback that
   // changed on every render rebuilt the header on every render.
-  test("hands out the same callbacks for as long as the filters stay the same", async () => {
+  test("hands out the same callback for as long as the filters stay the same", async () => {
     const { wrapper } = setup([]);
     const { result, rerender } = await renderHook(
       () => useLibraryPlayQueue(horrorMovies),
       { wrapper },
     );
-    const { playAll, shuffle } = result.current;
+    const { playAll } = result.current;
 
     await rerender(undefined);
 
     expect(result.current.playAll).toBe(playAll);
-    expect(result.current.shuffle).toBe(shuffle);
-  });
-
-  test("shuffling a series plays every episode that has a file, once", async () => {
-    const { store, wrapper } = setup([]);
-    const episodes: BaseItemDto[] = [
-      { Id: "e1", Type: "Episode" },
-      { Id: "e2", Type: "Episode" },
-      { Id: "e3", Type: "Episode", LocationType: "Virtual" },
-    ];
-    const { result } = await renderHook(() => useShuffleQueue(), { wrapper });
-
-    await act(async () => {
-      result.current.startShuffle(episodes, { isOffline: true });
-    });
-
-    const queued = store.get(shuffleQueueAtom)?.items.map((i) => i.Id) ?? [];
-    expect([...queued].sort()).toEqual(["e1", "e2"]);
-    expect(mockPlayMedia.mock.calls[0][0]).toMatchObject({
-      itemId: queued[0],
-      offline: true,
-    });
   });
 
   // With the native player nothing else stops it: the movie would present
@@ -209,14 +181,11 @@ describe("library Play All and Shuffle", () => {
     const { store, wrapper: Providers } = setup([movie("a")]);
     const navigation = { isFocused: () => false } as never;
 
-    await start(
-      ({ children }) => (
-        <NavigationContext.Provider value={navigation}>
-          <Providers>{children}</Providers>
-        </NavigationContext.Provider>
-      ),
-      "shuffle",
-    );
+    await start(({ children }) => (
+      <NavigationContext.Provider value={navigation}>
+        <Providers>{children}</Providers>
+      </NavigationContext.Provider>
+    ));
 
     expect(mockPlayMedia).not.toHaveBeenCalled();
     expect(store.get(shuffleQueueAtom)).toBeNull();
@@ -239,7 +208,7 @@ describe("library Play All and Shuffle", () => {
   test("says so instead of opening a player when nothing can be played", async () => {
     const { store, wrapper } = setup([]);
 
-    await start(wrapper, "shuffle");
+    await start(wrapper);
 
     expect(mockPlayMedia).not.toHaveBeenCalled();
     expect(store.get(shuffleQueueAtom)).toBeNull();
@@ -253,12 +222,12 @@ describe("library Play All and Shuffle", () => {
       { wrapper },
     );
 
-    await act(() => result.current.shuffle());
+    await act(() => result.current.playAll());
     expect(toast.error).toHaveBeenCalledWith("common.something_went_wrong");
     expect(mockPlayMedia).not.toHaveBeenCalled();
 
     api.mock.onGet(/\/Items/).reply(200, { Items: [movie("a")] });
-    await act(() => result.current.shuffle());
+    await act(() => result.current.playAll());
     expect(mockPlayMedia).toHaveBeenCalledTimes(1);
   });
 });

@@ -70,6 +70,7 @@ import { useRemoteControl } from "./hooks/useRemoteControl";
 import { useVideoNavigation } from "./hooks/useVideoNavigation";
 import { useVideoSlider } from "./hooks/useVideoSlider";
 import { useVideoTime } from "./hooks/useVideoTime";
+import { inEpisodeList } from "./inEpisodeList";
 import type { PlayerAction } from "./PlayerActions";
 import { PlayerScrim } from "./PlayerScrim";
 import { PlayerTopBar } from "./PlayerTopBar";
@@ -770,12 +771,18 @@ export const Controls: FC<Props> = ({
               setPlaybackSpeed={setPlaybackSpeed}
               isZoomedToFill={isZoomedToFill}
               onZoomToggle={onZoomToggle}
+              // Episodes has the ones of the same show.
               onPreviousItem={
-                previousItem ? () => leavePanelFor(previousItem) : undefined
+                previousItem && !inEpisodeList(item, previousItem)
+                  ? () => leavePanelFor(previousItem)
+                  : undefined
               }
-              previousIsEpisode={previousItem?.Type === "Episode"}
               showTechnicalInfo={showTechnicalInfo}
-              onToggleTechnicalInfo={onToggleTechnicalInfo}
+              onToggleTechnicalInfo={
+                settings.showTechnicalDetails
+                  ? onToggleTechnicalInfo
+                  : undefined
+              }
               onOpenQuality={() => setPanel("quality")}
             />
           )}

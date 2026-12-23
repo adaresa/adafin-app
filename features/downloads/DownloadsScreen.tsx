@@ -503,17 +503,6 @@ export function DownloadsScreen() {
           ),
       });
     }
-    if (hub.titles.length > 0) {
-      options.push({
-        label: t("adafin.hub.remove_everything"),
-        destructive: true,
-        run: () =>
-          confirm(
-            t("adafin.hub.remove_everything_confirm"),
-            () => void removeTitles(hub.titles),
-          ),
-      });
-    }
     // A menu of one row would only be a tap in the way.
     if (options.length === 1) {
       options[0].run();

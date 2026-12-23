@@ -1,0 +1,19 @@
+# Opens a film and plays it: FILM is an id from the server's list (NIGHT, CHARADE).
+appId: com.kvaus.adafin
+---
+- openLink: adafin://items/page?id=${FILM}
+- extendedWaitUntil:
+    visible: "(?s)(Resume|Play).*"
+    timeout: 30000
+- tapOn:
+    text: "(?s)(Resume|Play).*"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "More options"
+    timeout: 20000
+# The first video ever explains the gestures.
+- runFlow:
+    when:
+      visible: "Got it"
+    commands:
+      - tapOn: "Got it"

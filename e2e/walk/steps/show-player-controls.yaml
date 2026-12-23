@@ -1,0 +1,7 @@
+# The phone player's controls hide after four seconds, and one Maestro step can take longer than that.
+# So nothing may come between this and the press it is for; to close, use close-player.yaml.
+appId: com.kvaus.adafin
+---
+- tapOn:
+    point: 50%,30%
+    waitToSettleTimeoutMs: 50
