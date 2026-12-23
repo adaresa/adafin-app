@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { CardModel } from "@/utils/media/cardModel";
 import { sizes } from "../space";
@@ -18,6 +18,20 @@ export interface PosterCardProps {
 
 // A space, or Japanese, Chinese and Korean letters, which wrap anywhere.
 const BREAKS = /[\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+/** A line may also end at a hyphen or a dash. */
+const WRAPS_AFTER =
+  /[-\u2010-\u2014/\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]$/;
+
+/** Whether the first line ends inside a word, which only a word wider than the card does. */
+const cutsWord = (title: string, firstLine: string): boolean => {
+  const next = title[firstLine.length];
+  return (
+    next !== undefined &&
+    title.startsWith(firstLine) &&
+    !WRAPS_AFTER.test(firstLine) &&
+    !BREAKS.test(next)
+  );
+};
 
 /**
  * The poster card: 2:3 art with its overlays, the title (two lines with
@@ -31,6 +45,10 @@ export const PosterCard = memo(function PosterCard({
 }: PosterCardProps) {
   const { fontScale } = useWindowDimensions();
   const press = useCardPress(card, onPress);
+  // The title, size and width at which two lines cut a word: one line then.
+  const fit = `${card.title}|${fontScale}|${width}`;
+  const [cutAt, setCutAt] = useState<string>();
+  const twoLines = fontScale > 1 && BREAKS.test(card.title) && cutAt !== fit;
   const body = (
     <>
       <CardImage image={card.poster} placeholder={card.title}>
@@ -39,7 +57,16 @@ export const PosterCard = memo(function PosterCard({
       <TideText
         variant='cardTitle'
         // One long word ends in "…": on two lines it would break in its middle.
-        numberOfLines={fontScale > 1 && BREAKS.test(card.title) ? 2 : 1}
+        numberOfLines={twoLines ? 2 : 1}
+        onTextLayout={
+          twoLines
+            ? ({ nativeEvent: { lines } }) => {
+                if (lines.length > 1 && cutsWord(card.title, lines[0].text)) {
+                  setCutAt(fit);
+                }
+              }
+            : undefined
+        }
         style={styles.title}
       >
         {card.title}
