@@ -1,8 +1,9 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import React, { useMemo } from "react";
-import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { TVSeerrBadges } from "@/components/tv/TVSeerrBadges";
-import { canRequest } from "@/features/seerr/requests";
+import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { TVMediaCard } from "@/components/tv/TVMediaCard";
+import { useScaledTVSizes } from "@/constants/TVSizes";
+import type { SeerrTitle } from "@/features/search/model";
+import { seerrShelfCards } from "@/features/search/resultRows";
 import type {
   MovieDetails,
   MovieResult,
@@ -20,54 +21,32 @@ export interface TVSeerrPosterCardProps {
     | PersonCreditCast
     | ((MovieDetails | TvDetails) & { mediaType: "movie" | "tv" });
   onPress: () => void;
+  /** Among films and shows alike: says which it is. */
+  mixed?: boolean;
   hasTVPreferredFocus?: boolean;
 }
 
-/** A Seerr result drawn through TVPosterCard for the shared focus style, with Seerr's badges over the poster as on the phone. */
-export const TVSeerrPosterCard: React.FC<TVSeerrPosterCardProps> = ({
+/** A Seerr title's poster; under its name, where its request stands or its year and rating. */
+export const TVSeerrPosterCard = memo(function TVSeerrPosterCard({
   item,
   onPress,
+  mixed = false,
   hasTVPreferredFocus = false,
-}) => {
-  // One useSeerr for the card, each building its own client: a TV grid
-  // mounts every poster at once.
-  const { seerrApi, seerrUser, getTitle, getYear } = useSeerr();
-  const requestable = !!seerrUser && canRequest(item, seerrUser.permissions);
-
-  const posterUrl = item.posterPath
-    ? seerrApi?.imageProxy(item.posterPath, "w342")
-    : undefined;
-
-  const dtoItem = useMemo<BaseItemDto>(() => {
-    const year = getYear(item);
-    return {
-      Id: String(item.id),
-      Name: getTitle(item),
-      Type: item.mediaType === "movie" ? "Movie" : "Series",
-      ProductionYear: Number.isNaN(year) ? undefined : year,
-    };
-    // getTitle/getYear are pure helpers recreated by useSeerr each
-    // render; keying on them would defeat the memo.
-  }, [item]);
-
+}: TVSeerrPosterCardProps) {
+  const { t } = useTranslation();
+  const { seerrApi } = useSeerr();
+  const { posters } = useScaledTVSizes();
+  const card = useMemo(
+    () => seerrShelfCards([item as SeerrTitle], t, seerrApi, mixed).cards[0],
+    [item, t, seerrApi, mixed],
+  );
   return (
-    <TVPosterCard
-      item={dtoItem}
+    <TVMediaCard
+      card={card}
+      shape='poster'
+      width={posters.poster}
       onPress={onPress}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      imageUrlGetter={() => posterUrl}
-      showProgress={false}
-      showWatchedIndicator={false}
-      // One line, as on the phone: a row takes the height of its tallest
-      // card, so one long name spread the rows apart.
-      titleLines={1}
-      overlay={
-        <TVSeerrBadges
-          mediaType={item.mediaType}
-          status={item.mediaInfo?.status}
-          canRequest={requestable}
-        />
-      }
     />
   );
-};
+});

@@ -1139,7 +1139,6 @@
       "action": "Notify me",
       "action_on": "Notifying you"
     },
-    "cancel": "Cancel",
     "whats_wrong": "What's wrong?",
     "issue_type": "What is it about?",
     "issue_details": "Tell us what happened",
@@ -1147,20 +1146,8 @@
     "report_issue_button": "Report issue",
     "request_button": "Request",
     "request_more": "Request more",
-    "request_status": {
-      "available": "Available",
-      "partially_available": "Partially available",
-      "requested": "Requested",
-      "processing": "Processing",
-      "pending": "Pending",
-      "declined": "Declined",
-      "failed": "Failed",
-      "blocklisted": "Blocklisted",
-      "deleted": "Deleted"
-    },
     "request_card_seasons_one": "Season",
     "request_card_seasons_other": "Seasons",
-    "request_card_seasons": "Seasons",
     "failed_to_login": "Failed to log in",
     "cast": "Cast",
     "details": "Details",
@@ -2102,6 +2089,7 @@
     "search": {
       "placeholder": "Search your library",
       "placeholder_all": "Films, shows and manhwa",
+      "placeholder_tv": "Films, shows and people",
       "scope_all": "All",
       "scope_movies": "Movies",
       "scope_shows": "Shows",

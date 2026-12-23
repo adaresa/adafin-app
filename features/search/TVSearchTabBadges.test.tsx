@@ -1,21 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Pressable, Text } from "react-native";
 import { TVSearchTabBadges } from "@/features/search/TVSearchTabBadges";
 
-// The real button pulls the TV focus animation in; the row only needs
-// something to press that shows its label and value.
-const MockFilterButton = (props: {
-  label: string;
-  value: string;
-  onPress: () => void;
-}) => (
-  <Pressable onPress={props.onPress}>
-    <Text>{`${props.label}|${props.value}`}</Text>
-  </Pressable>
-);
-jest.mock("@/components/tv/TVFilterButton", () => ({
-  TVFilterButton: (props: Parameters<typeof MockFilterButton>[0]) =>
-    MockFilterButton(props),
+jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
+  useTVFocusAnimation: () => ({
+    focused: false,
+    handleFocus: () => {},
+    handleBlur: () => {},
+    animatedStyle: {},
+  }),
 }));
 
 const onSortPress = jest.fn();
@@ -40,11 +32,13 @@ describe("TVSearchTabBadges", () => {
       />,
     );
 
-    expect(screen.getByText("|search.library")).toBeTruthy();
-    await fireEvent.press(screen.getByText("library.filters.sort_by|Name"));
+    expect(screen.getByText("search.library")).toBeTruthy();
+    await fireEvent.press(
+      screen.getByLabelText("library.filters.sort_by: Name"),
+    );
     expect(onSortPress).toHaveBeenCalled();
     await fireEvent.press(
-      screen.getByText("library.filters.sort_order|Ascending"),
+      screen.getByLabelText("library.filters.sort_order: Ascending"),
     );
     expect(onOrderPress).toHaveBeenCalled();
   });
@@ -60,8 +54,8 @@ describe("TVSearchTabBadges", () => {
       />,
     );
 
-    expect(screen.queryByText("|search.library")).toBeNull();
-    expect(screen.getByText("library.filters.sort_by|Name")).toBeTruthy();
+    expect(screen.queryByText("search.library")).toBeNull();
+    expect(screen.getByLabelText("library.filters.sort_by: Name")).toBeTruthy();
   });
 
   test("leaves the order out for a sort that has none", async () => {
@@ -74,8 +68,8 @@ describe("TVSearchTabBadges", () => {
       />,
     );
 
-    expect(screen.getByText("library.filters.sort_by|Name")).toBeTruthy();
-    expect(screen.queryByText(/library\.filters\.sort_order/)).toBeNull();
+    expect(screen.getByLabelText("library.filters.sort_by: Name")).toBeTruthy();
+    expect(screen.queryByLabelText(/library\.filters\.sort_order/)).toBeNull();
   });
 
   test("shows nothing without Discover and without a search", async () => {

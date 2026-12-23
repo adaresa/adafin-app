@@ -17,8 +17,7 @@ import useRouter from "@/hooks/useAppRouter";
 export const TVCompanySlide: React.FC<{
   slide: DiscoverSlider;
   data: Network[] | Studio[];
-  isFirstSlide?: boolean;
-}> = ({ slide, data, isFirstSlide = false }) => {
+}> = ({ slide, data }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { seerrApi } = useSeerr();
@@ -30,10 +29,10 @@ export const TVCompanySlide: React.FC<{
       )}
       data={data}
       keyExtractor={(item) => item.id.toString()}
-      renderItem={(company, index) => (
+      renderItem={(company) => (
         <TVSeerrSlideCard
-          contentFit='contain'
-          hasTVPreferredFocus={isFirstSlide && index === 0}
+          name={company.name}
+          logo
           imageUrl={seerrApi?.imageProxy(
             company.image,
             COMPANY_LOGO_IMAGE_FILTER,

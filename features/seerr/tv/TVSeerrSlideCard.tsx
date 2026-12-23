@@ -1,74 +1,65 @@
-import type { ImageContentFit } from "expo-image";
 import type React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
-import { SEERR_TV_SLIDE_CARD_WIDTH } from "@/constants/Seerr";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { textShadowStyle } from "@/features/seerr/discover/textShadow";
+import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
+import { TVText } from "@/components/tv/TVText";
+import { tide, withAlpha } from "@/design/colors";
+import { aspect } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
 
-export const TVSeerrSlideCard: React.FC<{
-  imageUrl?: string;
-  title?: string;
-  contentFit: ImageContentFit;
-  onPress: () => void;
-  hasTVPreferredFocus?: boolean;
-}> = ({ imageUrl, title, contentFit, onPress, hasTVPreferredFocus }) => {
-  const typography = useScaledTVTypography();
-  const width = scaleSize(SEERR_TV_SLIDE_CARD_WIDTH);
+const WIDTH = scaleSize(340);
 
-  return (
-    <TVFocusablePoster
-      onPress={onPress}
-      hasTVPreferredFocus={hasTVPreferredFocus}
-    >
-      <View
-        style={{
-          width,
-          aspectRatio: 4 / 3,
-          borderRadius: scaleSize(20),
-          overflow: "hidden",
-          backgroundColor: "#262626",
-          // A logo keeps its margins; a genre's picture fills the card.
-          padding: contentFit === "contain" ? scaleSize(28) : 0,
-        }}
-      >
-        <Image
-          source={imageUrl ? { uri: imageUrl } : null}
-          cachePolicy='memory-disk'
-          contentFit={contentFit}
-          style={{ width: "100%", height: "100%" }}
-        />
-        {!!title && (
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              bottom: 0,
-              left: 0,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text
-              style={[
-                textShadowStyle.shadow,
-                {
-                  fontSize: typography.heading,
-                  fontWeight: "bold",
-                  color: "white",
-                  textAlign: "center",
-                },
-              ]}
-            >
-              {title}
-            </Text>
-          </View>
-        )}
-      </View>
-    </TVFocusablePoster>
-  );
-};
+/** A genre with its name over a picture, or a studio's or network's logo. */
+export const TVSeerrSlideCard: React.FC<{
+  name: string;
+  imageUrl?: string;
+  logo?: boolean;
+  onPress: () => void;
+}> = ({ name, imageUrl, logo = false, onPress }) => (
+  <TVArtworkButton
+    width={WIDTH}
+    aspectRatio={aspect.landscape}
+    onPress={onPress}
+    accessibilityLabel={name}
+  >
+    <View style={styles.tile}>
+      <Image
+        source={imageUrl ? { uri: imageUrl } : null}
+        cachePolicy='memory-disk'
+        contentFit={logo ? "contain" : "cover"}
+        style={logo ? styles.logo : StyleSheet.absoluteFill}
+        accessible={false}
+      />
+      {logo ? null : (
+        <>
+          <View style={styles.scrim} />
+          <TVText variant='heading' numberOfLines={2} style={styles.name}>
+            {name}
+          </TVText>
+        </>
+      )}
+    </View>
+  </TVArtworkButton>
+);
+
+const styles = StyleSheet.create({
+  tile: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: scaleSize(20),
+    backgroundColor: tide.surface2,
+  },
+  logo: { width: "74%", height: "52%" },
+  // The duotone keeps the art bright; the name needs it a step darker.
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: withAlpha(tide.reader, 0.28),
+  },
+  name: {
+    textAlign: "center",
+    textShadowColor: withAlpha(tide.reader, 0.6),
+    textShadowRadius: scaleSize(12),
+    textShadowOffset: { width: 0, height: 1 },
+  },
+});

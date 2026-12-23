@@ -1,24 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import {
   SEERR_CARD_BACKDROP_SIZE,
   SEERR_DOWNLOAD_REFRESH_MS,
 } from "@/constants/Seerr";
 import { hasPermission, Permission } from "@/features/seerr/permissions";
 import {
-  type RequestBadgeLabel,
-  requestBadge,
+  downloadProgress,
   requestDownloads,
-  seerrAvatarUrl,
 } from "@/features/seerr/requestCard";
 import { type MediaRequest, MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import { useSeerrCanRequest } from "@/features/seerr/useSeerrCanRequest";
 import { useSeerrTitleDetails } from "@/features/seerr/useSeerrDiscoverData";
 
 export const useSeerrRequestCard = (request: MediaRequest) => {
-  const { t } = useTranslation();
-  const { seerrApi, seerrUser, getTitle, getYear } = useSeerr();
+  const { seerrApi, seerrUser, getTitle } = useSeerr();
   const mediaType = request.media?.mediaType ?? request.type;
   const tmdbId = request.media?.tmdbId;
 
@@ -38,47 +33,30 @@ export const useSeerrRequestCard = (request: MediaRequest) => {
 
   // A disabled query still answers from the persisted cache; the list's is newer.
   const current = (downloading && refreshed) || request;
-  const [canRequest] = useSeerrCanRequest(details);
-  const baseUrl = seerrApi?.axios.defaults.baseURL ?? "";
-  const seasons = mediaType === MediaType.TV ? (current.seasons ?? []) : [];
-
-  // Written out rather than built, so each key reads as used.
-  const badgeText: Record<RequestBadgeLabel, string> = {
-    available: t("seerr.request_status.available"),
-    partially_available: t("seerr.request_status.partially_available"),
-    requested: t("seerr.request_status.requested"),
-    processing: t("seerr.request_status.processing"),
-    pending: t("seerr.request_status.pending"),
-    declined: t("seerr.request_status.declined"),
-    failed: t("seerr.request_status.failed"),
-    blocklisted: t("seerr.request_status.blocklisted"),
-    deleted: t("seerr.request_status.deleted"),
-  };
+  const [running] = requestDownloads(current);
+  const mayName = hasPermission(
+    [Permission.MANAGE_REQUESTS, Permission.REQUEST_VIEW],
+    seerrUser?.permissions ?? 0,
+    { type: "or" },
+  );
+  const backdrop = details?.backdropPath;
 
   return {
     details,
     current,
     mediaType,
-    canRequest,
-    badge: requestBadge(current),
-    badgeText,
-    avatar: seerrAvatarUrl(baseUrl, current.requestedBy?.avatar),
-    showRequester: hasPermission(
-      [Permission.MANAGE_REQUESTS, Permission.REQUEST_VIEW],
-      seerrUser?.permissions ?? 0,
-      { type: "or" },
-    ),
-    seasonLabels: seasons.map((season) =>
-      season.seasonNumber === 0
-        ? t("seerr.specials")
-        : `${season.seasonNumber}`,
-    ),
+    /** How far a running download is, from 0 to 1. */
+    download: running ? downloadProgress(running) / 100 : undefined,
+    requester: mayName ? current.requestedBy?.displayName : undefined,
+    seasons:
+      mediaType === MediaType.TV
+        ? (current.seasons ?? [])
+            .map((season) => season.seasonNumber)
+            .sort((a, b) => a - b)
+        : [],
     title: getTitle(details),
-    year: getYear(details),
-    posterSrc:
-      seerrApi?.imageProxy(details?.posterPath, "w300_and_h450_face") ?? "",
-    backdropSrc: details?.backdropPath
-      ? seerrApi?.imageProxy(details.backdropPath, SEERR_CARD_BACKDROP_SIZE)
+    imageUrl: backdrop
+      ? seerrApi?.imageProxy(backdrop, SEERR_CARD_BACKDROP_SIZE)
       : undefined,
   };
 };

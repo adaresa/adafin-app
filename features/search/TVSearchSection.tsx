@@ -3,13 +3,17 @@ import { useCallback } from "react";
 import { FlatList, View, type ViewProps } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TVRowTitle } from "@/components/tv/TVCardRow";
 import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
+import { scaleSize } from "@/utils/scaleSize";
 
-const SCALE_PADDING = 20;
+const SCALE_PADDING = scaleSize(20);
 
 interface TVSearchSectionProps extends ViewProps {
   title: string;
@@ -77,7 +81,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
                 height: side,
                 borderRadius,
                 overflow: "hidden",
-                backgroundColor: "#1a1a1a",
+                backgroundColor: tide.surface,
               }}
             >
               {imageUrl ? (
@@ -92,7 +96,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
                     flex: 1,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: "#262626",
+                    backgroundColor: tide.surface2,
                   }}
                 >
                   {placeholder}
@@ -109,15 +113,18 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
             {poster(
               160,
               80,
-              // biome-ignore lint/plugin: emoji glyph, not text
-              <Text style={{ fontSize: 48 }}>👤</Text>,
+              <TideIcon
+                name='person'
+                size={scaleSize(80)}
+                color={tide.text3}
+              />,
             )}
             <View style={{ marginTop: 12, flexDirection: "column" }}>
               <Text
                 numberOfLines={2}
                 style={{
                   fontSize: typography.callout,
-                  color: "#FFFFFF",
+                  color: tide.text,
                   textAlign: "center",
                 }}
               >
@@ -138,15 +145,12 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
             {poster(
               posterSizes.poster,
               12,
-              // biome-ignore lint/plugin: emoji glyph, not text
-              <Text style={{ fontSize: 64 }}>
-                {item.Type === "Playlist" ? "🎶" : "🎵"}
-              </Text>,
+              <TideIcon name='music' size={scaleSize(96)} color={tide.text3} />,
             )}
             <View style={{ marginTop: 12, flexDirection: "column" }}>
               <Text
                 numberOfLines={2}
-                style={{ fontSize: typography.callout, color: "#FFFFFF" }}
+                style={{ fontSize: typography.callout, color: tide.text }}
               >
                 {item.Name}
               </Text>
@@ -155,7 +159,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
                   numberOfLines={1}
                   style={{
                     fontSize: typography.callout,
-                    color: "#9CA3AF",
+                    color: tide.text2,
                     marginTop: 2,
                   }}
                 >
@@ -167,7 +171,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
                   numberOfLines={1}
                   style={{
                     fontSize: typography.callout,
-                    color: "#9CA3AF",
+                    color: tide.text2,
                     marginTop: 2,
                   }}
                 >
@@ -178,7 +182,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
                 <Text
                   style={{
                     fontSize: typography.callout,
-                    color: "#9CA3AF",
+                    color: tide.text2,
                     marginTop: 2,
                   }}
                 >
@@ -224,18 +228,7 @@ export const TVSearchSection: React.FC<TVSearchSectionProps> = ({
 
   return (
     <View style={{ overflow: "visible" }} {...props}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "700",
-          color: "#FFFFFF",
-          marginBottom: 20,
-          marginLeft: edgePadding,
-          letterSpacing: 0.5,
-        }}
-      >
-        {title}
-      </Text>
+      <TVRowTitle>{title}</TVRowTitle>
 
       <FlatList
         horizontal

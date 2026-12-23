@@ -17,7 +17,6 @@ interface TVDiscoverProps {
 
 export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
   const { seerrUser } = useSeerr();
-  // Only rows that show: the first takes the focus, and an empty one has no card.
   const sortedSliders = useMemo(
     () => discoverRows(sliders, seerrUser?.permissions ?? 0),
     [sliders, seerrUser],
@@ -27,64 +26,29 @@ export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
 
   return (
     <View>
-      {sortedSliders.map((slide, index) => {
-        const isFirstSlide = index === 0;
+      {sortedSliders.map((slide) => {
         switch (slide.type) {
           case DiscoverSliderType.RECENTLY_ADDED:
-            return (
-              <TVRecentlyAddedSlide
-                key={slide.id}
-                slide={slide}
-                isFirstSlide={isFirstSlide}
-              />
-            );
+            return <TVRecentlyAddedSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.RECENT_REQUESTS:
-            return (
-              <TVRecentRequestsSlide
-                key={slide.id}
-                slide={slide}
-                isFirstSlide={isFirstSlide}
-              />
-            );
+            return <TVRecentRequestsSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.NETWORKS:
             return (
-              <TVCompanySlide
-                key={slide.id}
-                slide={slide}
-                data={networks}
-                isFirstSlide={isFirstSlide}
-              />
+              <TVCompanySlide key={slide.id} slide={slide} data={networks} />
             );
           case DiscoverSliderType.STUDIOS:
             return (
-              <TVCompanySlide
-                key={slide.id}
-                slide={slide}
-                data={studios}
-                isFirstSlide={isFirstSlide}
-              />
+              <TVCompanySlide key={slide.id} slide={slide} data={studios} />
             );
           case DiscoverSliderType.MOVIE_GENRES:
           case DiscoverSliderType.TV_GENRES:
-            return (
-              <TVGenreSlide
-                key={slide.id}
-                slide={slide}
-                isFirstSlide={isFirstSlide}
-              />
-            );
+            return <TVGenreSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.TRENDING:
           case DiscoverSliderType.POPULAR_MOVIES:
           case DiscoverSliderType.UPCOMING_MOVIES:
           case DiscoverSliderType.POPULAR_TV:
           case DiscoverSliderType.UPCOMING_TV:
-            return (
-              <TVDiscoverSlide
-                key={slide.id}
-                slide={slide}
-                isFirstSlide={isFirstSlide}
-              />
-            );
+            return <TVDiscoverSlide key={slide.id} slide={slide} />;
           default:
             return null;
         }

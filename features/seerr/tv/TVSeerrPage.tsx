@@ -179,7 +179,7 @@ export function TVSeerrPage() {
             <TVPill
               look='primary'
               icon='play'
-              label={t("adafin.search.open_in_library")}
+              label={t("common.play")}
               onPress={open}
               hasTVPreferredFocus
             />

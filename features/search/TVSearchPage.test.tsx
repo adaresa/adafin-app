@@ -27,6 +27,7 @@ jest.mock("@/features/seerr/discover/TVDiscover", () => ({
 jest.mock("./TVSeerrSearchResults", () => ({
   TVSeerrSearchResults: () => null,
 }));
+jest.mock("./TVSearchField", () => ({ TVSearchField: () => null }));
 jest.mock("./TVSearchTabBadges", () => ({ TVSearchTabBadges: () => null }));
 
 const studio: BaseItemDto = { Id: "studio-1", Type: "Studio", Name: "Pixar" };
