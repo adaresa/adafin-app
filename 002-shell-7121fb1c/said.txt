@@ -1,0 +1,4 @@
+worked, 4 s at 21:52:20 UTC
+35:    : ["DisplayMessage", "SetAudioStreamIndex", "SetSubtitleStreamIndex", "VolumeUp", "VolumeDown"],
+21:52:17 Living room TV: ready
+
