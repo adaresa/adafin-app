@@ -1,0 +1,7 @@
+{
+  "name": "shell-e55619f5",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; cd /tmp/tvlink; export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}\n$G emu kill; sleep 8\nnohup $ANDROID_HOME/emulator/emulator -avd gtv -port 5558 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle -memory 2048 -cores 2 -skip-adb-auth -feature -Wifi,-VirtioWifi > /tmp/gtv.log 2>&1 &\nsleep 10; for i in $(seq 60); do [ \"$($G shell getprop sys.boot_completed 2>/dev/null)\" = 1 ] && break; sleep 2; done; sleep 25\n$G shell ip -4 addr | grep inet;  $G emu redir add tcp:7466:6466\no() { $G logcat -c; timeout 12 node open.mjs open \"$1\" 2>&1 | head -30; sleep 2; $G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"START u0|adafin\" | tail -6; }\necho == AWAKE; o adafin://\necho == ASLEEP; $G shell input keyevent SLEEP; sleep 5; o adafin://",
+  "device": "",
+  "run": "51457267878"
+}
