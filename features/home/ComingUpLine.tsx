@@ -10,7 +10,7 @@ import type { ComingUpTitle } from "@/features/search/useComingUp";
 import { releaseLabel } from "@/features/seerr/release";
 import { spoken } from "@/utils/media/format";
 
-/** From this font scale up the date goes under the title. */
+/** From this font scale up the date goes under the title, and takes the count's room. */
 const TWO_LINE_SCALE = 1.2;
 
 /** One line for what the user asked for that comes out soon: "Title · New episode Friday  +2". */
@@ -27,6 +27,7 @@ export function ComingUpLine({
   if (!first) return null;
   const label = releaseLabel(t, first.release, { locale: i18n?.language });
   const more = titles.length - 1;
+  const stacked = fontScale >= TWO_LINE_SCALE;
   return (
     <PressableScale
       onPress={onPress}
@@ -42,9 +43,7 @@ export function ComingUpLine({
       testID='coming-up'
     >
       <TideIcon name='calendar' size={16} color={tide.text2} scaleWithText />
-      <View
-        style={[styles.words, fontScale >= TWO_LINE_SCALE && styles.stacked]}
-      >
+      <View style={[styles.words, stacked && styles.stacked]}>
         <TideText variant='bodySmall' numberOfLines={1} style={styles.title}>
           {first.title}
         </TideText>
@@ -52,7 +51,7 @@ export function ComingUpLine({
           {label}
         </TideText>
       </View>
-      {more > 0 ? (
+      {more > 0 && !stacked ? (
         <TideText variant='secondary' color='text3' tabular>
           {t("adafin.coming_up.more_short", { count: more })}
         </TideText>

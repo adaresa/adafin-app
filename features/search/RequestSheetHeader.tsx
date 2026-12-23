@@ -9,6 +9,7 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { elevation, radii, sizes } from "@/design/space";
+import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 import { STATUS_PILL_HEIGHT } from "./StatusPill";
 
@@ -72,6 +73,8 @@ export function RequestSheetHeader({
         )}
         <TideText
           variant='detailTitle'
+          // Larger, a word like "Inception" breaks beside the poster.
+          maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
           style={styles.title}
           accessibilityRole='header'
         >

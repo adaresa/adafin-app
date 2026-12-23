@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import * as ReactNative from "react-native";
 import { ComingUpLine } from "./ComingUpLine";
 
 jest.mock(
@@ -26,4 +27,16 @@ test("names the first, counts the rest, and opens the requests", async () => {
   expect(screen.getByText("adafin.coming_up.more_short")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("coming-up"));
   expect(onPress).toHaveBeenCalled();
+});
+
+test("gives the date the count's room at larger text, and still says it", async () => {
+  const size = jest
+    .spyOn(ReactNative, "useWindowDimensions")
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1.6 });
+  await render(
+    <ComingUpLine titles={[title("A Film"), title("B")]} onPress={jest.fn()} />,
+  );
+  size.mockRestore();
+  expect(screen.queryByText("adafin.coming_up.more_short")).toBeNull();
+  expect(screen.getByLabelText(/adafin\.coming_up\.more/)).toBeTruthy();
 });
