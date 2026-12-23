@@ -1,0 +1,32 @@
+FAILED, 57 s at 22:37:52 UTC
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] reconfig to 640x360 yuv420p bt.601/bt.709/bt.1886/limited/display CL=mpeg2/4/h264 crop=640x360+0+0 A=none
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] Window size: 1920x1080 (Borders: l=0 t=0 r=0 b=0)
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] Video source: 640x360 (1:1)
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] Video display: (0, 0) 640x360 -> (0, 0) 1920x1080
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] Video scale: 3.000000/3.000000
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] OSD borders: l=0 t=0 r=0 b=0
+12-23 22:37:12.730  4181  4367 V mpv     : [vo/gpu-next:v] Video borders: l=0 t=0 r=0 b=0
+12-23 22:37:12.907  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Spent 18.593 ms generating shader LUT
+12-23 22:37:12.908  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Dithering to 8 bit depth
+12-23 22:37:12.931  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Spent 13.866 ms compiling shader
+12-23 22:37:12.944  4181  4368 I MPVLayerRenderer: setting sid to 1
+12-23 22:37:14.365  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Spent 219.169 ms compiling shader (slow!)
+12-23 22:37:14.385  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Spent 11.372 ms compiling shader
+12-23 22:37:14.394  4181  4367 V mpv     : [cplayer:warn] Consider trying `--profile=fast` and/or `--hwdec=auto` as they may help.
+12-23 22:37:18.443  4181  4367 V mpv     : [vo/gpu-next/libplacebo:v] Estimated source FPS: 10.000, display FPS: 1.176
+/data/app/~~8O3OvfTbsxjjJ4_b2Pnn3A==/com.kvaus.adafin-7llwFq979oFiYHFTmWwnSg==/base.apk: 1 file pulled, 0 skipped. 128.3 MB/s (90487503 bytes in 0.673s)
+application: label='Adafin' icon='res/BW.xml' banner='res/O5.png'
+leanback-launchable-activity: name='com.kvaus.adafin.MainActivity'  label='' icon='' banner=''
+    resource 0x7f080321 drawable/tv_banner
+      () (file) res/gU.png type=PNG
+      (mdpi) (file) res/O5.png type=PNG
+      (hdpi) (file) res/A0.png type=PNG
+      (xhdpi) (file) res/9n.png type=PNG
+found ./res/gU.png
+found ./res/O5.png
+found ./res/9n.png
+found ./res/TH.png
+found ./res/hB.png
+found ./res/A0.png
+

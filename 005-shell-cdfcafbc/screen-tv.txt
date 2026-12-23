@@ -1,0 +1,12 @@
+[0,0][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[0,0][1920,1080] "" #android:id/content
+[0,0][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[0,0][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[0,0][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[0,0][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[246,196][288,228] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[246,284][926,366] "Set up Google TV" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[246,402][1150,743] "Sign in to your Google account to access your apps and voice assistant. \n\nTo use your TV without internet, unplug the ethernet cable from the back of your TV. \n\nAfter \"Set up now\" has been selected, if you cancel by pressing Home or similar remote buttons before completing the full setup process, then internet will be disabled." #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[1185,277][1834,423] "Set up Google TV" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated (focused)
+[1214,444][1804,576] "Cancel" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
+[0,864][1920,1080] "" #com.google.android.apps.tv.launcherx:id/0_resource_name_obfuscated
