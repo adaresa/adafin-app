@@ -34,6 +34,8 @@ export interface JellyfinCardOptions {
   newCount?: number;
   downloaded?: boolean;
   nextUp?: boolean;
+  /** Under a film or show in place of its kind, where every card has the same one. */
+  caption?: string;
   posterWidth?: number;
   wideWidth?: number;
 }
@@ -125,7 +127,7 @@ export const fromJellyfin = (
   const title = (isEpisode ? item.SeriesName : item.Name) ?? item.Name ?? "";
   const subtitle = isEpisode
     ? [where, item.Name].filter(Boolean).join(" · ")
-    : undefined;
+    : options.caption;
 
   return {
     id: item.Id,
@@ -159,6 +161,7 @@ export const fromJellyfin = (
     accessibilityLabel: spoken(
       title,
       label,
+      !isEpisode && options.caption,
       isEpisode &&
         episodePositionSpoken(t, item.ParentIndexNumber, item.IndexNumber),
       isEpisode && item.Name !== title ? (item.Name ?? undefined) : undefined,

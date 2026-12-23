@@ -24,6 +24,7 @@ import { entrance } from "@/design/motion";
 import { layout } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { buildLibraryItemsQuery } from "@/features/watch/library/libraryItemsQuery";
+import { posterCaption } from "@/features/watch/posterCaption";
 import { useServerVersion } from "@/hooks/useServerVersion";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import { useDownload } from "@/providers/DownloadProvider";
@@ -162,11 +163,12 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
             api,
             t,
             downloaded: downloaded.has(item.Id ?? ""),
+            caption: posterCaption(item, collectionType),
             posterWidth: grid.cellWidth,
           }),
         )
         .filter((card) => card !== undefined),
-    [items.data, api, t, downloaded, grid.cellWidth],
+    [items.data, api, t, downloaded, grid.cellWidth, collectionType],
   );
   const total = items.data?.pages[0]?.total;
   // Only the grid's first page arrives; a filter, a sort or the next page appears.

@@ -41,6 +41,7 @@ import {
   isPlaceholderTick,
   needsResumeSeek,
 } from "@/features/player/sessionPosition";
+import { claimAutoResume, isStreamLost } from "@/features/player/streamLoss";
 import {
   TVPlayerError,
   TVPlayerLoading,
@@ -48,6 +49,7 @@ import {
 import { VideoPlayerView } from "@/features/player/VideoPlayerView";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import usePlaybackSpeed from "@/hooks/usePlaybackSpeed";
@@ -63,7 +65,7 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { useInactivity } from "@/providers/InactivityProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
-import { useSettings } from "@/utils/atoms/settings";
+import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
 import {
   getPlayMethod,
   parseTranscodeReasons,
@@ -71,7 +73,7 @@ import {
 import { writeErrorLog } from "@/utils/log";
 import { perfPlayerProgress } from "@/utils/perf/player";
 import { perfStep } from "@/utils/perf/trace";
-import { msToTicks, ticksToSeconds } from "@/utils/time";
+import { msToTicks, ticksToMs, ticksToSeconds } from "@/utils/time";
 import { useVideoSession } from "@/utils/videoSession";
 
 // So a remount resumes near where it left.
@@ -114,6 +116,10 @@ export default function DirectPlayerPage() {
   const [hasPlaybackStarted, setHasPlaybackStarted] = useState(false);
   const [currentPlaybackSpeed, setCurrentPlaybackSpeed] = useState(1.0);
   const [playbackFailed, setPlaybackFailed] = useState(false);
+  const [streamLost, setStreamLost] = useState(false);
+  const { isConnected, serverConnected } = useNetworkStatus();
+  const pauseWantedRef = useRef(false);
+  const cacheSecondsRef = useRef<number | undefined>(undefined);
   const [showTechnicalInfo, setShowTechnicalInfo] = useState(false);
   const [currentAudioIndex, setCurrentAudioIndex] = useState<
     number | undefined
@@ -175,6 +181,8 @@ export default function DirectPlayerPage() {
     onNewItem: () => {
       setHasPlaybackStarted(false);
       setPlaybackFailed(false);
+      setStreamLost(false);
+      cacheSecondsRef.current = undefined;
       progress.set(0);
       livePositionStreamRef.current = null;
     },
@@ -291,6 +299,7 @@ export default function DirectPlayerPage() {
     lightHapticFeedback();
     const wasPlaying = isPlayingRef.current;
     setPlaying(!wasPlaying);
+    pauseWantedRef.current = wasPlaying;
     if (wasPlaying) {
       await videoRef.current?.pause();
     } else {
@@ -364,6 +373,7 @@ export default function DirectPlayerPage() {
         return;
       }
       livePositionStreamRef.current = stream;
+      cacheSecondsRef.current = cacheSeconds;
       perfPlayerProgress(position);
 
       const currentTime = position * 1000;
@@ -460,6 +470,7 @@ export default function DirectPlayerPage() {
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
       if (playing) {
+        pauseWantedRef.current = false;
         setPlaying(true);
         setIsBuffering(false);
         setHasPlaybackStarted(true);
@@ -469,6 +480,21 @@ export default function DirectPlayerPage() {
         return;
       }
       if (isPaused) {
+        if (
+          !offline &&
+          !isPlaybackStoppedRef.current &&
+          settings.mpvCacheEnabled !== "no" &&
+          getActivePlayerType(settings) === "mpv" &&
+          hasLivePosition() &&
+          isStreamLost({
+            pauseWanted: pauseWantedRef.current,
+            positionMs: ticksToMs(getSessionPositionTicks()),
+            durationMs: ticksToMs(item?.RunTimeTicks ?? undefined),
+            cacheSeconds: cacheSecondsRef.current ?? Number.POSITIVE_INFINITY,
+          })
+        ) {
+          setStreamLost(true);
+        }
         setPlaying(false);
         resumeInactivityTimer();
         await deactivateKeepAwake();
@@ -476,7 +502,16 @@ export default function DirectPlayerPage() {
       }
       if (isLoading !== undefined) setIsBuffering(isLoading);
     },
-    [setPlaying, pauseInactivityTimer, resumeInactivityTimer],
+    [
+      setPlaying,
+      pauseInactivityTimer,
+      resumeInactivityTimer,
+      offline,
+      settings,
+      hasLivePosition,
+      getSessionPositionTicks,
+      item?.RunTimeTicks,
+    ],
   );
 
   const onPictureInPictureChange = useCallback(
@@ -501,9 +536,11 @@ export default function DirectPlayerPage() {
   }, []);
 
   const play = useCallback(() => {
+    pauseWantedRef.current = false;
     videoRef.current?.play?.();
   }, []);
   const pause = useCallback(() => {
+    pauseWantedRef.current = true;
     videoRef.current?.pause?.();
   }, []);
 
@@ -625,6 +662,17 @@ export default function DirectPlayerPage() {
     });
   };
 
+  const online = isConnected && serverConnected === true;
+  useEffect(() => {
+    if (!streamLost || !online) return;
+    setStreamLost(false);
+    if (claimAutoResume(itemId, ticksToMs(getSessionPositionTicks()))) {
+      retry();
+    } else {
+      setPlaybackFailed(true);
+    }
+  }, [streamLost, online]);
+
   if (itemStatus.isError || streamStatus.isError) {
     return (
       <ErrorScreen
@@ -735,10 +783,17 @@ export default function DirectPlayerPage() {
             </View>
             {isMounted &&
               !isPipMode &&
-              (playbackFailed ? (
+              (playbackFailed || streamLost ? (
                 <ErrorScreen
                   item={item}
-                  message={t("player.error_message")}
+                  title={
+                    streamLost ? t("player.connection_lost_title") : undefined
+                  }
+                  message={t(
+                    streamLost
+                      ? "player.connection_lost_message"
+                      : "player.error_message",
+                  )}
                   onRetry={retry}
                 />
               ) : Platform.isTV ? (

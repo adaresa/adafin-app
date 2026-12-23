@@ -160,9 +160,25 @@ def ios_short():
     fake.terminate()
 
 
+def pair_short():
+    """A real phone and a real TV: what is left to see together."""
+    sign_in_tv()
+    query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
+    phone("signin", ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow"], pause(8), link(f"login?{query}"), pause(12),
+          tap("Not now|Not Now"), tap("Save"), tap_id("intro-done"), pause(4), tap("Not now|Not Now"), ['- extendedWaitUntil:\n    visible: "Watch"\n    timeout: 30000'], s("home"))
+    phone("send", start, link(SERIES), pause(6), SEND, TO_TV, tap(TV_NAME, index=0), pause(8), now_("bar"), wait_for=3, tv_picture="next-up")
+    phone("open", REMOTE, now_("remote"), wait_for=1)
+    phone("pause", point(50, 77), pause(2), now_("paused"), wait_for=2, tv_picture="paused")
+    phone("play", point(50, 77), pause(2), now_("playing"), wait_for=2, tv_picture="playing")
+    phone("skip", point(67, 77), point(67, 77), point(67, 77), pause(2), now_("skipped"), wait_for=2, tv_picture="skipped")
+    phone("next", point(85, 77), pause(8), now_("next"), wait_for=4, tv_picture="next")
+    phone("stop", tap("Stop playing.*"), pause(3), s("stopped"), wait_for=2, tv_picture="stopped")
+
+
 def main_walk():
     if ios:
         return ios_short()
+    return pair_short()
     if ios:
         fake = fake_tv()
     else:

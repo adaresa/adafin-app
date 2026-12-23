@@ -1,12 +1,22 @@
 // Your requests: Seerr's films and shows and the server's manhwa requests in
 // one list, newest first.
 import type { ManhwaRequest } from "@/features/manhwa/requests/api";
-import type { MediaRequest } from "@/features/seerr/types";
+import type { MediaRequest, MediaType } from "@/features/seerr/types";
 import { type ScopeShows, seerrInScope } from "./model";
 
 export type RequestEntry =
   | { kind: "seerr"; key: string; at: number; request: MediaRequest }
   | { kind: "manhwa"; key: string; at: number; request: ManhwaRequest };
+
+/** The film or show a request is for; none while Seerr has yet to say. */
+export const requestTitle = (
+  request: MediaRequest,
+): { mediaType: MediaType; tmdbId: number } | undefined => {
+  const tmdbId = request.media?.tmdbId;
+  const mediaType = request.type ?? request.media?.mediaType;
+  if (typeof tmdbId !== "number" || !mediaType) return undefined;
+  return { mediaType, tmdbId };
+};
 
 /** Which request services the list draws on: its caption and empty text say so. */
 export type RequestKinds = "seerr" | "manhwa" | "both";

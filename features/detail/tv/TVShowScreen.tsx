@@ -58,7 +58,12 @@ export function TVShowScreen() {
       <TVMessage
         title={t("item_card.could_not_load_item")}
         message={t("adafin.detail.load_failed_message")}
-        action={{ label: t("home.retry"), icon: "restart", onPress: retry }}
+        action={{
+          label: t("home.retry"),
+          icon: "restart",
+          hasTVPreferredFocus: true,
+          onPress: retry,
+        }}
       />
     );
   }

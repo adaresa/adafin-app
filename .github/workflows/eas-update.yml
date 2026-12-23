@@ -1,11 +1,11 @@
 name: 📲 Publish update
 
-# Publishes an over-the-air update of one commit to the production channel (the TestFlight
-# builds), with no computer of ours in the loop. Started by hand from the Actions tab or
-# `gh api`. It refuses when the commit's iOS fingerprint differs from the newest finished
-# production build's runtime version: that update would reach no installed build, and the
-# change needs a new build instead. Needs the EXPO_TOKEN repository secret (a robot token of
-# the Expo account that owns the project).
+# Publishes an over-the-air update of one commit to the installed builds, with no computer of ours
+# in the loop: iPhones on the production channel (TestFlight), Android phones on preview, the
+# Android TV app on tv. Started by hand from the Actions tab or `gh api`. It refuses when the
+# commit's fingerprint differs from the newest finished build's runtime version: that update would
+# reach no installed build, and the change needs a new build instead. Needs the EXPO_TOKEN
+# repository secret (a robot token of the Expo account that owns the project).
 
 on:
   workflow_dispatch:
@@ -26,6 +26,7 @@ on:
           - ios
           - android
           - both
+          - android-tv
 
 permissions:
   contents: read
@@ -66,7 +67,7 @@ jobs:
 
       - name: 🧬 Match the installed builds' runtime
         id: runtime
-        if: inputs.platforms != 'android'
+        if: inputs.platforms == 'ios' || inputs.platforms == 'both'
         run: |
           fingerprint=$(bunx expo-updates fingerprint:generate --platform ios | jq -r .hash)
           build=$(bunx eas-cli build:list --platform ios --profile production --status finished \
@@ -109,7 +110,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 📲 Publish
-        if: inputs.platforms != 'android'
+        if: inputs.platforms == 'ios' || inputs.platforms == 'both'
         env:
           MESSAGE: ${{ inputs.message }}
           EMBEDDED: ${{ steps.runtime.outputs.embedded }}
@@ -122,7 +123,7 @@ jobs:
       # Android phones run the preview profile (an APK on the preview channel), built by EAS's
       # default steps, which record the same runtime the APK carries.
       - name: 🤖 Match the Android build's runtime
-        if: inputs.platforms != 'ios'
+        if: inputs.platforms == 'android' || inputs.platforms == 'both'
         run: |
           # The iPhone publish pins its runtime in app.json, which the Android fingerprint
           # hashes too: without this, publishing both refuses every commit.
@@ -144,10 +145,45 @@ jobs:
           echo "Android: native layer matches runtime $recorded." >> "$GITHUB_STEP_SUMMARY"
 
       - name: 🤖 Publish to Android
-        if: inputs.platforms != 'ios'
+        if: inputs.platforms == 'android' || inputs.platforms == 'both'
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
           EXPO_PUBLIC_BUILD_PROFILE=preview EXPO_PUBLIC_WRITE_DEBUG=1 EXPO_PUBLIC_PERF_TRACE=1 \
             bunx eas-cli update --channel preview --environment preview --platform android \
             --message "$MESSAGE" --non-interactive
+
+      # The TV app is the production-apk-tv profile. Its native layer can differ from main's, so
+      # `ref` may have to be the branch it was built from, with main merged in.
+      - name: 📺 Match the Android TV build's runtime
+        id: tv
+        if: inputs.platforms == 'android-tv'
+        env:
+          EXPO_TV: "1"
+        run: |
+          scripts/eas/tv-update-channel.sh
+          fingerprint=$(bunx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          build=$(bunx eas-cli build:list --platform android --profile production-apk-tv \
+            --status finished --limit 1 --json --non-interactive)
+          recorded=$(echo "$build" | jq -r '.[0].runtime.version // empty')
+          channel=$(echo "$build" | jq -r '.[0].channel // .[0].updateChannel.name // empty')
+          echo "Commit $(git rev-parse --short HEAD): Android TV fingerprint $fingerprint"
+          echo "Newest TV build $(echo "$build" | jq -r '.[0].id'): runtime ${recorded:-unknown}, channel ${channel:-none}"
+          if [ "$channel" != "tv" ]; then
+            echo "::error::The newest TV build is not on the tv channel, so no update can reach it."
+            exit 1
+          fi
+          if [ -z "$recorded" ] || [ "$fingerprint" != "$recorded" ]; then
+            echo "::error::This commit's native layer differs from the newest TV build, so the update would reach no TV. It needs a new build."
+            exit 1
+          fi
+          echo "Android TV: native layer matches runtime $recorded." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 📺 Publish to Android TV
+        if: inputs.platforms == 'android-tv'
+        env:
+          MESSAGE: ${{ inputs.message }}
+          EXPO_TV: "1"
+        run: |
+          EXPO_PUBLIC_BUILD_PROFILE=production bunx eas-cli update --channel tv \
+            --environment production --platform android --message "$MESSAGE" --non-interactive

@@ -36,6 +36,11 @@ const COUNT_LABEL_KEYS: Partial<Record<CollectionType, string>> = {
   livetv: "library.holds.channels",
 };
 
+/** What was made to be watched comes first; the server sorts by name. */
+const LAST: (CollectionType | undefined)[] = ["boxsets", "playlists"];
+const placeOf = ({ CollectionType }: BaseItemDto) =>
+  LAST.indexOf(CollectionType ?? undefined);
+
 interface LibraryWithPreview extends BaseItemDto {
   previewItems?: BaseItemDto[];
   itemCount?: number;
@@ -170,12 +175,12 @@ export const TVLibraries: React.FC = () => {
         );
 
   // The server lists its playlists even when there are none.
-  const shown = (
-    librariesWithData ?? (libraries as LibraryWithPreview[])
-  ).filter(
-    ({ CollectionType, itemCount }) =>
-      CollectionType !== "playlists" || itemCount,
-  );
+  const shown = (librariesWithData ?? (libraries as LibraryWithPreview[]))
+    .filter(
+      ({ CollectionType, itemCount }) =>
+        CollectionType !== "playlists" || itemCount,
+    )
+    .sort((a, b) => placeOf(a) - placeOf(b));
   const isLoading = viewsLoading || (dataLoading && libraries.length === 0);
 
   return (

@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, type ViewInstance } from "react-native";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
@@ -8,7 +8,13 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import { scaleSize } from "@/utils/scaleSize";
 import { seasonLabel } from "@/utils/seasonLabel";
 
-/** A show's seasons in one line; the remote comes in on the one shown below. */
+/** Long enough to walk past a season without loading its episodes. */
+const REST_MS = 350;
+
+/**
+ * A show's seasons in one line; the remote comes in on the one shown below.
+ * Resting on another one shows its episodes, and OK shows them at once.
+ */
 export function TVSeasonPills({
   seasons,
   selected,
@@ -21,6 +27,9 @@ export function TVSeasonPills({
   const { t } = useTranslation();
   const margin = useScaledTVSizes().padding.horizontal;
   const [chosen, setChosen] = useState<ViewInstance | null>(null);
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = () => clearTimeout(resting.current);
+  useEffect(() => leave, []);
   return (
     <TVFocusRow entrance={chosen} style={{ marginHorizontal: -margin }}>
       <ScrollView
@@ -40,7 +49,16 @@ export function TVSeasonPills({
                 season.IndexNumber ?? season.Name,
               )}
               look={isChosen ? "chosen" : "bare"}
-              onPress={() => onSelect(season)}
+              onPress={() => {
+                leave();
+                onSelect(season);
+              }}
+              onFocus={() => {
+                leave();
+                if (!isChosen)
+                  resting.current = setTimeout(() => onSelect(season), REST_MS);
+              }}
+              onBlur={leave}
               refSetter={isChosen ? setChosen : undefined}
             />
           );

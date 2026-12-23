@@ -28,6 +28,8 @@ export const HOME_NEW_LIMIT = 20;
 export const HOME_RECENT_LIMIT = 20;
 /** By date added; one busy evening of a season's episodes fits. */
 export const HOME_RECENT_FETCH_LIMIT = 80;
+/** Continue's cards on screen before a phone's row is scrolled. */
+export const HOME_CONTINUE_IN_SIGHT = 2;
 /** Four dots. */
 export const HOME_HERO_LIMIT = 4;
 /** How long the hero rests on a page before moving to the next by itself. */

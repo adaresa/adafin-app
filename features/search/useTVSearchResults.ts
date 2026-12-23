@@ -3,28 +3,33 @@ import type {
   BaseItemDto,
   BaseItemKind,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Platform } from "react-native";
+import { TV_SEARCH_ADD_LIMIT } from "@/constants/Search";
 import { searchSeerr } from "@/features/seerr/search";
 import { loadDiscoverSliders } from "@/features/seerr/sliders";
-import type {
-  MovieResult,
-  PersonResult,
-  TvResult,
-} from "@/features/seerr/types";
-import { MediaType } from "@/features/seerr/types";
+import type { PersonResult } from "@/features/seerr/types";
 import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { Settings } from "@/utils/atoms/settings";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import {
+  normalizeTitle,
+  notInLibrary,
+  type SeerrTitle,
+  seerrTitleName,
+} from "./model";
+import {
   type LibrarySort,
-  type SeerrSearchSort,
-  type SortOrder,
+  seerrTitleDate,
   sortLibraryResults,
-  sortSeerrResults,
+  sortSeerrTitles,
 } from "./searchSort";
 import { searchMusic, searchWithEngine } from "./tvSearchEngines";
+
+const BROWSE_LIMIT = 20;
+const BROWSE_STALE_MS = 60 * 60_000;
 
 export const useTVLibrarySearch = ({
   api,
@@ -33,9 +38,7 @@ export const useTVLibrarySearch = ({
   searchEngine,
   serverVersion,
   query,
-  enabled,
   librarySort,
-  librarySortOrder,
 }: {
   api: Api | null;
   userId: string | undefined;
@@ -43,11 +46,9 @@ export const useTVLibrarySearch = ({
   searchEngine: Settings["searchEngine"];
   serverVersion: string | null | undefined;
   query: string;
-  enabled: boolean;
   librarySort: LibrarySort;
-  librarySortOrder: SortOrder;
 }) => {
-  const on = enabled && query.length > 0;
+  const on = query.length > 0;
   const engine = (types: BaseItemKind[], signal: AbortSignal) =>
     searchWithEngine(
       { api, userId, query, types, signal },
@@ -126,7 +127,7 @@ export const useTVLibrarySearch = ({
 
   const results = useMemo(() => {
     const sorted = (items?: BaseItemDto[]) =>
-      sortLibraryResults(items, librarySort, librarySortOrder);
+      sortLibraryResults(items, librarySort);
     return {
       movies: sorted(moviesFound),
       series: sorted(seriesFound),
@@ -151,7 +152,6 @@ export const useTVLibrarySearch = ({
     songsFound,
     playlistsFound,
     librarySort,
-    librarySortOrder,
   ]);
 
   const noResults = useMemo(
@@ -166,97 +166,115 @@ export const useTVLibrarySearch = ({
   return { results, noResults, loading };
 };
 
+/** Without a photo, only someone the search names in full: a surname finds a row of blanks. */
+export const photographedPersons = (
+  found: { mediaType: string }[] | undefined,
+  query: string,
+) => {
+  const asked = normalizeTitle(query);
+  return ((found ?? []) as PersonResult[]).filter(
+    ({ mediaType, profilePath, name }) =>
+      mediaType === "person" &&
+      (Boolean(profilePath) || normalizeTitle(name ?? "") === asked),
+  );
+};
+
+/** Some of the library's own films and shows, for a start page with nothing to request. */
+export const useTVLibraryBrowse = (
+  api: Api | null,
+  userId: string | undefined,
+  enabled: boolean,
+) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["search", "browse", userId],
+    queryFn: async ({ signal }) => {
+      const some = async (type: BaseItemKind) =>
+        (
+          await getLibraryApi(api!).getItems(
+            {
+              userId,
+              recursive: true,
+              includeItemTypes: [type],
+              sortBy: ["Random"],
+              limit: BROWSE_LIMIT,
+              enableTotalRecordCount: false,
+            },
+            { signal },
+          )
+        ).data.Items ?? [];
+      const [movies, series] = await Promise.all([
+        some("Movie"),
+        some("Series"),
+      ]);
+      return { movies, series };
+    },
+    enabled: enabled && !!api && !!userId,
+    // Drawn at random: another draw soon after would move them under the remote.
+    staleTime: BROWSE_STALE_MS,
+  });
+  return { ...data, loading: isLoading };
+};
+
+/** What Seerr knows and the library lacks, and without a query its rows to browse. */
 export const useTVSeerrSearch = ({
   seerrApi,
   query,
-  enabled,
-  seerrOrderBy,
-  seerrSortOrder,
+  libraryIds,
+  sort,
 }: {
   seerrApi: SeerrApi | undefined;
   query: string;
-  enabled: boolean;
-  seerrOrderBy: SeerrSearchSort;
-  seerrSortOrder: SortOrder;
+  /** The films and shows the library found for it. */
+  libraryIds: ReadonlySet<string>;
+  sort: LibrarySort;
 }) => {
-  const { data: seerrTVResults, isFetching: loading } = useQuery({
+  const on = Platform.isTV && !!seerrApi;
+  const { data: found, isFetching } = useQuery({
     queryKey: ["search", "seerr", "tv", query],
-    queryFn: async () => {
-      return await searchSeerr(seerrApi, query);
-    },
-    enabled: Platform.isTV && !!seerrApi && enabled && query.length > 0,
+    queryFn: () => searchSeerr(seerrApi, query),
+    enabled: on && query.length > 0,
   });
-
-  const movies = useMemo(
+  const titles = useMemo(
     () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === MediaType.MOVIE,
-        ) as MovieResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (m) => m?.title,
+      sortSeerrTitles(
+        notInLibrary(found, libraryIds, TV_SEARCH_ADD_LIMIT),
+        sort,
         query,
       ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
+    [found, libraryIds, sort, query],
   );
-
-  const tv = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === MediaType.TV,
-        ) as TvResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (t) => t?.name,
-        query,
-      ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
-  );
-
   const persons = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === "person",
-        ) as PersonResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (p) => p?.name,
-        query,
-      ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
+    () => photographedPersons(found, query),
+    [found, query],
   );
 
-  const noResults = useMemo(() => {
-    return !movies?.length && !tv?.length && !persons?.length;
-  }, [movies, tv, persons]);
-
-  const { data: discoverSliders } = useQuery({
+  const { data: discoverSliders, isLoading: discoverLoading } = useQuery({
     queryKey: ["search", "seerr", "discoverSettings", "tv"],
     queryFn: () => loadDiscoverSliders(seerrApi),
-    enabled: Platform.isTV && !!seerrApi && enabled && query.length === 0,
+    enabled: on && query.length === 0,
   });
 
-  return { movies, tv, persons, loading, noResults, discoverSliders };
+  return {
+    titles,
+    persons,
+    loading: isFetching,
+    discoverSliders,
+    discoverLoading,
+  };
 };
 
 export const seerrTitleRoute = (
   seerrApi: SeerrApi | undefined,
-  item: MovieResult | TvResult,
-  mediaTitle: string | undefined,
-  date: string | undefined,
-  mediaType: MediaType.MOVIE | MediaType.TV,
+  item: SeerrTitle,
 ) => ({
   pathname: "/(auth)/(tabs)/(search)/seerr/page" as const,
   params: {
-    mediaTitle,
-    releaseYear: String(new Date(date || "").getFullYear()),
+    mediaTitle: seerrTitleName(item),
+    releaseYear: String(new Date(seerrTitleDate(item) || "").getFullYear()),
     canRequest: "true",
     posterSrc:
       seerrApi?.imageProxy(item.posterPath, "w600_and_h900_bestv2") || "",
-    mediaType,
+    mediaType: item.mediaType,
     id: String(item.id),
     backdropPath: item.backdropPath || "",
     overview: item.overview || "",

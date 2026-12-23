@@ -96,7 +96,6 @@ const renderHome = async () => {
       <HomeScreen />
     </QueryClientProvider>,
   );
-  // The hero's last page is also drawn as the copy before its first.
   await screen.findAllByText("Resume 2");
   await screen.findByText("Latest 3");
   return client;
@@ -129,9 +128,14 @@ test("a refetch with a changed item draws that card again, with its data", async
   const client = await renderHome();
   mockCardRenders.length = 0;
 
-  stubServer([{ ...resume[0], Name: "Resume 0, renamed" }, ...resume.slice(1)]);
+  // Resume 0 stands in the hero, so Continue's first card is the next one.
+  stubServer([
+    resume[0],
+    { ...resume[1], Name: "Resume 1, renamed" },
+    resume[2],
+  ]);
   await refetchHome(client);
 
-  expect(await screen.findAllByText("Resume 0, renamed")).not.toHaveLength(0);
-  expect(new Set(mockCardRenders)).toEqual(new Set(["jellyfin:Resume-0"]));
+  expect(await screen.findAllByText("Resume 1, renamed")).not.toHaveLength(0);
+  expect(new Set(mockCardRenders)).toEqual(new Set(["jellyfin:Resume-1"]));
 });

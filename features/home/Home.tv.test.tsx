@@ -487,6 +487,12 @@ describe("Home.tv behaviours", () => {
     await act(async () => jest.advanceTimersByTimeAsync(3 * 60_000));
     expect(asked(/Resume/)).toBeGreaterThan(resumed);
     expect(asked(/Suggestions/)).toBe(suggested);
+
+    // Coming back from a title or a video refreshes everything under "home".
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ["home"] });
+    });
+    expect(asked(/Suggestions/)).toBe(suggested);
   });
 
   test("long press opens the action modal", async () => {

@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import i18next from "i18next";
-import type { ReactNode } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import type { MpvPlayerViewProps } from "@/modules";
 import type { makeApi } from "@/test-utils/jellyfinApi";
@@ -13,10 +13,28 @@ import {
   releaseSharedValueWrites,
 } from "@/test-utils/reanimated";
 
-jest.mock(
-  "@/hooks/useNetworkStatus",
-  () => jest.requireActual("@/test-utils/appProviders").networkStatusModule,
-);
+jest.mock("@/hooks/useNetworkStatus", () => ({
+  useNetworkStatus: () => mockUseNetworkStatus(),
+}));
+
+let online = true;
+const networkListeners = new Set<() => void>();
+const setOnline = (value: boolean) => {
+  online = value;
+  for (const listener of networkListeners) listener();
+};
+const mockUseNetworkStatus = () => {
+  const now = useSyncExternalStore(
+    (listener) => {
+      networkListeners.add(listener);
+      return () => {
+        networkListeners.delete(listener);
+      };
+    },
+    () => online,
+  );
+  return { isConnected: now, serverConnected: now };
+};
 
 /** 19m 18s, the resume position of the item in the bug report. */
 const RESUME_TICKS = 11_580_000_000;
@@ -84,6 +102,7 @@ let mockPlayerMounts = 0;
 type ControlsProps = {
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
+  pause: () => void;
   onBitrateChange?: (bitrate: number | undefined) => void;
   onAudioIndexChange?: (index: number) => void;
   onRefreshSubtitleTracks?: () => Promise<unknown>;
@@ -377,6 +396,16 @@ const announcePlaying = async () => {
   });
 };
 
+const announcePaused = async () => {
+  await act(async () => {
+    await mockPlayerProps?.onPlaybackStateChange?.({
+      nativeEvent: { isPaused: true, isPlaying: false },
+    } as Parameters<
+      NonNullable<MpvPlayerViewProps["onPlaybackStateChange"]>
+    >[0]);
+  });
+};
+
 /** The position a handler asked the route to restart the player from. */
 const restartPosition = () => {
   const [href] = mockRouter.replace.mock.calls[0];
@@ -385,19 +414,19 @@ const restartPosition = () => {
   );
 };
 
-const progressEvent = (position: number) =>
+const progressEvent = (position: number, cacheSeconds = 0) =>
   ({
     nativeEvent: {
       position,
       duration: 3400,
       progress: position / 3400,
-      cacheSeconds: 0,
+      cacheSeconds,
     },
   }) as Parameters<NonNullable<MpvPlayerViewProps["onProgress"]>>[0];
 
-const tick = async (position: number) => {
+const tick = async (position: number, cacheSeconds?: number) => {
   await act(async () => {
-    await mockPlayerProps?.onProgress?.(progressEvent(position));
+    await mockPlayerProps?.onProgress?.(progressEvent(position, cacheSeconds));
   });
 };
 
@@ -509,6 +538,65 @@ describe("direct player stop report", () => {
         playbackPosition: "13000000000",
       }),
     });
+  });
+
+  // mpv takes a stream cut off by a lost connection for a finished one: it
+  // pauses, and the frame stood still for good, also once back online.
+  test("a stream cut off half way goes on from there once back online", async () => {
+    await openPlayer();
+    await announcePlaying();
+    await tick(1300);
+    await act(async () => setOnline(false));
+    await announcePaused();
+    expect(mockErrorProps.message).toBe("player.connection_lost_message");
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+
+    await act(async () => setOnline(true));
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/player/direct-player",
+      params: expect.objectContaining({
+        itemId: "item-1",
+        playbackPosition: "13000000000",
+      }),
+    });
+  });
+
+  // A file cut short stops at the same place for ever.
+  test("a stream that stops at the same place again is not opened a third time", async () => {
+    await openPlayer();
+    await announcePlaying();
+    await tick(1500);
+    await announcePaused();
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    await announcePlaying();
+    await announcePaused();
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(mockErrorProps.message).toBe("player.error_message");
+  });
+
+  test.each([
+    ["with video still in the buffer", 1700, 20],
+    ["at the end", 3398, 0],
+  ])("a pause %s is only a pause", async (_name, position, cacheSeconds) => {
+    mockErrorProps.message = undefined;
+    await openPlayer();
+    await announcePlaying();
+    await tick(position, cacheSeconds);
+    await announcePaused();
+    expect(mockErrorProps.message).toBeUndefined();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  test("a pause asked for is only a pause, whatever the buffer holds", async () => {
+    mockErrorProps.message = undefined;
+    await openPlayer();
+    await announcePlaying();
+    await tick(1900);
+    await act(async () => mockControlsProps?.pause());
+    await announcePaused();
+    expect(mockErrorProps.message).toBeUndefined();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   // Position 0 would start the video over and overwrite its resume point.

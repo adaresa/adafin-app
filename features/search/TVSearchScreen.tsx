@@ -12,12 +12,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TV_SEARCH_DEBOUNCE_MS } from "@/constants/Search";
-import type {
-  MovieResult,
-  PersonResult,
-  TvResult,
-} from "@/features/seerr/types";
-import { MediaType } from "@/features/seerr/types";
+import { canRequestAnything } from "@/features/seerr/requests";
+import type { PersonResult } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import { useServerVersion } from "@/hooks/useServerVersion";
@@ -26,18 +22,14 @@ import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
+import type { SeerrTitle } from "./model";
 import type { HeaderSearchBar } from "./SearchScreen";
-import { type SearchType, showSearchSort } from "./searchFilters";
-import {
-  LIBRARY_SORTS,
-  type LibrarySort,
-  SeerrSearchSort,
-  type SortOrder,
-} from "./searchSort";
+import { LIBRARY_SORTS, type LibrarySort } from "./searchSort";
 import { TVSearchPage } from "./TVSearchPage";
 import { useDebouncedValue } from "./useDebouncedValue";
 import {
   seerrTitleRoute,
+  useTVLibraryBrowse,
   useTVLibrarySearch,
   useTVSeerrSearch,
 } from "./useTVSearchResults";
@@ -56,7 +48,6 @@ export function TVSearchScreen() {
 
   const { q } = params as { q: string };
 
-  const [searchType, setSearchType] = useState<SearchType>("Library");
   const [search, setSearch] = useState<string>("");
   const debouncedSearch = useDebouncedValue(search, TV_SEARCH_DEBOUNCE_MS);
 
@@ -64,14 +55,10 @@ export function TVSearchScreen() {
   const serverVersion = useServerVersion();
 
   const { settings } = useSettings();
-  const { seerrApi } = useSeerr();
-  const [seerrOrderBy, setSeerrOrderBy] = useState<SeerrSearchSort>(
-    SeerrSearchSort[SeerrSearchSort.DEFAULT] as unknown as SeerrSearchSort,
-  );
-  const [seerrSortOrder, setSeerrSortOrder] = useState<SortOrder>("desc");
-  // Relevance is the engine's own order.
-  const [librarySort, setLibrarySort] = useState<LibrarySort>("Relevance");
-  const [librarySortOrder, setLibrarySortOrder] = useState<SortOrder>("asc");
+  const { seerrApi: client, seerrUser } = useSeerr();
+  const seerrApi =
+    seerrUser && canRequestAnything(seerrUser.permissions) ? client : undefined;
+  const [sort, setSort] = useState<LibrarySort>("Relevance");
 
   const searchEngine = useMemo(() => {
     return settings?.searchEngine || "Jellyfin";
@@ -125,9 +112,7 @@ export function TVSearchScreen() {
     searchEngine,
     serverVersion,
     query: debouncedSearch,
-    enabled: searchType === "Library",
-    librarySort,
-    librarySortOrder,
+    librarySort: sort,
   });
 
   const handleItemPress = useCallback(
@@ -138,41 +123,29 @@ export function TVSearchScreen() {
     [from, router],
   );
 
+  const browse = useTVLibraryBrowse(
+    api,
+    user?.Id,
+    !seerrApi && !debouncedSearch,
+  );
+  const libraryIds = useMemo(
+    () =>
+      new Set(
+        [...(results.movies ?? []), ...(results.series ?? [])].map(
+          ({ Id }) => Id ?? "",
+        ),
+      ),
+    [results.movies, results.series],
+  );
   const seerr = useTVSeerrSearch({
     seerrApi,
     query: debouncedSearch,
-    enabled: searchType === "Discover",
-    seerrOrderBy,
-    seerrSortOrder,
+    libraryIds,
+    sort,
   });
 
-  const handleSeerrMoviePress = useCallback(
-    (item: MovieResult) => {
-      router.push(
-        seerrTitleRoute(
-          seerrApi,
-          item,
-          item.title,
-          item.releaseDate,
-          MediaType.MOVIE,
-        ),
-      );
-    },
-    [router, seerrApi],
-  );
-
-  const handleSeerrTvPress = useCallback(
-    (item: TvResult) => {
-      router.push(
-        seerrTitleRoute(
-          seerrApi,
-          item,
-          item.name,
-          item.firstAirDate,
-          MediaType.TV,
-        ),
-      );
-    },
+  const openRequestable = useCallback(
+    (item: SeerrTitle) => router.push(seerrTitleRoute(seerrApi, item)),
     [router, seerrApi],
   );
 
@@ -183,97 +156,43 @@ export function TVSearchScreen() {
     [router],
   );
 
-  // Relevance has no order to pick.
-  const seerrSorts = useMemo(
-    () =>
-      Object.keys(SeerrSearchSort)
-        .filter((v) => Number.isNaN(Number(v)))
-        .map((value) => ({
-          value,
-          label: t(`home.settings.plugins.seerr.order_by.${value}`),
-        })),
-    [t],
-  );
-  const librarySorts = useMemo(
-    () =>
-      LIBRARY_SORTS.map((value) => ({
-        value: value as string,
-        label: t(`search.library_sort.${value}`),
+  const sortLabel = (value: LibrarySort) => t(`search.sort.${value}`);
+  const openSort = () =>
+    showOptions({
+      title: t("library.filters.sort_by"),
+      options: LIBRARY_SORTS.map((value) => ({
+        label: sortLabel(value),
+        value,
+        selected: value === sort,
       })),
-    [t],
-  );
-  const sortMenu =
-    searchType === "Discover"
-      ? {
-          sorts: seerrSorts,
-          sort: seerrOrderBy as unknown as string,
-          onSort: (value: string) =>
-            setSeerrOrderBy(value as unknown as SeerrSearchSort),
-          order: seerrSortOrder as SortOrder | undefined,
-          onOrder: setSeerrSortOrder,
-        }
-      : {
-          sorts: librarySorts,
-          sort: librarySort as string,
-          onSort: (value: string) => setLibrarySort(value as LibrarySort),
-          order: librarySort === "Relevance" ? undefined : librarySortOrder,
-          onOrder: setLibrarySortOrder,
-        };
-
-  // As on the TV library page.
-  const tvSortButtons = showSearchSort(debouncedSearch)
-    ? {
-        sortValue:
-          sortMenu.sorts.find((s) => s.value === sortMenu.sort)?.label ?? "",
-        onSortPress: () =>
-          showOptions({
-            title: t("library.filters.sort_by"),
-            options: sortMenu.sorts.map((s) => ({
-              label: s.label,
-              value: s.value,
-              selected: s.value === sortMenu.sort,
-            })),
-            onSelect: sortMenu.onSort,
-          }),
-        orderValue: sortMenu.order
-          ? t(`library.filters.${sortMenu.order}`)
-          : undefined,
-        onOrderPress: () =>
-          showOptions({
-            title: t("library.filters.sort_order"),
-            options: (["asc", "desc"] as const).map((order) => ({
-              label: t(`library.filters.${order}`),
-              value: order,
-              selected: order === sortMenu.order,
-            })),
-            onSelect: sortMenu.onOrder,
-          }),
-      }
-    : undefined;
+      onSelect: setSort,
+    });
 
   return (
     <TVSearchPage
       search={search}
       setSearch={setSearch}
       debouncedSearch={debouncedSearch}
-      {...results}
+      {...(debouncedSearch
+        ? results
+        : { movies: browse.movies, series: browse.series })}
       loading={loading}
       noResults={noResults}
       onItemPress={handleItemPress}
       onItemLongPress={showItemActions}
-      searchType={searchType}
-      setSearchType={setSearchType}
-      showDiscover={!!seerrApi}
-      sortButtons={tvSortButtons}
-      seerrMovies={seerr.movies}
-      seerrTv={seerr.tv}
+      sort={
+        debouncedSearch
+          ? { label: sortLabel(sort), onPress: openSort }
+          : undefined
+      }
+      canRequest={!!seerrApi}
+      requestable={seerr.titles}
       seerrPersons={seerr.persons}
       seerrLoading={seerr.loading}
-      seerrNoResults={seerr.noResults}
-      onSeerrMoviePress={handleSeerrMoviePress}
-      onSeerrTvPress={handleSeerrTvPress}
+      onRequestablePress={openRequestable}
       onSeerrPersonPress={handleSeerrPersonPress}
       discoverSliders={seerr.discoverSliders}
+      browseLoading={seerr.discoverLoading || browse.loading}
     />
   );
 }

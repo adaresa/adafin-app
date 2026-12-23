@@ -69,9 +69,10 @@ export const PlayerLoading: FC<{ item: BaseItemDto | null }> = ({ item }) => {
 
 export const PlayerError: FC<{
   item: BaseItemDto | null;
+  title?: string;
   message: string;
   onRetry: () => void;
-}> = ({ item, message, onRetry }) => {
+}> = ({ item, title, message, onRetry }) => {
   const { t } = useTranslation();
   const close = useClosePlayer();
   return (
@@ -84,7 +85,7 @@ export const PlayerError: FC<{
           accessibilityRole='header'
           style={styles.centered}
         >
-          {t("player.error_title")}
+          {title ?? t("player.error_title")}
         </TideText>
         <TideText variant='bodySmall' color='textBody' style={styles.centered}>
           {message}

@@ -29,6 +29,8 @@ export interface SeasonPickerProps {
   choosable?: boolean;
   /** False once the quota is used up: only a chosen season can still change. */
   roomForOneMore?: boolean;
+  /** Seasons on their way: their badge says so. */
+  downloading?: readonly number[];
   onToggle: (seasonNumber: number) => void;
 }
 
@@ -38,6 +40,7 @@ export function SeasonPicker({
   selected,
   choosable = true,
   roomForOneMore = true,
+  downloading = [],
   onToggle,
 }: SeasonPickerProps) {
   const { t } = useTranslation();
@@ -48,6 +51,13 @@ export function SeasonPicker({
         const blocked = !row.locked && !on && !roomForOneMore;
         const disabled = !choosable || row.locked || blocked;
         const state = row.badge ? SEASON_STATE[row.badge] : undefined;
+        const arriving =
+          state !== undefined &&
+          state !== "available" &&
+          downloading.includes(row.seasonNumber);
+        const status = arriving
+          ? t("adafin.search.downloading")
+          : state && t(`adafin.search.status.${state}`);
         const name =
           row.seasonNumber === 0
             ? t("seerr.specials")
@@ -69,9 +79,7 @@ export function SeasonPicker({
               accessibilityLabel={[
                 name,
                 episodes,
-                row.locked && state
-                  ? t(`adafin.search.status.${state}`)
-                  : undefined,
+                row.locked ? status : undefined,
               ]
                 .filter(Boolean)
                 .join(", ")}
@@ -84,7 +92,11 @@ export function SeasonPicker({
               </View>
               {row.locked ? (
                 state ? (
-                  <StatusPill state={state} />
+                  <StatusPill
+                    state={state}
+                    label={status}
+                    tone={arriving ? "progress" : undefined}
+                  />
                 ) : null
               ) : (
                 <Check on={on} dim={disabled && !on} />

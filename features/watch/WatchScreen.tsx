@@ -34,6 +34,7 @@ import {
   TabRootHeader,
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
+import { posterCaption } from "@/features/watch/posterCaption";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
@@ -207,6 +208,7 @@ export function WatchScreen() {
                   api: context.api,
                   t,
                   downloaded: context.downloadedItems.has(item.Id ?? ""),
+                  caption: posterCaption(item, shelf.library.CollectionType),
                 }),
               )
               .filter((card) => card !== undefined);

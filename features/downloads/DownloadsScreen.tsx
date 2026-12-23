@@ -32,6 +32,7 @@ import { MusicTile } from "@/features/music/MusicTile";
 import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import { MiniBarSpace } from "@/features/shell/MiniBarSpace";
+import { WATCH_HREF } from "@/features/shell/routes";
 import { useTabBarTop } from "@/features/shell/TabBarTop";
 import {
   StatusBackdrop,
@@ -41,6 +42,7 @@ import {
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useAppActive } from "@/hooks/useAppActive";
 import useRouter from "@/hooks/useAppRouter";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import {
@@ -354,6 +356,7 @@ function RemoveBar({
 export function DownloadsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { isConnected } = useNetworkStatus();
   const insets = useSafeAreaInsets();
   const { scrollY, onScroll } = useTabRootScroll();
   const { showActionSheetWithOptions } = useActionSheet();
@@ -602,6 +605,15 @@ export function DownloadsScreen() {
               <EmptyState
                 title={t("adafin.hub.empty_title")}
                 message={t("adafin.hub.empty_message")}
+                // Offline there is nothing to find.
+                action={
+                  isConnected
+                    ? {
+                        label: t("adafin.hub.empty_action"),
+                        onPress: () => router.push(WATCH_HREF),
+                      }
+                    : undefined
+                }
                 // A calm swell while someone is looking at it.
                 drift={focused && appActive}
               />

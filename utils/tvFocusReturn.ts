@@ -29,6 +29,29 @@ export const onTVFocusMove = (listener: () => void): (() => void) => {
 /** Grows with every card and button that gets the focus. */
 export const tvFocusMoves = () => moves;
 
+/** The card or button of a page that had the focus last. */
+export const tvFocusHolder = () => held;
+
+/**
+ * Brings the focus to a card or button, over whatever Android chooses in the
+ * meantime. It stops once the view has had the focus, or by the returned call.
+ */
+export const bringTVFocus = (
+  view: () => ViewInstance | null | undefined,
+): (() => void) => {
+  const stop = () => {
+    stopListening();
+    timers.forEach(clearTimeout);
+  };
+  const stopListening = onTVFocusMove(() => {
+    if (held && held === view()) stop();
+  });
+  const timers = TV_FOCUS_ATTEMPTS_MS.map((delay) =>
+    setTimeout(() => requestTVFocus(view()), delay),
+  );
+  return stop;
+};
+
 /**
  * Android TV leaves nothing focused when a modal route closes. Call as the
  * modal opens; the answer gives the focus back to what held it then, unless

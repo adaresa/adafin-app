@@ -169,17 +169,25 @@ export function ReadScreen() {
                 ),
               });
               if (!card) return undefined;
-              // A poster here: "Chapter 52 · 49 pages left" under it.
+              // A poster here: "Ch. 52 · 49 pages left" is what fits under it.
               const left = card.progress?.left;
               return {
                 ...card,
                 id: entry.key,
-                subtitle: [card.subtitle, left].filter(Boolean).join(" · "),
+                subtitle: [
+                  entry.series.resume &&
+                    t("adafin.reader.chapter_short", {
+                      number: entry.series.resume.number,
+                    }),
+                  left,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
               };
             },
             context,
           ),
-    [offline, feed.continueReading, manhwaOptions, context],
+    [offline, feed.continueReading, manhwaOptions, context, t],
   );
 
   const continueMenu = useContinueMenu({
@@ -284,8 +292,8 @@ export function ReadScreen() {
   }
 
   const loading = !offline && !library.data;
-  const hasNewChapters = feed.newChapters.some(
-    (group) => group.entries.length > 0,
+  const hasNewChapters = feed.newChapters.some((group) =>
+    group.entries.some(({ series }) => !feed.newInSight.has(series.id)),
   );
 
   const header = (
@@ -296,6 +304,7 @@ export function ReadScreen() {
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
+          onMenu={continueMenu}
           header={<TabRootHeader title={title} overArtwork />}
         />
       ) : (
@@ -339,6 +348,7 @@ export function ReadScreen() {
             <Entrance when={hasNewChapters ? firstLoad : false}>
               <NewChaptersSection
                 groups={feed.newChapters}
+                inSight={feed.newInSight}
                 cover={cover}
                 onOpen={openSeries}
               />

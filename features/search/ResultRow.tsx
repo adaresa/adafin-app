@@ -4,9 +4,11 @@ import Animated from "react-native-reanimated";
 import { tide } from "@/design/colors";
 import { CardImage } from "@/design/components/CardImage";
 import { usePressFeedback } from "@/design/components/PressableScale";
+import { ProgressBar } from "@/design/components/ProgressBar";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { aspect, layout, radii, sizes } from "@/design/space";
+import { type } from "@/design/type";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 
 /** The poster's width in a result row (mockup A: 46). */
@@ -18,6 +20,8 @@ export interface ResultRowProps {
   title: string;
   detail?: string;
   icon?: TideIconName;
+  /** A bar under the detail, from 0 to 1; the row's label says it in words. */
+  progress?: number;
   image: CardImageModel;
   round?: boolean;
   trailing?: ReactNode;
@@ -32,6 +36,7 @@ export function ResultRow({
   title,
   detail,
   icon,
+  progress,
   image,
   round,
   trailing,
@@ -79,11 +84,19 @@ export function ResultRow({
           {detail ? (
             <View style={styles.detail}>
               {icon ? (
-                <TideIcon
-                  name={icon}
-                  size={sizes.inlineIcon}
-                  color={tide.text2}
-                />
+                // Level with the first line when the detail wraps.
+                <View
+                  style={[
+                    styles.detailIcon,
+                    { height: type.secondary.lineHeight * fontScale },
+                  ]}
+                >
+                  <TideIcon
+                    name={icon}
+                    size={sizes.inlineIcon}
+                    color={tide.text2}
+                  />
+                </View>
               ) : null}
               <TideText
                 variant='secondary'
@@ -96,6 +109,9 @@ export function ResultRow({
               </TideText>
             </View>
           ) : null}
+          {progress === undefined ? null : (
+            <ProgressBar fraction={progress} style={styles.progress} />
+          )}
         </View>
         {trailing === undefined && onPress ? (
           <TideIcon name='chevronRight' size={16} color={tide.text3} />
@@ -128,10 +144,12 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   detail: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 5,
     marginTop: 2,
   },
+  detailIcon: { justifyContent: "center" },
+  progress: { marginTop: 7 },
   detailText: { flexShrink: 1 },
   trailing: { marginLeft: 10 },
   separator: {

@@ -93,5 +93,9 @@ export const chapterNumbers = (
 export const finishedLabel = (t: TFunction, kind: MediaKind): string =>
   kind === "manhwa" ? t("adafin.media.read") : t("adafin.media.watched");
 
+/** Kept on one line: "Jan 4", "1 h 20 min". */
+export const unbroken = (text: string): string =>
+  text.replaceAll(" ", "\u00a0");
+
 export const spoken = (...parts: (string | undefined | false)[]): string =>
   parts.filter((part): part is string => Boolean(part)).join(", ");
