@@ -235,5 +235,5 @@ test("a title that stands here keeps its Continue menu", async () => {
   const alone = page("Aurora");
   await renderHero([{ ...alone, continuing: alone.entry }]);
   await fireEvent(screen.getByText("Aurora"), "longPress");
-  expect(mockMenu).toHaveBeenCalledWith(alone.entry, "Aurora");
+  expect(mockMenu).toHaveBeenCalledWith(alone.entry, "Aurora", false);
 });

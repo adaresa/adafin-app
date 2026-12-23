@@ -1930,7 +1930,9 @@
       "menu_go_to_series": "Go to series",
       "menu_mark_episode_watched": "Mark {{episode}} as watched",
       "remove_from_continue": "Remove from Continue",
-      "remove_from_continue_reading": "Remove from Continue reading"
+      "remove_from_continue_reading": "Remove from Continue reading",
+      "removed_from_continue": "Removed from Continue",
+      "removed_from_continue_reading": "Removed from Continue reading"
     },
     "read": {
       "continue_reading": "Continue reading",

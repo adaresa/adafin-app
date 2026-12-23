@@ -117,6 +117,21 @@ describe("language preferences apply on every path", () => {
     expect(on({ subtitleMode: SubtitlePlaybackMode.Always })).toBe(2);
     expect(on({ subtitleMode: SubtitlePlaybackMode.Smart })).toBe(-1);
   });
+
+  test("Smart and Only forced without a language use the device's", () => {
+    const streams = [
+      audio(0, "jpn"),
+      sub(1, "est", { IsForced: true }),
+      sub(2, "eng"),
+      sub(3, "eng", { IsForced: true }),
+    ];
+    const item = episode(source(streams, { audio: 0, subtitle: 1 }));
+    const on = (subtitleMode: SubtitlePlaybackMode) =>
+      getDefaultPlaySettings(item, settingsWith({ subtitleMode }))
+        .subtitleIndex;
+    expect(on(SubtitlePlaybackMode.Smart)).toBe(2);
+    expect(on(SubtitlePlaybackMode.OnlyForced)).toBe(3);
+  });
 });
 
 describe("findTrackByLanguage — ISO 639 variants", () => {

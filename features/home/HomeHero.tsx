@@ -150,7 +150,7 @@ export interface HomeHeroProps {
   favoriteSeriesIds: ReadonlySet<string>;
   onAction: (action: HomeAction) => void;
   /** The Continue card's menu, for a title that stands here instead of there. */
-  onMenu?: (entry: HomeEntry, title: string) => void;
+  onMenu?: (entry: HomeEntry, title: string, stays?: boolean) => void;
   /** The tab's header over the artwork; Home's by default. */
   header?: ReactNode;
   /** How far the page has scrolled: the header fades out before it meets the clock. */
@@ -199,7 +199,13 @@ export const HomeHero = memo(function HomeHero({
             }
             onLongPress={
               onMenu && model.continuing
-                ? () => onMenu(model.continuing!, model.title)
+                ? () =>
+                    onMenu(
+                      model.continuing!,
+                      model.title,
+                      // New for another reason, it stands here all the same.
+                      model.continuing!.key !== model.entry.key,
+                    )
                 : undefined
             }
             paged={paged}

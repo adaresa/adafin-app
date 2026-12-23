@@ -88,20 +88,19 @@ export const currentChapterIndex = (
   return index;
 };
 
-/** Name of the chapter containing `positionMs`, or null if none / unnamed. */
-export const chapterNameAt = (
+/** The chapter containing `positionMs` and its place in the list, or null before the first. */
+export const chapterAt = (
   positionMs: number,
   chapters: ChapterInfo[] | null | undefined,
-): string | null => {
+): { index: number; name?: string } | null => {
   // Runs on every playback tick, so it sorts once instead of reusing currentChapterIndex.
   const sorted = sortedChapters(chapters);
-  let idx = -1;
+  let index = -1;
   for (let i = 0; i < sorted.length; i++) {
-    if (positionMs >= sorted[i].positionMs) idx = i;
+    if (positionMs >= sorted[i].positionMs) index = i;
     else break;
   }
-  if (idx < 0) return null;
-  return sorted[idx].name ?? null;
+  return index < 0 ? null : { index, name: sorted[index].name };
 };
 
 /** `m:ss` (or `h:mm:ss` past an hour) label for a millisecond position. */

@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner-native";
 import { episodeShort } from "@/features/detail/video/presentation";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useMarkItemsPlayed } from "@/hooks/useMarkAsPlayed";
@@ -27,7 +28,8 @@ export const useContinueMenu = ({
   markPlayed.current = mark;
 
   return useCallback(
-    (entry: HomeEntry, title: string) => {
+    /** `stays`: the title is still on screen after its removal, so say it is done. */
+    (entry: HomeEntry, title: string, stays = false) => {
       const href = titleHref(entry);
       const goTo =
         entry.source === "manhwa"
@@ -55,7 +57,20 @@ export const useContinueMenu = ({
           run: () => void markPlayed.current([watch], true),
         });
       }
-      actions.push({ label: remove, run: () => hide(entry) });
+      actions.push({
+        label: remove,
+        run: () => {
+          hide(entry);
+          if (!stays) return;
+          toast.success(
+            t(
+              row === "continue"
+                ? "adafin.home.removed_from_continue"
+                : "adafin.home.removed_from_continue_reading",
+            ),
+          );
+        },
+      });
       showActionSheetWithOptions(
         {
           title,

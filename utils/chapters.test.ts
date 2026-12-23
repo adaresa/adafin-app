@@ -1,7 +1,7 @@
 import {
+  chapterAt,
   chapterMarkers,
   chapterName,
-  chapterNameAt,
   chapterStartsMs,
   currentChapterIndex,
   formatChapterTime,
@@ -100,7 +100,7 @@ describe("chapterStartsMs", () => {
   });
 });
 
-describe("chapterNameAt", () => {
+describe("chapterAt", () => {
   const named = [
     { StartPositionTicks: 0, Name: "Intro" },
     { StartPositionTicks: 30_000 * 10000, Name: "Action" },
@@ -108,24 +108,24 @@ describe("chapterNameAt", () => {
   ];
 
   test("returns the chapter name for the active position", () => {
-    expect(chapterNameAt(0, named)).toBe("Intro");
-    expect(chapterNameAt(15_000, named)).toBe("Intro");
-    expect(chapterNameAt(45_000, named)).toBe("Action");
-    expect(chapterNameAt(90_000, named)).toBe("Outro");
+    expect(chapterAt(0, named)?.name).toBe("Intro");
+    expect(chapterAt(15_000, named)?.name).toBe("Intro");
+    expect(chapterAt(45_000, named)?.name).toBe("Action");
+    expect(chapterAt(90_000, named)?.name).toBe("Outro");
   });
 
   test("returns null before the first chapter", () => {
-    expect(chapterNameAt(-1, named)).toBeNull();
+    expect(chapterAt(-1, named)).toBeNull();
   });
 
   test("returns null for null/undefined/empty chapters", () => {
-    expect(chapterNameAt(10_000, null)).toBeNull();
-    expect(chapterNameAt(10_000, undefined)).toBeNull();
-    expect(chapterNameAt(10_000, [])).toBeNull();
+    expect(chapterAt(10_000, null)).toBeNull();
+    expect(chapterAt(10_000, undefined)).toBeNull();
+    expect(chapterAt(10_000, [])).toBeNull();
   });
 
   test("returns null when the active chapter has no Name", () => {
-    expect(chapterNameAt(15_000, [ch(0), ch(30_000)])).toBeNull();
+    expect(chapterAt(15_000, [ch(0), ch(30_000)])).toEqual({ index: 0 });
   });
 });
 

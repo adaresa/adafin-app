@@ -55,7 +55,6 @@ import {
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
 import { networks, studios } from "@/features/seerr/data";
-import { canRequest, canRequestAny } from "@/features/seerr/requests";
 import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
@@ -73,7 +72,7 @@ import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
-import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
+import { AddTitlesSection } from "./AddTitlesSection";
 import { companyTiles, GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
 import { searchSections } from "./gating";
 import {
@@ -103,7 +102,6 @@ import {
   removeRecent,
   updateRecentAtom,
 } from "./recent";
-import { titleRequestState } from "./requestStatus";
 import {
   DISCOVER_TITLES,
   jellyfinRows,
@@ -124,7 +122,6 @@ import {
   SkeletonRows,
 } from "./SearchSections";
 import { SharpTop } from "./SharpTop";
-import { RequestSlot, StatusPill } from "./StatusPill";
 import { USES_SYSTEM_SEARCH_FIELD } from "./systemSearchField";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useRequestSheet } from "./useRequestSheet";
@@ -180,8 +177,7 @@ export function SearchScreen() {
   // Resolved as the request queries resolve it: the server's flag, this build
   // and the server's own origin.
   const manhwaRequests = useManhwaRequests();
-  const { seerrApi, seerrUser } = useSeerr();
-  const permissions = seerrUser?.permissions ?? 0;
+  const { seerrApi } = useSeerr();
   const { isConnected, serverConnected } = useNetworkStatus();
   const online = isConnected && serverConnected !== false;
 
@@ -412,7 +408,6 @@ export function SearchScreen() {
     (show.read && read.loading);
   const settled = !waiting && !watch.fetching;
   const addManhwa = sections.addManhwa && show.read;
-  const mayRequest = canRequestAny(permissions);
   const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
 
   // The scope chips apply here too: Watch's films and shows, Read's manhwa.
@@ -777,72 +772,11 @@ export function SearchScreen() {
                     </Section>
                   ) : null}
 
-                  {addRows.length > 0 ? (
-                    <View>
-                      <SectionHeader
-                        title={t("adafin.search.not_in_library")}
-                        caption={
-                          mayRequest
-                            ? t("adafin.search.add_caption")
-                            : undefined
-                        }
-                        first={libraryCount === 0}
-                      />
-                      {addRows.map((title, index) => {
-                        const state = titleRequestState(title.mediaInfo);
-                        const card = fromSeerr(title, { t, api: seerrApi });
-                        // The row still opens the title; it just doesn't offer
-                        // what the server would refuse.
-                        const plain =
-                          state === "none" && !canRequest(title, permissions);
-                        return (
-                          <View key={seerrKey(title)}>
-                            {index > 0 ? <ResultSeparator /> : null}
-                            <ResultRow
-                              title={card.title}
-                              detail={card.subtitle}
-                              icon={card.mediaKind}
-                              image={card.poster}
-                              onPress={() => openSeerr(title)}
-                              trailing={
-                                plain ? undefined : (
-                                  <RequestSlot requested={state !== "none"}>
-                                    {state === "none" ? (
-                                      <Button
-                                        variant='soft'
-                                        icon='add'
-                                        label={t("adafin.search.request")}
-                                        onPress={() => openSeerr(title)}
-                                        accessibilityLabel={t(
-                                          "adafin.search.request_title",
-                                          { title: card.title },
-                                        )}
-                                      />
-                                    ) : (
-                                      <StatusPill state={state} />
-                                    )}
-                                  </RequestSlot>
-                                )
-                              }
-                              accessibilityLabel={spoken(
-                                card.accessibilityLabel,
-                                t(`adafin.search.status.${state}`),
-                              )}
-                            />
-                          </View>
-                        );
-                      })}
-                      {mayRequest ? (
-                        <TideText
-                          variant='caption'
-                          color='text3'
-                          style={styles.footnote}
-                        >
-                          {t("adafin.search.add_footnote")}
-                        </TideText>
-                      ) : null}
-                    </View>
-                  ) : null}
+                  <AddTitlesSection
+                    titles={addRows}
+                    first={libraryCount === 0}
+                    onOpen={openSeerr}
+                  />
 
                   {addManhwa ? (
                     <ManhwaAddSection
@@ -893,10 +827,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingTop: 24,
     paddingHorizontal: layout.screenMargin,
-  },
-  footnote: {
-    paddingHorizontal: layout.screenMargin,
-    paddingTop: 10,
   },
   recentLine: {
     height: StyleSheet.hairlineWidth,

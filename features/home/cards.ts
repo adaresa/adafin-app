@@ -199,7 +199,11 @@ const videoHero = (
       : t("adafin.home.hero_continue_watching");
   const newest = entry.item.Type === "Episode" ? entry.item : undefined;
   const newestWhere = newest ? unitWhere(t, newest) : undefined;
-  const play = entry.play;
+  // What its Continue card would play: a hero that stands alone takes that
+  // card's place, and New for you may know an older half-watched episode.
+  const continuing =
+    hero.continuing?.source === "jellyfin" ? hero.continuing : undefined;
+  const play = continuing?.play ?? continuing?.item ?? entry.play;
   const playWhere = play ? unitWhere(t, play) : undefined;
   const meta =
     hero.reason === "new"
