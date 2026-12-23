@@ -1,0 +1,7 @@
+{
+  "name": "shell-44ac84d8",
+  "kind": "shell",
+  "text": "D=$(xcrun simctl list devices booted | grep -oE \"[0-9A-F-]{36}\"|head -1); uptime; top -l 2 -n 6 -s 3 -stats command,cpu | tail -7; for t in system user/501 user/foreground gui/501; do xcrun simctl spawn $D launchctl bootout $t/com.apple.apsd; echo \"$t $?\"; done; xcrun simctl spawn $D launchctl list | grep apsd; sleep 25; top -l 2 -n 8 -s 3 -stats command,cpu | tail -9; top -l 1 | grep \"CPU usage\"; uptime; ls ~/Library/Developer/CoreSimulator/Devices/$D/data/Library/Preferences | grep -i launchserv; plutil -p ~/Library/Developer/CoreSimulator/Devices/$D/data/Library/Preferences/com.apple.launchservices.schemeapproval.plist",
+  "device": "",
+  "run": "51458189020"
+}
