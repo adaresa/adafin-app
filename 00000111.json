@@ -1,0 +1,7 @@
+{
+  "name": "shell-fb1bee70",
+  "kind": "shell",
+  "text": "cat /tmp/standin/log /tmp/tv.txt",
+  "device": "",
+  "run": "51465497291"
+}
