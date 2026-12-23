@@ -88,16 +88,22 @@ describe("the sessions page", () => {
 });
 
 describe("supportedCommands", () => {
-  test("a phone or tablet takes repeat and shuffle commands", () => {
+  test("a phone or tablet takes tracks, repeat and shuffle", () => {
     expect(supportedCommands(false)).toEqual([
       "Play",
+      "SetAudioStreamIndex",
+      "SetSubtitleStreamIndex",
       "SetRepeatMode",
       "SetShuffleQueue",
     ]);
   });
 
   // The music player is a stub on TV: a button there would do nothing.
-  test("a TV only takes Play", () => {
-    expect(supportedCommands(true)).toEqual(["Play"]);
+  test("a TV takes the video's commands only", () => {
+    expect(supportedCommands(true)).toEqual([
+      "Play",
+      "SetAudioStreamIndex",
+      "SetSubtitleStreamIndex",
+    ]);
   });
 });

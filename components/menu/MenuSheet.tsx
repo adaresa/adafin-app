@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
@@ -140,6 +140,50 @@ export const MenuTitle = ({ children }: { children: string }) => (
   </TideText>
 );
 
+/** A submenu's title, with the way back to the menu it opened from: here, and Android's own. */
+export function SubmenuHeader({
+  title,
+  onBack,
+}: {
+  title: string;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation();
+  const back = useRef(onBack);
+  back.current = onBack;
+  useEffect(() => {
+    // Added after the sheet's own, so it is asked first.
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        back.current();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, []);
+  return (
+    <View style={styles.submenuHeader}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole='button'
+        accessibilityLabel={t("common.back")}
+        android_ripple={{ color: tide.outline, borderless: true }}
+        style={styles.back}
+      >
+        <TideIcon name='chevronLeft' size={26} />
+      </Pressable>
+      <TideText
+        variant='sectionTitle'
+        accessibilityRole='header'
+        style={styles.label}
+      >
+        {title}
+      </TideText>
+    </View>
+  );
+}
+
 const radiosOf = (group: OptionGroup) =>
   group.options.filter((option) => option.type === "radio") as RadioOption[];
 
@@ -161,23 +205,9 @@ export function MenuSheet({
   onOptionSelect,
   onClose,
 }: MenuSheetProps) {
-  const { t } = useTranslation();
   const [submenu, setSubmenu] = useState<number | null>(null);
   const groups = allGroups.filter((group) => group.options.length > 0);
   const opened = submenu === null ? undefined : groups[submenu];
-
-  useEffect(() => {
-    if (submenu === null) return;
-    // Added after the sheet's own, so it is asked first.
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        setSubmenu(null);
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [submenu]);
 
   const choices = (group: OptionGroup) =>
     radiosOf(group).map((option, index) => (
@@ -197,24 +227,10 @@ export function MenuSheet({
   if (opened) {
     return (
       <SheetScrollView key={`submenu-${submenu}`}>
-        <View style={styles.submenuHeader}>
-          <Pressable
-            onPress={() => setSubmenu(null)}
-            accessibilityRole='button'
-            accessibilityLabel={t("common.back")}
-            android_ripple={{ color: tide.outline, borderless: true }}
-            style={styles.back}
-          >
-            <TideIcon name='chevronLeft' size={26} />
-          </Pressable>
-          <TideText
-            variant='sectionTitle'
-            accessibilityRole='header'
-            style={styles.label}
-          >
-            {opened.title}
-          </TideText>
-        </View>
+        <SubmenuHeader
+          title={opened.title ?? ""}
+          onBack={() => setSubmenu(null)}
+        />
         {choices(opened)}
       </SheetScrollView>
     );

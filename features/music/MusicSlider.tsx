@@ -16,6 +16,8 @@ export interface MusicSliderProps {
   onScrub?: (value: number) => void;
   /** Where it let go. */
   onChange: (value: number) => void;
+  /** The part behind it. */
+  color?: string;
   accessibilityLabel: string;
   /** What a screen reader says of where it stands. */
   accessibilityText?: string;
@@ -23,13 +25,14 @@ export interface MusicSliderProps {
   onStep?: (direction: 1 | -1) => void;
 }
 
-/** The song's position: a thin line with a target a finger can hit. */
+/** Where a song or a video is: a thin line with a target a finger can hit. */
 export function MusicSlider({
   value,
   minimum,
   maximum,
   onScrub,
   onChange,
+  color = tide.text,
   accessibilityLabel,
   accessibilityText,
   onStep,
@@ -54,7 +57,7 @@ export function MusicSlider({
       <Slider
         theme={{
           maximumTrackTintColor: tide.track,
-          minimumTrackTintColor: tide.text,
+          minimumTrackTintColor: color,
         }}
         progress={value}
         minimumValue={minimum}

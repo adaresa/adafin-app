@@ -175,7 +175,7 @@ const NativePlayerProviderInner: React.FC<{
     useOrientation();
   const downloads = useDownload();
   const revalidateProgressCache = useInvalidatePlaybackProgressCache();
-  const { subscribe, clearLastMessage } = useWebSocketContext();
+  const { subscribe } = useWebSocketContext();
   const [activeItem, setActiveItem] = useState<BaseItemDto | null>(null);
   const [isActive, setIsActive] = useState(false);
   // Whatever is cached will do: a server does not go back a major version.
@@ -196,7 +196,6 @@ const NativePlayerProviderInner: React.FC<{
     restoreOrientation,
     coverUntilUpright,
     revalidateProgressCache,
-    clearLastMessage,
     setActiveItem,
     setIsActive,
   };
@@ -262,7 +261,6 @@ const NativePlayerProviderInner: React.FC<{
     [subscribe],
   );
 
-  // Subscribed: `lastMessage` keeps only the newest, and broadcasts overwrite commands.
   useEffect(() => {
     const unsubscribeGeneral = subscribe("GeneralCommand", (data: any) =>
       handleRemoteCommand(core, data?.Name, data?.Arguments),

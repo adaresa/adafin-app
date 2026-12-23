@@ -120,7 +120,11 @@ export const useDirectPlayerReports = ({
     if (!stream || !item?.Id) return;
     return {
       ItemId: item.Id,
-      AudioStreamIndex: currentAudioIndex,
+      // Nobody chose one: the server did, and a remote shows which.
+      AudioStreamIndex:
+        currentAudioIndex ??
+        stream.mediaSource?.DefaultAudioStreamIndex ??
+        undefined,
       SubtitleStreamIndex: currentSubtitleIndex,
       MediaSourceId: mediaSourceId,
       PositionTicks: getSessionPositionTicks(),

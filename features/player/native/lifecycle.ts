@@ -243,8 +243,6 @@ const beginSession = async (
   session.committed = true;
   env.setActiveItem(session.item);
   env.setIsActive(true);
-  // A stale coalesced Stop or Seek from browsing must not hit the player.
-  env.clearLastMessage();
   reportPlaybackStart(core, session);
   void pushSegments(core, session);
   void pushEpisodeList(core, session, env.downloads);

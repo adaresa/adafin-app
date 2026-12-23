@@ -25,6 +25,7 @@ import {
   type DirectStream,
   useDirectPlayerMedia,
 } from "@/features/player/direct/useDirectPlayerMedia";
+import { useDirectPlayerRemote } from "@/features/player/direct/useDirectPlayerRemote";
 import { useDirectPlayerReports } from "@/features/player/direct/useDirectPlayerReports";
 import { useDirectPlayerTracks } from "@/features/player/direct/useDirectPlayerTracks";
 import {
@@ -46,7 +47,6 @@ import {
   TVPlayerLoading,
 } from "@/features/player/TVPlayerStates";
 import { VideoPlayerView } from "@/features/player/VideoPlayerView";
-import { createVolumeStepper } from "@/features/player/volumeStepper";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -55,14 +55,12 @@ import { usePlaybackManager } from "@/hooks/usePlaybackManager";
 import usePlaybackSpeed from "@/hooks/usePlaybackSpeed";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
 import { useServerVersion } from "@/hooks/useServerVersion";
-import { useWebSocket } from "@/hooks/useWebsockets";
 import type {
   MpvOnErrorEventPayload,
   MpvOnPlaybackStateChangePayload,
   MpvOnProgressEventPayload,
   MpvPlayerViewRef,
 } from "@/modules";
-import { getSystemVolumeAsync, setSystemVolume } from "@/modules/system-volume";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useInactivity } from "@/providers/InactivityProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -468,41 +466,6 @@ export default function DirectPlayerPage() {
     sourceStartRef.current = videoSource?.startPosition;
   }, [videoSource?.startPosition]);
 
-  const remoteVolume = useMemo(
-    () => createVolumeStepper(getSystemVolumeAsync, setSystemVolume),
-    [],
-  );
-  const volumeUpCb = useCallback(async () => {
-    if (Platform.isTV) return;
-    await remoteVolume.step(0.1);
-  }, [remoteVolume]);
-  // The player's mute, not the device's: leaving muted must not strand it at zero.
-  const toggleMuteCb = useCallback(async () => {
-    toggleMute();
-  }, [toggleMute]);
-  const volumeDownCb = useCallback(async () => {
-    if (Platform.isTV) return;
-    await remoteVolume.step(-0.1);
-  }, [remoteVolume]);
-  const setVolumeCb = useCallback(
-    async (newVolume: number) => {
-      if (Platform.isTV) return;
-      remoteVolume.set(Math.max(0, Math.min(newVolume, 100)) / 100);
-    },
-    [remoteVolume],
-  );
-
-  useWebSocket({
-    isPlaying,
-    togglePlay,
-    stopPlayback: stop,
-    offline,
-    toggleMute: toggleMuteCb,
-    volumeUp: volumeUpCb,
-    volumeDown: volumeDownCb,
-    setVolume: setVolumeCb,
-  });
-
   const onPlaybackStateChanged = useCallback(
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
@@ -629,6 +592,28 @@ export default function DirectPlayerPage() {
     isPlaybackStopped,
     windowWidth,
     windowHeight,
+  });
+
+  useDirectPlayerRemote({
+    item,
+    stream,
+    offline,
+    settings,
+    isPlayingRef,
+    isPlaybackStoppedRef,
+    progress,
+    seek,
+    togglePlay,
+    toggleMute,
+    stop,
+    showControls: () => setShowControls(true, { quiet: true }),
+    nextItem,
+    previousItem,
+    goToItem,
+    handleAudioIndexChange,
+    handleSubtitleIndexChange,
+    currentPlayStateInfo,
+    reportProgress,
   });
 
   const handleToggleTechnicalInfo = useCallback(() => {

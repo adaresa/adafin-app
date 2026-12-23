@@ -25,6 +25,7 @@ import {
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useComingUp } from "@/features/search/useComingUp";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { WATCH_HREF } from "@/features/shell/routes";
 import {
   StatusBackdrop,
@@ -60,6 +61,7 @@ const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
 export function HomeScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const scrollRef = useRef<ScrollViewInstance>(null);
   useHomeLifecycle(scrollRef);
   const { scrollY, endGap, onScroll } = useTabRootScroll();
@@ -150,7 +152,7 @@ export function HomeScreen() {
     }
   }, [offline, retryCheck, home]);
 
-  const bottomInset = insets.bottom + BOTTOM_CLEARANCE;
+  const bottomInset = insets.bottom + BOTTOM_CLEARANCE + miniBars;
 
   if (offline) {
     return (

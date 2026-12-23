@@ -23,8 +23,12 @@ jest.mock("@/features/music/MiniPlayerBar", () => ({
 jest.mock("@/features/shell/AndroidTabScene", () => ({
   AndroidTabScene: ({ children }: { children?: ReactNode }) => children,
 }));
-jest.mock("@/features/music/MiniPlayerScrim", () => ({
-  MiniPlayerScrim: () => null,
+jest.mock("@/features/shell/MiniBarScrim", () => ({
+  MiniBarScrim: () => null,
+}));
+jest.mock("@/features/remote/RemoteBar", () => ({ RemoteBar: () => null }));
+jest.mock("@/features/remote/RemoteWatcher", () => ({
+  RemoteWatcher: () => null,
 }));
 jest.mock("@/features/music/MusicPlaybackEngine", () => ({
   MusicPlaybackEngine: () => null,

@@ -6,6 +6,7 @@ import {
   useTabStackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { TabPages } from "@/features/shell/TabPages";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Every tab group's index matches `/`; Expo Router prefers a group's own anchor, then
@@ -18,41 +19,45 @@ export default function IndexLayout() {
   const { t } = useTranslation();
 
   return (
-    <Stack screenOptions={tabStackOptions}>
-      <Stack.Screen
-        name='index'
-        options={{
-          ...tabRootHeaderOptions,
-          // Home draws its own top (`TabRootHeader`); the title stays for the back button.
-          headerShown: false,
-          headerTitle: t("tabs.home"),
-        }}
-      />
-      <Stack.Screen
-        name='downloads/index'
-        options={{
-          headerShown: !Platform.isTV,
-          headerBlurEffect: "none",
-          headerTransparent: Platform.OS === "ios",
-          title: t("home.downloads.downloads_title"),
-        }}
-      />
-      {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (
-        <Stack.Screen key={name} name={name} options={options} />
-      ))}
-      {Object.entries(watchlistSheetScreenOptions(t)).map(([name, options]) => (
-        <Stack.Screen key={name} name={name} options={options} />
-      ))}
-      <Stack.Screen
-        name='collections/[collectionId]'
-        options={{
-          title: "",
-          headerShown: !Platform.isTV,
-          headerBlurEffect: "prominent",
-          headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
-        }}
-      />
-    </Stack>
+    <TabPages>
+      <Stack screenOptions={tabStackOptions}>
+        <Stack.Screen
+          name='index'
+          options={{
+            ...tabRootHeaderOptions,
+            // Home draws its own top (`TabRootHeader`); the title stays for the back button.
+            headerShown: false,
+            headerTitle: t("tabs.home"),
+          }}
+        />
+        <Stack.Screen
+          name='downloads/index'
+          options={{
+            headerShown: !Platform.isTV,
+            headerBlurEffect: "none",
+            headerTransparent: Platform.OS === "ios",
+            title: t("home.downloads.downloads_title"),
+          }}
+        />
+        {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (
+          <Stack.Screen key={name} name={name} options={options} />
+        ))}
+        {Object.entries(watchlistSheetScreenOptions(t)).map(
+          ([name, options]) => (
+            <Stack.Screen key={name} name={name} options={options} />
+          ),
+        )}
+        <Stack.Screen
+          name='collections/[collectionId]'
+          options={{
+            title: "",
+            headerShown: !Platform.isTV,
+            headerBlurEffect: "prominent",
+            headerTransparent: Platform.OS === "ios",
+            headerShadowVisible: false,
+          }}
+        />
+      </Stack>
+    </TabPages>
   );
 }

@@ -2,7 +2,6 @@ import type {
   BaseItemDto,
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { useAtomValue } from "jotai";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
@@ -24,7 +23,6 @@ import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import { userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { canPlayInRemoteSession } from "@/utils/jellyfin/media/isPlayableItem";
 import type { DetailAction } from "../DetailActions";
@@ -63,7 +61,6 @@ export function useVideoMore({
   const { t } = useTranslation();
   const router = useRouter();
   const isOffline = useOfflineMode();
-  const user = useAtomValue(userAtom);
   const { settings } = useSettings();
   const streamystats = useStreamystatsEnabled();
   const { startShuffle } = useShuffleQueue();
@@ -80,7 +77,6 @@ export function useVideoMore({
   const entries = videoMenuEntries({
     item,
     offline: isOffline,
-    isAdmin: Boolean(user?.Policy?.IsAdministrator),
     hideRemoteSession: Boolean(settings.hideRemoteSessionButton),
     watchlists,
     remotePlayable: canPlayInRemoteSession(item),

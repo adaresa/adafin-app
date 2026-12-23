@@ -23,6 +23,7 @@ import { useTideHaptic } from "@/design/haptics";
 import { entrance } from "@/design/motion";
 import { hairline, layout, radii } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 
@@ -67,6 +68,7 @@ export function TitleGrid({
 }: TitleGridProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const grid = useGridLayout();
   const firstLoad = useFirstLoad(!loading);
   const renderItem = useCallback<ListRenderItem<CardModel>>(
@@ -120,9 +122,9 @@ export function TitleGrid({
         ItemSeparatorComponent={RowGap}
         contentContainerStyle={{
           paddingBottom:
-            Platform.OS === "ios"
-              ? insets.bottom + BOTTOM_CLEARANCE
-              : BOTTOM_CLEARANCE,
+            BOTTOM_CLEARANCE +
+            miniBars +
+            (Platform.OS === "ios" ? insets.bottom : 0),
         }}
         onEndReached={onEndReached}
         onEndReachedThreshold={1.5}

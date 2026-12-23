@@ -58,6 +58,7 @@ import { networks, studios } from "@/features/seerr/data";
 import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import {
   StatusBackdrop,
   TabRootHeader,
@@ -165,6 +166,7 @@ export function SearchScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const { scrollY, onScroll } = useTabRootScroll();
   const params = useLocalSearchParams<{ q?: string }>();
   const queryClient = useQueryClient();
@@ -432,7 +434,7 @@ export function SearchScreen() {
           keyboardShouldPersistTaps='handled'
           contentInsetAdjustmentBehavior='never'
           contentContainerStyle={[
-            { paddingBottom: insets.bottom + BOTTOM_CLEARANCE },
+            { paddingBottom: insets.bottom + BOTTOM_CLEARANCE + miniBars },
             (offline || (startEmpty && !query)) && styles.grow,
           ]}
           refreshControl={

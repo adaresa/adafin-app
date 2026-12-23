@@ -4,6 +4,7 @@ import {
   commonScreenOptions,
   useTabStackScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { TabPages } from "@/features/shell/TabPages";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // The Read tab (features/manhwa/); the reader is full screen at app/(auth)/manhwa-reader.
@@ -14,20 +15,22 @@ export default function ManhwaLayout() {
   const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={tabStackOptions}>
-      <Stack.Screen
-        name='index'
-        options={{
-          ...tabRootHeaderOptions,
-          // The tab draws its own top; the title stays for the back button.
-          headerShown: false,
-          headerTitle: t("adafin.shell.read"),
-        }}
-      />
-      <Stack.Screen
-        name='manhwa/series/[seriesId]'
-        options={commonScreenOptions}
-      />
-    </Stack>
+    <TabPages>
+      <Stack screenOptions={tabStackOptions}>
+        <Stack.Screen
+          name='index'
+          options={{
+            ...tabRootHeaderOptions,
+            // The tab draws its own top; the title stays for the back button.
+            headerShown: false,
+            headerTitle: t("adafin.shell.read"),
+          }}
+        />
+        <Stack.Screen
+          name='manhwa/series/[seriesId]'
+          options={commonScreenOptions}
+        />
+      </Stack>
+    </TabPages>
   );
 }

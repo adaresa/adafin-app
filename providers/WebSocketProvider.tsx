@@ -74,17 +74,12 @@ type WebSocketMessageHandler = (data: any, message: WebSocketMessage) => void;
 interface WebSocketContextType {
   ws: WebSocket | null;
   isConnected: boolean;
-  /**
-   * @deprecated Prefer `subscribe`: bursts in one tick coalesce here. Kept for `useWebsockets`.
-   */
-  lastMessage: WebSocketMessage | null;
-  /** Calls the handler for every matching message, uncoalesced. Returns the unsubscribe. */
+  /** Calls the handler for every matching message. Returns the unsubscribe. */
   subscribe: (
     messageType: string,
     handler: WebSocketMessageHandler,
   ) => () => void;
   sendMessage: (message: any) => void;
-  clearLastMessage: () => void;
   /** Native playback owns whether backgrounding leaves its SyncPlay group. */
   retainInBackground: () => () => void;
 }
@@ -119,7 +114,6 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         () => setIsConnected(false),
       ),
   );
-  const [lastMessage, setLastMessage] = useState<WebSocketMessage | null>(null);
   const queryClient = useNetworkAwareQueryClient();
   const deviceId = useMemo(() => {
     return getOrSetDeviceId();
@@ -284,7 +278,6 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
         // Native PiP or backgrounding can suspend JS timers, so answer here, not on the next
         // heartbeat.
         socketLifecycle.respondToKeepAlive(newWebSocket, message.MessageType);
-        setLastMessage(message);
         dispatchMessage(message);
       } catch (error) {
         writeErrorLog("Error parsing WebSocket message", error);
@@ -462,18 +455,13 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     },
     [ws, isConnected],
   );
-  const clearLastMessage = useCallback(() => {
-    setLastMessage(null);
-  }, []);
   return (
     <WebSocketContext.Provider
       value={{
         ws,
         isConnected,
-        lastMessage,
         subscribe,
         sendMessage,
-        clearLastMessage,
         retainInBackground: socketLifecycle.retainInBackground,
       }}
     >

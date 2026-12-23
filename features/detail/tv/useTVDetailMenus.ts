@@ -165,7 +165,6 @@ export function useTVDetailMore({
     const entries = videoMenuEntries({
       item,
       offline: isOffline,
-      isAdmin: false,
       hideRemoteSession: true,
       watchlists: false,
       remotePlayable: false,

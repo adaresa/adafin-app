@@ -98,7 +98,6 @@ export interface NativePlayerEnv {
   restoreOrientation: ReturnType<typeof useOrientation>["restoreOrientation"];
   coverUntilUpright: ReturnType<typeof useOrientation>["coverUntilUpright"];
   revalidateProgressCache: () => void;
-  clearLastMessage: () => void;
   setActiveItem: (item: BaseItemDto | null) => void;
   setIsActive: (active: boolean) => void;
 }

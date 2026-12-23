@@ -3,8 +3,8 @@ import { trailerUrl, type VideoMenuContext, videoMenuEntries } from "./menu";
 const base: VideoMenuContext = {
   item: { Type: "Movie" },
   offline: false,
-  isAdmin: false,
-  hideRemoteSession: false,
+  // Most of these are about the other entries.
+  hideRemoteSession: true,
   watchlists: false,
   remotePlayable: true,
 };
@@ -77,16 +77,11 @@ describe("videoMenuEntries", () => {
     expect(videoMenuEntries({ ...base, seerrRequest: true })).toEqual([]);
   });
 
-  test("offers another session to administrators who keep the button", () => {
-    expect(videoMenuEntries({ ...base, isAdmin: true })).toEqual([
-      "remoteSession",
-    ]);
-    expect(
-      videoMenuEntries({ ...base, isAdmin: true, hideRemoteSession: true }),
-    ).toEqual([]);
-    expect(
-      videoMenuEntries({ ...base, isAdmin: true, remotePlayable: false }),
-    ).toEqual([]);
+  test("offers another device, online, to everyone who keeps the button", () => {
+    const kept = { ...base, hideRemoteSession: false };
+    expect(videoMenuEntries(kept)).toEqual(["remoteSession"]);
+    expect(videoMenuEntries({ ...kept, offline: true })).toEqual([]);
+    expect(videoMenuEntries({ ...kept, remotePlayable: false })).toEqual([]);
     expect(videoMenuEntries(base)).toEqual([]);
   });
 
@@ -100,7 +95,7 @@ describe("videoMenuEntries", () => {
   });
 
   test("offers the file's details last, online and once they are known", () => {
-    const known = { ...base, isAdmin: true, fileDetails: true };
+    const known = { ...base, hideRemoteSession: false, fileDetails: true };
     expect(videoMenuEntries(known)).toEqual(["remoteSession", "fileDetails"]);
     expect(videoMenuEntries({ ...known, offline: true })).toEqual([]);
   });
@@ -117,7 +112,7 @@ describe("videoMenuEntries", () => {
         seasonEpisodes: [{ UserData: {} }],
         shuffleCount: 3,
         watchlists: true,
-        isAdmin: true,
+        hideRemoteSession: false,
       }),
     ).toEqual([
       "trailer",
@@ -135,7 +130,7 @@ describe("videoMenuEntries", () => {
         shuffleCount: 3,
         seerrRequest: true,
         watchlists: true,
-        isAdmin: true,
+        hideRemoteSession: false,
       }),
     ).toEqual([
       "trailer",

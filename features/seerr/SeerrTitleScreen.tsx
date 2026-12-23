@@ -54,6 +54,7 @@ import { useAwaitTitleAction } from "@/features/seerr/useAwaitTitleAction";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrAutoRequest } from "@/features/seerr/useSeerrAutoRequest";
 import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
+import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { mediaLabel } from "@/utils/media/format";
@@ -65,6 +66,7 @@ export function SeerrTitleScreen() {
   useDismissKeyboardOnLeave();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const miniBars = useMiniBarsSpace();
   const router = useRouter();
   const segments = useSegments();
   const from = seerrTabGroupOrHome(segments as string[]);
@@ -260,7 +262,7 @@ export function SeerrTitleScreen() {
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior='never'
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 100 + miniBars,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}

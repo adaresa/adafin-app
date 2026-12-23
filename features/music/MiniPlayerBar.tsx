@@ -1,24 +1,18 @@
-import { useAtomValue } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
+import { Gesture } from "react-native-gesture-handler";
+import {
   Extrapolation,
-  FadeInDown,
   interpolate,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import {
-  MINI_PLAYER_ARTWORK_SIZE,
-  MINI_PLAYER_GAP,
-  MINI_PLAYER_HEIGHT,
-} from "@/constants/Music";
+import { MINI_PLAYER_ARTWORK_SIZE } from "@/constants/Music";
 import { tide } from "@/design/colors";
-import { GlassPanel } from "@/design/components/GlassPanel";
 import {
   PressableScale,
   usePressFeedback,
@@ -27,11 +21,12 @@ import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { duration, easing, PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
-import { radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
-import { useReduceMotion } from "@/design/useReduceMotion";
-import { FLOATING_BAR_MARGIN } from "@/features/shell/floatingTabBarLayout";
-import { useTabBarTop } from "@/features/shell/TabBarTop";
+import { MINI_BAR_PADDING, MiniBar } from "@/features/shell/MiniBar";
+import {
+  musicBarShownAtom,
+  remoteBarShownAtom,
+} from "@/features/shell/miniBars";
 import useRouter from "@/hooks/useAppRouter";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
@@ -39,12 +34,9 @@ import { MusicArtwork } from "./MusicArtwork";
 import { musicCover } from "./musicCover";
 import { artistLine } from "./trackList";
 
-const PADDING = 8;
-/** Round the cover's own corner, an even step out. */
-const RADIUS = radii.image + PADDING;
-
 const VELOCITY_THRESHOLD = 1000;
 const PULL_THRESHOLD = 16;
+const IDLE_MS = 10_000;
 
 // Logarithmic slowdown: never stops, just gets slower.
 const rubberBand = (distance: number, scale: number = 6): number => {
@@ -55,17 +47,37 @@ const rubberBand = (distance: number, scale: number = 6): number => {
 
 /** The song that plays, over the tab bar: a tap or a pull up opens it, a pull down ends it. */
 export function MiniPlayerBar() {
-  const { currentTrack } = useMusicPlayer();
-  if (!currentTrack) return null;
-  return <Bar />;
+  const { currentTrack, isPlaying, isLoading } = useMusicPlayer();
+  const overRemote = useAtomValue(remoteBarShownAtom);
+  const idle = useIdle(!isPlaying && !isLoading);
+  // Two bars are a lot of the screen: paused music waits until the TV is done.
+  const shown = Boolean(currentTrack) && !(overRemote && idle);
+  const setShown = useSetAtom(musicBarShownAtom);
+  useEffect(() => {
+    setShown(shown);
+    return () => setShown(false);
+  }, [shown, setShown]);
+  return shown ? <Bar /> : null;
 }
+
+/** Paused for a while, not just now: the button to go on stays a moment. */
+const useIdle = (paused: boolean) => {
+  const [idle, setIdle] = useState(paused);
+  useEffect(() => {
+    if (!paused) {
+      setIdle(false);
+      return;
+    }
+    const timer = setTimeout(() => setIdle(true), IDLE_MS);
+    return () => clearTimeout(timer);
+  }, [paused]);
+  return idle;
+};
 
 function Bar() {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
-  const tabBarTop = useTabBarTop();
   const router = useRouter();
-  const reduceMotion = useReduceMotion();
   const {
     currentTrack,
     isPlaying,
@@ -119,132 +131,95 @@ function Bar() {
   const artist = artistLine(currentTrack);
 
   return (
-    <GestureDetector gesture={pan}>
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeInDown.duration(duration.base)}
-        style={[styles.place, { bottom: tabBarTop + MINI_PLAYER_GAP }]}
+    <MiniBar
+      gesture={pan}
+      fraction={length > 0 ? progress / length : 0}
+      moveStyle={pulled}
+      pressStyle={press.style}
+    >
+      <Pressable
+        onPress={open}
+        onPressIn={press.pressIn}
+        onPressOut={press.pressOut}
+        style={styles.song}
+        accessibilityRole='button'
+        accessibilityLabel={[currentTrack?.Name, artist]
+          .filter(Boolean)
+          .join(", ")}
+        accessibilityHint={t("music.open_player")}
+        accessibilityActions={[
+          { name: "stop", label: t("music.track_options.stop") },
+        ]}
+        onAccessibilityAction={stop}
       >
-        <Animated.View style={pulled}>
-          <Animated.View style={[styles.shadow, press.style]}>
-            <GlassPanel radius={RADIUS} style={styles.panel}>
-              <View style={styles.row}>
-                <Pressable
-                  onPress={open}
-                  onPressIn={press.pressIn}
-                  onPressOut={press.pressOut}
-                  style={styles.song}
-                  accessibilityRole='button'
-                  accessibilityLabel={[currentTrack?.Name, artist]
-                    .filter(Boolean)
-                    .join(", ")}
-                  accessibilityHint={t("music.open_player")}
-                  accessibilityActions={[
-                    { name: "stop", label: t("music.track_options.stop") },
-                  ]}
-                  onAccessibilityAction={stop}
-                >
-                  <MusicArtwork
-                    size={MINI_PLAYER_ARTWORK_SIZE}
-                    kind='track'
-                    uri={imageUrl}
-                  />
-                  <View style={styles.text}>
-                    <TideText
-                      variant='cardTitle'
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-                    >
-                      {currentTrack?.Name}
-                    </TideText>
-                    {artist ? (
-                      <TideText
-                        variant='caption'
-                        color='text2'
-                        numberOfLines={1}
-                        maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
-                      >
-                        {artist}
-                      </TideText>
-                    ) : null}
-                  </View>
-                </Pressable>
-                <PressableScale
-                  onPress={togglePlayPause}
-                  disabled={isLoading}
-                  scale={PRESS_SCALE_SMALL}
-                  accessibilityRole='button'
-                  accessibilityLabel={
-                    isPlaying ? t("music.pause") : t("music.play")
-                  }
-                  accessibilityState={{ disabled: isLoading, busy: isLoading }}
-                  style={styles.control}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator size='small' color={tide.text} />
-                  ) : (
-                    <StateTransition
-                      stateKey={isPlaying ? "pause" : "play"}
-                      popFrom={popFrom.glyph}
-                    >
-                      <TideIcon name={isPlaying ? "pause" : "play"} size={24} />
-                    </StateTransition>
-                  )}
-                </PressableScale>
-                <PressableScale
-                  onPress={next}
-                  disabled={isLoading}
-                  scale={PRESS_SCALE_SMALL}
-                  accessibilityRole='button'
-                  accessibilityLabel={t("music.next")}
-                  accessibilityState={{ disabled: isLoading }}
-                  style={styles.control}
-                >
-                  <TideIcon name='nextItem' size={20} />
-                </PressableScale>
-              </View>
-              <View style={styles.track} pointerEvents='none'>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${length > 0 ? Math.min(100, (progress / length) * 100) : 0}%`,
-                    },
-                  ]}
-                />
-              </View>
-            </GlassPanel>
-          </Animated.View>
-        </Animated.View>
-      </Animated.View>
-    </GestureDetector>
+        <MusicArtwork
+          size={MINI_PLAYER_ARTWORK_SIZE}
+          kind='track'
+          uri={imageUrl}
+        />
+        <View style={styles.text}>
+          <TideText
+            variant='cardTitle'
+            numberOfLines={1}
+            maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+          >
+            {currentTrack?.Name}
+          </TideText>
+          {artist ? (
+            <TideText
+              variant='caption'
+              color='text2'
+              numberOfLines={1}
+              maxFontSizeMultiplier={FIXED_SHAPE_MAX_FONT_SCALE}
+            >
+              {artist}
+            </TideText>
+          ) : null}
+        </View>
+      </Pressable>
+      <PressableScale
+        onPress={togglePlayPause}
+        disabled={isLoading}
+        scale={PRESS_SCALE_SMALL}
+        accessibilityRole='button'
+        accessibilityLabel={isPlaying ? t("music.pause") : t("music.play")}
+        accessibilityState={{ disabled: isLoading, busy: isLoading }}
+        style={styles.control}
+      >
+        {isLoading ? (
+          <ActivityIndicator size='small' color={tide.text} />
+        ) : (
+          <StateTransition
+            stateKey={isPlaying ? "pause" : "play"}
+            popFrom={popFrom.glyph}
+          >
+            <TideIcon name={isPlaying ? "pause" : "play"} size={24} />
+          </StateTransition>
+        )}
+      </PressableScale>
+      <PressableScale
+        onPress={next}
+        disabled={isLoading}
+        scale={PRESS_SCALE_SMALL}
+        accessibilityRole='button'
+        accessibilityLabel={t("music.next")}
+        accessibilityState={{ disabled: isLoading }}
+        style={styles.control}
+      >
+        <TideIcon name='nextItem' size={20} />
+      </PressableScale>
+    </MiniBar>
   );
 }
 
 const styles = StyleSheet.create({
-  place: {
-    position: "absolute",
-    left: FLOATING_BAR_MARGIN,
-    right: FLOATING_BAR_MARGIN,
-    // On a tablet it stays the size of something to tap.
-    maxWidth: 560,
-    marginHorizontal: "auto",
-  },
-  shadow: {
-    borderRadius: RADIUS,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-  },
-  panel: { height: MINI_PLAYER_HEIGHT },
-  row: { flex: 1, flexDirection: "row", alignItems: "center", paddingRight: 4 },
   song: {
     flex: 1,
     height: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
-    paddingLeft: PADDING,
+    paddingLeft: MINI_BAR_PADDING,
   },
   text: { flex: 1, minWidth: 0, gap: 1 },
   control: {
@@ -253,15 +228,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  track: {
-    position: "absolute",
-    left: RADIUS,
-    right: RADIUS,
-    bottom: 0,
-    height: 2,
-    overflow: "hidden",
-    borderRadius: 1,
-    backgroundColor: tide.track,
-  },
-  fill: { height: "100%", backgroundColor: tide.accent },
 });
