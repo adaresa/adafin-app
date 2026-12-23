@@ -1,0 +1,16 @@
+worked, 63 s at 22:42:55 UTC
+closed
+before []
+Starting: Intent { act=android.intent.action.VIEW dat=adafin:///... }
+
+2.5 session sdk_google_atv64_amati_x86_64 Play,SetAudioStreamIndex,SetSubtitleStreamIndex
+2.7 play Battleship Potemkin 204
+6.0 playing Battleship Potemkin 600
+7.1 playing Battleship Potemkin 601
+8.1 playing Battleship Potemkin 600
+9.2 playing Battleship Potemkin 600
+10.2 playing Battleship Potemkin 601
+11.3 playing Battleship Potemkin 602
+12.3 playing Battleship Potemkin 603
+13.3 playing Battleship Potemkin 604
+
