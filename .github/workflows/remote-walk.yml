@@ -1,0 +1,210 @@
+name: Remote walk
+
+# Not for main: the phone as the TV's remote, on emulators against a throwaway server.
+on:
+  push:
+    branches: [claude/project-thread-v2n7b4]
+    paths: [e2e/walk/run]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WALK_USER: alex
+      WALK_SERVICES: jellyfin front
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
+      ANDROID_AVD_HOME: /home/runner/avd
+      NODE_ENV: production
+      EXPO_PUBLIC_WRITE_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Get the plugin, the apps and Maestro
+        run: |
+          git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
+          echo "ADAFIN_PLUGIN_REPO=$RUNNER_TEMP/plugin" >> "$GITHUB_ENV"
+          for name in app-android app-android-tv; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" --jq '.artifacts[0].workflow_run.id')
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n $name -D $name
+          done
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
+          mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
+          (sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core) > /dev/null
+      - name: Seed the server
+        run: nohup python3 e2e/walk/seed.py > seed.log 2>&1 &
+      - name: Put this commit's JavaScript into both apps
+        run: |
+          bun install --frozen-lockfile > /dev/null
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore walk.jks -storepass android -alias walk -keyalg RSA -dname CN=walk 2> /dev/null
+          for name in app-android app-android-tv; do
+            tv=0; [ $name = app-android-tv ] && tv=1
+            rm -rf new && mkdir -p new/assets
+            EXPO_TV=$tv bunx expo export:embed --platform android --dev false --reset-cache --entry-file index.ts \
+              --bundle-output new/assets/index.android.bundle --assets-dest new-res --bytecode
+            apk=$(ls "$PWD/$name"/*.apk)
+            (cd new && zip -q -0 "$apk" assets/index.android.bundle)
+            "$tools/zipalign" -f -p 4 "$apk" $name.apk
+            "$tools/apksigner" sign --ks walk.jks --ks-pass pass:android $name.apk
+          done
+          ls -l ./*.apk
+      - name: Create and boot the emulators
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          tv=$("$sdk/sdkmanager" --list 2> /dev/null | grep -oE "system-images;[^ ]*-tv[^ ]*;x86_64" | sort -uV | tail -1)
+          phone="system-images;android-36;google_apis;x86_64"
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "$tv" "$phone" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME" ~/.android
+          echo no | "$sdk/avdmanager" create avd -n tv -k "$tv" -d tv_1080p
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$phone" -d pixel_7
+          echo "hw.ramSize=3072" >> "$ANDROID_AVD_HOME/tv.avd/config.ini"
+          echo "hw.ramSize=3584" >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          # The TV image only takes a key that was there when it booted.
+          [ -f ~/.android/adbkey ] || "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          common="-no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle -cores 2"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -port 5554 -skip-adb-auth $common > emulator-tv.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -port 5556 $common > emulator-phone.log 2>&1 &
+      - name: Wait for the server
+        run: |
+          for _ in $(seq 200); do grep -q "\[flows\] ready" seed.log && break; grep -q Traceback seed.log && break; sleep 5; done
+          grep -v "] scan" seed.log | tail -40; grep -q "\[flows\] ready" seed.log
+      - name: Walk
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          for device in emulator-5554 emulator-5556; do
+            for _ in $(seq 100); do [ "$(adb -s $device shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break; sleep 3; done
+            adb -s $device shell settings put global hide_error_dialogs 1
+            adb -s $device shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
+            adb -s $device shell settings put secure show_ime_with_hard_keyboard 0
+          done
+          adb devices
+          for _ in $(seq 30); do uptime | grep -qE "average: [0-3]\." && break; sleep 5; done
+          adb -s emulator-5556 shell cmd uimode night yes
+          adb -s emulator-5554 install -r app-android-tv.apk
+          adb -s emulator-5556 install -r app-android.apk
+          export WALK_KEEP=both-android
+          python3 e2e/walk/both.py android walk-out
+          adb -s emulator-5554 logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -2500 > walk-out/log-tv.txt
+          adb -s emulator-5556 logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -2500 > walk-out/log-phone.txt
+          docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -200 > walk-out/jellyfin.txt || true
+      - name: What the emulators said
+        if: always()
+        run: tail -20 emulator-tv.log emulator-phone.log; free -m; uptime; sudo dmesg | grep -iE "oom|killed" | tail
+      - name: Keep the screenshots on this branch
+        if: always()
+        run: bash e2e/walk/keep.sh walk-out both-android
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: remote
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      # No containers on this runner: Jellyfin runs beside the simulator, without Seerr.
+      WALK_DOCKER: "0"
+      WALK_USER: alex
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+      WALK_HOST: 127.0.0.1
+      FLOWS_PORT: "8096"
+      FLOWS_JELLYFIN_PORT: "8096"
+      JELLYFIN_VERSION: "12.4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Get Maestro and Jellyfin
+        run: |
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/latest/download/maestro.zip
+          mkdir -p ~/.maestro && unzip -q maestro.zip -d "$RUNNER_TEMP/m" && cp -r "$RUNNER_TEMP"/m/maestro/* ~/.maestro/
+          command -v ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
+          base="https://repo.jellyfin.org/files/server/macos/stable/v$JELLYFIN_VERSION/arm64"
+          file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>]*\.tar\.(xz|gz)" | head -1)
+          echo "$base/$file"
+          curl -fsSL -o jellyfin.tar "$base/$file" && mkdir server && tar xf jellyfin.tar -C server
+          git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$RUNNER_TEMP/plugin"
+          dotnet publish "$RUNNER_TEMP/plugin/Jellyfin.Plugin.Adafin/Jellyfin.Plugin.Adafin.csproj" -c Release -o "$RUNNER_TEMP/data/plugins/Adafin" --nologo -v quiet
+          echo '{"guid":"07f9d51f-020f-4b90-84b3-8e575fec0bea","name":"Adafin","version":"99.0.0.0","targetAbi":"12.0.0.0","status":"Active","autoUpdate":false,"category":"General","overview":"","description":"","owner":"walk","changelog":"","assemblies":[]}' > "$RUNNER_TEMP/data/plugins/Adafin/meta.json"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Bundle the walked commit's JavaScript
+        env:
+          NODE_ENV: production
+          EXPO_TV: "0"
+          EXPO_PUBLIC_WRITE_DEBUG: "1"
+        run: |
+          git fetch -q --depth 1 origin ${{ github.sha }}
+          git worktree add -q "$RUNNER_TEMP/code" ${{ github.sha }}
+          cd "$RUNNER_TEMP/code"
+          bun install --frozen-lockfile > /dev/null
+          mkdir -p new
+          bunx expo export:embed --platform ios --dev false --entry-file index.ts \
+            --bundle-output new/main.jsbundle --assets-dest new --bytecode
+          mv new "$GITHUB_WORKSPACE/new"
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
+          device=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device"
+          xcrun simctl ui "$device" appearance dark
+      - name: Seed the server
+        run: |
+          binary=$(find server -name jellyfin -type f -perm +111 | head -1)
+          nohup "$binary" --datadir "$RUNNER_TEMP/data" --cachedir "$RUNNER_TEMP/cache" --ffmpeg "$(command -v ffmpeg)" > jellyfin.log 2>&1 &
+          for _ in $(seq 60); do [ "$(curl -fs http://127.0.0.1:8096/health)" = Healthy ] && break; sleep 2; done
+          grep -iE "plugin|dll|assembl" jellyfin.log | head -40
+          grep -q "Loaded plugin: Adafin" jellyfin.log || { cut -c1-250 jellyfin.log | head -150; exit 1; }
+          python3 e2e/walk/seed.py || { grep -iE "plugin|ERR" jellyfin.log | head -30; ls -R "$RUNNER_TEMP/data/plugins"; exit 1; }
+      - name: Get the app, once a build of it is there
+        run: |
+          run=""
+          for _ in $(seq 90); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-ios&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+            [ -n "$run" ] && break
+            sleep 30
+          done
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n app-ios -D app
+          tar xzf app/app-ios.tgz -C app
+          target=$(ls -d app/*.app)
+          ls "$target" | grep -i jsbundle
+          cp -R new/. "$target/"
+          codesign --force --sign - --preserve-metadata=entitlements "$target"
+          xcrun simctl install "$DEVICE" app/*.app
+      - name: Walk
+        run: |
+          export WALK_KEEP=ios-${{ matrix.part }}
+          python3 e2e/walk/both.py ios walk-out
+          xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
+          grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
+      - name: Keep the screenshots on this branch
+        if: always()
+        run: bash e2e/walk/keep.sh walk-out "ios-${{ matrix.part }}"
